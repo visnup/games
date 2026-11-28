@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import type { Infer } from "convex/values";
 import Head from "next/head";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { chime } from "kit/chime.ts";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
@@ -15,7 +15,7 @@ import { Card, Chips, PAINT } from "./Card";
 import { Review } from "./Review";
 
 /** With `onDecide`, the board is a puzzle's: your decisions go to it, not the server. */
-type Props = { game: Doc<"games"> & { log: Choice[]; names: (string | null)[] }; me?: Id<"players">; onDecide?: (c: Choice) => Promise<boolean> };
+type Props = { game: Doc<"games"> & { log: Choice[]; names: (string | null)[] }; me?: Id<"players">; onDecide?: (c: Choice) => Promise<boolean>; children?: ReactNode };
 
 /** The game through its first `n` decisions, stopped there even when a bot is next. */
 const until = (game: Props["game"], n: number) => {
@@ -100,7 +100,7 @@ const FROM: Record<number, [number, number][]> = {
   ],
 };
 
-export function Board({ game, me, onDecide }: Props) {
+export function Board({ game, me, onDecide, children }: Props) {
   const decide = useMutation(api.games.decide);
   const [error, setError] = useState<string>();
   const state = useMemo(() => until(game, game.log.length), [game]);
@@ -279,6 +279,7 @@ export function Board({ game, me, onDecide }: Props) {
       </div>
       {(past || scored || !view.result) && (
         <section className="panel sticky bottom-0 z-10 mb-[0.4em] max-sm:-mx-[0.8em] max-sm:-mb-[0.8em] max-sm:rounded-none">
+          {children && <div className="absolute bottom-full left-1/2 mb-[0.8em] -translate-x-1/2">{children}</div>}
           <div className="px-[0.8em] pb-[0.4em] max-sm:px-[0.4em] max-sm:pb-[0.2em]">
             {past ? (
               <div className="flex items-end gap-[0.8em] max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-0">

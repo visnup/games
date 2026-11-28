@@ -15,7 +15,7 @@ import { Backs, Card, Chip, label } from "./Card";
 import { Review } from "./Review";
 
 /** With `onDecide`, the board is a puzzle's: your decisions go to it, not the server. */
-type Props = { game: Doc<"games"> & { log: Choice[]; names: (string | null)[] }; me?: Id<"players">; onDecide?: (c: Choice) => Promise<boolean> };
+type Props = { game: Doc<"games"> & { log: Choice[]; names: (string | null)[] }; me?: Id<"players">; onDecide?: (c: Choice) => Promise<boolean>; children?: ReactNode };
 
 /** Floats over the table, just above the bottom bar. */
 const floating = "panel absolute -right-[0.8em] bottom-full -left-[0.8em] mb-[1.2em] p-[0.8em] max-sm:right-0 max-sm:left-0 max-sm:mb-[0.4em] max-sm:p-[0.5em]";
@@ -66,7 +66,7 @@ function entries(lines: string[], who: (n: number) => string) {
   return groups;
 }
 
-export function Board({ game, me, onDecide }: Props) {
+export function Board({ game, me, onDecide, children }: Props) {
   const decide = useMutation(api.games.decide);
   const [error, setError] = useState<string>();
   const state = useMemo(() => until(game, game.log.length), [game]);
@@ -228,6 +228,7 @@ export function Board({ game, me, onDecide }: Props) {
         ))}
       </div>
       <section className="panel sticky bottom-0 z-10 text-white max-sm:-mx-[0.8em] max-sm:-mb-[0.8em] max-sm:rounded-none">
+        {children && <div className="absolute bottom-full left-1/2 mb-[0.8em] -translate-x-1/2">{children}</div>}
         <div className="px-[0.8em] pb-[0.8em] max-sm:px-[0.4em] max-sm:pb-0">
           {past ? (
             <div className="flex items-end gap-[0.8em] max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-0">

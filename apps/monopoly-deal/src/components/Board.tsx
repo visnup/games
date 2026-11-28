@@ -13,7 +13,7 @@ import { Card, colorName, label, money, PAINT, Slot } from "./Card";
 import { Review } from "./Review";
 
 /** With `onDecide`, the board is a puzzle's: your decisions go to it, not the server. */
-type Props = { game: Doc<"games"> & { log: Choice[]; names: (string | null)[] }; me?: Id<"players">; onDecide?: (c: Choice) => void };
+type Props = { game: Doc<"games"> & { log: Choice[]; names: (string | null)[] }; me?: Id<"players">; onDecide?: (c: Choice) => void; children?: ReactNode };
 
 const id = (r: Ref) => `${r.pile}${r.i}`;
 
@@ -101,7 +101,7 @@ function decisionsTo(game: Props["game"], line: number) {
   return lo;
 }
 
-export function Board({ game, me, onDecide }: Props) {
+export function Board({ game, me, onDecide, children }: Props) {
   const decide = useMutation(api.games.decide);
   const [error, setError] = useState<string>();
   const state = useMemo(() => replay(setup(game), game.log), [game]);
@@ -251,6 +251,7 @@ export function Board({ game, me, onDecide }: Props) {
         ))}
       </div>
       <section className="panel sticky bottom-0 z-10 text-white">
+        {children && <div className="absolute bottom-full left-1/2 mb-[0.8em] -translate-x-1/2">{children}</div>}
         <div className="px-[0.8em] pb-[0.8em]">
           {past ? (
             <div className="flex items-end gap-[0.8em]">

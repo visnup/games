@@ -162,13 +162,16 @@ export default function Puzzles() {
         </div>
         {at === -1 && <p>No puzzles here yet.</p>}
       </div>
-      {game && <Board key={at} game={game} me={"you" as Id<"players">} onDecide={decide} />}
-      {puzzle && answer && !hidden && <Reveal puzzle={puzzle} answer={answer} next={() => next()} hide={() => setHidden(true)} />}
-      {answer && hidden && (
-        <button className="primary fixed right-4 bottom-4 z-30" onClick={() => setHidden(false)}>
-          Back to the answer
-        </button>
+      {game && (
+        <Board key={at} game={game} me={"you" as Id<"players">} onDecide={decide}>
+          {answer && hidden && (
+            <button className="primary" onClick={() => setHidden(false)}>
+              Back to the answer
+            </button>
+          )}
+        </Board>
       )}
+      {puzzle && answer && !hidden && <Reveal puzzle={puzzle} answer={answer} next={() => next()} hide={() => setHidden(true)} />}
     </>
   );
 }
