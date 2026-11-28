@@ -33,6 +33,8 @@ function Reveal({ file, puzzle, answer, next, hide }: { file: File; puzzle: Puzz
   const { wins } = puzzle;
   const best = top(puzzle);
   const lost = Math.round(100 * (wins[best] - wins[answer.mine]));
+  const [first, second] = [...wins].sort((a, b) => b - a);
+  const lead = Math.round(100 * (first - second));
   const marked = [answer.mine, puzzle.hard, puzzle.medium];
   const shown = wins
     .map((_, i) => i)
@@ -70,7 +72,10 @@ function Reveal({ file, puzzle, answer, next, hide }: { file: File; puzzle: Puzz
         ))}
       </ul>
       {wins.length > shown.length && <p className="mt-0 text-xs opacity-60">and {wins.length - shown.length} more</p>}
-      <p className="m-0 text-sm opacity-80">Each bar is the chance of winning the game if everyone plays on as Hard. Medium&apos;s rule: {money(answer.why)}</p>
+      <p className="m-0 text-sm opacity-80">
+        Each bar is the chance of winning the game on 1,000 deals of the cards you can&apos;t see. Everyone plays on as Hard.
+        {puzzle.se !== undefined && ` The best leads the next by ${lead} ± ${Math.max(1, Math.round(100 * puzzle.se))} points.`} Medium&apos;s rule: {money(answer.why)}
+      </p>
       <div className="mt-3 flex justify-end gap-2">
         <button className="quiet" onClick={hide}>
           See the table

@@ -317,8 +317,11 @@ export function saying(game: Game, p: Player, prompt: Prompt | undefined, k: str
   }
   const m = prompt?.kind === "move" ? moves(game, p, prompt.left).find((m) => key(encode(game, p, m)) === k) : undefined;
   if (!m) return "End turn";
-  if (m.type === "bank") return `Bank ${label(m.card)}`;
-  return m.type === "place" && m.card.kind !== "action" ? `Lay down ${label(m.card)}` : describe(game, p, m, who);
+  // two Rent cards or wilds of different colors read alike by label alone
+  const c = m.card;
+  const card = c.kind === "rent" || c.kind === "wild" ? `${label(c)} (${c.colors === "any" ? "any color" : c.colors.map(colorName).join("/")})` : label(c);
+  if (m.type === "bank") return `Bank ${card}`;
+  return m.type === "place" && c.kind !== "action" ? `Lay down ${card}` : describe(game, p, m, who);
 }
 
 /** A row of cards or sets that scrolls sideways, fading at either end while there's more that way. */

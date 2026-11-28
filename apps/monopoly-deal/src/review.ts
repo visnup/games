@@ -17,9 +17,11 @@ export type Reviewed = { n: number; kind: Choice["kind"]; turn: number; chose: s
  * A decision from a game among Hard bots (`scripts/puzzles.ts`): decision `n` of game `game` in
  * `puzzles.json`. `wins` is each option's chance of winning when everyone plays on as Hard, in the
  * order `options` lists them, and `hard` and `medium` are indices into it. `step` names the one of
- * `STEPS` that Medium's move came from, and `rules` the keys of `CHEAT_SHEET` it practices.
+ * `STEPS` that Medium's move came from, and `rules` the keys of `CHEAT_SHEET` it practices. Once
+ * `scripts/verify.ts` has played it again on fresh deals, `wins` are from those, and `se` is the
+ * paired standard error of the best's lead over the next.
  */
-export type Puzzle = { game: number; n: number; seat: number; kind: "move" | "sayNo"; wins: number[]; hard: number; medium: number; step?: string; rules: string[] };
+export type Puzzle = { game: number; n: number; seat: number; kind: "move" | "sayNo"; wins: number[]; hard: number; medium: number; step?: string; rules: string[]; se?: number };
 
 /** A choice as `puzzles.json` keeps it: its seat, its kind's first letter and what was chosen. */
 type Packed = [number, string, unknown];
@@ -107,7 +109,7 @@ class Stop {}
  * The cards are dealt again inside `seat`'s own decision, as `scripts/midturn.ts` does: at the
  * next one, another player's card may be half played.
  */
-function later(setup: Setup, log: Choice[], seat: number, answer: Choice, seed: number, turns: number, field: Policy) {
+export function later(setup: Setup, log: Choice[], seat: number, answer: Choice, seed: number, turns: number, field: Policy) {
   let game: Game | undefined;
   let limit = Infinity;
   /** Whether this is the decision the log stops at, having dealt the hidden cards again if so. */
