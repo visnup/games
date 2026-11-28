@@ -9,9 +9,9 @@ export type Reviewed = { n: number; hand: number; trick: number; chose: string; 
 
 /**
  * A decision from a game among Hard bots, with each option's chance of winning when everyone plays on as Hard (`scripts/puzzles.ts`).
- * `log` is the decisions before it, `pack`ed. `rule` is the cheat sheet's rule that picks Medium's play.
+ * `log` is the decisions before it, `pack`ed. `rule` is the cheat sheet's rule that picks Medium's play. `se` is the paired standard error of the best's lead over the next (`scripts/verify.ts`).
  */
-export type Puzzle = { setup: Setup; log: number[]; seat: number; options: { label: string; win: number }[]; hard: string; medium: string; rule?: Rule };
+export type Puzzle = { setup: Setup; log: number[]; seat: number; options: { label: string; win: number }[]; hard: string; medium: string; rule?: Rule; se?: number };
 
 /** A log as a number a decision, to keep `public/puzzles.json` small. */
 export const pack = (log: Choice[]) => log.map((c) => c.seat * 32 + c.card * 2 + +c.down);

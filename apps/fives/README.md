@@ -163,9 +163,6 @@ Their chips go to the closest player.
 
 </details>
 
-**Try it:** [guess which total earns more](https://fives.visnup.com/learn/totals) at 3 and 4
-players.
-
 ### Your magenta 5 is how you get rid of high cards
 
 A card you play face down counts 5 if it wins, whatever it is face up. So flipping is the cheapest way
@@ -196,6 +193,8 @@ Hard's habits made a better rule for Medium (40,000 games each):
 - Leading face down only a card over 5 loses 8 points at 3 players.
 - Dumping face up once you've busted changes nothing.
 - Flipping your highest card when someone leads magenta gains under a point.
+
+**Try it:** [guess how often Hard flips](https://fives.visnup.com/learn/flips) in each situation.
 
 ### Lead face down: a lone high magenta, then silver
 
