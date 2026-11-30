@@ -253,13 +253,13 @@ export function Board({ game, me, onDecide, children }: Props) {
                 Continue
               </button>
             </p>
-          ) : !stepping && prompt && prompt.seat === seat ? (
+          ) : !children && !stepping && prompt && prompt.seat === seat ? (
             <Ask key={game.log.length} game={g} p={g.players[seat]} prompt={prompt} send={send} who={who} deal={`${game._id}:${g.rounds}`} />
           ) : (
             <div className="flex items-end gap-[0.8em] max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-0">
               <div className="min-w-0 flex-1">{seat >= 0 && <Hand key={g.rounds} cards={g.players[seat].hand} deal={`${game._id}:${g.rounds}`} />}</div>
               <div className="flex shrink-0 flex-col items-center justify-center self-stretch pt-[0.8em] max-sm:min-h-[2.3em] max-sm:flex-row max-sm:justify-between max-sm:pt-[0.3em]">
-                <span className="label">Waiting for {view.prompt ? who(view.prompt.seat) : "…"}</span>
+                {!children && <span className="label">Waiting for {view.prompt ? who(view.prompt.seat) : "…"}</span>}
                 {stepping && (
                   <button className="quiet mt-[0.4em] px-3 py-1 text-sm max-sm:mt-0" onClick={() => setShown(game.log.length)}>
                     Skip

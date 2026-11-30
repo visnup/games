@@ -273,7 +273,7 @@ export function Board({ game, me, onDecide, children }: Props) {
             </div>
           ) : view.result ? (
             <p className="m-0 pt-[0.8em] font-bold">{view.result.winner === null ? "Nobody won." : `${who(view.result.winner)} won!`}</p>
-          ) : !stepping && prompt && prompt.seat === seat ? (
+          ) : !children && !stepping && prompt && prompt.seat === seat ? (
             <Ask key={game.log.length} game={g} p={g.players[seat]} prompt={prompt} who={who} send={send} steal={steal} setSteal={setSteal} />
           ) : (
             <div className="flex items-end gap-[0.8em]">
@@ -287,7 +287,7 @@ export function Board({ game, me, onDecide, children }: Props) {
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-center justify-center self-stretch pt-[0.8em]">
-                <span className="label">Waiting for {view.prompt ? who(view.prompt.seat) : "…"}</span>
+                {!children && <span className="label">Waiting for {view.prompt ? who(view.prompt.seat) : "…"}</span>}
                 {stepping && (
                   <button className="quiet mt-[0.4em] px-3 py-1 text-sm" onClick={() => setShown(game.log.length)}>
                     Skip
