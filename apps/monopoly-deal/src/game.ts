@@ -1,4 +1,4 @@
-import { mulberry32 } from "kit/rng.ts";
+import { mulberry32, shuffle } from "kit/rng.ts";
 import { BIRTHDAY, type Card, type Color, COLORS, DEBT, DECK, HOTEL_RENT, HOUSE_RENT } from "./cards.ts";
 
 export const COLOR_NAMES = Object.keys(COLORS) as Color[];
@@ -65,16 +65,7 @@ export type Policy = {
   discard(game: Game, p: Player, n: number): Card[];
 };
 
-export { mulberry32 };
-
-export function shuffle<T>(xs: T[], rng: () => number): T[] {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
+export { mulberry32, shuffle };
 
 const remove = <T>(xs: T[], x: T) => {
   const i = xs.indexOf(x);

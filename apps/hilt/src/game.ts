@@ -1,4 +1,4 @@
-import { mulberry32 } from "kit/rng.ts";
+import { mulberry32, shuffle } from "kit/rng.ts";
 import { type Card, type Color, COLORS, DECK, name } from "./cards.ts";
 
 /** A play: a card from the hand, and for Bait, the force card it takes back. `null` passes. */
@@ -25,16 +25,7 @@ export const RULES: Rules = { emptyFavor: true };
 
 const MAX_BATTLES = 500;
 
-export { mulberry32 };
-
-export function shuffle<T>(xs: readonly T[], rng: () => number): T[] {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
+export { mulberry32, shuffle };
 
 /** What it takes to win: 3 chips of a color, or one of each. */
 export const won = (chips: number[]) => chips.some((c) => c >= 3) || chips.every((c) => c > 0);

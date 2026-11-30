@@ -1,4 +1,4 @@
-import { mulberry32 } from "kit/rng.ts";
+import { mulberry32, shuffle } from "kit/rng.ts";
 import { BACK, type Card, type Color, COLORS, deck, name } from "./cards.ts";
 
 /** A card from the hand, face up, or `down` as the magenta 5 on its back. */
@@ -35,16 +35,7 @@ export const TARGET = 25;
 export const HANDS = 4;
 export const TRUMP: Color = "silver";
 
-export { mulberry32 };
-
-export function shuffle<T>(xs: readonly T[], rng: () => number): T[] {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
+export { mulberry32, shuffle };
 
 /** The card a play counts as: its face, or the magenta 5. */
 export const face = (play: Play): Card => (play.down ? BACK : play.card);
