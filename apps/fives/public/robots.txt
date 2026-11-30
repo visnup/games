@@ -5,6 +5,7 @@ Allow: /charts/
 Allow: /puzzles.json
 Allow: /_next/
 Allow: /favicon.svg
+Allow: /sitemap.xml
 Disallow: /
 
 Sitemap: https://fives.visnup.com/sitemap.xml
