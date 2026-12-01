@@ -622,7 +622,8 @@ league (`variants.ts --field league`). A step stayed only if it won there too. B
 ahead, for one, gained 4 to 7 points against the Medium of its day. Against the league, it lost a point.
 
 Each step again, with playouts on 8 deals in every other seat (`variants.ts --field playouts`,
-6,000 games, noise ±1.2 points at 3 players and ±1 at 6):
+6,000 games, noise ±1.2 points at 3 players and ±1 at 6). The chart compares each row with today's
+default. A difference of two rows has more noise: ±1.8 points at 3 players and ±1.6 at 6:
 
 ![Wins against playouts without each rule, over today's Medium, at 3 and 6 players](charts/strong.svg)
 
@@ -709,8 +710,9 @@ And each against the Medium of its day:
 | 10 | 43.0% | 43.3% | 36.8% | 31.6% |
 | 11 | 67.8% | 50.8% | 45.5% | 40.8% |
 
-Every round beat the one before by less. Round 9 gained 0.5 to 0.9 points over round 8. Round 10
-played twice the games and gained only 0.3 to 0.7, within the noise. We didn't adopt round 10. More
+Every round beat the one before by less. The chart's bands show the noise: about ±0.7 points.
+Round 9 gained 0.1 to 0.9 points over round 8, mostly within the noise. Round 10 played twice the
+games and gained only 0.3 to 0.7, within the noise. We didn't adopt round 10. More
 games of the same kind don't restart the gains.
 
 **Mixed tables.** Every round so far trained at tables of itself. So one round (`o1`) trained at

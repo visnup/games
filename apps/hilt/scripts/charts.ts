@@ -41,6 +41,9 @@ const mix = (a: string, b: string, t: number) => {
 // A loss runs to magenta, a gain to blue, through white.
 const change = { type: "diverging-sqrt", pivot: 0, interpolate: (t: number) => (t < 0.5 ? mix(art.magenta, art.paper, t * 2) : mix(art.paper, art.blue, t * 2 - 1)) } as const;
 
+/** 2 standard errors, in points, of a win rate of `p` percent over `n` games. */
+const noise = (p: number, n: number) => 200 * Math.sqrt(((p / 100) * (1 - p / 100)) / n);
+
 /** A rule from 0 and a dot at each row's value, labeled with its signed value, faceted by player count. */
 function lollipop(name: string, data: { label: string; players: string; over: number }[], options: Plot.PlotOptions & { xLabel: string }) {
   const order = [...new Set(data.map((d) => d.label))];
@@ -67,14 +70,13 @@ function lollipop(name: string, data: { label: string; players: string; over: nu
 }
 
 // Going first: each seat's share of wins, against a fair share.
-// The band is 2 standard errors of a seat's win rate over the table's 10,000 games a player count.
-const seatGames = 10_000;
+// The band is the noise over the table's 10,000 games a player count.
 const seats = table("players").flatMap((r) =>
   [1, 2, 3, 4, 5, 6]
     .map((seat) => {
-      const p = num(r[`seat ${seat}`]) / 100;
-      const err = 200 * Math.sqrt((p * (1 - p)) / seatGames);
-      const over = 100 * p - fair(+r.players);
+      const p = num(r[`seat ${seat}`]);
+      const err = noise(p, 10_000);
+      const over = p - fair(+r.players);
       return { players: `${r.players} players`, seat, over, lo: over - err, hi: over + err };
     })
     .filter((d) => !Number.isNaN(d.over)),
@@ -176,9 +178,15 @@ save("strategies", {
 // The learned player's rounds: each model at a table of the one before it, and against the default, over a fair share.
 const versus = ["at a table of the model before", "against the default"];
 const rounds = [
-  ...table("round").flatMap((r) => counts.map((k) => ({ round: r.round, against: versus[0], players: `${k} players`, over: num(r[`${k} players`]) - fair(k) }))),
-  ...table("round, against the default").flatMap((r) => counts.map((k) => ({ round: r["round, against the default"], against: versus[1], players: `${k} players`, over: num(r[`${k} players`]) - fair(k) }))),
-];
+  ...table("round").map((r) => ({ r, round: r.round, against: versus[0] })),
+  ...table("round, against the default").map((r) => ({ r, round: r["round, against the default"], against: versus[1] })),
+].flatMap(({ r, round, against }) =>
+  counts.map((k) => {
+    const p = num(r[`${k} players`]);
+    const err = noise(p, 20_000);
+    return { round, against, players: `${k} players`, over: p - fair(k), lo: p - fair(k) - err, hi: p - fair(k) + err };
+  }),
+);
 save("rounds", {
   width: 760,
   height: 320,
@@ -188,6 +196,7 @@ save("rounds", {
   color: playerColor,
   marks: [
     Plot.ruleY([0], dashed),
+    Plot.areaY(rounds, { fx: "against", x: "round", y1: "lo", y2: "hi", z: "players", fill: "players", fillOpacity: 0.2 }),
     Plot.line(rounds, { fx: "against", x: "round", y: "over", stroke: "players", strokeWidth: 2, marker: true }),
     // the lines start furthest apart in round 3 at a table of the model before
     Plot.text(
