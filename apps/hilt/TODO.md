@@ -97,10 +97,11 @@
       holding off opening plays the same). Then a deal outsiders can't exploit, or punishment of
       whoever skipped their turn to deny.
 - [ ] Other kinds of deals. So far only "you stop this one" (the next player, or the one furthest
-      from winning, denies a winning chip). Try others: taking turns to fight battles, splitting
-      colors so two players don't race for the same chip, ganging up on the leader until they
-      drop back, and promises to stay out of a battle in exchange for staying out of the next.
-      Measure each at a table that makes it, for a player outside it and for one who breaks it.
+      from winning, denies a winning chip). The README's deals section lists the rest: who pays to
+      stop a winner, splitting the battles, pacts between two, ganging up on the leader and limits
+      on spending. Start with ganging up on the leader, splitting colors and taking turns: each is
+      a step every seat at the table follows. Measure each at a table that makes it, for a player
+      outside it and for one who breaks it.
 - [x] What Doves is for (2026-11-21, README "Playing the fate cards", `scripts/fates.ts`): a
       second chance at your own winning chip (+5.4 a chance), keeping the Favor (+4.2), and
       wiping out a battle the others have spent on (+2.7 to +3.4). Rule 2 now plays it for your

@@ -74,6 +74,50 @@ each of the three tables.
 
 `node scripts/charts.ts` draws the charts from this guide's own tables.
 
+## What kind of game it is
+
+Hilt is a budget auction. Each battle auctions one chip. You bid by playing cards face up. Every
+card you play is gone, whether you win the battle or lose it. At 4 to 6 players, most games end in
+the first round ([What a battle looks like](#what-a-battle-looks-like)). So the 10 cards you're
+dealt are your budget for the whole game. Playing well means deciding which chips are worth your
+cards. It also means getting the others to spend theirs.
+
+Skill matters far more than the deal. An extra 10 in your opening hand is worth 7 to 8 points at
+4 to 6 players ([What each card is worth](#what-each-card-is-worth)). The best seat is worth 1 to
+2.5 points ([Where you sit](#where-you-sit)). At a table of Medium bots at 4 to
+6 players, Hard wins 23 to 25 points over a fair share. Easy wins 15 to 22 points under one
+([How the bots compare](#how-the-bots-compare)).
+
+The skill comes in five kinds:
+
+- **Pricing chips.** The rules worth most are about what a chip costs. Taking the lead with the
+  cheapest card is worth 12 to 19 points against Medium. Letting the others spend first is worth 7
+  to 13.
+- **Counting.** Keep track of the cards nobody has played yet. Card counting was about half of
+  Hard's last gain at 3 players: 2.1 points. At 4 to 6 players it's worth under a point. Most games
+  there end before the deck comes around.
+- **Reading the table.** Knowing how each player plays is worth 24 to 27 points to playouts
+  ([Reading the table](#reading-the-table)). Two of the cheat sheet's rules pay only at some tables.
+- **Politics.** At 4 to 6 players, stopping someone's winning chip is a free-rider problem.
+  Everyone wants someone else to pay. Players can make deals. Nothing makes anyone keep one
+  ([Stop a chip that wins someone the game](#stop-a-chip-that-wins-someone-the-game)).
+- **Bluffing, a little.** Every card you play is face up. Only your hand is hidden. Everyone can see
+  how many cards you hold. You can stay in with a 1 to look committed. You can pass early with a
+  full hand to look weak. Bluffs work only on players who read you. Our bots don't. So the
+  simulator can't measure bluffing.
+
+Hilt reworks Condottiere. Condottiere has the same battles and the same final pass. Its Drum,
+Winter, Scarecrow and Surrender work like Fury, Winter, Bait and Crows. Its players fight over
+cities on a map.
+
+Hilt is like poker in one way: a pass is a fold. You can't come back in. Poker hides your
+strength and shows your bets. Hilt does the reverse. Your strength is on the table. Only your
+reserves are hidden. Hilt also has no pot. The cards you spend go to nobody.
+
+Raj and For Sale are closer. Both are budget auctions. In both, reading who will spend matters more
+than your own cards. Colonel Blotto is the game-theory model of the same problem: one budget spread
+over many contests.
+
 ## How to play decently well
 
 If you want to play like the Medium bot, you can just follow these rules.
@@ -285,9 +329,27 @@ players and nothing at 3. That's less than among Medium bots. A Hard player at a
 the deal wins 66.3%, 46.8%, 38.7% and 31.1% at 3–6 players. Medium in that seat wins 36.3% to
 17.4%. Hard stays out of the deal and still wins about twice a fair share.
 
-We haven't tried the deal against the league. Other deals are untried: taking turns
-to fight battles, splitting colors, ganging up on the leader, and staying out of this battle for
-a promise to stay out of the next.
+We haven't tried the deal against the league. Nor have we tried other deals. A table could make
+any of these. Nothing binds them, so each holds only while it pays the players keeping it:
+
+- **Who pays to stop a winner.** Denial goes around the table by seat. Or the player with the
+  most cards pays. Or each player still in adds one card toward the lead, so nobody pays it all.
+  Or whoever holds Doves voids the battle for the table.
+- **Splitting the battles.** Players take turns: each battle belongs to one player, and the rest
+  pass. Or two players split colors: pink is mine, orange is yours. Or the table cedes battles to
+  whoever is furthest from winning. Or a player passes now for a pass next battle.
+- **Pacts between two.** Once one of you plays in a battle, the other passes. Or neither plays
+  Crows or Doves on the other. At 4 or more players, two can gang up on the rest until they're
+  the last two.
+- **Ganging up on the leader.** Everyone fights the battles the leader contests and leaves the
+  rest. The Favor holder never picks a chip the leader needs.
+- **Limits on spending.** Everyone passes the first battle to the Favor holder. Nobody plays a 10
+  until someone needs only one chip. The winner of a battle passes on the next, so the Favor
+  goes around.
+
+Ganging up on the leader seems the likeliest to hold: tables drift into it anyway. Splitting colors
+seems the likeliest to backfire. Two players on two colors leave the third player one of each.
+Neither is tested.
 
 ### Crows only when you'd still lead
 
