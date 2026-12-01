@@ -88,7 +88,7 @@ export function Backs({ n, look }: { n: number; look: string }) {
   return (
     <span className="flex shrink-0 *:not-first:-ml-[calc(var(--small)*2.5/0.65)]" aria-hidden>
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} className="card small border border-accent bg-size-[100%_100%]" style={{ backgroundImage: look }} />
+        <span key={i} className="card small border border-[#4d4d4d] bg-size-[100%_100%]" style={{ backgroundImage: look }} />
       ))}
     </span>
   );

@@ -28,7 +28,7 @@ export default function TestBacks() {
           </label>
         </div>
         <div className="flex items-end gap-[1.2em]">
-          <span className="card border border-accent bg-size-[100%_100%] text-[3rem]" style={{ backgroundImage: back(table, seed) }} />
+          <span className="card border border-[#4d4d4d] bg-size-[100%_100%] text-[3rem]" style={{ backgroundImage: back(table, seed) }} />
           <Backs n={10} look={back(table, seed)} />
         </div>
       </section>
@@ -40,7 +40,7 @@ export default function TestBacks() {
             <figure key={t} className="m-0 flex flex-col gap-[0.3em]">
               <div className="flex gap-[0.3em]">
                 {[1, 2, 3].map((s) => (
-                  <button key={s} onClick={() => (setTable(t), setSeed(s))} className="card border border-accent bg-size-[100%_100%]" style={{ backgroundImage: back(t, s) }} />
+                  <button key={s} onClick={() => (setTable(t), setSeed(s))} className="card border border-[#4d4d4d] bg-size-[100%_100%]" style={{ backgroundImage: back(t, s) }} />
                 ))}
               </div>
               <figcaption className="text-xs opacity-70">{t}</figcaption>
