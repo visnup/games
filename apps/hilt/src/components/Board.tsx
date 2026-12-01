@@ -224,7 +224,14 @@ export function Board({ game, me, onDecide, children }: Props) {
         </div>
       </section>
       {result && reviewing >= 0 && !onDecide && (
-        <Review key={`${game._id}:${reviewing}`} setup={setup(game)} log={game.log} seat={reviewing} show={(n) => setPast({ decisions: n, line: until(game, n).lines.length - 1 })} />
+        <Review
+          key={`${game._id}:${reviewing}`}
+          setup={setup(game)}
+          log={game.log}
+          seat={reviewing}
+          name={reviewing === seat ? undefined : who(reviewing)}
+          show={(n) => setPast({ decisions: n, line: until(game, n).lines.length - 1 })}
+        />
       )}
       <div className="mb-[10em] grid flex-1 sm:grid-cols-2 min-[88em]:grid-cols-3 content-start gap-[0.8em] max-sm:mb-[3.5em] max-sm:gap-[0.4em]">
         {(seat >= 0 ? [...others, seat] : others).map((n) => (

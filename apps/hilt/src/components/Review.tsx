@@ -5,10 +5,14 @@ import { deals, type Reviewed } from "../review.ts";
 const pct = (x: number) => `${Math.round(100 * x)}%`;
 const points = (x: number) => Math.round(100 * x);
 
-/** A choice as words: what you did (`did`), or an option (`other`). */
-function words(kind: Choice["kind"], label: string) {
+/** How the review names its player: "you", or another seat's name. */
+type Who = { you: string; your: string; hand: string };
+const whom = (name?: string): Who => (name ? { you: name, your: `${name}'s`, hand: "their hand" } : { you: "you", your: "your", hand: "your hand" });
+
+/** A choice as words: what the player did (`did`), or an option (`other`). */
+function words(kind: Choice["kind"], label: string, w: Who) {
   if (kind === "color") return { did: `picked ${label}`, other: label };
-  if (kind === "dump") return label === "true" ? { did: "discarded your hand", other: "discarding" } : { did: "kept your hand", other: "keeping it" };
+  if (kind === "dump") return label === "true" ? { did: `discarded ${w.hand}`, other: "discarding" } : { did: `kept ${w.hand}`, other: "keeping it" };
   if (label === "pass") return { did: "passed", other: "passing" };
   const card = /^\d+$/.test(label) ? `the ${label}` : label.startsWith("Bait") ? label : label[0].toUpperCase() + label.slice(1);
   return { did: `played ${card}`, other: card };
@@ -21,7 +25,7 @@ type Scored = Reviewed & { best: { label: string; win: number }; mine: { win: nu
  * red drop where another option had more, a blue dot where you beat the Hint, battles along the
  * bottom, and a fair share dashed. Clicking a decision shows the board then.
  */
-function Chances({ rows, order, fair, show }: { rows: Scored[]; order: number[]; fair: number; show: (n: number) => void }) {
+function Chances({ rows, order, fair, show, w }: { rows: Scored[]; order: number[]; fair: number; show: (n: number) => void; w: Who }) {
   const box = useRef<HTMLDivElement>(null);
   // the board's show() is new each render, and redrawing for it would lose the pointer
   const latest = useRef(show);
@@ -84,7 +88,7 @@ function Chances({ rows, order, fair, show }: { rows: Scored[]; order: number[];
                 if (x !== undefined) g.setAttribute("text-anchor", x < dimensions.width / 3 ? "start" : x > (2 * dimensions.width) / 3 ? "end" : "middle");
                 return g;
               },
-              text: (d) => `Battle ${d.battle}: you ${words(d.kind, d.chose).did}, ${pct(d.win)}${d.lost >= 0.01 ? ` · ${words(d.kind, d.best.label).other} had ${pct(d.best.win)}` : ""}`,
+              text: (d) => `Battle ${d.battle}: ${w.you} ${words(d.kind, d.chose, w).did}, ${pct(d.win)}${d.lost >= 0.01 ? ` · ${words(d.kind, d.best.label, w).other} had ${pct(d.best.win)}` : ""}`,
             }),
           ),
         ],
@@ -114,8 +118,8 @@ function Chances({ rows, order, fair, show }: { rows: Scored[]; order: number[];
     return () => {
       gone = true;
     };
-  }, [rows, order, fair]);
-  return <div ref={box} className="my-[0.6em]" aria-label="Your chance of winning after each of your decisions" />;
+  }, [rows, order, fair, w]);
+  return <div ref={box} className="my-[0.6em]" aria-label={`${w.your} chance of winning after each decision`} />;
 }
 
 /**
@@ -123,7 +127,8 @@ function Chances({ rows, order, fair, show }: { rows: Scored[]; order: number[];
  * decisions that cost you most, and where you beat the Hint. Worked out in web workers, a
  * decision at a time; clicking one shows the board as it was.
  */
-export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]; seat: number; show: (n: number) => void }) {
+export function Review({ setup, log, seat, name, show }: { setup: Setup; log: Choice[]; seat: number; name?: string; show: (n: number) => void }) {
+  const w = useMemo(() => whom(name), [name]);
   const [rows, setRows] = useState<Reviewed[]>([]);
   const [finished, setFinished] = useState(0);
   const total = log.filter((c) => c.seat === seat).length;
@@ -166,20 +171,20 @@ export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]
 
   return (
     <section className="panel animate-rise p-[0.8em] text-sm">
-      <h2 className="label m-0">How you played</h2>
+      <h2 className="label m-0">How {w.you} played</h2>
       {!done && (
         <div className="my-[0.5em] flex items-center gap-[0.6em] opacity-70">
           <span className="h-[0.3em] flex-1 animate-pulse rounded-full bg-accent/40" />
-          Playing out your decisions… {rows.length} of {total}
+          Playing out {w.your} decisions… {rows.length} of {total}
         </div>
       )}
       {scored.length > 0 && peak && (
-        <div className="my-[0.6em] grid grid-cols-3 gap-[0.5em] text-center" aria-label="Your chance of winning">
+        <div className="my-[0.6em] grid grid-cols-3 gap-[0.5em] text-center" aria-label={`${w.your} chance of winning`}>
           {(
             [
-              ["after your first decision", scored[0].mine.win],
+              [`after ${w.your} first decision`, scored[0].mine.win],
               [`at best, battle ${peak.battle}`, peak.mine.win],
-              [done ? "after your last" : "so far", scored.at(-1)!.mine.win],
+              [done ? `after ${w.your} last` : "so far", scored.at(-1)!.mine.win],
             ] as const
           ).map(([name, win]) => (
             <div key={name} className="rounded-lg bg-white/5 p-[0.4em]">
@@ -189,14 +194,14 @@ export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]
           ))}
         </div>
       )}
-      {scored.length > 0 && <Chances rows={scored} order={order} fair={1 / setup.players} show={show} />}
+      {scored.length > 0 && <Chances rows={scored} order={order} fair={1 / setup.players} show={show} w={w} />}
       {costly.length > 0 && (
         <>
-          <h3 className="mt-[0.8em] mb-[0.2em] font-semibold">What cost you most</h3>
+          <h3 className="mt-[0.8em] mb-[0.2em] font-semibold">What cost {w.you} most</h3>
           <ul>
             {costly.slice(0, 4).map((r) => (
               <li key={r.n} className={item} onClick={() => show(r.n)}>
-                Battle {r.battle}: you {words(r.kind, r.chose).did} ({pct(r.mine.win)}); {words(r.kind, r.best.label).other} had {pct(r.best.win)}. <b>−{points(r.lost)}</b>
+                Battle {r.battle}: {w.you} {words(r.kind, r.chose, w).did} ({pct(r.mine.win)}); {words(r.kind, r.best.label, w).other} had {pct(r.best.win)}. <b>−{points(r.lost)}</b>
                 {r.chose === r.hint && <span className="opacity-60"> (hinted)</span>}
               </li>
             ))}
@@ -209,16 +214,16 @@ export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]
           <ul>
             {found.slice(0, 3).map((r) => (
               <li key={r.n} className={item} onClick={() => show(r.n)}>
-                Battle {r.battle}: you {words(r.kind, r.chose).did} over {words(r.kind, r.hint).other}. <b>+{points(r.beat)}</b>
+                Battle {r.battle}: {w.you} {words(r.kind, r.chose, w).did} over {words(r.kind, r.hint, w).other}. <b>+{points(r.beat)}</b>
               </li>
             ))}
           </ul>
         </>
       )}
-      {done && costly.length === 0 && <p className="my-[0.4em]">No decision cost you more than 5 points.</p>}
+      {done && costly.length === 0 && <p className="my-[0.4em]">No decision cost {w.you} more than 5 points.</p>}
       <p className="mt-[0.8em] mb-0 text-xs opacity-60">
-        Each option played out on {deals(setup)} deals of the cards you couldn&apos;t see, with each bot playing at its level{setup.bots.includes("learned") ? " (Hard by a lighter version of its model)" : ""} and you and
-        any other people like the Medium bot from there. Points are chances of winning the game. Click a decision to see the board then.
+        Each option played out on {deals(setup)} deals of the cards {w.you} couldn&apos;t see, with each bot playing at its level{setup.bots.includes("learned") ? " (Hard by a lighter version of its model)" : ""} and{" "}
+        {w.you} and any other people like the Medium bot from there. Points are chances of winning the game. Click a decision to see the board then.
       </p>
     </section>
   );
