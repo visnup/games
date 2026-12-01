@@ -124,21 +124,21 @@ and the league, 10,000 against Hard):
 
 | rule | against Medium | against the league | against Hard |
 | --- | --- | --- | --- |
-| behind, take the lead with the cheapest card | 18.8 / 18.7 / 15.2 / 12.2 | 26.4 / 18.0 / 14.1 / 10.9 | 6.6 / 4.2 / 3.3 / 2.9 |
-| ahead, keep playing | 12.9 / 3.6 / −0.6 / −2.9 | 23.6 / 10.2 / 6.9 / 3.6 | 8.1 / 6.4 / 4.7 / 4.5 |
-| let the others spend first | 7.5 / 12.4 / 12.2 / 10.4 | 4.1 / 6.5 / 4.2 / 2.9 | 2.0 / 3.8 / 3.9 / 4.6 |
-| take back what you don't need | 7.3 / 5.4 / 5.3 / 4.3 | 11.7 / 7.9 / 7.1 / 6.1 | 1.5 / 2.2 / 2.1 / 1.8 |
-| Crows only when you'd still lead | 4.7 / 4.6 / 4.3 / 3.4 | 7.1 / 5.6 / 4.6 / 3.9 | 6.2 / 3.5 / 2.6 / 2.0 |
-| stop a chip that wins someone the game | 0.6 / 0.4 / 0.5 / 0.5 | 3.4 / 0.7 / 0.7 / 0.5 | 1.6 / 1.3 / 0.9 / 1.0 |
-| Doves for your own winning chip | 3.2 / 0.6 / 0.5 / 0.2 | 2.3 / 0.4 / 0.0 / −0.1 | 0.9 / 0.6 / 0.5 / 0.3 |
-| alone, finish it | 1.9 / 0.9 / 0.6 / 0.3 | 1.8 / 1.3 / 0.6 / 0.2 | 1.1 / 0.1 / −0.1 / 0.0 |
-| stay in cheaply | 0.4 / −1.7 / −0.6 / −0.8 | 5.5 / 3.8 / 3.3 / 2.9 | −1.2 / −0.3 / −0.6 / −0.3 |
+| behind, take the lead with the cheapest card | 18.7 / 18.8 / 15.1 / 12.1 | 26.4 / 17.8 / 14.1 / 11.0 | 6.6 / 4.1 / 3.4 / 2.9 |
+| ahead, keep playing | 13.0 / 3.6 / −0.7 / −2.7 | 23.7 / 10.1 / 6.8 / 3.8 | 8.0 / 6.3 / 4.7 / 4.5 |
+| let the others spend first | 7.4 / 12.5 / 12.2 / 10.4 | 4.4 / 6.5 / 4.1 / 2.8 | 1.9 / 3.7 / 3.8 / 4.5 |
+| take back what you don't need | 7.2 / 5.3 / 5.1 / 4.0 | 11.8 / 7.7 / 7.1 / 6.1 | 1.5 / 2.0 / 2.1 / 1.8 |
+| Crows only when you'd still lead | 4.7 / 4.7 / 4.2 / 3.4 | 7.1 / 5.5 / 4.6 / 4.0 | 6.2 / 3.4 / 2.6 / 1.9 |
+| stop a chip that wins someone the game | 0.5 / 0.4 / 0.5 / 0.5 | 3.5 / 0.8 / 0.8 / 0.6 | 1.6 / 1.2 / 0.8 / 0.9 |
+| Doves for your own winning chip | 3.1 / 0.4 / 0.4 / 0.2 | 2.3 / 0.2 / 0.2 / 0.0 | 0.9 / 0.5 / 0.5 / 0.3 |
+| alone, finish it | 1.8 / 0.8 / 0.6 / 0.2 | 2.0 / 1.3 / 0.6 / 0.3 | 1.0 / 0.1 / −0.1 / −0.1 |
+| stay in cheaply | 0.4 / −1.7 / −0.7 / −0.9 | 5.5 / 3.8 / 3.1 / 2.9 | −1.2 / −0.4 / −0.5 / −0.4 |
 
-Against Hard, a Medium bot wins 11.4%, 9.4%, 7.7% and 7.2% at 3–6 players. So the same points
+Against Hard, a Medium bot wins 11.4%, 9.3%, 7.7% and 7.2% at 3–6 players. So the same points
 are a bigger share of what it wins there.
 
-Two rules are bets on the table. "Ahead, keep playing" costs 0.6 points at a 5-player table of
-Medium bots and 2.9 at a 6-player one. At every other table it pays, by up to 24 points. "Stay in cheaply" pays only against
+Two rules are bets on the table. "Ahead, keep playing" costs 0.7 points at a 5-player table of
+Medium bots and 2.7 at a 6-player one. At every other table it pays, by up to 24 points. "Stay in cheaply" pays only against
 the league. Against Medium and Hard it costs up to 1.7 points. The sections below say why.
 
 ### What a battle looks like
@@ -146,7 +146,7 @@ the league. Against Medium and Hard it costs up to 1.7 points. The sections belo
 Most battles don't seem worth fighting. Among Hard bots, 63% of the players sit a battle out without
 playing a card at 6 players. At 3 players, 24% do. Battles get cheaper as the table grows. At 3
 players, everyone together plays about 11 cards a battle. At 6, they play about 6. The winner
-needs less, too: 21.3 strength at 3 players and 11.1 at 6. To see what battles look like, we
+needs less, too: 21.2 strength at 3 players and 11.1 at 6. To see what battles look like, we
 tallied every battle in 4,000 games among Hard bots (`scripts/battles.ts`):
 
 | among Hard bots | 3 players | 4 players | 5 players | 6 players |
@@ -157,9 +157,9 @@ tallied every battle in 4,000 games among Hard bots (`scripts/battles.ts`):
 | games won with one of each | 19% | 28% | 31% | 30% |
 | cards played a battle, everyone together | 10.8 | 6.4 | 5.9 | 5.6 |
 | players who sit a battle out without playing | 24% | 46% | 56% | 63% |
-| the winner's strength | 21.3 | 12.7 | 11.6 | 11.1 |
+| the winner's strength | 21.2 | 12.7 | 11.6 | 11.1 |
 | cards in the winner's row | 4.5 | 2.8 | 2.5 | 2.4 |
-| battles the Favor holder wins | 28% | 29% | 28% | 25% |
+| battles the Favor holder wins | 28% | 30% | 28% | 25% |
 | battles Crows ends | 26% | 17% | 16% | 16% |
 | battles Doves ends | 24% | 17% | 17% | 17% |
 
@@ -200,9 +200,9 @@ weakest force card instead won 50.5%, 34.7%, 26.4% and 21.8% at 3–6 players ag
 (40,000 games). The strongest card does about as well against Medium. Against the league, the
 strongest card does a little worse.
 
-At a 6-player table of today's Medium bots, this rule costs 2.9 points. Those bots chase every
+At a 6-player table of today's Medium bots, this rule costs 2.7 points. Those bots chase every
 lead. Perhaps a lead held against 5 of them draws cards out of all 5 (hypothesis, untested). Against
-the league it's worth 3.6 to 24 points. Against Hard it's worth 4.5 to 8.1. Keep playing.
+the league it's worth 3.8 to 24 points. Against Hard it's worth 4.5 to 8.0. Keep playing.
 
 ### Let the others spend first
 
@@ -210,8 +210,8 @@ Behind with nothing down and 2 or more others still in, pass. Let them spend the
 each other. The exceptions are a chip that would win you the game and a chip that would win
 someone else the game (the next section).
 
-Waiting is worth 7.5 to 12.4 points against Medium and 2.0 to 4.6 against Hard. The bigger the
-table, the more it's worth against Hard. At 6 players, it's worth 4.6 points there. The first
+Waiting is worth 7.4 to 12.5 points against Medium and 1.9 to 4.5 against Hard. The bigger the
+table, the more it's worth against Hard. At 6 players, it's worth 4.5 points there. The first
 Medium fought every battle. Against that Medium, a waiting player won 58.8% at 3 players and 70 to
 72% at 4–6 (40,000 games).
 
@@ -248,10 +248,10 @@ other kind (40,000 games):
 
 | one player | table | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| leaves it to others (Medium) | denies every winning chip | 27.7% | 27.8% | 26.6% |
-| denies every winning chip | leaves it to others (Medium) | 22.4% | 14.6% | 11.1% |
-| leaves it to others (Medium) | opens without waiting | 31.9% | 33.3% | 33.0% |
-| denies every winning chip | opens without waiting | 37.5% | 38.6% | 39.7% |
+| leaves it to others (Medium) | denies every winning chip | 27.8% | 27.5% | 26.4% |
+| denies every winning chip | leaves it to others (Medium) | 22.4% | 14.8% | 11.3% |
+| leaves it to others (Medium) | opens without waiting | 32.2% | 33.3% | 32.8% |
+| denies every winning chip | opens without waiting | 37.5% | 38.2% | 39.3% |
 
 Among players who deny, leaving it to them wins 1.1 fair shares at 4 players and 1.6 at 6. Among
 players who open every battle without waiting, denying yourself is better.
@@ -266,23 +266,23 @@ where everyone else keeps the deal. In the last, one player keeps the deal alone
 
 | one player | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| keeps the deal | 34.0% | 25.6% | 20.0% | 16.8% |
-| makes the deal and never denies | 32.0% | 25.2% | 19.0% | 15.7% |
-| never made it (Medium) | 36.3% | 28.8% | 21.6% | 17.4% |
-| keeps the deal at a table of Medium bots | 31.9% | 22.5% | 15.6% | 12.2% |
+| keeps the deal | 34.1% | 25.6% | 20.0% | 16.8% |
+| makes the deal and never denies | 32.0% | 25.2% | 19.0% | 15.6% |
+| never made it (Medium) | 36.3% | 28.7% | 21.6% | 17.4% |
+| keeps the deal at a table of Medium bots | 32.0% | 22.6% | 15.9% | 12.4% |
 
-The player who stays out wins the most: 3 to 3.8 points over a fair share at 3 and 4 players.
+The player who stays out wins the most: 3 to 3.7 points over a fair share at 3 and 4 players.
 That player gets the deal's protection without ever paying for it. Once you're in the deal, keep
-it. A player who breaks the deal hands the threat the game. Breaking it costs 0.4 to 2 points.
-Keeping the deal alone costs 1.4 to 4.5 points under a fair share. Nobody else at that table denies for you.
+it. A player who breaks the deal hands the threat the game. Breaking it costs 0.4 to 2.1 points.
+Keeping the deal alone costs 1.3 to 4.3 points under a fair share. Nobody else at that table denies for you.
 
 We don't know yet why the player outside the deal gains. We also don't know whether another deal
 could stop that.
 
 Hard can't make the deal: it's a model, not a list of rules. So we tried the deal with Hard two
-ways (10,000 games). Keeping the deal alone among Hard bots costs 1.2 to 1.3 points at 4 to 6
+ways (10,000 games). Keeping the deal alone among Hard bots costs 1.2 to 1.4 points at 4 to 6
 players and nothing at 3. That's less than among Medium bots. A Hard player at a table that keeps
-the deal wins 66.2%, 46.7%, 38.8% and 31.3% at 3–6 players. Medium in that seat wins 36.3% to
+the deal wins 66.3%, 46.8%, 38.7% and 31.1% at 3–6 players. Medium in that seat wins 36.3% to
 17.4%. Hard stays out of the deal and still wins about twice a fair share.
 
 We haven't tried the deal against the league. Other deals are untried: taking turns
@@ -296,11 +296,11 @@ only with a card of your own down. The Favor's 1 strength alone isn't enough. Cr
 a card in your row. Ties go to fewer cards. So Crows can hand away a tie you were winning. Before
 you play Crows, count it and check that you still lead.
 
-Playing Crows this way is worth 3.4 to 4.7 points against Medium, 3.9 to 7.1 against the league and
-2.0 to 6.2 against Hard. Playing Crows only with a card down came first. It gained 2 to 5 points
+Playing Crows this way is worth 3.4 to 4.7 points against Medium, 4.0 to 7.1 against the league and
+1.9 to 6.2 against Hard. Playing Crows only with a card down came first. It gained 2 to 5 points
 over Crows whenever ahead. Medium then checked the lead only before playing Crows. 27% of its
 Crows plays lost the battle (8,953 of 33,171, in 20,000 games). Counting Crows in the row gains
-2.2, 1.6, 1.2 and 0.8 points at 3–6 players against that Medium. It gains 1.9, 2.3, 1.6 and 1.1
+2.2, 1.5, 1.2 and 0.8 points at 3–6 players against that Medium. It gains 2.0, 2.2, 1.6 and 1.1
 against the league (40,000 games).
 
 ### Take back what you don't need
@@ -313,8 +313,8 @@ is a way to spend less in one. Bait has three uses:
 - Leading by more than 4 with others still in, take back the biggest card that keeps that lead.
 - Before you give up a battle, take back your biggest force card.
 
-Together these are worth 4.3 to 7.3 points against Medium and 6.1 to 11.7 against the league.
-Against Hard they're worth 1.5 to 2.2.
+Together these are worth 4.0 to 7.2 points against Medium and 6.1 to 11.8 against the league.
+Against Hard they're worth 1.5 to 2.1.
 
 Medium used to Bait back a 1 while behind with others still in. That kept it in the battle for
 nothing. Dropping that use won 1.3, 1.7, 1.1 and 0.8 points at 3–6 players against Medium (40,000
@@ -324,8 +324,8 @@ games). It tied the league and Hard. So we dropped it.
 
 With nobody else left in, nobody can answer. If your hand would overtake the leader, play your
 strongest card. Then play the next strongest until you lead. Rule 1 then takes back what you
-didn't need. This is worth 0.3 to 1.9 points against Medium and the league. Against Hard it's worth
-1.1 points at 3 players and nothing at 4 to 6.
+didn't need. This is worth 0.2 to 2.0 points against Medium and the league. Against Hard it's worth
+1.0 point at 3 players and nothing at 4 to 6.
 
 ### Doves for your own winning chip
 
@@ -335,7 +335,7 @@ winning chip. Say you're losing the battle for the chip that would end the game 
 it with Doves. Also play Doves on someone else's winning chip once nobody else is left in to stop
 them.
 
-This rule is worth 3.2 points at 3 players against Medium. At 4 to 6 players it's worth half a
+This rule is worth 3.1 points at 3 players against Medium. At 4 to 6 players it's worth half a
 point at most. Doves is a poor card in an opening hand: 1 to 2 points below a random card. We
 looked at every chance to play Doves on someone else's lead in 16,000 games. Playouts on 64 deals
 scored each chance (`scripts/fates.ts` as of 75b7650):
@@ -377,12 +377,12 @@ worth to play well. To simulate, one player plays as if the card weren't in its 
 
 | playing it as Medium does | against Medium | against the league | against Hard |
 | --- | --- | --- | --- |
-| Fury | 16.7 / 11.3 / 9.1 / 7.2 | 16.6 / 9.1 / 7.5 / 6.1 | 6.5 / 4.0 / 2.8 / 2.1 |
-| Legend | 9.7 / 7.5 / 5.8 / 4.6 | 9.1 / 5.2 / 4.8 / 3.9 | 3.9 / 2.7 / 2.0 / 1.7 |
-| Bait | 8.1 / 5.9 / 5.3 / 4.8 | 11.7 / 7.9 / 7.3 / 6.0 | 1.5 / 2.2 / 2.1 / 1.8 |
-| Crows | 5.3 / 4.9 / 4.6 / 3.2 | 6.8 / 5.6 / 4.9 / 4.1 | 6.2 / 3.5 / 2.6 / 2.0 |
-| Winter | 3.6 / 2.3 / 1.9 / 1.4 | 3.3 / 1.7 / 1.7 / 1.3 | 1.5 / 0.8 / 0.7 / 0.9 |
-| Doves | 3.4 / 0.5 / 0.5 / 0.4 | 2.3 / 0.5 / 0.1 / 0.0 | 0.9 / 0.6 / 0.5 / 0.3 |
+| Fury | 16.5 / 11.1 / 8.7 / 7.1 | 16.4 / 9.2 / 7.6 / 6.0 | 6.5 / 4.0 / 2.7 / 2.1 |
+| Legend | 9.8 / 6.9 / 5.7 / 4.7 | 9.2 / 5.3 / 4.5 / 3.7 | 3.9 / 2.5 / 2.0 / 1.6 |
+| Bait | 7.9 / 5.6 / 5.1 / 4.5 | 11.8 / 7.7 / 7.5 / 6.0 | 1.5 / 2.0 / 2.1 / 1.8 |
+| Crows | 5.5 / 4.7 / 4.3 / 3.4 | 7.0 / 5.4 / 4.8 / 3.9 | 6.2 / 3.4 / 2.6 / 1.9 |
+| Winter | 3.8 / 2.0 / 2.2 / 1.5 | 3.2 / 1.8 / 1.8 / 1.3 | 1.5 / 0.8 / 0.8 / 0.9 |
+| Doves | 3.4 / 0.3 / 0.6 / 0.3 | 2.2 / 0.4 / 0.4 / 0.1 | 0.9 / 0.5 / 0.5 / 0.3 |
 
 Against Hard, Medium wins only 7 to 11% of games. So every card is worth fewer points there. Fury
 and Crows are worth the most against Hard: about 6 points at 3 players and 2 at 6. Crows holds its
@@ -401,20 +401,22 @@ game. In a Winter battle it's the strongest card at the table by far.
 more cards down, or a Legend. Medium plays Winter only when Winter takes the lead outright. Medium
 counts Winter as cheap as a 3.
 
-We played out every other fate card at every chance in 16,000 Medium games (`scripts/fates.ts
---card <fate>`). Where Medium doesn't play the card, the gain from playing it:
+We played out every fate card at every chance in 16,000 Medium games (`scripts/fates.ts --card
+<fate>`). Where Medium doesn't play the card, the gain from playing it:
 
 | fate card | chances a game Medium passes up | gain there, points | where it gains most |
 | --- | --- | --- | --- |
-| Bait | 8.2 | 2.2 | you lead by more than 10: 3.8 |
-| Legend | 4.1 | 0.8 | Winter's out: 3.8 |
-| Fury | 5.6 | −1.1 | you lead by 5 to 10: 5.8; by more: 8.2 |
-| Doves | 5.0 | −3.1 | you're more than 10 behind: 1.8 |
-| Winter | 5.8 | −2.7 | nowhere |
-| Crows | 4.1 | −16.4 | nowhere |
+| Bait | 21.7 | 0.0 | you're more than 10 behind: 1.6 |
+| Doves | 5.6 | −1.9 | you're more than 10 behind: 3.3 |
+| Legend | 4.1 | −2.3 | your hand's strength is 10 or less: 2.1 |
+| Fury | 4.9 | −3.4 | nowhere |
+| Winter | 5.5 | −4.0 | nowhere |
+| Crows | 5.6 | −11.6 | nowhere |
 
-Bait and Fury while leading became rules 1 and 4. Legend's gains are spread too thin to make a rule
-of. Every other chance to play Winter, Doves or Crows loses.
+An earlier run, against the Medium before rules 1 and 4, found Bait gaining 3.8 points and Fury 8.2
+while far ahead. Those plays became rules 1 and 4. Against today's Medium, no fate card gains much
+where Medium passes it up. Doves more than 10 behind gains 3.3 points, 0.6 times a game. We haven't
+tried it as a rule yet. Legend with a weak hand comes up only 0.1 times a game.
 
 ### Which chip to fight over
 
@@ -427,18 +429,18 @@ way at a table of Medium bots (`variants.ts`, 40,000 games):
 
 | chip | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| our own progress, then blocking (Medium) | 33.6% | 24.9% | 20.4% | 16.6% |
-| by playouts, 32 deals | 36.3% | 26.6% | 22.0% | 18.2% |
-| helping the closest opponent least, first | 30.6% | 23.4% | 19.0% | 15.4% |
-| our own progress only | 34.3% | 24.5% | 20.3% | 16.9% |
-| at random | 27.5% | 19.2% | 15.5% | 12.5% |
+| our own progress, then blocking (Medium) | 33.5% | 24.9% | 20.3% | 16.5% |
+| by playouts, 32 deals | 36.4% | 26.7% | 21.8% | 18.0% |
+| helping the closest opponent least, first | 30.7% | 23.4% | 18.9% | 15.3% |
+| our own progress only | 34.3% | 24.5% | 20.2% | 16.8% |
+| at random | 27.6% | 19.1% | 15.5% | 12.4% |
 
 Against Medium, the pick is worth 4 to 6 points over picking at random. Medium's pick gets most of
-that. Playing each chip out gains 1.6 to 2.7 points more. Your own progress comes first. Blocking
+that. Playing each chip out gains 1.5 to 2.9 points more. Your own progress comes first. Blocking
 the closest opponent first costs up to 3 points.
 
 Against Hard bots (10,000 games), the noise on a difference is about ±0.9 points. Picking at
-random still costs 2 to 3.6 points. Blocking first costs 0.4 to 1.2. Our own progress alone ties
+random still costs 1.9 to 3.6 points. Blocking first costs 0.5 to 1.3. Our own progress alone ties
 Medium's pick. Playouts no longer gain anything: they tie Medium's pick or lose up to 0.7. The
 playouts assume Medium plays on in the other seats. So their gain against Medium was a bet on
 Medium.
@@ -452,15 +454,15 @@ way at a table of Medium bots (`variants.ts`, 40,000 games):
 
 | on passing with no force cards | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| discard (Medium) | 33.6% | 24.9% | 20.4% | 16.6% |
-| discard or keep, by playouts on 32 deals | 34.2% | 25.3% | 21.0% | 17.1% |
-| keep the hand | 25.3% | 20.2% | 17.5% | 14.6% |
-| keep it if it has Doves | 31.6% | 23.9% | 19.6% | 16.2% |
-| keep it if it has Doves and you're a chip from winning | 33.4% | 24.8% | 20.4% | 16.6% |
+| discard (Medium) | 33.5% | 24.9% | 20.3% | 16.5% |
+| discard or keep, by playouts on 32 deals | 34.2% | 25.3% | 20.9% | 17.0% |
+| keep the hand | 25.2% | 20.4% | 17.4% | 14.6% |
+| keep it if it has Doves | 31.5% | 24.0% | 19.6% | 16.1% |
+| keep it if it has Doves and you're a chip from winning | 33.4% | 24.9% | 20.3% | 16.5% |
 
-Always discarding is within 0.6 points of playing each choice out. The fate cards left in such a
+Always discarding is within 0.7 points of playing each choice out. The fate cards left in such a
 hand are worth less than getting to the next deal sooner. Keeping them costs 8.3 points at 3
-players and 2 at 6. Discard Doves too. Doves saves your own winning chip. But keeping a hand for
+players and 1.9 at 6. Discard Doves too. Doves saves your own winning chip. But keeping a hand for
 its Doves costs 0.4 to 2 points. Keeping it only when you're a chip from winning gains nothing.
 
 Against Hard bots (10,000 games), discarding still holds. Keeping the hand costs 3.7 points at 3
@@ -477,12 +479,12 @@ size and counted each seat's wins (`scripts/sim.ts --hard`):
 
 | players | seat 1 | seat 2 | seat 3 | seat 4 | seat 5 | seat 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3 | 33.9% | 34.2% | 31.9% | | | |
-| 4 | 24.6% | 27.5% | 25.7% | 22.3% | | |
-| 5 | 20.1% | 21.9% | 20.1% | 20.2% | 17.7% | |
-| 6 | 17.3% | 18.8% | 16.2% | 15.7% | 16.9% | 15.2% |
+| 3 | 33.9% | 34.4% | 31.8% | | | |
+| 4 | 24.5% | 27.5% | 25.7% | 22.3% | | |
+| 5 | 20.3% | 21.9% | 20.1% | 20.1% | 17.7% | |
+| 6 | 17.4% | 18.7% | 16.2% | 15.6% | 17.0% | 15.2% |
 
-Seat 2 is best: 0.9 to 2.5 points over a fair share. The last seat is worst: 1.4 to 2.7 points
+Seat 2 is best: 1.1 to 2.5 points over a fair share. The last seat is worst: 1.5 to 2.7 points
 under. The chart's bands show the noise: 2 standard errors, about a point either way. Where a band
 crosses zero, we can't tell that seat from a fair share. The other seats are within about a point
 of a fair share.
@@ -504,24 +506,24 @@ Each number is good to about a point either way.
 <!-- the chart's data, which charts.ts and /learn/cards read
 | card | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| 10 | 2.9 | 8.4 | 7.7 | 7.2 |
-| Legend | 3.8 | 7.4 | 6.3 | 5.5 |
-| Crows | 4.8 | 4.5 | 4.9 | 3.2 |
-| Fury | 2.1 | 2.4 | 2.7 | 1.7 |
-| 6 | 0.4 | 1.2 | 1.2 | 1.3 |
-| 5 | −0.2 | −0.1 | −0.6 | −0.1 |
-| Winter | −0.7 | −1.2 | −0.8 | −0.1 |
-| 4 | −0.6 | −1.2 | −1.0 | −0.8 |
-| Doves | −1.0 | −1.0 | −1.8 | −2.1 |
-| 3 | −1.1 | −2.2 | −1.6 | −1.5 |
-| Bait | −2.4 | −2.1 | −1.6 | −1.4 |
-| 2 | −1.7 | −3.3 | −2.3 | −1.8 |
-| 1 | −1.9 | −4.5 | −3.3 | −3.2 |
+| 10 | 3.0 | 8.4 | 7.6 | 7.3 |
+| Legend | 3.9 | 7.5 | 6.4 | 5.5 |
+| Crows | 4.8 | 4.5 | 4.9 | 3.3 |
+| Fury | 2.0 | 2.4 | 2.7 | 1.7 |
+| 6 | 0.5 | 1.3 | 1.1 | 1.3 |
+| 5 | −0.1 | −0.1 | −0.6 | −0.1 |
+| Winter | −0.8 | −1.1 | −0.7 | 0.0 |
+| 4 | −0.5 | −1.1 | −1.1 | −0.8 |
+| Doves | −1.0 | −0.9 | −1.7 | −2.1 |
+| 3 | −1.1 | −2.1 | −1.7 | −1.5 |
+| Bait | −2.3 | −2.2 | −1.7 | −1.5 |
+| 2 | −1.5 | −3.2 | −2.4 | −1.8 |
+| 1 | −1.9 | −4.5 | −3.5 | −3.2 |
 -->
 
 These values are against a random card. A card worth nothing is about average. Force cards are
 worth about their value: a 10 the most and a 1 the least. A Legend is worth nearly a 10. Crows is
-the third-best card: 3.2 to 4.9 points. Bait and Doves are worth less than a random card.
+the third-best card: 3.3 to 4.9 points. Bait and Doves are worth less than a random card.
 
 At 3 players, a 10 is worth only about 3 points. Your opening hand only plays the first round. A
 3-player game among Hard bots usually lasts three rounds or more. In those games, a 10 is worth 2.4
@@ -548,15 +550,15 @@ league`, 4,000 games):
 
 | playouts, guessing the others play | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| 32 deals, like today's Medium | 40.1% | 33.2% | 25.8% | 22.2% |
-| 32 deals, like a league Medium at random | 50.5% | 40.6% | 32.3% | 26.9% |
-| 32 deals, like the league Medium actually in each seat | 67.5% | 58.3% | 49.2% | 45.5% |
-| 8 deals, like today's Medium | 18.6% | 17.1% | 12.6% | 10.1% |
-| 8 deals, like a league Medium at random | 28.9% | 22.2% | 15.1% | 14.5% |
-| 8 deals, like the league Medium actually in each seat | 39.7% | 34.9% | 29.1% | 26.4% |
-| today's Medium, for comparison | 48.3% | 34.1% | 26.6% | 22.2% |
+| 32 deals, like today's Medium | 40.6% | 33.0% | 24.8% | 22.1% |
+| 32 deals, like a league Medium at random | 50.8% | 39.3% | 31.4% | 27.1% |
+| 32 deals, like the league Medium actually in each seat | 67.1% | 57.9% | 49.8% | 46.0% |
+| 8 deals, like today's Medium | 19.4% | 17.0% | 13.3% | 11.2% |
+| 8 deals, like a league Medium at random | 28.7% | 21.7% | 15.1% | 14.2% |
+| 8 deals, like the league Medium actually in each seat | 39.2% | 33.7% | 28.6% | 25.6% |
+| today's Medium, for comparison | 48.2% | 34.1% | 26.7% | 21.9% |
 
-Knowing how each player plays is worth 23 to 27 points at 32 deals. That's more than quadrupling
+Knowing how each player plays is worth 24 to 27 points at 32 deals. That's more than quadrupling
 the deals. Knowing what kinds of players sit at the table is worth 5 to 10 of those points. The
 rest is knowing who's who. The versions of Medium differ most in what you can see: who waits, who
 opens with a 1 and who chases every battle.
@@ -570,19 +572,19 @@ To compare the bots, we seated one player of each kind at a table of Medium bots
 
 | strategy | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| default | 33.6% | 24.9% | 20.3% | 16.6% |
-| learned, Hard | 67.9% | 50.5% | 45.2% | 40.0% |
-| playouts, 128 deals | 66.5% | 59.3% | 51.4% | 47.2% |
-| playouts, 32 deals | 52.6% | 43.4% | 34.8% | 32.5% |
-| playouts, 8 deals | 25.7% | 19.1% | 16.6% | 16.4% |
-| first default, Easy | 10.5% | 2.6% | 1.9% | 1.4% |
-| spender: chase every battle | 10.1% | 2.9% | 2.2% | 1.7% |
-| no Bait | 11.0% | 3.3% | 2.5% | 2.1% |
+| default | 33.5% | 24.9% | 20.3% | 16.5% |
+| learned, Hard | 68.0% | 50.4% | 45.0% | 39.8% |
+| playouts, 128 deals | 66.7% | 59.9% | 51.1% | 47.5% |
+| playouts, 32 deals | 52.8% | 42.0% | 34.7% | 32.7% |
+| playouts, 8 deals | 25.8% | 18.5% | 17.5% | 15.7% |
+| first default, Easy | 10.3% | 2.6% | 1.9% | 1.4% |
+| spender: chase every battle | 10.0% | 2.8% | 2.2% | 1.7% |
+| no Bait | 10.9% | 3.2% | 2.5% | 2.0% |
 | random | 1.0% | 0.6% | 0.4% | 0.3% |
 | passive: never play | 0.0% | 0.0% | 0.0% | 0.0% |
 
 "Default" is Medium. Hard wins 2.0 to 2.4 fair shares against Medium. Against the league, Hard wins
-70.3%, 54.9%, 48.4% and 42.4% at 3–6 players (20,000 games). Easy wins a tenth of a fair share or
+70.3%, 54.8%, 48.2% and 42.1% at 3–6 players (20,000 games). Easy wins a tenth of a fair share or
 less at 4 to 6 players. Spending to win every battle is ruinous. So is never taking a card back
 with Bait.
 
@@ -594,14 +596,15 @@ seat at a table of Medium bots (4,000 games):
 
 | playouts | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| racing, up to 128 deals | 66.7% | 58.3% | 49.8% | 47.3% |
-| racing, Hard's top 3 moves | 69.0% | 56.1% | 48.6% | 43.1% |
-| racing, up to 512 deals | 70.0% | 62.3% | 56.1% | 54.9% |
-| racing, up to 512 deals, Hard's top 3 moves | 71.7% | 59.6% | 51.3% | 46.0% |
+| racing, up to 128 deals | 66.3% | 57.0% | 49.8% | 46.5% |
+| racing, Hard's top 3 moves | 73.8% | 57.6% | 50.5% | 45.2% |
+| racing, up to 512 deals | 70.0% | 63.6% | 57.3% | 54.1% |
+| racing, up to 512 deals, Hard's top 3 moves | 74.3% | 58.7% | 53.9% | 49.4% |
 
-Racing on 128 deals costs 0.6 times as much as 128 full deals. Racing ties full playouts on 128
-deals. Pruning to Hard's top 3 ties at 3 players and loses up to 9 points at 6. So there's still
-room above Hard.
+Racing on 128 deals costs 0.6 times as much as 128 full deals. Racing comes within 3 points of full
+playouts on 128 deals. Pruning to Hard's top 3 gains 4 to 8 points at 3 players. At 4 to 6 players
+it ties racing on 128 deals and loses 3 to 5 points against racing on 512. So there's still room
+above Hard.
 
 ## Appendix: under the hood
 
@@ -614,8 +617,10 @@ The How to Play leaves a few things open. The simulator reads them this way:
   tie-break. Bait and Winter don't stay in a row. So they don't count. The Favor isn't a card
   played.
 - "Highest single value card" is the card's value in the battle. Under Winter, every force card
-  is a 1 and a Legend is still 10. CMYK ruled that way in a reply to a player's question. Every
-  number in this guide predates that reading: the simulator used to read a 10 as 10 under Winter.
+  is a 1 and a Legend is still 10. CMYK ruled that way in a reply to a player's question. Before
+  the ruling, the simulator read a 10 as 10 under Winter. We reran this guide's tables under the
+  ruling on 1 December 2026. Some numbers still predate it: Hard's training and the rounds tables,
+  the Doves table and a 10's worth by game length.
 - A Favor holder with no cards still has the Favor's 1 strength.
 - A battle that leaves nobody with cards ends the round. Everyone gets a fresh deal from a full
   reshuffle.
@@ -649,24 +654,24 @@ default. A difference of two rows has more noise: ±1.8 points at 3 players and 
 
 | without the rule | 3 players | 6 players |
 | --- | --- | --- |
-| only overtake with a single card, alone | 62.9% | 26.2% |
-| no 1 once something's played | 62.6% | 27.0% |
-| press with the strongest card, not a Fury | 60.8% | 25.8% |
-| Bait back a 1 while behind | 60.4% | 25.4% |
-| today's default | 60.2% | 25.6% |
-| deny every winning chip | 60.2% | 49.0% |
-| Crows while leading before it's played | 59.5% | 25.3% |
-| open with a 1 or Fury with nobody else in | 59.5% | 25.7% |
-| pass only at a single card's reach of the lead | 58.7% | 25.1% |
-| no Bait back after winning | 58.0% | 25.3% |
-| Crows whenever ahead | 57.9% | 24.4% |
-| pass when ahead with an empty row | 56.3% | 22.1% |
-| open battles: don't wait | 52.9% | 41.4% |
-| open with a 1 or Fury before waiting | 52.0% | 32.3% |
-| pass when ahead with something played | 50.3% | 23.0% |
-| the first default | 39.4% | 37.4% |
+| only overtake with a single card, alone | 63.6% | 25.4% |
+| no 1 once something's played | 62.7% | 26.1% |
+| press with the strongest card, not a Fury | 60.7% | 25.4% |
+| Bait back a 1 while behind | 60.4% | 25.3% |
+| today's default | 60.3% | 25.3% |
+| deny every winning chip | 60.3% | 48.6% |
+| Crows while leading before it's played | 59.8% | 24.8% |
+| open with a 1 or Fury with nobody else in | 59.4% | 25.1% |
+| no Bait back after winning | 58.3% | 24.7% |
+| Crows whenever ahead | 58.3% | 24.3% |
+| pass only at a single card's reach of the lead | 58.1% | 24.5% |
+| pass when ahead with an empty row | 56.0% | 21.2% |
+| open battles: don't wait | 52.4% | 41.1% |
+| open with a 1 or Fury before waiting | 51.3% | 32.0% |
+| pass when ahead with something played | 50.7% | 23.0% |
+| the first default | 38.8% | 37.6% |
 
-Against playouts, Medium wins 60.2% at 3 players. Leaving a winning chip for the others to deny is
+Against playouts, Medium wins 60.3% at 3 players. Leaving a winning chip for the others to deny is
 a bet on the others. Playouts expect the others to deny it. So among playouts, nobody does. There,
 denying it yourself is worth 23 points at 6 players. Waiting is the same bet at 6 players. Against
 playouts, opening wins 15.8 points more there.
