@@ -127,7 +127,9 @@ export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]
   const [rows, setRows] = useState<Reviewed[]>([]);
   const [finished, setFinished] = useState(0);
   const total = log.filter((c) => c.seat === seat).length;
-  const k = Math.max(1, Math.min(globalThis.navigator?.hardwareConcurrency || 4, total));
+  // a phone's Safari crashed with a worker per core, each holding the Hard model
+  const cores = globalThis.matchMedia?.("(pointer: coarse)").matches ? 2 : globalThis.navigator?.hardwareConcurrency || 4;
+  const k = Math.max(1, Math.min(cores, total));
   const done = finished === k;
   useEffect(() => {
     // a worker per core, each taking every kth decision
@@ -137,7 +139,11 @@ export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]
       worker.postMessage([setup, log, seat, [i, k]]);
       return worker;
     });
-    return () => workers.forEach((w) => w.terminate());
+    return () => {
+      workers.forEach((w) => w.terminate());
+      setRows([]);
+      setFinished(0);
+    };
     // a new setup and log arrive with every render, but only these change the review
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setup.seed, log.length, seat, k]);
