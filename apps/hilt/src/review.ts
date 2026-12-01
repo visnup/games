@@ -33,12 +33,17 @@ export const label = (m: Move) => (m ? (m.take ? `Bait for the ${name(m.take)}` 
  * unless `self`, when it plays as its own kind. With `part: [i, k]`, only every `k`th decision
  * from the `i`th, so `k` workers can share the review.
  */
-export function* review(
+export function* review(...args: Parameters<typeof reviewing>): Generator<Reviewed> {
+  for (const r of reviewing(...args)) if (r) yield r;
+}
+
+/** `review()`, pausing with `undefined` after every deal played out, so a page can share its thread. */
+export function* reviewing(
   setup: Setup,
   log: Choice[],
   seat: number,
   { deals = 400, bots = {}, part = [0, 1], self = false }: { deals?: number; bots?: Record<string, Policy>; part?: [number, number]; self?: boolean } = {},
-): Generator<Reviewed> {
+): Generator<Reviewed | undefined> {
   const people = { ...setup, bots: setup.bots.map(() => false as const) };
   const policies = setup.bots.map((b, i) => ((i !== seat || self) && b && bots[b]) || defaultPolicy);
   let mine = 0;
@@ -50,16 +55,49 @@ export function* review(
     if (choice.kind !== "color" && !p.hand.length) continue;
     const rng = mulberry32(n + 1);
     const seeds = Array.from({ length: deals }, () => Math.floor(rng() * 2 ** 32));
-    const odds = (before: (g: Game) => void, move?: Move) =>
-      seeds.reduce((w, s) => {
+    function* odds(before: (g: Game) => void, move?: Move) {
+      let w = 0;
+      for (const s of seeds) {
         const g = sample(game, p, mulberry32(s), policies);
         before(g);
-        return w + +(g.run(move).winner === seat);
-      }, 0) / deals;
+        w += +(g.run(move).winner === seat);
+        yield;
+      }
+      return w / deals;
+    }
+    function* options<T>(each: readonly T[], label: (t: T) => string, before: (t: T) => (g: Game) => void, move?: (t: T) => Move) {
+      const all = [];
+      for (const t of each) all.push({ label: label(t), win: yield* odds(before(t), move?.(t)) });
+      return all;
+    }
     const battle = game.fighting ? game.battles : game.battles + 1;
     if (choice.kind === "move")
-      yield { n, battle, kind: "move", chose: label(resolve(game, p, choice)), hint: label(defaultPolicy.move(game, p)), options: moves(game, p).map((m) => ({ label: label(m), win: odds(() => {}, m) })) };
-    else if (choice.kind === "color") yield { n, battle, kind: "color", chose: choice.color, hint: defaultPolicy.color(game, p), options: COLORS.map((c) => ({ label: c, win: odds((g) => (g.color = c)) })) };
+      yield {
+        n,
+        battle,
+        kind: "move",
+        chose: label(resolve(game, p, choice)),
+        hint: label(defaultPolicy.move(game, p)),
+        options: yield* options(
+          moves(game, p),
+          label,
+          () => () => {},
+          (m) => m,
+        ),
+      };
+    else if (choice.kind === "color")
+      yield {
+        n,
+        battle,
+        kind: "color",
+        chose: choice.color,
+        hint: defaultPolicy.color(game, p),
+        options: yield* options(
+          COLORS,
+          (c) => c,
+          (c) => (g) => (g.color = c),
+        ),
+      };
     else
       yield {
         n,
@@ -68,13 +106,10 @@ export function* review(
         chose: String(choice.dump),
         hint: String(defaultPolicy.dump(game, p)),
         // the decision comes partway through passing, before the turn moves on
-        options: [false, true].map((dump) => ({
-          label: String(dump),
-          win: odds((g) => {
-            if (dump) g.pile.push(...g.players[seat].hand.splice(0));
-            g.next();
-          }),
-        })),
+        options: yield* options([false, true], String, (dump) => (g) => {
+          if (dump) g.pile.push(...g.players[seat].hand.splice(0));
+          g.next();
+        }),
       };
   }
 }

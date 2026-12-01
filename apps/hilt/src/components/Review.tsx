@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Choice, Setup } from "../replay.ts";
 import { deals, type Reviewed } from "../review.ts";
 
+// Safari's workers ran the review 5 to 100 times slower than its page did, or never finished.
+// Every browser on iOS is WebKit too.
+const webkit = () => /AppleWebKit/.test(globalThis.navigator?.userAgent ?? "") && !/Chrome\//.test(navigator.userAgent);
+
 const pct = (x: number) => `${Math.round(100 * x)}%`;
 const points = (x: number) => Math.round(100 * x);
 
@@ -129,9 +133,32 @@ export function Review({ setup, log, seat, show }: { setup: Setup; log: Choice[]
   const total = log.filter((c) => c.seat === seat).length;
   // a phone's Safari crashed with a worker per core, each holding the Hard model
   const cores = globalThis.matchMedia?.("(pointer: coarse)").matches ? 2 : globalThis.navigator?.hardwareConcurrency || 4;
-  const k = Math.max(1, Math.min(cores, total));
+  const k = webkit() ? 1 : Math.max(1, Math.min(cores, total));
   const done = finished === k;
   useEffect(() => {
+    if (webkit()) {
+      let stopped = false;
+      void (async () => {
+        const [{ reviewing }, { reviewBots }] = await Promise.all([import("../review.ts"), import("./reviewBots.ts")]);
+        const it = reviewing(setup, log, seat, { deals: deals(setup), bots: await reviewBots(setup) });
+        // a slice at a time, so the page keeps responding
+        for (let r = it.next(); !stopped; await new Promise((go) => setTimeout(go))) {
+          for (const end = performance.now() + 10; !r.done && performance.now() < end; r = it.next()) {
+            const row = r.value;
+            if (row) setRows((rows) => [...rows, row]);
+          }
+          if (r.done) {
+            setFinished(1);
+            break;
+          }
+        }
+      })();
+      return () => {
+        stopped = true;
+        setRows([]);
+        setFinished(0);
+      };
+    }
     // a worker per core, each taking every kth decision
     const workers = Array.from({ length: k }, (_, i) => {
       const worker = new Worker(new URL("./review.worker.ts", import.meta.url), { type: "module" });
