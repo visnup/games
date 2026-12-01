@@ -59,7 +59,7 @@ Its last page has the card list and each fate card's rule.
   chunks across cores, so results don't depend on the core count. Scripts guard their main code
   with `if (import.meta.main)`.
 - `scripts/sim.ts`: quick Monte Carlo. `node scripts/sim.ts --n 100000 --players 4` prints wins
-  by seat; `--log` prints every play and `--csv` a row per game, both on one core with `--seed`.
+  by seat among Medium bots, and `--hard` among Hard bots; `--log` prints every play and `--csv` a row per game, both on one core with `--seed`.
 - `scripts/strategies.ts`: one player of each strategy against the default in every other seat.
 - `scripts/charts.ts` draws `charts/*.svg` from the tables in `README.md`, with Observable Plot
   and jsdom, following magical-athlete's chart rules: magenta to blue through white for a loss

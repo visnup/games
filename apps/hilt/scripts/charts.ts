@@ -78,7 +78,7 @@ save("seats", {
   marks: [
     Plot.ruleY([0], dashed),
     Plot.line(seats, { x: "seat", y: "over", stroke: "players", strokeWidth: 2, marker: true }),
-    // seat 2's four lines meet within a point of each other
+    // seat 2's four lines meet within 2 points of each other
     Plot.text(
       seats.filter((d) => d.seat === 2 && d.players === "6 players"),
       { x: "seat", y: "over", text: (d) => plus(d.over), dy: -10, fontSize: 9, ...halo },

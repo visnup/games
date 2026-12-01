@@ -257,6 +257,8 @@ const VARIANTS: Record<string, (seed: number) => Policy> = {
   "chip by playouts on 32 deals": (seed) => colorPlayouts(defaultPolicy, 32, seed),
   "never discard a hand of no force cards": () => ({ ...defaultPolicy, dump: () => false }),
   "discard by playouts on 32 deals": (seed) => dumpPlayouts(defaultPolicy, 32, seed),
+  "keep a hand with Doves": () => ({ ...defaultPolicy, dump: (_, p) => !p.hand.some((c) => c.kind === "doves") }),
+  "keep a hand with Doves a chip from winning": () => ({ ...defaultPolicy, dump: (_, p) => !(needed(p.chips) === 1 && p.hand.some((c) => c.kind === "doves")) }),
   "Doves only with 1 other in": replace("doves", (game, p) => (others(game, p).filter((q) => !q.passed).length <= 1 ? STEPS.doves(game, p) : undefined)),
   ...Object.fromEntries(
     (["next", "furthest"] as const).flatMap((who) => [

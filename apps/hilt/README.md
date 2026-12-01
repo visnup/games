@@ -12,8 +12,8 @@ what to do with each fate card. Every piece of advice below comes with the numbe
 
 You can play against its bots, or with friends, at [hilt.visnup.com](https://hilt.visnup.com).
 
-The advice is only as good as the simulation. The simulation follows the How to Play booklet.
-Where the booklet leaves a rule open, the appendix says how the simulator reads it. Nobody has
+The advice is only as good as the simulation. The simulation follows the How to Play.
+Where the How to Play leaves a rule open, the appendix says how the simulator reads it. Nobody has
 checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in
 Claude Code.
 
@@ -69,14 +69,16 @@ played from different deals.
   three ways: at a table of Medium bots, at a table of the league and at a table of Hard bots.
 
 What battles look like comes from games among Hard bots. Hard's games are what
-good play looks like. What a rule is worth comes from one player at each of the three tables.
+good play (probably) looks like. What a rule is worth comes from one player at
+each of the three tables.
 
 `node scripts/charts.ts` draws the charts from this guide's own tables.
 
-## How to play well
+## How to play decently well
 
-The cheat sheet, in the order Medium tries the rules. The first rule that fits the moment decides
-the move:
+If you want to play like the Medium bot, you can just follow these rules.
+They're the exact same ones Medium tries in order. The first rule that fits the
+moment decides the move:
 
 1. **Take back what you don't need.** Once everyone else has passed, play Bait to take back the
    biggest card that still leaves you ahead. Then pass to win. With others still in and a lead of
@@ -113,9 +115,10 @@ Two choices come outside battles:
 [puzzles from Hard's games](https://hilt.visnup.com/learn/puzzles). Find the best move, then see
 every option's chance of winning.
 
-What each rule is worth: one player breaks it, at each kind of table, in points at 3 / 4 / 5 / 6
-players (`variants.ts`, "without this rule", 40,000 games against Medium and the league, 10,000
-against Hard):
+To calculate what each rule is worth, we simulate one player breaking it, at
+each kind of table, at 3 / 4 / 5 / 6 players and then see how much worse the
+outcomes are (`variants.ts`, "without this rule", 40,000 games against Medium
+and the league, 10,000 against Hard):
 
 ![What each rule is worth at each kind of table, averaged over 3 to 6 players](charts/rules.svg)
 
@@ -140,7 +143,7 @@ the league. Against Medium and Hard it costs up to 1.7 points. The sections belo
 
 ### What a battle looks like
 
-Most battles aren't worth fighting. Among Hard bots, 63% of the players sit a battle out without
+Most battles don't seem worth fighting. Among Hard bots, 63% of the players sit a battle out without
 playing a card at 6 players. At 3 players, 24% do. Battles get cheaper as the table grows. At 3
 players, everyone together plays about 11 cards a battle. At 6, they play about 6. The winner
 needs less, too: 21.3 strength at 3 players and 11.1 at 6. 4,000 games among Hard bots
@@ -251,10 +254,13 @@ answer wins depends on the table. One player of each kind at a table of the othe
 Among players who deny, leaving it to them wins 1.1 fair shares at 4 players and 1.6 at 6. Among
 players who open every battle without waiting, denying yourself is better.
 
-**Deals.** The booklet allows deals. Nothing makes a deal binding. The deal this problem asks for
-is "you stop this one". When the chip would win someone the game, one named player denies it.
-Everyone else stays out. We named the next player still in after the threat. At a table that has
-made the deal (10,000 games, `variants.ts`, "deal:"):
+**Deals.** A deal to take turns denying doesn't pay. Stay out of it. Let the others keep it.
+
+The How to Play allows deals. Nothing makes a deal binding. We simulated an unwritten agreement:
+"you stop this one." When a battle's chip would win someone the game, the next player still in
+after them denies it. Everyone else passes. In the first three rows, one player sits at a table
+where everyone else keeps the deal. In the last, one player keeps the deal alone among Medium bots
+(10,000 games, `variants.ts`, "deal:"):
 
 | one player | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
@@ -263,11 +269,16 @@ made the deal (10,000 games, `variants.ts`, "deal:"):
 | never made it (Medium) | 36.3% | 28.8% | 21.6% | 17.4% |
 | keeps the deal at a table of Medium bots | 31.9% | 22.5% | 15.6% | 12.2% |
 
-The deal mostly keeps itself. A named player who doesn't deny hands the threat the game. That
-player loses 0.4 to 2 points. But the player who never made the deal does better than anyone at
-the table: 3 to 3.8 points over a fair share at 3 and 4 players. Making the deal alone at a table
-that hasn't costs 1.7 to 4.8 points. Making the deal never beats staying out of it. If the others make it without you, stay
-out of it.
+The player who stays out wins the most: 3 to 3.8 points over a fair share at 3 and 4 players.
+That player gets the deal's protection without ever paying for it. Once you're in the deal, keep
+it. A player who breaks the deal hands the threat the game. Breaking it costs 0.4 to 2 points.
+Keeping the deal alone costs 1.4 to 4.5 points under a fair share. Nobody else at that table denies for you.
+
+We don't know yet why the player outside the deal gains. We also don't know whether another deal
+could stop that. We've only
+played the deal among Medium bots, not the league or Hard. Other deals are untried: taking turns
+to fight battles, splitting colors, ganging up on the leader, and staying out of this battle for
+a promise to stay out of the next.
 
 ### Crows only when you'd still lead
 
@@ -352,7 +363,7 @@ skip the 1 and take the lead.
 ### The fate cards
 
 The table above the cheat sheet says what each rule is worth. This one says what each fate card is
-worth to play well. One player plays as if the card weren't in its hand. The points it loses
+worth to play well. To simulate, one player plays as if the card weren't in its hand. The points it loses
 (`variants.ts`, "never play", 10,000 games), at 3 / 4 / 5 / 6 players:
 
 | playing it as Medium does | against Medium | against the league |
@@ -395,20 +406,20 @@ of. Every other chance to play Winter, Doves or Crows loses.
 ### Which chip to fight over
 
 As the Favor holder, you pick the chip for the next battle. Pick the one that leaves you fewest
-chips from winning. Break ties with the one that helps the closest opponent least. Against Medium
-(`variants.ts`, 40,000 games):
+chips from winning. Break ties with the one that helps the closest opponent
+least. This is the way Medium picks. Against Medium (`variants.ts`, 40,000 games):
 
 ![Each way of picking the chip, over a fair share, at 3 and 6 players](charts/chips.svg)
 
 | chip | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| Medium's | 33.6% | 24.9% | 20.4% | 16.6% |
+| our own progress, then blocking (Medium) | 33.6% | 24.9% | 20.4% | 16.6% |
 | by playouts, 32 deals | 36.3% | 26.6% | 22.0% | 18.2% |
 | helping the closest opponent least, first | 30.6% | 23.4% | 19.0% | 15.4% |
 | our own progress only | 34.3% | 24.5% | 20.3% | 16.9% |
 | at random | 27.5% | 19.2% | 15.5% | 12.5% |
 
-The pick is worth 4 to 6 points over picking at random. Medium's rule gets most of that. Playing
+The pick is worth 4 to 6 points over picking at random. Medium's pick gets most of that. Playing
 each chip out gains 1.6 to 2.7 points more. Your own progress comes first. Blocking the closest
 opponent first costs up to 3 points.
 
@@ -423,29 +434,36 @@ player has cards left. So emptying your hand brings the next deal closer. At the
 | discard (Medium) | 33.6% | 24.9% | 20.4% | 16.6% |
 | discard or keep, by playouts on 32 deals | 34.2% | 25.3% | 21.0% | 17.1% |
 | keep the hand | 25.3% | 20.2% | 17.5% | 14.6% |
+| keep it if it has Doves | 31.6% | 23.9% | 19.6% | 16.2% |
+| keep it if it has Doves and you're a chip from winning | 33.4% | 24.8% | 20.4% | 16.6% |
 
 Always discarding is within 0.6 points of playing each choice out. The fate cards left in such a
 hand are worth less than getting to the next deal sooner. Keeping them costs 8.3 points at 3
-players and 2 at 6.
+players and 2 at 6. Discard Doves too. Doves saves your own winning chip. But keeping a hand for
+its Doves costs 0.4 to 2 points. Keeping it only when you're a chip from winning gains nothing.
 
 ### Where you sit
 
-The Favor starts in seat 1. Seat 1 acts last in the first battle. Seat 2 acts first. 100,000 games
-among Medium bots (`scripts/sim.ts`):
+Where you sit matters only a little among strong players. The Favor starts in seat 1. Seat 1 acts
+last in the first battle. Seat 2 acts first. 10,000 games among Hard bots (`scripts/sim.ts --hard`):
 
 ![Each seat's wins over a fair share, by player count](charts/seats.svg)
 
-| players | seat 1 | seat 2 | seat 3 | seat 4 | seat 5 | seat 6 | battles | rounds |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3 | 37.0% | 35.2% | 27.9% | | | | 7.4 | 2.6 |
-| 4 | 22.3% | 33.5% | 27.6% | 16.6% | | | 8.9 | 2.3 |
-| 5 | 19.4% | 28.7% | 19.7% | 20.5% | 11.7% | | 10.2 | 2.1 |
-| 6 | 15.9% | 28.9% | 16.7% | 13.7% | 15.7% | 9.1% | 11.2 | 2.0 |
+| players | seat 1 | seat 2 | seat 3 | seat 4 | seat 5 | seat 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | 33.9% | 34.2% | 31.9% | | | |
+| 4 | 24.6% | 27.5% | 25.7% | 22.3% | | |
+| 5 | 20.1% | 21.9% | 20.1% | 20.2% | 17.7% | |
+| 6 | 17.3% | 18.8% | 16.2% | 15.7% | 16.9% | 15.2% |
 
-Seat 2 is best: 1.3 fair shares at 4 players and 1.7 at 6. The last seat is worst: 0.5 to 0.8 of a
-fair share. The Favor seat does best only at 3 players. Who the first battle favors depends on how
-people play it. The first Medium fought every battle. Under it, the Favor seat won 40.5% at 3
-players and 29.3% at 6. Seat 2 then got the worst share but one.
+Seat 2 is best: 0.9 to 2.5 points over a fair share. The last seat is worst: 1.4 to 2.7 points
+under. Each number is good to about half a point either way. The other seats are within about a
+point of a fair share.
+
+How big the edge is depends on how the table plays the first battle. Among Medium bots, seat 2
+wins 1.3 fair shares at 4 players and 1.7 at 6. The last seat gets 0.5 to 0.8 of a fair share
+(100,000 games). The first Medium fought every battle. Under it, the Favor seat won 40.5% at 3
+players and 29.3% at 6.
 
 ### What each card is worth
 
@@ -454,6 +472,7 @@ ways (`scripts/cards.ts`, 200,000 deals each, among Medium bots):
 
 ![Each card's value in points, by player count](charts/cards.svg)
 
+<!-- the chart's data, which charts.ts and /learn/cards read
 | card | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
 | 10 | 5.7 | 5.7 | 4.3 | 4.1 |
@@ -469,6 +488,7 @@ ways (`scripts/cards.ts`, 200,000 deals each, among Medium bots):
 | 2 | −2.4 | −2.3 | −2.0 | −1.8 |
 | Doves | −2.7 | −2.8 | −2.5 | −2.5 |
 | 1 | −3.2 | −3.6 | −2.7 | −2.5 |
+-->
 
 These values are against a random card. A card worth nothing is about average. Force cards are
 worth about their value: a 10 the most and a 1 the least. A Legend is worth nearly a 10. What a
@@ -547,7 +567,7 @@ room above Hard.
 
 ### How the simulator reads the rules
 
-The booklet leaves a few things open. The simulator reads them this way:
+The How to Play leaves a few things open. The simulator reads them this way:
 
 - Bait needs a force card in your row to take back. Without one, you can't play Bait.
 - Fate cards played to your row (Fury, Legend, Crows, Doves) count as cards played for the

@@ -91,8 +91,8 @@
 - [x] A mixed strategy: waiting 25%, 50% or 75% of the time loses 1.6 to 7.3 points against the
       default and up to 3.6 against the league (2026-11-24, 4,000 games).
 - [x] Non-binding deals on who denies (README "Deals", 2026-11-21): the named denier who reneges
-      loses 3 to 11 points, so the deal keeps itself; a player outside it gains 1 to 4 at 3 to 5
-      players, and making it alone costs 3 to 5.
+      loses 0.4 to 2 points, so the deal keeps itself; a player outside it gains 0.7 to 3.8 over a
+      fair share, and keeping it alone among Medium bots costs 1.4 to 4.5 (rerun 2026-11-30).
 - [ ] Why an outsider gains at a deal table: it isn't the battles deal players abandon (only
       holding off opening plays the same). Then a deal outsiders can't exploit, or punishment of
       whoever skipped their turn to deny.
