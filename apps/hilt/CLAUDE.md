@@ -208,7 +208,8 @@ committed.
 - Bait needs a force card in your row to take back; without one it can't be played.
 - Fate cards played to your row (Fury, Legend, Crows, Doves) count as cards played for the
   tie-break; Bait and Winter don't stay in a row and don't. The Favor isn't a card played.
-- "Highest single value card" is the printed value (Legend 10), not Winter's 1.
+- "Highest single value card" is the card's value in the battle. Under Winter every force card
+  is a 1 and a Legend is 10. CMYK ruled so in November 2026, after the user's confirmation.
 - A Favor holder with no cards still has the Favor's 1 strength (`Rules.emptyFavor`).
 - A battle that leaves nobody with cards also ends the round, with a full reshuffle and redeal.
 - A player with no cards is out of a battle from its start and never asked to move. Before

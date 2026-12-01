@@ -71,6 +71,9 @@ export function Board({ game, me, onDecide, children }: Props) {
   const [error, setError] = useState<string>();
   const state = useMemo(() => until(game, game.log.length), [game]);
   const seat = game.seats.findIndex((s) => "player" in s && s.player === me);
+  // a spectator picks whose decisions to review
+  const [picked, setReviewing] = useState(-1);
+  const reviewing = seat >= 0 ? seat : picked;
   // Others' decisions shown one at a time, so each play can be seen. A long gap, like opening the page, jumps to now.
   const [shown, setShown] = useState(game.log.length);
   const [step] = useState(() => SPEEDS[stepSpeed()]);
@@ -210,7 +213,19 @@ export function Board({ game, me, onDecide, children }: Props) {
           ))}
         </div>
       </section>
-      {result && seat >= 0 && !onDecide && <Review key={game._id} setup={setup(game)} log={game.log} seat={seat} show={(n) => setPast({ decisions: n, line: until(game, n).lines.length - 1 })} />}
+      {result && !onDecide && seat < 0 && (
+        <nav className="flex flex-wrap items-center gap-2">
+          <span className="label">Review</span>
+          {game.seats.flatMap((s, n) =>
+            "bot" in s ? [] : (
+              <button key={n} onClick={() => setReviewing(n)} className={`rounded-lg px-3 py-1 text-sm font-bold ${n === reviewing ? "bg-accent text-white" : "bg-white/15"}`}>
+                {who(n)}
+              </button>
+            ),
+          )}
+        </nav>
+      )}
+      {result && reviewing >= 0 && !onDecide && <Review key={`${game._id}:${reviewing}`} setup={setup(game)} log={game.log} seat={reviewing} show={(n) => setPast({ decisions: n, line: until(game, n).lines.length - 1 })} />}
       <div className="mb-[10em] grid flex-1 sm:grid-cols-2 min-[88em]:grid-cols-3 content-start gap-[0.8em] max-sm:mb-[3.5em] max-sm:gap-[0.4em]">
         {(seat >= 0 ? [...others, seat] : others).map((n) => (
           <Seat
