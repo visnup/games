@@ -132,9 +132,7 @@ export function Review({ setup, log, seat, name, show }: { setup: Setup; log: Ch
   const [rows, setRows] = useState<Reviewed[]>([]);
   const [finished, setFinished] = useState(0);
   const total = log.filter((c) => c.seat === seat).length;
-  // a phone's Safari crashed with a worker per core, each holding the Hard model
-  const cores = globalThis.matchMedia?.("(pointer: coarse)").matches ? 2 : globalThis.navigator?.hardwareConcurrency || 4;
-  const k = Math.max(1, Math.min(cores, total));
+  const k = Math.max(1, Math.min(globalThis.navigator?.hardwareConcurrency || 4, total));
   const done = finished === k;
   useEffect(() => {
     // a worker per core, each taking every kth decision
