@@ -501,8 +501,15 @@ Each number is good to about a point either way.
 
 These values are against a random card. A card worth nothing is about average. Force cards are
 worth about their value: a 10 the most and a 1 the least. A Legend is worth nearly a 10. Crows is
-the third-best card: 3.2 to 4.9 points. At 3 players, Crows is worth more than a 10 (hypothesis
-for why, untested). Bait and Doves are worth less than a random card.
+the third-best card: 3.2 to 4.9 points. Bait and Doves are worth less than a random card.
+
+At 3 players, a 10 is worth only about 3 points. Your opening hand only plays the first round. A
+3-player game among Hard bots usually lasts three rounds or more. In those games, a 10 is worth 2.4
+points. In the 5% of 3-player games that end in the first round, a 10 is worth 6.8 points. At 4
+players, a 10 is worth 6.9 points in one-round games (100,000 deals each). Game length doesn't
+explain everything. In two-round games, a 10 is worth 4.2 points at 3 players and 10.5 at 4.
+Crows doesn't fade in long games: at 3 players, it's worth about 5 points in games of two rounds
+or more. Why is untested.
 
 What a card is worth depends on how the table plays it. Among Medium bots, a 10 is worth only 4.1
 to 5.7 points and Crows 1.2 to 2.7 (200,000 deals). Against the first Medium, a 10 or a Legend was
