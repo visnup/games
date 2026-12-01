@@ -189,6 +189,18 @@ export function Board({ game, me, onDecide, children }: Props) {
               <span className="text-sm">{view.result ? "Game over" : `${who(g.favor)} ${g.favor === seat ? "pick" : "picks"} the next chip`}</span>
             </>
           )}
+          {result && !onDecide && seat < 0 && (
+            <nav className="flex max-w-full flex-wrap items-center justify-center gap-[0.3em]">
+              <span className="label">Review</span>
+              {game.seats.flatMap((s, n) =>
+                "bot" in s ? [] : (
+                  <button key={n} onClick={() => setReviewing(n)} className={`max-w-full truncate rounded-md px-[0.5em] py-[0.1em] text-xs font-bold ${n === reviewing ? "bg-accent text-white" : "bg-white/15"}`}>
+                    {who(n)}
+                  </button>
+                ),
+              )}
+            </nav>
+          )}
         </div>
         <div className="h-[6.65rem] flex-1 overflow-y-auto text-sm text-white/80 max-sm:h-[4.65rem]" ref={log}>
           {entries(logged, who).map(({ heading, line: first, lines }, i) => (
@@ -213,18 +225,6 @@ export function Board({ game, me, onDecide, children }: Props) {
           ))}
         </div>
       </section>
-      {result && !onDecide && seat < 0 && (
-        <nav className="flex flex-wrap items-center gap-2">
-          <span className="label">Review</span>
-          {game.seats.flatMap((s, n) =>
-            "bot" in s ? [] : (
-              <button key={n} onClick={() => setReviewing(n)} className={`rounded-lg px-3 py-1 text-sm font-bold ${n === reviewing ? "bg-accent text-white" : "bg-white/15"}`}>
-                {who(n)}
-              </button>
-            ),
-          )}
-        </nav>
-      )}
       {result && reviewing >= 0 && !onDecide && <Review key={`${game._id}:${reviewing}`} setup={setup(game)} log={game.log} seat={reviewing} show={(n) => setPast({ decisions: n, line: until(game, n).lines.length - 1 })} />}
       <div className="mb-[10em] grid flex-1 sm:grid-cols-2 min-[88em]:grid-cols-3 content-start gap-[0.8em] max-sm:mb-[3.5em] max-sm:gap-[0.4em]">
         {(seat >= 0 ? [...others, seat] : others).map((n) => (
