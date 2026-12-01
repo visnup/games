@@ -415,8 +415,10 @@ We played out every fate card at every chance in 16,000 Medium games (`scripts/f
 
 An earlier run, against the Medium before rules 1 and 4, found Bait gaining 3.8 points and Fury 8.2
 while far ahead. Those plays became rules 1 and 4. Against today's Medium, no fate card gains much
-where Medium passes it up. Doves more than 10 behind gains 3.3 points, 0.6 times a game. We haven't
-tried it as a rule yet. Legend with a weak hand comes up only 0.1 times a game.
+where Medium passes it up. Doves more than 10 behind gains 3.3 points, 0.6 times a game. As a rule,
+Doves 7 or more behind wins 0.5 to 1.1 points more against Medium (40,000 games). It ties the
+league and Hard, so we didn't adopt it. The gain comes when only one other player is still in.
+Legend with a weak hand comes up only 0.1 times a game.
 
 ### Which chip to fight over
 
