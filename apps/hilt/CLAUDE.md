@@ -54,7 +54,7 @@ Its last page has the card list and each fate card's rule.
   while a round runs: its workers load those files. A new round's results go in the README's
   "rounds" tables, one row each, which `charts.ts` draws as `charts/rounds.svg`.
 - `scripts/cards.ts`: each card's value, as the wins one more copy in an opening hand adds, from
-  the same deal played both ways.
+  the same deal played both ways. `--hard` plays it among Hard bots, which the README uses.
 - `kit/parallel.ts` and `worker.ts` (`../../packages/kit`) split a script's games into seeded
   chunks across cores, so results don't depend on the core count. Scripts guard their main code
   with `if (import.meta.main)`.

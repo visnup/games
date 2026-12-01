@@ -146,8 +146,8 @@ the league. Against Medium and Hard it costs up to 1.7 points. The sections belo
 Most battles don't seem worth fighting. Among Hard bots, 63% of the players sit a battle out without
 playing a card at 6 players. At 3 players, 24% do. Battles get cheaper as the table grows. At 3
 players, everyone together plays about 11 cards a battle. At 6, they play about 6. The winner
-needs less, too: 21.3 strength at 3 players and 11.1 at 6. 4,000 games among Hard bots
-(`scripts/battles.ts`):
+needs less, too: 21.3 strength at 3 players and 11.1 at 6. To see what battles look like, we
+tallied every battle in 4,000 games among Hard bots (`scripts/battles.ts`):
 
 | among Hard bots | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
@@ -174,8 +174,9 @@ again each time someone overtakes you. Medium counts Crows as free, then force c
 It counts a Fury or a Winter like a 3 and a Legend like a 10. If the chip would win you the game,
 play your strongest card even when it falls short of the lead.
 
-This rule is worth more than any other: 12 to 19 points against Medium and 11 to 26 against the
-league. Without it you'd pass the moment you fell behind. Then any player could buy the chip with
+Against Medium and the league, this rule is worth more than any other: 12 to 19 points against
+Medium and 11 to 26 against the league. Against Hard it's worth 2.9 to 6.6 points. There, "ahead,
+keep playing" is worth more. Without this rule you'd pass the moment you fell behind. Then any player could buy the chip with
 a single card.
 
 Medium used to give up once a battle had cost it 3 cards. A person exploited that limit. One on one
@@ -242,7 +243,8 @@ players against that Medium (40,000 games). It gains 1.8 to 2.5 points against H
 3 or more others in loses 0.4 to 3.6 points against the league at 4–6 players.
 
 Who stops the threat is a free-rider problem. Everyone wants someone else to pay for it. Which
-answer wins depends on the table. One player of each kind at a table of the other (40,000 games):
+answer wins depends on the table. To test it, we seated one player of each kind at a table of the
+other kind (40,000 games):
 
 | one player | table | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
@@ -327,7 +329,7 @@ it with Doves. Also play Doves on someone else's winning chip once nobody else i
 them.
 
 This rule is worth 3.2 points at 3 players against Medium. At 4 to 6 players it's worth half a
-point at most. Doves is a poor card in an opening hand: about 2.5 points below a random card. We
+point at most. Doves is a poor card in an opening hand: 1 to 2 points below a random card. We
 looked at every chance to play Doves on someone else's lead in 16,000 games. Playouts on 64 deals
 scored each chance (`scripts/fates.ts` as of 75b7650):
 
@@ -407,7 +409,8 @@ of. Every other chance to play Winter, Doves or Crows loses.
 
 As the Favor holder, you pick the chip for the next battle. Pick the one that leaves you fewest
 chips from winning. Break ties with the one that helps the closest opponent
-least. This is the way Medium picks. Against Medium (`variants.ts`, 40,000 games):
+least. This is the way Medium picks. To compare ways of picking, we seated one player picking each
+way at a table of Medium bots (`variants.ts`, 40,000 games):
 
 ![Each way of picking the chip, over a fair share, at 3 and 6 players](charts/chips.svg)
 
@@ -419,7 +422,8 @@ least. This is the way Medium picks. Against Medium (`variants.ts`, 40,000 games
 | our own progress only | 34.3% | 24.5% | 20.3% | 16.9% |
 | at random | 27.5% | 19.2% | 15.5% | 12.5% |
 
-The pick is worth 4 to 6 points over picking at random. Medium's pick gets most of that. Playing
+Against Medium, the pick is worth 4 to 6 points over picking at random. Medium's pick gets most of
+that. We haven't measured the pick against the league or Hard. Playing
 each chip out gains 1.6 to 2.7 points more. Your own progress comes first. Blocking the closest
 opponent first costs up to 3 points.
 
@@ -427,7 +431,8 @@ opponent first costs up to 3 points.
 
 When you pass holding no force cards, show your hand and discard it. Nobody draws until only one
 player has cards left. So emptying your hand brings the next deal closer. At the next deal you get
-10 fresh cards and one more for each chip you hold. Against Medium (`variants.ts`, 40,000 games):
+10 fresh cards and one more for each chip you hold. To compare, we seated one player choosing each
+way at a table of Medium bots (`variants.ts`, 40,000 games):
 
 | on passing with no force cards | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
@@ -441,11 +446,13 @@ Always discarding is within 0.6 points of playing each choice out. The fate card
 hand are worth less than getting to the next deal sooner. Keeping them costs 8.3 points at 3
 players and 2 at 6. Discard Doves too. Doves saves your own winning chip. But keeping a hand for
 its Doves costs 0.4 to 2 points. Keeping it only when you're a chip from winning gains nothing.
+All of these numbers are against Medium. We haven't measured them against the league or Hard.
 
 ### Where you sit
 
 Where you sit matters only a little among strong players. The Favor starts in seat 1. Seat 1 acts
-last in the first battle. Seat 2 acts first. 10,000 games among Hard bots (`scripts/sim.ts --hard`):
+last in the first battle. Seat 2 acts first. We played 10,000 games among Hard bots at each table
+size and counted each seat's wins (`scripts/sim.ts --hard`):
 
 ![Each seat's wins over a fair share, by player count](charts/seats.svg)
 
@@ -467,34 +474,39 @@ players and 29.3% at 6.
 
 ### What each card is worth
 
-The points one more copy in an opening hand adds, in place of a random card. Each deal plays both
-ways (`scripts/cards.ts`, 200,000 deals each, among Medium bots):
+To measure what a card is worth, we play each deal twice among Hard bots. The second time, one
+player's opening hand has one more copy of the card in place of a random card. The difference in
+that player's wins is the card's worth, in points (`scripts/cards.ts --hard`, 20,000 deals each).
+Each number is good to about a point either way.
 
 ![Each card's value in points, by player count](charts/cards.svg)
 
 <!-- the chart's data, which charts.ts and /learn/cards read
 | card | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
-| 10 | 5.7 | 5.7 | 4.3 | 4.1 |
-| Legend | 5.0 | 4.4 | 3.6 | 3.4 |
-| 6 | 1.7 | 2.0 | 1.5 | 1.5 |
-| Fury | 1.5 | 1.5 | 0.9 | 0.7 |
-| Crows | 1.2 | 2.7 | 2.2 | 2.4 |
-| 5 | 0.7 | 0.8 | 0.7 | 0.7 |
-| 4 | −0.2 | −0.1 | −0.2 | −0.0 |
-| Winter | −0.5 | −0.9 | −0.6 | −0.6 |
-| 3 | −1.2 | −1.3 | −1.0 | −0.8 |
-| Bait | −1.7 | −0.7 | −1.0 | −1.0 |
-| 2 | −2.4 | −2.3 | −2.0 | −1.8 |
-| Doves | −2.7 | −2.8 | −2.5 | −2.5 |
-| 1 | −3.2 | −3.6 | −2.7 | −2.5 |
+| 10 | 2.9 | 8.4 | 7.7 | 7.2 |
+| Legend | 3.8 | 7.4 | 6.3 | 5.5 |
+| Crows | 4.8 | 4.5 | 4.9 | 3.2 |
+| Fury | 2.1 | 2.4 | 2.7 | 1.7 |
+| 6 | 0.4 | 1.2 | 1.2 | 1.3 |
+| 5 | −0.2 | −0.1 | −0.6 | −0.1 |
+| Winter | −0.7 | −1.2 | −0.8 | −0.1 |
+| 4 | −0.6 | −1.2 | −1.0 | −0.8 |
+| Doves | −1.0 | −1.0 | −1.8 | −2.1 |
+| 3 | −1.1 | −2.2 | −1.6 | −1.5 |
+| Bait | −2.4 | −2.1 | −1.6 | −1.4 |
+| 2 | −1.7 | −3.3 | −2.3 | −1.8 |
+| 1 | −1.9 | −4.5 | −3.3 | −3.2 |
 -->
 
 These values are against a random card. A card worth nothing is about average. Force cards are
-worth about their value: a 10 the most and a 1 the least. A Legend is worth nearly a 10. What a
-card is worth depends on how people play it. Against the first Medium, a 10 or a Legend was worth
-8 to 12 points. Crows was worth −6.5 to −10 then. Crows was worth 4 to 5 points at 4 to 6 players
-until Medium stopped Baiting back 1s. It's worth about half that now (hypothesis for why, untested).
+worth about their value: a 10 the most and a 1 the least. A Legend is worth nearly a 10. Crows is
+the third-best card: 3.2 to 4.9 points. At 3 players, Crows is worth more than a 10 (hypothesis
+for why, untested). Bait and Doves are worth less than a random card.
+
+What a card is worth depends on how the table plays it. Among Medium bots, a 10 is worth only 4.1
+to 5.7 points and Crows 1.2 to 2.7 (200,000 deals). Against the first Medium, a 10 or a Legend was
+worth 8 to 12 points. Crows was worth −6.5 to −10 then.
 
 **Try it:** [guess which card is worth more](https://hilt.visnup.com/learn/cards) at each player
 count.
@@ -503,8 +515,9 @@ count.
 
 Watch who passes early and who spends. Answer those players. Don't answer an imagined opponent who
 plays like you. Playouts play every move out to the end on deals of the cards they can't see. They
-have to guess how the others play on. At a table of the league, playouts guessing three ways
-(`variants.ts --field league`, 4,000 games):
+have to guess how the others play on. To measure what the guess is worth, we seated playouts at a
+table of the league. Each guessed how the others play in one of three ways (`variants.ts --field
+league`, 4,000 games):
 
 | playouts, guessing the others play | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
@@ -523,8 +536,8 @@ opens with a 1 and who chases every battle.
 
 ## How the bots compare
 
-One player of each kind against Medium in every other seat (`scripts/strategies.ts`, 100,000
-games; playouts 4,000):
+To compare the bots, we seated one player of each kind at a table of Medium bots
+(`scripts/strategies.ts`, 100,000 games; playouts 4,000):
 
 ![Each strategy's wins against Medium, in fair shares, by player count](charts/strategies.svg)
 
@@ -549,8 +562,8 @@ with Bait.
 At 4 to 6 players, playouts on 128 deals win more against Medium than Hard does. Playouts cost thousands of games a decision, though. Playouts can
 also race. Racing plays the moves out 8 deals at a time on the same deals. It drops a move once
 that move is 2 standard errors behind the leader. That spends the deals on the moves still in
-contention. Playouts can also play out only the 3 moves Hard ranks highest. Against Medium (4,000
-games):
+contention. Playouts can also play out only the 3 moves Hard ranks highest. Each kind played one
+seat at a table of Medium bots (4,000 games):
 
 | playouts | 3 players | 4 players | 5 players | 6 players |
 | --- | --- | --- | --- | --- |
