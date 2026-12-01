@@ -25,11 +25,11 @@ export function getStaticProps(): { props: Props } {
   const puzzles: Puzzle[] = existsSync("public/puzzles.json") ? JSON.parse(readFileSync("public/puzzles.json", "utf8")) : [];
   const count = (rule: string) => puzzles.filter((p) => practices(p, rule)).length;
   const id = (start: string) => g.headings.find((h) => h.text.toLowerCase().startsWith(start))?.id ?? null;
-  const rules = g.list("How to play well").map((item) => {
+  const rules = g.list("How to play decently well").map((item) => {
     const row = table.find((r) => plain(item.title).startsWith(r.rule.toLowerCase()))!;
     return { ...item, rule: row.rule, id: id(row.rule.toLowerCase()), worth: AT.map((a) => row[a].split(" / ").map(num)), puzzles: count(row.rule) };
   });
-  const choices = g.list("How to play well", 1).map((item) => {
+  const choices = g.list("How to play decently well", 1).map((item) => {
     const chip = plain(item.title) === "the chip";
     return { ...item, ...(chip && { rule: "chip" }), id: id(chip ? "which chip" : plain(item.title)), puzzles: chip ? count("chip") : 0 };
   });
