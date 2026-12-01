@@ -67,7 +67,18 @@ function lollipop(name: string, data: { label: string; players: string; over: nu
 }
 
 // Going first: each seat's share of wins, against a fair share.
-const seats = table("players").flatMap((r) => [1, 2, 3, 4, 5, 6].map((seat) => ({ players: `${r.players} players`, seat, over: num(r[`seat ${seat}`]) - fair(+r.players) })).filter((d) => !Number.isNaN(d.over)));
+// The band is 2 standard errors of a seat's win rate over the table's 10,000 games a player count.
+const seatGames = 10_000;
+const seats = table("players").flatMap((r) =>
+  [1, 2, 3, 4, 5, 6]
+    .map((seat) => {
+      const p = num(r[`seat ${seat}`]) / 100;
+      const err = 200 * Math.sqrt((p * (1 - p)) / seatGames);
+      const over = 100 * p - fair(+r.players);
+      return { players: `${r.players} players`, seat, over, lo: over - err, hi: over + err };
+    })
+    .filter((d) => !Number.isNaN(d.over)),
+);
 save("seats", {
   width: 640,
   height: 300,
@@ -77,16 +88,9 @@ save("seats", {
   color: playerColor,
   marks: [
     Plot.ruleY([0], dashed),
+    // z explicitly: Plot 0.6.19's areaY defaults z to null when neither y nor stroke is set (y === stroke), joining the bands (observablehq/plot#2407)
+    Plot.areaY(seats, { x: "seat", y1: "lo", y2: "hi", z: "players", fill: "players", fillOpacity: 0.2 }),
     Plot.line(seats, { x: "seat", y: "over", stroke: "players", strokeWidth: 2, marker: true }),
-    // seat 2's four lines meet within 2 points of each other
-    Plot.text(
-      seats.filter((d) => d.seat === 2 && d.players === "6 players"),
-      { x: "seat", y: "over", text: (d) => plus(d.over), dy: -10, fontSize: 9, ...halo },
-    ),
-    Plot.text(
-      seats.filter((d) => d.seat === 1),
-      { x: "seat", y: "over", text: (d) => plus(d.over), textAnchor: "end", dx: -8, fontSize: 9, ...halo },
-    ),
     Plot.text(seats, Plot.selectLast({ x: "seat", y: "over", z: "players", text: "players", textAnchor: "start", dx: 8, ...halo })),
   ],
 });

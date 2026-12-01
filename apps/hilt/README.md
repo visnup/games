@@ -464,8 +464,9 @@ size and counted each seat's wins (`scripts/sim.ts --hard`):
 | 6 | 17.3% | 18.8% | 16.2% | 15.7% | 16.9% | 15.2% |
 
 Seat 2 is best: 0.9 to 2.5 points over a fair share. The last seat is worst: 1.4 to 2.7 points
-under. Each number is good to about half a point either way. The other seats are within about a
-point of a fair share.
+under. The chart's bands show the noise: 2 standard errors, about a point either way. Where a band
+crosses zero, we can't tell that seat from a fair share. The other seats are within about a point
+of a fair share.
 
 How big the edge is depends on how the table plays the first battle. Among Medium bots, seat 2
 wins 1.3 fair shares at 4 players and 1.7 at 6. The last seat gets 0.5 to 0.8 of a fair share
