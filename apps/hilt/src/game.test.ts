@@ -91,6 +91,11 @@ test("ties go to fewer cards, then the highest card, then clockwise from the Fav
   assert.equal(g.leader(), 2);
   b.row = [force(1), force(4)];
   assert.equal(g.leader(), 1);
+  g.winter = true;
+  a.row = [force(1), force(3)];
+  b.row = [force(1), force(10)];
+  c.row = [force(1), force(2)];
+  assert.equal(g.leader(), 0);
 });
 
 test("Crows ends the battle, and whoever leads wins it", () => {

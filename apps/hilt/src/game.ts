@@ -112,7 +112,7 @@ export class Game {
     for (let k = 1; k < n; k++) {
       const p = this.players[(this.favor + k) % n];
       const b = this.players[best];
-      const d = this.strength(p) - this.strength(b) || b.row.length - p.row.length || top(p) - top(b);
+      const d = this.strength(p) - this.strength(b) || b.row.length - p.row.length || top(p, this.winter) - top(b, this.winter);
       if (d > 0) best = p.seat;
     }
     return best;
@@ -219,7 +219,8 @@ export class Game {
   }
 }
 
-const top = (p: Player) => Math.max(0, ...p.row.map((c) => c.value));
+// under Winter a 10 is a 1 here too, so a Legend beats it: CMYK's ruling in a comment reply, November 2026
+const top = (p: Player, winter: boolean) => Math.max(0, ...p.row.map((c) => (winter && c.kind === "force" ? 1 : c.value)));
 
 /** Every legal move for `p`: passing, each kind of card they can play, and Bait for each force card in their row. */
 export function moves(game: Game, p: Player): Move[] {

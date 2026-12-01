@@ -277,8 +277,15 @@ it. A player who breaks the deal hands the threat the game. Breaking it costs 0.
 Keeping the deal alone costs 1.4 to 4.5 points under a fair share. Nobody else at that table denies for you.
 
 We don't know yet why the player outside the deal gains. We also don't know whether another deal
-could stop that. We've only
-played the deal among Medium bots, not the league or Hard. Other deals are untried: taking turns
+could stop that.
+
+Hard can't make the deal: it's a model, not a list of rules. So we tried the deal with Hard two
+ways (10,000 games). Keeping the deal alone among Hard bots costs 1.2 to 1.3 points at 4 to 6
+players and nothing at 3. That's less than among Medium bots. A Hard player at a table that keeps
+the deal wins 66.2%, 46.7%, 38.8% and 31.3% at 3–6 players. Medium in that seat wins 36.3% to
+17.4%. Hard stays out of the deal and still wins about twice a fair share.
+
+We haven't tried the deal against the league. Other deals are untried: taking turns
 to fight battles, splitting colors, ganging up on the leader, and staying out of this battle for
 a promise to stay out of the next.
 
@@ -368,14 +375,18 @@ The table above the cheat sheet says what each rule is worth. This one says what
 worth to play well. To simulate, one player plays as if the card weren't in its hand. The points it loses
 (`variants.ts`, "never play", 10,000 games), at 3 / 4 / 5 / 6 players:
 
-| playing it as Medium does | against Medium | against the league |
-| --- | --- | --- |
-| Fury | 16.7 / 11.3 / 9.1 / 7.2 | 16.6 / 9.1 / 7.5 / 6.1 |
-| Legend | 9.7 / 7.5 / 5.8 / 4.6 | 9.1 / 5.2 / 4.8 / 3.9 |
-| Bait | 8.1 / 5.9 / 5.3 / 4.8 | 11.7 / 7.9 / 7.3 / 6.0 |
-| Crows | 5.3 / 4.9 / 4.6 / 3.2 | 6.8 / 5.6 / 4.9 / 4.1 |
-| Winter | 3.6 / 2.3 / 1.9 / 1.4 | 3.3 / 1.7 / 1.7 / 1.3 |
-| Doves | 3.4 / 0.5 / 0.5 / 0.4 | 2.3 / 0.5 / 0.1 / 0.0 |
+| playing it as Medium does | against Medium | against the league | against Hard |
+| --- | --- | --- | --- |
+| Fury | 16.7 / 11.3 / 9.1 / 7.2 | 16.6 / 9.1 / 7.5 / 6.1 | 6.5 / 4.0 / 2.8 / 2.1 |
+| Legend | 9.7 / 7.5 / 5.8 / 4.6 | 9.1 / 5.2 / 4.8 / 3.9 | 3.9 / 2.7 / 2.0 / 1.7 |
+| Bait | 8.1 / 5.9 / 5.3 / 4.8 | 11.7 / 7.9 / 7.3 / 6.0 | 1.5 / 2.2 / 2.1 / 1.8 |
+| Crows | 5.3 / 4.9 / 4.6 / 3.2 | 6.8 / 5.6 / 4.9 / 4.1 | 6.2 / 3.5 / 2.6 / 2.0 |
+| Winter | 3.6 / 2.3 / 1.9 / 1.4 | 3.3 / 1.7 / 1.7 / 1.3 | 1.5 / 0.8 / 0.7 / 0.9 |
+| Doves | 3.4 / 0.5 / 0.5 / 0.4 | 2.3 / 0.5 / 0.1 / 0.0 | 0.9 / 0.6 / 0.5 / 0.3 |
+
+Against Hard, Medium wins only 7 to 11% of games. So every card is worth fewer points there. Fury
+and Crows are worth the most against Hard: about 6 points at 3 players and 2 at 6. Crows holds its
+worth against Hard better than any other card.
 
 **Fury** is the card to play well. Fury doubles every force card in your row, the ones you play
 after it included. As the Favor holder with nothing down, lead with a Fury before your strongest
@@ -423,9 +434,14 @@ way at a table of Medium bots (`variants.ts`, 40,000 games):
 | at random | 27.5% | 19.2% | 15.5% | 12.5% |
 
 Against Medium, the pick is worth 4 to 6 points over picking at random. Medium's pick gets most of
-that. We haven't measured the pick against the league or Hard. Playing
-each chip out gains 1.6 to 2.7 points more. Your own progress comes first. Blocking the closest
-opponent first costs up to 3 points.
+that. Playing each chip out gains 1.6 to 2.7 points more. Your own progress comes first. Blocking
+the closest opponent first costs up to 3 points.
+
+Against Hard bots (10,000 games), the noise on a difference is about ±0.9 points. Picking at
+random still costs 2 to 3.6 points. Blocking first costs 0.4 to 1.2. Our own progress alone ties
+Medium's pick. Playouts no longer gain anything: they tie Medium's pick or lose up to 0.7. The
+playouts assume Medium plays on in the other seats. So their gain against Medium was a bet on
+Medium.
 
 ### A hand with no force cards
 
@@ -446,7 +462,10 @@ Always discarding is within 0.6 points of playing each choice out. The fate card
 hand are worth less than getting to the next deal sooner. Keeping them costs 8.3 points at 3
 players and 2 at 6. Discard Doves too. Doves saves your own winning chip. But keeping a hand for
 its Doves costs 0.4 to 2 points. Keeping it only when you're a chip from winning gains nothing.
-All of these numbers are against Medium. We haven't measured them against the league or Hard.
+
+Against Hard bots (10,000 games), discarding still holds. Keeping the hand costs 3.7 points at 3
+players and nothing measurable at 4 to 6. Keeping it for its Doves costs 1.1 points at 3 players
+and nothing at 4 to 6. Playouts tie discarding.
 
 ### Where you sit
 
@@ -594,8 +613,9 @@ The How to Play leaves a few things open. The simulator reads them this way:
 - Fate cards played to your row (Fury, Legend, Crows, Doves) count as cards played for the
   tie-break. Bait and Winter don't stay in a row. So they don't count. The Favor isn't a card
   played.
-- "Highest single value card" is the printed value. A Legend is 10 and a 10 is 10, even under
-  Winter.
+- "Highest single value card" is the card's value in the battle. Under Winter, every force card
+  is a 1 and a Legend is still 10. CMYK ruled that way in a reply to a player's question. Every
+  number in this guide predates that reading: the simulator used to read a 10 as 10 under Winter.
 - A Favor holder with no cards still has the Favor's 1 strength.
 - A battle that leaves nobody with cards ends the round. Everyone gets a fresh deal from a full
   reshuffle.
