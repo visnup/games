@@ -1,5 +1,6 @@
 import Head from "next/head";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { back } from "../../back.ts";
 import type { Card as CardType } from "../../cards.ts";
 import { Hand, Played } from "../../components/Board";
 import { Backs, Card } from "../../components/Card";
@@ -105,7 +106,7 @@ export default function Cards() {
             ))}
           </div>
           <Played played={[{ card: { kind: "winter", value: 0 } }, { card: { kind: "bait", value: 0 }, took: { kind: "force", value: 6 } }, { card: { kind: "bait", value: 0 }, took: { kind: "force", value: 10 } }]} />
-          <Backs n={12} />
+          <Backs n={12} look={back("panda", 1)} />
         </div>
       </section>
       <section className="flex flex-col gap-[0.8em]">

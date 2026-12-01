@@ -11,6 +11,7 @@ import { type Card as CardType, COLORS } from "../cards.ts";
 import { decisive, defaultPolicy, type Game, type Move, type Player } from "../game.ts";
 import { advice, after, gamePoints, leaders, type Standing, standing } from "../read.ts";
 import { type Battle, type Choice, choose, onBoard, type Prompt, replay, setup } from "../replay.ts";
+import { back } from "../back.ts";
 import { Backs, Card, Chip, label } from "./Card";
 import { Review } from "./Review";
 
@@ -246,6 +247,7 @@ export function Board({ game, me, onDecide, children }: Props) {
             fighting={battle.current || (cleared && g.fighting)}
             last={cleared ? undefined : view.last}
             played={cleared ? [] : (discarded(battle.lines).get(n) ?? [])}
+            look={back(game.table, game.seed)}
           />
         ))}
       </div>
@@ -474,6 +476,7 @@ function Seat({
   fighting,
   last,
   played,
+  look,
 }: {
   game: Game;
   p: Player;
@@ -485,6 +488,8 @@ function Seat({
   fighting: boolean;
   last?: Battle;
   played: { card: CardType; took?: CardType }[];
+  /** The card backs, from `back()`. */
+  look: string;
 }) {
   const row = fighting ? p.row : (last?.rows[p.seat] ?? []);
   const strength = fighting ? game.strength(p) : last?.strengths[p.seat];
@@ -537,7 +542,7 @@ function Seat({
         )}
         <span className="ml-auto flex items-center gap-[0.6em]">
           <span className="relative">
-            <Backs n={p.hand.length} />
+            <Backs n={p.hand.length} look={look} />
             {/* on phones, the count sits on the top card instead of beside the stack */}
             <span className="absolute inset-y-0 right-0 grid w-[calc(4.5*var(--small))] place-items-center text-base font-extrabold [text-shadow:0_1px_3px_rgb(0_0_0/0.9)] sm:hidden">{p.hand.length}</span>
           </span>
