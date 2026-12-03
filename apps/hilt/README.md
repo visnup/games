@@ -25,7 +25,7 @@ The fate cards change the battle:
 - **Bait** (15): discard it to take a force card from your row back into your hand.
 - **Fury** (6): your force cards count double. You can play one Fury a battle.
 - **Legend** (3): 10 strength that nothing changes.
-- **Winter** (3): every force card in the battle is worth 1. Players can play only one Winter
+- **Winter** (3): every force card in the battle, yours included, is worth 1. Players can play only one Winter
   a battle.
 - **Crows** (3): the battle ends at once. Whoever leads wins.
 - **Doves** (3): the battle ends at once with no winner. The chip and the Favor stay where they

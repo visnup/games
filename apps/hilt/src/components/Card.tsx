@@ -8,26 +8,61 @@ const FATE: Record<Exclude<CardType["kind"], "force">, { title: string; glyph: s
   bait: { title: "Bait", glyph: "🪝", text: "Discard it to take a force card from your row back into your hand." },
   fury: { title: "Fury", glyph: "🔥", text: "Your force cards count double this battle. One Fury a player a battle." },
   legend: { title: "Legend", glyph: "👑", text: "10 strength that nothing changes, not even Winter or Fury." },
-  winter: { title: "Winter", glyph: "❄️", text: "Every force card in this battle is worth 1. Once a battle." },
+  winter: { title: "Winter", glyph: "❄️", text: "Every force card in this battle, yours included, is worth 1. Once a battle." },
   crows: { title: "Crows", glyph: "🐦", text: "The battle ends at once, and whoever leads wins it." },
   doves: { title: "Doves", glyph: "🕊️", text: "The battle ends at once with no winner: the chip and the Favor stay where they are." },
 };
 
 export const label = (c: CardType) => (c.kind === "force" ? String(c.value) : FATE[c.kind].title);
 
-/** A tooltip for the element it's in, shown at once on mouse hover, above it or else below. */
+/**
+ * A tooltip for the element it's in, above it or else below: at once on mouse hover, or while a touch is held still. A held touch
+ * doesn't click, and its pointerup is `defaultPrevented`, so the hand doesn't play the card either.
+ */
 function useTip() {
   const tip = useRef<HTMLSpanElement>(null);
-  const show = (e: PointerEvent<HTMLElement>) => {
+  const timer = useRef(0);
+  const held = useRef(false);
+  const from = useRef({ x: 0, y: 0 });
+  const open = (el: HTMLElement) => {
     const t = tip.current;
-    if (!t || e.pointerType !== "mouse") return;
+    if (!t) return;
     t.showPopover();
-    const r = e.currentTarget.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
     const top = r.top - t.offsetHeight - 8;
     t.style.top = `${top < 8 ? r.bottom + 8 : top}px`;
     t.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - t.offsetWidth / 2), innerWidth - t.offsetWidth - 8)}px`;
   };
-  return { tip, show, hide: () => tip.current?.hidePopover() };
+  const hide = () => {
+    clearTimeout(timer.current);
+    tip.current?.hidePopover();
+  };
+  return {
+    tip,
+    hide,
+    enter: (e: PointerEvent<HTMLElement>) => e.pointerType === "mouse" && open(e.currentTarget),
+    down: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === "mouse") return;
+      const el = e.currentTarget;
+      held.current = false;
+      from.current = { x: e.clientX, y: e.clientY };
+      timer.current = window.setTimeout(() => ((held.current = true), open(el)), 500);
+    },
+    // a touch that slides across the hand is choosing a card
+    move: (e: PointerEvent<HTMLElement>) => {
+      if (!held.current && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) > 10) clearTimeout(timer.current);
+    },
+    up: (e: PointerEvent<HTMLElement>) => {
+      if (held.current) e.preventDefault();
+      hide();
+    },
+    /** Whether the touch that made this click was held for the tooltip. */
+    held: () => {
+      const h = held.current;
+      held.current = false;
+      return h;
+    },
+  };
 }
 
 /** The corner index, centered in a column just wide enough for a 10, with tabular figures, so every card's lines up when overlapped. */
@@ -36,14 +71,19 @@ const corner = "absolute left-[0.2em] flex w-[1.1em] flex-col items-center tabul
 /** A card, black as printed: a force card's value, or a fate card's name and what it does in a tooltip. `dim` is for a card that can't be played now. */
 export function Card({ card, selected, hinted, dim, small, onClick }: { card: CardType; selected?: boolean; hinted?: boolean; dim?: boolean; small?: boolean; onClick?: () => void }) {
   const Tag = onClick ? "button" : "div";
-  const { tip, show, hide } = useTip();
+  const { tip, hide, enter, down, move, up, held } = useTip();
   const fate = card.kind === "force" ? undefined : FATE[card.kind];
   return (
     <Tag
-      className={`card ${small ? "small" : ""} relative m-0 inline-flex flex-col items-center justify-center bg-ink p-0 text-center text-white ring-1 ring-[#4d4d4d] transition-transform duration-150 ${selected ? "-translate-y-[0.6em] outline-3 outline-accent" : hinted ? "outline-3 outline-accent/60" : ""} ${dim ? "ring-[#2a2a2a] [&>:not(.tip)]:opacity-40" : ""}`}
-      onClick={onClick}
-      onPointerEnter={show}
+      className={`card ${small ? "small" : ""} relative m-0 inline-flex flex-col items-center justify-center bg-ink p-0 text-center text-white ring-1 ring-[#4d4d4d] transition-transform duration-150 ${selected ? "-translate-y-[0.6em] outline-3 outline-accent" : hinted ? "outline-3 outline-accent/60" : ""} ${dim ? "ring-[#2a2a2a] [&>:not(.tip)]:opacity-40" : ""} select-none [-webkit-touch-callout:none]`}
+      onClick={onClick && (() => !held() && onClick())}
+      onPointerEnter={enter}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={hide}
       onPointerLeave={hide}
+      onContextMenu={(e) => e.preventDefault()}
       aria-label={label(card)}
     >
       {fate ? (

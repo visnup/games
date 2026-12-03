@@ -378,7 +378,8 @@ export function Hand({
     onPointerUp: (e: React.PointerEvent) => {
       const p = press.current;
       if (!p) return;
-      const i = under(e.clientX, e.clientY) === p.i ? p.i : undefined;
+      // a held touch read the card's text instead
+      const i = !e.defaultPrevented && under(e.clientX, e.clientY) === p.i ? p.i : undefined;
       press.current = undefined;
       // a played card stays up until it leaves the hand
       if (i === undefined || !onClick(i)) hovered(undefined);
