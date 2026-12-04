@@ -379,6 +379,17 @@
             strong-findings table sharing the cores; finished on a rerun, that took 5 players
             from +0.26 to +0.54 against the default. Adopted as `src/packed/model.ts`.
             `src/packed/light.ts`, the review's, is still round 10's 200 trees.
+      - [x] What caps round 13, 2026-12-03. Half the data: 2,000 trees on the first half of
+            every window round's shards (`model-r13half.json`) lose to round 13 by 0.38, 0.30,
+            0.39 and 0.68 against its learned players (40,000 deals, ±0.36–0.41), and by 0.21,
+            0.62, 0.09 and 0.54 against the default (50,000). Doubling the data is worth about
+            0.4 points. The labels: a player that picks each move as round 13's labels did (its
+            top 4 and the default's pick, played out among round 12's 1,000-tree players)
+            loses to round 13 in every other seat. On 2 deals it wins 42.6% at 2 players (fair
+            50%, ±1.6) and 14.9% at 5 (fair 20%, ±1.1). On 8 deals it wins 45.7% and 17.9%.
+            The model already plays better than its labels. More games a round buy a few
+            tenths of a point. Quadrupling the deals gains 3 points of label strength and still
+            loses to round 13.
       - [x] Adopted the card-memory model (`model-r6m`, rounds 4b and 6 with `memory()`) as
             `src/model.json` and `src/packed/model.ts`: +0.3, +0.4, +0.5 and +1.0 over round 4
             (±0.3–0.5, 50,000 deals).
