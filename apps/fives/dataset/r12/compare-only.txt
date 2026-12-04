@@ -1,0 +1,10 @@
+20000 games each: one player's wins against "learned r9" in every other seat.
+
+| variant | 3 players (fair 33.3%) | 4 players (fair 25.0%) |
+| --- | --- | --- |
+| learned r12only | 31.2% | 24.4% |
+20000 games each: one player's wins against "learned r12" in every other seat.
+
+| variant | 3 players (fair 33.3%) | 4 players (fair 25.0%) |
+| --- | --- | --- |
+| learned r12only | 32.4% | 24.8% |

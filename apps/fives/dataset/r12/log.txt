@@ -1,0 +1,133 @@
+Wed Dec  2 17:58:24 PST 2026 round 12: 12000 games, 128 deals, 1500 trees, from r9
+  [10 min, 18:08] 30819 decisions so far
+  [20 min, 18:18] 62982 decisions so far
+shard: 10% after 1494s
+  [30 min, 18:28] 96674 decisions so far
+shard: 20% after 2255s
+  [40 min, 18:38] 130342 decisions so far
+  [50 min, 18:48] 163812 decisions so far
+shard: 30% after 3057s
+  [60 min, 18:58] 197716 decisions so far
+  [70 min, 19:08] 231273 decisions so far
+shard: 41% after 4295s
+  [80 min, 19:18] 264795 decisions so far
+shard: 51% after 5117s
+  [90 min, 19:28] 298614 decisions so far
+shard: 61% after 5961s
+  [100 min, 19:38] 331886 decisions so far
+  [110 min, 19:48] 364962 decisions so far
+shard: 71% after 6837s
+  [120 min, 19:58] 398251 decisions so far
+  [130 min, 20:08] 431550 decisions so far
+shard: 81% after 7973s
+  [140 min, 20:18] 464534 decisions so far
+shard: 91% after 8779s
+  [150 min, 20:28] 498287 decisions so far
+shard: 100% after 9384s
+20:34 3 players: 12000 games, 513793 decisions, 156.4 min
+  [160 min, 20:38] 521725 decisions so far
+  [170 min, 20:48] 544487 decisions so far
+  [180 min, 20:58] 566955 decisions so far
+  [190 min, 21:08] 589942 decisions so far
+shard: 10% after 2241s
+  [200 min, 21:18] 612911 decisions so far
+  [210 min, 21:28] 636517 decisions so far
+shard: 20% after 3384s
+  [220 min, 21:38] 659720 decisions so far
+  [230 min, 21:48] 682935 decisions so far
+shard: 30% after 4615s
+  [240 min, 21:58] 706283 decisions so far
+  [250 min, 22:08] 729701 decisions so far
+  [260 min, 22:18] 752580 decisions so far
+shard: 41% after 6625s
+  [270 min, 22:28] 775654 decisions so far
+  [280 min, 22:38] 798734 decisions so far
+shard: 51% after 7822s
+  [290 min, 22:48] 822101 decisions so far
+  [300 min, 22:58] 845277 decisions so far
+shard: 61% after 9057s
+  [310 min, 23:08] 868789 decisions so far
+  [320 min, 23:18] 892157 decisions so far
+  [330 min, 23:28] 915362 decisions so far
+shard: 71% after 10944s
+  [340 min, 23:38] 938705 decisions so far
+  [350 min, 23:48] 961777 decisions so far
+shard: 81% after 12208s
+  [360 min, 23:58] 985377 decisions so far
+Thu Dec  3 04:55:36 PST 2026 round 12: resumed after data, from 490 of 512 shards
+held out, points of win chance a decision over the default's pick (model's pick, and the best move's, which is noisy):
+  3 players: +0.96 (best +3.66) on 15768 decisions
+  4 players: +1.25 (best +2.94) on 1602 decisions
+  [5 min, 05:01] train
+20000 games each: one player's wins against "learned r9" in every other seat.
+
+| variant | 3 players (fair 33.3%) | 4 players (fair 25.0%) |
+| --- | --- | --- |
+run: 30% after 11s
+run: 41% after 15s
+run: 51% after 18s
+run: 61% after 21s
+run: 71% after 25s
+run: 81% after 28s
+run: 91% after 30s
+run: 100% after 32s
+run: 20% after 12s
+run: 30% after 15s
+run: 41% after 22s
+run: 51% after 26s
+run: 61% after 29s
+run: 71% after 36s
+run: 81% after 39s
+run: 91% after 43s
+run: 100% after 47s
+| learned r12 | 31.7% | 24.1% |
+20000 games each: one player's wins against "learned r8" in every other seat.
+
+| variant | 3 players (fair 33.3%) | 4 players (fair 25.0%) |
+| --- | --- | --- |
+run: 30% after 10s
+run: 41% after 15s
+run: 51% after 17s
+run: 61% after 20s
+run: 71% after 24s
+run: 81% after 26s
+run: 91% after 29s
+run: 100% after 31s
+run: 20% after 12s
+run: 30% after 15s
+run: 41% after 22s
+run: 51% after 25s
+run: 61% after 29s
+run: 71% after 35s
+run: 81% after 39s
+run: 91% after 43s
+run: 100% after 46s
+| learned r12 | 33.1% | 25.5% |
+20000 games each: one player's wins against "learned r7" in every other seat.
+
+| variant | 3 players (fair 33.3%) | 4 players (fair 25.0%) |
+| --- | --- | --- |
+run: 41% after 10s
+run: 51% after 12s
+run: 61% after 14s
+run: 71% after 16s
+run: 81% after 18s
+run: 91% after 20s
+run: 100% after 22s
+run: 41% after 14s
+run: 51% after 17s
+run: 61% after 19s
+run: 71% after 23s
+run: 81% after 25s
+run: 91% after 28s
+run: 100% after 30s
+| learned r12 | 34.6% | 26.8% |
+20000 games each: one player's wins against the default player in every other seat.
+
+| variant | 3 players (fair 33.3%) | 4 players (fair 25.0%) |
+| --- | --- | --- |
+run: 100% after 10s
+| learned r12 | 49.2% | 43.9% |
+  [9 min, 05:05] compare
+  [12 min, 05:07] train rollout
+Thu Dec  3 05:07:44 PST 2026 round 12: done

@@ -1,4 +1,4 @@
-import { type Forest, flatten, scoreAll, unpack } from "kit/trees.ts";
+import { type Forest, flatten, scoreFast, unpack } from "kit/trees.ts";
 import { BACK, type Card, COLORS as HUES } from "./cards.ts";
 import { beats, defaultPolicy, face, type Game, HANDS, others, type Play, type Player, type Policy, sure, TARGET, top, total, TRUMP, unseen, winning } from "./game.ts";
 
@@ -157,7 +157,7 @@ export function learned(model: string | Forest = MODEL(), reference: Policy = de
         x.set(y, b.length);
         return x;
       });
-      const s = scoreAll(forest, xs, b.length);
+      const s = scoreFast(forest, xs, b.length);
       let best = 0;
       for (let k = 1; k < s.length; k++) if (s[k] > s[best]) best = k;
       return options[best];

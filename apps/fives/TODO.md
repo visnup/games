@@ -109,6 +109,19 @@
       playouts.
 - [x] Round 11, 2026-11-20: labels on 64 deals, one hand deep, fit to rounds 10–11. Beats round
       10 (36.2%, 26.3%) and loses to round 9 (31.7%, 24.6%). Not adopted.
+- [x] More deals a label, 2026-12-02 (400 games at 4 players, against round 9 in every other
+      seat, fair 25%, ±2.2): hand playouts among round 9's rollout players win 24.0% on 64 deals,
+      31.4% on 128 and 29.6% on 256. The gain stops by 128. At 1,600 games (±1.1), 64 deals win
+      25.1% and 128 win 28.7%: 64-deal labels only tie round 9, and 128-deal labels beat it by 3.7
+      points.
+- [x] Round 12, 2026-12-03: labels on 128 deals, one hand deep, played by round 9, fit to rounds
+      10–12 (`round.sh 10` with `NAME=r12`). The session's end killed its data at 490 of 512
+      shards, about 1.0 million decisions. Loses to round 9 (31.7%, 24.1%), ties round 8 (33.1%,
+      25.5%). Not adopted. Refit to round 12 alone (`model-r12only.json`), it loses to round 9
+      too (31.2%, 24.4%). Fit to half its shards (`model-r12half.json`), it loses to the full
+      fit (32.0%, 24.5%) and to round 9 (30.5%, 23.1%). So data is still the limit: doubling it
+      gained 0.7 and 1.3 against round 9, and another doubling might reach round 9. That's
+      about 12 more hours of labeling in JS.
 
 ## Analysis
 

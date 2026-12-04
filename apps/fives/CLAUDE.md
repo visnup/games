@@ -19,9 +19,10 @@ last page has the components and a summary.
 - The engine is the cost of everything else, so it's kept fast: plays are shared objects
   (`up()`, `down()`), `top()` is the highest unseen card of each color, worked out once a
   decision, and the steps are loops, not sorts. A default game is about 0.1 ms, a game among
-  round 9's learned players 26 ms (90% of it scoring trees, which `scoreAll` does for all of a
-  decision's plays at once), among its rollout players 3.4 ms, and a 16-deal hand-playouts game
-  about 2.4 s. `node scripts/bench.ts [games] [default|learned|rollout|playouts]` times them and prints a
+  round 9's learned players 22 ms (90% of it scoring trees, which `scoreAll` does for all of a
+  decision's plays at once), among its rollout players 2.1 ms, and a 16-deal hand-playouts game
+  about 1.6 s. `scoreFast` compiles the 50-tree rollout model to JavaScript: 1.4× on playouts
+  without changing a result (2026-12-02). `node scripts/bench.ts [games] [default|learned|rollout|playouts]` times them and prints a
   checksum of the winners to compare before and after; profile (`node --cpu-prof`) a change
   there.
 - `strategies.ts`: whole-game strategies in `STRATEGIES`. `playouts` plays every legal play out on

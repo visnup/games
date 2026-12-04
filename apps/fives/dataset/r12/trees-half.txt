@@ -1,0 +1,38 @@
+3433944 moves to train on, 240261 held out
+Training until validation scores don't improve for 20 rounds
+[50]	valid_0's l2: 0.00237861
+[100]	valid_0's l2: 0.00227818
+[150]	valid_0's l2: 0.0022253
+[200]	valid_0's l2: 0.00218208
+[250]	valid_0's l2: 0.00215176
+[300]	valid_0's l2: 0.00212275
+[350]	valid_0's l2: 0.00210395
+[400]	valid_0's l2: 0.00208621
+[450]	valid_0's l2: 0.00207162
+[500]	valid_0's l2: 0.00205961
+[550]	valid_0's l2: 0.00204918
+[600]	valid_0's l2: 0.0020386
+[650]	valid_0's l2: 0.00203097
+[700]	valid_0's l2: 0.00202214
+[750]	valid_0's l2: 0.00201245
+[800]	valid_0's l2: 0.00200526
+[850]	valid_0's l2: 0.00199989
+[900]	valid_0's l2: 0.00199411
+[950]	valid_0's l2: 0.0019883
+[1000]	valid_0's l2: 0.00198309
+[1050]	valid_0's l2: 0.00197921
+[1100]	valid_0's l2: 0.00197448
+[1150]	valid_0's l2: 0.0019705
+[1200]	valid_0's l2: 0.0019672
+[1250]	valid_0's l2: 0.00196452
+[1300]	valid_0's l2: 0.0019608
+[1350]	valid_0's l2: 0.00195721
+[1400]	valid_0's l2: 0.00195465
+[1450]	valid_0's l2: 0.00195053
+[1500]	valid_0's l2: 0.0019478
+Did not meet early stopping. Best iteration is:
+[1500]	valid_0's l2: 0.0019478
+
+held out, points of win chance a decision over the default's pick (model's pick, and the best move's, which is noisy):
+  3 players: +0.96 (best +3.54) on 16039 decisions
+  4 players: +0.97 (best +2.72) on 17214 decisions
