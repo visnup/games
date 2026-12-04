@@ -5,7 +5,7 @@ import { ACTIONS, memory } from "./memory.ts";
 import { payment, payments } from "./paying.ts";
 import { refusal } from "./refusing.ts";
 import { encode, key, observe } from "./replay.ts";
-import { type Forest, flatten, score, unpack } from "kit/trees.ts";
+import { type Forest, flatten, score, scoreFast, unpack } from "kit/trees.ts";
 
 // A move scorer learned from the dataset: gradient-boosted trees (`scripts/learn.py`) over what
 // the mover sees and what each move does, fitted to its two-round playout value.
@@ -110,7 +110,7 @@ function network({ mean, std, layers }: { mean: number[]; std: number[]; layers:
   const bs = layers.map((l) => Float32Array.from(l.b));
   const acts = layers.map((l) => new Float32Array(l.b.length));
   const input = new Float32Array(mean.length);
-  return (x: number[]) => {
+  return (x: ArrayLike<number>) => {
     for (let i = 0; i < input.length; i++) input[i] = (x[i] - mean[i]) / std[i];
     let a = input;
     for (let l = 0; l < ws.length; l++) {
@@ -131,31 +131,33 @@ export const MODEL = "src/packed/model.ts";
 const PAY = "src/packed/pay.ts";
 const NO = "src/packed/sayno.ts";
 const DISCARD = "src/packed/discard.ts";
-const loaded: Record<string, (x: number[]) => number> = {};
+type Rate = (x: ArrayLike<number>) => number;
+const loaded: Record<string, Forest | Rate> = {};
 
 // fetched here rather than imported, so Convex and browsers can load this module, given trees
-function load(file: string) {
+function load(file: string): Forest | Rate {
   const fs = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): { readFileSync(file: string, encoding: "utf8"): string } } }).process.getBuiltinModule("node:fs");
   const text = fs.readFileSync(file, "utf8");
-  if (file.endsWith(".ts")) {
-    const trees = unpack(JSON.parse(text.slice(text.indexOf('"'), text.lastIndexOf('"') + 1)));
-    return (x: number[]) => score(trees, x);
-  }
+  if (file.endsWith(".ts")) return unpack(JSON.parse(text.slice(text.indexOf('"'), text.lastIndexOf('"') + 1)));
   const json = JSON.parse(text);
-  if (json.layers) return network(json);
-  const trees = flatten(json);
-  return (x: number[]) => score(trees, x);
+  return json.layers ? network(json) : flatten(json);
 }
 
 /** A model to score by: a JSON file's path, or packed trees (`src/packed`). */
 type Model = string | Forest;
 
+const resolve = (model: Model) => (typeof model === "string" ? (loaded[model] ??= load(model)) : model);
+
 /** `model` as a function of `board` and `move`'s numbers. */
-export const scorer = (model: Model = MODEL) => (typeof model === "string" ? (loaded[model] ??= load(model)) : (x: number[]) => score(model, x));
+export const scorer = (model: Model = MODEL): Rate => {
+  const m = resolve(model);
+  return typeof m === "function" ? m : (x) => score(m, x);
+};
 
 /** Every legal move, best first by `model`: `learn.py`'s trees or `learn_mlx.py`'s network. */
 export function ranked(model: Model = MODEL) {
-  const rate = scorer(model);
+  const m = resolve(model);
+  const xs: Float64Array[] = [];
   return (game: Game, p: Player, left: number): (Move | null)[] => {
     const options = [null, ...moves(game, p, left)];
     if (options.length === 1) return options;
@@ -163,10 +165,16 @@ export function ranked(model: Model = MODEL) {
     const b = board(game.players.length, obs);
     const mem = memory(obs);
     const pick = key(encode(game, p, defaultPolicy.move(game, p, left)));
-    const scores = options.map((m) => {
-      const e = encode(game, p, m);
-      return rate([...b, ...move(obs, e, key(e) === pick), ...mem]);
+    const rows = options.map((o, k) => {
+      const e = encode(game, p, o);
+      const y = move(obs, e, key(e) === pick);
+      const x = (xs[k] ??= new Float64Array(b.length + y.length + mem.length));
+      x.set(b);
+      x.set(y, b.length);
+      x.set(mem, b.length + y.length);
+      return x;
     });
+    const scores = typeof m === "function" ? rows.map(m) : scoreFast(m, rows, b.length);
     return options
       .map((m, i) => [m, scores[i]] as const)
       .sort((a, b) => b[1] - a[1])

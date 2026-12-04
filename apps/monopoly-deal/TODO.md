@@ -39,6 +39,12 @@
             bitmask for `arrange`'s key changed nothing measurable. What's left is `arrange`'s
             cache missing on the wilds' current colors, which it keys on to break ties the same
             way; dropping them would change results.
+      - [x] `ranked` scores a decision's moves through `kit/trees.ts`'s `scoreFast` into reused
+            rows, as hilt and fives do, 2026-12-04. A Hard game went from 12.2 to 7.9 ms at 5
+            players and from 10.0 to 6.9 at 2. Games among 1,000-tree players went from 32.6 to
+            24.5 ms, and among 200-tree players from 16.6 to 14.4. Every game is unchanged (300
+            seeds each, timed on one core beside a fit). `scoreAll` is still 60% of a learned
+            game. Paying, Just Say No and discarding still score a row at a time.
       - [x] Rollouts cut off after two rounds and scored from the board (`chance`): 2.5× faster,
             and a stronger player, not a weaker one. By regret on the richer `chance`
             (2026-11-16, ±2 SE), 0.73 ± 0.12 points a decision against 1.21 ± 0.17 at 5
@@ -390,6 +396,27 @@
             The model already plays better than its labels. More games a round buy a few
             tenths of a point. Quadrupling the deals gains 3 points of label strength and still
             loses to round 13.
+      - [x] Two other ways to fit round 13's window, 2026-12-04 (2,000 trees, the same held-out
+            shards, `dataset/refits-2026-12-04/`). Neither is adopted, and their code is gone.
+            Noise weights: each decision weighted by 1 over its labels' variance, the `se²`
+            pooled over its moves and floored at the median. It loses to round 13 by 1.15, 1.83,
+            1.61 and 2.02 against the default (50,000 deals, ±0.32–0.43). It loses by 1.54, 1.62,
+            2.29 and 2.55 against round 13's learned players (40,000, ±0.38–0.44). Lambdarank on
+            each move's place in its decision loses by 5.44, 8.10, 10.77 and 13.67 against the
+            default, and by 5.13, 7.68, 9.19 and 9.57 against round 13's learned players. Guesses
+            at why, untested: the noisy decisions are the ones that matter, and a move's place
+            throws away how much better it is.
+      - [x] Headroom above round 13 at 5 players, 2026-12-04 (`dataset/refits-2026-12-04/`,
+            `search.txt` and `headroom.txt`). The label player of 2026-12-03 on 32 deals beats
+            round 13 in every other seat at 5 players: 23.3% (fair 20%, ±1.3, 4,000 games). At 2
+            players it ties: 50.3% (±1.6). So "the model already plays better than its labels"
+            held only for labels of 2 and 8 deals. Search as Hard, paired with round 13's
+            learned player on the same deals, round 13's players in every other seat: playouts
+            over round 13's top 5 moves. With 160 deals and the default inside, search gains
+            1.05 ± 1.59 points at 2 players and 1.45 ± 1.62 at 5 (4,000 deals). With 32 deals
+            and round 10's 200-tree players inside, search gains −0.95 ± 2.29 at 2 players and
+            5.95 ± 2.35 at 5 (2,000 deals). The 2,000 5-player deals took 1,017 s on every core,
+            where the 4,000 with the default inside took 406 s.
       - [x] Adopted the card-memory model (`model-r6m`, rounds 4b and 6 with `memory()`) as
             `src/model.json` and `src/packed/model.ts`: +0.3, +0.4, +0.5 and +1.0 over round 4
             (±0.3–0.5, 50,000 deals).
