@@ -122,6 +122,22 @@
       fit (32.0%, 24.5%) and to round 9 (30.5%, 23.1%). So data is still the limit: doubling it
       gained 0.7 and 1.3 against round 9, and another doubling might reach round 9. That's
       about 12 more hours of labeling in JS.
+- [x] Rounds 7 to 12 fit together, 2026-12-04 (`model-r7to12.json`, 1,500 trees of 127 leaves,
+      45.6 million moves, 12 minutes, no new labels, `dataset/refits-2026-12-04/`). Every round
+      from 7 is version 2, so `FROM=10` wasn't needed. It's the first model since round 9 to
+      beat round 9: 34.5% and 25.6% against round 9's players (40,000 games, ±0.5), and round 9
+      wins 31.8% and 24.8% against its. Against round 8's it wins 35.8% and 26.2%, and against
+      round 12's 35.5% and 26.5% (20,000 games, ±0.7). Against Medium it wins 53.6% and 43.8%,
+      where round 9 wins 56.0% and 44.6% (20,000). Not adopted: it loses 2.4 points at 3 players
+      against Medium. The fit hadn't stopped improving at 1,500 trees. At 3,000 trees
+      (`model-r7to12-3000.json`, about 17 minutes, still improving at the end) it wins 35.6% and
+      26.3% against round 9's players, and 53.1% and 43.0% against Medium. Not adopted either:
+      more trees gain about a point on learned players and nothing on Medium. Against the
+      league (40,000 games, ±0.5) round 9 wins 68.3% and 64.7%, the 1,500-tree model 68.2% and
+      64.6%, and the 3,000-tree model 69.1% and 65.3%. Weighting each round's
+      rows by its deals a label (1, 1, 1, 1, 4, 8) tied it: 34.1% and 25.5% against round 9's
+      players, 51.6% and 44.5% against Medium. `learn.py` now builds its arrays a file at a
+      time, so six rounds fit in memory.
 
 ## Analysis
 

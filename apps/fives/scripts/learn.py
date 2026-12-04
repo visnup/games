@@ -27,14 +27,17 @@ def read(files):
     global version
     X, Y, groups = [], [], []
     for f in files:
+        x, y = [], []
         for line in f.open():
             r = json.loads(line)
             version = r.get("v", 1)
             groups.append(len(r["moves"]))
             for m, v in zip(r["moves"], r["values"]):
-                X.append(r["board"] + m)
-                Y.append(v)
-    return np.array(X, dtype=np.float32), np.array(Y, dtype=np.float32), groups
+                x.append(r["board"] + m)
+                y.append(v)
+        X.append(np.array(x, dtype=np.float32))
+        Y.append(np.array(y, dtype=np.float32))
+    return np.concatenate(X), np.concatenate(Y), groups
 
 
 shards = sorted(data.glob("*.jsonl"))
