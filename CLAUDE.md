@@ -50,6 +50,12 @@ don't work here: `dataset/` is ignored and holds every model and shard.
   and a 100,000-game variants run. `queue.sh` takes the same lock as a round. On 2026-11-21 a
   strong-findings rerun beside monopoly-deal's round 13 left round 13's 5-player data half done
   at `HOURS`.
+- Start a round or a queued job with `nohup … &`. Claude Code kills its background jobs when
+  its session ends: on 2026-12-03 that killed fives' round 12 six hours into its data. For the
+  completion notice, wait on its pid in a second, tracked background command. `caffeinate -w`
+  blocks until the pid exits. If the session ends, only the waiter dies.
+  `nohup bash scripts/round.sh 12 >/dev/null 2>&1 & echo $!`, then
+  `caffeinate -w <pid>; tail dataset/r12/log.txt` in the background
 - Only quick checks run beside a round. Their results don't depend on the core count.
   `WORKERS=n` caps `parallel`'s workers to leave the round room.
 - While any round runs, nobody edits `packages/kit` or runs `pnpm up`: every app's workers load
