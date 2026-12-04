@@ -1,0 +1,13 @@
+[package]
+name = "fives-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+libm = "0.2.16"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = true

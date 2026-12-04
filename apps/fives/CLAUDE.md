@@ -22,7 +22,10 @@ last page has the components and a summary.
   round 9's learned players 22 ms (90% of it scoring trees, which `scoreAll` does for all of a
   decision's plays at once), among its rollout players 2.1 ms, and a 16-deal hand-playouts game
   about 1.6 s. `scoreFast` compiles the 50-tree rollout model to JavaScript: 1.4× on playouts
-  without changing a result (2026-12-02). `node scripts/bench.ts [games] [default|learned|rollout|playouts]` times them and prints a
+  without changing a result (2026-12-02). `rs/` is a Rust port of the engine, the
+  learned player and playouts, as a benchmark: `cargo run --release -- [games] [kind]` from `rs/`,
+  with `COMPILED=1` for the rollout trees that `node gen-rollout.ts` compiles into
+  `src/rollout.rs`. With compiled trees it ran playouts 3.5× faster than JavaScript (2026-12-02). `node scripts/bench.ts [games] [default|learned|rollout|playouts]` times them and prints a
   checksum of the winners to compare before and after; profile (`node --cpu-prof`) a change
   there.
 - `strategies.ts`: whole-game strategies in `STRATEGIES`. `playouts` plays every legal play out on
