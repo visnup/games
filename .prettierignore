@@ -5,5 +5,6 @@
 **/cheat/public/
 **/cheat/dist/
 **/.convex/
+**/arcs/rules/
 *.md
 pnpm-lock.yaml
