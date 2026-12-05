@@ -153,15 +153,16 @@ Guild cards' Preludes had lost before. Using those that only gain cost 1.9 point
 
 ## The learned player
 
-`hard` is the default with its card play (leading, following and seizing) chosen by trees instead of rules. Against the league it wins 53.2%, 68.1% and 81.6% at 4, 3 and 2 players, where v14 wins 43.7%, 57.3% and 70.2% (80,000 games each, ±0.4 points). That's +9.5, +10.8 and +11.4 points, more than v11 to v14 gained together. A game takes about twice as long.
+`hard` is the default with its card play (leading, following and seizing) chosen by trees instead of rules. Against the league it wins 55.2%, 69.0% and 82.2% at 4, 3 and 2 players, where v14 wins 43.7%, 57.3% and 70.2% (80,000 games each, ±0.4 points). That's +11.5, +11.7 and +12.0 points, more than v11 to v14 gained together. A game takes about twice as long.
 
-| round | data from                 | trees |   4p |   3p |   2p |
-| ----- | ------------------------- | ----- | ---: | ---: | ---: |
-| 1     | v14's games               | 294   | 51.5 | 66.5 | 80.6 |
-| 2     | v14's and round 1's games | 307   | 53.2 | 68.1 | 81.6 |
+| round | fit to the games of | trees |   4p |   3p |   2p |
+| ----- | ------------------- | ----- | ---: | ---: | ---: |
+| 1     | v14                 | 294   | 51.5 | 66.5 | 80.6 |
+| 2     | v14, round 1        | 307   | 53.2 | 68.1 | 81.6 |
+| 3     | v14, rounds 1 and 2 | 500   | 55.2 | 69.0 | 82.2 |
 
 Round 1's data is every card decision of one seat in 1,500 default games at each player count: 157,597 decisions. Each option played out on 16 redeals of the hidden cards, the same redeals for every option, with everyone playing the default after. An option's value is the seat's Power less the best Rival's, plus 10 for a win, centered on the decision's mean. LightGBM fit 294 trees to those values from 45 numbers about the board and 9 about the option, the last of which is whether the default picks it. On held-out decisions, its picks beat the default's by 0.12 to 0.27 points of value a decision.
 
-Round 2's data is round 1 playing every seat, in the games and in the playouts: 163,144 more decisions. Its trees fit both rounds' data. Generating it took 71 minutes, since the learned player plays out too.
+Round 2's data is round 1 playing every seat, in the games and in the playouts: 163,144 more decisions. Its trees fit both rounds' data. Generating it took 71 minutes, since the learned player plays out too. Round 3 did the same with round 2, for 162,209 more, and fit 500 trees to all three rounds. It gained +2.0, +0.9 and +0.6 over round 2. Fitting on to 807 trees gained another +0.3, +0.3 and +0.6, within the noise, for 20% slower games.
 
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.
