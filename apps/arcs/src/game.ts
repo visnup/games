@@ -537,12 +537,13 @@ export class Game {
 
   // Options
 
-  /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. */
-  actions(seat: number, allowed: readonly Action[]): Choice[] {
+  /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. With `any`, it can stop at the first system that offers one. */
+  actions(seat: number, allowed: readonly Action[], any = false): Choice[] {
     const out: Choice[] = [];
     const p = this.players[seat];
     const turn = this.turn!;
     for (const a of allowed) {
+      if (any && out.length) return out;
       if (a === "tax")
         for (let s = 0; s < SYSTEMS; s++)
           this.buildings[s].forEach((b, slot) => {
@@ -576,6 +577,7 @@ export class Game {
         for (let s = 0; s < SYSTEMS; s++) {
           const [f, d] = [this.fresh[s][seat], this.damaged[s][seat]];
           if (!f && !d) continue;
+          if (any && this.adj[s].length) return [{ kind: "move", from: s, to: this.adj[s][0], fresh: f ? 1 : 0, damaged: f ? 0 : 1 }];
           for (const to of this.adj[s]) for (let i = 0; i <= f; i++) for (let j = 0; j <= d; j++) if (i || j) out.push({ kind: "move", from: s, to, fresh: i, damaged: j });
         }
       if (a === "battle") {
@@ -590,6 +592,7 @@ export class Game {
               for (let y = 0; x + y <= dice && y <= 6; y++)
                 for (let z = 0; x + y + z <= dice && z <= (raids ? 6 : 0); z++) if (x + y + z) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
           }
+          if (any && out.length) return out;
         }
         if (this.has(p, "BC14")) {
           const weapons = this.holding(p, "weapon");
@@ -621,7 +624,7 @@ export class Game {
       if (!r || p.slots.indexOf(r) !== slot) return;
       for (const as of new Set([r, ...loyal])) {
         if (as === r && p.outrage.includes(r) && !loyal.includes(r)) continue;
-        if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as)).length) out.push({ kind: "spend", slot, as });
+        if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
       }
     });
     const rivals = Array.from({ length: this.n }, (_, i) => i).filter((i) => i !== seat);

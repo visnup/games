@@ -11,11 +11,12 @@ type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 function best<K extends Choice["kind"]>(d: Decision, kind: K, score: (c: Of<K>) => number | null): number | undefined {
   let pick: number | undefined;
   let top = -Infinity;
-  d.options.forEach((c, i) => {
-    if (c.kind !== kind) return;
+  for (let i = 0; i < d.options.length; i++) {
+    const c = d.options[i];
+    if (c.kind !== kind) continue;
     const x = score(c as Of<K>);
     if (x !== null && x > top) [pick, top] = [i, x];
-  });
+  }
   return pick;
 }
 
@@ -140,14 +141,16 @@ export const STEPS = {
    * points, and half of each by 1.1 (20,000 games of 4).
    */
   battle(g, d) {
+    const stock = declared(g).filter((a) => STOCK.includes(a));
+    const rich = g.players.map((q) => stock.some((a) => ahead(g, q.seat, a)));
+    const raids = new Set<string>();
+    for (const o of d.options) if (o.kind === "battle" && o.raid) raids.add(`${o.system} ${o.defender} ${o.raid}`);
     return best(d, "battle", (c) => {
       const theirs = g.ships(c.system, c.defender);
       if (g.fresh[c.system][d.seat] <= theirs) return null;
       const dice = Math.min(6, g.ships(c.system, d.seat));
-      const rich = declared(g).some((a) => STOCK.includes(a) && ahead(g, c.defender, a));
-      const raids = d.options.some((o) => o.kind === "battle" && o.system === c.system && o.defender === c.defender && o.raid === dice);
-      const [a, k, r] = !theirs || (rich && raids) ? [0, 0, dice] : [0, dice, 0];
-      return c.assault === a && c.skirmish === k && c.raid === r ? g.players[c.defender].power + (rich ? 5 : 0) : null;
+      const r = !theirs || (rich[c.defender] && raids.has(`${c.system} ${c.defender} ${dice}`)) ? dice : 0;
+      return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? g.players[c.defender].power + (rich[c.defender] ? 5 : 0) : null;
     });
   },
   /** Tax for a resource we want and can hold, or a Captive. */
