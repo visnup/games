@@ -1,10 +1,11 @@
 import { useMutation } from "convex/react";
+import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
-import { cardName } from "../describe.ts";
-import { type Game, TARGET } from "../game.ts";
+import { cardName, describe, systems } from "../describe.ts";
+import { type Choice, type Game, TARGET } from "../game.ts";
 import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, RESOURCE_COLORS, SEATS } from "./Map";
@@ -19,10 +20,33 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 const SUIT_COLORS: Record<string, string> = { administration: "#5b8fd1", aggression: "#d1495b", construction: "#e0a33c", mobilization: "#5aa47a" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
+type Pick = { seat: number; choice: Choice; text: string };
+
+/** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
+const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
-  const { game, decision, n } = useMemo(() => replay(setup(saved), saved.log), [saved]);
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
+  const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
+  const picks = useMemo(() => {
+    const out: Pick[] = [];
+    replay(people, saved.log, {}, (g, d, choice) => out.push({ seat: d.seat, choice, text: describe(g, d.seat, choice) }));
+    return out;
+  }, [people, saved.log]);
+  // Others' picks show one at a time: `shown` of them so far.
+  const [step] = useState(() => SPEEDS[stepSpeed()]);
+  const [shown, setShown] = useState(saved.log.length);
+  const at = Math.min(shown, saved.log.length);
+  useEffect(() => {
+    if (at === saved.log.length) return;
+    const p = picks[at];
+    if (!step) return setShown(saved.log.length);
+    const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
+    return () => clearTimeout(timeout);
+  }, [at, saved.log.length, picks, step, seat]);
+  const { game, decision, n } = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
+  const caught = at === saved.log.length;
+  const last = at ? picks[at - 1] : null;
   const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
@@ -30,7 +54,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
-  const mine = decision && decision.seat === seat ? decision : null;
+  const mine = caught && decision && decision.seat === seat ? decision : null;
   const who = (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot` : `Player ${s + 1}`);
 
   useEffect(() => {
@@ -44,7 +68,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} turn={decision?.seat ?? null} view={view} />
         <div className="panel p-2">
-          <Map game={game} lit={lit(mine, picking)} picked={[picking.at, picking.to]} onPick={(s) => setPicking(pick(mine, picking, s))} />
+          <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
       </div>
@@ -57,12 +81,35 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
           )}
+          {!caught && (
+            <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
+              Skip ahead
+            </button>
+          )}
         </section>
+        <Log picks={picks.slice(0, at)} who={who} />
         <Round game={game} who={who} />
         <Ambitions game={game} />
         <Court game={game} />
       </div>
     </div>
+  );
+}
+
+/** The last picks, newest last. */
+function Log({ picks, who }: { picks: Pick[]; who: (s: number) => string }) {
+  if (!picks.length) return null;
+  return (
+    <section className="panel p-4">
+      <h2 className="label m-0 mb-2">Just now</h2>
+      <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
+        {picks.slice(-10).map((p, i, all) => (
+          <li key={picks.length - all.length + i} className={i === all.length - 1 ? "font-semibold" : "opacity-70"}>
+            <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> {p.text}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

@@ -1,4 +1,4 @@
-import { type Decision, Game, mulberry32, type Policy } from "./game.ts";
+import { type Choice, type Decision, Game, mulberry32, type Policy } from "./game.ts";
 import { defaultPolicy } from "./players.ts";
 
 // A game played by people is its seed and the option picked at every decision, bots' too. The
@@ -18,9 +18,10 @@ export const setup = ({ seats, seed }: { seats: ({ bot: string } | object)[]; se
 /**
  * Plays `setup` through `log`, with bots picking for their seats as the player of their kind in
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
- * many decisions came before it, and the bots' picks made past `log`.
+ * many decisions came before it, and the bots' picks made past `log`. `onPick` sees each pick
+ * before it's made.
  */
-export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}) {
+export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
   const game = new Game({ players: setup.players, rng: mulberry32(setup.seed) });
   const made: number[] = [];
   let n = 0;
@@ -37,6 +38,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       made.push(i);
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);
+    onPick?.(game, d, d.options[i]);
     game.apply(d.options[i]);
   }
   if (n < log.length) throw new Error(`${log.length - n} decisions past the end of the game`);
