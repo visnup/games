@@ -15,8 +15,15 @@ export function systems(c: Choice): number[] {
   return [];
 }
 
-/** A choice in a few words, as `seat` would say it. */
-export function describe(g: Game, seat: number, c: Choice): string {
+/** How others see a card played face down: a copy, or a card given up to seize the initiative. Null for the rest. */
+export function faceDown(c: Choice): string | null {
+  if (c.kind === "play" && c.mode === "copy") return "Copy with a card face down";
+  if (c.kind === "seize" && c.card) return "Seize the initiative with a card face down";
+  return null;
+}
+
+/** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
+export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   switch (c.kind) {
     case "lead":
       return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
@@ -41,13 +48,13 @@ export function describe(g: Game, seat: number, c: Choice): string {
       return `Move ${ships} from ${place(c.from)} to ${place(c.to)}`;
     }
     case "battle":
-      return `Battle seat ${c.defender + 1} at ${place(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
+      return `Battle ${who(c.defender)} at ${place(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
     case "influence":
       return `Influence ${label(g.court[c.card].card.id)}`;
     case "secure":
       return `Secure ${label(g.court[c.card].card.id)}`;
     case "spend":
-      return `Spend ${g.players[seat].slots[c.slot]}${g.players[seat].slots[c.slot] !== c.as ? ` as ${c.as}` : ""}`;
+      return `Spend ${g.players[seat].slots[c.slot]}${g.players[seat].slots[c.slot] !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     case "done":
       return "End my turn";
     case "stop":
@@ -55,9 +62,9 @@ export function describe(g: Game, seat: number, c: Choice): string {
     case "hit":
       return `Hit a ${c.target} piece`;
     case "steal":
-      return `Steal ${g.players[c.from].slots[c.slot]} from seat ${c.from + 1}`;
+      return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}`;
     case "take":
-      return `Take ${label(g.players[c.from].guild[c.card].id)} from seat ${c.from + 1}`;
+      return `Take ${label(g.players[c.from].guild[c.card].id)} from ${who(c.from)}`;
     case "discard":
       return `Discard ${c.resource}`;
     case "ransack":
@@ -69,7 +76,7 @@ export function describe(g: Game, seat: number, c: Choice): string {
       return `Use ${label(c.card)}${what ? ` ${what}` : ""}`;
     }
     case "captive":
-      return `Return a seat ${c.owner + 1} Captive${c.resource ? ` for ${c.resource}` : ""}`;
+      return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;
     case "abduct":
       return `Capture agents from ${label(g.court[c.card].card.id)}`;
     case "trade":
@@ -87,7 +94,7 @@ export function describe(g: Game, seat: number, c: Choice): string {
     case "declare":
       return `Declare ${c.ambition}`;
     case "swap":
-      return `Swap ${cardName(c.give)} for seat ${c.seat + 1}'s ${cardName(c.take)}`;
+      return `Swap ${cardName(c.give)} for ${who(c.seat)}'s ${cardName(c.take)}`;
     case "toss":
       return `Discard ${cardName(c.card)}`;
     case "cluster":

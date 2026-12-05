@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, place } from "../describe.ts";
+import { cardName, describe, place } from "../describe.ts";
 import type { Choice, Decision, Game } from "../game.ts";
 import { mulberry32 } from "../game.ts";
 import { defaultPolicy } from "../players.ts";
@@ -7,6 +7,16 @@ import { defaultPolicy } from "../players.ts";
 type Option = { c: Choice; i: number };
 type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
+
+/** The card a lead, a play or a seize gives up. */
+const played = (c: Choice) => (c.kind === "lead" || c.kind === "play" || c.kind === "seize" ? c.card : null);
+
+/** What a card's option does with it, in a word or two. */
+function how(c: Choice) {
+  if (c.kind === "lead") return c.declare ? `Lead, declaring ${c.declare}` : "Lead";
+  if (c.kind === "play") return `${c.mode[0].toUpperCase()}${c.mode.slice(1)}`;
+  return "Seize";
+}
 
 /** Where the map stands while picking: a system, and a move's destination from it. */
 export type Picking = { at: number | null; to: number | null };
@@ -24,23 +34,47 @@ export function pick(d: Decision | null, { at }: Picking, s: number | null): Pic
   return { at: s === at ? null : s, to: null };
 }
 
-export function Prompt({ game, seat, decision, picking, setPicking, choose }: { game: Game; seat: number; decision: Decision; picking: Picking; setPicking: (p: Picking) => void; choose: (i: number) => void }) {
+export function Prompt({
+  game,
+  seat,
+  who,
+  decision,
+  picking,
+  setPicking,
+  choose,
+}: {
+  game: Game;
+  seat: number;
+  who: (s: number) => string;
+  decision: Decision;
+  picking: Picking;
+  setPicking: (p: Picking) => void;
+  choose: (i: number) => void;
+}) {
   const options = decision.options.map((c, i) => ({ c, i }));
   const { at, to } = picking;
+  const turn = game.turn?.seat === seat ? game.turn : null;
   const button = ({ c, i }: Option) => (
     <li key={i}>
       <button className="option w-full text-left" onClick={() => choose(i)}>
-        {describe(game, seat, c)}
+        {describe(game, seat, c, who)}
       </button>
     </li>
   );
   if (at === null) {
     const moves = of(options, "move");
     const battles = of(options, "battle");
-    const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle");
+    const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && !played(o.c));
+    const cards = Map.groupBy(
+      options.filter((o) => played(o.c)),
+      (o) => cardName(played(o.c)!),
+    );
     return (
       <>
-        <h2 className="label m-0 mb-2">Your decision</h2>
+        <h2 className="label m-0 mb-2">
+          Your decision
+          {turn && ` · ${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
+        </h2>
         {(moves.length > 0 || battles.length > 0) && (
           <p className="mt-0 mb-2 text-sm">
             {[moves.length && "move ships", battles.length && "battle"]
@@ -50,7 +84,19 @@ export function Prompt({ game, seat, decision, picking, setPicking, choose }: { 
             : click a lit system on the map.
           </p>
         )}
-        <ul className="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">{rest.map(button)}</ul>
+        <ul className="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
+          {[...cards].map(([name, plays]) => (
+            <li key={name} className="flex flex-wrap items-center gap-1">
+              <span className="mr-auto text-sm">{name}</span>
+              {plays.map(({ c, i }) => (
+                <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                  {how(c)}
+                </button>
+              ))}
+            </li>
+          ))}
+          {rest.map(button)}
+        </ul>
       </>
     );
   }
@@ -72,7 +118,7 @@ export function Prompt({ game, seat, decision, picking, setPicking, choose }: { 
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && <p className="m-0 text-sm">Move ships from here: click a lit neighbor.</p>}
-          {battles.length > 0 && <Battle key={at} game={game} decision={decision} options={battles} choose={choose} />}
+          {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
           {rest.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
           {sources.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -134,7 +180,7 @@ function Move({ options, to, choose, cancel }: { options: { c: Of<"move">; i: nu
 }
 
 /** Whom to battle here, and with which dice. It starts from the dice the default player would roll. */
-function Battle({ game, decision, options, choose }: { game: Game; decision: Decision; options: { c: Of<"battle">; i: number }[]; choose: (i: number) => void }) {
+function Battle({ game, who, decision, options, choose }: { game: Game; who: (s: number) => string; decision: Decision; options: { c: Of<"battle">; i: number }[]; choose: (i: number) => void }) {
   const [start] = useState(() => {
     const copy = game.clone();
     copy.rng = mulberry32(1);
@@ -161,7 +207,7 @@ function Battle({ game, decision, options, choose }: { game: Game; decision: Dec
               setDice({ assault: o.c.assault, skirmish: o.c.skirmish, raid: o.c.raid });
             }}
           >
-            seat {d + 1}
+            {who(d)}
           </button>
         ))}
       </div>

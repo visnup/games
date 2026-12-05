@@ -1,10 +1,10 @@
 import { useMutation } from "convex/react";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
-import { cardName, describe, say, systems } from "../describe.ts";
+import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, TARGET } from "../game.ts";
 import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
@@ -28,15 +28,16 @@ const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
+  const who = useCallback((s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${SEAT_NAMES[s]} (${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot)` : `Player ${s + 1}`), [saved.names, saved.seats]);
   const picks = useMemo(() => {
     const out: Pick[] = [];
     replay(people, saved.log, {}, (g, d, choice) => {
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => out.at(-1)?.lines.push(line);
-      out.push({ seat: d.seat, choice, text: describe(g, d.seat, choice), lines: [] });
+      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [] });
     });
     return out;
-  }, [people, saved.log]);
+  }, [people, saved.log, seat, who]);
   // Others' picks show one at a time: `shown` of them so far.
   const [step] = useState(() => SPEEDS[stepSpeed()]);
   const [shown, setShown] = useState(saved.log.length);
@@ -59,7 +60,6 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = caught && decision && decision.seat === seat ? decision : null;
-  const who = (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${SEAT_NAMES[s]} (${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot)` : `Player ${s + 1}`);
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -81,7 +81,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           {game.over ? (
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
           ) : mine ? (
-            <Prompt game={game} seat={seat} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
+            <Prompt game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
           )}
