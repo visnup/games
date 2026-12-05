@@ -23,8 +23,9 @@ Each version is the default after a round of changes, played in one seat against
 | v9      | place Unions                                                                              |     35.9% |     51.3% |     64.1% |
 | v10     | move every fresh ship, leaving none behind to guard buildings                             |     38.9% |     54.5% |     68.9% |
 | v11     | from playouts: muster ships and gain with Guild Preludes, take Guild cards, advance       |         – |         – |         – |
+| v12     | from playouts: otherwise move every fresh ship into a free gate                           |         – |         – |         – |
 
-v11's row waits on a rerun of the table. Against the league with v11 in it, v11 beat v10 by 4.9, 7.9 and 3.4 points.
+The v11 and v12 rows wait on a rerun of the table. Against the league with v11 in it, v11 beat v10 by 4.9, 7.9 and 3.4 points. With v12 in it, v12 beat v11 by 0.2, 0.3 and 3.5.
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { label } from "../src/cards.ts";
 import { COURT } from "../src/court.ts";
+import { isGate } from "../src/map.ts";
 import { type Choice, type Decision, Game, mulberry32, randomPolicy, shuffle } from "../src/game.ts";
 import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
 
@@ -32,7 +33,11 @@ export function describe(g: Game, seat: number, c: Choice): string {
           ? "Rivals"
           : g.buildings[c.to].includes(null)
             ? "room to build"
-            : "nothing";
+            : isGate(c.to)
+              ? "a gate"
+              : g.buildings[c.to].some((b) => b?.owner === seat)
+                ? "our buildings"
+                : "nothing";
       return `move ${all}${c.damaged ? `+${c.damaged}d` : ""} to ${to}`;
     }
     case "lead":

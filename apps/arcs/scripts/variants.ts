@@ -78,7 +78,9 @@ function battle(dice: "assault" | "skirmish"): Step {
 }
 
 /** v1 to v10 had no Guild Preludes but the Unions', and ended the turn with pips left. */
-const PRE11 = { muster: [], interests: [], silver: [], take: [], advance: [P.done] };
+const PRE11 = { muster: [], interests: [], silver: [], take: [], advance: [P.done], gate: [] };
+/** v11 didn't move into gates. */
+const PRE12 = { gate: [] };
 const OLD = { ...PRE11, declare: [P.declare], secure: [P.secure], union: [], move: [P.move] };
 
 /** How each earlier default differed from today's, oldest first: the steps in place of each of today's. */
@@ -93,6 +95,7 @@ const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
   { ...PRE11, union: [], move: [P.move] },
   { ...PRE11, move: [P.move] },
   PRE11,
+  PRE12,
   {},
 ];
 

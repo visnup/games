@@ -1,6 +1,6 @@
 import { type Ambition, declarable } from "./cards.ts";
 import { type Choice, type Decision, Game, type Policy, randomPolicy, type Target } from "./game.ts";
-import { type Resource, SLOTS, TYPE } from "./map.ts";
+import { isGate, type Resource, SLOTS, TYPE } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
 export type Step = (game: Game, d: Decision) => number | undefined;
@@ -208,6 +208,17 @@ export const STEPS = {
       const cities = g.buildings[c.to].filter((b) => b?.kind === "city" && b.owner !== d.seat).length;
       const room = SLOTS[c.to] && p.cities && g.buildings[c.to].includes(null) ? 1 : 0;
       return 2 * cities + room || null;
+    });
+  },
+  /**
+   * Otherwise move every fresh ship into a neighboring gate no Rival holds, the most ships first.
+   * From playouts: +0.1, +0.4 and +3.6 points at 4, 3 and 2 players against the league (80,000 games
+   * at 2 and 3, 40,000 at 4). Moving into gates before the move step lost 30 to 41 points.
+   */
+  gate(g, d) {
+    return best(d, "move", (c) => {
+      if (c.damaged || !c.fresh || c.fresh !== g.fresh[c.from][d.seat] || !isGate(c.to)) return null;
+      return g.players.some((q) => q.seat !== d.seat && g.fresh[c.to][q.seat]) ? null : c.fresh;
     });
   },
   /** Repair, cities first. */
