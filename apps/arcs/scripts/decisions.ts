@@ -5,6 +5,7 @@ import { COURT } from "../src/court.ts";
 import { isCards } from "../src/learned.ts";
 import { isGate } from "../src/map.ts";
 import { type Choice, type Decision, Game, mulberry32, randomPolicy, shuffle } from "../src/game.ts";
+import { hard as hardPolicy } from "../src/hard.ts";
 import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
 
 const NAMES = Object.keys(STEPS) as StepName[];
@@ -80,7 +81,7 @@ export function redeal(g: Game, seat: number, seed: number) {
   return c;
 }
 
-/** Plays `option` out from `g` on a redeal, everyone playing the default: whether `seat` won, and its Power less the best Rival's. */
+/** Plays `option` out from `g` on a redeal, everyone playing on as in `g`: whether `seat` won, and its Power less the best Rival's. */
 function playout(g: Game, seat: number, option: Choice, seed: number) {
   const c = redeal(g, seat, seed);
   try {
@@ -110,18 +111,20 @@ export type Row = {
 /**
  * Plays `n` default games, and at about one decision in `every` plays out each option on up to
  * `deals` redeals, 8 at a time. An option drops out once its margin is 2 standard errors behind
- * the leader's. The default's pick never drops.
+ * the leader's. The default's pick never drops. With `hard`, everyone plays `hard` and only the
+ * decisions it leaves to the default count.
  */
-export function decisions(players: number, every: number, deals: number, cards: boolean, seed: number, n: number): Row[] {
+export function decisions(players: number, every: number, deals: number, cards: boolean, hard: boolean, seed: number, n: number): Row[] {
   const rng = mulberry32(seed);
   const rows: Row[] = [];
+  const policy = hard ? hardPolicy : defaultPolicy;
   for (let i = 0; i < n; i++) {
-    const g = new Game({ players, rng, policies: defaultPolicy });
+    const g = new Game({ players, rng, policies: policy });
     try {
       for (let d = g.decision(); d; d = g.decision()) {
         const [step, pick] = why(g, d);
-        if ((!cards || isCards(d)) && rng() * every < 1) rows.push(measure(g, d, step, pick, deals, Math.floor(rng() * 2 ** 31)));
-        g.apply(d.options[pick]);
+        if ((cards ? isCards(d) : !hard || !isCards(d)) && rng() * every < 1) rows.push(measure(g, d, step, pick, deals, Math.floor(rng() * 2 ** 31)));
+        g.apply(d.options[hard ? policy.choose(g, d) : pick]);
       }
     } catch {
       continue;
@@ -189,13 +192,14 @@ if (import.meta.main) {
       players: { type: "string", default: "4" },
       every: { type: "string", default: "40" },
       cards: { type: "boolean", default: false },
+      hard: { type: "boolean", default: false },
       deals: { type: "string", default: "48" },
       top: { type: "string", default: "25" },
     },
   });
   const players = Number(args.players);
   const start = performance.now();
-  const rows = await parallel<Row[]>(import.meta.url, "decisions", [players, Number(args.every), Number(args.deals), args.cards], Number(args.n), (a, b) => a.concat(b));
+  const rows = await parallel<Row[]>(import.meta.url, "decisions", [players, Number(args.every), Number(args.deals), args.cards, args.hard], Number(args.n), (a, b) => a.concat(b));
   const clear = new Set(rows.filter((r) => r.best !== r.pick && r.margin > 2 * r.se));
   const playouts = rows.reduce((x, r) => x + r.playouts, 0);
   console.log(`${rows.length} decisions in ${args.n} games of ${players}, ${playouts} playouts in ${((performance.now() - start) / 1000).toFixed(0)}s`);

@@ -76,11 +76,11 @@ export function rows(g: Game, d: Decision, pick: number) {
   return d.options.map((c, i) => Float64Array.from([...b, ...option(g, d.seat, c, i === pick)]));
 }
 
-/** The default, but making card decisions by `forest`'s scores. */
-export function learned(forest: Forest): Policy {
+/** `base`, the default unless given, but making card decisions by `forest`'s scores. */
+export function learned(forest: Forest, base: Policy = defaultPolicy): Policy {
   return {
     choose(g, d) {
-      const pick = defaultPolicy.choose(g, d);
+      const pick = base.choose(g, d);
       if (!isCards(d)) return pick;
       const xs = rows(g, d, pick);
       const scores = scoreAll(forest, xs, xs[0].length - OPTION);

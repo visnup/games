@@ -165,4 +165,13 @@ Round 1's data is every card decision of one seat in 1,500 default games at each
 
 Round 2's data is round 1 playing every seat, in the games and in the playouts: 163,144 more decisions. Its trees fit both rounds' data. Generating it took 71 minutes, since the learned player plays out too. Round 3 did the same with round 2, for 162,209 more, and fit 500 trees to all three rounds. It gained +2.0, +0.9 and +0.6 over round 2. Fitting on to 807 trees gained another +0.3, +0.3 and +0.6, within the noise, for 20% slower games. Round 4 gained nothing beyond the noise: -0.3, +0.1 and +0.4. So the rounds stop at 3. The trees know only what the features say, so new features are the next gain.
 
+`decisions.ts --hard` plays `hard` everywhere and samples only the decisions it leaves to the default's rules. At 4 and 2 players, playouts clearly prefer another option at 15% and 19% of them: moves, influence, battles and taxes most. Four rules from its swaps, on `hard`, against the league (40,000 games, ±0.5 points):
+
+| hard with                                                | 4 players | 3 players | 2 players | verdict          |
+| -------------------------------------------------------- | --------: | --------: | --------: | ---------------- |
+| into a gate, leaving one ship behind                     |      -1.6 |      -1.4 |      -0.7 | rejected         |
+| before a gate, move to outnumber the Rivals' fresh ships |      -0.6 |      +0.8 |      +0.4 | within the noise |
+| repair before taxing                                     |      -5.5 |      -3.7 |      -1.8 | rejected         |
+| steal a resource rather than take a Guild card           |      -2.8 |      -3.4 |      -1.8 | rejected         |
+
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.
