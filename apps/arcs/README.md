@@ -12,97 +12,99 @@ Each version is the default after a round of changes, played in one seat against
 
 | version | change                                                                                    | 4 players | 3 players | 2 players |
 | ------- | ----------------------------------------------------------------------------------------- | --------: | --------: | --------: |
-| v1      | the first default                                                                         |     12.4% |     17.7% |     33.7% |
-| v2      | copy with the lowest card, pivot with a 1 or 2, and never use Guild cards' Preludes       |     16.4% |     25.9% |     40.0% |
-| v3      | seize to declare next round                                                               |     18.4% |     21.3% |     32.4% |
-| v4      | spend resources in the Prelude                                                            |     19.9% |     24.2% |     35.5% |
-| v5      | skirmish dice instead of assault dice                                                     |     21.5% |     26.5% |     38.3% |
-| v6      | seize only at 4 players, keeping the declaring card                                       |     23.1% |     31.4% |     44.5% |
-| v7      | influence only a card we don't already lead                                               |     32.6% |     44.9% |     59.6% |
-| v8      | the strategy guides: declare ties early, secure for declared ambitions, raid their leader |     34.0% |     47.7% |     61.4% |
-| v9      | place Unions                                                                              |     35.9% |     51.3% |     64.1% |
-| v10     | move every fresh ship, leaving none behind to guard buildings                             |     38.9% |     54.5% |     68.9% |
-| v11     | from playouts: muster ships and gain with Guild Preludes, take Guild cards, advance       |         – |         – |         – |
-| v12     | from playouts: otherwise move every fresh ship into a free gate                           |         – |         – |         – |
-| v13     | influence for Guild cards a declared ambition counts, and never seize                     |         – |         – |         – |
+| v1      | the first default                                                                         |     10.7% |     14.8% |     31.5% |
+| v2      | copy with the lowest card, pivot with a 1 or 2, and never use Guild cards' Preludes       |     14.3% |     21.4% |     36.7% |
+| v3      | seize to declare next round                                                               |     15.9% |     17.9% |     30.0% |
+| v4      | spend resources in the Prelude                                                            |     17.1% |     20.6% |     32.4% |
+| v5      | skirmish dice instead of assault dice                                                     |     19.0% |     22.4% |     34.8% |
+| v6      | seize only at 4 players, keeping the declaring card                                       |     20.1% |     26.8% |     40.9% |
+| v7      | influence only a card we don't already lead                                               |     28.1% |     38.6% |     54.5% |
+| v8      | the strategy guides: declare ties early, secure for declared ambitions, raid their leader |     29.5% |     40.4% |     56.2% |
+| v9      | place Unions                                                                              |     30.6% |     43.8% |     58.5% |
+| v10     | move every fresh ship, leaving none behind to guard buildings                             |     34.0% |     46.7% |     63.7% |
+| v11     | from playouts: muster ships and gain with Guild Preludes, take Guild cards, advance       |     38.9% |     54.9% |     67.9% |
+| v12     | from playouts: otherwise move every fresh ship into a free gate                           |     38.9% |     54.9% |     71.4% |
+| v13     | influence for Guild cards a declared ambition counts, and never seize                     |     42.6% |     57.3% |     72.3% |
 
-The v11 and v12 rows wait on a rerun of the table. Against the league with v11 in it, v11 beat v10 by 4.9, 7.9 and 3.4 points. With v12 in it, v12 beat v11 by 0.2, 0.3 and 3.5.
-
-Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
+Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
 ### What each rule is worth
 
 A rule's worth is how much less often a default without it wins, seated with defaults. Without its rule, a decision falls to the next rule, and a random choice answers what no rule does. The noise is about ±0.5 points (80,000 games each, `scripts/sim.ts --drops`).
 
-| rule      | what it does                                                                   | 4 players | 3 players | 2 players |
-| --------- | ------------------------------------------------------------------------------ | --------: | --------: | --------: |
-| declare   | lead a card that declares an ambition you alone lead, or tie for with 5+ cards |      18.4 |      21.9 |      31.0 |
-| lead      | otherwise lead the card with the most pips                                     |       3.8 |       7.2 |      11.9 |
-| surpass   | surpass with the card with the most pips                                       |      19.0 |      32.6 |      48.1 |
-| pivot     | otherwise pivot with a 1 or 2                                                  |      -0.1 |       0.8 |      -0.2 |
-| copy      | otherwise copy with the lowest card                                            |      -0.1 |       1.7 |       0.8 |
-| seize     | at 4 players, seize to declare next round                                      |      -0.7 |         – |         – |
-| hold      | otherwise never seize or mulligan                                              |       9.9 |      18.6 |      24.8 |
-| union     | place a Union by the played card of its suit with the most pips                |       1.0 |       2.7 |       2.0 |
-| spend     | spend a resource whose ambition isn't declared for a good action               |       6.4 |       7.4 |       8.0 |
-| secure    | secure a Guild card a declared ambition counts, then the most Rival agents     |       6.9 |      11.1 |      16.0 |
-| city      | build a city, on the planet whose resource you want most                       |      10.0 |      10.4 |      17.4 |
-| battle    | battle a Rival with fewer ships: raid an ambition's leader, skirmish ships     |      12.5 |      15.8 |      14.9 |
-| tax       | tax for a resource you want and can hold, or a Captive                         |      16.5 |      21.0 |      26.3 |
-| influence | influence a card you don't lead, where one agent outnumbers or ties the Rivals |       7.0 |      14.5 |      17.0 |
-| ship      | build ships where Rivals are                                                   |       5.4 |      10.5 |       3.0 |
-| move      | move every fresh ship to take a planet with a Rival city or room to build      |      16.8 |      21.5 |      29.5 |
-| repair    | repair, cities first                                                           |       1.1 |       2.5 |       2.8 |
-| done      | end the turn                                                                   |      -0.4 |      -1.5 |      -2.2 |
-| hit       | damage your own fresh ships first, destroy damaged Rival pieces first          |       0.7 |       1.2 |       1.2 |
-| reroll    | reroll every blank skirmish die                                                |       0.2 |       0.3 |      -0.1 |
-| steal     | steal the resource you want most, from the leader                              |       9.2 |      11.4 |      13.7 |
-| discard   | discard the resource you want least                                            |       0.5 |       0.7 |       0.4 |
-| ambition  | declare an ambition you alone lead when a card offers one                      |       0.5 |       1.0 |       0.6 |
-| stop      | stop whatever else a card offers                                               |       0.2 |       0.7 |       0.4 |
+| rule      | what it does                                                                                 | 4 players | 3 players | 2 players |
+| --------- | -------------------------------------------------------------------------------------------- | --------: | --------: | --------: |
+| declare   | lead a card that declares an ambition you alone lead, or tie for with 5+ cards               |      14.1 |      19.3 |      28.2 |
+| lead      | otherwise lead the card with the most pips                                                   |       4.5 |       6.6 |      13.0 |
+| surpass   | surpass with the card with the most pips                                                     |      24.0 |      32.0 |      48.2 |
+| pivot     | otherwise pivot with a 1 or 2                                                                |       1.1 |       0.6 |       0.6 |
+| copy      | otherwise copy with the lowest card                                                          |       0.0 |       0.6 |       1.1 |
+| hold      | never seize or mulligan                                                                      |      11.9 |      19.7 |      26.1 |
+| union     | place a Union by the played card of its suit with the most pips                              |       2.0 |       2.4 |       2.8 |
+| muster    | discard a Guild card to muster 3 ships where the most Rival ships are                        |       1.5 |       1.7 |       0.9 |
+| interests | gain all you can with Mining and Shipping Interest                                           |       1.0 |       0.4 |       0.7 |
+| silver    | steal with Silver-Tongues                                                                    |       0.7 |       0.5 |       0.8 |
+| spend     | spend a resource whose ambition isn't declared for a good action                             |       8.0 |      10.6 |      12.9 |
+| secure    | secure a Guild card a declared ambition counts, then the most Rival agents                   |       6.6 |       8.0 |       9.0 |
+| city      | build a city, on the planet whose resource you want most                                     |       7.2 |       8.3 |      14.3 |
+| battle    | battle a Rival with fewer ships: raid an ambition's leader, skirmish ships                   |      16.0 |      21.7 |      25.3 |
+| tax       | tax for a resource you want and can hold, or a Captive                                       |      13.7 |      15.7 |      18.7 |
+| influence | influence a card you don't lead where one agent outnumbers or ties, wanted Guild cards first |       5.0 |       4.6 |       0.8 |
+| ship      | build ships where Rivals are                                                                 |       3.5 |       4.3 |       2.9 |
+| move      | move every fresh ship to take a planet with a Rival city or room to build                    |      20.5 |      28.1 |      42.0 |
+| gate      | otherwise move every fresh ship into a free gate                                             |       0.5 |       0.7 |       3.6 |
+| repair    | repair, cities first                                                                         |       1.1 |       1.1 |       1.9 |
+| advance   | move every fresh ship toward Rivals rather than end the turn                                 |       0.4 |      -0.1 |       0.1 |
+| hit       | damage your own fresh ships first, destroy damaged Rival pieces first                        |       1.3 |       1.7 |       2.4 |
+| reroll    | reroll every blank skirmish die                                                              |       0.0 |       0.0 |       0.4 |
+| take      | take a Guild card rather than steal a resource                                               |       2.9 |       4.4 |       2.9 |
+| steal     | steal the resource you want most, from the leader                                            |       6.9 |       7.3 |      11.4 |
+| discard   | discard the resource you want least                                                          |       0.5 |       0.8 |       0.6 |
+| ambition  | declare an ambition you alone lead when a card offers one                                    |       1.2 |       0.9 |       0.7 |
+| stop      | stop whatever else a card offers                                                             |       0.8 |       0.4 |       0.6 |
 
-Ending a turn with pips left loses to a random action at every player count. So the default leaves pips unused that something could spend.
+Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. Moves, Guild Preludes and gates took over much of what it did.
 
 ### Strategy guides
 
 Arcs has few written guides. The advice below came from reviews at [Giant Brain](https://giantbrain.co.uk/2025/07/21/arcs-de-triomphe/) and [Space-Biff!](https://spacebiff.com/2024/04/23/arcs/), from BoardGameGeek threads the user pasted in, and from a summary of guides and videos the user pasted in. Each piece became a variant, played against the league. The gains are points of win rate over the default of the day (80,000 games, ±0.3 points; 40,000, ±0.5; or 20,000, ±0.7).
 
-| advice                                                       | 4 players | 3 players | 2 players | verdict                |
-| ------------------------------------------------------------ | --------: | --------: | --------: | ---------------------- |
-| declare early: ties too, with 5 or more cards                |      +0.2 |      +0.1 |      +1.3 | adopted, with the next |
-| secure Court cards whose suit your ambitions count           |      +0.5 |      +0.9 |      +0.5 | adopted, with the next |
-| raid the Rival who leads an ambition                         |      +0.8 |      +0.5 |      +0.2 | adopted, with the rest |
-| all three together                                           |      +1.6 |      +2.7 |      +1.8 | adopted as v8          |
-| "if a card says Union on it, you need it": place Unions      |      +1.6 |      +4.3 |      +1.9 | adopted as v9          |
-| moving a fleet leaves cities open: the other way, guard none |      +1.7 |      +3.0 |      +4.3 | adopted as v10         |
-| guard with two ships instead of one                          |      -3.7 |      -2.3 |      -1.3 | rejected               |
-| use Farseers' and Lattice Spies' Preludes too                |      +0.1 |       0.0 |      -0.7 | within the noise       |
-| and secure the guide's god-tier Court cards first            |      -0.5 |      +0.1 |      -0.2 | within the noise       |
-| seize with the card with the fewest pips                     |      +0.5 |       0.0 |       0.0 | within the noise       |
-| keep the cards that declare your ambitions                   |      +0.2 |      -0.7 |      -0.2 | within the noise       |
-| keep a surpassing card for later                             |      -0.4 |       0.0 |      -1.9 | rejected               |
-| wait to surpass until the last seat                          |     -17.1 |     -18.5 |     -25.2 | rejected               |
-| pick the card to copy with by its suit                       |      +0.4 |      -0.1 |      -0.7 | within the noise       |
-| lead with the suit whose actions you need                    |      +0.2 |      +0.1 |      -0.8 | within the noise       |
-| resources by tier: Relic and Psionic, then Fuel and Weapon   |      -0.8 |      +0.3 |      -0.9 | within the noise       |
-| spend resources to influence                                 |      -0.6 |      +0.3 |      -1.9 | rejected               |
-| influence late, after chapter 2                              |      -3.1 |      -4.3 |      -5.0 | rejected               |
-| influence only a card with at most 1 agent on it             |      -6.1 |      -7.7 |      -8.8 | rejected               |
-| the same, at most 2 agents                                   |      -3.6 |      -4.1 |      -5.3 | rejected               |
-| seize rarely: never                                          |      -1.8 |       0.0 |       0.0 | rejected               |
-| seize at most once a chapter                                 |      -1.2 |      -3.0 |      -5.4 | rejected               |
-| declare late: not in chapter 1                               |      -1.7 |      -1.9 |      -3.0 | rejected               |
-| declare late: wait for 3 or fewer cards in hand              |      -6.9 |      -5.7 |      -5.0 | rejected               |
-| declare a tie at any hand size                               |      -1.5 |      +0.2 |      -1.0 | rejected               |
-| declare where you'd come second                              |      -1.0 |      -1.9 |      -2.6 | rejected               |
-| declare Warlord or Tyrant to get pieces back                 |      -2.1 |      -1.2 |      -0.8 | rejected               |
-| raid only from chapter 3                                     |      -0.3 |      +0.6 |      -0.1 | within the noise       |
-| cities only in chapters 1–2                                  |      -4.6 |      -5.2 |      -3.4 | rejected               |
-| the same, through chapter 3                                  |      -2.2 |      -2.5 |      -0.8 | rejected               |
-| at most one city beyond the first in chapter 1               |      -1.1 |      -0.5 |      -0.8 | rejected               |
-| park a ship in each gate                                     |      -9.0 |     -11.2 |     -12.6 | rejected               |
-| battle only with 4 ships or more                             |      -8.2 |      -4.8 |      -7.8 | rejected               |
-| battle only with 6 ships ("fleets in stacks of six")         |     -13.6 |     -13.0 |     -11.7 | rejected               |
+| advice                                                       | 4 players | 3 players | 2 players | verdict                  |
+| ------------------------------------------------------------ | --------: | --------: | --------: | ------------------------ |
+| declare early: ties too, with 5 or more cards                |      +0.2 |      +0.1 |      +1.3 | adopted, with the next   |
+| secure Court cards whose suit your ambitions count           |      +0.5 |      +0.9 |      +0.5 | adopted, with the next   |
+| raid the Rival who leads an ambition                         |      +0.8 |      +0.5 |      +0.2 | adopted, with the rest   |
+| all three together                                           |      +1.6 |      +2.7 |      +1.8 | adopted as v8            |
+| "if a card says Union on it, you need it": place Unions      |      +1.6 |      +4.3 |      +1.9 | adopted as v9            |
+| moving a fleet leaves cities open: the other way, guard none |      +1.7 |      +3.0 |      +4.3 | adopted as v10           |
+| guard with two ships instead of one                          |      -3.7 |      -2.3 |      -1.3 | rejected                 |
+| use Farseers' and Lattice Spies' Preludes too                |      +0.1 |       0.0 |      -0.7 | within the noise         |
+| and secure the guide's god-tier Court cards first            |      -0.5 |      +0.1 |      -0.2 | within the noise         |
+| seize with the card with the fewest pips                     |      +0.5 |       0.0 |       0.0 | within the noise         |
+| keep the cards that declare your ambitions                   |      +0.2 |      -0.7 |      -0.2 | within the noise         |
+| keep a surpassing card for later                             |      -0.4 |       0.0 |      -1.9 | rejected                 |
+| wait to surpass until the last seat                          |     -17.1 |     -18.5 |     -25.2 | rejected                 |
+| pick the card to copy with by its suit                       |      +0.4 |      -0.1 |      -0.7 | within the noise         |
+| lead with the suit whose actions you need                    |      +0.2 |      +0.1 |      -0.8 | within the noise         |
+| resources by tier: Relic and Psionic, then Fuel and Weapon   |      -0.8 |      +0.3 |      -0.9 | within the noise         |
+| spend resources to influence                                 |      -0.6 |      +0.3 |      -1.9 | rejected                 |
+| influence late, after chapter 2                              |      -3.1 |      -4.3 |      -5.0 | rejected                 |
+| influence only a card with at most 1 agent on it             |      -6.1 |      -7.7 |      -8.8 | rejected                 |
+| the same, at most 2 agents                                   |      -3.6 |      -4.1 |      -5.3 | rejected                 |
+| seize rarely: never                                          |      -1.8 |       0.0 |       0.0 | rejected; adopted in v13 |
+| seize at most once a chapter                                 |      -1.2 |      -3.0 |      -5.4 | rejected                 |
+| declare late: not in chapter 1                               |      -1.7 |      -1.9 |      -3.0 | rejected                 |
+| declare late: wait for 3 or fewer cards in hand              |      -6.9 |      -5.7 |      -5.0 | rejected                 |
+| declare a tie at any hand size                               |      -1.5 |      +0.2 |      -1.0 | rejected                 |
+| declare where you'd come second                              |      -1.0 |      -1.9 |      -2.6 | rejected                 |
+| declare Warlord or Tyrant to get pieces back                 |      -2.1 |      -1.2 |      -0.8 | rejected                 |
+| raid only from chapter 3                                     |      -0.3 |      +0.6 |      -0.1 | within the noise         |
+| cities only in chapters 1–2                                  |      -4.6 |      -5.2 |      -3.4 | rejected                 |
+| the same, through chapter 3                                  |      -2.2 |      -2.5 |      -0.8 | rejected                 |
+| at most one city beyond the first in chapter 1               |      -1.1 |      -0.5 |      -0.8 | rejected                 |
+| park a ship in each gate                                     |      -9.0 |     -11.2 |     -12.6 | rejected                 |
+| battle only with 4 ships or more                             |      -8.2 |      -4.8 |      -7.8 | rejected                 |
+| battle only with 6 ships ("fleets in stacks of six")         |     -13.6 |     -13.0 |     -11.7 | rejected                 |
 
 Waiting to declare, seizing rarely and staying out of influence fights all lose for the default. The guides write them for people, who can read when a table will gang up on a leader. The default can't. So it does better declaring and fighting as early as it can.
 
@@ -112,17 +114,24 @@ Waiting to declare, seizing rarely and staying out of influence fights all lose 
 
 Its second lead paid. Playouts kept preferring Guild card Preludes that the default never played, at many different steps. Each became a variant (40,000 games against the league, ±0.5 points):
 
-| from playouts                                                         | 4 players | 3 players | 2 players | verdict        |
-| --------------------------------------------------------------------- | --------: | --------: | --------: | -------------- |
-| discard a Guild card to muster 3 ships where Rivals are, first        |      +2.2 |      +2.7 |      +0.8 | adopted in v11 |
-| the same, only when nothing else applies                              |      +0.8 |      +1.2 |      +0.6 | –              |
-| gain all you can with Mining and Shipping Interest, first             |      +1.7 |      +0.9 |      +0.3 | adopted in v11 |
-| the same, only when nothing else applies                              |      +0.6 |      +1.1 |      +0.2 | –              |
-| steal with Silver-Tongues, first                                      |      +0.5 |      +0.5 |      +0.1 | adopted in v11 |
-| take a Guild card rather than steal a resource                        |      +0.4 |      +1.7 |      +0.5 | adopted in v11 |
-| before ending the turn, move every fresh ship toward Rivals (advance) |      +0.5 |      +1.6 |      +0.9 | adopted in v11 |
-| advance, then a random action rather than end the turn                |      +0.2 |      +2.2 |      +1.4 | adopted in v11 |
-| move before influencing                                               |      -2.8 |      -3.9 |      -2.9 | rejected       |
-| all of the adopted together (80,000 games)                            |      +5.1 |      +7.3 |      +3.4 | adopted as v11 |
+| from playouts                                                          | 4 players | 3 players | 2 players | verdict          |
+| ---------------------------------------------------------------------- | --------: | --------: | --------: | ---------------- |
+| discard a Guild card to muster 3 ships where Rivals are, first         |      +2.2 |      +2.7 |      +0.8 | adopted in v11   |
+| the same, only when nothing else applies                               |      +0.8 |      +1.2 |      +0.6 | –                |
+| gain all you can with Mining and Shipping Interest, first              |      +1.7 |      +0.9 |      +0.3 | adopted in v11   |
+| the same, only when nothing else applies                               |      +0.6 |      +1.1 |      +0.2 | –                |
+| steal with Silver-Tongues, first                                       |      +0.5 |      +0.5 |      +0.1 | adopted in v11   |
+| take a Guild card rather than steal a resource                         |      +0.4 |      +1.7 |      +0.5 | adopted in v11   |
+| before ending the turn, move every fresh ship toward Rivals (advance)  |      +0.5 |      +1.6 |      +0.9 | adopted in v11   |
+| advance, then a random action rather than end the turn                 |      +0.2 |      +2.2 |      +1.4 | adopted in v11   |
+| move before influencing                                                |      -2.8 |      -3.9 |      -2.9 | rejected         |
+| all of the adopted together (80,000 games)                             |      +5.1 |      +7.3 |      +3.4 | adopted as v11   |
+| v11: otherwise move every fresh ship into a free gate (80,000 games)   |      +0.1 |      +0.4 |      +3.6 | adopted as v12   |
+| v12: influence for Guild cards a declared ambition counts (80,000)     |      +1.8 |      +2.5 |      +1.3 | adopted in v13   |
+| v12: never seize (80,000 games)                                        |      +1.6 |       0.0 |       0.0 | adopted in v13   |
+| v13: move before influencing, where influence is worth much less       |      -2.6 |      -2.2 |      -1.5 | rejected         |
+| v13: pivot with any card rather than copy                              |      +0.8 |      +0.2 |       0.0 | within the noise |
+| v13: pass rather than lead when you alone lead every declared ambition |      -0.7 |      -3.2 |      -5.7 | rejected         |
+| v13: the same, with 2 or more declared                                 |       0.0 |      -1.2 |      -1.8 | rejected         |
 
 Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.

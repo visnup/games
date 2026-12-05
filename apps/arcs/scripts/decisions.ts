@@ -68,7 +68,7 @@ export function describe(g: Game, seat: number, c: Choice): string {
  * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
  * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
  */
-function redeal(g: Game, seat: number, seed: number) {
+export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
   c.rng = mulberry32(seed);
   const seen = new Set(c.seen);
