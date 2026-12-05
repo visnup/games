@@ -73,6 +73,14 @@ export const STEPS = {
     return best(d, "play", (c) => (c.mode === "pivot" && c.card.number <= 2 ? -c.card.number : null));
   },
   /**
+   * Otherwise pivot with an Aggression card, the lowest first, for its battle, move or secure.
+   * Playouts kept preferring it to copying with the same card: +2.5, +1.6 and +0.4 points at 4, 3
+   * and 2 players against the league (80,000 games each). Administration cards too added nothing.
+   */
+  aggression(g, d) {
+    return best(d, "play", (c) => (c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null));
+  },
+  /**
    * Otherwise copy with the lowest card, keeping high cards to surpass with later: +5.2 points
    * over copying with the fewest pips (10,000 games of 4).
    */

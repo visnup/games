@@ -8,6 +8,9 @@ import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
 
 const NAMES = Object.keys(STEPS) as StepName[];
 
+/** The card decisions: leading, following and seizing. */
+export const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
+
 /** The step that makes the default's pick, and the pick. */
 function why(g: Game, d: Decision): [StepName | "random", number] {
   for (const s of NAMES) {
@@ -111,7 +114,7 @@ export type Row = {
  * `deals` redeals, 8 at a time. An option drops out once its margin is 2 standard errors behind
  * the leader's. The default's pick never drops.
  */
-export function decisions(players: number, every: number, deals: number, seed: number, n: number): Row[] {
+export function decisions(players: number, every: number, deals: number, cards: boolean, seed: number, n: number): Row[] {
   const rng = mulberry32(seed);
   const rows: Row[] = [];
   for (let i = 0; i < n; i++) {
@@ -119,7 +122,7 @@ export function decisions(players: number, every: number, deals: number, seed: n
     try {
       for (let d = g.decision(); d; d = g.decision()) {
         const [step, pick] = why(g, d);
-        if (rng() * every < 1) rows.push(measure(g, d, step, pick, deals, Math.floor(rng() * 2 ** 31)));
+        if ((!cards || d.options.every((c) => CARDS.has(c.kind))) && rng() * every < 1) rows.push(measure(g, d, step, pick, deals, Math.floor(rng() * 2 ** 31)));
         g.apply(d.options[pick]);
       }
     } catch {
@@ -187,13 +190,14 @@ if (import.meta.main) {
       n: { type: "string", default: "200" },
       players: { type: "string", default: "4" },
       every: { type: "string", default: "40" },
+      cards: { type: "boolean", default: false },
       deals: { type: "string", default: "48" },
       top: { type: "string", default: "25" },
     },
   });
   const players = Number(args.players);
   const start = performance.now();
-  const rows = await parallel<Row[]>(import.meta.url, "decisions", [players, Number(args.every), Number(args.deals)], Number(args.n), (a, b) => a.concat(b));
+  const rows = await parallel<Row[]>(import.meta.url, "decisions", [players, Number(args.every), Number(args.deals), args.cards], Number(args.n), (a, b) => a.concat(b));
   const clear = new Set(rows.filter((r) => r.best !== r.pick && r.margin > 2 * r.se));
   const playouts = rows.reduce((x, r) => x + r.playouts, 0);
   console.log(`${rows.length} decisions in ${args.n} games of ${players}, ${playouts} playouts in ${((performance.now() - start) / 1000).toFixed(0)}s`);

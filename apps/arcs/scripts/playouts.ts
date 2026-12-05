@@ -1,9 +1,6 @@
-import type { Choice, Decision, Game, Policy } from "../src/game.ts";
+import type { Decision, Game, Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { redeal } from "./decisions.ts";
-
-/** The card decisions: leading, following and seizing. */
-const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
+import { CARDS, redeal } from "./decisions.ts";
 
 /**
  * A player that plays each card decision's options out on `deals` redeals, the same redeals for
