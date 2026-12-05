@@ -18,7 +18,7 @@ The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `r
 
 ## Playing online
 
-A Next.js (pages router) and Convex app like `../hilt`'s, at localhost:3050 with `pnpm dev` (`arcs` in `.claude/launch.json`). `pnpm test` runs the Playwright specs in `src/components/Game.spec.ts` after the node tests, against `pnpm dev`. Its local Convex backend is on 3250 and 3251. The site is called Reach and uses only its own visuals: the map, cards and pieces are drawn in `src/components/`, and `src/labels.ts` gives the Court cards the site's own names and summaries. It doesn't use the published game's art or names. Not deployed.
+A Next.js (pages router) and Convex app like `../hilt`'s, at localhost:3050 with `pnpm dev` (`arcs` in `.claude/launch.json`). `pnpm test` runs the Playwright specs in `src/components/Game.spec.ts` after the node tests, against `pnpm dev`. Its local Convex backend is on 3250 and 3251. The site is called Reach and uses only its own visuals: the map, cards and pieces are drawn in `src/components/`, and `src/labels.ts` gives the Court cards the site's own names and summaries. It doesn't use the published game's art or names. `vercel.json` deploys Convex (project `reach`) with the site (Vercel project `reach`) from `main`, once `CONVEX_DEPLOY_KEY` is set there.
 
 - `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them. Bots pick on a clone with dice of their own, so a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, then plays the bots up to the next person. Bots are Medium (the default) or Hard (`hard.ts`).
