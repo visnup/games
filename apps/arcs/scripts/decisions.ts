@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { label } from "../src/cards.ts";
+import { COURT } from "../src/court.ts";
 import { type Choice, type Decision, Game, mulberry32, randomPolicy, shuffle } from "../src/game.ts";
 import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
 
@@ -16,8 +17,24 @@ function why(g: Game, d: Decision): [StepName | "random", number] {
 }
 
 /** A short name for a choice. */
-export function describe(c: Choice): string {
+export function describe(g: Game, seat: number, c: Choice): string {
   switch (c.kind) {
+    case "prelude":
+      return `prelude ${COURT.find((x) => x.id === c.card)!.name}`;
+    case "influence":
+    case "secure":
+      return `${c.kind} ${g.court[c.card].card.name}`;
+    case "move": {
+      const all = c.fresh === g.fresh[c.from][seat] ? "all" : `${c.fresh} of ${g.fresh[c.from][seat]}`;
+      const to = g.buildings[c.to].some((b) => b && b.owner !== seat && b.kind === "city")
+        ? "a Rival city"
+        : g.players.some((q) => q.seat !== seat && g.present(c.to, q.seat))
+          ? "Rivals"
+          : g.buildings[c.to].includes(null)
+            ? "room to build"
+            : "nothing";
+      return `move ${all}${c.damaged ? `+${c.damaged}d` : ""} to ${to}`;
+    }
     case "lead":
       return `lead ${label(c.card)}${c.declare ? ` declaring ${c.declare}` : ""}`;
     case "play":
@@ -27,8 +44,6 @@ export function describe(c: Choice): string {
     case "build":
     case "repair":
       return `${c.kind} ${c.piece}`;
-    case "move":
-      return `move ${c.fresh}+${c.damaged}d`;
     case "battle":
       return `battle ${c.assault}a ${c.skirmish}s ${c.raid}r`;
     case "spend":
@@ -142,8 +157,8 @@ function measure(g: Game, d: Decision, step: string, pick: number, deals: number
     chapter: g.chapter,
     step,
     options: k,
-    pick: describe(d.options[pick]),
-    best: describe(d.options[best]),
+    pick: describe(g, d.seat, d.options[pick]),
+    best: describe(g, d.seat, d.options[best]),
     gain: best === pick ? 0 : mean(b.map((x) => x.win)) - mean(p.map((x) => x.win)),
     margin: best === pick ? 0 : mean(bm) - mean(pm),
     se: best === pick ? 1 : paired(bm, pm),

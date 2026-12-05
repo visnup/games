@@ -22,6 +22,9 @@ Each version is the default after a round of changes, played in one seat against
 | v8      | the strategy guides: declare ties early, secure for declared ambitions, raid their leader |     34.0% |     47.7% |     61.4% |
 | v9      | place Unions                                                                              |     35.9% |     51.3% |     64.1% |
 | v10     | move every fresh ship, leaving none behind to guard buildings                             |     38.9% |     54.5% |     68.9% |
+| v11     | from playouts: muster ships and gain with Guild Preludes, take Guild cards, advance       |         – |         – |         – |
+
+v11's row waits on a rerun of the table. Against the league with v11 in it, v11 beat v10 by 4.9, 7.9 and 3.4 points.
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
@@ -104,3 +107,20 @@ Waiting to declare, seizing rarely and staying out of influence fights all lose 
 ### Playouts
 
 `scripts/decisions.ts` plays every option out at a sample of the default's decisions, with the hidden cards dealt again, and lists where another option plays out clearly better. Its first lead misled: at 4 players, moving instead of influencing played out better at 63 of 277 influence decisions, but a default that moves first loses 2.8 to 3.9 points. One playout's best option is the best of many noisy ones, so `decisions.ts` now plays it again against the default's pick on fresh deals. A rule also changes every decision it touches, the bad ones too.
+
+Its second lead paid. Playouts kept preferring Guild card Preludes that the default never played, at many different steps. Each became a variant (40,000 games against the league, ±0.5 points):
+
+| from playouts                                                         | 4 players | 3 players | 2 players | verdict        |
+| --------------------------------------------------------------------- | --------: | --------: | --------: | -------------- |
+| discard a Guild card to muster 3 ships where Rivals are, first        |      +2.2 |      +2.7 |      +0.8 | adopted in v11 |
+| the same, only when nothing else applies                              |      +0.8 |      +1.2 |      +0.6 | –              |
+| gain all you can with Mining and Shipping Interest, first             |      +1.7 |      +0.9 |      +0.3 | adopted in v11 |
+| the same, only when nothing else applies                              |      +0.6 |      +1.1 |      +0.2 | –              |
+| steal with Silver-Tongues, first                                      |      +0.5 |      +0.5 |      +0.1 | adopted in v11 |
+| take a Guild card rather than steal a resource                        |      +0.4 |      +1.7 |      +0.5 | adopted in v11 |
+| before ending the turn, move every fresh ship toward Rivals (advance) |      +0.5 |      +1.6 |      +0.9 | adopted in v11 |
+| advance, then a random action rather than end the turn                |      +0.2 |      +2.2 |      +1.4 | adopted in v11 |
+| move before influencing                                               |      -2.8 |      -3.9 |      -2.9 | rejected       |
+| all of the adopted together (80,000 games)                            |      +5.1 |      +7.3 |      +3.4 | adopted as v11 |
+
+Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.

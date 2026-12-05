@@ -91,11 +91,7 @@ export const STEPS = {
     const declares = hand.filter((c) => declarable(c).some((a) => ahead(g, d.seat, a)));
     return best(d, "seize", (c) => (c.card && declares.some((x) => x.suit !== c.card!.suit || x.number !== c.card!.number) ? -c.card.number : null));
   },
-  /**
-   * Otherwise never seize, and never mulligan. Guild cards' Preludes go unused but the Unions':
-   * using those that only gain (Elder Broker, the Interests and Cartels, Gatekeepers, Silver-Tongues)
-   * lost 1.9 points (40,000 games of 4). Farseers' and Lattice Spies' added nothing to the Unions'.
-   */
+  /** Otherwise never seize, and never mulligan. */
   hold(g, d) {
     const i = d.options.findIndex((c) => (c.kind === "seize" && !c.card) || (c.kind === "mulligan" && !c.redraw));
     return i < 0 ? undefined : i;
@@ -107,6 +103,23 @@ export const STEPS = {
    */
   union(g, d) {
     return best(d, "prelude", (c) => (c.target !== undefined ? g.played[c.target].card.pips : null));
+  },
+  /**
+   * Discard a Guild card to place 3 ships in a system we control, where the most Rival ships are.
+   * Playouts (`decisions.ts`) kept preferring the Guild Preludes the default never played. This
+   * step, the next two, `take` and `advance` gained 5.1, 7.3 and 3.4 points together, at 4, 3 and
+   * 2 players against the league (80,000 games each). This one alone gained 2.1, 2.3 and 1.0.
+   */
+  muster(g, d) {
+    return best(d, "prelude", (c) => (c.system !== undefined ? 1 + g.players.reduce((x, q) => x + (q.seat === d.seat ? 0 : g.ships(c.system!, q.seat)), 0) : null));
+  },
+  /** Mining and Shipping Interest's Prelude, gaining all it can: +1.7, +0.9 and +0.3 alone (40,000 games). */
+  interests(g, d) {
+    return best(d, "prelude", (c) => c.count ?? null);
+  },
+  /** Silver-Tongues' Prelude, stealing: +0.4, +0.6 and +0.2 on top of the rest. */
+  silver(g, d) {
+    return best(d, "prelude", (c) => (c.card === "BC20" ? 1 : null));
   },
   /**
    * In the Prelude, spend a resource whose ambition isn't declared for a secure, a city, a battle or
@@ -201,9 +214,16 @@ export const STEPS = {
   repair(g, d) {
     return best(d, "repair", (c) => (c.piece === "city" ? 2 : 1));
   },
-  /** End the turn. */
-  done(g, d) {
-    return best(d, "done", () => 0);
+  /**
+   * Move every fresh ship from a system to a neighbor with the most Rivals present. Otherwise a
+   * random action rather than ending the turn with pips left. Ending it lost 0.4 to 2.2 points.
+   */
+  advance(g, d) {
+    if (!d.options.some((c) => c.kind === "done")) return undefined;
+    return best(d, "move", (c) => {
+      if (c.damaged || c.fresh !== g.fresh[c.from][d.seat]) return null;
+      return g.players.reduce((x, q) => x + (q.seat !== d.seat && g.present(c.to, q.seat) ? 1 : 0), 0) || null;
+    });
   },
   /** Hits on our own ships damage fresh ones first. Hits on a Rival destroy damaged pieces first. */
   hit(g, d) {
@@ -215,6 +235,10 @@ export const STEPS = {
   /** Reroll every blank skirmish die. */
   reroll(g, d) {
     return best(d, "reroll", (c) => (c.hits ? null : c.blanks));
+  },
+  /** Take a Guild card rather than steal a resource: +0.4, +1.7 and +0.5 alone (40,000 games). */
+  take(g, d) {
+    return best(d, "take", () => 0);
   },
   /** Steal the resource we want most, from the leader. */
   steal(g, d) {
