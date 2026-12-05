@@ -21,9 +21,11 @@ Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 point
 
 - Round 4 gained nothing beyond the noise (-0.3, +0.1 and +0.4 over round 3). More rounds on the same features won't pay.
 - The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates. New features mean new data for every round, since the shards hold numbers, not games.
-- Actions are the bigger gap. `decisions.ts --hard` finds that playouts clearly prefer another option at 15% of `hard`'s rule-made decisions at 4 players, and 19% at 2: moves, influence, battles and taxes most. Rules from its swaps lost on `hard` (`README.md`), so this is a model's job too. One shape covers every kind: score each option by the board after it, from a clone. That needs board numbers about the map and the Court, which the card model lacks too. Two costs to measure first: a clone per option (battles offer up to 300 options, so score a battle by its system and defender), and dice, which make an after-board a sample.
+An action model, round 1, joined `hard` on 2026-12-05. It gained +3.9, +5.9 and +7.3 points against the league, and +9.6 to +18.8 against round 3 (`README.md`). Next:
 
-The action model was started and stopped on 2026-12-05 for the online table. Its unfinished code (option numbers, candidates and a `--actions` dataset mode) is `dataset/actions-wip.patch`. A first data run took 114 s for 40 games of 4.
+- Round 2 of the action model: its data with today's `hard` playing every seat, the card model's rounds' recipe. A round of 600 games a count took 58 minutes.
+- Refit the card model on games where the action model plays. Its data so far comes from rule-made actions.
+- A bot moved the same 3 ships back and forth between two systems three times in one turn. Check whether the action model still does.
 
 ## 4. Playing online
 

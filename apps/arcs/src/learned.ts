@@ -1,8 +1,9 @@
 import { type Forest, scoreAll } from "kit/trees.ts";
 import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import type { Choice, Decision, Game, Policy } from "./game.ts";
-import { RESOURCES } from "./map.ts";
-import { defaultPolicy } from "./players.ts";
+import { COURT } from "./court.ts";
+import { isGate, RESOURCES, SLOTS, TYPE } from "./map.ts";
+import { defaultPolicy, want } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
 export const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
@@ -76,17 +77,111 @@ export function rows(g: Game, d: Decision, pick: number) {
   return d.options.map((c, i) => Float64Array.from([...b, ...option(g, d.seat, c, i === pick)]));
 }
 
-/** `base`, the default unless given, but making card decisions by `forest`'s scores. */
-export function learned(forest: Forest, base: Policy = defaultPolicy): Policy {
+const MAIN = new Set<Choice["kind"]>(["tax", "build", "repair", "move", "battle", "influence", "secure"]);
+const KINDS: Choice["kind"][] = ["tax", "build", "repair", "move", "battle", "influence", "secure", "spend", "prelude", "done"];
+const PIECES = ["city", "starport", "ship"];
+
+/** The action decisions: two or more options, one of them an action. */
+export const isAction = (d: Decision) => d.options.length > 1 && !isCards(d) && d.options.some((c) => MAIN.has(c.kind));
+
+/**
+ * The options the action model weighs: `pick`, and the rest but for moves of some ships (all
+ * fresh, all but one fresh, or everything stay) and battles that mix assault dice in.
+ */
+export function candidates(g: Game, d: Decision, pick: number): number[] {
+  const out: number[] = [];
+  d.options.forEach((c, i) => {
+    if (i !== pick) {
+      if (c.kind === "move") {
+        const f = g.fresh[c.from][d.seat];
+        const everything = c.fresh === f && c.damaged === g.ships(c.from, d.seat) - f;
+        if (!everything && (c.damaged || !c.fresh || (c.fresh !== f && c.fresh !== f - 1))) return;
+      }
+      if (c.kind === "battle" && (c.assault || (c.raid && c.skirmish))) return;
+    }
+    out.push(i);
+  });
+  return out;
+}
+
+/** One action option's numbers. The last is whether `pick`, the default's choice, is this option. */
+export function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
+  const p = g.players[seat];
+  const s = c.kind === "move" ? c.to : c.kind === "tax" || c.kind === "build" || c.kind === "repair" || c.kind === "battle" ? c.system : -1;
+  let rivals = 0;
+  let fresh = 0;
+  if (s >= 0) for (const q of g.players) if (q.seat !== seat) [rivals, fresh] = [Math.max(rivals, g.ships(s, q.seat)), fresh + g.fresh[s][q.seat]];
+  const control = s < 0 ? -2 : g.controller(s);
+  const buildings = s < 0 ? [] : g.buildings[s];
+  const from = c.kind === "move" ? c.from : -1;
+  const card = c.kind === "influence" || c.kind === "secure" ? g.court[c.card] : null;
+  const resource = c.kind === "tax" ? TYPE[c.system] : c.kind === "spend" ? p.slots[c.slot] : null;
+  return [
+    KINDS.indexOf(c.kind),
+    s >= 0 ? g.ships(s, seat) : -1,
+    s >= 0 ? g.fresh[s][seat] : -1,
+    s >= 0 ? rivals : -1,
+    s >= 0 ? fresh : -1,
+    control === -2 ? -2 : control === null ? 0 : control === seat ? 1 : -1,
+    buildings.filter((b) => b?.owner === seat).length,
+    buildings.filter((b) => b && b.owner !== seat && b.kind === "city").length,
+    buildings.filter((b) => b && b.owner !== seat && b.kind === "starport").length,
+    s >= 0 ? (SLOTS[s] ? buildings.filter((b) => !b).length : -1) : -1,
+    s >= 0 ? +isGate(s) : -1,
+    s >= 0 && TYPE[s] ? want(g, TYPE[s]!) : 0,
+    c.kind === "move" ? c.fresh : -1,
+    c.kind === "move" ? c.damaged : -1,
+    c.kind === "move" ? +(c.fresh === g.fresh[from][seat]) : -1,
+    from >= 0 ? g.buildings[from].filter((b) => b?.owner === seat).length : -1,
+    from >= 0 ? g.players.reduce((x, q) => x + (q.seat === seat ? 0 : g.ships(from, q.seat)), 0) : -1,
+    c.kind === "battle" ? g.players[c.defender].power - p.power : 0,
+    c.kind === "battle" ? g.ships(c.system, c.defender) : -1,
+    c.kind === "battle" ? c.skirmish : -1,
+    c.kind === "battle" ? c.raid : -1,
+    card ? card.agents[seat] : -1,
+    card ? Math.max(...card.agents.filter((_, o) => o !== seat)) : -1,
+    card ? +(card.card.kind === "guild") : -1,
+    card?.card.suit ? want(g, card.card.suit) : 0,
+    p.agents,
+    resource ? want(g, resource) : 0,
+    c.kind === "tax" ? +(g.buildings[c.system][c.slot]!.owner !== seat) : -1,
+    c.kind === "prelude" ? COURT.findIndex((x) => x.id === c.card) : -1,
+    c.kind === "build" || c.kind === "repair" ? PIECES.indexOf(c.piece) : -1,
+    +pick,
+  ];
+}
+
+/** How many numbers `action` gives. */
+const ACTION = 31;
+
+/** The numbers of each of `d`'s `candidates`, after the board's. */
+export function actionRows(g: Game, d: Decision, pick: number, which: number[]) {
+  const b = board(g, d.seat);
+  return which.map((i) => Float64Array.from([...b, ...action(g, d.seat, d.options[i], i === pick)]));
+}
+
+const argmax = (xs: ArrayLike<number>) => {
+  let best = 0;
+  for (let i = 1; i < xs.length; i++) if (xs[i] > xs[best]) best = i;
+  return best;
+};
+
+/**
+ * `base`, the default unless given, but making card decisions by `forest`'s scores, and with
+ * `actions`, action decisions by its scores.
+ */
+export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: Forest): Policy {
   return {
     choose(g, d) {
       const pick = base.choose(g, d);
-      if (!isCards(d)) return pick;
-      const xs = rows(g, d, pick);
-      const scores = scoreAll(forest, xs, xs[0].length - OPTION);
-      let best = 0;
-      for (let i = 1; i < scores.length; i++) if (scores[i] > scores[best]) best = i;
-      return best;
+      if (isCards(d)) {
+        const xs = rows(g, d, pick);
+        return argmax(scoreAll(forest, xs, xs[0].length - OPTION));
+      }
+      if (!actions || !isAction(d)) return pick;
+      const which = candidates(g, d, pick);
+      const xs = actionRows(g, d, pick, which);
+      return which[argmax(scoreAll(actions, xs, xs[0].length - ACTION))];
     },
   };
 }

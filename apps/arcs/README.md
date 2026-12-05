@@ -26,7 +26,8 @@ Each version is the default after a round of changes, played in one seat against
 | v12     | from playouts: otherwise move every fresh ship into a free gate                           |     37.4% |     53.2% |     68.3% |
 | v13     | influence for Guild cards a declared ambition counts, and never seize                     |     41.2% |     55.2% |     69.4% |
 | v14     | from playouts: pivot with an Aggression card before copying                               |     43.7% |     57.3% |     70.2% |
-| hard    | v14 with card play by the learned model, round 3                                          |     55.2% |     69.0% |     82.2% |
+| hard r3 | v14 with card play by the learned model, round 3                                          |     55.2% |     69.0% |     82.2% |
+| hard    | hard r3 with action decisions by a second learned model                                   |     58.8% |     74.6% |     89.8% |
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
@@ -174,5 +175,18 @@ Round 2's data is round 1 playing every seat, in the games and in the playouts: 
 | before a gate, move to outnumber the Rivals' fresh ships |      -0.6 |      +0.8 |      +0.4 | within the noise |
 | repair before taxing                                     |      -5.5 |      -3.7 |      -1.8 | rejected         |
 | steal a resource rather than take a Guild card           |      -2.8 |      -3.4 |      -1.8 | rejected         |
+
+### Action decisions
+
+A second model makes `hard`'s action decisions: what to do with each action, what to spend, and when to end a turn. Its data is one seat's action decisions in 600 games at each player count, with round 3 playing every seat: 104,624 decisions in 58 minutes. Each decision plays out the default's pick and up to 7 other options, on 16 redeals. A battle offers up to 300 options, so the candidates leave out moves of only some ships and battles that mix dice, other than the default's pick. LightGBM fit 240 trees from the same 45 board numbers and 31 about the option: its kind, the system's ships, control, buildings and resource, the ships moved, the dice, the Court card's agents, and whether the default picks it. On held-out decisions its picks beat the default's by 0.96, 0.75 and 0.08 points of value a decision at 2, 3 and 4 players.
+
+In games it gained far more than the held-out numbers suggest (20,000 games, ±0.7 points):
+
+| against   | 4 players | 3 players | 2 players |
+| --------- | --------: | --------: | --------: |
+| the league | +3.9 | +5.9 | +7.3 |
+| hard r3s  | +9.6 | +15.4 | +18.8 |
+
+Against a table of round 3 bots, it won 35.1%, 48.8% and 68.5%, where round 3 wins its fair share. A game takes about 1.7 times as long: 0.63 ms on 20 cores.
 
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.
