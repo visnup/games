@@ -1,4 +1,4 @@
-import { type Ambition, declarable } from "./cards.ts";
+import type { Ambition } from "./cards.ts";
 import { type Choice, type Decision, Game, type Policy, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, SLOTS, TYPE } from "./map.ts";
 
@@ -80,18 +80,9 @@ export const STEPS = {
     return best(d, "play", (c) => (c.mode === "copy" ? -c.card.number : null));
   },
   /**
-   * At 4 players, seize with the lowest card that leaves one in hand declaring an ambition we alone
-   * lead, with a marker still free. Against the league that's +4.0 points over never seizing, and +2.1
-   * over seizing with the lowest card of all. At 2 and 3 players, seizing this way lost 5.3 and 2.3
-   * points (20,000 games each).
+   * Never seize, and never mulligan. Seizing at 4 players to declare next round gained 4.0 points
+   * against v5's league. By v12's it lost 1.6 (80,000 games).
    */
-  seize(g, d) {
-    const hand = g.players[d.seat].hand;
-    if (g.n < 4 || hand.length < 2 || g.markers.every((m) => m.box)) return undefined;
-    const declares = hand.filter((c) => declarable(c).some((a) => ahead(g, d.seat, a)));
-    return best(d, "seize", (c) => (c.card && declares.some((x) => x.suit !== c.card!.suit || x.number !== c.card!.number) ? -c.card.number : null));
-  },
-  /** Otherwise never seize, and never mulligan. */
   hold(g, d) {
     const i = d.options.findIndex((c) => (c.kind === "seize" && !c.card) || (c.kind === "mulligan" && !c.redraw));
     return i < 0 ? undefined : i;
@@ -180,7 +171,8 @@ export const STEPS = {
    * Influence a card we don't already outnumber the Rivals on, where one more agent outnumbers them
    * or ties them, outnumbering first. Against the league, that's +11.4, +15.1 and +15.5 points at 4,
    * 3 and 2 players over piling agents onto a card we already lead (20,000 games each). Ties add
-   * 0.8 to 1.6 of those points.
+   * 0.8 to 1.6 of those points. A Guild card whose suit a declared ambition counts comes first:
+   * +1.8, +2.5 and +1.3 (80,000 games).
    */
   influence(g, d) {
     if (g.players[d.seat].agents < 2) return undefined;
@@ -188,7 +180,8 @@ export const STEPS = {
       const { agents } = g.court[c.card];
       const most = Math.max(...agents.filter((_, o) => o !== d.seat));
       const mine = agents[d.seat];
-      return mine <= most && mine + 1 >= most ? most + (mine + 1 > most ? 10 : 0) : null;
+      const suit = g.court[c.card].card.suit;
+      return mine <= most && mine + 1 >= most ? most + (mine + 1 > most ? 10 : 0) + (suit ? 12 * (want(g, suit) - 1) : 0) : null;
     });
   },
   /** Build ships where Rivals are. */

@@ -27,6 +27,24 @@ const PREVIOUS = {
     if (hand.length < 2 || !hand.some((c) => declarable(c).some((a) => ahead(g, d.seat, a)))) return undefined;
     return pick(d, (c) => (c.kind === "seize" && c.card ? -c.card.number : null));
   },
+  /** At 4 players, seize with the lowest card that leaves one in hand declaring an ambition we alone lead, with a marker free. */
+  seize4: (g, d) => {
+    const hand = g.players[d.seat].hand;
+    if (g.n < 4 || hand.length < 2 || g.markers.every((m) => m.box)) return undefined;
+    const declares = hand.filter((c) => declarable(c).some((a) => ahead(g, d.seat, a)));
+    return pick(d, (c) => (c.kind === "seize" && c.card && declares.some((x) => x.suit !== c.card!.suit || x.number !== c.card!.number) ? -c.card.number : null));
+  },
+  /** Influence a card we don't outnumber the Rivals on, where one more agent outnumbers or ties them. */
+  influence2: (g, d) => {
+    if (g.players[d.seat].agents < 2) return undefined;
+    return pick(d, (c) => {
+      if (c.kind !== "influence") return null;
+      const { agents } = g.court[c.card];
+      const most = Math.max(...agents.filter((_, o) => o !== d.seat));
+      const mine = agents[d.seat];
+      return mine <= most && mine + 1 >= most ? most + (mine + 1 > most ? 10 : 0) : null;
+    });
+  },
   /** All assault dice against ships. */
   assault: battle("assault"),
   /** All skirmish dice against ships, the leader first. */
@@ -81,21 +99,24 @@ function battle(dice: "assault" | "skirmish"): Step {
 const PRE11 = { muster: [], interests: [], silver: [], take: [], advance: [P.done], gate: [] };
 /** v11 didn't move into gates. */
 const PRE12 = { gate: [] };
+/** v6 to v12 seized at 4 players, and v7 to v12 influenced without regard to declared ambitions. */
+const PRE13 = { hold: [P.seize4, "hold"], influence: [P.influence2] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
 const OLD = { ...PRE11, declare: [P.declare], secure: [P.secure], union: [], move: [P.move] };
 
 /** How each earlier default differed from today's, oldest first: the steps in place of each of today's. */
 const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
-  { ...OLD, copy: [P.copy], pivot: [], seize: [], hold: ["hold", P.guild], spend: [], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, seize: [], spend: [], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, seize: [P.seize], spend: [], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, seize: [P.seize], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, seize: [P.seize], battle: [P.skirmish], influence: [P.influence] },
-  { ...OLD, battle: [P.skirmish], influence: [P.influence] },
-  { ...OLD, battle: [P.skirmish] },
-  { ...PRE11, union: [], move: [P.move] },
-  { ...PRE11, move: [P.move] },
-  PRE11,
-  PRE12,
+  { ...OLD, copy: [P.copy], pivot: [], hold: ["hold", P.guild], spend: [], battle: [P.assault], influence: [P.influence] },
+  { ...OLD, spend: [], battle: [P.assault], influence: [P.influence] },
+  { ...OLD, hold: [P.seize, "hold"], spend: [], battle: [P.assault], influence: [P.influence] },
+  { ...OLD, hold: [P.seize, "hold"], battle: [P.assault], influence: [P.influence] },
+  { ...OLD, hold: [P.seize, "hold"], battle: [P.skirmish], influence: [P.influence] },
+  { ...OLD, hold: [P.seize4, "hold"], battle: [P.skirmish], influence: [P.influence] },
+  { ...OLD, ...PRE13, battle: [P.skirmish] },
+  { ...PRE11, ...PRE13, union: [], move: [P.move] },
+  { ...PRE11, ...PRE13, move: [P.move] },
+  { ...PRE11, ...PRE13 },
+  { ...PRE12, ...PRE13 },
+  PRE13,
   {},
 ];
 
