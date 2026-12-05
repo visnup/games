@@ -275,9 +275,35 @@ export class Game {
     this.stack = [{ t: "chapter" }];
   }
 
+  /** A copy to play on. Cards, the map and the policies are shared, since nothing changes them. */
   clone(): Game {
-    const g = Object.create(Game.prototype) as Game;
-    for (const [k, v] of Object.entries(this)) (g as unknown as Record<string, unknown>)[k] = typeof v === "function" || k === "policies" || k === "setup" || k === "adj" ? v : structuredClone(v);
+    const g = Object.assign(Object.create(Game.prototype) as Game, this);
+    g.fresh = this.fresh.map((x) => x.slice());
+    g.damaged = this.damaged.map((x) => x.slice());
+    g.buildings = this.buildings.map((bs) => bs.map((b) => b && { ...b }));
+    g.players = this.players.map((p) => ({
+      ...p,
+      hand: p.hand.slice(),
+      slots: p.slots.slice(),
+      extra: p.extra.slice(),
+      guild: p.guild.slice(),
+      outrage: p.outrage.slice(),
+      captives: p.captives.slice(),
+      trophies: p.trophies.map((t) => t.slice()),
+    }));
+    g.supply = { ...this.supply };
+    g.neutral = this.neutral && { ...this.neutral };
+    g.court = this.court.map(({ card, agents }) => ({ card, agents: agents.slice() }));
+    g.courtDeck = this.courtDeck.slice();
+    g.courtDiscard = this.courtDiscard.slice();
+    g.markers = this.markers.map((m) => ({ ...m }));
+    g.surpass = this.surpass && [...this.surpass];
+    g.discard = this.discard.slice();
+    g.played = this.played.map((x) => ({ ...x }));
+    g.unions = this.unions.map((u) => ({ ...u }));
+    g.turn = this.turn && { ...this.turn, taxed: this.turn.taxed.slice(), built: this.turn.built.slice(), spent: this.turn.spent.slice(), secured: this.turn.secured.slice() };
+    g.battle = this.battle && { ...this.battle, roll: { ...this.battle.roll }, kept: this.battle.kept.slice() };
+    g.stack = this.stack.map((t) => ({ ...t }));
     return g;
   }
 

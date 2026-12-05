@@ -1,0 +1,244 @@
+import { type Ambition, declarable } from "./cards.ts";
+import { type Choice, type Decision, Game, type Policy, randomPolicy, type Target } from "./game.ts";
+import { type Resource, SLOTS, TYPE } from "./map.ts";
+
+/** Picks an option by index, or passes the decision on with undefined. */
+export type Step = (game: Game, d: Decision) => number | undefined;
+
+type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
+
+/** The option of kind `kind` with the highest score, skipping those scored null. */
+function best<K extends Choice["kind"]>(d: Decision, kind: K, score: (c: Of<K>) => number | null): number | undefined {
+  let pick: number | undefined;
+  let top = -Infinity;
+  d.options.forEach((c, i) => {
+    if (c.kind !== kind) return;
+    const x = score(c as Of<K>);
+    if (x !== null && x > top) [pick, top] = [i, x];
+  });
+  return pick;
+}
+
+const AMBITION: Record<Resource, Ambition | null> = { material: "tycoon", fuel: "tycoon", weapon: null, relic: "keeper", psionic: "empath" };
+
+/** Ambitions with a marker on them this chapter. */
+export const declared = (g: Game) => g.markers.flatMap((m) => (m.box ? [m.box] : []));
+
+/** Whether `seat` alone has the most of `a`, the 2-player neutral count included. */
+export function ahead(g: Game, seat: number, a: Ambition) {
+  const mine = g.count(a, g.players[seat]);
+  return mine > 0 && mine > (g.neutral?.[a] ?? 0) && g.players.every((q) => q.seat === seat || g.count(a, q) < mine);
+}
+
+/** How much `seat` wants one more `r`: twice as much when its ambition is declared. */
+export function want(g: Game, r: Resource) {
+  const a = AMBITION[r];
+  return a === null ? 0.5 : declared(g).includes(a) ? 2 : 1;
+}
+
+/** The ambitions a raid can take from. */
+const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
+
+/** The Rival with the most Power. */
+const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
+
+const top = (g: Game) => g.stack[g.stack.length - 1];
+
+export const STEPS = {
+  /**
+   * Lead a card that declares an ambition we alone lead, the one with the most pips. With 5 or 6
+   * cards in hand, one we're tied for the lead in too, since early ambitions take the bigger markers.
+   * With the secure and battle rules from the same strategy guides, +1.6, +2.7 and +1.8 points
+   * against the league at 4, 3 and 2 players (80,000 games each).
+   */
+  declare(g, d) {
+    return best(d, "lead", (c) => {
+      if (!c.declare) return null;
+      const mine = g.count(c.declare, g.players[d.seat]);
+      const tied = mine > 0 && mine >= (g.neutral?.[c.declare] ?? 0) && g.players.every((q) => g.count(c.declare!, q) <= mine);
+      return ahead(g, d.seat, c.declare) || (tied && g.players[d.seat].hand.length >= 5) ? c.card.pips : null;
+    });
+  },
+  /** Lead the card with the most pips, without declaring. */
+  lead(g, d) {
+    return best(d, "lead", (c) => (c.declare ? null : c.card.pips + c.card.number / 10));
+  },
+  /** Surpass with the card with the most pips. */
+  surpass(g, d) {
+    return best(d, "play", (c) => (c.mode === "surpass" ? c.card.pips + c.card.number / 10 : null));
+  },
+  /** Otherwise pivot with a 1 or 2, the lowest first: +1.2 points over copying with it (40,000 games of 4). */
+  pivot(g, d) {
+    return best(d, "play", (c) => (c.mode === "pivot" && c.card.number <= 2 ? -c.card.number : null));
+  },
+  /**
+   * Otherwise copy with the lowest card, keeping high cards to surpass with later: +5.2 points
+   * over copying with the fewest pips (10,000 games of 4).
+   */
+  copy(g, d) {
+    return best(d, "play", (c) => (c.mode === "copy" ? -c.card.number : null));
+  },
+  /**
+   * At 4 players, seize with the lowest card that leaves one in hand declaring an ambition we alone
+   * lead, with a marker still free. Against the league that's +4.0 points over never seizing, and +2.1
+   * over seizing with the lowest card of all. At 2 and 3 players, seizing this way lost 5.3 and 2.3
+   * points (20,000 games each).
+   */
+  seize(g, d) {
+    const hand = g.players[d.seat].hand;
+    if (g.n < 4 || hand.length < 2 || g.markers.every((m) => m.box)) return undefined;
+    const declares = hand.filter((c) => declarable(c).some((a) => ahead(g, d.seat, a)));
+    return best(d, "seize", (c) => (c.card && declares.some((x) => x.suit !== c.card!.suit || x.number !== c.card!.number) ? -c.card.number : null));
+  },
+  /**
+   * Otherwise never seize, and never mulligan. Guild cards' Prelude actions go unused: using those that only gain
+   * (Elder Broker, the Interests and Cartels, Gatekeepers, Silver-Tongues) lost 1.9 points (40,000 games of 4).
+   */
+  hold(g, d) {
+    const i = d.options.findIndex((c) => (c.kind === "seize" && !c.card) || (c.kind === "mulligan" && !c.redraw));
+    return i < 0 ? undefined : i;
+  },
+  /**
+   * In the Prelude, spend a resource whose ambition isn't declared for a secure, a city, a battle or
+   * a move these steps would take: +2.3 points (40,000 games of 4). Spending one whose ambition is
+   * declared lost 3.9 points, and spending only for a secure or a city gained 1.0 point less.
+   */
+  spend(g: Game, d: Decision): number | undefined {
+    return best(d, "spend", (c): number | null => {
+      const r = g.players[d.seat].slots[c.slot]!;
+      const a = AMBITION[r];
+      if (c.as !== r || (a && declared(g).includes(a))) return null;
+      const options = g.actions(d.seat, r === "weapon" ? ["battle"] : g.grants(r));
+      return (["secure", "city", "battle", "move"] as const).some((s): boolean => STEPS[s](g, { seat: d.seat, options }) !== undefined) ? 1 : null;
+    });
+  },
+  /** Secure a Court card: a Guild card of a suit a declared ambition counts first, then the one with the most Rival agents. */
+  secure(g, d) {
+    return best(d, "secure", (c) => {
+      const { card, agents } = g.court[c.card];
+      const rivals = agents.reduce((x, k, o) => x + (o === d.seat ? 0 : k), 0);
+      return rivals + (card.kind === "guild" && card.suit ? 5 * (want(g, card.suit) - 1) : 0);
+    });
+  },
+  /** Build a city, on the planet whose resource we want most. */
+  city(g, d) {
+    return best(d, "build", (c) => (c.piece === "city" ? want(g, TYPE[c.system]!) : null));
+  },
+  /**
+   * Battle a Rival with fewer ships, a Rival who alone leads a declared resource ambition first, then
+   * the most Power. Raid that Rival with all raid dice where we can. Use all skirmish dice against
+   * other ships, and all raid dice against buildings alone. Skirmish dice beat assault dice by 2.2
+   * points, and half of each by 1.1 (20,000 games of 4).
+   */
+  battle(g, d) {
+    return best(d, "battle", (c) => {
+      const theirs = g.ships(c.system, c.defender);
+      if (g.fresh[c.system][d.seat] <= theirs) return null;
+      const dice = Math.min(6, g.ships(c.system, d.seat));
+      const rich = declared(g).some((a) => STOCK.includes(a) && ahead(g, c.defender, a));
+      const raids = d.options.some((o) => o.kind === "battle" && o.system === c.system && o.defender === c.defender && o.raid === dice);
+      const [a, k, r] = !theirs || (rich && raids) ? [0, 0, dice] : [0, dice, 0];
+      return c.assault === a && c.skirmish === k && c.raid === r ? g.players[c.defender].power + (rich ? 5 : 0) : null;
+    });
+  },
+  /** Tax for a resource we want and can hold, or a Captive. */
+  tax(g, d) {
+    const p = g.players[d.seat];
+    return best(d, "tax", (c) => {
+      const r = TYPE[c.system]!;
+      const rival = g.buildings[c.system][c.slot]!.owner !== d.seat;
+      const gain = g.supply[r] && g.empty(p) ? want(g, r) : 0;
+      return gain + (rival ? 1 : 0) || null;
+    });
+  },
+  /**
+   * Influence a card we don't already outnumber the Rivals on, where one more agent outnumbers them
+   * or ties them, outnumbering first. Against the league, that's +11.4, +15.1 and +15.5 points at 4,
+   * 3 and 2 players over piling agents onto a card we already lead (20,000 games each). Ties add
+   * 0.8 to 1.6 of those points.
+   */
+  influence(g, d) {
+    if (g.players[d.seat].agents < 2) return undefined;
+    return best(d, "influence", (c) => {
+      const { agents } = g.court[c.card];
+      const most = Math.max(...agents.filter((_, o) => o !== d.seat));
+      const mine = agents[d.seat];
+      return mine <= most && mine + 1 >= most ? most + (mine + 1 > most ? 10 : 0) : null;
+    });
+  },
+  /** Build ships where Rivals are. */
+  ship(g, d) {
+    return best(d, "build", (c) => (c.piece === "ship" ? g.players.reduce((x, q) => x + (q.seat !== d.seat ? g.ships(c.system, q.seat) : 0), 0) : null));
+  },
+  /** Move fresh ships, leaving one behind our buildings, to take control of a planet with a Rival city to tax or room to build. */
+  move(g, d) {
+    const p = g.players[d.seat];
+    return best(d, "move", (c) => {
+      if (c.damaged) return null;
+      const f = g.fresh[c.from][d.seat];
+      const stay = g.buildings[c.from].some((b) => b?.owner === d.seat) ? 1 : 0;
+      if (c.fresh !== f - stay || !c.fresh) return null;
+      const rival = Math.max(...g.players.map((q) => (q.seat === d.seat ? 0 : g.fresh[c.to][q.seat])));
+      if (g.fresh[c.to][d.seat] + c.fresh <= rival || g.controller(c.to) === d.seat) return null;
+      const cities = g.buildings[c.to].filter((b) => b?.kind === "city" && b.owner !== d.seat).length;
+      const room = SLOTS[c.to] && p.cities && g.buildings[c.to].includes(null) ? 1 : 0;
+      return 2 * cities + room || null;
+    });
+  },
+  /** Repair, cities first. */
+  repair(g, d) {
+    return best(d, "repair", (c) => (c.piece === "city" ? 2 : 1));
+  },
+  /** End the turn. */
+  done(g, d) {
+    return best(d, "done", () => 0);
+  },
+  /** Hits on our own ships damage fresh ones first. Hits on a Rival destroy damaged pieces first. */
+  hit(g, d) {
+    const t = top(g);
+    if (t.t !== "hits") return undefined;
+    const order: Target[] = t.on === "attacker" ? ["fresh", "damaged"] : ["damaged", "damaged city", "damaged starport", "fresh", "city", "starport"];
+    return best(d, "hit", (c) => -order.indexOf(c.target));
+  },
+  /** Reroll every blank skirmish die. */
+  reroll(g, d) {
+    return best(d, "reroll", (c) => (c.hits ? null : c.blanks));
+  },
+  /** Steal the resource we want most, from the leader. */
+  steal(g, d) {
+    return best(d, "steal", (c) => want(g, g.players[c.from].slots[c.slot]!) + (c.from === leader(g, d.seat) ? 0.5 : 0)) ?? best(d, "take", () => 0);
+  },
+  /** Discard the resource we want least. */
+  discard(g, d) {
+    return best(d, "discard", (c) => -want(g, c.resource));
+  },
+  /** Declare an ambition we alone lead when a card offers one. */
+  ambition(g, d) {
+    return best(d, "declare", (c) => (ahead(g, d.seat, c.ambition) ? 1 : null));
+  },
+  /** Stop whatever else a card offers. */
+  stop(g, d) {
+    return best(d, "stop", () => 0);
+  },
+} satisfies Record<string, Step>;
+
+export type StepName = keyof typeof STEPS;
+
+/** A player from steps tried in order, then a random choice. */
+export function heuristic(...steps: (StepName | Step)[]): Policy {
+  const fs = steps.map((s) => (typeof s === "string" ? STEPS[s] : s));
+  return {
+    choose(g, d) {
+      for (const f of fs) {
+        const i = f(g, d);
+        if (i !== undefined) return i;
+      }
+      return randomPolicy.choose(g, d);
+    },
+  };
+}
+
+export const defaultPolicy = heuristic(...(Object.keys(STEPS) as StepName[]));
+
+/** The default without `drop`. */
+export const without = (drop: StepName) => heuristic(...(Object.keys(STEPS) as StepName[]).filter((s) => s !== drop));

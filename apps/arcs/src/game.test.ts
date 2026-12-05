@@ -885,13 +885,19 @@ test("random games finish, and every piece stays accounted for", () => {
   }
 });
 
-test("a clone plays on without touching the original", () => {
-  const g = new Game({ players: 4, rng: mulberry32(3) });
-  for (let i = 0; i < 40; i++) {
-    const d = g.decision()!;
-    g.apply(d.options[0]);
-  }
-  const before = JSON.stringify({ fresh: g.fresh, players: g.players, stack: g.stack });
-  g.clone().run();
-  assert.equal(JSON.stringify({ fresh: g.fresh, players: g.players, stack: g.stack }), before);
+test("a clone copies everything and plays on without touching the original", () => {
+  for (const players of [2, 3, 4])
+    for (let seed = 0; seed < 10; seed++) {
+      const g = new Game({ players, rng: mulberry32(seed) });
+      for (let d = g.decision(); d; d = g.decision()) {
+        if (g.steps % 37 === 0) {
+          const before = JSON.stringify(g);
+          const c = g.clone();
+          assert.equal(JSON.stringify(c), before);
+          c.run();
+          assert.equal(JSON.stringify(g), before);
+        }
+        g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
+      }
+    }
 });
