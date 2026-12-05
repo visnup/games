@@ -1,6 +1,7 @@
 import type { Decision, Game, Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { CARDS, redeal } from "./decisions.ts";
+import { isCards } from "../src/learned.ts";
+import { redeal } from "./decisions.ts";
 
 /**
  * A player that plays each card decision's options out on `deals` redeals, the same redeals for
@@ -10,7 +11,7 @@ import { CARDS, redeal } from "./decisions.ts";
 export function playouts(deals: number): Policy {
   const self: Policy = {
     choose(g: Game, d: Decision) {
-      if (!d.options.every((c) => CARDS.has(c.kind))) return defaultPolicy.choose(g, d);
+      if (!isCards(d)) return defaultPolicy.choose(g, d);
       const seed = Math.floor(g.rng() * 2 ** 31);
       let [pick, top] = [0, -Infinity];
       d.options.forEach((option, i) => {

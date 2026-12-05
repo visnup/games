@@ -150,3 +150,11 @@ Its second lead paid. Playouts kept preferring Guild card Preludes that the defa
 Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
 
 Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.
+
+## The learned player
+
+`hard` is the default with its card play (leading, following and seizing) chosen by trees instead of rules. Against the league it wins 51.5%, 66.5% and 80.6% at 4, 3 and 2 players, where v14 wins 43.7%, 57.3% and 70.2% (80,000 games each, ±0.4 points). That's +7.8, +9.2 and +10.4 points, more than v11 to v14 gained together. A game takes about twice as long.
+
+Round 1's data is every card decision of one seat in 1,500 default games at each player count: 157,597 decisions. Each option played out on 16 redeals of the hidden cards, the same redeals for every option, with everyone playing the default after. An option's value is the seat's Power less the best Rival's, plus 10 for a win, centered on the decision's mean. LightGBM fit 294 trees to those values from 45 numbers about the board and 9 about the option, the last of which is whether the default picks it. On held-out decisions, its picks beat the default's by 0.12 to 0.27 points of value a decision.
+
+Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.

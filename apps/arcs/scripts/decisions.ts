@@ -2,14 +2,12 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { label } from "../src/cards.ts";
 import { COURT } from "../src/court.ts";
+import { isCards } from "../src/learned.ts";
 import { isGate } from "../src/map.ts";
 import { type Choice, type Decision, Game, mulberry32, randomPolicy, shuffle } from "../src/game.ts";
 import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
 
 const NAMES = Object.keys(STEPS) as StepName[];
-
-/** The card decisions: leading, following and seizing. */
-export const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
 
 /** The step that makes the default's pick, and the pick. */
 function why(g: Game, d: Decision): [StepName | "random", number] {
@@ -122,7 +120,7 @@ export function decisions(players: number, every: number, deals: number, cards: 
     try {
       for (let d = g.decision(); d; d = g.decision()) {
         const [step, pick] = why(g, d);
-        if ((!cards || d.options.every((c) => CARDS.has(c.kind))) && rng() * every < 1) rows.push(measure(g, d, step, pick, deals, Math.floor(rng() * 2 ** 31)));
+        if ((!cards || isCards(d)) && rng() * every < 1) rows.push(measure(g, d, step, pick, deals, Math.floor(rng() * 2 ** 31)));
         g.apply(d.options[pick]);
       }
     } catch {
