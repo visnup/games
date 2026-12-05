@@ -268,8 +268,25 @@ Its second lead paid. Playouts kept preferring Guild card Preludes that the defa
 | v14: the same, holding 4 or more                                         |      -7.1 |     -12.8 |     -14.7 | rejected                     |
 | v14: pass rather than lead with only Construction and Mobilization cards |      -4.7 |      -5.1 |      -5.2 | rejected                     |
 | v14: pivot 1s and 2s only of Aggression and Administration               |      -0.4 |      -0.2 |       0.0 | within the noise             |
+| v14: advance only toward more Rivals than where the ships are (8,000)    |      -0.4 |          |      +0.1 | within the noise             |
+| v14: never move out of a system you control (8,000 games)                |     -33.5 |          |     -44.2 | rejected                     |
 
 Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
+
+#### From Hard's action model
+
+`scripts/overrules.ts` plays Hard bots and groups the action decisions where the action model overrules Medium by the Medium rule that would have made them. In 300 games of 4, the model overrules 27% to 54% of each main rule's decisions. Its commonest swaps became variants (8,000 games against the league, ±1.1 points):
+
+| v14 with                                            | 4 players | 2 players | verdict          |
+| --------------------------------------------------- | --------: | --------: | ---------------- |
+| repair a ship before building one                   |      -1.0 |      -0.1 | within the noise |
+| at most 3 skirmish dice                             |      -5.0 |      -3.2 | rejected         |
+| at most 4 skirmish dice                             |      -2.8 |      -1.1 | rejected         |
+| skirmish instead of raiding an ambition's leader    |      -2.7 |      -1.9 | rejected         |
+| at most 3 skirmish dice, and never raid             |      -5.5 |      -4.2 | rejected         |
+| move toward Rivals as well as room to build         |      -4.0 |      +0.5 | rejected         |
+
+Every one lost or stayed within the noise. The model makes each swap only in some situations, and a blanket rule makes it in all of them.
 
 Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.
 
