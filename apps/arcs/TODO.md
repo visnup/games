@@ -18,9 +18,9 @@ What's left for rules:
 - Moving instead of influencing keeps playing out better at about 1 influence decision in 8. Every blanket rule for it lost 1 to 8 points.
 - reroll, advance, copy, discard, ambition and stop are each worth about a point or less. Delete them if they stay that way.
 
-Round 1 of a learned model for card play, `hard`, beat v14 by 7.8 to 10.4 points (`README.md`). Next:
+Round 2 of a learned model for card play, `hard`, beat v14 by 9.5 to 11.4 points, and round 1 by 1.0 to 1.7 (`README.md`). Next:
 
-- Round 2: data from `hard`'s own games, with `hard` in the playouts, so the labels come from stronger play. hilt's rounds gained less each time, so stop once one gains less than twice the noise.
+- Round 3: data from round 2's games. hilt's rounds gained less each time, so stop once one gains less than twice the noise (0.8 points at 80,000 games).
 - The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates.
 - Actions too: `decisions.ts` finds 9% to 16% of action decisions where playouts prefer another option. A model for them needs features of each move and battle.
 
