@@ -20,7 +20,7 @@ What's left for rules:
 
 Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 points, and round 2 by 0.6 to 2.0 (`README.md`). Next:
 
-- Round 4: data from round 3's games. Round 3 gained less than twice the noise at 2 players. hilt's rounds gained less each time, so stop once one gains less than twice the noise (0.8 points at 80,000 games).
+- Round 4 gained nothing beyond the noise (-0.3, +0.1 and +0.4 over round 3). More rounds on the same features won't pay.
 - The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates.
 - Actions too: `decisions.ts` finds 9% to 16% of action decisions where playouts prefer another option. A model for them needs features of each move and battle.
 
