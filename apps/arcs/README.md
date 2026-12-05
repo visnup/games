@@ -308,6 +308,9 @@ Playouts at the card decisions alone (leading, following and seizing), with the 
 | skirmish instead of raiding an ambition's leader    |      -2.7 |      -1.9 | rejected         |
 | at most 3 skirmish dice, and never raid             |      -5.5 |      -4.2 | rejected         |
 | move toward Rivals as well as room to build         |      -4.0 |      +0.5 | rejected         |
+| battle at even ships, as Hard battles more          |      -1.0 |      -0.8 | within the noise |
+| battle one ship behind                              |      -0.5 |      -0.8 | within the noise |
+| battle counting damaged ships too                   |      -0.5 |      -0.3 | within the noise |
 
 Every one lost or stayed within the noise. The model makes each swap only in some situations, and a blanket rule makes it in all of them.
 
