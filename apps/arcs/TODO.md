@@ -27,6 +27,4 @@ The action model was started and stopped on 2026-12-05 for the online table. Its
 
 ## 4. Playing online
 
-Started on 2026-12-05: Reach, a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. Next:
-
-- A deploy like hilt's. `vercel.json` and `.vercelignore` are ready, and the Convex project `reach` has its production deployment (`accurate-peccary-135`, created 2026-12-05). The Vercel project `reach` (team visnu, rooted at `apps/arcs`, Node 26, `main` of visnup/games) was made the same day. It still needs that deployment's deploy key as `CONVEX_DEPLOY_KEY` in its production environment, and a domain.
+Started on 2026-12-05: Reach, a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day.
