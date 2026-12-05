@@ -77,6 +77,29 @@ One Medium bot without a rule, at a table of Medium bots (80,000 games each, ±0
 
 A bot without a rule makes that decision at random, unless a later rule covers it. So these are what each rule is worth over a random choice. The appendix lists every rule.
 
+### What good play looks like
+
+How Hard bots play, next to Medium bots (500 games a player count, `scripts/looks.ts`):
+
+|                                        | Hard, 4p | Medium, 4p | Hard, 3p | Medium, 3p | Hard, 2p | Medium, 2p |
+| -------------------------------------- | -------: | ---------: | -------: | ---------: | -------: | ---------: |
+| chapters a game                        |     4.36 |       3.89 |     4.26 |       3.87 |     4.07 |       3.65 |
+| the winner's Power                     |     32.5 |       34.1 |     37.1 |       37.5 |     41.1 |       42.6 |
+| the winner's lead over second          |     10.8 |       12.5 |     13.5 |       13.3 |     18.1 |       19.8 |
+| card plays that surpass                |    30.3% |      37.4% |    24.6% |      29.7% |    16.6% |      21.0% |
+| card plays that copy                   |    24.8% |      14.7% |    23.1% |      16.0% |    17.4% |      12.6% |
+| card plays that pivot                  |    17.9% |      21.1% |    16.7% |      19.1% |    14.2% |      14.7% |
+| seizes a game                          |     1.71 |          0 |     1.40 |          0 |     0.97 |          0 |
+| ambitions declared in chapters 1 and 2 |     3.68 |       4.86 |     3.43 |       4.41 |     3.04 |       3.60 |
+| actions that influence                 |    18.2% |      27.6% |    18.6% |      29.0% |    12.9% |      25.2% |
+| actions that battle                    |    16.8% |      11.6% |    15.4% |       8.9% |    14.8% |       8.2% |
+| actions that repair a ship             |     6.1% |       4.0% |     6.3% |       3.7% |     6.2% |       4.3% |
+| battles a game                         |     33.4 |       22.4 |     24.2 |       13.8 |     16.4 |        8.9 |
+| skirmish dice a battle                 |     2.38 |       1.63 |     2.50 |       1.83 |     2.43 |       1.40 |
+| raid dice a battle                     |     1.06 |       1.84 |     1.12 |       2.07 |     1.00 |       2.11 |
+
+Hard fights more and influences less. It battles half again to nearly twice as often as Medium, and it rolls more skirmish dice against ships than raid dice against buildings. It spends about a third fewer actions on the Court. It also copies more and surpasses less, and it seizes the initiative once or twice a game. Its games run longer, and its winners win by less. None of these became a rule for Medium yet: the appendix has what was tried.
+
 ### Surpass, and take the whole card
 
 Surpassing is the biggest rule there is: 24 to 48 points. A surpassing card gives all its pips. A copy or a pivot gives one action, whatever the card. So a 6 that surpasses a 5 is worth up to four actions, and the same 6 as a pivot is worth one. Waiting to surpass until the last seat lost 17 to 25 points (appendix). Take the actions while you can.
@@ -87,7 +110,7 @@ Moving is the second-biggest rule: 21 to 42 points. Medium moves every fresh shi
 
 ### Declare early, and declare what you lead
 
-Declaring an ambition you alone lead is worth 14 to 28 points. Early ambitions take the bigger Power markers. Medium also declares a tie when it holds 5 or 6 cards. Every way of declaring later lost: waiting past chapter 1 cost 1.7 to 3.0 points, and waiting for 3 cards in hand cost 5 to 7. Declaring where you'd come second lost 1 to 2.6.
+Declaring an ambition you alone lead is worth 14 to 28 points. Early ambitions take the bigger Power markers. Medium also declares a tie when it holds 5 or 6 cards. Every way of declaring later lost: waiting past chapter 1 cost 1.7 to 3.0 points, and waiting for 3 cards in hand cost 5 to 7. Declaring where you'd come second lost 1 to 2.6. Hard declares about a quarter fewer ambitions in chapters 1 and 2 than Medium, though. So some early declarations are mistakes, and no rule here has found which.
 
 ### Never seize
 
@@ -229,7 +252,7 @@ Arcs has few written guides. The advice below came from reviews at [Giant Brain]
 | battle only with 4 ships or more                             |      -8.2 |      -4.8 |      -7.8 | rejected                 |
 | battle only with 6 ships ("fleets in stacks of six")         |     -13.6 |     -13.0 |     -11.7 | rejected                 |
 
-Waiting to declare, seizing rarely and staying out of influence fights all lose for the default. The guides write them for people, who can read when a table will gang up on a leader. The default can't. So it does better declaring and fighting as early as it can.
+Waiting to declare, seizing rarely and staying out of influence fights all lose for the default. The guides write them for people, who can read when a table will gang up on a leader. The default can't. So it does better declaring and fighting as early as it can. Hard, though, does all three some of the time: it declares later, seizes once or twice a game and influences less (see "What good play looks like"). So the guides' advice holds in some situations. A rule for Medium has to find those situations.
 
 #### Playouts
 
