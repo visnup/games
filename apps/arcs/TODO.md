@@ -10,19 +10,15 @@ Done on 2026-12-04: all 25 Guild and 6 Vox cards, each with a test. Outrage now 
 
 ## 3. Players
 
-Started on 2026-12-04: a default player of named rules in `players.ts`, now at v10. `README.md` has each version against the league, and what each rule is worth.
+Started on 2026-12-04: a default player of named rules in `players.ts`, now at v14. `README.md` has each version against the league, what each rule is worth, and every variant tried. v11 to v14 came from `decisions.ts`, which plays out each option at a sample of the default's decisions.
 
-Candidate rules:
+What's left for rules:
 
-- Ending a turn with pips left loses to a random action, by 0.4 to 2.2 points. `advance` (move every fresh ship toward a Rival before ending the turn) gained 0.5, 1.6 and 0.9 points at 40,000 games. Confirm it at 80,000.
-- `decisions.ts` says Guild card Preludes often play out better than the default's pick, at many steps. The default uses only the Unions'.
-- seize is worth -0.7 points at 4 players now. Try deleting it.
-- Leads that waste pips: a Construction lead with only a ship to build. A lead rule that favored a suit with a good action was within the noise (+0.3, 20,000 games), so it needs a sharper measure of what a suit offers.
-- Players influence widely but rarely secure, since securing takes Aggression or a spent relic.
-- Declaring is rare: some chapters see only one ambition declared.
-- pivot, copy, reroll, discard, ambition and stop are each worth less than a point. Delete them if they stay that way.
+- Card play has the most room. Playouts at card decisions alone beat the default by 11 points at 2 players. They seize and pass far more than the default, and every rule for when to do either lost. That points at a learned model next, as in hilt.
+- Moving instead of influencing keeps playing out better at about 1 influence decision in 8. Every blanket rule for it lost 1 to 8 points.
+- reroll, advance, copy, discard, ambition and stop are each worth about a point or less. Delete them if they stay that way.
 
-Then playouts, then a learned model, following hilt's loop. `clone()` takes 0.011 ms, 6 times faster than `structuredClone`.
+Next: a learned model, following hilt's loop. `decisions.ts`'s playouts are its labels. A card decision with 32 redeals takes about 15 ms on one core.
 
 ## 4. Playing online
 

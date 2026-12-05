@@ -115,34 +115,38 @@ Waiting to declare, seizing rarely and staying out of influence fights all lose 
 
 Its second lead paid. Playouts kept preferring Guild card Preludes that the default never played, at many different steps. Each became a variant (40,000 games against the league, ±0.5 points):
 
-| from playouts                                                          | 4 players | 3 players | 2 players | verdict                      |
-| ---------------------------------------------------------------------- | --------: | --------: | --------: | ---------------------------- |
-| discard a Guild card to muster 3 ships where Rivals are, first         |      +2.2 |      +2.7 |      +0.8 | adopted in v11               |
-| the same, only when nothing else applies                               |      +0.8 |      +1.2 |      +0.6 | –                            |
-| gain all you can with Mining and Shipping Interest, first              |      +1.7 |      +0.9 |      +0.3 | adopted in v11               |
-| the same, only when nothing else applies                               |      +0.6 |      +1.1 |      +0.2 | –                            |
-| steal with Silver-Tongues, first                                       |      +0.5 |      +0.5 |      +0.1 | adopted in v11               |
-| take a Guild card rather than steal a resource                         |      +0.4 |      +1.7 |      +0.5 | adopted in v11               |
-| before ending the turn, move every fresh ship toward Rivals (advance)  |      +0.5 |      +1.6 |      +0.9 | adopted in v11               |
-| advance, then a random action rather than end the turn                 |      +0.2 |      +2.2 |      +1.4 | adopted in v11               |
-| move before influencing                                                |      -2.8 |      -3.9 |      -2.9 | rejected                     |
-| all of the adopted together (80,000 games)                             |      +5.1 |      +7.3 |      +3.4 | adopted as v11               |
-| v11: otherwise move every fresh ship into a free gate (80,000 games)   |      +0.1 |      +0.4 |      +3.6 | adopted as v12               |
-| v12: influence for Guild cards a declared ambition counts (80,000)     |      +1.8 |      +2.5 |      +1.3 | adopted in v13               |
-| v12: never seize (80,000 games)                                        |      +1.6 |       0.0 |       0.0 | adopted in v13               |
-| v13: move before influencing, where influence is worth much less       |      -2.6 |      -2.2 |      -1.5 | rejected                     |
-| v13: pivot with any card rather than copy                              |      +0.8 |      +0.2 |       0.0 | within the noise             |
-| v13: pass rather than lead when you alone lead every declared ambition |      -0.7 |      -3.2 |      -5.7 | rejected                     |
-| v13: the same, with 2 or more declared                                 |       0.0 |      -1.2 |      -1.8 | rejected                     |
-| v13: on Mobilization turns, move before influencing                    |      -2.9 |      -2.5 |      -1.0 | rejected                     |
-| v13: the same, and gates too                                           |      -7.7 |      -7.5 |      -3.2 | rejected                     |
-| v13: pivot rather than copy with the same card                         |      +0.9 |      -0.3 |       0.0 | within the noise             |
-| v13: pivot with an Aggression card before copying (80,000 games)       |      +2.5 |      +1.6 |      +0.4 | adopted as v14               |
-| v13: the same, Administration cards too (80,000 games)                 |      +2.6 |      +1.6 |      +0.6 | within the noise of the last |
-| v13: the same, Construction cards too (80,000 games)                   |      +0.9 |      +0.2 |      -0.4 | rejected                     |
-| v13: seize from chapter 3                                              |      -4.2 |     -10.5 |      -9.7 | rejected                     |
-| v13: seize from chapter 4                                              |      +0.4 |      -2.9 |      -3.1 | rejected                     |
+| from playouts                                                            | 4 players | 3 players | 2 players | verdict                      |
+| ------------------------------------------------------------------------ | --------: | --------: | --------: | ---------------------------- |
+| discard a Guild card to muster 3 ships where Rivals are, first           |      +2.2 |      +2.7 |      +0.8 | adopted in v11               |
+| the same, only when nothing else applies                                 |      +0.8 |      +1.2 |      +0.6 | –                            |
+| gain all you can with Mining and Shipping Interest, first                |      +1.7 |      +0.9 |      +0.3 | adopted in v11               |
+| the same, only when nothing else applies                                 |      +0.6 |      +1.1 |      +0.2 | –                            |
+| steal with Silver-Tongues, first                                         |      +0.5 |      +0.5 |      +0.1 | adopted in v11               |
+| take a Guild card rather than steal a resource                           |      +0.4 |      +1.7 |      +0.5 | adopted in v11               |
+| before ending the turn, move every fresh ship toward Rivals (advance)    |      +0.5 |      +1.6 |      +0.9 | adopted in v11               |
+| advance, then a random action rather than end the turn                   |      +0.2 |      +2.2 |      +1.4 | adopted in v11               |
+| move before influencing                                                  |      -2.8 |      -3.9 |      -2.9 | rejected                     |
+| all of the adopted together (80,000 games)                               |      +5.1 |      +7.3 |      +3.4 | adopted as v11               |
+| v11: otherwise move every fresh ship into a free gate (80,000 games)     |      +0.1 |      +0.4 |      +3.6 | adopted as v12               |
+| v12: influence for Guild cards a declared ambition counts (80,000)       |      +1.8 |      +2.5 |      +1.3 | adopted in v13               |
+| v12: never seize (80,000 games)                                          |      +1.6 |       0.0 |       0.0 | adopted in v13               |
+| v13: move before influencing, where influence is worth much less         |      -2.6 |      -2.2 |      -1.5 | rejected                     |
+| v13: pivot with any card rather than copy                                |      +0.8 |      +0.2 |       0.0 | within the noise             |
+| v13: pass rather than lead when you alone lead every declared ambition   |      -0.7 |      -3.2 |      -5.7 | rejected                     |
+| v13: the same, with 2 or more declared                                   |       0.0 |      -1.2 |      -1.8 | rejected                     |
+| v13: on Mobilization turns, move before influencing                      |      -2.9 |      -2.5 |      -1.0 | rejected                     |
+| v13: the same, and gates too                                             |      -7.7 |      -7.5 |      -3.2 | rejected                     |
+| v13: pivot rather than copy with the same card                           |      +0.9 |      -0.3 |       0.0 | within the noise             |
+| v13: pivot with an Aggression card before copying (80,000 games)         |      +2.5 |      +1.6 |      +0.4 | adopted as v14               |
+| v13: the same, Administration cards too (80,000 games)                   |      +2.6 |      +1.6 |      +0.6 | within the noise of the last |
+| v13: the same, Construction cards too (80,000 games)                     |      +0.9 |      +0.2 |      -0.4 | rejected                     |
+| v13: seize from chapter 3                                                |      -4.2 |     -10.5 |      -9.7 | rejected                     |
+| v13: seize from chapter 4                                                |      +0.4 |      -2.9 |      -3.1 | rejected                     |
+| v14: seize with the lowest Construction or Mobilization card, holding 2+ |      -9.5 |     -17.0 |     -18.3 | rejected                     |
+| v14: the same, holding 4 or more                                         |      -7.1 |     -12.8 |     -14.7 | rejected                     |
+| v14: pass rather than lead with only Construction and Mobilization cards |      -4.7 |      -5.1 |      -5.2 | rejected                     |
+| v14: pivot 1s and 2s only of Aggression and Administration               |      -0.4 |      -0.2 |       0.0 | within the noise             |
 
-Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left.
+Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
 
 Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.
