@@ -12,20 +12,21 @@ Each version is the default after a round of changes, played in one seat against
 
 | version | change                                                                                    | 4 players | 3 players | 2 players |
 | ------- | ----------------------------------------------------------------------------------------- | --------: | --------: | --------: |
-| v1      | the first default                                                                         |     10.7% |     14.8% |     31.5% |
-| v2      | copy with the lowest card, pivot with a 1 or 2, and never use Guild cards' Preludes       |     14.3% |     21.4% |     36.7% |
-| v3      | seize to declare next round                                                               |     15.9% |     17.9% |     30.0% |
-| v4      | spend resources in the Prelude                                                            |     17.1% |     20.6% |     32.4% |
-| v5      | skirmish dice instead of assault dice                                                     |     19.0% |     22.4% |     34.8% |
-| v6      | seize only at 4 players, keeping the declaring card                                       |     20.1% |     26.8% |     40.9% |
-| v7      | influence only a card we don't already lead                                               |     28.1% |     38.6% |     54.5% |
-| v8      | the strategy guides: declare ties early, secure for declared ambitions, raid their leader |     29.5% |     40.4% |     56.2% |
-| v9      | place Unions                                                                              |     30.6% |     43.8% |     58.5% |
-| v10     | move every fresh ship, leaving none behind to guard buildings                             |     34.0% |     46.7% |     63.7% |
-| v11     | from playouts: muster ships and gain with Guild Preludes, take Guild cards, advance       |     38.9% |     54.9% |     67.9% |
-| v12     | from playouts: otherwise move every fresh ship into a free gate                           |     38.9% |     54.9% |     71.4% |
-| v13     | influence for Guild cards a declared ambition counts, and never seize                     |     42.6% |     57.3% |     72.3% |
-| v14     | from playouts: pivot with an Aggression card before copying                               |         – |         – |         – |
+| v1      | the first default                                                                         |     10.2% |     14.4% |     28.4% |
+| v2      | copy with the lowest card, pivot with a 1 or 2, and never use Guild cards' Preludes       |     13.6% |     20.6% |     33.4% |
+| v3      | seize to declare next round                                                               |     15.3% |     17.0% |     27.0% |
+| v4      | spend resources in the Prelude                                                            |     16.5% |     19.7% |     29.9% |
+| v5      | skirmish dice instead of assault dice                                                     |     17.8% |     21.6% |     31.8% |
+| v6      | seize only at 4 players, keeping the declaring card                                       |     18.9% |     25.8% |     37.2% |
+| v7      | influence only a card we don't already lead                                               |     26.9% |     37.2% |     51.0% |
+| v8      | the strategy guides: declare ties early, secure for declared ambitions, raid their leader |     28.0% |     39.0% |     53.3% |
+| v9      | place Unions                                                                              |     29.1% |     42.5% |     55.0% |
+| v10     | move every fresh ship, leaving none behind to guard buildings                             |     32.4% |     45.5% |     59.7% |
+| v11     | from playouts: muster ships and gain with Guild Preludes, take Guild cards, advance       |     37.0% |     53.0% |     65.1% |
+| v12     | from playouts: otherwise move every fresh ship into a free gate                           |     37.4% |     53.2% |     68.3% |
+| v13     | influence for Guild cards a declared ambition counts, and never seize                     |     41.2% |     55.2% |     69.4% |
+| v14     | from playouts: pivot with an Aggression card before copying                               |     43.7% |     57.3% |     70.2% |
+| hard    | v14 with card play by the learned model, round 3                                          |     55.2% |     69.0% |     82.2% |
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 

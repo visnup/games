@@ -14,15 +14,14 @@ Started on 2026-12-04: a default player of named rules in `players.ts`, now at v
 
 What's left for rules:
 
-- Card play has the most room. Playouts at card decisions alone beat the default by 11 points at 2 players. They seize and pass far more than the default, and every rule for when to do either lost. That points at a learned model next, as in hilt.
 - Moving instead of influencing keeps playing out better at about 1 influence decision in 8. Every blanket rule for it lost 1 to 8 points.
 - reroll, advance, copy, discard, ambition and stop are each worth about a point or less. Delete them if they stay that way.
 
 Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 points, and round 2 by 0.6 to 2.0 (`README.md`). Next:
 
 - Round 4 gained nothing beyond the noise (-0.3, +0.1 and +0.4 over round 3). More rounds on the same features won't pay.
-- The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates.
-- Actions too: `decisions.ts` finds 9% to 16% of action decisions where playouts prefer another option. A model for them needs features of each move and battle.
+- The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates. New features mean new data for every round, since the shards hold numbers, not games.
+- Actions are the bigger gap. `decisions.ts --hard` finds that playouts clearly prefer another option at 15% of `hard`'s rule-made decisions at 4 players, and 19% at 2: moves, influence, battles and taxes most. Rules from its swaps lost on `hard` (`README.md`), so this is a model's job too. One shape covers every kind: score each option by the board after it, from a clone. That needs board numbers about the map and the Court, which the card model lacks too. Two costs to measure first: a clone per option (battles offer up to 300 options, so score a battle by its system and defender), and dice, which make an after-board a sample.
 
 ## 4. Playing online
 
