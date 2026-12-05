@@ -102,3 +102,32 @@ export function describe(g: Game, seat: number, c: Choice): string {
       return (c as Choice).kind;
   }
 }
+
+/** An engine log line in the site's words, or null for one a pick already says. */
+export function say(line: string, who: (seat: number) => string): string | null {
+  if (/^\d (leads|surpass|copy|pivot|taxes|builds|declares|secures) /.test(line) || /^\d (copy|surpass|pivot)$/.test(line)) return null;
+  const battle = line.match(/^(\d) battles (\d) at ([\d.]+): (\{.*\})$/);
+  if (battle) {
+    const r = JSON.parse(battle[4]) as Record<string, number>;
+    const parts = [
+      r.hit && `${r.hit} hit${r.hit > 1 ? "s" : ""}`,
+      r.building && `${r.building} on buildings`,
+      r.key && `${r.key} key${r.key > 1 ? "s" : ""}`,
+      r.self && `${r.self} back on ${who(+battle[1])}`,
+      r.intercept && "intercept",
+    ].filter(Boolean);
+    return `${who(+battle[1])} battles ${who(+battle[2])} at ${battle[3]} and rolls ${parts.join(", ") || "nothing"}`;
+  }
+  const winner = line.match(/^winner (\d) with (\d+)/);
+  if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
+  const chapter = line.match(/^chapter (\d+)/);
+  if (chapter) return `Chapter ${chapter[1]} begins`;
+  const scored = line.match(/^(\w+): ([\d ]+?)(?: \((\d+)\))? → ([\d ]+)$/);
+  if (scored) return `${scored[1][0].toUpperCase()}${scored[1].slice(1)} scores. Power: ${scored[4].split(" ").join(", ")}`;
+  return line
+    .replace(/\bBC\d\d\b/g, (id) => label(id))
+    .replace(/\b(\d)(?='s| captures| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))
+    .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
+    .replace(/^everyone passes$/, "Everyone passes")
+    .replace(/^./, (x) => x.toUpperCase());
+}

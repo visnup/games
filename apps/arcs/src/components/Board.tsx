@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
-import { cardName, describe, systems } from "../describe.ts";
+import { cardName, describe, say, systems } from "../describe.ts";
 import { type Choice, type Game, TARGET } from "../game.ts";
 import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
-import { Map, RESOURCE_COLORS, SEATS } from "./Map";
+import { Map, RESOURCE_COLORS, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
 
 export type Level = "default" | "hard";
@@ -20,7 +20,7 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 const SUIT_COLORS: Record<string, string> = { administration: "#5b8fd1", aggression: "#d1495b", construction: "#e0a33c", mobilization: "#5aa47a" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
-type Pick = { seat: number; choice: Choice; text: string };
+type Pick = { seat: number; choice: Choice; text: string; lines: string[] };
 
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
@@ -30,7 +30,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
   const picks = useMemo(() => {
     const out: Pick[] = [];
-    replay(people, saved.log, {}, (g, d, choice) => out.push({ seat: d.seat, choice, text: describe(g, d.seat, choice) }));
+    replay(people, saved.log, {}, (g, d, choice) => {
+      // what follows from each pick: dice, hits, captures, scoring
+      g.log ??= (line) => out.at(-1)?.lines.push(line);
+      out.push({ seat: d.seat, choice, text: describe(g, d.seat, choice), lines: [] });
+    });
     return out;
   }, [people, saved.log]);
   // Others' picks show one at a time: `shown` of them so far.
@@ -55,7 +59,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = caught && decision && decision.seat === seat ? decision : null;
-  const who = (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot` : `Player ${s + 1}`);
+  const who = (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${SEAT_NAMES[s]} (${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot)` : `Player ${s + 1}`);
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -106,6 +110,13 @@ function Log({ picks, who }: { picks: Pick[]; who: (s: number) => string }) {
         {picks.slice(-10).map((p, i, all) => (
           <li key={picks.length - all.length + i} className={i === all.length - 1 ? "font-semibold" : "opacity-70"}>
             <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> {p.text}
+            {p.lines
+              .flatMap((l) => say(l, who) ?? [])
+              .map((l, j) => (
+                <div key={j} className="pl-3 text-xs font-normal opacity-80">
+                  {l}
+                </div>
+              ))}
           </li>
         ))}
       </ol>
@@ -137,7 +148,35 @@ function Seats({ game, who, turn, view }: { game: Game; who: (s: number) => stri
             {p.hand.length} cards · {p.ships} ships · {p.cities} cities · {p.starports} ports · {p.agents} agents
           </div>
           {p.guild.length > 0 && <div className="mt-1 text-xs opacity-75">{p.guild.map((c) => LABELS[c.id][0]).join(", ")}</div>}
+          <Spoils game={game} seat={p.seat} />
         </section>
+      ))}
+    </div>
+  );
+}
+
+/** A seat's captives and trophies by owner, its Outrage and extra resources. */
+function Spoils({ game, seat }: { game: Game; seat: number }) {
+  const p = game.players[seat];
+  const trophies = p.trophies.map((t) => t.reduce((a, k) => a + k, 0));
+  const dots = (counts: number[]) =>
+    counts.map((k, o) =>
+      k ? (
+        <span key={o} className="font-numbers rounded px-1 text-black" style={{ background: SEATS[o] }}>
+          {k}
+        </span>
+      ) : null,
+    );
+  if (!p.captives.some(Boolean) && !trophies.some(Boolean) && !p.outrage.length) return null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+      {p.captives.some(Boolean) && <span className="opacity-75">Captives</span>}
+      {dots(p.captives)}
+      {trophies.some(Boolean) && <span className="ml-1 opacity-75">Trophies</span>}
+      {dots(trophies)}
+      {p.outrage.length > 0 && <span className="ml-1 opacity-75">Outrage</span>}
+      {p.outrage.map((r) => (
+        <span key={r} className="size-3 rounded-sm border border-white/60" style={{ background: RESOURCE_COLORS[r] }} title={`${r} Outrage`} />
       ))}
     </div>
   );
@@ -162,6 +201,9 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
       ) : (
         <p className="m-0 text-sm opacity-60">No cards played yet this round.</p>
       )}
+      <p className="mt-2 mb-0 text-xs opacity-60">
+        {game.discard.length} action cards in the discard, {game.courtDeck.length} in the Court deck
+      </p>
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { Game } from "../game.ts";
 import { isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#9b8cf2"];
+export const SEAT_NAMES = ["Red", "Teal", "Gold", "Violet"];
 export const RESOURCE_COLORS: Record<string, string> = { material: "#b9925e", fuel: "#e8c547", weapon: "#e05a5a", relic: "#5aa9e6", psionic: "#b583e0" };
 
 /** Where system `s` sits: clusters around a ring, the gate inside and its planets along the rim, clockwise. */

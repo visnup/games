@@ -23,7 +23,7 @@ A Next.js (pages router) and Convex app like `../hilt`'s, at localhost:3050 with
 - `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them. Bots pick on a clone with dice of their own, so a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, then plays the bots up to the next person. Bots are Medium (the default) or Hard (`hard.ts`).
 - `describe.ts` says each option in words. `components/Prompt.tsx` lists your options, but for moves and battles, which you pick on the map. Click a lit system, then a lit neighbor to move there, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
-- Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third. The log under the prompt says each pick in `describe.ts`'s words, and the map lights the last one's systems.
+- Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third. The log under the prompt says each pick in `describe.ts`'s words, and under it what followed: the engine's log lines (dice, hits, captures, Outrage, scoring), which `say` puts in the site's words. The map lights the last pick's systems. Bots go by their seat's color.
 
 ## Interpretations
 

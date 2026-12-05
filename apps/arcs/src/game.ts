@@ -422,6 +422,7 @@ export class Game {
     if (!this.players[owner].agents) return;
     this.players[owner].agents--;
     this.players[by].captives[owner]++;
+    this.log?.(`${by} captures an agent of ${owner}`);
   }
   refill(i: number) {
     const card = this.courtDeck.shift();
@@ -436,7 +437,7 @@ export class Game {
       else if (as === "captives") p.captives[owner] += k;
       else p.trophies[owner][AGENT] += k;
     });
-    this.log?.(`${seat} secures ${card.name}`);
+    this.log?.(`${seat} secures ${card.id}`);
     if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id);
     this.stack.push({ t: "refill", i });
     if (card.kind === "guild") {
@@ -483,12 +484,13 @@ export class Game {
   /** Steals Guild card `i`. Stolen Sworn Guardians are buried. */
   pinch(seat: number, from: number, i: number) {
     const [card] = this.players[from].guild.splice(i, 1);
-    this.log?.(`${seat} steals ${card.name}`);
+    this.log?.(`${seat} steals ${card.id}`);
     if (card.id === "BC22") this.courtDeck.push(card);
     else this.players[seat].guild.push(card);
   }
   /** Hits a piece: a fresh one is damaged, a damaged one destroyed and taken as a trophy by `by`. */
   hit(s: number, owner: number, target: Target, by: number) {
+    this.log?.(`${by} ${target.startsWith("damaged") ? "destroys" : "damages"} ${owner}'s ${target.endsWith("city") ? "city" : target.endsWith("starport") ? "starport" : "ship"} at ${name(s)}`);
     if (target === "fresh") {
       this.fresh[s][owner]--;
       this.damaged[s][owner]++;
@@ -1109,7 +1111,7 @@ export class Game {
   prelude(seat: number, c: Extract<Choice, { kind: "prelude" }>) {
     const p = this.players[seat];
     const id = c.card;
-    this.log?.(`${seat} uses ${COURT.find((x) => x.id === id)!.name}`);
+    this.log?.(`${seat} uses ${id}`);
     if (INTERESTS[id]) {
       const r = INTERESTS[id];
       const k = c.count!;
