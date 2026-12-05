@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
+  --font-numbers: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Nimbus Sans Narrow", sans-serif-condensed, sans-serif;
+}
+
+@layer base {
+  :root {
+    --table: #14112a;
+    --bar: #201b3d;
+    --seat: rgb(255 255 255 / 0.06);
+    --accent: #f2b134;
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 30%, #241e4a, var(--table) 70%) fixed;
+    color: white;
+  }
+
+  button {
+    padding: 0.3em 0.8em;
+    border-radius: 0.5em;
+    background: white;
+    color: black;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+@layer components {
+  .panel {
+    border-radius: 0.75rem;
+    background: var(--bar);
+    box-shadow: var(--shadow);
+  }
+
+  .seat {
+    border-radius: 0.75rem;
+    background: var(--seat);
+    padding: 0.6em 0.8em;
+  }
+
+  .current {
+    outline: 2px solid var(--accent);
+  }
+
+  .label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+
+  .card {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: 4.5em;
+    height: 6.3em;
+    border-radius: 0.4em;
+    font-size: 0.85rem;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+  }
+
+  .card.small {
+    font-size: 0.6rem;
+  }
+
+  .card.back {
+    background: repeating-linear-gradient(45deg, #3a3170, #3a3170 6px, #2b2456 6px, #2b2456 12px);
+  }
+
+  button.option {
+    background: rgb(255 255 255 / 0.08);
+    color: white;
+    font-size: 0.9rem;
+  }
+
+  button.option:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: black;
+    font-weight: 700;
+  }
+
+  button.quiet {
+    background: rgb(255 255 255 / 0.15);
+    color: white;
+  }
+}

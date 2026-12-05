@@ -1,0 +1,17 @@
+import { useRouter } from "next/router";
+import { randomWord } from "kit/words.ts";
+
+export default function Home() {
+  const router = useRouter();
+  return (
+    <main className="grid min-h-dvh place-items-center p-4">
+      <section className="panel w-full max-w-sm px-6 pt-10 pb-6 text-center">
+        <h1 className="text-3xl font-bold">Reach</h1>
+        <p className="mt-2 mb-6 text-sm opacity-70">A game of fleets, cities and a fickle Court, for 2 to 4. Play with friends online, with bots in the empty seats.</p>
+        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomWord()}`)}>
+          Start a table
+        </button>
+      </section>
+    </main>
+  );
+}

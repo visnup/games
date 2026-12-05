@@ -1,0 +1,104 @@
+import type { Card } from "./cards.ts";
+import type { Choice, Game } from "./game.ts";
+import { label } from "./labels.ts";
+import { name, TYPE } from "./map.ts";
+
+/** A system as players read it: its number, and a planet's resource. */
+export const place = (s: number) => (TYPE[s] ? `${name(s)} ${TYPE[s]}` : `gate ${name(s)}`);
+
+export const cardName = (c: Card) => `${c.number} ${c.suit}`;
+
+/** The systems an option involves, for finding it on the map. */
+export function systems(c: Choice): number[] {
+  if (c.kind === "move") return [c.from, c.to];
+  if ("system" in c && c.system !== undefined) return [c.system];
+  return [];
+}
+
+/** A choice in a few words, as `seat` would say it. */
+export function describe(g: Game, seat: number, c: Choice): string {
+  switch (c.kind) {
+    case "lead":
+      return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
+    case "play":
+      return `${c.mode[0].toUpperCase()}${c.mode.slice(1)} with ${cardName(c.card)}`;
+    case "pass":
+      return "Pass";
+    case "seize":
+      return c.card ? `Seize the initiative with ${cardName(c.card)}` : "Don't seize";
+    case "mulligan":
+      return c.redraw ? "Redraw my hand" : "Keep my hand";
+    case "tax": {
+      const owner = g.buildings[c.system][c.slot]?.owner;
+      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${place(c.system)}`;
+    }
+    case "build":
+      return `Build a ${c.piece} at ${place(c.system)}`;
+    case "repair":
+      return `Repair a ${c.piece} at ${place(c.system)}`;
+    case "move": {
+      const ships = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
+      return `Move ${ships} from ${place(c.from)} to ${place(c.to)}`;
+    }
+    case "battle":
+      return `Battle seat ${c.defender + 1} at ${place(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
+    case "influence":
+      return `Influence ${label(g.court[c.card].card.id)}`;
+    case "secure":
+      return `Secure ${label(g.court[c.card].card.id)}`;
+    case "spend":
+      return `Spend ${g.players[seat].slots[c.slot]}${g.players[seat].slots[c.slot] !== c.as ? ` as ${c.as}` : ""}`;
+    case "done":
+      return "End my turn";
+    case "stop":
+      return "Stop";
+    case "hit":
+      return `Hit a ${c.target} piece`;
+    case "steal":
+      return `Steal ${g.players[c.from].slots[c.slot]} from seat ${c.from + 1}`;
+    case "take":
+      return `Take ${label(g.players[c.from].guild[c.card].id)} from seat ${c.from + 1}`;
+    case "discard":
+      return `Discard ${c.resource}`;
+    case "ransack":
+      return `Ransack ${label(g.court[c.card].card.id)}`;
+    case "gate":
+      return `Into ${place(c.system)}`;
+    case "prelude": {
+      const what = [c.system !== undefined && `at ${place(c.system)}`, c.count !== undefined && `×${c.count}`, c.target !== undefined && `by ${cardName(g.played[c.target].card)}`].filter(Boolean).join(" ");
+      return `Use ${label(c.card)}${what ? ` ${what}` : ""}`;
+    }
+    case "captive":
+      return `Return a seat ${c.owner + 1} Captive${c.resource ? ` for ${c.resource}` : ""}`;
+    case "abduct":
+      return `Capture agents from ${label(g.court[c.card].card.id)}`;
+    case "trade":
+      return `Trade ${c.give} at ${place(c.system)}`;
+    case "reroll":
+      return c.hits || c.blanks ? `Reroll ${c.hits} hits and ${c.blanks} blanks` : "Don't reroll";
+    case "manufacture":
+      return "Manufacture: gain 1 Material";
+    case "synthesize":
+      return "Synthesize: gain 1 Fuel";
+    case "pressgang":
+      return "Pressgang: return Captives for resources";
+    case "execute":
+      return "Execute: Captives to Trophies";
+    case "declare":
+      return `Declare ${c.ambition}`;
+    case "swap":
+      return `Swap ${cardName(c.give)} for seat ${c.seat + 1}'s ${cardName(c.take)}`;
+    case "toss":
+      return `Discard ${cardName(c.card)}`;
+    case "cluster":
+      return `Cluster ${c.cluster + 1}`;
+    case "outrage":
+      return `${c.resource} Outrage`;
+    case "liberate":
+      return `Return my city at ${place(c.system)}`;
+    case "initiative":
+      return "Take the initiative";
+    default:
+      return (c as Choice).kind;
+  }
+}

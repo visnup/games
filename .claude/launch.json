@@ -42,6 +42,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["-C", "apps/battleship", "dev", "--port", "8137", "--strictPort"],
       "port": 8137
+    },
+    {
+      "name": "arcs",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["CONVEX_AGENT_MODE=anonymous", "pnpm", "-C", "apps/arcs", "dev"],
+      "port": 3050
     }
   ]
 }

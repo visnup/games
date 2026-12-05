@@ -23,6 +23,13 @@ Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 point
 - The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates. New features mean new data for every round, since the shards hold numbers, not games.
 - Actions are the bigger gap. `decisions.ts --hard` finds that playouts clearly prefer another option at 15% of `hard`'s rule-made decisions at 4 players, and 19% at 2: moves, influence, battles and taxes most. Rules from its swaps lost on `hard` (`README.md`), so this is a model's job too. One shape covers every kind: score each option by the board after it, from a clone. That needs board numbers about the map and the Court, which the card model lacks too. Two costs to measure first: a clone per option (battles offer up to 300 options, so score a battle by its system and defender), and dice, which make an after-board a sample.
 
+The action model was started and stopped on 2026-12-05 for the online table. Its unfinished code (option numbers, candidates and a `--actions` dataset mode) is `dataset/actions-wip.patch`. A first data run took 114 s for 40 games of 4.
+
 ## 4. Playing online
 
-A Next and Convex table like hilt's, replaying a seed and its decisions.
+Started on 2026-12-05: Reach, a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. Next:
+
+- Show what just happened: bots' plays land at once, with no log.
+- Pick moves and battles on the map, rather than from a list of up to 100 options.
+- Show dice, Outrage, captives, trophies and the action discard.
+- Playwright specs, and a deploy like hilt's.
