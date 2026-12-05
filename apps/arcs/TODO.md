@@ -30,6 +30,5 @@ The action model was started and stopped on 2026-12-05 for the online table. Its
 Started on 2026-12-05: Reach, a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. Next:
 
 - Show what just happened: bots' plays land at once, with no log.
-- Pick moves and battles on the map, rather than from a list of up to 100 options.
 - Show dice, Outrage, captives, trophies and the action discard.
 - Playwright specs, and a deploy like hilt's.

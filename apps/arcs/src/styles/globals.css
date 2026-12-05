@@ -3,6 +3,7 @@
 @theme {
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --font-numbers: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Nimbus Sans Narrow", sans-serif-condensed, sans-serif;
+  --color-accent: var(--accent);
 }
 
 @layer base {

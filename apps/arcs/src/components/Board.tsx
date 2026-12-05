@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
-import { cardName, describe, systems } from "../describe.ts";
-import { type Choice, type Game, TARGET } from "../game.ts";
+import { cardName } from "../describe.ts";
+import { type Game, TARGET } from "../game.ts";
 import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, RESOURCE_COLORS, SEATS } from "./Map";
+import { lit, pick, type Picking, Prompt } from "./Prompt";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -25,54 +26,34 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
+  // kept with its decision's number, so a pick never outlives the decision it was for
+  const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
+  const picking: Picking = kept.n === n ? kept : { at: null, to: null };
+  const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = decision && decision.seat === seat ? decision : null;
   const who = (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot` : `Player ${s + 1}`);
 
-  useEffect(() => setPicked(null), [n]);
   useEffect(() => {
     if (!decision || mine) return;
     const timeout = setTimeout(() => replaceGone({ game: saved._id }), 35e3);
     return () => clearTimeout(timeout);
   }, [decision, mine, replaceGone, saved._id]);
 
-  const options = mine ? mine.options.map((c, i) => ({ c, i })) : [];
-  const shown = picked === null ? options : options.filter(({ c }) => systems(c).includes(picked));
-  const lit = new Set(hover !== null && mine ? systems(mine.options[hover]) : options.flatMap(({ c }) => systems(c)));
-
   return (
     <div className="mx-auto grid max-w-7xl gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} turn={decision?.seat ?? null} view={view} />
         <div className="panel p-2">
-          <Map game={game} lit={lit} picked={picked} onPick={setPicked} />
+          <Map game={game} lit={lit(mine, picking)} picked={[picking.at, picking.to]} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
       </div>
       <div className="flex flex-col gap-3">
-        <section className="panel p-4">
+        <section className="panel z-10 p-4 lg:sticky lg:top-3">
           {game.over ? (
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
           ) : mine ? (
-            <>
-              <h2 className="label m-0 mb-2">Your decision{picked !== null && " at the picked system"}</h2>
-              {picked !== null && (
-                <button className="quiet mb-2 text-sm" onClick={() => setPicked(null)}>
-                  Show every option
-                </button>
-              )}
-              <ul className="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
-                {shown.map(({ c, i }) => (
-                  <li key={i}>
-                    <button className="option w-full text-left" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => decide({ game: saved._id, player: me!, n, choice: i })}>
-                      {describe(game, seat, c as Choice)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {mine.options.some((c) => systems(c).length) && picked === null && <p className="mb-0 text-xs opacity-60">Click a system on the map to see only its options.</p>}
-            </>
+            <Prompt game={game} seat={seat} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
           )}

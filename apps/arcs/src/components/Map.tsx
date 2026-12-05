@@ -14,7 +14,7 @@ function at(s: number): [number, number] {
 }
 
 /** The map: systems, the links between them, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
-export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: number | null; onPick: (s: number | null) => void }) {
+export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
   const out = (s: number) => game.setup.blocked.includes(Math.floor(s / 4));
   const links: [number, number][] = [];
   game.adj.forEach((ns, a) => ns.forEach((b) => a < b && links.push([a, b])));
@@ -30,8 +30,8 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const control = out(s) ? null : game.controller(s);
         const r = isGate(s) ? 26 : 34;
         return (
-          <g key={s} transform={`translate(${x} ${y})`} className={out(s) ? "opacity-20" : "cursor-pointer"} data-system={name(s)} onClick={() => !out(s) && onPick(picked === s ? null : s)}>
-            {(lit.has(s) || picked === s) && <circle r={r + 7} className={picked === s ? "fill-white/40" : "fill-white/15"} />}
+          <g key={s} transform={`translate(${x} ${y})`} className={out(s) ? "opacity-20" : "cursor-pointer"} data-system={name(s)} onClick={() => !out(s) && onPick(s)}>
+            {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-accent/30 animate-pulse"} />}
             <circle
               r={r}
               fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"}

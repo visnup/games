@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { describe, place } from "../describe.ts";
+import type { Choice, Decision, Game } from "../game.ts";
+import { mulberry32 } from "../game.ts";
+import { defaultPolicy } from "../players.ts";
+
+type Option = { c: Choice; i: number };
+type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
+const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
+
+/** Where the map stands while picking: a system, and a move's destination from it. */
+export type Picking = { at: number | null; to: number | null };
+
+/** The systems to light on the map: a picked system's move destinations, or else every system an option involves. */
+export function lit(d: Decision | null, { at }: Picking): Set<number> {
+  if (!d) return new Set();
+  if (at !== null) return new Set(d.options.flatMap((c) => (c.kind === "move" && c.from === at ? [c.to] : [])));
+  return new Set(d.options.flatMap((c) => (c.kind === "move" ? [c.from] : "system" in c && c.system !== undefined ? [c.system] : [])));
+}
+
+/** What a click on system `s` picks: a destination for the picked system's ships, or a new system. */
+export function pick(d: Decision | null, { at }: Picking, s: number | null): Picking {
+  if (d && at !== null && s !== null && s !== at && d.options.some((c) => c.kind === "move" && c.from === at && c.to === s)) return { at, to: s };
+  return { at: s === at ? null : s, to: null };
+}
+
+export function Prompt({ game, seat, decision, picking, setPicking, choose }: { game: Game; seat: number; decision: Decision; picking: Picking; setPicking: (p: Picking) => void; choose: (i: number) => void }) {
+  const options = decision.options.map((c, i) => ({ c, i }));
+  const { at, to } = picking;
+  const button = ({ c, i }: Option) => (
+    <li key={i}>
+      <button className="option w-full text-left" onClick={() => choose(i)}>
+        {describe(game, seat, c)}
+      </button>
+    </li>
+  );
+  if (at === null) {
+    const moves = of(options, "move");
+    const battles = of(options, "battle");
+    const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle");
+    return (
+      <>
+        <h2 className="label m-0 mb-2">Your decision</h2>
+        {(moves.length > 0 || battles.length > 0) && (
+          <p className="mt-0 mb-2 text-sm">
+            {[moves.length && "move ships", battles.length && "battle"]
+              .filter(Boolean)
+              .join(" or ")
+              .replace(/^./, (x) => x.toUpperCase())}
+            : click a lit system on the map.
+          </p>
+        )}
+        <ul className="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">{rest.map(button)}</ul>
+      </>
+    );
+  }
+  const from = of(options, "move").filter((o) => o.c.from === at);
+  const into = of(options, "move").filter((o) => o.c.to === at);
+  const battles = of(options, "battle").filter((o) => o.c.system === at);
+  const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && "system" in o.c && o.c.system === at);
+  const sources = [...new Set(into.map((o) => o.c.from))];
+  return (
+    <>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="label m-0">{place(at)}</h2>
+        <button className="quiet text-sm" onClick={() => setPicking({ at: null, to: null })}>
+          Back
+        </button>
+      </div>
+      {to !== null ? (
+        <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} cancel={() => setPicking({ at, to: null })} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {from.length > 0 && <p className="m-0 text-sm">Move ships from here: click a lit neighbor.</p>}
+          {battles.length > 0 && <Battle key={at} game={game} decision={decision} options={battles} choose={choose} />}
+          {rest.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
+          {sources.length > 0 && (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {sources.map((s) => (
+                <li key={s}>
+                  <button className="option w-full text-left" onClick={() => setPicking({ at: s, to: at })}>
+                    Move ships in from {place(s)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!from.length && !battles.length && !rest.length && !sources.length && <p className="m-0 text-sm opacity-70">Nothing to do here.</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Stepper({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <label className="flex items-center justify-between gap-2 text-sm">
+      <span>{label}</span>
+      <span className="flex items-center gap-1">
+        <button className="quiet size-7 p-0" aria-label={`Fewer ${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+          −
+        </button>
+        <span className="font-numbers w-6 text-center text-lg">{value}</span>
+        <button className="quiet size-7 p-0" aria-label={`More ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+          +
+        </button>
+      </span>
+    </label>
+  );
+}
+
+/** How many fresh and damaged ships to move to `to`. */
+function Move({ options, to, choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; choose: (i: number) => void; cancel: () => void }) {
+  const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
+  const [fresh, setFresh] = useState(most.c.fresh);
+  const [damaged, setDamaged] = useState(most.c.damaged);
+  const match = options.find((o) => o.c.fresh === fresh && o.c.damaged === damaged);
+  const max = (k: "fresh" | "damaged") => Math.max(...options.map((o) => o.c[k]));
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-sm">To {place(to)}:</p>
+      <Stepper label="Fresh ships" value={fresh} max={max("fresh")} onChange={setFresh} />
+      {max("damaged") > 0 && <Stepper label="Damaged ships" value={damaged} max={max("damaged")} onChange={setDamaged} />}
+      <div className="flex gap-2">
+        <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>
+          Move
+        </button>
+        <button className="quiet" onClick={cancel}>
+          Elsewhere
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Whom to battle here, and with which dice. It starts from the dice the default player would roll. */
+function Battle({ game, decision, options, choose }: { game: Game; decision: Decision; options: { c: Of<"battle">; i: number }[]; choose: (i: number) => void }) {
+  const [start] = useState(() => {
+    const copy = game.clone();
+    copy.rng = mulberry32(1);
+    const hint = options.find((o) => o.i === defaultPolicy.choose(copy, decision));
+    return hint ?? options.reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
+  });
+  const [defender, setDefender] = useState(start.c.defender);
+  const [dice, setDice] = useState({ assault: start.c.assault, skirmish: start.c.skirmish, raid: start.c.raid });
+  const theirs = options.filter((o) => o.c.defender === defender);
+  const match = theirs.find((o) => o.c.assault === dice.assault && o.c.skirmish === dice.skirmish && o.c.raid === dice.raid);
+  const max = (k: keyof typeof dice) => Math.max(...theirs.map((o) => o.c[k]));
+  const defenders = [...new Set(options.map((o) => o.c.defender))];
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-white/5 p-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        Battle
+        {defenders.map((d) => (
+          <button
+            key={d}
+            className={d === defender ? "primary" : "quiet"}
+            onClick={() => {
+              const o = options.filter((o) => o.c.defender === d).reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
+              setDefender(d);
+              setDice({ assault: o.c.assault, skirmish: o.c.skirmish, raid: o.c.raid });
+            }}
+          >
+            seat {d + 1}
+          </button>
+        ))}
+      </div>
+      <Stepper label="Assault dice" value={dice.assault} max={max("assault")} onChange={(assault) => setDice({ ...dice, assault })} />
+      <Stepper label="Skirmish dice" value={dice.skirmish} max={max("skirmish")} onChange={(skirmish) => setDice({ ...dice, skirmish })} />
+      <Stepper label="Raid dice" value={dice.raid} max={max("raid")} onChange={(raid) => setDice({ ...dice, raid })} />
+      <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
+        {match ? "Battle" : "No such roll"}
+      </button>
+    </div>
+  );
+}
