@@ -10,11 +10,13 @@ Done on 2026-12-04: all 25 Guild and 6 Vox cards, each with a test. Outrage now 
 
 ## 3. Players
 
-Started on 2026-12-04: a default player of named rules in `players.ts`, now at v8. `README.md` has each version against the league, and what each rule is worth.
+Started on 2026-12-04: a default player of named rules in `players.ts`, now at v10. `README.md` has each version against the league, and what each rule is worth.
 
 Candidate rules:
 
-- Ending a turn with pips left loses to a random action, by 0.8 to 3.7 points. Find what the leftover pips should do.
+- Ending a turn with pips left loses to a random action, by 0.4 to 2.2 points. `advance` (move every fresh ship toward a Rival before ending the turn) gained 0.5, 1.6 and 0.9 points at 40,000 games. Confirm it at 80,000.
+- `decisions.ts` says Guild card Preludes often play out better than the default's pick, at many steps. The default uses only the Unions'.
+- seize is worth -0.7 points at 4 players now. Try deleting it.
 - Leads that waste pips: a Construction lead with only a ship to build. A lead rule that favored a suit with a good action was within the noise (+0.3, 20,000 games), so it needs a sharper measure of what a suit offers.
 - Players influence widely but rarely secure, since securing takes Aggression or a spent relic.
 - Declaring is rare: some chapters see only one ambition declared.

@@ -210,6 +210,8 @@ export class Game {
   passes = 0;
   /** The action discard pile, bottom first. */
   discard: Card[] = [];
+  /** Action cards played face up this chapter, which every player has seen. */
+  seen: Card[] = [];
   /** Action cards played this round, including seizing cards, which are face down. */
   played: { seat: number; card: Card; up: boolean }[] = [];
   /** Unions placed next to `played[target]` this round. */
@@ -299,6 +301,7 @@ export class Game {
     g.markers = this.markers.map((m) => ({ ...m }));
     g.surpass = this.surpass && [...this.surpass];
     g.discard = this.discard.slice();
+    g.seen = this.seen.slice();
     g.played = this.played.map((x) => ({ ...x }));
     g.unions = this.unions.map((u) => ({ ...u }));
     g.turn = this.turn && { ...this.turn, taxed: this.turn.taxed.slice(), built: this.turn.built.slice(), spent: this.turn.spent.slice(), secured: this.turn.secured.slice() };
@@ -821,6 +824,7 @@ export class Game {
         this.stack.push({ t: "lead" });
         if (this.n === 2) this.stack.push({ t: "mulligan", seat: (this.initiative + 1) % 2 });
         this.discard = cards;
+        this.seen = [];
         return;
       }
       case "lead":
@@ -903,6 +907,7 @@ export class Game {
         this.lead = c.card;
         this.leadNumber = c.card.number;
         this.played.push({ seat, card: c.card, up: true });
+        this.seen.push(c.card);
         this.passes = 0;
         this.log?.(`${seat} leads ${label(c.card)}`);
         const others = this.order().slice(1);
@@ -920,6 +925,7 @@ export class Game {
         p.hand = p.hand.filter((x) => !same(x, c.card));
         const lead = this.lead!;
         this.played.push({ seat, card: c.card, up: c.mode !== "copy" });
+        if (c.mode !== "copy") this.seen.push(c.card);
         this.log?.(`${seat} ${c.mode}${c.mode === "copy" ? "" : ` ${label(c.card)}`}`);
         if (c.mode === "surpass" && (!this.surpass || c.card.number > this.surpass[1])) this.surpass = [seat, c.card.number];
         const turn: Task =
