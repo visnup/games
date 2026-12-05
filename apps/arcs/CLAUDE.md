@@ -1,0 +1,41 @@
+# arcs
+
+A simulator of Arcs, the base game without Leaders & Lore, for 2 to 4 players. Cole Wehrle designed Arcs. Leder Games published it, and Buried Giant Studios owns it now. Node 26 (`.node-version`) runs the TypeScript directly, and the engine has no dependencies beyond `kit/rng.ts`.
+
+The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `rules/faq.yml` from [buriedgiantstudios/rules](https://github.com/buriedgiantstudios/rules) at d9915d3 (2026-02-11). That's the third base printing plus the pending fourth-printing changes. The rules are numbered there, and the library at rules.buriedgiant.com serves the same text. Prettier skips `rules/`, so an update diffs cleanly against upstream.
+
+- `map.ts`: the 24 systems, each planet's type and building slots, adjacency, and the 12 setup cards. The planet data and setup cards come from arcs-ttpg's `map.json` and `setup.json`.
+- `cards.ts`: the 28 action cards. Their pips are read off arcs-ttpg's `action.jpg`.
+- `court.ts`: the 31 base Court cards with their text, from the cards repo's `arcsbasegame.yml`.
+- `game.ts`: the engine. `Game` keeps all its state as plain data, so `clone()` copies a game at any decision. Work waits on `stack`, a stack of tasks, innermost last. `decision()` runs tasks until one needs a choice and returns that choice's seat and options. It takes a lone option without asking. `apply(choice)` makes the choice. `run()` plays to the end with the `policies`. A `Policy` picks an option by index, and `randomPolicy` picks at random. Court cards act by id: `game.ts` groups the Guild cards that share a rule (`LOYAL`, `UNIONS`, `CARTELS`, `INTERESTS`, `MUSTER`), and `preludes()`, `actions()` and `take()` hold the rest. A random game takes about 0.6 ms.
+- `node --test 'src/*.test.ts'` (`pnpm test`) runs the rules as tests, with a test for each Court card. It also plays 150 random games and checks that every ship, city, agent, resource, Court card and action card is somewhere.
+- `TODO.md` is the plan.
+
+## Interpretations
+
+These are the engine's readings where the rules or the components leave something open. The user confirmed all of them on 2026-12-04.
+
+- Adjacency: systems sharing a thin border are adjacent (rule 4.3.2). In each cluster the planets form a chain, `c.1`–`c.2`–`c.3`, so `c.1` and `c.3` aren't adjacent. Neighboring clusters' planets share a thin border only at 2.3–3.1 and 5.3–6.1, which the FAQ confirms. Thick cracks separate clusters 1|2, 3|4, 4|5 and 6|1.
+- Resources fill a player board's open slots from left to right. A city returning to the board moves resources out of the slots it covers, into the leftmost empty ones. Players don't rearrange their slots otherwise, though the rules let them whenever they take a resource.
+- A path marker over an out-of-play cluster joins the gates on either side of it. Over two out-of-play clusters side by side, the path joins the gates on either side of both.
+- Pips by card, and the dice faces, come from arcs-ttpg's textures and dice templates.
+- Surpassing with a 7 always seizes the initiative when nobody has seized it yet.
+- Every Loyal ship in the battle system attacks, fresh or damaged.
+- With no agent in supply, Outrage covers its slot without one. The rules ask for a placeholder that becomes an agent later. The engine never places that agent.
+- A catapult stops after 30 hops, so a random player can't bounce forever.
+- When the Court deck runs out, the Court row stays short.
+
+The user confirmed all the Court card readings on 2026-12-04:
+
+- Populist Demands declares without the zero marker.
+- Ransacking takes only Guild cards. Nobody holds a Vox, so nobody can ransack one.
+- Skirmishers may reroll any skirmish dice, hits too.
+- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade replaces a tax, so it uses up that city's tax for the turn.
+- A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
+- A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
+- A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
+- Farseers' swap is one choice: a Rival, a card to give and a card to take.
+- Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks one resource at a time, from the Rivals the player picks.
+- Outrage Spreads provokes Outrage in turn order, without ransacking.
+- Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
+- Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.

@@ -1,0 +1,35 @@
+export type Suit = "administration" | "aggression" | "construction" | "mobilization";
+export const SUITS: readonly Suit[] = ["administration", "aggression", "construction", "mobilization"];
+
+export type Ambition = "tycoon" | "tyrant" | "warlord" | "keeper" | "empath";
+export const AMBITIONS: readonly Ambition[] = ["tycoon", "tyrant", "warlord", "keeper", "empath"];
+
+export type Action = "tax" | "build" | "repair" | "move" | "battle" | "influence" | "secure";
+
+/** What each suit's pips can do. */
+export const ACTIONS: Record<Suit, readonly Action[]> = {
+  administration: ["tax", "repair", "influence"],
+  aggression: ["battle", "move", "secure"],
+  construction: ["build", "repair"],
+  mobilization: ["move", "influence"],
+};
+
+/** An action card. Its ambition is the one its number declares: none on a 1, any on a 7. */
+export type Card = { suit: Suit; number: number; pips: number };
+
+/** Pips by number, 1 to 7, read off the cards. */
+const PIPS: Record<Suit, number[]> = {
+  administration: [4, 4, 3, 3, 3, 2, 1],
+  aggression: [3, 3, 2, 2, 2, 2, 1],
+  construction: [4, 4, 3, 3, 2, 2, 1],
+  mobilization: [4, 4, 3, 3, 2, 2, 1],
+};
+
+/** The 28 action cards. With 2 or 3 players the 1s and 7s stay in the box. */
+export const DECK: readonly Card[] = SUITS.flatMap((suit) => PIPS[suit].map((pips, i) => ({ suit, number: i + 1, pips })));
+export const deck = (players: number) => (players === 4 ? DECK : DECK.filter((c) => c.number !== 1 && c.number !== 7));
+
+/** The ambitions a lead card lets you declare. */
+export const declarable = (c: Card): readonly Ambition[] => (c.number === 1 ? [] : c.number === 7 ? AMBITIONS : [AMBITIONS[c.number - 2]]);
+
+export const label = (c: Card) => `${c.number}${c.suit[0].toUpperCase()}${c.suit.slice(1, 3)}`;

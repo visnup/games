@@ -1,7 +1,7 @@
 # games
 
 A pnpm workspace of game simulators, each with its own `CLAUDE.md`, `README.md` and `TODO.md`:
-`apps/monopoly-deal`, `apps/hilt`, `apps/fives` and `apps/battleship`. Node 26 (`.node-version`,
+`apps/monopoly-deal`, `apps/hilt`, `apps/fives`, `apps/battleship` and `apps/arcs`. Node 26 (`.node-version`,
 linked into each app for fnm, and each Vercel project's Node setting) runs the TypeScript
 directly. pnpm is the root `packageManager`, which Vercel reads too. Install once at the root
 with `pnpm install`, and run an app's scripts from its own directory.

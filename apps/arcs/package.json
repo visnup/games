@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test 'src/*.test.ts'"
+  },
+  "dependencies": {
+    "kit": "workspace:*"
+  }
+}

@@ -231,6 +231,12 @@ importers:
         specifier: ^68.0.0
         version: 68.0.0(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@1.11.3)(supports-color@10.2.2)
 
+  apps/arcs:
+    dependencies:
+      kit:
+        specifier: workspace:*
+        version: link:../../packages/kit
+
   apps/battleship:
     devDependencies:
       '@duckdb/node-api':
