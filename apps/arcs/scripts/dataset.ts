@@ -3,12 +3,13 @@ import { flatten } from "kit/trees.ts";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { Game, mulberry32 } from "../src/game.ts";
+import { hard } from "../src/hard.ts";
 import { actionRows, candidates, isAction, isCards, learned, rows } from "../src/learned.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { redeal } from "./decisions.ts";
 
 /**
- * Plays `n` games of `players`, by the default or with `play` the learned player of that model.
+ * Plays `n` games of `players`, by the default, `hard` with `play` "hard", or else with `play` the learned player of that model.
  * Everyone plays on the same way in the playouts. It writes every card decision of seat
  * `i % players` with two or more options to `out/<players>p-<seed>.jsonl`: each option's numbers and its playout value
  * on `deals` redeals shared by the options, centered on the decision's mean. A playout's value is
@@ -17,7 +18,7 @@ import { redeal } from "./decisions.ts";
  */
 export function shard(players: number, deals: number, out: string, play: string, actions: number, seed: number, n: number) {
   const rng = mulberry32(seed);
-  const player = play ? learned(flatten(JSON.parse(readFileSync(play, "utf8")))) : defaultPolicy;
+  const player = play === "hard" ? hard : play ? learned(flatten(JSON.parse(readFileSync(play, "utf8")))) : defaultPolicy;
   const file = `${out}/${players}p-${String(seed).padStart(3, "0")}.jsonl`;
   writeFileSync(file, "");
   let decisions = 0;
@@ -48,7 +49,7 @@ export function shard(players: number, deals: number, out: string, play: string,
             return total / deals;
           });
           const mean = values.reduce((x, v) => x + v, 0) / values.length;
-          lines.push(JSON.stringify({ x: (actions ? actionRows(g, d, pick, which) : rows(g, d, pick)).map((r) => Array.from(r)), y: values.map((v) => +(v - mean).toFixed(3)) }));
+          lines.push(JSON.stringify({ game: i, x: (actions ? actionRows(g, d, pick, which) : rows(g, d, pick)).map((r) => Array.from(r)), y: values.map((v) => +(v - mean).toFixed(3)) }));
         }
         g.apply(d.options[choice]);
       }

@@ -1,12 +1,132 @@
 # Arcs
 
-A simulator of Arcs, the base game for 2 to 4 players. So far it has the rules and every base Court card, a random player and a default player of named rules. `TODO.md` has the plan.
+Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players. Cole Wehrle designed Arcs. Leder Games published it, and Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
 
-## The default player
+This is an early draft of a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The guide is unfinished. Its advice comes from measuring rules for one bot at a time. The guide doesn't yet measure what good play looks like, like when Hard bots declare or how many ships they keep together.
 
-The default wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each).
+You can play against its bots, or with friends, at [arcs.visnup.com](https://arcs.visnup.com). The site is called Reach. It draws its own map, cards and pieces, and gives the Court cards its own names.
 
-### Versions
+The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+
+## The rules in a minute
+
+- The map is six clusters of three planets each, joined by gates. You start with a few ships, cities and starports on it. Each planet has a resource: Material, Fuel, Weapons, Relics or Psionics.
+- Each chapter, everyone gets 6 action cards. The chapter lasts until everyone is out of cards. The cards come in four suits, numbered 1 to 6 (7 too at 4 players). Each card has 1 to 4 pips, and a pip is an action.
+  - **Administration**: tax, repair, influence.
+  - **Aggression**: battle, move, secure.
+  - **Construction**: build, repair.
+  - **Mobilization**: move, influence.
+- A round starts with the player holding the initiative. That player leads a card and takes its actions. Everyone else then plays one card:
+  - **Surpass**: a higher card of the same suit. You take all its actions.
+  - **Copy**: any card face down. You take one action of the led suit.
+  - **Pivot**: a card of another suit. You take one action of your card's suit.
+- The highest card of the led suit takes the initiative for the next round. You can also give up a second card face down to seize the initiative.
+- When you lead, the card's number can let you declare an ambition. There are five ambitions:
+  - **Tycoon**: the most Material and Fuel.
+  - **Tyrant**: the most Captives, Rival agents you captured.
+  - **Warlord**: the most Trophies, Rival pieces you destroyed.
+  - **Keeper**: the most Relics.
+  - **Empath**: the most Psionics.
+- At the chapter's end, each declared ambition gives Power to its first and second place.
+- Taxing a city takes its planet's resource. Each city you build opens room on your board for more resources.
+- The Court is a row of cards. Players influence them with agents. You secure a card when you have the most agents on it, and then it's yours. Guild cards are lasting effects. Vox cards act once.
+- The game ends when someone has 27 Power at 4 players, 30 at 3 or 33 at 2, or after chapter 5. The most Power wins.
+
+## Reading the numbers
+
+Almost every number here is a **win rate**: the share of games a player wins, out of thousands of games from different deals.
+
+- **A fair share** is what you'd win if everyone were equally good: 1 in however many are at the table. That's 50% at 2 players, 33.3% at 3 and 25% at 4.
+- **Points** are percentage points of win rate. A rule worth 4 points takes a player from 25% to 29% of games at 4 players.
+- **The noise.** Any number from a limited number of games is a little off by luck. At 80,000 games it's within about a third of a point. At 40,000 it's within half a point, and at 20,000 about 0.7. A difference smaller than that isn't a finding.
+- **The bots** are the ones you can play online. **Medium** plays the rules in the cheat sheet below and the rest of `src/players.ts`. **Hard** is Medium with two learned models making its decisions. One plays the cards. The other picks the actions. Hard is the strongest player here.
+- **The league** is a Medium bot from every version of its rules, one in each other seat in turn. Most numbers here are one player against the league.
+- **What a rule is worth** is how much less a Medium bot wins without that rule, at a table of Medium bots.
+
+## How to play well
+
+The cheat sheet, in order of what each rule is worth:
+
+1. **Surpass whenever you can, with the card with the most pips.** A surpass takes all the card's actions. A copy or a pivot takes one.
+2. **Move every fresh ship to take a planet.** Go where a Rival has a city or where there's room to build. Leave no ships behind to guard.
+3. **Declare an ambition you alone lead.** Early in a chapter, with 5 or more cards in hand, declare one you're tied for too.
+4. **Battle Rivals who have fewer ships than you.** Raid the one who leads an ambition. Roll skirmish dice against ships.
+5. **Tax for a resource you want and have room for.**
+6. **Don't seize the initiative.**
+7. **Spend resources for actions.** Keep those your declared ambitions count.
+8. **Build cities on planets with the resource you want most.**
+9. **When a card lets you steal, take the resource you want most from the leader.**
+10. **Secure the Guild cards your declared ambitions count.**
+11. **Influence only a card you don't already lead.**
+
+One Medium bot without a rule, at a table of Medium bots (80,000 games each, ±0.5 points):
+
+| without this rule                                             | 4 players | 3 players | 2 players |
+| ------------------------------------------------------------- | --------: | --------: | --------: |
+| surpass with the card with the most pips                      |     -24.0 |     -32.0 |     -48.2 |
+| move every fresh ship to take a planet                        |     -20.5 |     -28.1 |     -42.0 |
+| declare an ambition you alone lead, or tie for early          |     -14.1 |     -19.3 |     -28.2 |
+| battle a Rival with fewer ships                               |     -16.0 |     -21.7 |     -25.3 |
+| tax for a resource you want                                   |     -13.7 |     -15.7 |     -18.7 |
+| never seize the initiative                                    |     -11.9 |     -19.7 |     -26.1 |
+| spend resources for good actions                              |      -8.0 |     -10.6 |     -12.9 |
+| build cities where the resource is wanted                     |      -7.2 |      -8.3 |     -14.3 |
+| steal the resource you want most, from the leader             |      -6.9 |      -7.3 |     -11.4 |
+| secure the Guild cards your ambitions count                   |      -6.6 |      -8.0 |      -9.0 |
+| influence only a card you don't lead                          |      -5.0 |      -4.6 |      -0.8 |
+
+A bot without a rule makes that decision at random, unless a later rule covers it. So these are what each rule is worth over a random choice. The appendix lists every rule.
+
+### Surpass, and take the whole card
+
+Surpassing is the biggest rule there is: 24 to 48 points. A surpassing card gives all its pips. A copy or a pivot gives one action, whatever the card. So a 6 that surpasses a 5 is worth up to four actions, and the same 6 as a pivot is worth one. Waiting to surpass until the last seat lost 17 to 25 points (appendix). Take the actions while you can.
+
+### Move everything, guard nothing
+
+Moving is the second-biggest rule: 21 to 42 points. Medium moves every fresh ship together toward a planet with a Rival city or room to build. Guides warn that a fleet on the move leaves your cities open. Leaving no guard at all gained 1.7 to 4.3 points. Guarding with two ships lost 1.3 to 3.7. Parking a ship in each gate lost 9 to 13. Battling only with stacks of 4 or 6 ships lost 5 to 14.
+
+### Declare early, and declare what you lead
+
+Declaring an ambition you alone lead is worth 14 to 28 points. Early ambitions take the bigger Power markers. Medium also declares a tie when it holds 5 or 6 cards. Every way of declaring later lost: waiting past chapter 1 cost 1.7 to 3.0 points, and waiting for 3 cards in hand cost 5 to 7. Declaring where you'd come second lost 1 to 2.6.
+
+### Never seize
+
+Medium never seizes the initiative. Seizing costs a card, and a card is up to four actions. Every rule for when to seize lost, by up to 18 points. Playouts do seize, at 6% to 8% of Medium's holds at 3 and 4 players. When to seize depends on more than a simple rule can see.
+
+### Influence where it changes the lead
+
+Medium influences only Court cards it doesn't already lead, where one agent outnumbers or ties the most Rival agents. Capping influence that way was Medium's biggest single gain: 8 to 14 points in v7. Before it, Medium kept piling agents onto cards it already led. Influencing late lost 3 to 5 points. Influencing only cards with at most one agent on them lost 6 to 9.
+
+### Guild cards
+
+"If a card says Union on it, you need it." Placing Unions gained 1.6 to 4.3 points. Playouts found three more uses of Guild cards: muster ships with Guild cards that offer it, gain all you can with Mining and Shipping Interest, and steal with Silver-Tongues. Together with taking Guild cards over stealing resources, those gained 5.1, 7.3 and 3.4 points.
+
+### What Hard knows that the rules don't
+
+Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 3.6 to 7.6 more. Neither model can explain itself yet. Finding the rules inside them is the next part of this guide.
+
+## How the bots compare
+
+One player against the league (80,000 games each, ±0.3 points):
+
+| player                       | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
+| ---------------------------- | -------------------: | ---------------------: | -------------------: |
+| Hard                         |                58.8% |                  74.6% |                89.8% |
+| Hard with card play only     |                55.2% |                  69.0% |                82.2% |
+| Medium                       |                43.7% |                  57.3% |                70.2% |
+| Medium's first version       |                10.2% |                  14.4% |                28.4% |
+
+Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, today's Hard wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players (20,000 games).
+
+## Appendix: under the hood
+
+### How the simulator reads the rules
+
+`src/game.ts` plays the base game by Buried Giant's rules library, with all 31 base Court cards. `src/game.test.ts` checks the rules and each Court card. Where the rules or the components leave something open, `CLAUDE.md`'s "Interpretations" lists the simulator's readings. A game among Medium bots takes about 1.3 ms on one core at 4 players.
+
+### Medium's rules, and where they came from
+
+#### Versions
 
 Each version is the default after a round of changes, played in one seat against the league: a default from every version, in turn, in the other seats. A fair share is 25%, 33.3% and 50% at 4, 3 and 2 players, and the noise is about ±0.3 points (80,000 games each, `scripts/sim.ts --field league`).
 
@@ -31,7 +151,7 @@ Each version is the default after a round of changes, played in one seat against
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
-### What each rule is worth
+#### What each rule is worth
 
 A rule's worth is how much less often a default without it wins, seated with defaults. Without its rule, a decision falls to the next rule, and a random choice answers what no rule does. The noise is about ±0.5 points (80,000 games each, `scripts/sim.ts --drops`).
 
@@ -68,7 +188,7 @@ A rule's worth is how much less often a default without it wins, seated with def
 
 Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. Moves, Guild Preludes and gates took over much of what it did.
 
-### Strategy guides
+#### Strategy guides
 
 Arcs has few written guides. The advice below came from reviews at [Giant Brain](https://giantbrain.co.uk/2025/07/21/arcs-de-triomphe/) and [Space-Biff!](https://spacebiff.com/2024/04/23/arcs/), from BoardGameGeek threads the user pasted in, and from a summary of guides and videos the user pasted in. Each piece became a variant, played against the league. The gains are points of win rate over the default of the day (80,000 games, ±0.3 points; 40,000, ±0.5; or 20,000, ±0.7).
 
@@ -111,7 +231,7 @@ Arcs has few written guides. The advice below came from reviews at [Giant Brain]
 
 Waiting to declare, seizing rarely and staying out of influence fights all lose for the default. The guides write them for people, who can read when a table will gang up on a leader. The default can't. So it does better declaring and fighting as early as it can.
 
-### Playouts
+#### Playouts
 
 `scripts/decisions.ts` plays every option out at a sample of the default's decisions, with the hidden cards dealt again, and lists where another option plays out clearly better. Its first lead misled: at 4 players, moving instead of influencing played out better at 63 of 277 influence decisions, but a default that moves first loses 2.8 to 3.9 points. One playout's best option is the best of many noisy ones, so `decisions.ts` now plays it again against the default's pick on fresh deals. A rule also changes every decision it touches, the bad ones too.
 
@@ -153,9 +273,11 @@ Playouts at the card decisions alone (leading, following and seizing), with the 
 
 Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.
 
-## The learned player
+### Hard: the learned models
 
-`hard` is the default with its card play (leading, following and seizing) chosen by trees instead of rules. Against the league it wins 55.2%, 69.0% and 82.2% at 4, 3 and 2 players, where v14 wins 43.7%, 57.3% and 70.2% (80,000 games each, ±0.4 points). That's +11.5, +11.7 and +12.0 points, more than v11 to v14 gained together. A game takes about twice as long.
+#### Card play
+
+Hard r3 is the default with its card play (leading, following and seizing) chosen by trees instead of rules. Against the league it wins 55.2%, 69.0% and 82.2% at 4, 3 and 2 players, where v14 wins 43.7%, 57.3% and 70.2% (80,000 games each, ±0.4 points). That's +11.5, +11.7 and +12.0 points, more than v11 to v14 gained together. A game takes about twice as long.
 
 | round | fit to the games of | trees |   4p |   3p |   2p |
 | ----- | ------------------- | ----- | ---: | ---: | ---: |
@@ -176,7 +298,7 @@ Round 2's data is round 1 playing every seat, in the games and in the playouts: 
 | repair before taxing                                     |      -5.5 |      -3.7 |      -1.8 | rejected         |
 | steal a resource rather than take a Guild card           |      -2.8 |      -3.4 |      -1.8 | rejected         |
 
-### Action decisions
+#### Action decisions
 
 A second model makes `hard`'s action decisions: what to do with each action, what to spend, and when to end a turn. Its data is one seat's action decisions in 600 games at each player count, with round 3 playing every seat: 104,624 decisions in 58 minutes. Each decision plays out the default's pick and up to 7 other options, on 16 redeals. A battle offers up to 300 options, so the candidates leave out moves of only some ships and battles that mix dice, other than the default's pick. LightGBM fit 240 trees from the same 45 board numbers and 31 about the option: its kind, the system's ships, control, buildings and resource, the ships moved, the dice, the Court card's agents, and whether the default picks it. On held-out decisions its picks beat the default's by 0.96, 0.75 and 0.08 points of value a decision at 2, 3 and 4 players.
 

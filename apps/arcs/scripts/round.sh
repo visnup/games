@@ -1,0 +1,64 @@
+#!/bin/bash
+# Round $1 of the action model. Everything about the run is in dataset/ra$1/: log.txt, run.json
+# (the knobs and the stages, for scripts/status.ts) and events.jsonl (when each stage started and
+# ended).
+#   1. A smoke test: this whole script at a tiny size, as round $1smoke, unless SMOKE=0.
+#   2. data: $GAMES games a player count (600), played by today's `hard` in every seat, each
+#      action decision's default pick and up to 7 other candidates played out on 16 redeals.
+#   3. train: $TREES trees (500) fit to action rounds 1 to $1, into dataset/actions-model-r$1.json.
+#   4. compare: `hard` with the new model against `hard` today, against the league and against
+#      a table of today's `hard`, $N games a player count (20000).
+#   scripts/round.sh 3
+set -e
+round=$1
+cd "$(dirname "$0")/.."
+D=dataset
+id=${NAME:-$round}
+L=$D/ra$id
+games=${GAMES:-600}
+trees=${TREES:-500}
+data=$D/actions-r$id
+dirs=${DIRS:-$(for r in $(seq 1 "$round"); do echo $D/actions-r$r; done)}
+model=$D/actions-model-r$id.json
+
+. ../../packages/kit/lock.sh
+lock "arcs action round $round"
+
+if [ "${SMOKE:-1}" != 0 ]; then
+  s=${round}smoke
+  clean() { rm -rf $D/actions-r$s $D/actions-model-r$s.json $D/ra$s; }
+  clean
+  SMOKE=0 NAME=$s DIRS=$D/actions-r$s GAMES=24 TREES=20 N=200 bash scripts/round.sh "$round"
+  clean
+fi
+
+mkdir -p $L
+exec > >(tee -a $L/log.txt) 2>&1
+start=$(date +%s)
+rm -f $L/usage.jsonl
+: >$L/events.jsonl
+echo "{ \"round\": \"a$id\", \"prev\": \"a$((round - 1))\", \"start\": ${start}000, \"games\": $games, \"trees\": $trees, \"data\": \"$data\", \"compares\": 6, \"stages\": [\"data\", \"train\", \"compare\"] }" >$L/run.json
+echo "$(date) action round $id: $games games, $trees trees"
+
+ev() { echo "{\"t\":$(date +%s)000,\"stage\":\"$stage\",\"state\":\"$1\"}" >>$L/events.jsonl; }
+begin() { stage=$1 && ev start; }
+end() { ev ${1:-done} && echo "  [$((($(date +%s) - start) / 60)) min, $(date +%H:%M)] $stage${1:+ $1}" && stage=; }
+trap '[ -z "$stage" ] || ev failed' EXIT
+
+begin data
+timeout 10800 node scripts/dataset.ts --n $games --players 4,3,2 --actions 8 --play hard --out $data | grep -v "^shard:"
+end
+
+begin train
+timeout 3600 uv run scripts/learn.py $trees $model $dirs >$L/trees.txt 2>&1
+grep -A3 '^held out' $L/trees.txt
+end
+
+begin compare
+for field in league hard; do
+  for p in 4 3 2; do
+    timeout 3600 node scripts/sim.ts --players $p --n ${N:-20000} --test hard,hard@$model --field $field | grep -v "^simulate:" | tee -a $L/compare.txt
+  done
+done
+end
+echo "$(date) action round $id: done"
