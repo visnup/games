@@ -4,7 +4,8 @@
 # ended).
 #   1. A smoke test: this whole script at a tiny size, as round $1smoke, unless SMOKE=0.
 #   2. data: $GAMES games a player count (600), played by today's `hard` in every seat, each
-#      action decision's default pick and up to 7 other candidates played out on 16 redeals.
+#      action decision's default pick and up to 7 other candidates played out on 32 redeals
+#      to the end of the chapter.
 #   3. train: $TREES trees (500) fit to action rounds 1 to $1, into dataset/actions-model-r$1.json.
 #   4. compare: `hard` with the new model against `hard` today, against the league and against
 #      a table of today's `hard`, $N games a player count (20000).
@@ -37,7 +38,7 @@ exec > >(tee -a $L/log.txt) 2>&1
 start=$(date +%s)
 rm -f $L/usage.jsonl
 : >$L/events.jsonl
-echo "{ \"round\": \"a$id\", \"prev\": \"a$((round - 1))\", \"start\": ${start}000, \"games\": $games, \"trees\": $trees, \"data\": \"$data\", \"compares\": 6, \"stages\": [\"data\", \"train\", \"compare\"] }" >$L/run.json
+echo "{ \"round\": \"a$id\", \"prev\": \"a$((round - 1))\", \"start\": ${start}000, \"games\": $games, \"trees\": $trees, \"data\": \"$data\", \"compares\": 6, \"deals\": 32, \"chapters\": 0, \"stages\": [\"data\", \"train\", \"compare\"] }" >$L/run.json
 echo "$(date) action round $id: $games games, $trees trees"
 
 ev() { echo "{\"t\":$(date +%s)000,\"stage\":\"$stage\",\"state\":\"$1\"}" >>$L/events.jsonl; }
@@ -46,7 +47,7 @@ end() { ev ${1:-done} && echo "  [$((($(date +%s) - start) / 60)) min, $(date +%
 trap '[ -z "$stage" ] || ev failed' EXIT
 
 begin data
-timeout 18000 node scripts/dataset.ts --n $games --players 4,3,2 --actions 8 --play hard --out $data | grep --line-buffered -v "^shard:"
+timeout 18000 node scripts/dataset.ts --n $games --players 4,3,2 --actions 8 --deals 32 --chapters 0 --play hard --out $data | grep --line-buffered -v "^shard:"
 end
 
 begin train

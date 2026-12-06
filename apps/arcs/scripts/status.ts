@@ -2,9 +2,9 @@ import { count, serve, trees } from "kit/status.ts";
 
 // rough minutes for each player count's games in an action round; update from a round's log
 const counts = [
-  [4, 71],
-  [3, 56],
-  [2, 42],
+  [4, 28],
+  [3, 22],
+  [2, 17],
 ] as const;
 
 serve({
