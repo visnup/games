@@ -87,7 +87,6 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         <div className="panel p-2">
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
-        {seat >= 0 && <Hand cards={game.players[seat].hand} />}
       </div>
       <div className="flex flex-col gap-3">
         <section
@@ -114,8 +113,9 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             </button>
           )}
         </section>
-        <Log game={game} picks={picks.slice(0, at)} who={who} />
         <Round game={game} who={who} />
+        {seat >= 0 && <Hand cards={game.players[seat].hand} />}
+        <Log game={game} picks={picks.slice(0, at)} who={who} />
         <Ambitions game={game} />
         <Court game={game} />
       </div>
