@@ -7,6 +7,7 @@ last directory's last 8 shards of each player count, and reports the playout val
 pick gains over the default's there. LightGBM needs `brew install libomp`."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -48,7 +49,7 @@ model = lgb.train(
     valid_sets=[lgb.Dataset(Xh, Yh, reference=train)],
     callbacks=[lgb.early_stopping(20), lgb.log_evaluation(50)],
 )
-out.write_text(json.dumps({"v": 1, "tree_info": [{"tree_structure": t["tree_structure"]} for t in model.dump_model(num_iteration=model.best_iteration)["tree_info"]]}))
+out.write_text(json.dumps({"v": int(os.environ.get("V", 1)), "tree_info": [{"tree_structure": t["tree_structure"]} for t in model.dump_model(num_iteration=model.best_iteration)["tree_info"]]}))
 
 default = len(X[0]) - 1
 print("\nheld out, playout value a decision over the default's pick (the model's pick, and the best option's, which is noisy):")

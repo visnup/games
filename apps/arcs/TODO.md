@@ -35,6 +35,8 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
 
 - A toggle that shows the out-of-play systems again. The map hides them since 2026-12-05.
+- Undo to a chosen point in the game's history.
+- Put decisions on the play area where they take effect, like moves and battles on the map: Court cards to influence or secure on the Court, resources to spend on the player board, cards to play in the hand.
 
 ## 5. Expansions
 

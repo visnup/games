@@ -60,25 +60,39 @@ export const STEPS = {
       return ahead(g, d.seat, c.declare) || (tied && g.players[d.seat].hand.length >= 5) ? c.card.pips : null;
     });
   },
-  /** Lead the card with the most pips, without declaring. */
+  /**
+   * Lead the card with the most pips, without declaring. At 2 and 3 players, lead the highest card
+   * instead: +1.6 and +1.8 points against the league (80,000 games). Hard leads higher cards than
+   * Medium (`distill.ts`). At 4 players a higher card lost 0.8.
+   */
   lead(g, d) {
-    return best(d, "lead", (c) => (c.declare ? null : c.card.pips + c.card.number / 10));
+    return best(d, "lead", (c) => (c.declare ? null : g.n < 4 ? 10 * c.card.number + c.card.pips : c.card.pips + c.card.number / 10));
   },
   /** Surpass with the card with the most pips. */
   surpass(g, d) {
     return best(d, "play", (c) => (c.mode === "surpass" ? c.card.pips + c.card.number / 10 : null));
   },
-  /** Otherwise pivot with a 1 or 2, the lowest first: +1.2 points over copying with it (40,000 games of 4). */
+  /**
+   * Otherwise pivot with a 1 or 2, the lowest first: +1.2 points over copying with it (40,000 games
+   * of 4). Not on an Administration or Aggression lead, where copying gives the better action.
+   */
   pivot(g, d) {
+    if (g.lead?.suit === "administration" || g.lead?.suit === "aggression") return undefined;
     return best(d, "play", (c) => (c.mode === "pivot" && c.card.number <= 2 ? -c.card.number : null));
   },
   /**
    * Otherwise pivot with an Aggression card, the lowest first, for its battle, move or secure.
    * Playouts kept preferring it to copying with the same card: +2.5, +1.6 and +0.4 points at 4, 3
-   * and 2 players against the league (80,000 games each). Administration cards too added nothing.
+   * and 2 players against the league (80,000 games each). On a Mobilization or Construction lead,
+   * pivot with an Administration card too. Hard does both there (`distill.ts`). With the change
+   * to `pivot`, that's +2.0, +0.7 and +0.9 points (80,000 games each).
    */
   aggression(g, d) {
-    return best(d, "play", (c) => (c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null));
+    const admin = g.lead?.suit === "mobilization" || g.lead?.suit === "construction";
+    return (
+      best(d, "play", (c) => (c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null)) ??
+      (admin ? best(d, "play", (c) => (c.mode === "pivot" && c.card.suit === "administration" ? -c.card.number : null)) : undefined)
+    );
   },
   /**
    * Otherwise copy with the lowest card, keeping high cards to surpass with later: +5.2 points

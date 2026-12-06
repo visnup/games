@@ -52,7 +52,7 @@ export function shard(players: number, deals: number, out: string, play: string,
             return total / deals;
           });
           const mean = values.reduce((x, v) => x + v, 0) / values.length;
-          lines.push(JSON.stringify({ game: i, x: (actions ? actionRows(g, d, pick, which) : rows(g, d, pick)).map((r) => Array.from(r)), y: values.map((v) => +(v - mean).toFixed(3)) }));
+          lines.push(JSON.stringify({ game: i, x: (actions ? actionRows(g, d, pick, which) : rows(g, d, pick, Number(process.env.V ?? 1))).map((r) => Array.from(r)), y: values.map((v) => +(v - mean).toFixed(3)) }));
         }
         g.apply(d.options[choice]);
       }

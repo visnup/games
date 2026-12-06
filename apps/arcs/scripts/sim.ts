@@ -3,18 +3,20 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
 import { defaultPolicy, STEPS, type StepName, without } from "../src/players.ts";
-import { flatten } from "kit/trees.ts";
+import { flatten, unpack } from "kit/trees.ts";
+import actions from "../src/packed/actions.ts";
 import { forest, hard } from "../src/hard.ts";
 import { learned } from "../src/learned.ts";
 import { playouts } from "./playouts.ts";
 import { LEAGUE, VARIANTS } from "./variants.ts";
 
-/** `random`, `default`, a variant, `-step` for the default without that step, `playouts-n` for card play by playouts on n redeals, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, and `hard@<model.json>` is `hard` with that model's trees making action decisions. */
+/** `random`, `default`, a variant, `-step` for the default without that step, `playouts-n` for card play by playouts on n redeals, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard~<name>` is `hard` on `<name>` in place of the default. */
 function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
   if (name === "hard") return hard;
   if (name.startsWith("hard+")) return learned(forest, policy(name.slice(5)));
+  if (name.startsWith("hard~")) return learned(forest, policy(name.slice(5)), unpack(actions));
   if (name.startsWith("hard@")) return learned(forest, defaultPolicy, flatten(JSON.parse(readFileSync(name.slice(5), "utf8"))));
   if (name in VARIANTS) return VARIANTS[name];
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);

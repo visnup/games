@@ -63,6 +63,12 @@ const PREVIOUS = {
   declare: (g, d) => pick(d, (c) => (c.kind === "lead" && c.declare && ahead(g, d.seat, c.declare) ? c.card.pips : null)),
   /** Secure the Court card with the most Rival agents. */
   secure: (g, d) => pick(d, (c) => (c.kind === "secure" ? g.court[c.card].agents.reduce((x, k, o) => x + (o === d.seat ? 0 : k), 0) : null)),
+  /** Lead the card with the most pips, without declaring. */
+  lead: (g, d) => pick(d, (c) => (c.kind === "lead" && !c.declare ? c.card.pips + c.card.number / 10 : null)),
+  /** Pivot with a 1 or 2, the lowest first. */
+  pivot: (g, d) => pick(d, (c) => (c.kind === "play" && c.mode === "pivot" && c.card.number <= 2 ? -c.card.number : null)),
+  /** Pivot with an Aggression card, the lowest first. */
+  aggression: (g, d) => pick(d, (c) => (c.kind === "play" && c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null)),
   /** End the turn. */
   done: (g, d) => pick(d, (c) => (c.kind === "done" ? 0 : null)),
   /** Move, leaving one fresh ship behind our buildings. */
@@ -101,23 +107,26 @@ const PRE11 = { muster: [], interests: [], silver: [], take: [], advance: [P.don
 const PRE12 = { gate: [], aggression: [] };
 /** v6 to v12 seized at 4 players, and v7 to v12 influenced without regard to declared ambitions. */
 const PRE13 = { hold: [P.seize4, "hold"], influence: [P.influence2], aggression: [] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
+/** v1 to v14 led the most pips at every player count, pivoted on any lead, and pivoted only Aggression cards beyond 1s and 2s. */
+const PRE15 = { lead: [P.lead], pivot: [P.pivot], aggression: [P.aggression] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
 const OLD = { ...PRE11, declare: [P.declare], secure: [P.secure], union: [], move: [P.move] };
 
 /** How each earlier default differed from today's, oldest first: the steps in place of each of today's. */
 const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
-  { ...OLD, copy: [P.copy], pivot: [], hold: ["hold", P.guild], spend: [], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, spend: [], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, hold: [P.seize, "hold"], spend: [], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, hold: [P.seize, "hold"], battle: [P.assault], influence: [P.influence] },
-  { ...OLD, hold: [P.seize, "hold"], battle: [P.skirmish], influence: [P.influence] },
-  { ...OLD, hold: [P.seize4, "hold"], battle: [P.skirmish], influence: [P.influence] },
-  { ...OLD, ...PRE13, battle: [P.skirmish] },
-  { ...PRE11, ...PRE13, union: [], move: [P.move] },
-  { ...PRE11, ...PRE13, move: [P.move] },
-  { ...PRE11, ...PRE13 },
-  { ...PRE12, ...PRE13 },
-  PRE13,
-  { aggression: [] },
+  { ...PRE15, ...OLD, copy: [P.copy], pivot: [], hold: ["hold", P.guild], spend: [], battle: [P.assault], influence: [P.influence] },
+  { ...PRE15, ...OLD, spend: [], battle: [P.assault], influence: [P.influence] },
+  { ...PRE15, ...OLD, hold: [P.seize, "hold"], spend: [], battle: [P.assault], influence: [P.influence] },
+  { ...PRE15, ...OLD, hold: [P.seize, "hold"], battle: [P.assault], influence: [P.influence] },
+  { ...PRE15, ...OLD, hold: [P.seize, "hold"], battle: [P.skirmish], influence: [P.influence] },
+  { ...PRE15, ...OLD, hold: [P.seize4, "hold"], battle: [P.skirmish], influence: [P.influence] },
+  { ...PRE15, ...OLD, ...PRE13, battle: [P.skirmish] },
+  { ...PRE15, ...PRE11, ...PRE13, union: [], move: [P.move] },
+  { ...PRE15, ...PRE11, ...PRE13, move: [P.move] },
+  { ...PRE15, ...PRE11, ...PRE13 },
+  { ...PRE15, ...PRE12, ...PRE13 },
+  { ...PRE15, ...PRE13 },
+  { ...PRE15, aggression: [] },
+  PRE15,
   {},
 ];
 

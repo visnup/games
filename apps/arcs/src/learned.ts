@@ -1,6 +1,6 @@
 import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
-import type { Choice, Decision, Game, Policy } from "./game.ts";
+import { type Choice, type Decision, type Game, mulberry32, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
 import { isGate, RESOURCES, SLOTS, TYPE } from "./map.ts";
 import { defaultPolicy, want } from "./players.ts";
@@ -16,8 +16,6 @@ export function board(g: Game, seat: number): number[] {
   const declared = AMBITIONS.map((a) => +g.markers.some((m) => m.box === a));
   const mine = AMBITIONS.map((a) => g.count(a, p));
   const theirs = AMBITIONS.map((a) => Math.max(g.neutral?.[a] ?? 0, ...rivals.map((q) => g.count(a, q))));
-  const seen = new Set(g.seen);
-  const unseen = DECK.filter((c) => !seen.has(c) && !p.hand.includes(c) && (g.n === 4 || (c.number !== 1 && c.number !== 7)));
   const fresh = g.fresh.reduce((x, s) => x + s[seat], 0);
   return [
     g.n,
@@ -40,7 +38,7 @@ export function board(g: Game, seat: number): number[] {
     ...SUITS.map((s) => p.hand.filter((c) => c.suit === s).length),
     p.hand.reduce((x, c) => x + c.pips, 0),
     Math.max(0, ...p.hand.map((c) => c.number)),
-    unseen.filter((c) => c.number >= 6).length,
+    unseen(g, seat).filter((c) => c.number >= 6).length,
     ...RESOURCES.map((r) => g.holding(p, r)),
     5 - p.cities,
     fresh,
@@ -71,18 +69,55 @@ export function option(g: Game, seat: number, c: Choice, pick: boolean): number[
 /** How many numbers `option` gives. */
 const OPTION = 9;
 
-/** Every option's numbers after the board's. */
-export function rows(g: Game, d: Decision, pick: number) {
+const MAIN = new Set<Choice["kind"]>(["tax", "build", "repair", "move", "battle", "influence", "secure"]);
+const ACTIONS: Choice["kind"][] = ["tax", "build", "repair", "move", "battle", "influence", "secure"];
+
+/** The action cards `seat` hasn't seen. */
+const unseen = (g: Game, seat: number) => {
+  const seen = new Set(g.seen);
+  return DECK.filter((c) => !seen.has(c) && !g.players[seat].hand.includes(c) && (g.n === 4 || (c.number !== 1 && c.number !== 7)));
+};
+
+/** Version 2's numbers for an option, before `option`'s: how many unseen cards could surpass its card, and how many of each action the seat could take right after it. */
+function reach(g: Game, seat: number, c: Choice, hidden: Card[]): number[] {
+  const out = [-1, ...ACTIONS.map(() => -1)];
+  if (c.kind !== "lead" && c.kind !== "play") return out;
+  const suit = c.kind === "lead" ? c.card.suit : g.lead!.suit;
+  out[0] = c.kind === "play" && c.mode !== "surpass" ? -1 : hidden.filter((x) => x.suit === suit && x.number > c.card.number).length;
+  const h = g.clone();
+  h.rng = mulberry32(0);
+  try {
+    h.decision();
+    h.apply(c);
+    const e = h.decision();
+    if (e?.seat === seat) ACTIONS.forEach((k, i) => (out[i + 1] = e.options.filter((o) => o.kind === k).length));
+  } catch {
+    // a lone option the clone can't take
+  }
+  return out;
+}
+const REACH = 1 + ACTIONS.length;
+
+/** Every option's numbers after the board's, in `forest`'s version. */
+export function rows(g: Game, d: Decision, pick: number, v = 1) {
   const b = board(g, d.seat);
+  if (v === 1)
+    return d.options.map((c, i) => {
+      const x = new Float64Array(b.length + OPTION);
+      x.set(b);
+      x.set(option(g, d.seat, c, i === pick), b.length);
+      return x;
+    });
+  const hidden = unseen(g, d.seat);
+  b.push(g.surpass && g.lead ? hidden.filter((x) => x.suit === g.lead!.suit && x.number > g.surpass![1]).length : -1);
   return d.options.map((c, i) => {
-    const x = new Float64Array(b.length + OPTION);
+    const x = new Float64Array(b.length + REACH + OPTION);
     x.set(b);
-    x.set(option(g, d.seat, c, i === pick), b.length);
+    x.set(reach(g, d.seat, c, hidden), b.length);
+    x.set(option(g, d.seat, c, i === pick), b.length + REACH);
     return x;
   });
 }
-
-const MAIN = new Set<Choice["kind"]>(["tax", "build", "repair", "move", "battle", "influence", "secure"]);
 const KINDS: Choice["kind"][] = ["tax", "build", "repair", "move", "battle", "influence", "secure", "spend", "prelude", "done"];
 const PIECES = ["city", "starport", "ship"];
 
@@ -185,8 +220,8 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
     choose(g, d) {
       const pick = base.choose(g, d);
       if (isCards(d)) {
-        const xs = rows(g, d, pick);
-        return argmax(scoreAll(forest, xs, xs[0].length - OPTION));
+        const xs = rows(g, d, pick, forest.v);
+        return argmax(scoreAll(forest, xs, xs[0].length - OPTION - (forest.v === 1 ? 0 : REACH)));
       }
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);
