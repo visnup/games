@@ -22,15 +22,17 @@ export function redeal(g: Game, seat: number, seed: number) {
 /**
  * Hard, but at each card and action decision it plays the models' top `k` options out on `deals`
  * redeals to the end of the chapter `chapters` past this one, everyone playing the default after,
- * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action decisions.
+ * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action
+ * decisions. 3 searches action decisions and the rest of 2 to 4 options, which the rules make.
+ * With `self` 1, Hard plays the searching seat in the playouts.
  */
-export function search(k: number, deals: number, chapters = 0, scope = 0): Policy {
+export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = defaultPolicy.choose(g, d);
       let which: number[];
       let scores: Float64Array;
-      if (isCards(d) ? scope === 2 : scope === 1) return hard.choose(g, d);
+      if (isCards(d) ? scope >= 2 : scope === 1) return hard.choose(g, d);
       if (isCards(d)) {
         which = d.options.map((_, i) => i);
         const xs = rows(g, d, pick);
@@ -39,6 +41,9 @@ export function search(k: number, deals: number, chapters = 0, scope = 0): Polic
         which = candidates(g, d, pick);
         const xs = actionRows(g, d, pick, which);
         scores = scoreFast(actions, xs, xs[0].length - 31);
+      } else if (scope === 3 && d.options.length <= 4) {
+        which = d.options.map((_, i) => i);
+        scores = Float64Array.from(which, (i) => +(i === pick));
       } else return pick;
       const top = which
         .map((i, j) => [i, scores[j]] as const)
@@ -51,11 +56,11 @@ export function search(k: number, deals: number, chapters = 0, scope = 0): Polic
         let total = 0;
         for (let j = 0; j < deals; j++) {
           const c = redeal(g, d.seat, seed + j);
-          c.policies = c.policies.map(() => defaultPolicy);
+          c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? hard : defaultPolicy));
           try {
             c.decision();
             c.apply(d.options[i]);
-            for (let e = c.decision(); e && c.chapter <= g.chapter + chapters; e = c.decision()) c.apply(e.options[defaultPolicy.choose(c, e)]);
+            for (let e = c.decision(); e && c.chapter <= g.chapter + chapters; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
           } catch {
             total -= 30;
             continue;

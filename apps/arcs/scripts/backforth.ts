@@ -5,11 +5,12 @@
 import { parseArgs } from "node:util";
 import { Game, mulberry32 } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
+import { expert } from "../src/search.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { VARIANTS } from "./variants.ts";
 
 const { values: args } = parseArgs({ options: { n: { type: "string", default: "200" }, players: { type: "string", default: "4" }, test: { type: "string", default: "hard" } } });
-const policy = args.test === "hard" ? hard : args.test === "default" ? defaultPolicy : VARIANTS[args.test];
+const policy = args.test === "hard" ? hard : args.test === "expert" ? expert : args.test === "default" ? defaultPolicy : VARIANTS[args.test];
 const rng = mulberry32(1);
 let turns = 0;
 let bad = 0;
