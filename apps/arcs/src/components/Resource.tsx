@@ -1,6 +1,8 @@
 import type { SVGProps } from "react";
 
-export const RESOURCE_COLORS: Record<string, string> = { material: "#b9925e", fuel: "#e8c547", weapon: "#e05a5a", relic: "#5aa9e6", psionic: "#b583e0" };
+// Sampled from the game's resource tokens (arcs-ttpg's resources.jpg): each icon's color, then its field's.
+export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fuel: "#8c742c", weapon: "#cc5424", relic: "#9ccce4", psionic: "#e46c84" };
+const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
 // cube, jar-label, rocket, sparkle, eye, crown, city, airplane-takeoff, airplane and airplane-tilt. Each is its tint at 20%, then its outline.
@@ -47,19 +49,20 @@ const ICONS: Record<string, [string, string]> = {
   ],
 };
 
-export function Icon({ name, color, ...props }: { name: string; color: string } & SVGProps<SVGSVGElement>) {
+/** Phosphor icon `name` in `color`, its tint at 20% unless `field` colors it. */
+export function Icon({ name, color, field, ...props }: { name: string; color: string; field?: string } & SVGProps<SVGSVGElement>) {
   const [tint, outline] = ICONS[name];
   return (
     <svg viewBox="0 0 256 256" fill={color} role="img" aria-label={name} {...props}>
       <title>{name}</title>
-      <path d={tint} opacity={0.2} />
+      <path d={tint} fill={field} opacity={field ? 1 : 0.2} />
       <path d={outline} />
     </svg>
   );
 }
 
 /** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
-export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} {...props} />;
+export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} field={FIELDS[r]} {...props} />;
 
 /** The initiative: a crown, like a chess queen's. */
 export const Initiative = (props: SVGProps<SVGSVGElement>) => <Icon name="initiative" color="#f2b134" {...props} />;
