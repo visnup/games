@@ -3,7 +3,7 @@ import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
+import { type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup } from "../replay.ts";
@@ -281,7 +281,11 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <section className="flex gap-1">
       {slot("Lead", game.lead && played([game.played[0]], true))}
-      {slot("Surpass, copy or pivot", turns.map((t) => played(t)), "mx-3 flex-1")}
+      {slot(
+        "Surpass, copy or pivot",
+        turns.map((t) => played(t)),
+        "mx-3 flex-1",
+      )}
       {slot(
         "Discard",
         <div className="flex flex-col items-center gap-1 text-xs">
@@ -295,6 +299,17 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   );
 }
 
+/** What each ambition counts: an outlined agent is a captive and an outlined ship a trophy. */
+const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["ship"], keeper: ["relic"], empath: ["psionic"] };
+
+function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
+  return (
+    <span className="inline-flex gap-0.5 align-middle" title={a}>
+      {AMBITION_ICONS[a].map((r) => (r === "agent" || r === "ship" ? <Icon key={r} name={r} color="#ddd" field="none" className={className} /> : <Resource key={r} r={r} className={className} />))}
+    </span>
+  );
+}
+
 function Ambitions({ game }: { game: Game }) {
   return (
     <section>
@@ -305,7 +320,9 @@ function Ambitions({ game }: { game: Game }) {
             const markers = game.markers.filter((m) => m.box === a);
             return (
               <tr key={a}>
-                <td className="py-0.5 capitalize">{a}</td>
+                <td className="py-0.5 capitalize">
+                  <AmbitionIcon a={a} className="size-4" /> {a}
+                </td>
                 <td className="text-xs opacity-80">{markers.map((m) => `${m.first}/${m.second}`).join(" + ")}</td>
                 {game.players.map((p) => (
                   <td key={p.seat} className="font-numbers text-right" style={{ color: SEATS[p.seat] }}>
@@ -363,15 +380,18 @@ function Hand({ cards }: { cards: CardType[] }) {
 export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
   return (
     <div className={`card ${small ? "small" : ""} flex flex-col justify-between p-[0.4em] text-white`} style={{ background: SUIT_COLORS[card.suit] }} title={cardName(card)}>
-      <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
-        {number !== undefined && number !== card.number ? (
-          <>
-            <s className="decoration-2">{card.number}</s>
-            <span className="text-[0.6em]"> → {number}</span>
-          </>
-        ) : (
-          card.number
-        )}
+      <span className="flex items-start justify-between">
+        <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
+          {number !== undefined && number !== card.number ? (
+            <>
+              <s className="decoration-2">{card.number}</s>
+              <span className="text-[0.6em]"> → {number}</span>
+            </>
+          ) : (
+            card.number
+          )}
+        </span>
+        {card.number > 1 && card.number < 7 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em]" />}
       </span>
       <span className="flex gap-[0.2em]">
         {Array.from({ length: card.pips }, (_, i) => (
