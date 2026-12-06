@@ -386,7 +386,8 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
         <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
           {number !== undefined && number !== card.number ? (
             <>
-              {number} <s className="text-[0.6em] decoration-2">{card.number}</s>
+              {number}
+              <s className="ml-[0.15em] text-[0.6em] decoration-2">{card.number}</s>
             </>
           ) : (
             card.number
