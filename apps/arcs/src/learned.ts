@@ -6,7 +6,7 @@ import { isGate, RESOURCES, SLOTS, TYPE } from "./map.ts";
 import { defaultPolicy, want } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
-export const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
+const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
 export const isCards = (d: Decision) => d.options.every((c) => CARDS.has(c.kind));
 
 /** What `seat` sees at a decision, as numbers. */
@@ -69,8 +69,8 @@ export function option(g: Game, seat: number, c: Choice, pick: boolean): number[
 /** How many numbers `option` gives. */
 const OPTION = 9;
 
-const MAIN = new Set<Choice["kind"]>(["tax", "build", "repair", "move", "battle", "influence", "secure"]);
 const ACTIONS: Choice["kind"][] = ["tax", "build", "repair", "move", "battle", "influence", "secure"];
+const MAIN = new Set(ACTIONS);
 
 /** The action cards `seat` hasn't seen. */
 const unseen = (g: Game, seat: number) => {
@@ -192,7 +192,7 @@ export function action(g: Game, seat: number, c: Choice, pick: boolean): number[
 }
 
 /** How many numbers `action` gives. */
-const ACTION = 31;
+export const ACTION = 31;
 
 /** The numbers of each of `d`'s `candidates`, after the board's. */
 export function actionRows(g: Game, d: Decision, pick: number, which: number[]) {

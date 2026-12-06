@@ -351,7 +351,10 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
   };
 }
 
-export const defaultPolicy = heuristic(...(Object.keys(STEPS) as StepName[]));
+/** The steps in the order the default tries them. */
+export const NAMES = Object.keys(STEPS) as StepName[];
+
+export const defaultPolicy = heuristic(...NAMES);
 
 /** The default without `drop`. */
-export const without = (drop: StepName) => heuristic(...(Object.keys(STEPS) as StepName[]).filter((s) => s !== drop));
+export const without = (drop: StepName) => heuristic(...NAMES.filter((s) => s !== drop));

@@ -1,18 +1,16 @@
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { label } from "../src/cards.ts";
-import { COURT } from "../src/court.ts";
+import { courtName } from "../src/court.ts";
 import { isCards } from "../src/learned.ts";
 import { isGate } from "../src/map.ts";
 import { type Choice, type Decision, Game, mulberry32, randomPolicy } from "../src/game.ts";
 import { redeal } from "../src/search.ts";
 import { hard as hardPolicy } from "../src/hard.ts";
-import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
-
-const NAMES = Object.keys(STEPS) as StepName[];
+import { defaultPolicy, NAMES, STEPS, type StepName } from "../src/players.ts";
 
 /** The step that makes the default's pick, and the pick. */
-function why(g: Game, d: Decision): [StepName | "random", number] {
+export function why(g: Game, d: Decision): [StepName | "random", number] {
   for (const s of NAMES) {
     const i = STEPS[s](g, d);
     if (i !== undefined) return [s, i];
@@ -24,7 +22,7 @@ function why(g: Game, d: Decision): [StepName | "random", number] {
 export function describe(g: Game, seat: number, c: Choice): string {
   switch (c.kind) {
     case "prelude":
-      return `prelude ${COURT.find((x) => x.id === c.card)!.name}`;
+      return `prelude ${courtName(c.card)}`;
     case "influence":
     case "secure":
       return `${c.kind} ${g.court[c.card].card.name}`;

@@ -1,7 +1,7 @@
 import { mulberry32, shuffle } from "kit/rng.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, type Suit } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
-import { adjacency, isGate, name, RESOURCES, type Resource, type Setup, setups, SLOTS, SYSTEMS, TYPE } from "./map.ts";
+import { adjacency, cluster, isGate, name, RESOURCES, type Resource, type Setup, setups, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
 export { mulberry32, shuffle };
 
@@ -24,7 +24,7 @@ const face = (s: string): Face => {
   for (const w of s.split(" ")) if (w) f[w as keyof Face]++;
   return f;
 };
-export const DICE = {
+const DICE = {
   assault: ["intercept hit", "self hit hit", "self hit", "self hit", "hit hit", ""].map(face),
   skirmish: ["hit", "hit", "hit", "", "", ""].map(face),
   raid: ["intercept key key", "self key", "self building", "self building", "building key", "intercept"].map(face),
@@ -67,7 +67,7 @@ export type Player = {
   trophies: number[][];
 };
 
-export type Mode = "surpass" | "copy" | "pivot";
+type Mode = "surpass" | "copy" | "pivot";
 export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport";
 
 /** Every choice a player makes, one decision at a time. */
@@ -235,7 +235,7 @@ export class Game {
     this.setup = setup ?? setups(players)[Math.floor(rng() * setups(players).length)];
     this.initiative = first ?? Math.floor(rng() * players);
     this.adj = adjacency(this.setup.blocked);
-    this.blocked = Array.from({ length: SYSTEMS }, (_, s) => this.setup.blocked.includes(Math.floor(s / 4)));
+    this.blocked = Array.from({ length: SYSTEMS }, (_, s) => this.setup.blocked.includes(cluster(s)));
     this.fresh = Array.from({ length: SYSTEMS }, () => Array(players).fill(0));
     this.damaged = Array.from({ length: SYSTEMS }, () => Array(players).fill(0));
     this.buildings = SLOTS.map((k) => Array(k).fill(null));
@@ -920,8 +920,6 @@ export class Game {
       }
       case "refill":
         return this.refill(t.i);
-      case "toss":
-        return;
       case "struggle": {
         const guild = this.courtDiscard.filter((c) => c.kind === "guild");
         this.courtDiscard = this.courtDiscard.filter((c) => c.kind !== "guild");

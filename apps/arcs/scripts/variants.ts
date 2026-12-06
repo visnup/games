@@ -1,9 +1,7 @@
 import { declarable } from "../src/cards.ts";
 import type { Choice, Decision, Policy } from "../src/game.ts";
 import { SLOTS } from "../src/map.ts";
-import { ahead, heuristic, type Step, STEPS, type StepName } from "../src/players.ts";
-
-const NAMES = Object.keys(STEPS) as StepName[];
+import { ahead, heuristic, NAMES, type Step, type StepName } from "../src/players.ts";
 
 /** The option `f` scores highest, skipping those it scores null. */
 const pick = (d: Decision, f: (c: Choice) => number | null) => {

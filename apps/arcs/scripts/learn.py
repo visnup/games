@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["lightgbm", "numpy"]
 # ///
-"""Fits `src/learned.ts`'s card-play scorer to `dataset.ts`'s shards and writes the trees to
+"""Fits `src/learned.ts`'s card or action scorer to `dataset.ts`'s shards and writes the trees to
 `dataset/model.json`. `uv run scripts/learn.py [trees] [out] [data directories…]`. Holds out the
 last directory's last 8 shards of each player count, and reports the playout value the model's
 pick gains over the default's there. LightGBM needs `brew install libomp`."""

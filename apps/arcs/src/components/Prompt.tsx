@@ -1,8 +1,7 @@
 import { byHand } from "../cards.ts";
 import { useState } from "react";
 import { cardName, describe, place } from "../describe.ts";
-import type { Choice, Decision, Game } from "../game.ts";
-import { mulberry32 } from "../game.ts";
+import { type Choice, type Decision, type Game, mulberry32 } from "../game.ts";
 import { defaultPolicy } from "../players.ts";
 
 type Option = { c: Choice; i: number };

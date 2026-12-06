@@ -1,22 +1,11 @@
 import { parseArgs } from "node:util";
-import { type Decision, Game, mulberry32, randomPolicy } from "../src/game.ts";
+import { Game, mulberry32 } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
 import { isAction } from "../src/learned.ts";
-import { STEPS, type StepName } from "../src/players.ts";
-import { describe } from "./decisions.ts";
+import { describe, why } from "./decisions.ts";
 
 // Where Hard's action model overrules the default, grouped by the default's step that made the
 // pick, with the most common swaps. Each is a candidate rule for the default.
-
-const NAMES = Object.keys(STEPS) as StepName[];
-
-function why(g: Game, d: Decision): [StepName | "random", number] {
-  for (const s of NAMES) {
-    const i = STEPS[s](g, d);
-    if (i !== undefined) return [s, i];
-  }
-  return ["random", randomPolicy.choose(g, d)];
-}
 
 const { values: args } = parseArgs({ options: { n: { type: "string", default: "500" }, players: { type: "string", default: "4" } } });
 const groups = new Map<string, { n: number; overruled: number; swaps: Map<string, number> }>();

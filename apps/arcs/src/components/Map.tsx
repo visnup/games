@@ -1,5 +1,5 @@
 import type { Game } from "../game.ts";
-import { isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
+import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
@@ -15,7 +15,7 @@ function layout(clusters: number[]) {
   const gate = 70 / Math.sin(Math.PI / clusters.length);
   return (s: number): [number, number] => {
     const k = s % 4;
-    const angle = ((-90 + clusters.indexOf(Math.floor(s / 4)) * step + (k ? (k - 2) * 0.28 * step : 0)) * Math.PI) / 180;
+    const angle = ((-90 + clusters.indexOf(cluster(s)) * step + (k ? (k - 2) * 0.28 * step : 0)) * Math.PI) / 180;
     const r = k ? gate + 105 : gate;
     return [r * Math.cos(angle), r * Math.sin(angle)];
   };
@@ -23,11 +23,10 @@ function layout(clusters: number[]) {
 
 /** The map: systems, the links between them, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
-  const out = (s: number) => game.setup.blocked.includes(Math.floor(s / 4));
   const at = layout([0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c)));
   const links: [number, number][] = [];
-  game.adj.forEach((ns, a) => ns.forEach((b) => a < b && !out(a) && !out(b) && links.push([a, b])));
-  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !out(s));
+  game.adj.forEach((ns, a) => ns.forEach((b) => a < b && links.push([a, b])));
+  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
   const xs = shown.map((s) => at(s)[0]);
   const ys = shown.map((s) => at(s)[1]);
   const [x0, y0] = [Math.min(...xs) - 44, Math.min(...ys) - 44];
@@ -44,7 +43,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/10" strokeWidth={10} />;
       })}
       {Array.from({ length: SYSTEMS }, (_, s) => {
-        if (out(s)) return null;
+        if (game.blocked[s]) return null;
         const [x, y] = at(s);
         const control = game.controller(s);
         const r = isGate(s) ? 26 : 34;
@@ -72,7 +71,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   );
 }
 
-/** Each seat's ships in `s`: a dot per seat with a count, damaged after a plus. */
+/** Each seat's ships in `s`: a filled ship with the fresh count, and an outlined one with the damaged count. */
 function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
   const here = game.players.map((p) => p.seat).filter((seat) => game.fresh[s][seat] || game.damaged[s][seat]);
   return (

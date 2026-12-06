@@ -2,9 +2,9 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { flatten, scoreFast } from "kit/trees.ts";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
-import { type Decision, Game, mulberry32 } from "../src/game.ts";
+import { type Decision, Game, mulberry32, shuffle } from "../src/game.ts";
 import { actionForest, hard } from "../src/hard.ts";
-import { actionRows, candidates, isAction, isCards, learned, rows } from "../src/learned.ts";
+import { ACTION, actionRows, candidates, isAction, isCards, learned, rows } from "../src/learned.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { redeal } from "../src/search.ts";
 
@@ -56,7 +56,13 @@ export function shard(players: number, deals: number, out: string, play: string,
             return total / deals;
           });
           const mean = values.reduce((x, v) => x + v, 0) / values.length;
-          lines.push(JSON.stringify({ game: i, x: (actions ? actionRows(g, d, pick, which) : rows(g, d, pick, Number(process.env.V ?? 1))).map((r) => Array.from(r)), y: values.map((v) => +(v - mean).toFixed(3)) }));
+          lines.push(
+            JSON.stringify({
+              game: i,
+              x: (actions ? actionRows(g, d, pick, which) : rows(g, d, pick, Number(process.env.V ?? 1))).map((r) => Array.from(r)),
+              y: values.map((v) => +(v - mean).toFixed(3)),
+            }),
+          );
         }
         g.apply(d.options[choice]);
       }
@@ -73,7 +79,7 @@ export function shard(players: number, deals: number, out: string, play: string,
 function top(g: Game, d: Decision, pick: number, k: number) {
   const which = candidates(g, d, pick);
   const xs = actionRows(g, d, pick, which);
-  const scores = scoreFast(actionForest, xs, xs[0].length - 31);
+  const scores = scoreFast(actionForest, xs, xs[0].length - ACTION);
   const rest = which.map((i, j) => [i, scores[j]] as const).filter(([i]) => i !== pick);
   return [
     pick,
@@ -86,12 +92,13 @@ function top(g: Game, d: Decision, pick: number, k: number) {
 
 /** `pick` and up to `k - 1` others of `which`, at random. */
 function sample(which: number[], pick: number, k: number, rng: () => number) {
-  const rest = which.filter((i) => i !== pick);
-  for (let i = rest.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [rest[i], rest[j]] = [rest[j], rest[i]];
-  }
-  return [pick, ...rest.slice(0, k - 1)];
+  return [
+    pick,
+    ...shuffle(
+      which.filter((i) => i !== pick),
+      rng,
+    ).slice(0, k - 1),
+  ];
 }
 
 if (import.meta.main) {

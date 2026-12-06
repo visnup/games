@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { DECK, deck } from "./cards.ts";
+import { DECK, deck, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { AGENT, CITY, type Choice, Game, mulberry32, type Player, randomPolicy, SHIP } from "./game.ts";
 import { adjacency, id, RESOURCES, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -26,11 +26,11 @@ function finish(g: Game) {
 /** A ship for each player off on its own, so nobody counts as eliminated. */
 const fleet = (g: Game) => g.players.forEach((_, seat) => (g.fresh[s("6.0")][seat] = 1));
 /** Starts `seat`'s turn with `pips` pips of `suit`, past the Prelude. */
-function turn(g: Game, seat: number, suit: "administration" | "aggression" | "construction" | "mobilization" = "aggression", pips = 3) {
+function turn(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
   g.turn = { seat, suit, pips, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false };
 }
 /** Starts `seat`'s turn in its Prelude, waiting on its first choice. */
-function prelude(g: Game, seat: number, suit: "administration" | "aggression" | "construction" | "mobilization" = "aggression", pips = 3) {
+function prelude(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
   turn(g, seat, suit, pips);
   g.turn!.prelude = true;
   g.lead ??= card(suit, 3);
