@@ -46,8 +46,8 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         return (
           <g key={s} transform={`translate(${x} ${y})`} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
-            <circle r={r} fill="#1d1838" />
-            <circle r={r} fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"} fillOpacity={TYPE[s] ? 0.22 : 1} stroke={control === null ? "#ffffff55" : SEATS[control]} strokeWidth={control === null ? 1.5 : 4} />
+            <circle r={r} fill="#1d1838" style={control === null ? undefined : { filter: `drop-shadow(0 0 7px ${SEATS[control]})` }} />
+            <circle r={r} fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"} fillOpacity={TYPE[s] ? 0.22 : 1} className="stroke-white/10" strokeWidth={3} />
             <text x={TYPE[s] ? -9 : 0} y={-r + 13} textAnchor="middle" className="fill-white/70 text-[10px]">
               {name(s)}
             </text>
