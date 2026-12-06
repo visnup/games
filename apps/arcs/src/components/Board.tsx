@@ -61,6 +61,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = caught && decision && decision.seat === seat ? decision : null;
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -69,7 +70,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="mx-auto grid max-w-7xl gap-4 p-3 pb-24 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
         <div className="panel p-2">
@@ -78,7 +79,17 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
       </div>
       <div className="flex flex-col gap-3">
-        <section className="panel z-10 p-4 min-[900px]:sticky min-[900px]:top-3">
+        <button
+          className={`panel fixed bottom-3 left-1/2 z-20 size-12 -translate-x-1/2 rounded-full p-0 text-xl shadow-xl ${open ? "hidden" : ""} ${mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
+          onClick={() => setOpen(true)}
+          title="Show the decision"
+        >
+          ▴
+        </button>
+        <section className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${open ? "" : "hidden"}`}>
+          <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(false)} title="Collapse">
+            ▾
+          </button>
           {game.over ? (
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
           ) : mine ? (
