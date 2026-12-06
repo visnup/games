@@ -5,12 +5,12 @@ import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
-import { type Choice, type Game, TARGET } from "../game.ts";
+import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
-import { Initiative, Resource } from "./Resource";
+import { Building, Initiative, Resource } from "./Resource";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -140,19 +140,52 @@ function Seats({ game, who, turn, view }: { game: Game; who: (s: number) => stri
               {p.power}
             </span>
           </div>
-          <div className="mt-1 flex gap-1" title="Resources">
-            {p.slots.map((r, i) =>
-              r ? <Resource key={i} r={r} className="size-5" /> : <span key={i} className={`size-5 rounded-full border ${i < game.open(p) ? "border-white/50" : "border-white/10"}`} title="empty" />,
-            )}
-          </div>
+          <Slots game={game} seat={p.seat} />
           <div className="mt-1 opacity-75">
-            {p.hand.length} cards · {p.ships} ships · {p.cities} cities · {p.starports} ports · {p.agents} agents
+            {p.hand.length} cards · {p.ships} ships · {p.starports} starports · {p.agents} agents
           </div>
           {p.guild.length > 0 && <div className="mt-1 text-xs opacity-75">{p.guild.map((c) => LABELS[c.id][0]).join(", ")}</div>}
           <Spoils game={game} seat={p.seat} />
         </section>
       ))}
     </div>
+  );
+}
+
+/** Where each city on the player board sits, in columns of slots: the third straddles slots 5 and 6. */
+const CITIES = [2, 3, 4.5, 6, 7];
+
+/**
+ * A player board like the game's: the 6 resource slots with the keys a raid on each costs, and the
+ * cities not yet built over the slots they close. The last two cities add +2 and +3 Power to each
+ * ambition won.
+ */
+function Slots({ game, seat }: { game: Game; seat: number }) {
+  const p = game.players[seat];
+  const open = game.open(p);
+  const col = (c: number) => c * 28;
+  return (
+    <svg viewBox="0 0 224 40" className="font-numbers mt-1 w-full max-w-60">
+      {RAID.map((k, i) => (
+        <text key={i} x={col(i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
+          <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
+          {"⚷".repeat(k)}
+        </text>
+      ))}
+      {["+2", "+3"].map((b, i) => (
+        <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-accent text-[9px]">
+          <title>{`Building this city adds ${b} Power to each ambition won`}</title>
+          {b}
+        </text>
+      ))}
+      {p.slots.map((r, i) =>
+        r ? <Resource key={i} r={r} x={col(i) + 2} y={16} width={20} height={20} /> : <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />,
+      )}
+      {CITIES.map((c, i) => {
+        const here = i >= 5 - p.cities;
+        return (here || i >= 3) && <Building key={i} kind="city" color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;
+      })}
+    </svg>
   );
 }
 

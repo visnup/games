@@ -1,6 +1,6 @@
 import type { Game } from "../game.ts";
 import { isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
-import { Resource, RESOURCE_COLORS } from "./Resource";
+import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#9b8cf2"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "Violet"];
@@ -48,12 +48,8 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
             {Array.from({ length: SLOTS[s] }, (_, i) => {
               const b = game.buildings[s][i];
               const bx = (i - (SLOTS[s] - 1) / 2) * 16;
-              if (!b) return <rect key={i} x={bx - 6} y={-6} width={12} height={12} rx={2} className="fill-none stroke-white/40" strokeDasharray="2 2" />;
-              return b.kind === "city" ? (
-                <rect key={i} x={bx - 7} y={-7} width={14} height={14} rx={2} fill={SEATS[b.owner]} opacity={b.damaged ? 0.45 : 1} stroke="#000" />
-              ) : (
-                <rect key={i} x={bx - 6} y={-6} width={12} height={12} transform={`rotate(45 ${bx} 0)`} fill={SEATS[b.owner]} opacity={b.damaged ? 0.45 : 1} stroke="#000" />
-              );
+              if (!b) return <Building key={i} kind="city" x={bx - 8} y={-8} width={16} height={15} />;
+              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx - 8} y={-8} width={16} height={15} opacity={b.damaged ? 0.45 : 1} />;
             })}
             <Ships game={game} s={s} y={SLOTS[s] ? 18 : 0} />
           </g>
@@ -69,16 +65,24 @@ function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
   return (
     <>
       {here.map((seat, i) => {
-        const x = (i - (here.length - 1) / 2) * 24;
-        const f = game.fresh[s][seat];
-        const d = game.damaged[s][seat];
+        const x = (i - (here.length - 1) / 2) * 26;
+        const kinds = [
+          ["ship", game.fresh[s][seat]],
+          ["damaged", game.damaged[s][seat]],
+        ].filter(([, k]) => k) as [string, number][];
         return (
           <g key={seat} transform={`translate(${x} ${y})`}>
-            <path d="M0,-8 L7,6 L0,3 L-7,6 Z" fill={SEATS[seat]} stroke="#000" strokeWidth={0.8} />
-            <text x={0} y={17} textAnchor="middle" className="fill-white text-[10px] font-bold">
-              {f}
-              {d ? `+${d}` : ""}
-            </text>
+            {kinds.map(([kind, k], j) => {
+              const kx = (j - (kinds.length - 1) / 2) * 13;
+              return (
+                <g key={kind}>
+                  <Icon name={kind} color={SEATS[seat]} x={kx - 7} y={-8} width={14} height={14} />
+                  <text x={kx} y={16} textAnchor="middle" className="fill-white text-[10px] font-bold">
+                    {k}
+                  </text>
+                </g>
+              );
+            })}
           </g>
         );
       })}
