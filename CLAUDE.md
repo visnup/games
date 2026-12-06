@@ -23,7 +23,11 @@ with `pnpm install`, and run an app's scripts from its own directory.
   drifting: `round.sh`, `learn.py`, `Game.tsx`, `Review.tsx` and `convex/`.
 - Each app is its own Vercel project, rooted at `apps/<name>`, and each Next app has its own
   Convex deployment.
-  `pnpm exec vercel` from an app's directory acts on its project.
+  `pnpm exec vercel` from an app's directory acts on its project. Each project skips
+  deployments when nothing it depends on changed (Root Directory → Skip deployment). That
+  needs a unique `name` in every workspace `package.json`. The ignore step in each
+  `vercel.json` also cancels builds, but a cancelled build still counts toward Hobby's 100
+  deployments a day: on 2026-12-05 a dozen pushes in an afternoon hit the limit.
 
 ## Working on several apps at once
 

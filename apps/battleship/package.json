@@ -1,4 +1,5 @@
 {
+  "name": "battleship",
   "private": true,
   "type": "module",
   "license": "MIT",

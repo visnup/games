@@ -1,4 +1,5 @@
 {
+  "name": "fives",
   "private": true,
   "type": "module",
   "license": "MIT",

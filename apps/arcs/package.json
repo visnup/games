@@ -1,4 +1,5 @@
 {
+  "name": "arcs",
   "private": true,
   "type": "module",
   "license": "MIT",

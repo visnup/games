@@ -1,4 +1,5 @@
 {
+  "name": "hilt",
   "private": true,
   "type": "module",
   "license": "MIT",
