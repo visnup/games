@@ -24,9 +24,10 @@ export function redeal(g: Game, seat: number, seed: number) {
  * redeals to the end of the chapter `chapters` past this one, everyone playing the default after,
  * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action
  * decisions. 3 searches action decisions and the rest of 2 to 4 options, which the rules make.
- * With `self` 1, Hard plays the searching seat in the playouts.
+ * With `self` 1, Hard plays the searching seat in the playouts. With `race` 1, options 2 standard
+ * errors behind the leader stop early.
  */
-export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0): Policy {
+export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = defaultPolicy.choose(g, d);
@@ -51,28 +52,38 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
         .slice(0, k);
       if (top.length < 2) return top[0][0];
       const seed = Math.floor(g.rng() * 2 ** 31);
-      let [best, value] = [top[0][0], -Infinity];
-      for (const [i] of top) {
-        let total = 0;
-        for (let j = 0; j < deals; j++) {
-          const c = redeal(g, d.seat, seed + j);
-          c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? hard : defaultPolicy));
-          try {
-            c.decision();
-            c.apply(d.options[i]);
-            for (let e = c.decision(); e && c.chapter <= g.chapter + chapters; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
-          } catch {
-            total -= 30;
-            continue;
-          }
-          total += c.players[d.seat].power - Math.max(...c.players.map((q) => (q.seat === d.seat ? -Infinity : q.power))) + (c.winner === d.seat ? 10 : 0);
+      const playout = (i: number, j: number) => {
+        const c = redeal(g, d.seat, seed + j);
+        c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? hard : defaultPolicy));
+        try {
+          c.decision();
+          c.apply(d.options[i]);
+          for (let e = c.decision(); e && c.chapter <= g.chapter + chapters; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
+        } catch {
+          return -30;
         }
-        if (total > value) [best, value] = [i, total];
+        return c.players[d.seat].power - Math.max(...c.players.map((q) => (q.seat === d.seat ? -Infinity : q.power))) + (c.winner === d.seat ? 10 : 0);
+      };
+      // options race on shared redeals, 8 at a time, and drop out once 2 standard errors behind the leader
+      let live = top.map(([i]) => ({ i, v: [] as number[] }));
+      for (let j = 0; j < deals && live.length > 1; j += 8) {
+        for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
+        if (!race || live[0].v.length < 16) continue;
+        const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
+        live = live.filter((o) => {
+          if (o === lead) return true;
+          const diff = o.v.map((x, t) => lead.v[t] - x);
+          const m = sum(diff) / diff.length;
+          const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
+          return m < 2 * se;
+        });
       }
-      return best;
+      return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
     },
   };
 }
 
-/** Online Hard: Hard, checking its top 3 actions on 32 redeals to the end of the chapter. */
-export const expert = search(3, 32, 0, 2);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** Online Hard: Hard, racing its top 5 actions on up to 64 redeals to the end of the chapter. */
+export const expert = search(5, 64, 0, 2, 0, 1);
