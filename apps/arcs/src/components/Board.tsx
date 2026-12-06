@@ -3,7 +3,7 @@ import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
+import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup } from "../replay.ts";
@@ -387,7 +387,7 @@ function Hand({ cards }: { cards: CardType[] }) {
 /** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
 export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
   return (
-    <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} title={cardName(card)}>
+    <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} title={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
       <span className="rotate-180 px-[0.3em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>
