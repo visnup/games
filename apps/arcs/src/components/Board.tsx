@@ -232,7 +232,9 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
           {game.played.map((x, i) => (
             <div key={i} className="flex flex-col items-center gap-1 text-xs">
               {x.up ? <Card card={x.card} small /> : <div className="card small back" />}
-              <span className="max-w-16 truncate opacity-70">{who(x.seat)}</span>
+              <span className="max-w-16 truncate" style={{ color: SEATS[x.seat] }}>
+                {who(x.seat)}
+              </span>
             </div>
           ))}
         </div>
