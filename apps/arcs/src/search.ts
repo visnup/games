@@ -87,7 +87,7 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 /**
- * Online Hard: Hard, racing its top 5 actions on up to 64 redeals to the end of the chapter, and
+ * Online Hard: Hard, racing its top 8 actions on up to 64 redeals to the end of the chapter, and
  * keeping the action model's pick unless the race drops it.
  */
-export const expert = search(5, 64, 0, 2, 0, 2);
+export const expert = search(8, 64, 0, 2, 0, 2);
