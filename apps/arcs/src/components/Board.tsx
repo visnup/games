@@ -17,7 +17,7 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };
 
-const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#d45329", mobilization: "#31869b" };
+const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 type Pick = { seat: number; choice: Choice; text: string; lines: string[] };
@@ -366,7 +366,7 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
       <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
         {number !== undefined && number !== card.number ? (
           <>
-            <s className="decoration-[#f6a04d] decoration-2">{card.number}</s>
+            <s className="decoration-2">{card.number}</s>
             <span className="text-[0.6em]"> → {number}</span>
           </>
         ) : (
