@@ -1,4 +1,4 @@
-import { type Forest, scoreAll } from "kit/trees.ts";
+import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import type { Choice, Decision, Game, Policy } from "./game.ts";
 import { COURT } from "./court.ts";
@@ -74,7 +74,12 @@ const OPTION = 9;
 /** Every option's numbers after the board's. */
 export function rows(g: Game, d: Decision, pick: number) {
   const b = board(g, d.seat);
-  return d.options.map((c, i) => Float64Array.from([...b, ...option(g, d.seat, c, i === pick)]));
+  return d.options.map((c, i) => {
+    const x = new Float64Array(b.length + OPTION);
+    x.set(b);
+    x.set(option(g, d.seat, c, i === pick), b.length);
+    return x;
+  });
 }
 
 const MAIN = new Set<Choice["kind"]>(["tax", "build", "repair", "move", "battle", "influence", "secure"]);
@@ -157,7 +162,12 @@ const ACTION = 31;
 /** The numbers of each of `d`'s `candidates`, after the board's. */
 export function actionRows(g: Game, d: Decision, pick: number, which: number[]) {
   const b = board(g, d.seat);
-  return which.map((i) => Float64Array.from([...b, ...action(g, d.seat, d.options[i], i === pick)]));
+  return which.map((i) => {
+    const x = new Float64Array(b.length + ACTION);
+    x.set(b);
+    x.set(action(g, d.seat, d.options[i], i === pick), b.length);
+    return x;
+  });
 }
 
 const argmax = (xs: ArrayLike<number>) => {
@@ -181,7 +191,7 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);
       const xs = actionRows(g, d, pick, which);
-      return which[argmax(scoreAll(actions, xs, xs[0].length - ACTION))];
+      return which[argmax(scoreFast(actions, xs, xs[0].length - ACTION))];
     },
   };
 }
