@@ -88,6 +88,13 @@
     font-size: 0.9rem;
   }
 
+  .hint {
+    padding: 0.3em 0.8em;
+    border-radius: 0.5em;
+    border: 1px dashed rgb(255 255 255 / 0.3);
+    font-size: 0.9rem;
+  }
+
   button.option:hover {
     background: rgb(255 255 255 / 0.2);
   }

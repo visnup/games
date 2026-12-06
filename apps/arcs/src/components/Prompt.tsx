@@ -78,7 +78,7 @@ export function Prompt({
           {turn && ` · ${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
         </h2>
         {(moves.length > 0 || battles.length > 0) && (
-          <p className="mt-0 mb-2 text-sm">
+          <p className="hint mt-0 mb-1">
             {[moves.length && "move ships", battles.length && "battle"]
               .filter(Boolean)
               .join(" or ")
@@ -121,7 +121,7 @@ export function Prompt({
         <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} cancel={() => setPicking({ at, to: null })} />
       ) : (
         <div className="flex flex-col gap-3">
-          {from.length > 0 && <p className="m-0 text-sm">Move ships from here: click a lit neighbor.</p>}
+          {from.length > 0 && <p className="hint m-0">Move ships from here: click a lit neighbor.</p>}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
           {rest.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
           {sources.length > 0 && (
