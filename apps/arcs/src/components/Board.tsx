@@ -281,7 +281,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <section className="flex gap-1">
       {slot("Lead", game.lead && played([game.played[0]], true))}
-      {slot("Surpass, copy or pivot", turns.map((t) => played(t)), "flex-1")}
+      {slot("Surpass, copy or pivot", turns.map((t) => played(t)), "mx-3 flex-1")}
       {slot(
         "Discard",
         <div className="flex flex-col items-center gap-1 text-xs">
@@ -344,8 +344,17 @@ function Court({ game }: { game: Game }) {
 function Hand({ cards }: { cards: CardType[] }) {
   const sorted = [...cards].sort(byHand);
   return (
-    <section className="flex flex-wrap gap-2" aria-label="Your hand">
-      {sorted.length ? sorted.map((c) => <Card key={cardName(c)} card={c} />) : <p className="m-0 text-sm opacity-60">Your hand is empty.</p>}
+    <section className="flex" aria-label="Your hand">
+      {/* each card takes its width and a gap, or less once the row is full, so the next one overlaps it */}
+      {sorted.length ? (
+        sorted.map((c) => (
+          <div key={cardName(c)} className="min-w-0 shrink-1 grow-0 basis-[4.35rem] last:shrink-0 last:basis-auto">
+            <Card card={c} />
+          </div>
+        ))
+      ) : (
+        <p className="m-0 text-sm opacity-60">Your hand is empty.</p>
+      )}
     </section>
   );
 }
