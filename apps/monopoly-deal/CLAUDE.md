@@ -136,9 +136,8 @@ their browsers; it's for friends.
   replayed through them, stopped at the next decision nobody has made (`Prompt`). Decisions
   (`Choice`) name cards by position, and a move is only taken if `moves()` lists it. A bot
   seat names its kind: `builder` (Easy), `default` (Medium) or `learned` (Hard, `hard.ts`).
-- `convex/`: `players` is poker's join and ping. `games` holds the seed, first player, seats and
-  the deck as dealt; `decisions` every choice in order, whether a bot made it, and every hand at
-  the time. `games.decide` checks a choice by replaying with it, then plays the bots up to the
+- `convex/`: `players` is poker's join and ping. `games` holds the seed, first player and seats;
+  `decisions` every choice in order, and whether a bot made it. `games.decide` checks a choice by replaying with it, then plays the bots up to the
   next person. Clients replay the log themselves.
 - `review.ts` plays out every move a player could have made at each of their plays, on 400
   deals (100 with Hard bots) like the `playouts` strategy but with each bot at its level, for

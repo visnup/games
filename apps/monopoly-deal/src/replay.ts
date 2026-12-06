@@ -55,7 +55,7 @@ export type Prompt =
   { kind: "move"; seat: number; left: number } | { kind: "pay"; seat: number; amount: number; to: number } | { kind: "sayNo"; seat: number; move: Move; from: number } | { kind: "discard"; seat: number; n: number };
 
 /** A decision as saved: the choice, whether a bot made it, and every hand when it was made. */
-type Decision = { choice: Choice; bot: boolean; hands: string[][] };
+type Decision = { choice: Choice; bot: boolean };
 
 /** A game to replay, with each seat's kind of bot, or false for a person. */
 export type Setup = { players: number; seed: number; first: number; bots: (string | false)[] };
@@ -138,14 +138,13 @@ export function replay(setup: Setup, log: Choice[], bots: Record<string, Policy>
   const bot = (p: Player) => bots[setup.bots[p.seat] || ""] ?? defaultPolicy;
   let next = 0;
   const decide = <C extends Choice>(game: Game, prompt: Prompt, bot: () => C): C => {
-    const hands = game.players.map((p) => p.hand.map(name));
     let choice = log[next] as C | undefined;
     if (choice) {
       if (choice.kind !== prompt.kind || choice.seat !== prompt.seat) throw new Error(`decision ${next} is ${choice.kind} by ${choice.seat}, but the game wants ${prompt.kind} by ${prompt.seat}`);
-      if (next >= from) decisions.push({ choice, bot: false, hands });
+      if (next >= from) decisions.push({ choice, bot: false });
     } else if (setup.bots[prompt.seat]) {
       choice = bot();
-      decisions.push({ choice, bot: true, hands });
+      decisions.push({ choice, bot: true });
     } else {
       throw new Waiting(prompt);
     }

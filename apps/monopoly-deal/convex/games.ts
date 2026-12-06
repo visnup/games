@@ -2,9 +2,9 @@ import { v } from "convex/values";
 import { shuffle } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
 import { STRATEGIES } from "../src/strategies.ts";
-import { type Choice, deal, replay, setup } from "../src/replay.ts";
+import { type Choice, replay, setup } from "../src/replay.ts";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "./players.js";
 import { bot } from "./schema.js";
 
@@ -29,7 +29,7 @@ export const start = mutation({
     if (seats.length < 2 || seats.length > 5) throw new Error("2 to 5 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
     const first = Math.floor(Math.random() * seats.length);
-    const id = await db.insert("games", { table, seed, first, seats, deck: deal(seed) });
+    const id = await db.insert("games", { table, seed, first, seats });
     await play(db, (await db.get("games", id))!, [], []);
     return id;
   },
@@ -79,5 +79,22 @@ export const get = query({
     if (!game) return game;
     const names = await Promise.all(game.seats.map(async (s) => ("player" in s ? ((await db.get("players", s.player))?.name ?? null) : null)));
     return { ...game, log: await log(db, game._id), names };
+  },
+});
+
+/** Clears the deck and hands that games used to store, a batch at a time: `npx convex run --prod games:clear` until it returns 0. */
+export const clear = internalMutation({
+  handler: async ({ db }) => {
+    const games = await db
+      .query("games")
+      .filter((q) => q.neq(q.field("deck"), undefined))
+      .take(500);
+    for (const g of games) await db.patch("games", g._id, { deck: undefined });
+    const decisions = await db
+      .query("decisions")
+      .filter((q) => q.neq(q.field("hands"), undefined))
+      .take(2000);
+    for (const d of decisions) await db.patch("decisions", d._id, { hands: undefined });
+    return games.length + decisions.length;
   },
 });

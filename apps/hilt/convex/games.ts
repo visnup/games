@@ -4,7 +4,7 @@ import { hard } from "../src/hard.ts";
 import { type Choice, replay, setup } from "../src/replay.ts";
 import { STRATEGIES } from "../src/strategies.ts";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "./players.js";
 import { bot } from "./schema.js";
 
@@ -81,5 +81,27 @@ export const get = query({
     if (!game) return game;
     const names = await Promise.all(game.seats.map(async (s) => ("player" in s ? ((await db.get("players", s.player))?.name ?? null) : null)));
     return { ...game, log: await log(db, game._id), names };
+  },
+});
+
+/**
+ * Deletes the games saved before 2026-11-20 and their decisions, a batch at a time: `npx convex run --prod games:deleteOld`
+ * until it returns 0. Their logs ask players with no cards to move, which the game no longer does.
+ */
+export const deleteOld = internalMutation({
+  handler: async ({ db }) => {
+    const games = await db
+      .query("games")
+      .withIndex("by_creation_time", (q) => q.lt("_creationTime", Date.parse("2026-11-20T00:00:00-08:00")))
+      .take(20);
+    for (const game of games) {
+      const decisions = await db
+        .query("decisions")
+        .withIndex("byGame", (q) => q.eq("game", game._id))
+        .collect();
+      for (const d of decisions) await db.delete("decisions", d._id);
+      await db.delete("games", game._id);
+    }
+    return games.length;
   },
 });
