@@ -393,7 +393,7 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
             card.number
           )}
         </span>
-        {card.number > 1 && card.number < 7 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em]" />}
+        {card.number === 7 ? <Icon name="question" color="currentColor" className="mt-[0.2em] size-[1.1em]" /> : card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="mt-[0.2em] size-[1.1em]" />}
       </span>
       <span className="flex gap-[0.2em]">
         {Array.from({ length: card.pips }, (_, i) => (
