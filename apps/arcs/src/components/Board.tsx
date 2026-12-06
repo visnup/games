@@ -6,7 +6,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
-import { TYPE } from "../map.ts";
+import { RESOURCES, TYPE } from "../map.ts";
 import { replay, setup, undoable } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
@@ -130,6 +130,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         <Round game={game} who={who} />
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
         <Log game={game} picks={picks.slice(0, at)} who={who} />
+        <Supply game={game} />
         <Ambitions game={game} />
         <Court game={game} />
       </div>
@@ -232,10 +233,10 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
   );
 }
 
-/** `k` of a seat's pieces of a kind, in its color. */
+/** `k` of a seat's pieces of a kind, outlined in its color. */
 const Pieces = ({ seat, k, kind }: { seat: number; k: number; kind: (typeof KINDS)[number] }) => (
   <span className="font-numbers inline-flex items-center" title={`${k} ${kind}${k === 1 ? "" : "s"}`}>
-    <Icon name={kind} color={SEATS[seat]} field={SEATS[seat]} className="size-4" />
+    <Icon name={kind} color={SEATS[seat]} field="none" className="size-4" />
     {k}
   </span>
 );
@@ -329,6 +330,20 @@ function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
         />
       ))}
     </span>
+  );
+}
+
+function Supply({ game }: { game: Game }) {
+  return (
+    <section className="flex items-center gap-3 text-sm">
+      <h2 className="label m-0">Supply</h2>
+      {RESOURCES.map((r) => (
+        <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} title={`${game.supply[r]} ${r} in the supply`}>
+          <Resource r={r} className="size-4" />
+          {game.supply[r]}
+        </span>
+      ))}
+    </section>
   );
 }
 
