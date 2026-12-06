@@ -55,11 +55,18 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const last = at ? picks[at - 1] : null;
   const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
+  const replaceGone = useMutation(api.games.replaceGone);
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = caught && decision && decision.seat === seat ? decision : null;
+
+  useEffect(() => {
+    if (!decision || mine) return;
+    const timeout = setTimeout(() => replaceGone({ game: saved._id }), 35e3);
+    return () => clearTimeout(timeout);
+  }, [decision, mine, replaceGone, saved._id]);
 
   return (
     <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">

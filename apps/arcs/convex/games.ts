@@ -4,6 +4,7 @@ import { hard } from "../src/hard.ts";
 import { replay, setup } from "../src/replay.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
+import { window } from "./players.js";
 import { bot } from "./schema.js";
 
 /** Checks `made`, people's new picks, by replaying with them, then saves them and the bots' picks up to the next person's. */
@@ -46,6 +47,25 @@ export const decide = mutation({
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (!decision || decision.seat !== seat) throw new Error("not your decision");
     await play(db, game, past, [choice]);
+  },
+});
+
+/** Seats a bot for every player who's stopped pinging, and plays any bots that are up. */
+export const replaceGone = mutation({
+  args: { game: v.id("games") },
+  handler: async ({ db }, { game: id }) => {
+    const game = (await db.get("games", id))!;
+    if (game.winner !== undefined) return;
+    const now = Date.now();
+    const seats = await Promise.all(
+      game.seats.map(async (s) => {
+        if (!("player" in s)) return s;
+        const p = await db.get("players", s.player);
+        return p && p.lastSeen > now - window ? s : { bot: "default" as const };
+      }),
+    );
+    if (seats.some((s, i) => s !== game.seats[i])) await db.patch("games", id, { seats });
+    await play(db, { ...game, seats }, await log(db, id), []);
   },
 });
 
