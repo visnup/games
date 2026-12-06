@@ -26,9 +26,9 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 
 - Round 4 gained nothing beyond the noise (+0.0, +0.2 and +0.3 against the league). The action rounds stop at 3, like the card rounds.
 - The `arrange` decision joined on 2026-12-05. Hard's models never saw it, so Hard arranges by Medium's rule. A 4-player default game went from 1.59 to 1.70 ms.
-- The action model now has 377 trees, past `scoreFast`'s 300, so it scores uncompiled. Time a Hard game, and try capping the fit at 300 trees.
+- The action model now has 377 trees, past `scoreFast`'s 300, so it scores uncompiled. A fit capped at 300 trees lost 0.9 points at 4 players and 0.2 at 2 against the league on 2026-12-05, so the cap stays off.
 - Refit the card model on games where the action model plays. Its data so far comes from rule-made actions.
-- A bot moved the same 3 ships back and forth between two systems three times in one turn. Check whether the action model still does.
+- Ships go back and forth within a turn. `scripts/backforth.ts` counts them: in 200 4-player games, Medium bounces in 12.8% of turns with moves and Hard in 6.0%. Medium's `move` retakes the system it just left uncontrolled, and its `gate` hops between empty gates. Four fixes each lost or tied against the league over 40,000 games on 2026-12-05. Moving only toward more Rivals gained +0.2, 0 and +0.1. Moving only to a better system lost up to 0.6. Gating only from a planet lost 0.6 to 2.2. Both together lost 1.1 to 3.3. The pips a fix saves go to some other bounce: a bounce is how a rule spends a spare pip, and the alternatives are worse.
 
 ## 4. Playing online
 
