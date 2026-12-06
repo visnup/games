@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import Link from "next/link";
 import { useState } from "react";
-import { num } from "kit/markdown.ts";
+import { num, signed } from "kit/markdown.ts";
 import { guide } from "kit/readme.ts";
 import { Players, Trainer } from "../../components/Learn";
 import { practices, type Puzzle } from "../../review.ts";
@@ -35,8 +35,6 @@ export function getStaticProps(): { props: Props } {
   });
   return { props: { rules, choices, beyond: count("beyond") } };
 }
-
-const signed = (x: number) => (x > 0 ? `+${x.toFixed(1)}` : x < 0 ? `−${(-x).toFixed(1)}` : "0.0");
 
 function Practice({ rule, n }: { rule?: string; n: number }) {
   return rule && n ? (

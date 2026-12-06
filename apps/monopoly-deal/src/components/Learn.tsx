@@ -63,5 +63,3 @@ export function Practice({ rule, n }: { rule?: string; n: number }) {
     </Link>
   ) : null;
 }
-
-export const signed = (x: number) => (x > 0 ? `+${x.toFixed(1)}` : x < 0 ? `−${(-x).toFixed(1)}` : "0.0");

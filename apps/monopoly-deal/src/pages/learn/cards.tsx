@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { num } from "kit/markdown.ts";
+import { num, signed } from "kit/markdown.ts";
 import { guide } from "kit/readme.ts";
 import { type Card as CardType, DECK } from "../../cards.ts";
 import { mulberry32, name } from "../../game.ts";
 import { Card } from "../../components/Card";
-import { Players, signed, Trainer } from "../../components/Learn";
+import { Players, Trainer } from "../../components/Learn";
 
 const COUNTS = [2, 3, 4, 5];
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { num } from "kit/markdown.ts";
+import { num, signed } from "kit/markdown.ts";
 import { guide } from "kit/readme.ts";
 import type { Card as CardType, Fate } from "../../cards.ts";
 import { mulberry32 } from "../../game.ts";
@@ -17,7 +17,6 @@ export function getStaticProps(): { props: Props } {
 }
 
 const card = (name: string): CardType => (/^\d+$/.test(name) ? { kind: "force", value: +name } : { kind: name.toLowerCase() as Fate, value: name === "Legend" ? 10 : 0 });
-const signed = (x: number) => (x > 0 ? `+${x.toFixed(1)}` : x < 0 ? `−${(-x).toFixed(1)}` : "0.0");
 
 /** Two cards worth at least a point apart, so the answer isn't noise. */
 function pair(rows: Props["rows"], at: number, rng = Math.random): [number, number] {

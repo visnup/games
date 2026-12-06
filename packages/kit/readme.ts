@@ -4,7 +4,7 @@ import { Marked, type Tokens } from "marked";
 import { tables } from "./markdown.ts";
 
 /** A heading's id, as GitHub makes it. */
-export const slug = (text: string) =>
+const slug = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^\w\- ]/g, "")
@@ -61,8 +61,6 @@ export function guide(dir = process.cwd()) {
   const inline = (text: string) => marked.parseInline(text.replace(/\s+/g, " ").trim(), { async: false });
   return {
     table: tables(md),
-    /** The first paragraph under `heading`, as HTML. */
-    intro: (heading: string) => inline((after(heading).find((t) => t.type === "paragraph") as Tokens.Paragraph).text),
     /** The `k`th list under `heading`: each item's bold lead and the rest, as HTML. */
     list: (heading: string, k = 0) =>
       (after(heading).filter((t) => t.type === "list")[k] as Tokens.List).items.map((item) => {

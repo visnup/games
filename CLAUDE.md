@@ -15,7 +15,8 @@ with `pnpm install`, and run an app's scripts from its own directory.
 - `packages/kit` is what the apps share, imported as `kit/<file>.ts`: `parallel.ts` and
   `worker.ts` (seeded chunks over a worker per core), `rng.ts` (the seeded generator and `shuffle`), `playwright.ts` (each app's Playwright config, by port), `trees.ts`
   (LightGBM trees as typed arrays and base64), `pack.ts` (a model's JSON into `src/packed/`),
-  `markdown.ts` (the README tables `charts.ts` draws from), `status.ts` (a round's status page, which each
+  `markdown.ts` (the README tables `charts.ts` draws from), `readme.ts` and `learn.css` (the
+  README as the `/learn` page, and pieces of it for the trainers), `status.ts` (a round's status page, which each
   app's `scripts/status.ts` configures), `chime.ts`, `speed.ts` (how fast others' plays show), `table.ts` (the markdown table header
   scripts print under) and `words.ts` (table names). The Next apps list it in
   `transpilePackages`.

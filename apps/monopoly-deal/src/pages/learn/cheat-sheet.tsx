@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { useState } from "react";
+import { signed } from "kit/markdown.ts";
 import { CHEAT_SHEET } from "../../advice.ts";
-import { Players, Practice, signed, Trainer } from "../../components/Learn";
+import { Players, Practice, Trainer } from "../../components/Learn";
 import { rules, type Rule } from "../../guide.ts";
 import { practices, type Puzzles } from "../../review.ts";
 

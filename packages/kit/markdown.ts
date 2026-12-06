@@ -21,3 +21,6 @@ export const tables =
 
 /** A cell's leading number: "56.8%", "+2.1", "−0.3" or "49% (12%)". */
 export const num = (cell: string) => Number(cell.replace("−", "-").match(/^[-+]?[\d.]+/)?.[0]);
+
+/** `x` to a tenth, with its sign: "+2.1", "−0.3" or "0.0". */
+export const signed = (x: number) => (x > 0 ? `+${x.toFixed(1)}` : x < 0 ? `−${(-x).toFixed(1)}` : "0.0");
