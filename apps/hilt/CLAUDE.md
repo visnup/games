@@ -212,9 +212,6 @@ committed.
   is a 1 and a Legend is 10. CMYK ruled so in November 2026, after the user's confirmation.
 - A Favor holder with no cards still has the Favor's 1 strength (`Rules.emptyFavor`).
 - A battle that leaves nobody with cards also ends the round, with a full reshuffle and redeal.
-- A player with no cards is out of a battle from its start and never asked to move. Before
-  2026-11-19 the first turn went left of the Favor holder regardless, so bots passed with
-  nothing and people were asked to; default games came out the same, and `replay()` skips those
-  passes in games saved then.
+- A player with no cards is out of a battle from its start and never asked to move.
 - The game is checked for a winner as each chip is won. A game with no winner after 500
   battles counts as stalled; none has.
