@@ -84,7 +84,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
-        <div className="panel p-2">
+        <div>
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
       </div>
@@ -130,7 +130,7 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [picks.length]);
   return (
-    <section ref={ref} className="panel max-h-80 overflow-y-auto p-4">
+    <section ref={ref} className="max-h-80 overflow-y-auto">
       <h2 className="label m-0 mb-2">
         Chapter {game.chapter}
         {game.lead && ` · ${game.lead.suit} led`}
@@ -279,7 +279,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
     </div>
   );
   return (
-    <section className="panel flex gap-1 p-4">
+    <section className="flex gap-1">
       {slot("Lead", game.lead && played([game.played[0]], true))}
       {slot("Surpass, copy or pivot", turns.map((t) => played(t)), "flex-1")}
       {slot(
@@ -297,7 +297,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
 
 function Ambitions({ game }: { game: Game }) {
   return (
-    <section className="panel p-4">
+    <section>
       <h2 className="label m-0 mb-2">Ambitions</h2>
       <table className="w-full text-sm">
         <tbody>
@@ -323,7 +323,7 @@ function Ambitions({ game }: { game: Game }) {
 
 function Court({ game }: { game: Game }) {
   return (
-    <section className="panel p-4">
+    <section>
       <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {game.court.map(({ card, agents }, i) => (
@@ -344,7 +344,7 @@ function Court({ game }: { game: Game }) {
 function Hand({ cards }: { cards: CardType[] }) {
   const sorted = [...cards].sort(byHand);
   return (
-    <section className="panel flex flex-wrap gap-2 p-3" aria-label="Your hand">
+    <section className="flex flex-wrap gap-2" aria-label="Your hand">
       {sorted.length ? sorted.map((c) => <Card key={cardName(c)} card={c} />) : <p className="m-0 text-sm opacity-60">Your hand is empty.</p>}
     </section>
   );
