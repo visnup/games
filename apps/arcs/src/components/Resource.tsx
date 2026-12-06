@@ -72,9 +72,25 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
 /** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
 export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} field={FIELDS[r]} {...props} />;
 
-/** `text` with each resource's name as its icon. */
-export const WithIcons = ({ text }: { text: string }) =>
-  text.split(/\b(material|fuel|weapon|relic|psionic)s?\b/).map((run, i) => (i % 2 ? <Resource key={i} r={run} className="inline size-[1.1em] align-[-0.2em]" /> : run));
+/** `text` with each resource's name as its icon, and a built piece as its icon in `color`. */
+export function WithIcons({ text, color }: { text: string; color?: string }) {
+  const icon = "inline size-[1.1em] align-[-0.2em]";
+  return text
+    .split(/\b(material|fuel|weapon|relic|psionic)s?\b|(?<=^Build )a (city|starport|ship)\b/)
+    .map((run, i) =>
+      run === undefined ? null : i % 3 === 1 ? (
+        <Resource key={i} r={run} className={icon} />
+      ) : i % 3 === 2 ? (
+        run === "ship" ? (
+          <Icon key={i} name="ship" color={color ?? "currentColor"} field={color} className={icon} />
+        ) : (
+          <Building key={i} kind={run as "city" | "starport"} color={color ?? "#ddd"} className={icon} />
+        )
+      ) : (
+        run
+      ),
+    );
+}
 
 /** The initiative: a crown, like a chess queen's. */
 export const Initiative = (props: SVGProps<SVGSVGElement>) => <Icon name="initiative" color="#f2b134" {...props} />;
