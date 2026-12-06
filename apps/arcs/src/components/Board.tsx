@@ -281,7 +281,7 @@ function Court({ game }: { game: Game }) {
         {game.court.map(({ card, agents }, i) => (
           <li key={i} className="rounded-lg bg-white/5 p-2 text-sm">
             <div className="flex items-center gap-2">
-              {card.suit ? <Resource r={card.suit} className="size-4 shrink-0" /> : <span className="size-3 rounded-full bg-[#ddd]" />}
+              {card.suit ? <Resource r={card.suit} className="size-4 shrink-0" /> : <Icon name="vox" color="#ddd" className="size-4 shrink-0" />}
               <b className="flex-1">{card.name}</b>
               {agents.map((k, seat) => (k ? <Pieces key={seat} seat={seat} k={k} kind="agent" /> : null))}
             </div>
