@@ -8,3 +8,5 @@ dataset/mlp*.json
 dataset/r[0-9]*
 dataset/sayno*
 dataset/discard*
+dataset/checks-*
+dataset/refits-*
