@@ -337,12 +337,14 @@ function Supply({ game }: { game: Game }) {
   return (
     <section className="flex items-center gap-3 text-sm">
       <h2 className="label m-0">Supply</h2>
-      {RESOURCES.map((r) => (
-        <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} title={`${game.supply[r]} ${r} in the supply`}>
-          <Resource r={r} className="size-4" />
-          {game.supply[r]}
-        </span>
-      ))}
+      <div className="flex flex-1 justify-center gap-3">
+        {RESOURCES.map((r) => (
+          <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} title={`${game.supply[r]} ${r} in the supply`}>
+            <Resource r={r} className="size-4" />
+            {game.supply[r]}
+          </span>
+        ))}
+      </div>
     </section>
   );
 }
