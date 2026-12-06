@@ -387,9 +387,11 @@ function Hand({ cards }: { cards: CardType[] }) {
 /** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
 export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
   return (
-    <div className={`card ${small ? "small" : ""} flex gap-[0.25em] p-[0.4em] pl-[0.25em] text-white`} style={{ background: SUIT_COLORS[card.suit] }} title={cardName(card)}>
-      <span className="rotate-180 text-[0.6em] leading-none whitespace-nowrap uppercase [writing-mode:vertical-rl]">{card.suit}</span>
-      <span className="flex min-w-0 flex-1 flex-col justify-between">
+    <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} title={cardName(card)}>
+      <span className="rotate-180 px-[0.3em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
+        {card.suit}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col justify-between p-[0.4em]">
         <span className="flex items-start justify-between">
           <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
             {number !== undefined && number !== card.number ? (
@@ -402,14 +404,14 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
             )}
           </span>
           {card.number === 7 ? (
-            <Icon name="question" color="currentColor" field="none" className="mt-[0.2em] size-[1.1em]" />
+            <Icon name="question" color="#000" field="none" className="mt-[0.2em] size-[1.1em]" />
           ) : (
-            card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="mt-[0.2em] size-[1.1em]" />
+            card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="mt-[0.2em] size-[1.1em] text-black" />
           )}
         </span>
         <span className="flex gap-[0.2em]">
           {Array.from({ length: card.pips }, (_, i) => (
-            <span key={i} className="size-[0.6em] rounded-full bg-white" />
+            <span key={i} className="size-[0.6em] rounded-full bg-current" />
           ))}
         </span>
       </span>
