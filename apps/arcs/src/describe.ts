@@ -8,6 +8,12 @@ export const place = (s: number) => (TYPE[s] ? `${name(s)} ${TYPE[s]}` : `gate $
 
 export const cardName = (c: Card) => `${c.number} ${c.suit}`;
 
+/** In a raid, what a steal costs of the keys left. */
+function keys(g: Game, cost: number) {
+  const t = g.stack.at(-1);
+  return t?.t === "raid" ? ` (${cost} of ${t.keys} ${t.keys === 1 ? "key" : "keys"})` : "";
+}
+
 /** The systems an option involves, for finding it on the map. */
 export function systems(c: Choice): number[] {
   if (c.kind === "move") return [c.from, c.to];
@@ -62,9 +68,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "hit":
       return `Hit a ${c.target} piece`;
     case "steal":
-      return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}`;
+      return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
     case "take":
-      return `Take ${courtName(g.players[c.from].guild[c.card].id)} from ${who(c.from)}`;
+      return `Take ${courtName(g.players[c.from].guild[c.card].id)} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
     case "discard":
       return `Discard ${c.resource}`;
     case "arrange":
