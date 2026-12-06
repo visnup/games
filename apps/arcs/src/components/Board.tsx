@@ -10,7 +10,8 @@ import { RESOURCES, TYPE } from "../map.ts";
 import { replay, setup, undoable } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
-import { Building, Icon, Initiative, Resource, WithIcons } from "./Resource";
+import { Tip } from "./Tip";
+import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -91,6 +92,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
 
   return (
     <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
+      <Tip />
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
         <div>
@@ -188,7 +190,16 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
           <div className="mt-1 opacity-75">
             {p.hand.length} cards · {p.ships} ships · {p.starports} starports · {p.agents} agents
           </div>
-          {p.guild.length > 0 && <div className="mt-1 text-xs opacity-75">{p.guild.map((c) => c.name).join(", ")}</div>}
+          {p.guild.length > 0 && (
+            <div className="mt-1 text-xs opacity-75">
+              {p.guild.map((c, i) => (
+                <span key={c.id}>
+                  {i > 0 && ", "}
+                  <CourtName name={c.name} />
+                </span>
+              ))}
+            </div>
+          )}
           <Spoils game={game} seat={p.seat} />
         </section>
       ))}
@@ -382,7 +393,7 @@ function Court({ game }: { game: Game }) {
         {game.court.map(({ card, agents }, i) => (
           <li key={i} className="rounded-lg bg-white/5 p-2 text-sm">
             <div className="flex items-center gap-2">
-              {card.suit ? <Resource r={card.suit} className="size-4 shrink-0" /> : <Icon name="vox" color="#ddd" className="size-4 shrink-0" />}
+              <CourtSuit suit={card.suit} className="size-4 shrink-0" />
               <b className="flex-1">{card.name}</b>
               {agents.map((k, seat) => (k ? <Pieces key={seat} seat={seat} k={k} kind="agent" /> : null))}
             </div>
@@ -415,7 +426,7 @@ function Hand({ cards }: { cards: CardType[] }) {
 /** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
 export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
   return (
-    <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} title={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+    <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
       <span className="rotate-180 px-[0.3em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>

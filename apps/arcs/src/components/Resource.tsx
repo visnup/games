@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { COURT } from "../court.ts";
 
 // Sampled from the game's resource tokens (arcs-ttpg's resources.jpg): each icon's color, then its field's.
 export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fuel: "#8c742c", weapon: "#cc5424", relic: "#9ccce4", psionic: "#e46c84" };
@@ -76,15 +77,34 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
 /** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
 export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} field={FIELDS[r]} {...props} />;
 
-/** `text` with each resource's name as its icon, and a built piece as its icon in `color`. */
+const BY_NAME = new Map(COURT.map((c) => [c.name, c]));
+const PIECES = new RegExp(`(${[...BY_NAME.keys()].sort((a, b) => b.length - a.length).join("|")})|\\b(material|fuel|weapon|relic|psionic)s?\\b|(?<=^Build )a (city|starport|ship)\\b`);
+
+/** A Court card's suit, or the Vox icon. */
+export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
+
+/** A Court card's name after its suit, with its text on hover. */
+export function CourtName({ name }: { name: string }) {
+  const c = BY_NAME.get(name)!;
+  return (
+    <span data-tip={c.text.replace(/\*/g, "")} className="cursor-help whitespace-nowrap">
+      <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />
+      <span className="underline decoration-dotted underline-offset-2">{name}</span>
+    </span>
+  );
+}
+
+/** `text` with each Court card's name hovering its text, each resource's name as its icon, and a built piece as its icon in `color`. */
 export function WithIcons({ text, color }: { text: string; color?: string }) {
   const icon = "inline size-[1.1em] align-[-0.2em]";
   return text
-    .split(/\b(material|fuel|weapon|relic|psionic)s?\b|(?<=^Build )a (city|starport|ship)\b/)
+    .split(PIECES)
     .map((run, i) =>
-      run === undefined ? null : i % 3 === 1 ? (
+      run === undefined ? null : i % 4 === 1 ? (
+        <CourtName key={i} name={run} />
+      ) : i % 4 === 2 ? (
         <Resource key={i} r={run} className={icon} />
-      ) : i % 3 === 2 ? (
+      ) : i % 4 === 3 ? (
         run === "ship" ? (
           <Icon key={i} name="ship" color={color ?? "currentColor"} field={color} className={icon} />
         ) : (
