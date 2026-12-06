@@ -5,18 +5,26 @@ import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#9b8cf2"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "Violet"];
 
-/** Where system `s` sits: clusters around a ring, the gate inside and its planets along the rim, clockwise. */
-function at(s: number): [number, number] {
-  const c = Math.floor(s / 4);
-  const k = s % 4;
-  const angle = ((-90 + c * 60 + (k ? (k - 2) * 17 : 0)) * Math.PI) / 180;
-  const r = k ? 245 : 140;
-  return [300 + r * Math.cos(angle), 300 + r * Math.sin(angle)];
+/**
+ * Where each system sits: the clusters in play spread evenly around a ring, each gate inside and its
+ * planets along the rim, clockwise. Fewer clusters make a smaller ring with wider clusters, so
+ * neighboring gates stay as close as with all 6.
+ */
+function layout(clusters: number[]) {
+  const step = 360 / clusters.length;
+  const gate = 70 / Math.sin(Math.PI / clusters.length);
+  return (s: number): [number, number] => {
+    const k = s % 4;
+    const angle = ((-90 + clusters.indexOf(Math.floor(s / 4)) * step + (k ? (k - 2) * 0.28 * step : 0)) * Math.PI) / 180;
+    const r = k ? gate + 105 : gate;
+    return [r * Math.cos(angle), r * Math.sin(angle)];
+  };
 }
 
 /** The map: systems, the links between them, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
   const out = (s: number) => game.setup.blocked.includes(Math.floor(s / 4));
+  const at = layout([0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c)));
   const links: [number, number][] = [];
   game.adj.forEach((ns, a) => ns.forEach((b) => a < b && !out(a) && !out(b) && links.push([a, b])));
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !out(s));
@@ -25,7 +33,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const [x0, y0] = [Math.min(...xs) - 44, Math.min(...ys) - 44];
   const [w, h] = [Math.max(...xs) + 44 - x0, Math.max(...ys) + 52 - y0];
   return (
-    <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map w-full" role="img" aria-label="The map">
+    <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map max-h-[calc(100dvh-1.5rem)] w-full" role="img" aria-label="The map">
       {links.map(([a, b]) => {
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/20" strokeWidth={isGate(a) && isGate(b) ? 3 : 1.5} />;
