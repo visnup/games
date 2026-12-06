@@ -24,7 +24,8 @@ Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 point
 
 An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 points against the league, and +9.6 to +18.8 against round 3 (`README.md`). Round 2 gained another +9.3, +7.4 and +3.2 against the league, and +8.8 to +14.0 against round 1. Round 3, with playouts only to the chapter's end, gained +2.0, +1.3 and +0.7 against the league, and +2.1 to +3.0 against round 2. Its data took 67 minutes. Next:
 
-- Round 4, with `bash scripts/round.sh 4`. Round 3 gained a fifth of round 2's, so round 4 may be within the noise.
+- Round 4 gained nothing beyond the noise (+0.0, +0.2 and +0.3 against the league). The action rounds stop at 3, like the card rounds.
+- The `arrange` decision joined on 2026-12-05. Hard's models never saw it, so Hard arranges by Medium's rule. A 4-player default game went from 1.59 to 1.70 ms.
 - The action model now has 377 trees, past `scoreFast`'s 300, so it scores uncompiled. Time a Hard game, and try capping the fit at 300 trees.
 - Refit the card model on games where the action model plays. Its data so far comes from rule-made actions.
 - A bot moved the same 3 ships back and forth between two systems three times in one turn. Check whether the action model still does.

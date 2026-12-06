@@ -1,5 +1,5 @@
 import type { Card } from "./cards.ts";
-import type { Choice, Game } from "./game.ts";
+import { type Choice, type Game, RAID } from "./game.ts";
 import { label } from "./labels.ts";
 import { name, TYPE } from "./map.ts";
 
@@ -67,6 +67,12 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Take ${label(g.players[c.from].guild[c.card].id)} from ${who(c.from)}`;
     case "discard":
       return `Discard ${c.resource}`;
+    case "arrange":
+      return `Arrange ${[3, 2, 1]
+        .map((k) => [k, c.slots.filter((r, i) => r && RAID[i] === k)] as const)
+        .filter(([, rs]) => rs.length)
+        .map(([k, rs]) => `${rs.join(", ")} at ${k} ${k === 1 ? "key" : "keys"}`)
+        .join("; ")}`;
     case "ransack":
       return `Ransack ${label(g.court[c.card].card.id)}`;
     case "gate":

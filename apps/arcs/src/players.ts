@@ -1,5 +1,5 @@
 import type { Ambition } from "./cards.ts";
-import { type Choice, type Decision, Game, type Policy, randomPolicy, type Target } from "./game.ts";
+import { type Choice, type Decision, Game, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, SLOTS, TYPE } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
@@ -259,6 +259,10 @@ export const STEPS = {
   /** Discard the resource we want least. */
   discard(g, d) {
     return best(d, "discard", (c) => -want(g, c.resource));
+  },
+  /** Put the resources we want most where a raid costs the most keys. */
+  arrange(g, d) {
+    return best(d, "arrange", (c) => c.slots.reduce((s, r, i) => s + (r ? RAID[i] * want(g, r) : 0), 0));
   },
   /** Declare an ambition we alone lead when a card offers one. */
   ambition(g, d) {

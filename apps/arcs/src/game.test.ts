@@ -208,8 +208,27 @@ test("a resource that doesn't fit makes its taker discard one", () => {
   ]);
   g.apply({ kind: "discard", resource: "fuel" });
   assert.deepEqual(p.slots.slice(0, 2), ["weapon", "relic"]);
-  assert.equal(g.stack.length, 0);
   assert.equal(g.supply.fuel, 5);
+  assert.deepEqual(g.decision()?.options, [
+    { kind: "arrange", slots: ["weapon", "relic", null, null, null, null] },
+    { kind: "arrange", slots: ["relic", "weapon", null, null, null, null] },
+  ]);
+  g.apply({ kind: "arrange", slots: ["relic", "weapon", null, null, null, null] });
+  assert.deepEqual(p.slots, ["relic", "weapon", null, null, null, null]);
+  assert.equal(g.stack.length, 0);
+});
+
+test("a gain fills the slots that cost the most keys to raid, in any order that differs in cost", () => {
+  const g = blank();
+  const p = g.players[0];
+  p.cities = 2;
+  p.slots = [null, "fuel", "fuel", null, "relic", null];
+  g.supply.weapon = 4;
+  g.gain(0, "weapon");
+  const options = g.decision()!.options.map((c) => (c.kind === "arrange" ? c.slots : []));
+  assert.equal(options.length, 7);
+  for (const slots of options) assert.deepEqual([slots[2], slots[4]], [null, null]);
+  assert.deepEqual(options[0], ["weapon", "relic", null, "fuel", null, "fuel"]);
 });
 
 test("move: a catapult from a Loyal starport keeps going through gates, until a gate someone else controls", () => {

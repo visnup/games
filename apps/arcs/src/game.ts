@@ -7,6 +7,8 @@ export { mulberry32, shuffle };
 
 /** Raid cost of each resource slot on a player board, left to right. */
 export const RAID = [3, 1, 1, 2, 1, 3];
+/** Open slots by how many open, the most costly to raid first. */
+const ARRANGE: Record<number, number[]> = { 2: [0, 1], 3: [0, 1, 2], 4: [0, 3, 1, 2], 6: [0, 5, 3, 1, 2, 4] };
 /** Power to win, by player count. */
 export const TARGET: Record<number, number> = { 2: 33, 3: 30, 4: 27 };
 /** Each ambition marker's first and second place Power, then the same flipped. */
@@ -89,6 +91,7 @@ export type Choice =
   | { kind: "steal"; from: number; slot: number }
   | { kind: "take"; from: number; card: number }
   | { kind: "discard"; resource: Resource }
+  | { kind: "arrange"; slots: (Resource | null)[] }
   | { kind: "ransack"; card: number }
   | { kind: "gate"; system: number }
   // Guild cards
@@ -137,6 +140,7 @@ type Task =
   | { t: "outrage" }
   | { t: "raid"; keys: number }
   | { t: "overflow"; seat: number }
+  | { t: "arrange"; seat: number }
   | { t: "ransack"; seat: number; victim: number }
   | { t: "refill"; i: number }
   | { t: "eliminated"; seat: number }
@@ -405,10 +409,52 @@ export class Game {
     this.supply[r]--;
     this.hold(seat, r);
   }
+  /** Takes `r`, then lets the player rearrange their slots once any discards are done (rule 9.2.1). */
   hold(seat: number, r: Resource) {
     const p = this.players[seat];
     p.extra.push(r);
+    if (!this.stack.some((t) => t.t === "arrange" && t.seat === seat)) this.stack.push({ t: "arrange", seat });
     this.fit(seat);
+  }
+  /**
+   * Every way to arrange a player's resources that differs in raid cost. Resources fill the most
+   * costly open slots first, since an empty slot can't be raided.
+   */
+  arrangements(p: Player): (Resource | null)[][] {
+    const open = this.open(p);
+    const counts = new Map<Resource, number>();
+    let held = 0;
+    for (let i = 0; i < open; i++) {
+      const r = p.slots[i];
+      if (!r) continue;
+      counts.set(r, (counts.get(r) ?? 0) + 1);
+      held++;
+    }
+    const tiers: number[][] = [];
+    for (const s of ARRANGE[open].slice(0, held)) {
+      const last = tiers.at(-1);
+      if (last && RAID[last[0]] === RAID[s]) last.push(s);
+      else tiers.push([s]);
+    }
+    const kinds = [...counts.keys()];
+    const out: (Resource | null)[][] = [];
+    const slots: (Resource | null)[] = [...p.slots];
+    for (let i = 0; i < open; i++) slots[i] = null;
+    const fill = (tier: number, k: number, at: number) => {
+      if (tier === tiers.length) return out.push([...slots]);
+      if (at === tiers[tier].length) return fill(tier + 1, 0, 0);
+      for (let j = k; j < kinds.length; j++) {
+        const r = kinds[j];
+        if (!counts.get(r)) continue;
+        counts.set(r, counts.get(r)! - 1);
+        slots[tiers[tier][at]] = r;
+        fill(tier, j, at + 1);
+        slots[tiers[tier][at]] = null;
+        counts.set(r, counts.get(r)! + 1);
+      }
+    };
+    fill(0, 0, 0);
+    return out;
   }
   /** Moves resources out of closed slots and in from `extra`, left to right; asks for discards if they don't fit. */
   fit(seat: number) {
@@ -741,6 +787,8 @@ export class Game {
         if (!p.extra.length) return null;
         return [...new Set([...p.slots, ...p.extra].filter((r) => r !== null))].map((resource) => ({ kind: "discard", resource }));
       }
+      case "arrange":
+        return this.arrangements(this.players[t.seat]).map((slots) => ({ kind: "arrange", slots }));
       case "ransack": {
         const out: Choice[] = [];
         this.court.forEach(({ card: c, agents }, card) => c.kind === "guild" && agents[t.victim] && out.push({ kind: "ransack", card }));
@@ -1011,6 +1059,10 @@ export class Game {
         if (!p.extra.length) this.stack.splice(this.stack.lastIndexOf(t), 1);
         return;
       }
+      case "arrange":
+        this.stack.pop();
+        this.players[(t as { seat: number }).seat].slots = [...c.slots];
+        return;
       case "ransack": {
         const { seat } = t as { seat: number };
         this.stack.pop();

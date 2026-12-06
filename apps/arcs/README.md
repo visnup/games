@@ -208,8 +208,11 @@ A rule's worth is how much less often a default without it wins, seated with def
 | take      | take a Guild card rather than steal a resource                                               |       2.9 |       4.4 |       2.9 |
 | steal     | steal the resource you want most, from the leader                                            |       6.9 |       7.3 |      11.4 |
 | discard   | discard the resource you want least                                                          |       0.5 |       0.8 |       0.6 |
+| arrange   | put the resources you want most in the slots that cost a raid the most keys                  |       1.2 |       0.6 |       1.2 |
 | ambition  | declare an ambition you alone lead when a card offers one                                    |       1.2 |       0.9 |       0.7 |
 | stop      | stop whatever else a card offers                                                             |       0.8 |       0.4 |       0.6 |
+
+Rule 9.2.1 lets you rearrange your resources whenever you take one. Until 2026-12-05 nobody did: a resource just filled the leftmost empty slot. I measured arrange against the league, with random arrangements in its place (40,000 games each).
 
 Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. Moves, Guild Preludes and gates took over much of what it did.
 
@@ -371,5 +374,7 @@ Two independent sets of 16 full-game playouts of the same options agree with a c
 | -------------- | --------: | --------: | --------: |
 | the league     |      +2.0 |      +1.3 |      +0.7 |
 | action round 2 |      +2.1 |      +2.3 |      +3.0 |
+
+Round 4 did the same with round 3: 112,032 more decisions in 86 minutes. It gained nothing beyond the noise: +0.0, +0.2 and +0.3 against the league, and -0.2, +0.9 and +0.9 against a table of Hard (20,000 games, ±0.7 points). So the action rounds stop at 3 too.
 
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.
