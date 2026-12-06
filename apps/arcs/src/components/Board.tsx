@@ -304,9 +304,15 @@ const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"
 
 function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
   return (
-    <span className="inline-flex gap-0.5 align-middle" title={a}>
-      {AMBITION_ICONS[a].map((r) => (
-        <Icon key={r} name={r} color="currentColor" field={r === "agent" || r === "ship" ? "none" : undefined} className={className} />
+    <span className={`relative inline-block align-middle ${className}`} title={a}>
+      {AMBITION_ICONS[a].map((r, i, all) => (
+        <Icon
+          key={r}
+          name={r}
+          color="currentColor"
+          field={r === "agent" || r === "ship" ? "none" : undefined}
+          className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`}
+        />
       ))}
     </span>
   );
