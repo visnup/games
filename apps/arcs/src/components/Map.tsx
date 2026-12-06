@@ -71,7 +71,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   );
 }
 
-/** Each seat's ships in `s`: a filled ship with the fresh count, and an outlined one with the damaged count. */
+/** Each seat's ships in `s`: a filled ship with the fresh count, and an outlined broken link with the damaged count. */
 function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
   const here = game.players.map((p) => p.seat).filter((seat) => game.fresh[s][seat] || game.damaged[s][seat]);
   return (
@@ -88,7 +88,7 @@ function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
               const kx = (j - (kinds.length - 1) / 2) * 13;
               return (
                 <g key={kind}>
-                  <Icon name="ship" color={SEATS[seat]} field={kind === "ship" ? SEATS[seat] : "none"} x={kx - 7} y={-8} width={14} height={14} />
+                  <Icon name={kind === "ship" ? "ship" : "broken"} color={SEATS[seat]} field={kind === "ship" ? SEATS[seat] : "none"} x={kx - 7} y={-8} width={14} height={14} />
                   <text x={kx} y={16} textAnchor="middle" className="fill-white text-[10px] font-bold">
                     {k}
                   </text>

@@ -299,8 +299,8 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   );
 }
 
-/** What each ambition counts: an outlined agent is a captive and an outlined ship a trophy. */
-const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["ship"], keeper: ["relic"], empath: ["psionic"] };
+/** What each ambition counts: an outlined agent is a captive and an outlined broken link a trophy. */
+const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["broken"], keeper: ["relic"], empath: ["psionic"] };
 
 function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
   return (
@@ -310,7 +310,7 @@ function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
           key={r}
           name={r}
           color="currentColor"
-          field={r === "agent" || r === "ship" ? "none" : undefined}
+          field={r === "agent" || r === "broken" ? "none" : undefined}
           className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`}
         />
       ))}
