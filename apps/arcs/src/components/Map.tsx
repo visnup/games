@@ -36,7 +36,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
     <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map max-h-[calc(100dvh-1.5rem)] w-full" role="img" aria-label="The map">
       <defs>
         <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation={6} />
+          <feGaussianBlur stdDeviation={3.5} />
         </filter>
       </defs>
       {links.map(([a, b]) => {
@@ -51,7 +51,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         return (
           <g key={s} transform={`translate(${x} ${y})`} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
-            {control !== null && <circle r={r + 5} fill={SEATS[control]} filter="url(#glow)" />}
+            {control !== null && <circle r={r + 2} fill={SEATS[control]} opacity={0.7} filter="url(#glow)" />}
             <circle r={r} fill="#1d1838" />
             <circle r={r} fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"} fillOpacity={TYPE[s] ? 0.22 : 1} className="stroke-white/10" strokeWidth={3} />
             <text x={TYPE[s] ? -9 : 0} y={-r + 13} textAnchor="middle" className="fill-white/70 text-[10px]">
