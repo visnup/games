@@ -55,13 +55,15 @@ export const replaceGone = mutation({
     const game = (await db.get("games", id))!;
     if (game.winner !== undefined) return;
     const now = Date.now();
-    const seats = await Promise.all(
+    let seats = await Promise.all(
       game.seats.map(async (s) => {
         if (!("player" in s)) return s;
         const p = await db.get("players", s.player);
         return p && p.lastSeen > now - window ? s : { bot: "default" as const };
       }),
     );
+    // the last person at the table keeps their seat, gone or not
+    if (!seats.some((s) => "player" in s)) seats = game.seats;
     if (seats.some((s, i) => s !== game.seats[i])) await db.patch("games", id, { seats });
     // plays any bots that are up, as after the game's rules change under a game in progress
     await play(db, { ...game, seats }, await log(db, id), []);
