@@ -8,11 +8,8 @@ export const place = (s: number) => (TYPE[s] ? `${name(s)} ${TYPE[s]}` : `gate $
 
 export const cardName = (c: Card) => `${c.number} ${c.suit}`;
 
-/** In a raid, what a steal costs of the keys left. */
-function keys(g: Game, cost: number) {
-  const t = g.stack.at(-1);
-  return t?.t === "raid" ? ` (${cost} of ${t.keys} ${t.keys === 1 ? "key" : "keys"})` : "";
-}
+/** In a raid, a key for each a steal costs. */
+const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");
 
 /** The systems an option involves, for finding it on the map. */
 export function systems(c: Choice): number[] {
