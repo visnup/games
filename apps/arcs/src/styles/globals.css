@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  /* The game sets FM Bolyar Pro for titles and Neue Kabel for text. Copperplate and Avenir are the nearest that ship with Apple systems. */
-  --font-display: Copperplate, "Copperplate Gothic", "Copperplate Gothic Bold", Optima, Candara, serif;
+  /* The game sets FM Bolyar Pro for titles and Neue Kabel for text. Optima Bold in caps and Avenir are the nearest that ship with Apple systems. */
+  --font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --font-numbers: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Nimbus Sans Narrow", sans-serif-condensed, sans-serif;
   --color-accent: var(--accent);

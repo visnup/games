@@ -7,7 +7,7 @@ export default function Home() {
     <main className="grid min-h-dvh place-items-center p-4">
       <section className="panel w-full max-w-sm px-6 pt-10 pb-6 text-center">
         <img src="/favicon.svg" alt="" className="mx-auto mb-3 size-20" />
-        <h1 className="font-display text-4xl font-bold tracking-wide">Arcs</h1>
+        <h1 className="font-display text-4xl font-bold tracking-wide uppercase">Arcs</h1>
         <p className="mt-2 mb-6 text-sm opacity-70">A game of fleets, cities and a fickle Court, for 2 to 4. Play with friends online, with bots in the empty seats.</p>
         <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomWord()}`)}>
           Start a table
