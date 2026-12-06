@@ -21,7 +21,7 @@ The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `r
   | top 4 on 32 redeals               | 36.4%     |           |           |
   | top 5, racing up to 64            | 40.3%     | 49.9%     | 68.9%     |
   | that, keeping the model's pick    | 42.9%     | 54.8%     | 68.1%     |
-  | `expert`: that with the top 8     | 49.0%     | 55.5%     | 72.0%     |
+  | `expert`: that with the top 8     | 47.9%     | 55.5%     | 72.0%     |
   | that with the top 12              | 48.0%     |           |           |
   | that with every candidate         | 43.1%     |           |           |
 
