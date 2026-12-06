@@ -16,7 +16,7 @@ import { redeal } from "../src/search.ts";
  * the seat's Power less the best Rival's, plus 10 for a win. A playout stops after the chapter `chapters` past the
  * current one, so 0 stops at the end of this chapter, and the default 99 at the end of the game. With `actions` it writes the seat's
  * action decisions instead: the default's pick and up to `actions - 1` other candidates. With `rollout`
- * "default", everyone plays the default in the playouts.
+ * "default", everyone plays the default in the playouts, and with "self", everyone but the seat.
  */
 export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, rollout: string, seed: number, n: number) {
   const rng = mulberry32(seed);
@@ -41,6 +41,7 @@ export function shard(players: number, deals: number, out: string, play: string,
             for (let j = 0; j < deals; j++) {
               const c = redeal(g, seat, base + j);
               if (rollout === "default") c.policies = c.policies.map(() => defaultPolicy);
+              if (rollout === "self") c.policies = c.policies.map((p, s) => (s === seat ? p : defaultPolicy));
               try {
                 c.decision();
                 c.apply(option);

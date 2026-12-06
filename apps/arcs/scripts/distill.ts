@@ -4,11 +4,14 @@
  */
 import { parseArgs } from "node:util";
 import { type Choice, type Decision, Game, mulberry32 } from "../src/game.ts";
-import { hard } from "../src/hard.ts";
-import { isGate } from "../src/map.ts";
-import { defaultPolicy } from "../src/players.ts";
+import { hard as model } from "../src/hard.ts";
+import { expert } from "../src/search.ts";
+import { isGate, TYPE } from "../src/map.ts";
+import { defaultPolicy, want } from "../src/players.ts";
 
-const { values: args } = parseArgs({ options: { n: { type: "string", default: "200" }, players: { type: "string", default: "4" }, top: { type: "string", default: "30" }, moves: { type: "boolean" } } });
+const { values: args } = parseArgs({
+  options: { n: { type: "string", default: "200" }, players: { type: "string", default: "4" }, top: { type: "string", default: "30" }, moves: { type: "boolean" }, expert: { type: "boolean" } },
+});
 
 const say = (g: Game, d: Decision, c: Choice) => {
   const hand = g.players[d.seat].hand;
@@ -33,6 +36,9 @@ const say = (g: Game, d: Decision, c: Choice) => {
       ]
         .filter(Boolean)
         .join(" ");
+    case "tax":
+      if (!args.moves) return "tax";
+      return `tax ${TYPE[c.system]} ${g.buildings[c.system][c.slot]!.owner === d.seat ? "own" : "rival"} want ${want(g, TYPE[c.system]!)}${g.supply[TYPE[c.system]!] && g.empty(g.players[d.seat]) ? "" : " no-room"}`;
     case "build":
     case "repair":
       return `${c.kind} ${c.piece}`;
@@ -45,6 +51,7 @@ const say = (g: Game, d: Decision, c: Choice) => {
   }
 };
 
+const hard = args.expert ? expert : model;
 const rng = mulberry32(1);
 const pairs = new Map<string, number>();
 const totals = new Map<string, number>();
