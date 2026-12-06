@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
@@ -93,7 +93,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             </button>
           )}
         </section>
-        <Log picks={picks.slice(0, at)} who={who} />
+        <Log game={game} picks={picks.slice(0, at)} who={who} />
         <Round game={game} who={who} />
         <Ambitions game={game} />
         <Court game={game} />
@@ -102,14 +102,20 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   );
 }
 
-/** The last picks, newest last. */
-function Log({ picks, who }: { picks: Pick[]; who: (s: number) => string }) {
-  if (!picks.length) return null;
+/** The last 100 picks, newest last, scrolled to the newest. The chapter and its lead scroll away above them. */
+function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number) => string }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    ref.current?.scrollTo({ top: ref.current.scrollHeight });
+  }, [picks.length]);
   return (
-    <section className="panel p-4">
-      <h2 className="label m-0 mb-2">Just now</h2>
+    <section ref={ref} className="panel max-h-80 overflow-y-auto p-4">
+      <h2 className="label m-0 mb-2">
+        Chapter {game.chapter}
+        {game.lead && ` · ${game.lead.suit} led`}
+      </h2>
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
-        {picks.slice(-10).map((p, i, all) => (
+        {picks.slice(-100).map((p, i, all) => (
           <li key={picks.length - all.length + i} className={i === all.length - 1 ? "font-semibold" : "opacity-70"}>
             <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> {p.text}
             {p.lines
@@ -223,10 +229,6 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
 function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <section className="panel p-4">
-      <h2 className="label m-0 mb-2">
-        Chapter {game.chapter}
-        {game.lead && ` · ${game.lead.suit} led`}
-      </h2>
       {game.played.length ? (
         <div className="flex flex-wrap gap-2">
           {game.played.map((x, i) => (
@@ -241,9 +243,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
       ) : (
         <p className="m-0 text-sm opacity-60">No cards played yet this round.</p>
       )}
-      <p className="mt-2 mb-0 text-xs opacity-60">
-        {game.discard.length} action cards in the discard, {game.courtDeck.length} in the Court deck
-      </p>
+      <p className="mt-2 mb-0 text-xs opacity-60">{game.discard.length} action cards in the discard</p>
     </section>
   );
 }
@@ -277,7 +277,7 @@ function Ambitions({ game }: { game: Game }) {
 function Court({ game }: { game: Game }) {
   return (
     <section className="panel p-4">
-      <h2 className="label m-0 mb-2">Court</h2>
+      <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {game.court.map(({ card, agents }, i) => (
           <li key={i} className="rounded-lg bg-white/5 p-2 text-sm" title={LABELS[card.id][1]}>
