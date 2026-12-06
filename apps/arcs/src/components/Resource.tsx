@@ -67,13 +67,36 @@ export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement
 /** The initiative: a crown, like a chess queen's. */
 export const Initiative = (props: SVGProps<SVGSVGElement>) => <Icon name="initiative" color="#f2b134" {...props} />;
 
+/** The triangle (50,10), (92,84), (8,84), grown by `d` with corners rounded to radius `d`. */
+function rounded(d: number) {
+  const p = [
+    [50, 10],
+    [92, 84],
+    [8, 84],
+  ];
+  const normal = (a: number[], b: number[]) => {
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const l = Math.hypot(dx, dy);
+    return [dy / l, -dx / l];
+  };
+  return (
+    p
+      .map((v, i) => {
+        const nIn = normal(p[(i + 2) % 3], v);
+        const nOut = normal(v, p[(i + 1) % 3]);
+        return `${i ? "L" : "M"}${v[0] + nIn[0] * d},${v[1] + nIn[1] * d}A${d},${d} 0 0 1 ${v[0] + nOut[0] * d},${v[1] + nOut[1] * d}`;
+      })
+      .join("") + "Z"
+  );
+}
+
 /** A city or starport: its icon in a rounded triangle of its owner's color. Without a color, the empty space for one. */
 export function Building({ kind, color, ...props }: { kind: "city" | "starport"; color?: string } & SVGProps<SVGSVGElement>) {
   const [tint, outline] = ICONS[kind];
   return (
     <svg viewBox="0 0 100 92" role="img" aria-label={kind} {...props}>
       <title>{kind}</title>
-      <polygon points="50,10 92,84 8,84" fill={color ?? "none"} stroke={color ?? "rgb(255 255 255 / 0.4)"} strokeWidth={color ? 14 : 5} strokeLinejoin="round" />
+      {color ? <path d={rounded(7)} fill={color} /> : <path d={rounded(4.5)} fill="none" stroke="rgb(255 255 255 / 0.4)" strokeWidth={5} />}
       {color && (
         <svg x={29} y={38} width={42} height={42} viewBox="0 0 256 256" fill="#000">
           <path d={tint} opacity={0.2} />
