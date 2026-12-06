@@ -25,7 +25,7 @@ test("a replay stops at a person's decision", () => {
 });
 
 test("a pick can be taken back only while it draws nothing hidden", () => {
-  const setup = { players: 3, seed: 5, bots: [false, false, false] };
+  const setup = { players: 3, seed: 5, bots: [false, false, false] as false[] };
   const { made } = replay({ ...setup, bots: Array(3).fill("default") }, []);
   const kinds = { undoable: new Set<string>(), not: new Set<string>() };
   for (let k = 1; k <= made.length; k++) {

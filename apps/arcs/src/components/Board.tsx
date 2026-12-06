@@ -34,7 +34,12 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     const out: Pick[] = [];
     replay(people, saved.log, {}, (g, d, choice) => {
       // what follows from each pick: dice, hits, captures, scoring
-      g.log ??= (line) => out.at(-1)?.lines.push(line);
+      g.log ??= (line) => {
+        const b = g.battle;
+        // an intercept hits once per fresh defending ship, and those take no hits before it lands
+        const n = b && b.roll.intercept ? g.fresh[b.system][b.defender] : 0;
+        out.at(-1)?.lines.push(b && line.includes(" battles ") ? line.replace(/"intercept":\d+/, `"intercept":${n}`) : line);
+      };
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [] });
     });
     return out;
