@@ -16,7 +16,6 @@ export default defineSchema({
     seed: v.number(),
     first: v.number(),
     seats: v.array(v.union(v.object({ player: v.id("players") }), v.object({ bot: bot }))),
-    deck: v.optional(v.array(v.string())),
     winner: v.optional(v.union(v.number(), v.null())),
   }).index("byTable", ["table"]),
   decisions: defineTable({
@@ -24,6 +23,5 @@ export default defineSchema({
     n: v.number(),
     choice: v.any(),
     bot: v.boolean(),
-    hands: v.optional(v.array(v.array(v.string()))),
   }).index("byGame", ["game", "n"]),
 });
