@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 export const RESOURCE_COLORS: Record<string, string> = { material: "#b9925e", fuel: "#e8c547", weapon: "#e05a5a", relic: "#5aa9e6", psionic: "#b583e0" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
-// cube, flame, sword, sketch-logo and eye. Each is its tint at 20%, then its outline.
+// cube, flame, sword, sketch-logo, eye and crown. Each is its tint at 20%, then its outline.
 const ICONS: Record<string, [string, string]> = {
   material: [
     "M128,129.09V232a8,8,0,0,1-3.84-1l-88-48.16a8,8,0,0,1-4.16-7V80.2a8,8,0,0,1,.7-3.27Z",
@@ -25,16 +25,25 @@ const ICONS: Record<string, [string, string]> = {
     "M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z",
     "M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z",
   ],
+  initiative: [
+    "M216.71,99.73l-15.6,93.59a8,8,0,0,1-7.89,6.68H62.78a8,8,0,0,1-7.89-6.68L39.29,99.73l.08,0a19.82,19.82,0,0,0,9.22-4.16h0L88,144l32-73.65h0a20,20,0,0,0,15.92,0h0L168,144l39.39-48.48h0a19.82,19.82,0,0,0,9.22,4.16Z",
+    "M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80ZM128,40a12,12,0,1,1-12,12A12,12,0,0,1,128,40ZM24,80A12,12,0,1,1,36,92,12,12,0,0,1,24,80ZM193.22,192H62.78L48.86,108.52,81.79,149A8,8,0,0,0,88,152a7.83,7.83,0,0,0,1.08-.07,8,8,0,0,0,6.26-4.74l29.3-67.4a27,27,0,0,0,6.72,0l29.3,67.4a8,8,0,0,0,6.26,4.74A7.83,7.83,0,0,0,168,152a8,8,0,0,0,6.21-3l32.93-40.52ZM220,92a12,12,0,1,1,12-12A12,12,0,0,1,220,92Z",
+  ],
 };
 
-/** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
-export function Resource({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) {
-  const [tint, outline] = ICONS[r];
+function Icon({ name, color, ...props }: { name: string; color: string } & SVGProps<SVGSVGElement>) {
+  const [tint, outline] = ICONS[name];
   return (
-    <svg viewBox="0 0 256 256" fill={RESOURCE_COLORS[r]} role="img" aria-label={r} {...props}>
-      <title>{r}</title>
+    <svg viewBox="0 0 256 256" fill={color} role="img" aria-label={name} {...props}>
+      <title>{name}</title>
       <path d={tint} opacity={0.2} />
       <path d={outline} />
     </svg>
   );
 }
+
+/** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
+export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} {...props} />;
+
+/** The initiative: a crown, like a chess queen's. */
+export const Initiative = (props: SVGProps<SVGSVGElement>) => <Icon name="initiative" color="#f2b134" {...props} />;

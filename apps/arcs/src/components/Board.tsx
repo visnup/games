@@ -10,7 +10,7 @@ import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
-import { Resource } from "./Resource";
+import { Initiative, Resource } from "./Resource";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -134,7 +134,7 @@ function Seats({ game, who, turn, view }: { game: Game; who: (s: number) => stri
             <b className="truncate">
               {who(p.seat)}
               {p.seat === view && " (you)"}
-              {game.initiative === p.seat && " ★"}
+              {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>
             <span className="font-numbers text-lg" title={`Power, of ${TARGET[game.n]} to win`}>
               {p.power}
