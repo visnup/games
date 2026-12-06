@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { shuffle } from "../src/game.ts";
 import { expert } from "../src/search.ts";
-import { replay, setup } from "../src/replay.ts";
+import { replay, setup, undoable } from "../src/replay.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
@@ -80,6 +80,22 @@ export const decide = mutation({
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (!decision || decision.seat !== seat) throw new Error("not your decision");
     await play(ctx, game, past, [choice]);
+  },
+});
+
+/** Takes back `player`'s pick, if it was the last one made and drew nothing hidden. */
+export const undo = mutation({
+  args: { game: v.id("games"), player: v.id("players"), n: v.number() },
+  handler: async ({ db }, { game: id, player, n }) => {
+    const game = (await db.get("games", id))!;
+    const past = await log(db, id);
+    const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
+    if (n !== past.length || !undoable(replay({ ...setup(game), bots: [] }, past), seat)) throw new Error("that pick can't be taken back");
+    const pick = await db
+      .query("decisions")
+      .withIndex("byGame", (q) => q.eq("game", id).eq("n", n - 1))
+      .unique();
+    await db.delete("decisions", pick!._id);
   },
 });
 

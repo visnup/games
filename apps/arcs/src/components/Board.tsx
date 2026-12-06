@@ -6,7 +6,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
-import { replay, setup } from "../replay.ts";
+import { replay, setup, undoable } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
 import { Building, Icon, Initiative, Resource, WithIcons } from "./Resource";
@@ -50,12 +50,14 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
     return () => clearTimeout(timeout);
   }, [at, saved.log.length, picks, step, seat]);
-  const { game, decision, n } = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
+  const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
+  const { game, decision, n } = replayed;
   const caught = at === saved.log.length;
   const last = at ? picks[at - 1] : null;
   const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
+  const undo = useMutation(api.games.undo);
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
@@ -106,6 +108,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             <Prompt game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
+          )}
+          {open && caught && undoable(replayed, seat) && (
+            <button className="quiet mt-2 text-sm" onClick={() => undo({ game: saved._id, player: me!, n })}>
+              Undo
+            </button>
           )}
           {open && !caught && (
             <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>

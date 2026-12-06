@@ -18,15 +18,23 @@ export const setup = ({ seats, seed }: { seats: ({ bot: string } | object)[]; se
 /**
  * Plays `setup` through `log`, with bots picking for their seats as the player of their kind in
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
- * many decisions came before it, and the bots' picks made past `log`. `onPick` sees each pick
- * before it's made.
+ * many decisions came before it, the bots' picks made past `log`, the seat of the last pick, and
+ * the last pick that drew something hidden (a die, a shuffle or a Court card), or -1. `onPick` sees
+ * each pick before it's made.
  */
 export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
-  const game = new Game({ players: setup.players, rng: mulberry32(setup.seed) });
+  const dice = mulberry32(setup.seed);
+  let draws = 0;
+  const game = new Game({ players: setup.players, rng: () => (draws++, dice()) });
   const made: number[] = [];
   let n = 0;
+  let drawn = -1;
+  let last = -1;
   let d: Decision | null = game.decision();
+  let mark = [draws, game.courtDeck[0]];
+  const hidden = () => draws !== mark[0] || game.courtDeck[0] !== mark[1];
   for (; d; d = game.decision(), n++) {
+    if (hidden()) drawn = n - 1;
     let i = log[n];
     if (i === undefined) {
       const kind = setup.bots[d.seat];
@@ -39,8 +47,14 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);
     onPick?.(game, d, d.options[i]);
+    mark = [draws, game.courtDeck[0]];
+    last = d.seat;
     game.apply(d.options[i]);
   }
+  if (hidden()) drawn = n - 1;
   if (n < log.length) throw new Error(`${log.length - n} decisions past the end of the game`);
-  return { game, decision: d, n, made };
+  return { game, decision: d, n, made, last, drawn };
 }
+
+/** Whether `seat` may take back the last pick: it was theirs, and it drew nothing hidden. */
+export const undoable = ({ game, n, last, drawn }: ReturnType<typeof replay>, seat: number) => n > 0 && last === seat && drawn < n - 1 && !game.over;
