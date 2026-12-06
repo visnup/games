@@ -1,7 +1,7 @@
 import type { Decision, Game, Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { isCards } from "../src/learned.ts";
-import { redeal } from "./decisions.ts";
+import { redeal } from "../src/search.ts";
 
 /**
  * A player that plays each card decision's options out on `deals` redeals, the same redeals for

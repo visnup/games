@@ -1,7 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-/** A bot's kind: medium (the default player) or hard (the learned one, `src/hard.ts`). */
+/** A bot's kind: medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("default"), v.literal("hard"));
 
 export default defineSchema({

@@ -9,4 +9,5 @@ import model from "./packed/model.ts";
  * 2's) and action decisions by the packed action model (round 3, fit to action rounds 1 to 3's games).
  */
 export const forest = unpack(model);
-export const hard = learned(forest, defaultPolicy, unpack(actions));
+export const actionForest = unpack(actions);
+export const hard = learned(forest, defaultPolicy, actionForest);

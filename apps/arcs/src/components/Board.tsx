@@ -14,7 +14,7 @@ import { Building, Icon, Initiative, Resource } from "./Resource";
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
   default: { name: "Medium", title: "The default player's rules" },
-  hard: { name: "Hard", title: "The rules, with card play by a learned model" },
+  hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };
 
 const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#d45329", mobilization: "#31869b" };

@@ -6,7 +6,7 @@ import { Game, mulberry32 } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
 import { actionRows, candidates, isAction, isCards, learned, rows } from "../src/learned.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { redeal } from "./decisions.ts";
+import { redeal } from "../src/search.ts";
 
 /**
  * Plays `n` games of `players`, by the default, `hard` with `play` "hard", or else with `play` the learned player of that model.

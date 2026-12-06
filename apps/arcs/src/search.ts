@@ -1,25 +1,36 @@
 import { scoreAll, scoreFast } from "kit/trees.ts";
-import type { Decision, Game, Policy } from "../src/game.ts";
-import { forest } from "../src/hard.ts";
-import { actionRows, candidates, isAction, isCards, rows } from "../src/learned.ts";
-import { defaultPolicy } from "../src/players.ts";
-import { redeal } from "./decisions.ts";
-import { unpack } from "kit/trees.ts";
-import packed from "../src/packed/actions.ts";
+import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
+import { actionForest as actions, forest, hard } from "./hard.ts";
+import { actionRows, candidates, isAction, isCards, rows } from "./learned.ts";
+import { defaultPolicy } from "./players.ts";
 
-const actions = unpack(packed);
+/**
+ * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
+ * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
+ */
+export function redeal(g: Game, seat: number, seed: number) {
+  const c = g.clone();
+  c.rng = mulberry32(seed);
+  const seen = new Set(c.seen);
+  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand)), ...c.discard.filter((x) => !seen.has(x))], c.rng);
+  for (const p of c.players) if (p.seat !== seat) p.hand = pool.splice(0, p.hand.length);
+  c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
+  c.courtDeck = shuffle(c.courtDeck, c.rng);
+  return c;
+}
 
 /**
  * Hard, but at each card and action decision it plays the models' top `k` options out on `deals`
  * redeals to the end of the chapter `chapters` past this one, everyone playing the default after,
- * and takes the best Power margin.
+ * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action decisions.
  */
-export function search(k: number, deals: number, chapters = 0): Policy {
+export function search(k: number, deals: number, chapters = 0, scope = 0): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = defaultPolicy.choose(g, d);
       let which: number[];
       let scores: Float64Array;
+      if (isCards(d) ? scope === 2 : scope === 1) return hard.choose(g, d);
       if (isCards(d)) {
         which = d.options.map((_, i) => i);
         const xs = rows(g, d, pick);
@@ -57,3 +68,6 @@ export function search(k: number, deals: number, chapters = 0): Policy {
     },
   };
 }
+
+/** Online Hard: Hard, checking its top 2 actions on 16 redeals to the end of the chapter. */
+export const expert = search(2, 16, 0, 2);

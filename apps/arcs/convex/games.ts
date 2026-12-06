@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { shuffle } from "../src/game.ts";
-import { hard } from "../src/hard.ts";
+import { expert } from "../src/search.ts";
 import { replay, setup } from "../src/replay.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
@@ -9,7 +9,7 @@ import { bot } from "./schema.js";
 
 /** Checks `made`, people's new picks, by replaying with them, then saves them and the bots' picks up to the next person's. */
 async function play(db: MutationCtx["db"], game: Doc<"games">, log: number[], made: number[]) {
-  const { game: g, made: bots } = replay(setup(game), [...log, ...made], { hard });
+  const { game: g, made: bots } = replay(setup(game), [...log, ...made], { hard: expert });
   const saved = [...made.map((choice) => ({ choice, bot: false })), ...bots.map((choice) => ({ choice, bot: true }))];
   for (const [i, d] of saved.entries()) await db.insert("decisions", { game: game._id, n: log.length + i, ...d });
   if (g.over) await db.patch("games", game._id, { winner: g.winner });

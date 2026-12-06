@@ -4,7 +4,8 @@ import { label } from "../src/cards.ts";
 import { COURT } from "../src/court.ts";
 import { isCards } from "../src/learned.ts";
 import { isGate } from "../src/map.ts";
-import { type Choice, type Decision, Game, mulberry32, randomPolicy, shuffle } from "../src/game.ts";
+import { type Choice, type Decision, Game, mulberry32, randomPolicy } from "../src/game.ts";
+import { redeal } from "../src/search.ts";
 import { hard as hardPolicy } from "../src/hard.ts";
 import { defaultPolicy, STEPS, type StepName } from "../src/players.ts";
 
@@ -64,21 +65,6 @@ export function describe(g: Game, seat: number, c: Choice): string {
     default:
       return c.kind;
   }
-}
-
-/**
- * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
- * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
- */
-export function redeal(g: Game, seat: number, seed: number) {
-  const c = g.clone();
-  c.rng = mulberry32(seed);
-  const seen = new Set(c.seen);
-  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand)), ...c.discard.filter((x) => !seen.has(x))], c.rng);
-  for (const p of c.players) if (p.seat !== seat) p.hand = pool.splice(0, p.hand.length);
-  c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
-  c.courtDeck = shuffle(c.courtDeck, c.rng);
-  return c;
 }
 
 /** Plays `option` out from `g` on a redeal, everyone playing on as in `g`: whether `seat` won, and its Power less the best Rival's. */
