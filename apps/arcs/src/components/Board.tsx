@@ -10,7 +10,7 @@ import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
-import { Building, Initiative, Resource } from "./Resource";
+import { Building, Icon, Initiative, Resource } from "./Resource";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -189,25 +189,27 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
   );
 }
 
+/** `k` of a seat's pieces of a kind, in its color. */
+const Pieces = ({ seat, k, kind }: { seat: number; k: number; kind: (typeof KINDS)[number] }) => (
+  <span className="font-numbers inline-flex items-center" title={`${k} ${kind}${k === 1 ? "" : "s"}`}>
+    <Icon name={kind} color={SEATS[seat]} field={SEATS[seat]} className="size-4" />
+    {k}
+  </span>
+);
+/** Trophy kinds, in the order of `Player.trophies`. */
+const KINDS = ["ship", "city", "starport", "agent"] as const;
+
 /** A seat's captives and trophies by owner, its Outrage and extra resources. */
 function Spoils({ game, seat }: { game: Game; seat: number }) {
   const p = game.players[seat];
-  const trophies = p.trophies.map((t) => t.reduce((a, k) => a + k, 0));
-  const dots = (counts: number[]) =>
-    counts.map((k, o) =>
-      k ? (
-        <span key={o} className="font-numbers rounded px-1 text-black" style={{ background: SEATS[o] }}>
-          {k}
-        </span>
-      ) : null,
-    );
-  if (!p.captives.some(Boolean) && !trophies.some(Boolean) && !p.outrage.length) return null;
+  const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
+  if (!p.captives.some(Boolean) && !trophies.length && !p.outrage.length) return null;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
       {p.captives.some(Boolean) && <span className="opacity-75">Captives</span>}
-      {dots(p.captives)}
-      {trophies.some(Boolean) && <span className="ml-1 opacity-75">Trophies</span>}
-      {dots(trophies)}
+      {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
+      {trophies.length > 0 && <span className="ml-1 opacity-75">Trophies</span>}
+      {trophies}
       {p.outrage.length > 0 && <span className="ml-1 opacity-75">Outrage</span>}
       {p.outrage.map((r) => (
         <Resource key={r} r={r} className="size-4" />
@@ -278,13 +280,7 @@ function Court({ game }: { game: Game }) {
             <div className="flex items-center gap-2">
               {card.suit ? <Resource r={card.suit} className="size-4 shrink-0" /> : <span className="size-3 rounded-full bg-[#ddd]" />}
               <b className="flex-1">{LABELS[card.id][0]}</b>
-              {agents.map((k, seat) =>
-                k ? (
-                  <span key={seat} className="font-numbers rounded px-1 text-black" style={{ background: SEATS[seat] }}>
-                    {k}
-                  </span>
-                ) : null,
-              )}
+              {agents.map((k, seat) => (k ? <Pieces key={seat} seat={seat} k={k} kind="agent" /> : null))}
             </div>
             <p className="m-0 mt-1 text-xs opacity-70">{LABELS[card.id][1]}</p>
           </li>
