@@ -2,8 +2,8 @@ import type { Game } from "../game.ts";
 import { isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
-export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#9b8cf2"];
-export const SEAT_NAMES = ["Red", "Teal", "Gold", "Violet"];
+export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
+export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
 
 /**
  * Where each system sits: the clusters in play spread evenly around a ring, each gate inside and its

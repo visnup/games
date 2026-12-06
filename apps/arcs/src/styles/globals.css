@@ -52,7 +52,7 @@
   }
 
   .current {
-    outline: 2px solid rgb(255 255 255 / 0.7);
+    box-shadow: 0 0 22px 3px var(--glow);
   }
 
   .label {
