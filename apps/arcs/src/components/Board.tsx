@@ -6,7 +6,6 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
-import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
@@ -152,7 +151,7 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
           <div className="mt-1 opacity-75">
             {p.hand.length} cards · {p.ships} ships · {p.starports} starports · {p.agents} agents
           </div>
-          {p.guild.length > 0 && <div className="mt-1 text-xs opacity-75">{p.guild.map((c) => LABELS[c.id][0]).join(", ")}</div>}
+          {p.guild.length > 0 && <div className="mt-1 text-xs opacity-75">{p.guild.map((c) => c.name).join(", ")}</div>}
           <Spoils game={game} seat={p.seat} />
         </section>
       ))}
@@ -280,13 +279,13 @@ function Court({ game }: { game: Game }) {
       <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {game.court.map(({ card, agents }, i) => (
-          <li key={i} className="rounded-lg bg-white/5 p-2 text-sm" title={LABELS[card.id][1]}>
+          <li key={i} className="rounded-lg bg-white/5 p-2 text-sm">
             <div className="flex items-center gap-2">
               {card.suit ? <Resource r={card.suit} className="size-4 shrink-0" /> : <span className="size-3 rounded-full bg-[#ddd]" />}
-              <b className="flex-1">{LABELS[card.id][0]}</b>
+              <b className="flex-1">{card.name}</b>
               {agents.map((k, seat) => (k ? <Pieces key={seat} seat={seat} k={k} kind="agent" /> : null))}
             </div>
-            <p className="m-0 mt-1 text-xs opacity-70">{LABELS[card.id][1]}</p>
+            <CardText text={card.text} />
           </li>
         ))}
       </ul>
@@ -313,6 +312,22 @@ export function Card({ card, small }: { card: CardType; small?: boolean }) {
         ))}
       </span>
       <span className="text-[0.7em] tracking-wide uppercase">{card.suit.slice(0, 5)}</span>
+    </div>
+  );
+}
+
+/** A Court card's text: its **bold** and *italic* runs, a paragraph to a line. */
+function CardText({ text }: { text: string }) {
+  return (
+    <div className="mt-1 text-xs opacity-80">
+      {text
+        .split(/\n\s*/)
+        .filter(Boolean)
+        .map((line, i) => (
+          <p key={i} className="m-0 mt-1 first:mt-0">
+            {line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).map((run, j) => (run.startsWith("**") ? <b key={j}>{run.slice(2, -2)}</b> : run.startsWith("*") ? <i key={j}>{run.slice(1, -1)}</i> : run))}
+          </p>
+        ))}
     </div>
   );
 }

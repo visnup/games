@@ -1,6 +1,6 @@
 import type { Card } from "./cards.ts";
+import { courtName } from "./court.ts";
 import { type Choice, type Game, RAID } from "./game.ts";
-import { label } from "./labels.ts";
 import { name, TYPE } from "./map.ts";
 
 /** A system as players read it: its number, and a planet's resource. */
@@ -50,9 +50,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "battle":
       return `Battle ${who(c.defender)} at ${place(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
     case "influence":
-      return `Influence ${label(g.court[c.card].card.id)}`;
+      return `Influence ${courtName(g.court[c.card].card.id)}`;
     case "secure":
-      return `Secure ${label(g.court[c.card].card.id)}`;
+      return `Secure ${courtName(g.court[c.card].card.id)}`;
     case "spend":
       return `Spend ${g.players[seat].slots[c.slot]}${g.players[seat].slots[c.slot] !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     case "done":
@@ -64,7 +64,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "steal":
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}`;
     case "take":
-      return `Take ${label(g.players[c.from].guild[c.card].id)} from ${who(c.from)}`;
+      return `Take ${courtName(g.players[c.from].guild[c.card].id)} from ${who(c.from)}`;
     case "discard":
       return `Discard ${c.resource}`;
     case "arrange":
@@ -74,17 +74,17 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         .map(([k, rs]) => `${rs.join(", ")} at ${k} ${k === 1 ? "key" : "keys"}`)
         .join("; ")}`;
     case "ransack":
-      return `Ransack ${label(g.court[c.card].card.id)}`;
+      return `Ransack ${courtName(g.court[c.card].card.id)}`;
     case "gate":
       return `Into ${place(c.system)}`;
     case "prelude": {
       const what = [c.system !== undefined && `at ${place(c.system)}`, c.count !== undefined && `×${c.count}`, c.target !== undefined && `by ${cardName(g.played[c.target].card)}`].filter(Boolean).join(" ");
-      return `Use ${label(c.card)}${what ? ` ${what}` : ""}`;
+      return `Use ${courtName(c.card)}${what ? ` ${what}` : ""}`;
     }
     case "captive":
       return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;
     case "abduct":
-      return `Capture agents from ${label(g.court[c.card].card.id)}`;
+      return `Capture agents from ${courtName(g.court[c.card].card.id)}`;
     case "trade":
       return `Trade ${c.give} at ${place(c.system)}`;
     case "reroll":
@@ -138,7 +138,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
   const scored = line.match(/^(\w+): ([\d ]+?)(?: \((\d+)\))? → ([\d ]+)$/);
   if (scored) return `${scored[1][0].toUpperCase()}${scored[1].slice(1)} scores. Power: ${scored[4].split(" ").join(", ")}`;
   return line
-    .replace(/\bBC\d\d\b/g, (id) => label(id))
+    .replace(/\bBC\d\d\b/g, (id) => courtName(id))
     .replace(/\b(\d)(?='s| captures| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/^everyone passes$/, "Everyone passes")

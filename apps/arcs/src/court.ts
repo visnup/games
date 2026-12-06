@@ -196,3 +196,7 @@ export const COURT: readonly Court[] = [
   { id: "BC30", name: "Guild Struggle", kind: "vox", text: "**When Secured:** You may steal 1 Guild card from a Rival. Shuffle all Guild cards from the Court discard pile into the Court deck. Discard Guild Struggle." },
   { id: "BC31", name: "Call to Action", kind: "vox", text: "**When Secured:** Draw 1 action card from the bottom of the action discard pile. Discard Call to Action." },
 ];
+
+const NAMES = Object.fromEntries(COURT.map((c) => [c.id, c.name]));
+/** Court card `id`'s name. */
+export const courtName = (id: string) => NAMES[id];
