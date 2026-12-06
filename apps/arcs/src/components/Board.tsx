@@ -6,6 +6,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
+import { TYPE } from "../map.ts";
 import { replay, setup, undoable } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
@@ -40,7 +41,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         const n = b && b.roll.intercept ? g.fresh[b.system][b.defender] : 0;
         out.at(-1)?.lines.push(b && line.includes(" battles ") ? line.replace(/"intercept":\d+/, `"intercept":${n}`) : line);
       };
-      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [] });
+      const empty = choice.kind === "tax" && !g.supply[TYPE[choice.system]!] ? [`The ${TYPE[choice.system]} supply is out, so ${who(d.seat)} gains nothing`] : [];
+      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: empty });
     });
     return out;
   }, [people, saved.log, seat, who]);
