@@ -62,6 +62,17 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = caught && decision && decision.seat === seat ? decision : null;
   const [open, setOpen] = useState(true);
+  const boxRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => (document.body.style.paddingBottom = `${el.offsetHeight + 24}px`));
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      document.body.style.paddingBottom = "";
+    };
+  }, []);
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -70,7 +81,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-3 pb-24 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
         <div className="panel p-2">
@@ -79,25 +90,25 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
       </div>
       <div className="flex flex-col gap-3">
-        <button
-          className={`panel fixed bottom-3 left-1/2 z-20 size-12 -translate-x-1/2 rounded-full p-0 text-xl shadow-xl ${open ? "hidden" : ""} ${mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
-          onClick={() => setOpen(true)}
-          title="Show the decision"
+        <section
+          ref={boxRef}
+          className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${!open && mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
         >
-          ▴
-        </button>
-        <section className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${open ? "" : "hidden"}`}>
-          <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(false)} title="Collapse">
-            ▾
+          <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+            {open ? "▾" : "▴"}
           </button>
-          {game.over ? (
+          {!open ? (
+            <button className="label m-0 block w-full bg-transparent p-0 text-left text-inherit" onClick={() => setOpen(true)}>
+              {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
+            </button>
+          ) : game.over ? (
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
           ) : mine ? (
             <Prompt game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
           )}
-          {!caught && (
+          {open && !caught && (
             <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
               Skip ahead
             </button>
