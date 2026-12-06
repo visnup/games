@@ -34,4 +34,5 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 
 Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
 
+- A toggle that shows the out-of-play systems again. The map hides them since 2026-12-05.
 - Replace Vercel's `CONVEX_DEPLOY_KEY` ("vercel2") with a key that has fewer permissions, then delete "vercel" and "vercel2" in Convex. Convex 1.51's `deployment token create` has no option for permissions, so look in the dashboard.

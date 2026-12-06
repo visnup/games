@@ -18,7 +18,7 @@ function at(s: number): [number, number] {
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
   const out = (s: number) => game.setup.blocked.includes(Math.floor(s / 4));
   const links: [number, number][] = [];
-  game.adj.forEach((ns, a) => ns.forEach((b) => a < b && links.push([a, b])));
+  game.adj.forEach((ns, a) => ns.forEach((b) => a < b && !out(a) && !out(b) && links.push([a, b])));
   return (
     <svg viewBox="0 0 600 600" className="map w-full" role="img" aria-label="The map">
       <circle cx={300} cy={300} r={290} className="fill-white/[0.03]" />
@@ -27,11 +27,12 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/20" strokeWidth={isGate(a) && isGate(b) ? 3 : 1.5} />;
       })}
       {Array.from({ length: SYSTEMS }, (_, s) => {
+        if (out(s)) return null;
         const [x, y] = at(s);
-        const control = out(s) ? null : game.controller(s);
+        const control = game.controller(s);
         const r = isGate(s) ? 26 : 34;
         return (
-          <g key={s} transform={`translate(${x} ${y})`} className={out(s) ? "opacity-20" : "cursor-pointer"} data-system={name(s)} onClick={() => !out(s) && onPick(s)}>
+          <g key={s} transform={`translate(${x} ${y})`} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
             <circle
               r={r}

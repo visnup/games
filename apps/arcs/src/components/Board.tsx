@@ -29,7 +29,8 @@ const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
-  const who = useCallback((s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${SEAT_NAMES[s]} (${LEVELS[(saved.seats[s] as { bot: Level }).bot].name} bot)` : `Player ${s + 1}`), [saved.names, saved.seats]);
+  const who = useCallback((s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`), [saved.names, saved.seats]);
+  const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const picks = useMemo(() => {
     const out: Pick[] = [];
     replay(people, saved.log, {}, (g, d, choice) => {
@@ -71,7 +72,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   return (
     <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex flex-col gap-3">
-        <Seats game={game} who={who} turn={decision?.seat ?? null} view={view} />
+        <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
         <div className="panel p-2">
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
@@ -125,7 +126,7 @@ function Log({ picks, who }: { picks: Pick[]; who: (s: number) => string }) {
   );
 }
 
-function Seats({ game, who, turn, view }: { game: Game; who: (s: number) => string; turn: number | null; view: number }) {
+function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) => string; bot: (s: number) => string | null; turn: number | null; view: number }) {
   return (
     <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
       {game.players.map((p) => (
@@ -133,6 +134,7 @@ function Seats({ game, who, turn, view }: { game: Game; who: (s: number) => stri
           <div className="flex items-baseline justify-between gap-2">
             <b className="truncate">
               {who(p.seat)}
+              {bot(p.seat) && ` (${bot(p.seat)} bot)`}
               {p.seat === view && " (you)"}
               {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>
