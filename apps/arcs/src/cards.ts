@@ -17,6 +17,9 @@ export const ACTIONS: Record<Suit, readonly Action[]> = {
 /** An action card. Its ambition is the one its number declares: none on a 1, any on a 7. */
 export type Card = { suit: Suit; number: number; pips: number };
 
+/** A hand's order: by suit, then number. */
+export const byHand = (a: Card, b: Card) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || a.number - b.number;
+
 /** Pips by number, 1 to 7, read off the cards. */
 const PIPS: Record<Suit, number[]> = {
   administration: [4, 4, 3, 3, 3, 2, 1],

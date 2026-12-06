@@ -3,7 +3,7 @@ import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { AMBITIONS, type Card as CardType, SUITS } from "../cards.ts";
+import { AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup } from "../replay.ts";
@@ -294,7 +294,7 @@ function Court({ game }: { game: Game }) {
 }
 
 function Hand({ cards }: { cards: CardType[] }) {
-  const sorted = [...cards].sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || a.number - b.number);
+  const sorted = [...cards].sort(byHand);
   return (
     <section className="panel flex flex-wrap gap-2 p-3" aria-label="Your hand">
       {sorted.length ? sorted.map((c) => <Card key={cardName(c)} card={c} />) : <p className="m-0 text-sm opacity-60">Your hand is empty.</p>}

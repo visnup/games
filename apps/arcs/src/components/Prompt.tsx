@@ -1,3 +1,4 @@
+import { byHand } from "../cards.ts";
 import { useState } from "react";
 import { cardName, describe, place } from "../describe.ts";
 import type { Choice, Decision, Game } from "../game.ts";
@@ -85,16 +86,18 @@ export function Prompt({
           </p>
         )}
         <ul className="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
-          {[...cards].map(([name, plays]) => (
-            <li key={name} className="flex flex-wrap items-center gap-1">
-              <span className="mr-auto text-sm">{name}</span>
-              {plays.map(({ c, i }) => (
-                <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                  {how(c)}
-                </button>
-              ))}
-            </li>
-          ))}
+          {[...cards]
+            .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
+            .map(([name, plays]) => (
+              <li key={name} className="flex flex-wrap items-center gap-1">
+                <span className="mr-auto text-sm">{name}</span>
+                {plays.map(({ c, i }) => (
+                  <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                    {how(c)}
+                  </button>
+                ))}
+              </li>
+            ))}
           {rest.map(button)}
         </ul>
       </>
