@@ -18,7 +18,7 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
   hard: { name: "Hard", title: "The rules, with card play by a learned model" },
 };
 
-const SUIT_COLORS: Record<string, string> = { administration: "#5b8fd1", aggression: "#d1495b", construction: "#e0a33c", mobilization: "#5aa47a" };
+const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#d45329", mobilization: "#31869b" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 type Pick = { seat: number; choice: Choice; text: string; lines: string[] };

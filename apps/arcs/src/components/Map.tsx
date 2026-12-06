@@ -32,7 +32,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const r = isGate(s) ? 26 : 34;
         return (
           <g key={s} transform={`translate(${x} ${y})`} className={out(s) ? "opacity-20" : "cursor-pointer"} data-system={name(s)} onClick={() => !out(s) && onPick(s)}>
-            {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-accent/30 animate-pulse"} />}
+            {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
             <circle
               r={r}
               fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"}
