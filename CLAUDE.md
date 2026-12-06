@@ -26,9 +26,10 @@ with `pnpm install`, and run an app's scripts from its own directory.
   Convex deployment.
   `pnpm exec vercel` from an app's directory acts on its project. Each project skips
   deployments when nothing it depends on changed (Root Directory → Skip deployment). That
-  needs a unique `name` in every workspace `package.json`. The ignore step in each
-  `vercel.json` also cancels builds, but a cancelled build still counts toward Hobby's 100
-  deployments a day: on 2026-12-05 a dozen pushes in an afternoon hit the limit.
+  needs a unique `name` in every workspace `package.json`. Don't add an `ignoreCommand` to
+  `vercel.json`: with one, every skip counted as a build toward Hobby's 100 a day, so each push
+  cost all five projects. On 2026-12-05 that was about 145 builds, and pushes were rate limited
+  for a day.
 
 ## Working on several apps at once
 
