@@ -34,7 +34,7 @@ export function ahead(g: Game, seat: number, a: Ambition) {
 /** How much `seat` wants one more `r`: twice as much when its ambition is declared. */
 export function want(g: Game, r: Resource) {
   const a = AMBITION[r];
-  return a === null ? 0.5 : declared(g).includes(a) ? 2 : 1;
+  return a === null ? 0.5 : g.markers.some((m) => m.box === a) ? 2 : 1;
 }
 
 /** The ambitions a raid can take from. */
@@ -297,13 +297,53 @@ export const STEPS = {
 
 export type StepName = keyof typeof STEPS;
 
-/** A player from steps tried in order, then a random choice. */
+/** The kinds of option each step can pick, so `heuristic` skips a step a decision has none of. */
+const PICKS: Record<StepName, Choice["kind"][]> = {
+  declare: ["lead"],
+  lead: ["lead"],
+  surpass: ["play"],
+  pivot: ["play"],
+  aggression: ["play"],
+  copy: ["play"],
+  hold: ["seize", "mulligan"],
+  union: ["prelude"],
+  muster: ["prelude"],
+  interests: ["prelude"],
+  silver: ["prelude"],
+  spend: ["spend"],
+  secure: ["secure"],
+  city: ["build"],
+  battle: ["battle"],
+  tax: ["tax"],
+  influence: ["influence"],
+  ship: ["build"],
+  move: ["move"],
+  gate: ["move"],
+  repair: ["repair"],
+  advance: ["move"],
+  hit: ["hit"],
+  reroll: ["reroll"],
+  take: ["take"],
+  steal: ["steal", "take"],
+  discard: ["discard"],
+  arrange: ["arrange"],
+  ambition: ["declare"],
+  stop: ["stop"],
+};
+const BIT: Partial<Record<Choice["kind"], number>> = {};
+for (const k of Object.values(PICKS).flat()) BIT[k] ??= 1 << Object.keys(BIT).length;
+
+/** A player from steps tried in order, then a random choice. A step of ours runs only when the decision has an option it can pick. */
 export function heuristic(...steps: (StepName | Step)[]): Policy {
   const fs = steps.map((s) => (typeof s === "string" ? STEPS[s] : s));
+  const masks = steps.map((s) => (typeof s === "string" ? PICKS[s].reduce((m, k) => m | BIT[k]!, 0) : 0));
   return {
     choose(g, d) {
-      for (const f of fs) {
-        const i = f(g, d);
+      let present = 0;
+      for (const c of d.options) present |= BIT[c.kind] ?? 0;
+      for (let j = 0; j < fs.length; j++) {
+        if (masks[j] && !(masks[j] & present)) continue;
+        const i = fs[j](g, d);
         if (i !== undefined) return i;
       }
       return randomPolicy.choose(g, d);
