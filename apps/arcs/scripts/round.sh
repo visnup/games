@@ -19,7 +19,9 @@ L=$D/ra$id
 games=${GAMES:-600}
 trees=${TREES:-500}
 data=$D/actions-r$id
-dirs=${DIRS:-$(for r in $(seq 1 "$round"); do echo $D/actions-r$r; done)}
+# learn.py holds out the last directory and stops early on it. Rounds 3 on play out only to the
+# chapter's end, on a smaller scale, so round 2's full games go last.
+dirs=${DIRS:-$(for r in $(seq 1 "$round"); do [ "$r" = 2 ] || echo $D/actions-r$r; done; echo $D/actions-r2)}
 model=$D/actions-model-r$id.json
 
 . ../../packages/kit/lock.sh

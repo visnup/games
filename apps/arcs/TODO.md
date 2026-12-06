@@ -22,9 +22,10 @@ Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 point
 - Round 4 gained nothing beyond the noise (-0.3, +0.1 and +0.4 over round 3). More rounds on the same features won't pay.
 - The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates. New features mean new data for every round, since the shards hold numbers, not games.
 
-An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 points against the league, and +9.6 to +18.8 against round 3 (`README.md`). Round 2 gained another +9.3, +7.4 and +3.2 against the league, and +8.8 to +14.0 against round 1. Next:
+An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 points against the league, and +9.6 to +18.8 against round 3 (`README.md`). Round 2 gained another +9.3, +7.4 and +3.2 against the league, and +8.8 to +14.0 against round 1. Round 3, with playouts only to the chapter's end, gained +2.0, +1.3 and +0.7 against the league, and +2.1 to +3.0 against round 2. Its data took 67 minutes. Next:
 
-- Round 3 of the action model, with `bash scripts/round.sh 3`. Round 2's data took 169 minutes.
+- Round 4, with `bash scripts/round.sh 4`. Round 3 gained a fifth of round 2's, so round 4 may be within the noise.
+- The action model now has 377 trees, past `scoreFast`'s 300, so it scores uncompiled. Time a Hard game, and try capping the fit at 300 trees.
 - Refit the card model on games where the action model plays. Its data so far comes from rule-made actions.
 - A bot moved the same 3 ships back and forth between two systems three times in one turn. Check whether the action model still does.
 

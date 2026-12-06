@@ -126,7 +126,7 @@ Medium influences only Court cards it doesn't already lead, where one agent outn
 
 ### What Hard knows that the rules don't
 
-Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.1 to 13.4 more. Neither model can explain itself yet. Finding the rules inside them is the next part of this guide.
+Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Neither model can explain itself yet. Finding the rules inside them is the next part of this guide.
 
 ## How the bots compare
 
@@ -134,12 +134,12 @@ One player against the league (80,000 games each, ±0.3 points):
 
 | player                   | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
 | ------------------------ | -------------------: | ---------------------: | -------------------: |
-| Hard                     |                68.6% |                  82.3% |                93.3% |
+| Hard                     |                71.0% |                  83.8% |                94.0% |
 | Hard with card play only |                55.2% |                  69.0% |                82.2% |
 | Medium                   |                43.7% |                  57.3% |                70.2% |
 | Medium's first version   |                10.2% |                  14.4% |                28.4% |
 
-Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, Hard with action round 1 wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players. At a table of those, today's Hard wins 33.7%, 44.2% and 64.3% (20,000 games).
+Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, Hard with action round 1 wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players. At a table of those, Hard with action round 2 wins 33.7%, 44.2% and 64.3%. At a table of those, today's Hard wins 27.1%, 35.4% and 53.5% (20,000 games).
 
 ## Appendix: under the hood
 
@@ -171,7 +171,8 @@ Each version is the default after a round of changes, played in one seat against
 | v14     | from playouts: pivot with an Aggression card before copying                               |     43.7% |     57.3% |     70.2% |
 | hard r3 | v14 with card play by the learned model, round 3                                          |     55.2% |     69.0% |     82.2% |
 | hard a1 | hard r3 with action decisions by a second learned model, round 1                          |     58.8% |     74.6% |     89.8% |
-| hard    | hard r3 with action round 2                                                               |     68.6% |     82.3% |     93.3% |
+| hard a2 | hard r3 with action round 2                                                               |     68.6% |     82.3% |     93.3% |
+| hard    | hard r3 with action round 3                                                               |     71.0% |     83.8% |     94.0% |
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
@@ -363,5 +364,12 @@ Round 2's data is round 1 playing every seat, in the games and in the playouts: 
 | action round 1 |      +8.8 |     +10.4 |     +14.0 |
 
 For action rounds, the held-out numbers don't predict the gain in games. So games decide whether a round goes in.
+
+Two independent sets of 16 full-game playouts of the same options agree with a correlation of only 0.35 at 2 players and 0.20 at 4 (271 and 195 decisions). Most of a full game's outcome is luck after the decision. So round 3 plays each option out only to the end of its chapter, on 32 redeals. That costs 0.4 times as much and agrees with full games better than another set of full games does. Round 3's data is round 2 playing every seat: 111,997 decisions in 67 minutes. Its 377 trees fit all three rounds' data. Fit to its own data alone, it lost 9 to 18 points, and so did a fit to round 2's data alone. Fit together (20,000 games, ±0.7 points):
+
+| against        | 4 players | 3 players | 2 players |
+| -------------- | --------: | --------: | --------: |
+| the league     |      +2.0 |      +1.3 |      +0.7 |
+| action round 2 |      +2.1 |      +2.3 |      +3.0 |
 
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.
