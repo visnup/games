@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
@@ -247,26 +247,50 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
   );
 }
 
+/** The round's cards in the board's slots: the lead, the rest, and the discard pile. */
 function Round({ game, who }: { game: Game; who: (s: number) => string }) {
-  const next = game.played.findIndex((x) => x.seat === (game.seized ?? game.surpass?.[0] ?? game.initiative));
+  const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
+  const rest = game.lead ? game.played.slice(1) : game.played;
+  // a seizer's extra face-down card follows its played card
+  const turns: (typeof rest)[] = [];
+  for (const x of rest) {
+    const last = turns.at(-1);
+    if (last?.[0].seat === x.seat) last.push(x);
+    else turns.push([x]);
+  }
+  const played = ([x, ...extra]: typeof rest, lead = false) => (
+    <div key={`${x.seat}-${cardName(x.card)}`} className="flex flex-col items-center gap-1 text-xs">
+      <span className="h-4">{x.seat === next && <Initiative className="size-4" />}</span>
+      <div className="relative">
+        {extra.map((_, i) => (
+          <div key={i} className="card back absolute top-1 left-2" />
+        ))}
+        <div className="relative">{x.up ? <Card card={x.card} number={lead ? game.leadNumber : undefined} /> : <div className="card back" />}</div>
+      </div>
+      <span className={`max-w-16 truncate ${extra.length ? "mt-1 pl-2" : ""}`} style={{ color: SEATS[x.seat] }}>
+        {who(x.seat)}
+      </span>
+    </div>
+  );
+  const slot = (label: string, children: ReactNode, className = "") => (
+    <div className={`flex flex-col justify-between rounded-md border border-white/15 bg-black/20 p-[3px] ${className}`}>
+      <div className="flex min-h-[8.4rem] gap-1">{children}</div>
+      <span className="text-center text-[0.6rem] tracking-wide uppercase opacity-60">{label}</span>
+    </div>
+  );
   return (
-    <section className="panel p-4">
-      {game.played.length ? (
-        <div className="flex flex-wrap gap-2">
-          {game.played.map((x, i) => (
-            <div key={i} className="flex flex-col items-center gap-1 text-xs">
-              <span className="h-4">{i === next && <Initiative className="size-4" />}</span>
-              {x.up ? <Card card={x.card} small number={i === 0 && game.lead ? game.leadNumber : undefined} /> : <div className="card small back" />}
-              <span className="max-w-16 truncate" style={{ color: SEATS[x.seat] }}>
-                {who(x.seat)}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="m-0 text-sm opacity-60">No cards played yet this round.</p>
+    <section className="panel flex gap-1 p-4">
+      {slot("Lead", game.lead && played([game.played[0]], true))}
+      {slot("Surpass, copy or pivot", turns.map((t) => played(t)), "flex-1")}
+      {slot(
+        "Discard",
+        <div className="flex flex-col items-center gap-1 text-xs">
+          <span className="h-4" />
+          <div className="card back flex items-center justify-center">
+            <span className="text-lg font-bold">{game.discard.length}</span>
+          </div>
+        </div>,
       )}
-      <p className="mt-2 mb-0 text-xs opacity-60">{game.discard.length} action cards in the discard</p>
     </section>
   );
 }
