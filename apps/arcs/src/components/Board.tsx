@@ -68,7 +68,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="flex flex-col gap-3">
         <Seats game={game} who={who} turn={decision?.seat ?? null} view={view} />
         <div className="panel p-2">
@@ -77,7 +77,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
       </div>
       <div className="flex flex-col gap-3">
-        <section className="panel z-10 p-4 lg:sticky lg:top-3">
+        <section className="panel z-10 p-4 min-[900px]:sticky min-[900px]:top-3">
           {game.over ? (
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
           ) : mine ? (
