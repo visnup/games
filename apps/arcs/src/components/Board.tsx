@@ -226,12 +226,14 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
 }
 
 function Round({ game, who }: { game: Game; who: (s: number) => string }) {
+  const next = game.played.findIndex((x) => x.seat === (game.seized ?? game.surpass?.[0] ?? game.initiative));
   return (
     <section className="panel p-4">
       {game.played.length ? (
         <div className="flex flex-wrap gap-2">
           {game.played.map((x, i) => (
             <div key={i} className="flex flex-col items-center gap-1 text-xs">
+              <span className="h-4">{i === next && <Initiative className="size-4" />}</span>
               {x.up ? <Card card={x.card} small number={i === 0 && game.lead ? game.leadNumber : undefined} /> : <div className="card small back" />}
               <span className="max-w-16 truncate" style={{ color: SEATS[x.seat] }}>
                 {who(x.seat)}
