@@ -1,7 +1,7 @@
-import { scoreAll, scoreFast } from "kit/trees.ts";
+import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
-import { actionRows, candidates, isAction, isCards, rows } from "./learned.ts";
+import { actionRows, candidates, isAction, isCards, learned, rows } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 
 /**
@@ -20,20 +20,21 @@ export function redeal(g: Game, seat: number, seed: number) {
 }
 
 /**
- * Hard, but at each card and action decision it plays the models' top `k` options out on `deals`
+ * Hard, with `model` making action decisions, but at each card and action decision it plays the models' top `k` options out on `deals`
  * redeals to the end of the chapter `chapters` past this one, everyone playing the default after,
  * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action
  * decisions. 3 searches action decisions and the rest of 2 to 4 options, which the rules make.
  * With `self` 1, Hard plays the searching seat in the playouts. With `race` 1, options 2 standard
  * errors behind the leader stop early, and with 2 the models' top pick wins if it's still racing.
  */
-export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0): Policy {
+export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0, model: Forest = actions): Policy {
+  const base = model === actions ? hard : learned(forest, defaultPolicy, model);
   return {
     choose(g: Game, d: Decision) {
       const pick = defaultPolicy.choose(g, d);
       let which: number[];
       let scores: Float64Array;
-      if (isCards(d) ? scope >= 2 : scope === 1) return hard.choose(g, d);
+      if (isCards(d) ? scope >= 2 : scope === 1) return base.choose(g, d);
       if (isCards(d)) {
         which = d.options.map((_, i) => i);
         const xs = rows(g, d, pick);
@@ -41,7 +42,7 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
       } else if (isAction(d)) {
         which = candidates(g, d, pick);
         const xs = actionRows(g, d, pick, which);
-        scores = scoreFast(actions, xs, xs[0].length - 31);
+        scores = scoreFast(model, xs, xs[0].length - 31);
       } else if (scope === 3 && d.options.length <= 4) {
         which = d.options.map((_, i) => i);
         scores = Float64Array.from(which, (i) => +(i === pick));
@@ -54,7 +55,7 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
       const seed = Math.floor(g.rng() * 2 ** 31);
       const playout = (i: number, j: number) => {
         const c = redeal(g, d.seat, seed + j);
-        c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? hard : defaultPolicy));
+        c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? base : defaultPolicy));
         try {
           c.decision();
           c.apply(d.options[i]);

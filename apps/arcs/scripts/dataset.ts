@@ -1,9 +1,9 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { flatten } from "kit/trees.ts";
+import { flatten, scoreFast } from "kit/trees.ts";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
-import { Game, mulberry32 } from "../src/game.ts";
-import { hard } from "../src/hard.ts";
+import { type Decision, Game, mulberry32 } from "../src/game.ts";
+import { actionForest, hard } from "../src/hard.ts";
 import { actionRows, candidates, isAction, isCards, learned, rows } from "../src/learned.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { redeal } from "../src/search.ts";
@@ -17,8 +17,9 @@ import { redeal } from "../src/search.ts";
  * current one, so 0 stops at the end of this chapter, and the default 99 at the end of the game. With `actions` it writes the seat's
  * action decisions instead: the default's pick and up to `actions - 1` other candidates. With `rollout`
  * "default", everyone plays the default in the playouts, and with "self", everyone but the seat.
+ * With `sample` "top", the action candidates are the default's pick and the action model's top others.
  */
-export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, rollout: string, seed: number, n: number) {
+export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, rollout: string, by: string, seed: number, n: number) {
   const rng = mulberry32(seed);
   const player = play === "hard" ? hard : play ? learned(flatten(JSON.parse(readFileSync(play, "utf8")))) : defaultPolicy;
   const file = `${out}/${players}p-${String(seed).padStart(3, "0")}.jsonl`;
@@ -32,7 +33,7 @@ export function shard(players: number, deals: number, out: string, play: string,
       for (let d = g.decision(); d; d = g.decision()) {
         const pick = defaultPolicy.choose(g, d);
         const choice = player === defaultPolicy ? pick : player.choose(g, d);
-        const which = d.seat !== seat ? [] : actions ? (isAction(d) ? sample(candidates(g, d, pick), pick, actions, rng) : []) : isCards(d) ? d.options.map((_, i) => i) : [];
+        const which = d.seat !== seat ? [] : actions ? (isAction(d) ? (by === "top" ? top(g, d, pick, actions) : sample(candidates(g, d, pick), pick, actions, rng)) : []) : isCards(d) ? d.options.map((_, i) => i) : [];
         if (which.length > 1) {
           const base = Math.floor(rng() * 2 ** 31);
           const values = which.map((i) => {
@@ -68,6 +69,21 @@ export function shard(players: number, deals: number, out: string, play: string,
   return decisions;
 }
 
+/** `pick` and the action model's top `k - 1` others of `candidates`, the options search races. */
+function top(g: Game, d: Decision, pick: number, k: number) {
+  const which = candidates(g, d, pick);
+  const xs = actionRows(g, d, pick, which);
+  const scores = scoreFast(actionForest, xs, xs[0].length - 31);
+  const rest = which.map((i, j) => [i, scores[j]] as const).filter(([i]) => i !== pick);
+  return [
+    pick,
+    ...rest
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, k - 1)
+      .map(([i]) => i),
+  ];
+}
+
 /** `pick` and up to `k - 1` others of `which`, at random. */
 function sample(which: number[], pick: number, k: number, rng: () => number) {
   const rest = which.filter((i) => i !== pick);
@@ -89,12 +105,13 @@ if (import.meta.main) {
       actions: { type: "string", default: "0" },
       chapters: { type: "string", default: "99" },
       rollout: { type: "string", default: "" },
+      sample: { type: "string", default: "" },
     },
   });
   mkdirSync(args.out, { recursive: true });
   for (const players of args.players.split(",").map(Number)) {
     const start = performance.now();
-    const decisions = await parallel<number>(import.meta.url, "shard", [players, Number(args.deals), args.out, args.play, Number(args.actions), Number(args.chapters), args.rollout], Number(args.n));
+    const decisions = await parallel<number>(import.meta.url, "shard", [players, Number(args.deals), args.out, args.play, Number(args.actions), Number(args.chapters), args.rollout, args.sample], Number(args.n));
     console.log(`${players} players: ${decisions} decisions from ${args.n} games in ${((performance.now() - start) / 1000).toFixed(0)}s`);
   }
 }
