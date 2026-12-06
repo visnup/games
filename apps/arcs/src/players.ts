@@ -43,6 +43,9 @@ const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
 /** The Rival with the most Power. */
 const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
 
+/** The order to spend action cards in when copying, the first soonest. */
+const KEEP = ["mobilization", "construction", "administration", "aggression"];
+
 const top = (g: Game) => g.stack[g.stack.length - 1];
 
 export const STEPS = {
@@ -85,9 +88,11 @@ export const STEPS = {
    * Playouts kept preferring it to copying with the same card: +2.5, +1.6 and +0.4 points at 4, 3
    * and 2 players against the league (80,000 games each). On a Mobilization or Construction lead,
    * pivot with an Administration card too. Hard does both there (`distill.ts`). With the change
-   * to `pivot`, that's +2.0, +0.7 and +0.9 points (80,000 games each).
+   * to `pivot`, that's +2.0, +0.7 and +0.9 points (80,000 games each). Not on an Administration
+   * lead, where Hard copies with a Mobilization card instead.
    */
   aggression(g, d) {
+    if (g.lead?.suit === "administration") return undefined;
     const admin = g.lead?.suit === "mobilization" || g.lead?.suit === "construction";
     return (
       best(d, "play", (c) => (c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null)) ??
@@ -96,10 +101,12 @@ export const STEPS = {
   },
   /**
    * Otherwise copy with the lowest card, keeping high cards to surpass with later: +5.2 points
-   * over copying with the fewest pips (10,000 games of 4).
+   * over copying with the fewest pips (10,000 games of 4). Spend Mobilization cards first, then
+   * Construction, Administration and Aggression, as Hard does. With `aggression` holding off on an
+   * Administration lead: +0.9, +0.9 and +0.7 points against the league (80,000 games each).
    */
   copy(g, d) {
-    return best(d, "play", (c) => (c.mode === "copy" ? -c.card.number : null));
+    return best(d, "play", (c) => (c.mode === "copy" ? -(10 * KEEP.indexOf(c.card.suit) + c.card.number) : null));
   },
   /**
    * Never seize, and never mulligan. Seizing at 4 players to declare next round gained 4.0 points

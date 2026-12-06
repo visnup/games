@@ -37,7 +37,9 @@ const say = (g: Game, d: Decision, c: Choice) => {
     case "repair":
       return `${c.kind} ${c.piece}`;
     case "battle":
-      return `battle${c.raid ? " raid" : ""}`;
+      return args.moves
+        ? `battle s${c.skirmish} a${c.assault} r${c.raid} vs ${g.ships(c.system, c.defender)} ships${g.buildings[c.system].some((b) => b?.owner === c.defender) ? " +bldg" : ""}`
+        : `battle${c.raid ? " raid" : ""}`;
     default:
       return c.kind;
   }

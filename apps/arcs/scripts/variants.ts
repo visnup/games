@@ -69,6 +69,12 @@ const PREVIOUS = {
   pivot: (g, d) => pick(d, (c) => (c.kind === "play" && c.mode === "pivot" && c.card.number <= 2 ? -c.card.number : null)),
   /** Pivot with an Aggression card, the lowest first. */
   aggression: (g, d) => pick(d, (c) => (c.kind === "play" && c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null)),
+  /** Pivot with an Aggression card, the lowest first, and on a Mobilization or Construction lead an Administration card. */
+  aggression15: (g, d) =>
+    pick(d, (c) => (c.kind === "play" && c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null)) ??
+    (g.lead?.suit === "mobilization" || g.lead?.suit === "construction" ? pick(d, (c) => (c.kind === "play" && c.mode === "pivot" && c.card.suit === "administration" ? -c.card.number : null)) : undefined),
+  /** Copy with the lowest card. */
+  copy15: (g, d) => pick(d, (c) => (c.kind === "play" && c.mode === "copy" ? -c.card.number : null)),
   /** End the turn. */
   done: (g, d) => pick(d, (c) => (c.kind === "done" ? 0 : null)),
   /** Move, leaving one fresh ship behind our buildings. */
@@ -108,7 +114,9 @@ const PRE12 = { gate: [], aggression: [] };
 /** v6 to v12 seized at 4 players, and v7 to v12 influenced without regard to declared ambitions. */
 const PRE13 = { hold: [P.seize4, "hold"], influence: [P.influence2], aggression: [] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
 /** v1 to v14 led the most pips at every player count, pivoted on any lead, and pivoted only Aggression cards beyond 1s and 2s. */
-const PRE15 = { lead: [P.lead], pivot: [P.pivot], aggression: [P.aggression] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
+const PRE15 = { lead: [P.lead], pivot: [P.pivot], aggression: [P.aggression], copy: [P.copy15] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
+/** v15 pivoted Aggression on an Administration lead, and copied with the lowest card of any suit. */
+const PRE16 = { aggression: [P.aggression15], copy: [P.copy15] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
 const OLD = { ...PRE11, declare: [P.declare], secure: [P.secure], union: [], move: [P.move] };
 
 /** How each earlier default differed from today's, oldest first: the steps in place of each of today's. */
@@ -127,6 +135,7 @@ const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
   { ...PRE15, ...PRE13 },
   { ...PRE15, aggression: [] },
   PRE15,
+  PRE16,
   {},
 ];
 

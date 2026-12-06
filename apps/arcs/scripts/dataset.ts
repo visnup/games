@@ -15,9 +15,10 @@ import { redeal } from "./decisions.ts";
  * on `deals` redeals shared by the options, centered on the decision's mean. A playout's value is
  * the seat's Power less the best Rival's, plus 10 for a win. A playout stops after the chapter `chapters` past the
  * current one, so 0 stops at the end of this chapter, and the default 99 at the end of the game. With `actions` it writes the seat's
- * action decisions instead: the default's pick and up to `actions - 1` other candidates.
+ * action decisions instead: the default's pick and up to `actions - 1` other candidates. With `rollout`
+ * "default", everyone plays the default in the playouts.
  */
-export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, seed: number, n: number) {
+export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, rollout: string, seed: number, n: number) {
   const rng = mulberry32(seed);
   const player = play === "hard" ? hard : play ? learned(flatten(JSON.parse(readFileSync(play, "utf8")))) : defaultPolicy;
   const file = `${out}/${players}p-${String(seed).padStart(3, "0")}.jsonl`;
@@ -39,6 +40,7 @@ export function shard(players: number, deals: number, out: string, play: string,
             let total = 0;
             for (let j = 0; j < deals; j++) {
               const c = redeal(g, seat, base + j);
+              if (rollout === "default") c.policies = c.policies.map(() => defaultPolicy);
               try {
                 c.decision();
                 c.apply(option);
@@ -85,12 +87,13 @@ if (import.meta.main) {
       play: { type: "string", default: "" },
       actions: { type: "string", default: "0" },
       chapters: { type: "string", default: "99" },
+      rollout: { type: "string", default: "" },
     },
   });
   mkdirSync(args.out, { recursive: true });
   for (const players of args.players.split(",").map(Number)) {
     const start = performance.now();
-    const decisions = await parallel<number>(import.meta.url, "shard", [players, Number(args.deals), args.out, args.play, Number(args.actions), Number(args.chapters)], Number(args.n));
+    const decisions = await parallel<number>(import.meta.url, "shard", [players, Number(args.deals), args.out, args.play, Number(args.actions), Number(args.chapters), args.rollout], Number(args.n));
     console.log(`${players} players: ${decisions} decisions from ${args.n} games in ${((performance.now() - start) / 1000).toFixed(0)}s`);
   }
 }

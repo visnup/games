@@ -8,18 +8,21 @@ import actions from "../src/packed/actions.ts";
 import { forest, hard } from "../src/hard.ts";
 import { learned } from "../src/learned.ts";
 import { playouts } from "./playouts.ts";
+import { search } from "./search.ts";
 import { LEAGUE, VARIANTS } from "./variants.ts";
 
-/** `random`, `default`, a variant, `-step` for the default without that step, `playouts-n` for card play by playouts on n redeals, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard~<name>` is `hard` on `<name>` in place of the default. */
+/** `random`, `default`, a variant, `-step` for the default without that step, `playouts-n` for card play by playouts on n redeals, `search-k-d[-c]` for Hard with playouts of its top k options on d redeals to c chapters on, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, `hard~<name>` is `hard` on `<name>` in place of the default, and `hard#<model.json>` is `hard` with that model making card decisions. */
 function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
   if (name === "hard") return hard;
   if (name.startsWith("hard+")) return learned(forest, policy(name.slice(5)));
+  if (name.startsWith("hard#")) return learned(flatten(JSON.parse(readFileSync(name.slice(5), "utf8"))), defaultPolicy, unpack(actions));
   if (name.startsWith("hard~")) return learned(forest, policy(name.slice(5)), unpack(actions));
   if (name.startsWith("hard@")) return learned(forest, defaultPolicy, flatten(JSON.parse(readFileSync(name.slice(5), "utf8"))));
   if (name in VARIANTS) return VARIANTS[name];
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);
+  if (name.startsWith("search-")) return search(...(name.split("-").slice(1).map(Number) as [number, number, number?]));
   if (name.startsWith("playouts")) return playouts(Number(name.split("-")[1] ?? 16));
   if (name.endsWith(".json")) return learned(flatten(JSON.parse(readFileSync(name, "utf8"))));
   throw new Error(`no player ${name}`);
