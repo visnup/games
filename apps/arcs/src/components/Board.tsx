@@ -129,10 +129,10 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         </section>
         <Round game={game} who={who} />
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
-        <Log game={game} picks={picks.slice(0, at)} who={who} />
         <Supply game={game} />
         <Ambitions game={game} />
         <Court game={game} />
+        <Log game={game} picks={picks.slice(0, at)} who={who} />
       </div>
     </div>
   );
