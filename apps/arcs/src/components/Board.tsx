@@ -364,8 +364,14 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
   return (
     <div className={`card ${small ? "small" : ""} flex flex-col justify-between p-[0.4em] text-white`} style={{ background: SUIT_COLORS[card.suit] }} title={cardName(card)}>
       <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
-        {card.number}
-        {number !== undefined && number !== card.number && <span className="text-[0.6em]"> → {number}</span>}
+        {number !== undefined && number !== card.number ? (
+          <>
+            <s className="decoration-2">{card.number}</s>
+            <span className="text-[0.6em]"> → {number}</span>
+          </>
+        ) : (
+          card.number
+        )}
       </span>
       <span className="flex gap-[0.2em]">
         {Array.from({ length: card.pips }, (_, i) => (
