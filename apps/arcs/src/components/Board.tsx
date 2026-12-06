@@ -8,8 +8,9 @@ import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, TARGET } from "../game.ts";
 import { LABELS } from "../labels.ts";
 import { replay, setup } from "../replay.ts";
-import { Map, RESOURCE_COLORS, SEAT_NAMES, SEATS } from "./Map";
+import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
+import { Resource } from "./Resource";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -140,9 +141,9 @@ function Seats({ game, who, turn, view }: { game: Game; who: (s: number) => stri
             </span>
           </div>
           <div className="mt-1 flex gap-1" title="Resources">
-            {p.slots.map((r, i) => (
-              <span key={i} className={`size-4 rounded-full border ${i < game.open(p) ? "border-white/50" : "border-white/10"}`} style={{ background: r ? RESOURCE_COLORS[r] : undefined }} title={r ?? "empty"} />
-            ))}
+            {p.slots.map((r, i) =>
+              r ? <Resource key={i} r={r} className="size-5" /> : <span key={i} className={`size-5 rounded-full border ${i < game.open(p) ? "border-white/50" : "border-white/10"}`} title="empty" />,
+            )}
           </div>
           <div className="mt-1 opacity-75">
             {p.hand.length} cards · {p.ships} ships · {p.cities} cities · {p.starports} ports · {p.agents} agents
@@ -176,7 +177,7 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
       {dots(trophies)}
       {p.outrage.length > 0 && <span className="ml-1 opacity-75">Outrage</span>}
       {p.outrage.map((r) => (
-        <span key={r} className="size-3 rounded-sm border border-white/60" style={{ background: RESOURCE_COLORS[r] }} title={`${r} Outrage`} />
+        <Resource key={r} r={r} className="size-4" />
       ))}
     </div>
   );
@@ -242,7 +243,7 @@ function Court({ game }: { game: Game }) {
         {game.court.map(({ card, agents }, i) => (
           <li key={i} className="rounded-lg bg-white/5 p-2 text-sm" title={LABELS[card.id][1]}>
             <div className="flex items-center gap-2">
-              <span className="size-3 rounded-full" style={{ background: card.suit ? RESOURCE_COLORS[card.suit] : "#ddd" }} />
+              {card.suit ? <Resource r={card.suit} className="size-4 shrink-0" /> : <span className="size-3 rounded-full bg-[#ddd]" />}
               <b className="flex-1">{LABELS[card.id][0]}</b>
               {agents.map((k, seat) =>
                 k ? (

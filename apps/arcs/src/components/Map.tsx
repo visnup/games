@@ -1,9 +1,9 @@
 import type { Game } from "../game.ts";
 import { isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
+import { Resource, RESOURCE_COLORS } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#9b8cf2"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "Violet"];
-export const RESOURCE_COLORS: Record<string, string> = { material: "#b9925e", fuel: "#e8c547", weapon: "#e05a5a", relic: "#5aa9e6", psionic: "#b583e0" };
 
 /** Where system `s` sits: clusters around a ring, the gate inside and its planets along the rim, clockwise. */
 function at(s: number): [number, number] {
@@ -36,14 +36,15 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
             <circle
               r={r}
               fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"}
-              fillOpacity={TYPE[s] ? 0.35 : 1}
+              fillOpacity={TYPE[s] ? 0.22 : 1}
               stroke={control === null ? "#ffffff55" : SEATS[control]}
               strokeWidth={control === null ? 1.5 : 4}
               strokeDasharray={isGate(s) ? "4 3" : undefined}
             />
-            <text y={-r + 13} textAnchor="middle" className="fill-white/70 text-[10px]">
+            <text x={TYPE[s] ? -9 : 0} y={-r + 13} textAnchor="middle" className="fill-white/70 text-[10px]">
               {name(s)}
             </text>
+            {TYPE[s] && <Resource r={TYPE[s]!} x={3} y={-r + 1} width={17} height={17} />}
             {Array.from({ length: SLOTS[s] }, (_, i) => {
               const b = game.buildings[s][i];
               const bx = (i - (SLOTS[s] - 1) / 2) * 16;
