@@ -90,7 +90,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
   return (
     <div className={alone ? "grid min-h-dvh place-items-center p-4" : "p-4"}>
       <section className="panel mx-auto w-full max-w-sm p-6">
-        <h1 className="m-0 text-center text-3xl font-bold">Reach</h1>
+        <h1 className="m-0 text-center text-3xl font-bold">Arcs</h1>
         <p className="mt-2 mb-5 text-center text-sm opacity-70">Share this page&apos;s address to bring people to the table.</p>
         <ul className="flex flex-col gap-2">
           {players.map((p) =>

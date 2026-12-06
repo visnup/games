@@ -4,7 +4,7 @@ Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players. Cole W
 
 This is an early draft of a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The guide is unfinished. Its advice comes from measuring rules for one bot at a time. The guide doesn't yet measure what good play looks like, like when Hard bots declare or how many ships they keep together.
 
-You can play against its bots, or with friends, at [arcs.visnup.com](https://arcs.visnup.com). The site is called Reach. It draws its own map, cards and pieces, and gives the Court cards its own names.
+You can play against its bots, or with friends, at [arcs.visnup.com](https://arcs.visnup.com). The site draws its own map, cards and pieces, and gives the Court cards its own names.
 
 The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 

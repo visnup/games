@@ -30,6 +30,6 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 
 ## 4. Playing online
 
-Started on 2026-12-05: Reach, a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
+Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
 
 - Replace Vercel's `CONVEX_DEPLOY_KEY` ("vercel2") with a key that has fewer permissions, then delete "vercel" and "vercel2" in Convex. Convex 1.51's `deployment token create` has no option for permissions, so look in the dashboard.
