@@ -126,7 +126,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
       r.hit && `${r.hit} hit${r.hit > 1 ? "s" : ""}`,
       r.building && `${r.building} on buildings`,
       r.key && `${r.key} key${r.key > 1 ? "s" : ""}`,
-      r.self && `${r.self} back on ${who(+battle[1])}`,
+      r.self && `${r.self} self-hit${r.self > 1 ? "s" : ""}`,
       r.intercept && "intercept",
     ].filter(Boolean);
     return `${who(+battle[1])} battles ${who(+battle[2])} at ${battle[3]} and rolls ${parts.join(", ") || "nothing"}`;
