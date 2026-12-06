@@ -138,8 +138,11 @@ export function say(line: string, who: (seat: number) => string): string | null 
   if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
   const chapter = line.match(/^chapter (\d+)/);
   if (chapter) return `Chapter ${chapter[1]} begins`;
-  const scored = line.match(/^(\w+): ([\d ]+?)(?: \((\d+)\))? → ([\d ]+)$/);
-  if (scored) return `${scored[1][0].toUpperCase()}${scored[1].slice(1)} scores. Power: ${scored[4].split(" ").join(", ")}`;
+  const scored = line.match(/^(\w+): ([\d ]+?)(?: \((\d+)\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
+  if (scored) {
+    const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} +${k}`] : []));
+    return `${scored[1][0].toUpperCase()}${scored[1].slice(1)} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
+  }
   return line
     .replace(/\bBC\d\d\b/g, (id) => courtName(id))
     .replace(/\b(\d)(?='s| captures| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))

@@ -34,13 +34,21 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const picks = useMemo(() => {
     const out: Pick[] = [];
+    let powers: number[] = [];
     replay(people, saved.log, {}, (g, d, choice) => {
+      powers = g.players.map((p) => p.power);
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => {
         const b = g.battle;
         // an intercept hits once per fresh defending ship, and those take no hits before it lands
         const n = b && b.roll.intercept ? g.fresh[b.system][b.defender] : 0;
-        out.at(-1)?.lines.push(b && line.includes(" battles ") ? line.replace(/"intercept":\d+/, `"intercept":${n}`) : line);
+        if (b && line.includes(" battles ")) line = line.replace(/"intercept":\d+/, `"intercept":${n}`);
+        if (line.includes(" → ")) {
+          // each seat's gain, since the engine logs only the totals
+          line += ` +${g.players.map((p, i) => p.power - powers[i]).join(" ")}`;
+          powers = g.players.map((p) => p.power);
+        }
+        out.at(-1)?.lines.push(line);
       };
       const empty = choice.kind === "tax" && !g.supply[TYPE[choice.system]!] ? [`The ${TYPE[choice.system]} supply is out, so ${who(d.seat)} gains nothing`] : [];
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: empty });
