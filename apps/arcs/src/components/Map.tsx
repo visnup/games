@@ -76,7 +76,7 @@ function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
               const kx = (j - (kinds.length - 1) / 2) * 13;
               return (
                 <g key={kind}>
-                  <Icon name={kind} color={SEATS[seat]} x={kx - 7} y={-8} width={14} height={14} />
+                  <Icon name="ship" color={SEATS[seat]} field={kind === "ship" ? SEATS[seat] : "none"} x={kx - 7} y={-8} width={14} height={14} />
                   <text x={kx} y={16} textAnchor="middle" className="fill-white text-[10px] font-bold">
                     {k}
                   </text>
