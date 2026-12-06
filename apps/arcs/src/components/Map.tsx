@@ -36,7 +36,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
     <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map max-h-[calc(100dvh-1.5rem)] w-full" role="img" aria-label="The map">
       {links.map(([a, b]) => {
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
-        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/20" strokeWidth={isGate(a) && isGate(b) ? 3 : 1.5} />;
+        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/10" strokeWidth={10} />;
       })}
       {Array.from({ length: SYSTEMS }, (_, s) => {
         if (out(s)) return null;
@@ -46,6 +46,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         return (
           <g key={s} transform={`translate(${x} ${y})`} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
+            <circle r={r} fill="#1d1838" />
             <circle
               r={r}
               fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"}
