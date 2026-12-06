@@ -7,6 +7,7 @@ import { actionForest, hard } from "../src/hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, rows } from "../src/learned.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { redeal } from "../src/search.ts";
+import { worthMargin } from "../src/worth.ts";
 
 /**
  * Plays `n` games of `players`, by the default, `hard` with `play` "hard", or else with `play` the learned player of that model.
@@ -21,6 +22,8 @@ import { redeal } from "../src/search.ts";
  */
 export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, rollout: string, by: string, seed: number, n: number) {
   const rng = mulberry32(seed);
+  const court = Number(process.env.COURT ?? 0);
+  const worth = process.env.WORTH === "1";
   const player = play === "hard" ? hard : play ? learned(flatten(JSON.parse(readFileSync(play, "utf8")))) : defaultPolicy;
   const file = `${out}/${players}p-${String(seed).padStart(3, "0")}.jsonl`;
   writeFileSync(file, "");
@@ -33,7 +36,14 @@ export function shard(players: number, deals: number, out: string, play: string,
       for (let d = g.decision(); d; d = g.decision()) {
         const pick = defaultPolicy.choose(g, d);
         const choice = player === defaultPolicy ? pick : player.choose(g, d);
-        const which = d.seat !== seat ? [] : actions ? (isAction(d) ? (by === "top" ? top(g, d, pick, actions) : sample(candidates(g, d, pick), pick, actions, rng)) : []) : isCards(d) ? d.options.map((_, i) => i) : [];
+        let which = d.seat !== seat ? [] : actions ? (isAction(d) ? (by === "top" ? top(g, d, pick, actions) : sample(candidates(g, d, pick), pick, actions, rng)) : []) : isCards(d) ? d.options.map((_, i) => i) : [];
+        // COURT=n writes only decisions with an influence or secure option, all of them, played out n chapters further
+        if (court && which.length) {
+          const isCourt = (i: number) => d.options[i].kind === "influence" || d.options[i].kind === "secure";
+          const all = candidates(g, d, pick);
+          const courts = all.filter((i) => i !== pick && isCourt(i));
+          which = all.some(isCourt) ? [pick, ...courts, ...which.filter((i) => i !== pick && !courts.includes(i))].slice(0, Math.max(actions, courts.length + 1)) : [];
+        }
         if (which.length > 1) {
           const base = Math.floor(rng() * 2 ** 31);
           const values = which.map((i) => {
@@ -46,12 +56,12 @@ export function shard(players: number, deals: number, out: string, play: string,
               try {
                 c.decision();
                 c.apply(option);
-                for (let e = c.decision(); e && c.chapter <= g.chapter + chapters; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
+                for (let e = c.decision(); e && c.chapter <= g.chapter + chapters + court; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
               } catch {
                 total -= 30;
                 continue;
               }
-              total += c.players[seat].power - Math.max(...c.players.map((q) => (q.seat === seat ? -Infinity : q.power))) + (c.winner === seat ? 10 : 0);
+              total += (worth ? worthMargin(c, seat) : c.players[seat].power - Math.max(...c.players.map((q) => (q.seat === seat ? -Infinity : q.power)))) + (c.winner === seat ? 10 : 0);
             }
             return total / deals;
           });
