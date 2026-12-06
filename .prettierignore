@@ -8,3 +8,4 @@
 **/arcs/rules/
 *.md
 pnpm-lock.yaml
+**/public/puzzles.json
