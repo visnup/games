@@ -148,6 +148,22 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   );
 }
 
+/** `text` with each seat's name in its color. */
+function Named({ text, game, who }: { text: string; game: Game; who: (s: number) => string }) {
+  const seats = game.players.map((p) => p.seat);
+  const names = new RegExp(`(${seats.map(who).join("|")})`);
+  return text.split(names).map((run, i) => {
+    const s = seats.find((x) => who(x) === run);
+    return s === undefined ? (
+      <WithIcons key={i} text={run} />
+    ) : (
+      <span key={i} style={{ color: SEATS[s] }}>
+        {run}
+      </span>
+    );
+  });
+}
+
 /** The last 100 picks, newest last, scrolled to the newest. The chapter and its lead scroll away above them. */
 function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number) => string }) {
   const ref = useRef<HTMLElement>(null);
@@ -168,7 +184,7 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
               .flatMap((l) => say(l, who) ?? [])
               .map((l, j) => (
                 <div key={j} className="pl-3 text-xs font-normal opacity-80">
-                  <WithIcons text={l} />
+                  <Named text={l} game={game} who={who} />
                 </div>
               ))}
           </li>
