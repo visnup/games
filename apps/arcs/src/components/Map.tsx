@@ -19,9 +19,13 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const out = (s: number) => game.setup.blocked.includes(Math.floor(s / 4));
   const links: [number, number][] = [];
   game.adj.forEach((ns, a) => ns.forEach((b) => a < b && !out(a) && !out(b) && links.push([a, b])));
+  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !out(s));
+  const xs = shown.map((s) => at(s)[0]);
+  const ys = shown.map((s) => at(s)[1]);
+  const [x0, y0] = [Math.min(...xs) - 44, Math.min(...ys) - 44];
+  const [w, h] = [Math.max(...xs) + 44 - x0, Math.max(...ys) + 52 - y0];
   return (
-    <svg viewBox="0 0 600 600" className="map w-full" role="img" aria-label="The map">
-      <circle cx={300} cy={300} r={290} className="fill-white/[0.03]" />
+    <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map w-full" role="img" aria-label="The map">
       {links.map(([a, b]) => {
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/20" strokeWidth={isGate(a) && isGate(b) ? 3 : 1.5} />;
