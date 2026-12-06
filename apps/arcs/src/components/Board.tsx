@@ -232,7 +232,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
         <div className="flex flex-wrap gap-2">
           {game.played.map((x, i) => (
             <div key={i} className="flex flex-col items-center gap-1 text-xs">
-              {x.up ? <Card card={x.card} small /> : <div className="card small back" />}
+              {x.up ? <Card card={x.card} small number={i === 0 && game.lead ? game.leadNumber : undefined} /> : <div className="card small back" />}
               <span className="max-w-16 truncate" style={{ color: SEATS[x.seat] }}>
                 {who(x.seat)}
               </span>
@@ -302,10 +302,14 @@ function Hand({ cards }: { cards: CardType[] }) {
   );
 }
 
-export function Card({ card, small }: { card: CardType; small?: boolean }) {
+/** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
+export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
   return (
     <div className={`card ${small ? "small" : ""} flex flex-col justify-between p-[0.4em] text-white`} style={{ background: SUIT_COLORS[card.suit] }} title={cardName(card)}>
-      <span className="font-numbers text-[2em] leading-none font-bold">{card.number}</span>
+      <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
+        {card.number}
+        {number !== undefined && number !== card.number && <span className="text-[0.6em]"> → {number}</span>}
+      </span>
       <span className="flex gap-[0.2em]">
         {Array.from({ length: card.pips }, (_, i) => (
           <span key={i} className="size-[0.6em] rounded-full bg-white" />
