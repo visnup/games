@@ -25,7 +25,7 @@ export function redeal(g: Game, seat: number, seed: number) {
  * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action
  * decisions. 3 searches action decisions and the rest of 2 to 4 options, which the rules make.
  * With `self` 1, Hard plays the searching seat in the playouts. With `race` 1, options 2 standard
- * errors behind the leader stop early.
+ * errors behind the leader stop early, and with 2 the models' top pick wins if it's still racing.
  */
 export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0): Policy {
   return {
@@ -78,6 +78,7 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
           return m < 2 * se;
         });
       }
+      if (race === 2 && live.some((o) => o.i === top[0][0])) return top[0][0];
       return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
     },
   };
@@ -85,5 +86,8 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-/** Online Hard: Hard, racing its top 5 actions on up to 64 redeals to the end of the chapter. */
-export const expert = search(5, 64, 0, 2, 0, 1);
+/**
+ * Online Hard: Hard, racing its top 5 actions on up to 64 redeals to the end of the chapter, and
+ * keeping the action model's pick unless the race drops it.
+ */
+export const expert = search(5, 64, 0, 2, 0, 2);
