@@ -20,12 +20,19 @@ dirs = [Path(d) for d in sys.argv[3:]] or [Path(__file__).parent.parent / "datas
 data = dirs[-1]
 
 
+# With PAD, older shards with fewer numbers get the missing ones as NaN, PAD numbers from the end.
+pad = int(os.environ.get("PAD", 0))
+width = max(len(json.loads(next(f.open()))["x"][0]) for d in dirs for f in d.glob("*.jsonl") if f.stat().st_size) if pad else 0
+
+
 def read(files):
     X, Y, groups = [], [], []
     for f in files:
         for line in f.open():
             r = json.loads(line)
             groups.append(len(r["y"]))
+            if pad and len(r["x"][0]) < width:
+                r["x"] = [x[:-pad] + [float("nan")] * (width - len(x)) + x[-pad:] for x in r["x"]]
             X.extend(r["x"])
             Y.extend(r["y"])
     return np.array(X, dtype=np.float32), np.array(Y, dtype=np.float32), groups

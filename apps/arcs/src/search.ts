@@ -1,7 +1,7 @@
 import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
-import { actionRows, candidates, isAction, isCards, learned, rows } from "./learned.ts";
+import { actionRows, candidates, isAction, isCards, learned, optionColumns, rows } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 
 /**
@@ -41,8 +41,8 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
         scores = scoreAll(forest, xs, xs[0].length - 9);
       } else if (isAction(d)) {
         which = candidates(g, d, pick);
-        const xs = actionRows(g, d, pick, which);
-        scores = scoreFast(model, xs, xs[0].length - 31);
+        const xs = actionRows(g, d, pick, which, model.v);
+        scores = scoreFast(model, xs, xs[0].length - optionColumns(model.v));
       } else if (scope === 3 && d.options.length <= 4) {
         which = d.options.map((_, i) => i);
         scores = Float64Array.from(which, (i) => +(i === pick));

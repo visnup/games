@@ -194,13 +194,41 @@ export function action(g: Game, seat: number, c: Choice, pick: boolean): number[
 /** How many numbers `action` gives. */
 export const ACTION = 31;
 
-/** The numbers of each of `d`'s `candidates`, after the board's. */
-export function actionRows(g: Game, d: Decision, pick: number, which: number[]) {
+const INDEX = new Map(COURT.map((c, i) => [c.id, i]));
+
+/** Version 2's Court standings for `seat`: its Guild cards less the most a Rival holds, and how many Court cards it and a Rival lead in agents. */
+function standing(g: Game, seat: number): number[] {
+  const p = g.players[seat];
+  let mine = 0;
+  let theirs = 0;
+  for (const { agents } of g.court) {
+    const rival = Math.max(...agents.filter((_, o) => o !== seat));
+    if (agents[seat] > rival) mine++;
+    else if (rival > agents[seat]) theirs++;
+  }
+  return [p.guild.length - Math.max(...g.players.filter((q) => q.seat !== seat).map((q) => q.guild.length)), mine, theirs];
+}
+
+/** Version 2's numbers for an action option, before `action`'s: the Court card it influences or secures, the Rival agents on it, and how many players have agents on it. */
+function court(g: Game, seat: number, c: Choice): number[] {
+  if (c.kind !== "influence" && c.kind !== "secure") return [-1, -1, -1];
+  const { card, agents } = g.court[c.card];
+  return [INDEX.get(card.id)!, agents.reduce((x, a, o) => x + (o === seat ? 0 : a), 0), agents.filter((a) => a > 0).length];
+}
+const COURT_OPTION = 3;
+
+/** How many numbers each action option has after the shared ones, in version `v`. */
+export const optionColumns = (v = 1) => ACTION + (v === 1 ? 0 : COURT_OPTION);
+
+/** The numbers of each of `d`'s `candidates`, after the board's, in version `v`. */
+export function actionRows(g: Game, d: Decision, pick: number, which: number[], v = 1) {
   const b = board(g, d.seat);
+  if (v !== 1) b.push(...standing(g, d.seat));
   return which.map((i) => {
-    const x = new Float64Array(b.length + ACTION);
+    const x = new Float64Array(b.length + optionColumns(v));
     x.set(b);
-    x.set(action(g, d.seat, d.options[i], i === pick), b.length);
+    if (v !== 1) x.set(court(g, d.seat, d.options[i]), b.length);
+    x.set(action(g, d.seat, d.options[i], i === pick), x.length - ACTION);
     return x;
   });
 }
@@ -225,8 +253,8 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
       }
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);
-      const xs = actionRows(g, d, pick, which);
-      return which[argmax(scoreFast(actions, xs, xs[0].length - ACTION))];
+      const xs = actionRows(g, d, pick, which, actions.v);
+      return which[argmax(scoreFast(actions, xs, xs[0].length - optionColumns(actions.v)))];
     },
   };
 }
