@@ -69,5 +69,5 @@ export function search(k: number, deals: number, chapters = 0, scope = 0): Polic
   };
 }
 
-/** Online Hard: Hard, checking its top 2 actions on 16 redeals to the end of the chapter. */
-export const expert = search(2, 16, 0, 2);
+/** Online Hard: Hard, checking its top 3 actions on 32 redeals to the end of the chapter. */
+export const expert = search(3, 32, 0, 2);
