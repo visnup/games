@@ -9,7 +9,7 @@ import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
-import { Building, Icon, Initiative, Resource } from "./Resource";
+import { Building, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
 export type Level = "default" | "hard";
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -138,12 +138,12 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
         {picks.slice(-100).map((p, i, all) => (
           <li key={picks.length - all.length + i} className={i === all.length - 1 ? "font-semibold" : "opacity-70"}>
-            <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> {p.text}
+            <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} />
             {p.lines
               .flatMap((l) => say(l, who) ?? [])
               .map((l, j) => (
                 <div key={j} className="pl-3 text-xs font-normal opacity-80">
-                  {l}
+                  <WithIcons text={l} />
                 </div>
               ))}
           </li>

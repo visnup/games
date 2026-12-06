@@ -3,6 +3,7 @@ import { useState } from "react";
 import { cardName, describe, place } from "../describe.ts";
 import { type Choice, type Decision, type Game, mulberry32 } from "../game.ts";
 import { defaultPolicy } from "../players.ts";
+import { WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
 type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
@@ -57,7 +58,7 @@ export function Prompt({
   const button = ({ c, i }: Option) => (
     <li key={i}>
       <button className="option w-full text-left" onClick={() => choose(i)}>
-        {describe(game, seat, c, who)}
+        <WithIcons text={describe(game, seat, c, who)} />
       </button>
     </li>
   );
