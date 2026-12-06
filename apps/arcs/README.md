@@ -61,19 +61,19 @@ The cheat sheet, in order of what each rule is worth:
 
 One Medium bot without a rule, at a table of Medium bots (80,000 games each, ±0.5 points):
 
-| without this rule                                             | 4 players | 3 players | 2 players |
-| ------------------------------------------------------------- | --------: | --------: | --------: |
-| surpass with the card with the most pips                      |     -24.0 |     -32.0 |     -48.2 |
-| move every fresh ship to take a planet                        |     -20.5 |     -28.1 |     -42.0 |
-| declare an ambition you alone lead, or tie for early          |     -14.1 |     -19.3 |     -28.2 |
-| battle a Rival with fewer ships                               |     -16.0 |     -21.7 |     -25.3 |
-| tax for a resource you want                                   |     -13.7 |     -15.7 |     -18.7 |
-| never seize the initiative                                    |     -11.9 |     -19.7 |     -26.1 |
-| spend resources for good actions                              |      -8.0 |     -10.6 |     -12.9 |
-| build cities where the resource is wanted                     |      -7.2 |      -8.3 |     -14.3 |
-| steal the resource you want most, from the leader             |      -6.9 |      -7.3 |     -11.4 |
-| secure the Guild cards your ambitions count                   |      -6.6 |      -8.0 |      -9.0 |
-| influence only a card you don't lead                          |      -5.0 |      -4.6 |      -0.8 |
+| without this rule                                    | 4 players | 3 players | 2 players |
+| ---------------------------------------------------- | --------: | --------: | --------: |
+| surpass with the card with the most pips             |     -24.0 |     -32.0 |     -48.2 |
+| move every fresh ship to take a planet               |     -20.5 |     -28.1 |     -42.0 |
+| declare an ambition you alone lead, or tie for early |     -14.1 |     -19.3 |     -28.2 |
+| battle a Rival with fewer ships                      |     -16.0 |     -21.7 |     -25.3 |
+| tax for a resource you want                          |     -13.7 |     -15.7 |     -18.7 |
+| never seize the initiative                           |     -11.9 |     -19.7 |     -26.1 |
+| spend resources for good actions                     |      -8.0 |     -10.6 |     -12.9 |
+| build cities where the resource is wanted            |      -7.2 |      -8.3 |     -14.3 |
+| steal the resource you want most, from the leader    |      -6.9 |      -7.3 |     -11.4 |
+| secure the Guild cards your ambitions count          |      -6.6 |      -8.0 |      -9.0 |
+| influence only a card you don't lead                 |      -5.0 |      -4.6 |      -0.8 |
 
 A bot without a rule makes that decision at random, unless a later rule covers it. So these are what each rule is worth over a random choice. The appendix lists every rule.
 
@@ -83,22 +83,22 @@ How Hard bots play, next to Medium bots (500 games a player count, `scripts/look
 
 |                                        | Hard, 4p | Medium, 4p | Hard, 3p | Medium, 3p | Hard, 2p | Medium, 2p |
 | -------------------------------------- | -------: | ---------: | -------: | ---------: | -------: | ---------: |
-| chapters a game                        |     4.36 |       3.89 |     4.26 |       3.87 |     4.07 |       3.65 |
-| the winner's Power                     |     32.5 |       34.1 |     37.1 |       37.5 |     41.1 |       42.6 |
-| the winner's lead over second          |     10.8 |       12.5 |     13.5 |       13.3 |     18.1 |       19.8 |
-| card plays that surpass                |    30.3% |      37.4% |    24.6% |      29.7% |    16.6% |      21.0% |
-| card plays that copy                   |    24.8% |      14.7% |    23.1% |      16.0% |    17.4% |      12.6% |
-| card plays that pivot                  |    17.9% |      21.1% |    16.7% |      19.1% |    14.2% |      14.7% |
-| seizes a game                          |     1.71 |          0 |     1.40 |          0 |     0.97 |          0 |
-| ambitions declared in chapters 1 and 2 |     3.68 |       4.86 |     3.43 |       4.41 |     3.04 |       3.60 |
-| actions that influence                 |    18.2% |      27.6% |    18.6% |      29.0% |    12.9% |      25.2% |
-| actions that battle                    |    16.8% |      11.6% |    15.4% |       8.9% |    14.8% |       8.2% |
-| actions that repair a ship             |     6.1% |       4.0% |     6.3% |       3.7% |     6.2% |       4.3% |
-| battles a game                         |     33.4 |       22.4 |     24.2 |       13.8 |     16.4 |        8.9 |
-| skirmish dice a battle                 |     2.38 |       1.63 |     2.50 |       1.83 |     2.43 |       1.40 |
-| raid dice a battle                     |     1.06 |       1.84 |     1.12 |       2.07 |     1.00 |       2.11 |
+| chapters a game                        |     4.20 |       3.89 |     4.08 |       3.87 |     3.94 |       3.65 |
+| the winner's Power                     |     33.1 |       34.1 |     37.5 |       37.5 |     41.0 |       42.6 |
+| the winner's lead over second          |     11.5 |       12.5 |     14.3 |       13.3 |     18.1 |       19.8 |
+| card plays that surpass                |    30.0% |      37.4% |    23.9% |      29.7% |    16.4% |      21.0% |
+| card plays that copy                   |    24.8% |      14.7% |    23.3% |      16.0% |    17.6% |      12.6% |
+| card plays that pivot                  |    18.1% |      21.1% |    17.1% |      19.1% |    14.1% |      14.7% |
+| seizes a game                          |     1.72 |          0 |     1.33 |          0 |     0.92 |          0 |
+| ambitions declared in chapters 1 and 2 |     3.77 |       4.86 |     3.41 |       4.41 |     3.15 |       3.60 |
+| actions that influence                 |    16.2% |      27.6% |    17.0% |      29.0% |    10.3% |      25.2% |
+| actions that battle                    |    17.7% |      11.6% |    15.7% |       8.9% |    15.8% |       8.2% |
+| actions that repair a ship             |     6.5% |       4.0% |     6.7% |       3.7% |     7.6% |       4.3% |
+| battles a game                         |     34.5 |       22.4 |     24.4 |       13.8 |     17.5 |        8.9 |
+| skirmish dice a battle                 |     1.95 |       1.63 |     2.00 |       1.83 |     1.81 |       1.40 |
+| raid dice a battle                     |     1.49 |       1.84 |     1.70 |       2.07 |     1.64 |       2.11 |
 
-Hard fights more and influences less. It battles half again to nearly twice as often as Medium, and it rolls more skirmish dice against ships than raid dice against buildings. It spends about a third fewer actions on the Court. It also copies more and surpasses less, and it seizes the initiative once or twice a game. Its games run longer, and its winners win by less. None of these became a rule for Medium yet: the appendix has what was tried.
+Hard fights more and influences less. It battles half again to nearly twice as often as Medium, and it rolls more skirmish dice against ships than raid dice against buildings. It spends about two fifths fewer actions on the Court than Medium at 3 and 4 players. At 2 players it spends three fifths fewer. It also copies more and surpasses less, and it seizes the initiative once or twice a game. Its games run longer. At 2 and 4 players its winners win by less. None of these became a rule for Medium yet: the appendix has what was tried.
 
 ### Surpass, and take the whole card
 
@@ -126,20 +126,20 @@ Medium influences only Court cards it doesn't already lead, where one agent outn
 
 ### What Hard knows that the rules don't
 
-Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 3.6 to 7.6 more. Neither model can explain itself yet. Finding the rules inside them is the next part of this guide.
+Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.1 to 13.4 more. Neither model can explain itself yet. Finding the rules inside them is the next part of this guide.
 
 ## How the bots compare
 
 One player against the league (80,000 games each, ±0.3 points):
 
-| player                       | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
-| ---------------------------- | -------------------: | ---------------------: | -------------------: |
-| Hard                         |                58.8% |                  74.6% |                89.8% |
-| Hard with card play only     |                55.2% |                  69.0% |                82.2% |
-| Medium                       |                43.7% |                  57.3% |                70.2% |
-| Medium's first version       |                10.2% |                  14.4% |                28.4% |
+| player                   | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
+| ------------------------ | -------------------: | ---------------------: | -------------------: |
+| Hard                     |                68.6% |                  82.3% |                93.3% |
+| Hard with card play only |                55.2% |                  69.0% |                82.2% |
+| Medium                   |                43.7% |                  57.3% |                70.2% |
+| Medium's first version   |                10.2% |                  14.4% |                28.4% |
 
-Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, today's Hard wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players (20,000 games).
+Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, Hard with action round 1 wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players. At a table of those, today's Hard wins 33.7%, 44.2% and 64.3% (20,000 games).
 
 ## Appendix: under the hood
 
@@ -170,7 +170,8 @@ Each version is the default after a round of changes, played in one seat against
 | v13     | influence for Guild cards a declared ambition counts, and never seize                     |     41.2% |     55.2% |     69.4% |
 | v14     | from playouts: pivot with an Aggression card before copying                               |     43.7% |     57.3% |     70.2% |
 | hard r3 | v14 with card play by the learned model, round 3                                          |     55.2% |     69.0% |     82.2% |
-| hard    | hard r3 with action decisions by a second learned model                                   |     58.8% |     74.6% |     89.8% |
+| hard a1 | hard r3 with action decisions by a second learned model, round 1                          |     58.8% |     74.6% |     89.8% |
+| hard    | hard r3 with action round 2                                                               |     68.6% |     82.3% |     93.3% |
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
@@ -291,8 +292,8 @@ Its second lead paid. Playouts kept preferring Guild card Preludes that the defa
 | v14: the same, holding 4 or more                                         |      -7.1 |     -12.8 |     -14.7 | rejected                     |
 | v14: pass rather than lead with only Construction and Mobilization cards |      -4.7 |      -5.1 |      -5.2 | rejected                     |
 | v14: pivot 1s and 2s only of Aggression and Administration               |      -0.4 |      -0.2 |       0.0 | within the noise             |
-| v14: advance only toward more Rivals than where the ships are (8,000)    |      -0.4 |          |      +0.1 | within the noise             |
-| v14: never move out of a system you control (8,000 games)                |     -33.5 |          |     -44.2 | rejected                     |
+| v14: advance only toward more Rivals than where the ships are (8,000)    |      -0.4 |           |      +0.1 | within the noise             |
+| v14: never move out of a system you control (8,000 games)                |     -33.5 |           |     -44.2 | rejected                     |
 
 Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
 
@@ -300,17 +301,17 @@ Playouts at the card decisions alone (leading, following and seizing), with the 
 
 `scripts/overrules.ts` plays Hard bots and groups the action decisions where the action model overrules Medium by the Medium rule that would have made them. In 300 games of 4, the model overrules 27% to 54% of each main rule's decisions. Its commonest swaps became variants (8,000 games against the league, ±1.1 points):
 
-| v14 with                                            | 4 players | 2 players | verdict          |
-| --------------------------------------------------- | --------: | --------: | ---------------- |
-| repair a ship before building one                   |      -1.0 |      -0.1 | within the noise |
-| at most 3 skirmish dice                             |      -5.0 |      -3.2 | rejected         |
-| at most 4 skirmish dice                             |      -2.8 |      -1.1 | rejected         |
-| skirmish instead of raiding an ambition's leader    |      -2.7 |      -1.9 | rejected         |
-| at most 3 skirmish dice, and never raid             |      -5.5 |      -4.2 | rejected         |
-| move toward Rivals as well as room to build         |      -4.0 |      +0.5 | rejected         |
-| battle at even ships, as Hard battles more          |      -1.0 |      -0.8 | within the noise |
-| battle one ship behind                              |      -0.5 |      -0.8 | within the noise |
-| battle counting damaged ships too                   |      -0.5 |      -0.3 | within the noise |
+| v14 with                                         | 4 players | 2 players | verdict          |
+| ------------------------------------------------ | --------: | --------: | ---------------- |
+| repair a ship before building one                |      -1.0 |      -0.1 | within the noise |
+| at most 3 skirmish dice                          |      -5.0 |      -3.2 | rejected         |
+| at most 4 skirmish dice                          |      -2.8 |      -1.1 | rejected         |
+| skirmish instead of raiding an ambition's leader |      -2.7 |      -1.9 | rejected         |
+| at most 3 skirmish dice, and never raid          |      -5.5 |      -4.2 | rejected         |
+| move toward Rivals as well as room to build      |      -4.0 |      +0.5 | rejected         |
+| battle at even ships, as Hard battles more       |      -1.0 |      -0.8 | within the noise |
+| battle one ship behind                           |      -0.5 |      -0.8 | within the noise |
+| battle counting damaged ships too                |      -0.5 |      -0.3 | within the noise |
 
 Every one lost or stayed within the noise. The model makes each swap only in some situations, and a blanket rule makes it in all of them.
 
@@ -347,11 +348,20 @@ A second model makes `hard`'s action decisions: what to do with each action, wha
 
 In games it gained far more than the held-out numbers suggest (20,000 games, ±0.7 points):
 
-| against   | 4 players | 3 players | 2 players |
-| --------- | --------: | --------: | --------: |
-| the league | +3.9 | +5.9 | +7.3 |
-| hard r3s  | +9.6 | +15.4 | +18.8 |
+| against    | 4 players | 3 players | 2 players |
+| ---------- | --------: | --------: | --------: |
+| the league |      +3.9 |      +5.9 |      +7.3 |
+| hard r3s   |      +9.6 |     +15.4 |     +18.8 |
 
 Against a table of round 3 bots, it won 35.1%, 48.8% and 68.5%, where round 3 wins its fair share. A game takes about 1.7 times as long: 0.63 ms on 20 cores.
+
+Round 2's data is round 1 playing every seat, in the games and in the playouts: 108,934 more decisions in 169 minutes. Its 233 trees fit both rounds' data. On held-out decisions its picks beat the default's by only +0.21, -0.02 and -0.01 points of value a decision at 2, 3 and 4 players. In games it gained as much again as round 1 (20,000 games, ±0.7 points):
+
+| against        | 4 players | 3 players | 2 players |
+| -------------- | --------: | --------: | --------: |
+| the league     |      +9.3 |      +7.4 |      +3.2 |
+| action round 1 |      +8.8 |     +10.4 |     +14.0 |
+
+For action rounds, the held-out numbers don't predict the gain in games. So games decide whether a round goes in.
 
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.

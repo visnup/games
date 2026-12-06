@@ -46,7 +46,7 @@ end() { ev ${1:-done} && echo "  [$((($(date +%s) - start) / 60)) min, $(date +%
 trap '[ -z "$stage" ] || ev failed' EXIT
 
 begin data
-timeout 10800 node scripts/dataset.ts --n $games --players 4,3,2 --actions 8 --play hard --out $data | grep -v "^shard:"
+timeout 18000 node scripts/dataset.ts --n $games --players 4,3,2 --actions 8 --play hard --out $data | grep --line-buffered -v "^shard:"
 end
 
 begin train
