@@ -177,15 +177,13 @@ save("strategies", {
 
 // The learned player's rounds: each model at a table of the one before it, and against the default, over a fair share.
 const versus = ["at a table of the model before", "against the default"];
-const rounds = [
-  ...table("round").map((r) => ({ r, round: r.round, against: versus[0] })),
-  ...table("round, against the default").map((r) => ({ r, round: r["round, against the default"], against: versus[1] })),
-].flatMap(({ r, round, against }) =>
-  counts.map((k) => {
-    const p = num(r[`${k} players`]);
-    const err = noise(p, 20_000);
-    return { round, against, players: `${k} players`, over: p - fair(k), lo: p - fair(k) - err, hi: p - fair(k) + err };
-  }),
+const rounds = [...table("round").map((r) => ({ r, round: r.round, against: versus[0] })), ...table("round, against the default").map((r) => ({ r, round: r["round, against the default"], against: versus[1] }))].flatMap(
+  ({ r, round, against }) =>
+    counts.map((k) => {
+      const p = num(r[`${k} players`]);
+      const err = noise(p, 20_000);
+      return { round, against, players: `${k} players`, over: p - fair(k), lo: p - fair(k) - err, hi: p - fair(k) + err };
+    }),
 );
 save("rounds", {
   width: 760,
