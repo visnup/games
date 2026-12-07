@@ -99,11 +99,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
       <Tip />
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
-        <div>
+        <div className="min-h-0 flex-1">
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
       </div>
@@ -196,7 +196,7 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
 
 function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) => string; bot: (s: number) => string | null; turn: number | null; view: number }) {
   return (
-    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-1 xl:content-start xl:overflow-y-auto">
       {game.players.map((p) => (
         <section key={p.seat} className={`seat text-sm ${turn === p.seat ? "current" : ""}`} style={{ borderTop: `4px solid ${SEATS[p.seat]}`, ["--glow" as string]: SEATS[p.seat] }}>
           <div className="flex items-baseline justify-between gap-2">
@@ -211,8 +211,17 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
             </span>
           </div>
           <Slots game={game} seat={p.seat} />
-          <div className="mt-1 opacity-75">
-            {p.hand.length} cards · {p.ships} ships · {p.starports} starports · {p.agents} agents
+          <div className="font-numbers mt-1 flex items-center gap-3 opacity-90">
+            <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand`}>
+              <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-white/70" />
+              {p.hand.length}
+            </span>
+            {(["ship", "starport", "agent"] as const).map((kind) => (
+              <span key={kind} className="inline-flex items-center gap-1" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
+                {kind === "starport" ? <Building kind="starport" color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
+                {p[`${kind}s`]}
+              </span>
+            ))}
           </div>
           {p.guild.length > 0 && (
             <div className="mt-1 text-xs opacity-75">
@@ -431,7 +440,7 @@ function Court({ game }: { game: Game }) {
       <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {game.court.map(({ card, agents }, i) => (
-          <li key={i} className="rounded-lg bg-white/5 p-2 text-sm">
+          <li key={i} className="border-t border-white/10 pt-2 text-sm first:border-0 first:pt-0">
             <div className="flex items-center gap-2">
               <CourtSuit suit={card.suit} className="size-4 shrink-0" />
               <b className="flex-1">{card.name}</b>

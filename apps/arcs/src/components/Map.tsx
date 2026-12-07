@@ -32,38 +32,35 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const [x0, y0] = [Math.min(...xs) - 44, Math.min(...ys) - 44];
   const [w, h] = [Math.max(...xs) + 44 - x0, Math.max(...ys) + 52 - y0];
   return (
-    <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map max-h-[calc(100dvh-1.5rem)] w-full" role="img" aria-label="The map">
-      <defs>
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation={3.5} />
-        </filter>
-      </defs>
+    <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map size-full" role="img" aria-label="The map">
       {links.map(([a, b]) => {
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
-        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/10" strokeWidth={10} />;
+        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/8" strokeWidth={6} />;
       })}
       {Array.from({ length: SYSTEMS }, (_, s) => {
         if (game.blocked[s]) return null;
         const [x, y] = at(s);
         const control = game.controller(s);
-        const r = isGate(s) ? 26 : 34;
+        const r = isGate(s) ? 22 : 34;
         return (
           <g key={s} transform={`translate(${x} ${y})`} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
-            {control !== null && <circle r={r + 2} fill={SEATS[control]} opacity={0.7} filter="url(#glow)" />}
             <circle r={r} fill="#1d1838" />
-            <circle r={r} fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"} fillOpacity={TYPE[s] ? 0.22 : 1} className="stroke-white/10" strokeWidth={3} />
+            <circle r={r} fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"} fillOpacity={TYPE[s] ? 0.16 : 1} />
+            <circle r={r} fill="none" {...(control === null ? { className: "stroke-white/10", strokeWidth: 1.5 } : { stroke: SEATS[control], strokeWidth: 3 })}>
+              {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
+            </circle>
             <text x={TYPE[s] ? -9 : 0} y={-r + 13} textAnchor="middle" className="fill-white/70 text-[10px]">
               {name(s)}
             </text>
             {TYPE[s] && <Resource r={TYPE[s]!} x={3} y={-r + 1} width={17} height={17} />}
             {Array.from({ length: SLOTS[s] }, (_, i) => {
               const b = game.buildings[s][i];
-              const bx = (i - (SLOTS[s] - 1) / 2) * 16;
-              if (!b) return <Building key={i} kind="city" x={bx - 8} y={-8} width={16} height={15} />;
-              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx - 8} y={-8} width={16} height={15} opacity={b.damaged ? 0.45 : 1} />;
+              const bx = (i - (SLOTS[s] - 1) / 2) * 20;
+              if (!b) return <Building key={i} kind="city" x={bx - 10} y={-11} width={20} height={18} />;
+              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx - 10} y={-11} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
             })}
-            <Ships game={game} s={s} y={SLOTS[s] ? 18 : 0} />
+            <Ships game={game} s={s} y={SLOTS[s] ? 17 : 0} />
           </g>
         );
       })}
@@ -71,30 +68,26 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   );
 }
 
-/** Each seat's ships in `s`: a filled ship with the fresh count, and an outlined broken link with the damaged count. */
+/** Each seat's ships in `s`, a count beside each icon: filled for fresh, a broken link for damaged. Two to a row. */
 function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
-  const here = game.players.map((p) => p.seat).filter((seat) => game.fresh[s][seat] || game.damaged[s][seat]);
+  const items = game.players.flatMap((p) =>
+    [
+      ["ship", game.fresh[s][p.seat]],
+      ["broken", game.damaged[s][p.seat]],
+    ].flatMap(([kind, k]) => (k ? [{ seat: p.seat, kind: kind as string, k: k as number }] : [])),
+  );
   return (
     <>
-      {here.map((seat, i) => {
-        const x = (i - (here.length - 1) / 2) * 26;
-        const kinds = [
-          ["ship", game.fresh[s][seat]],
-          ["damaged", game.damaged[s][seat]],
-        ].filter(([, k]) => k) as [string, number][];
+      {items.map(({ seat, kind, k }, i) => {
+        const row = Math.floor(i / 2);
+        const inRow = Math.min(2, items.length - row * 2);
+        const x = ((i % 2) - (inRow - 1) / 2) * 26;
         return (
-          <g key={seat} transform={`translate(${x} ${y})`}>
-            {kinds.map(([kind, k], j) => {
-              const kx = (j - (kinds.length - 1) / 2) * 13;
-              return (
-                <g key={kind}>
-                  <Icon name={kind === "ship" ? "ship" : "broken"} color={SEATS[seat]} field={kind === "ship" ? SEATS[seat] : "none"} x={kx - 7} y={-8} width={14} height={14} />
-                  <text x={kx} y={16} textAnchor="middle" className="fill-white text-[10px] font-bold">
-                    {k}
-                  </text>
-                </g>
-              );
-            })}
+          <g key={`${seat}${kind}`} transform={`translate(${x} ${y + row * 14 - (items.length > 2 ? 4 : 0)})`}>
+            <Icon name={kind} color={SEATS[seat]} field={kind === "ship" ? SEATS[seat] : "none"} x={-12} y={-7} width={14} height={14} />
+            <text x={3} y={4} className="fill-white text-[11px] font-bold">
+              {k}
+            </text>
           </g>
         );
       })}
