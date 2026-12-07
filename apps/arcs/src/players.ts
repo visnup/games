@@ -142,6 +142,17 @@ export const STEPS = {
     return best(d, "prelude", (c) => (c.card === "BC20" ? 1 : null));
   },
   /**
+   * Relic Fence's Prelude, trading a resource whose ambition isn't declared for a Relic: +1.2, +1.0
+   * and +0.7 points at 4, 3 and 2 players (40,000 games). Elder Broker's Prelude gained nothing.
+   */
+  fence(g, d) {
+    return best(d, "prelude", (c) => {
+      if (c.card !== "BC24") return null;
+      const a = AMBITION[g.players[d.seat].slots[c.slot!]!];
+      return a && declared(g).includes(a) ? null : 1;
+    });
+  },
+  /**
    * In the Prelude, spend a resource whose ambition isn't declared for a secure, a city, a battle or
    * a move these steps would take: +2.3 points (40,000 games of 4). Spending one whose ambition is
    * declared lost 3.9 points, and spending only for a secure or a city gained 1.0 point less.
@@ -328,6 +339,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   muster: ["prelude"],
   interests: ["prelude"],
   silver: ["prelude"],
+  fence: ["prelude"],
   spend: ["spend"],
   secure: ["secure"],
   city: ["build"],
