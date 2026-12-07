@@ -155,7 +155,7 @@ export function action(g: Game, seat: number, c: Choice, pick: boolean): number[
   const buildings = s < 0 ? [] : g.buildings[s];
   const from = c.kind === "move" ? c.from : -1;
   const card = c.kind === "influence" || c.kind === "secure" ? g.court[c.card] : null;
-  const resource = c.kind === "tax" ? TYPE[c.system] : c.kind === "spend" ? p.slots[c.slot] : null;
+  const resource = c.kind === "tax" ? (c.as ?? TYPE[c.system]) : c.kind === "spend" ? p.slots[c.slot] : null;
   return [
     KINDS.indexOf(c.kind),
     s >= 0 ? g.ships(s, seat) : -1,

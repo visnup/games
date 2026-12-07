@@ -1,5 +1,6 @@
 import type { SVGProps } from "react";
 import { COURT } from "../court.ts";
+import { LEADERS, LORE } from "../leaders.ts";
 
 // Sampled from the game's resource tokens (arcs-ttpg's resources.jpg): each icon's color, then its field's.
 export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fuel: "#8c742c", weapon: "#cc5424", relic: "#9ccce4", psionic: "#e46c84" };
@@ -77,18 +78,18 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
 /** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
 export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} field={FIELDS[r]} {...props} />;
 
-const BY_NAME = new Map(COURT.map((c) => [c.name, c]));
+const BY_NAME = new Map<string, { text: string; suit?: string; court?: boolean }>([...COURT.map((c) => [c.name, { ...c, court: true }] as const), ...[...LEADERS, ...LORE].map((c) => [c.name, c] as const)]);
 const PIECES = new RegExp(`(${[...BY_NAME.keys()].sort((a, b) => b.length - a.length).join("|")})|\\b(material|fuel|weapon|relic|psionic)s?\\b|(?<=^Build )a (city|starport|ship)\\b`);
 
 /** A Court card's suit, or the Vox icon. */
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
 
-/** A Court card's name after its suit, with its text on hover. */
+/** A Court card's name after its suit, or a leader's or lore card's name, with its text on hover. */
 export function CourtName({ name }: { name: string }) {
   const c = BY_NAME.get(name)!;
   return (
     <span data-tip={c.text.replace(/\*/g, "")} className="cursor-help whitespace-nowrap">
-      <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />
+      {c.court && <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />}
       <span className="underline decoration-dotted underline-offset-2">{name}</span>
     </span>
   );

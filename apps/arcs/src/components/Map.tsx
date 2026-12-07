@@ -88,6 +88,8 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const gate = isGate(s);
         const [x, y] = at(s, gate ? 0.3 : 0.45);
         const [tx, ty] = gate ? edge(s, 24, 19) : edge(s, 22, 22);
+        // Gate Ports, Gate Stations and Cloud Cities build past the slots
+        const slots = Math.max(SLOTS[s], game.buildings[s].length);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
@@ -105,15 +107,15 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
               <Resource r={TYPE[s]!} x={tx - 11} y={ty - 11} width={22} height={22} />
             )}
             <g transform={`translate(${x} ${y}) scale(${1 / px})`}>
-              {Array.from({ length: SLOTS[s] }, (_, i) => {
+              {Array.from({ length: slots }, (_, i) => {
                 const b = game.buildings[s][i];
-                const bx = (i - (SLOTS[s] - 1) / 2) * (CITY[0] + 2) - CITY[0] / 2;
+                const bx = (i - (slots - 1) / 2) * (CITY[0] + 2) - CITY[0] / 2;
                 if (!b) return <Building key={i} kind="city" x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
                 return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
               })}
             </g>
             <g transform={`translate(${x} ${y}) scale(${pieces})`}>
-              <Ships game={game} s={s} y={SLOTS[s] ? 10 : 0} control={control} />
+              <Ships game={game} s={s} y={slots ? 10 : 0} control={control} />
             </g>
           </g>
         );

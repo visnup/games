@@ -15,6 +15,7 @@ export default defineSchema({
     table: v.string(),
     seed: v.number(),
     seats: v.array(v.union(v.object({ player: v.id("players") }), v.object({ bot: bot }))),
+    leaders: v.optional(v.boolean()),
     winner: v.optional(v.union(v.number(), v.null())),
   }).index("byTable", ["table"]),
   decisions: defineTable({

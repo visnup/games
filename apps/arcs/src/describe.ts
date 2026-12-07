@@ -1,6 +1,7 @@
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { type Choice, type Game, RAID } from "./game.ts";
+import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". */
@@ -25,6 +26,9 @@ export function faceDown(c: Choice): string | null {
   return null;
 }
 
+/** A leader's or lore card's name. */
+export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? id;
+
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   switch (c.kind) {
@@ -40,10 +44,11 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return c.redraw ? "Redraw my hand" : "Keep my hand";
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
-      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${place(c.system)}${g.supply[TYPE[c.system]!] ? "" : " (the supply is out)"}`;
+      const r = c.as ?? TYPE[c.system]!;
+      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${place(c.system)}${c.as ? ` for ${c.as}` : ""}${g.supply[r] ? "" : " (the supply is out)"}`;
     }
     case "build":
-      return `Build a ${c.piece} at ${place(c.system)}`;
+      return c.summon ? `Summon a ship at ${place(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${place(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}`;
     case "repair":
       return `Repair a ${c.piece} at ${place(c.system)}`;
     case "move": {
@@ -114,6 +119,25 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Return my city at ${place(c.system)}`;
     case "initiative":
       return "Take the initiative";
+    case "draft":
+      return `Take ${cardTitle(c.card)}`;
+    case "first":
+      return `${c.action === "move" ? "Move" : "Influence"} first`;
+    case "gain":
+      return `Gain ${c.resource}`;
+    case "give":
+      return `Give ${courtName(g.players[seat].guild[c.card].id)} to ${who(c.to)}`;
+    case "nurture":
+      return `Nurture my city at ${place(c.system)}${c.as ? ` for ${c.as}` : ""}`;
+    case "prune":
+      return `Prune my ${g.buildings[c.system][c.slot]?.kind} at ${place(c.system)}`;
+    case "rifles":
+      return `Fire rifles from ${place(c.system)} at ${who(c.defender)} in ${place(c.target)}`;
+    case "torpedo": {
+      const faces = ["intercept hit", "self hit hit", "self hit", "", "hit hit", "blank"];
+      const rerolls = c.dice.flatMap((k, f) => (k ? [`${k} ${faces[f]}`] : []));
+      return rerolls.length ? `Reroll ${rerolls.join(", ")}` : "Don't reroll";
+    }
     default:
       return (c as Choice).kind;
   }

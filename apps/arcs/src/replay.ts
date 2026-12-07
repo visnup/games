@@ -5,14 +5,15 @@ import { defaultPolicy } from "./players.ts";
 // state is the game replayed from the seed through those picks, stopped at the next decision
 // nobody has made.
 
-/** A game to replay, with each seat's kind of bot, or false for a person. */
-export type Setup = { players: number; seed: number; bots: (string | false)[] };
+/** A game to replay, with each seat's kind of bot, or false for a person, and whether it plays with Leaders & Lore. */
+export type Setup = { players: number; seed: number; bots: (string | false)[]; leaders?: boolean };
 
 /** A saved game's setup, from its seats: a player's or a bot's. */
-export const setup = ({ seats, seed }: { seats: ({ bot: string } | object)[]; seed: number }): Setup => ({
+export const setup = ({ seats, seed, leaders }: { seats: ({ bot: string } | object)[]; seed: number; leaders?: boolean }): Setup => ({
   players: seats.length,
   seed,
   bots: seats.map((s) => ("bot" in s ? s.bot : false)),
+  leaders,
 });
 
 /**
@@ -25,7 +26,7 @@ export const setup = ({ seats, seed }: { seats: ({ bot: string } | object)[]; se
 export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
   const dice = mulberry32(setup.seed);
   let draws = 0;
-  const game = new Game({ players: setup.players, rng: () => (draws++, dice()) });
+  const game = new Game({ players: setup.players, rng: () => (draws++, dice()), leaders: setup.leaders });
   const made: number[] = [];
   let n = 0;
   let drawn = -1;

@@ -54,5 +54,5 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 ## 5. Expansions
 
-- Leaders & Lore: the 8 Leaders and 14 Lore cards (arcs-ttpg has their cards).
+- Leaders & Lore: in since 2026-12-06. Bots draft at random and decline most optional lore powers. Measure what each leader and lore card is worth, and teach the default to draft.
 - The Blighted Reach campaign.

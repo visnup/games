@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { DECK, deck, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { AGENT, CITY, type Choice, Game, mulberry32, type Player, randomPolicy, SHIP } from "./game.ts";
+import { AGENT, CITY, type Choice, Game, mulberry32, type Player, RAID, randomPolicy, SHIP } from "./game.ts";
 import { adjacency, id, RESOURCES, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
 /** A game with nothing on the map, nothing held and no task pending, for setting up a position by hand. */
@@ -27,7 +27,7 @@ function finish(g: Game) {
 const fleet = (g: Game) => g.players.forEach((_, seat) => (g.fresh[s("6.0")][seat] = 1));
 /** Starts `seat`'s turn with `pips` pips of `suit`, past the Prelude. */
 function turn(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
-  g.turn = { seat, suit, pips, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false };
+  g.turn = { seat, suit, pips, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
 }
 /** Starts `seat`'s turn in its Prelude, waiting on its first choice. */
 function prelude(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
@@ -891,10 +891,10 @@ test("Call to Action draws from the bottom of the action discard pile", () => {
   assert.deepEqual(g.players[0].hand, [card("administration", 2)]);
 });
 
-test("random games finish, and every piece stays accounted for", () => {
-  for (let seed = 0; seed < 150; seed++) {
+test("random games finish, and every piece stays accounted for, with Leaders & Lore too", () => {
+  for (let seed = 0; seed < 300; seed++) {
     const players = 2 + (seed % 3);
-    const g = new Game({ players, rng: mulberry32(seed), policies: randomPolicy });
+    const g = new Game({ players, rng: mulberry32(seed), policies: randomPolicy, leaders: seed >= 150 });
     for (let d = g.decision(); d; d = g.decision()) {
       g.apply(d.options[Math.floor(g.rng() * d.options.length)] as Choice);
       if (g.steps % 50 === 0) census(g);
@@ -907,7 +907,7 @@ test("random games finish, and every piece stays accounted for", () => {
 test("a clone copies everything and plays on without touching the original", () => {
   for (const players of [2, 3, 4])
     for (let seed = 0; seed < 10; seed++) {
-      const g = new Game({ players, rng: mulberry32(seed) });
+      const g = new Game({ players, rng: mulberry32(seed), leaders: seed % 2 === 1 });
       for (let d = g.decision(); d; d = g.decision()) {
         if (g.steps % 37 === 0) {
           const before = JSON.stringify(g);
@@ -919,4 +919,435 @@ test("a clone copies everything and plays on without touching the original", () 
         g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
       }
     }
+});
+
+// Leaders & Lore
+
+/** `seat` has leader `leader`, or lore cards `lore`. */
+const leads = (g: Game, seat: number, leader: string) => (g.players[seat].leader = leader);
+const learns = (g: Game, seat: number, ...lore: string[]) => (g.players[seat].lore = lore);
+const kinds = (g: Game, seat: number, ...allowed: ("tax" | "build" | "repair" | "move" | "battle" | "influence" | "secure")[]) => g.actions(seat, allowed);
+
+test("Leaders & Lore: a draft in reverse turn order, then the leader's pieces and resources", () => {
+  const g = new Game({ players: 3, rng: mulberry32(1), first: 0, setup: SETUPS.find((x) => x.seats.length === 3)!, leaders: true });
+  assert.equal(g.leaders!.length, 4);
+  assert.equal(g.lore.length, 4);
+  g.leaders = ["LEAD05", "LEAD01", "LEAD02", "LEAD03"];
+  const order: number[] = [];
+  for (let d = g.decision(); d?.options[0].kind === "draft"; d = g.decision()) {
+    order.push(d.seat);
+    const leader = d.options.find((c) => c.kind === "draft" && c.card.startsWith("LEAD"));
+    g.apply(leader ?? d.options[0]);
+  }
+  assert.deepEqual(order, [2, 1, 0, 2, 1, 0]);
+  assert.equal(g.players[2].leader, "LEAD05");
+  const [a, b] = g.setup.seats[2];
+  assert.equal(g.fresh[a][2], 4);
+  assert.deepEqual(g.buildings[a].filter(Boolean), [{ owner: 2, kind: "starport", damaged: false }], "the Rebel's A: 4 ships and a starport");
+  assert.equal(g.fresh[b][2], 4);
+  assert.deepEqual(g.buildings[b].filter(Boolean), [], "B: 4 ships");
+  assert.deepEqual(g.players[2].slots.filter(Boolean).sort(), ["material", "weapon"]);
+  assert.ok(g.players.every((p) => p.leader && p.lore.length === 1));
+});
+
+test("Elder: Beloved influences after a battle that took Trophies, and stops ransacking; Just scores Tyrant as second place", () => {
+  const g = blank(3);
+  leads(g, 1, "LEAD01");
+  g.battle = { attacker: 0, defender: 1, system: s("1.1"), roll: { self: 0, intercept: 0, hit: 0, building: 0, key: 0 }, razed: [], kept: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "beloved", seat: 1, trophies: 0 }];
+  assert.equal(g.decision(), null, "no Trophies taken");
+  g.players[0].trophies[1][SHIP] = 1;
+  g.stack = [{ t: "beloved", seat: 1, trophies: 0 }];
+  assert.deepEqual(g.decision()!.options.slice(0, 2), [{ kind: "stop" }, { kind: "influence", card: 0 }]);
+  g.apply({ kind: "influence", card: 0 });
+  assert.equal(g.court[0].agents[1], 1);
+  g.outrage(0, "fuel", 1);
+  assert.ok(!g.stack.some((t) => t.t === "ransack"));
+
+  const h = blank(3);
+  leads(h, 0, "LEAD01");
+  h.markers[0].box = "tyrant";
+  h.players[0].captives = [0, 2, 0];
+  h.players[1].captives = [1, 0, 0];
+  h.endChapter();
+  assert.deepEqual(
+    h.players.map((p) => p.power),
+    [3, 3, 0],
+  );
+  leads(h, 0, "");
+  leads(h, 1, "LEAD01");
+  h.markers[0].box = "tyrant";
+  h.players[0].captives = [0, 2, 0];
+  h.players[1].captives = [1, 0, 0];
+  h.endChapter();
+  assert.deepEqual(
+    h.players.map((p) => p.power),
+    [3 + 5, 3, 0],
+    "no second place for the Elder",
+  );
+});
+
+test("Mystic: Attuned gains a Psionic when taxing on a Copy or Pivot; Cryptic starts Outraged on Material and Fuel", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD02");
+  g.buildings[s("1.1")][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0, "administration", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "tax", system: s("1.1"), slot: 0 });
+  assert.deepEqual(g.players[0].slots.slice(0, 2), ["weapon", "psionic"]);
+  const h = blank(3);
+  leads(h, 0, "LEAD02");
+  h.deploy();
+  assert.deepEqual(h.players[0].outrage, ["material", "fuel"]);
+  assert.equal(h.players[0].agents, 8);
+  assert.deepEqual(h.players[0].slots.slice(0, 2), ["psionic", "relic"]);
+});
+
+test("Fuel-Drinker: Insatiable gains a Fuel on a Copy or Pivot tax, not a lead; Lavish discards Fuel after Tycoon", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD03");
+  g.buildings[s("1.1")][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0, "administration", 1);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "tax", system: s("1.1"), slot: 0 });
+  assert.deepEqual(g.players[0].slots.slice(0, 2), ["weapon", null]);
+  g.markers[0].box = "tycoon";
+  g.players[0].slots = ["fuel", "weapon", "fuel", null, null, null];
+  g.endChapter();
+  assert.deepEqual(g.players[0].slots, [null, "weapon", null, null, null, null]);
+});
+
+test("Upstart: Ambitious gains any resource on declaring; Callow taxes Loyal cities only under control", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD04");
+  g.declare(0, "tycoon");
+  assert.equal(g.decision()!.options.length, 6);
+  g.apply({ kind: "gain", resource: "relic" });
+  assert.equal(g.players[0].slots[0], "relic");
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0, "administration");
+  assert.deepEqual(kinds(g, 0, "tax"), []);
+  g.fresh[x][0] = 1;
+  assert.deepEqual(kinds(g, 0, "tax"), [{ kind: "tax", system: x, slot: 0 }]);
+});
+
+test("Rebel: Committed collects 2 extra dice; Disorganized moves 2 ships at most", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD05");
+  const x = s("1.1");
+  g.fresh[x] = [3, 1, 0];
+  turn(g, 0);
+  const most = Math.max(...kinds(g, 0, "battle").map((c) => (c.kind === "battle" ? c.assault + c.skirmish + c.raid : 0)));
+  assert.equal(most, 5);
+  assert.equal(Math.max(...kinds(g, 0, "move").map((c) => (c.kind === "move" ? c.fresh : 0))), 2);
+});
+
+test("Warrior: Tactical moves before or after a Copy's battle; Violent scores Empath as second place", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD06");
+  g.fresh[s("1.1")] = [1, 0, 0];
+  g.fresh[s("1.0")] = [0, 1, 0];
+  turn(g, 0, "aggression", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  assert.ok(g.decision()!.options.some((c) => c.kind === "first" && c.action === "move"));
+  g.apply({ kind: "first", action: "move" });
+  assert.deepEqual(
+    g.stack.slice(-2).map((t) => t.t === "free" && t.allowed),
+    [["battle"], ["move"]],
+  );
+  g.apply({ kind: "move", from: s("1.1"), to: s("1.0"), fresh: 1, damaged: 0 });
+  assert.ok(
+    g.decision()!.options.every((c) => c.kind === "battle" && c.system === s("1.0")),
+    "then the battle",
+  );
+
+  const h = blank(3);
+  leads(h, 0, "LEAD06");
+  h.fresh[s("1.0")] = [1, 1, 0];
+  turn(h, 0, "aggression", 1);
+  h.turn!.mode = "pivot";
+  h.stack = [{ t: "act", seat: 0 }];
+  h.rng = dice(5);
+  h.apply({ kind: "battle", system: s("1.0"), defender: 1, assault: 1, skirmish: 0, raid: 0 });
+  assert.ok(
+    h.stack.some((t) => t.t === "extra"),
+    "a move after",
+  );
+
+  const e = blank(3);
+  leads(e, 0, "LEAD06");
+  e.markers[0].box = "empath";
+  e.players[0].slots = ["psionic", null, null, null, null, null];
+  e.endChapter();
+  assert.equal(e.players[0].power, 3);
+});
+
+test("Feastbringer: Charismatic influences before or after a Copy's secure; Generous gives a Guild card to declare", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD07");
+  g.court[0].agents = [0, 1, 0];
+  turn(g, 0, "aggression", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  assert.ok(g.decision()!.options.some((c) => c.kind === "first" && c.action === "influence"));
+  g.apply({ kind: "first", action: "influence" });
+  g.apply({ kind: "influence", card: 0 });
+  g.apply({ kind: "influence", card: 1 });
+  assert.equal(g.stack.at(-1)!.t, "act", "a tie on card 0 and one agent on card 1, so one secure");
+
+  const h = blank(3);
+  leads(h, 0, "LEAD07");
+  h.players[0].hand = [card("aggression", 3)];
+  fleet(h);
+  h.stack = [{ t: "lead" }];
+  assert.ok(
+    h.decision()!.options.every((c) => c.kind !== "lead" || !c.declare),
+    "no Guild card to give",
+  );
+  give(h, 0, "BC05");
+  h.players[1].power = 2;
+  h.apply({ kind: "lead", card: card("aggression", 3), declare: "warlord" });
+  h.decision();
+  assert.deepEqual(ids(h.players[2]), ["BC05"], "to the Rival with the least Power");
+});
+
+test("Demagogue: Bold influences each Court card once on declaring; Paranoid secures Guild cards only with 2 agents", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD08");
+  g.declare(0, "tycoon");
+  assert.equal(g.decision()!.options.length, 1 + g.court.length);
+  g.apply({ kind: "influence", card: 0 });
+  assert.ok(!g.decision()!.options.some((c) => c.kind === "influence" && c.card === 0));
+  g.apply({ kind: "stop" });
+  turn(g, 0);
+  const guild = g.court.findIndex((c) => c.card.kind === "guild");
+  g.court[guild].agents = [1, 0, 0];
+  assert.ok(!kinds(g, 0, "secure").some((c) => c.kind === "secure" && c.card === guild));
+  g.court[guild].agents = [2, 0, 0];
+  assert.ok(kinds(g, 0, "secure").some((c) => c.kind === "secure" && c.card === guild));
+});
+
+test("Tool-Priests: Summon builds a ship at a Rival city we control, once a turn", () => {
+  const g = blank(3);
+  learns(g, 0, "L01");
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 1, kind: "city", damaged: false };
+  g.fresh[x] = [1, 0, 0];
+  turn(g, 0, "construction");
+  g.stack = [{ t: "act", seat: 0 }];
+  const summon = { kind: "build", system: x, piece: "ship", summon: true } as const;
+  assert.ok(kinds(g, 0, "build").some((c) => isDeepStrictEqual(c, summon)));
+  g.apply(summon);
+  assert.equal(g.fresh[x][0], 2);
+  assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "build" && c.summon));
+});
+
+test("Galactic Rifles: skirmish dice for fresh ships, hits on a defender next door", () => {
+  const g = blank(3);
+  learns(g, 0, "L02");
+  g.fresh[s("1.1")] = [2, 0, 0];
+  g.fresh[s("1.0")] = [0, 1, 0];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  const rifles = { kind: "rifles", system: s("1.1"), target: s("1.0"), defender: 1 } as const;
+  assert.ok(kinds(g, 0, "battle").some((c) => isDeepStrictEqual(c, rifles)));
+  g.rng = dice(0, 0);
+  g.apply(rifles);
+  g.decision();
+  assert.equal(g.ships(s("1.0"), 1), 0);
+  assert.equal(g.players[0].trophies[1][SHIP], 1);
+  assert.equal(g.fresh[s("1.1")][0], 2, "nothing hits back");
+});
+
+test("Sprinter Drives: fresh ships may move once more, damaged ones with them", () => {
+  const g = blank(3);
+  learns(g, 0, "L03");
+  g.fresh[s("1.1")] = [2, 0, 0];
+  g.damaged[s("1.1")] = [1, 0, 0];
+  turn(g, 0, "mobilization");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "move", from: s("1.1"), to: s("1.0"), fresh: 1, damaged: 1 });
+  const d = g.decision()!;
+  assert.deepEqual(d.options[0], { kind: "stop" });
+  assert.ok(d.options.slice(1).every((c) => c.kind === "move" && c.from === s("1.0") && c.fresh === 1));
+  g.apply({ kind: "move", from: s("1.0"), to: s("2.0"), fresh: 1, damaged: 1 });
+  assert.equal(g.stack.at(-1)!.t, "act", "only once");
+});
+
+test("Mirror Plating and Signal Breaker: an intercept added for assault dice, and one ignored by all-fresh attackers", () => {
+  const g = blank(3);
+  learns(g, 1, "L04");
+  const x = s("1.1");
+  g.fresh[x] = [2, 1, 0];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.rng = dice(5);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 1, skirmish: 0, raid: 0 });
+  g.decision();
+  assert.equal(g.damaged[x][0], 1, "intercepted");
+  learns(g, 0, "L06");
+  learns(g, 1);
+  g.fresh[x] = [2, 2, 0];
+  g.damaged[x] = [0, 0, 0];
+  g.stack = [{ t: "act", seat: 0 }];
+  g.rng = dice(0);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 1, skirmish: 0, raid: 0 });
+  g.decision();
+  assert.equal(g.damaged[x][0], 0, "the rolled intercept ignored");
+});
+
+test("Hidden Harbors: ships build fresh, and no raid dice against a fresh starport", () => {
+  const g = blank(3);
+  learns(g, 1, "L05");
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 1, kind: "starport", damaged: false };
+  g.fresh[x] = [2, 0, 0];
+  turn(g, 1, "construction");
+  g.stack = [{ t: "act", seat: 1 }];
+  g.apply({ kind: "build", system: x, piece: "ship" });
+  assert.equal(g.fresh[x][1], 1, "fresh, though seat 0 controls it");
+  turn(g, 0);
+  assert.ok(!kinds(g, 0, "battle").some((c) => c.kind === "battle" && c.raid));
+});
+
+test("Repair Drones: after attacking, a Loyal attacking ship is repaired", () => {
+  const g = blank(3);
+  learns(g, 0, "L07");
+  const x = s("1.1");
+  g.fresh[x] = [1, 1, 0];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.rng = dice(2);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 1, skirmish: 0, raid: 0 });
+  g.decision();
+  assert.deepEqual([g.fresh[x][0], g.damaged[x][0], g.damaged[x][1]], [1, 0, 1]);
+});
+
+test("Gate Ports: a starport on a gate, and Rivals moving in lose an agent", () => {
+  const g = blank(3);
+  learns(g, 0, "L08");
+  const x = s("1.0");
+  g.fresh[x] = [2, 0, 0];
+  turn(g, 0, "construction");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "build", system: x, piece: "starport" });
+  assert.deepEqual(g.buildings[x], [{ owner: 0, kind: "starport", damaged: false }]);
+  assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "build" && c.system === x && c.piece !== "ship"), "1 per gate");
+  g.fresh[s("1.1")][1] = 1;
+  g.hop(1, { kind: "move", from: s("1.1"), to: x, fresh: 1, damaged: 0 }, false, 0);
+  assert.equal(g.players[0].captives[1], 1);
+  g.hit(x, 0, "starport", 1);
+  g.hit(x, 0, "damaged starport", 1);
+  assert.deepEqual(g.buildings[x], [], "gone, not an empty slot");
+});
+
+test("Cloud Cities: a city past a planet's slots, for a resource of its type", () => {
+  const g = blank(3);
+  learns(g, 0, "L09");
+  const x = s("1.2");
+  g.buildings[x][0] = { owner: 1, kind: "city", damaged: false };
+  g.fresh[x] = [1, 0, 0];
+  turn(g, 0, "construction");
+  g.stack = [{ t: "act", seat: 0 }];
+  assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "build" && c.cloud), "no fuel to pay");
+  g.players[0].slots[0] = "fuel";
+  g.supply.fuel--;
+  g.apply({ kind: "build", system: x, piece: "city", cloud: true });
+  assert.equal(g.buildings[x].length, 2);
+  assert.equal(g.players[0].slots[0], null);
+  assert.equal(g.players[0].cities, 4);
+  assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "build" && c.cloud), "1 per planet");
+});
+
+test("Living Structures: Nurture taxes a Loyal city; Prune swaps a city and a starport", () => {
+  const g = blank(3);
+  learns(g, 0, "L10");
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  g.players[0].cities = 4;
+  turn(g, 0, "construction");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "nurture", system: x, slot: 0 });
+  assert.equal(g.players[0].slots[0], "weapon");
+  assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "nurture"), "taxed this turn");
+  g.apply({ kind: "prune", system: x, slot: 0 });
+  assert.equal(g.buildings[x][0]!.kind, "starport");
+  assert.deepEqual([g.players[0].cities, g.players[0].starports], [5, 4]);
+});
+
+test("Gate Stations: a gate city taxes as any of its cluster's city types, and its loss Outrages them all", () => {
+  const g = blank(3);
+  learns(g, 0, "L11");
+  const x = s("1.0");
+  g.fresh[x] = [1, 0, 0];
+  g.buildings[s("1.1")][0] = { owner: 1, kind: "city", damaged: false };
+  g.buildings[s("1.3")][0] = { owner: 1, kind: "city", damaged: false };
+  turn(g, 0, "construction");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "build", system: x, piece: "city" });
+  turn(g, 0, "administration");
+  assert.deepEqual(
+    kinds(g, 0, "tax").filter((c) => c.kind === "tax" && c.system === x),
+    [
+      { kind: "tax", system: x, slot: 0, as: "weapon" },
+      { kind: "tax", system: x, slot: 0, as: "material" },
+    ],
+  );
+  g.buildings[x][0]!.damaged = true;
+  g.stack = [];
+  g.hit(x, 0, "damaged city", 1);
+  assert.deepEqual(g.players[1].outrage, ["weapon", "material"]);
+  assert.equal(g.stack.filter((t) => t.t === "ransack").length, 1);
+});
+
+test("Railgun Arrays: the attacker takes a hit before collecting dice", () => {
+  const g = blank(3);
+  learns(g, 1, "L12");
+  const x = s("1.1");
+  g.fresh[x] = [1, 1, 0];
+  g.damaged[x] = [1, 0, 0];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
+  g.rng = dice(3, 3);
+  g.apply({ kind: "hit", target: "damaged" });
+  g.decision();
+  assert.equal(g.battle!.roll.hit, 0);
+  assert.equal(g.players[1].trophies[0][SHIP], 1);
+  assert.equal(g.rng(), 0.51, "1 die rolled: 1 ship left");
+});
+
+test("Ancient Holdings: a seventh slot, filled last and raided for 4 keys", () => {
+  const g = new Game({ players: 3, rng: mulberry32(1), leaders: true });
+  g.lore = ["L13", ...g.lore.slice(1)];
+  const d = g.decision()!;
+  g.apply({ kind: "draft", card: "L13" });
+  const p = g.players[d.seat];
+  assert.equal(p.slots.length, 7);
+  p.slots = ["fuel", "fuel", null, null, null, null, null];
+  g.supply.fuel = 3;
+  g.gain(d.seat, "relic");
+  assert.equal(p.slots[6], "relic");
+  assert.equal(g.empty(p), 0);
+  assert.equal(RAID[6], 4);
+});
+
+test("Seeker Torpedoes: reroll an assault die for each fresh attacking ship", () => {
+  const g = blank(3);
+  learns(g, 0, "L14");
+  const x = s("1.1");
+  g.fresh[x] = [2, 0, 0];
+  g.damaged[x] = [0, 2, 0];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.rng = dice(5, 5, 5);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 2, skirmish: 0, raid: 0 });
+  const options = g.decision()!.options;
+  assert.equal(options.length, 3, "none, 1 or 2 blanks");
+  g.rng = dice(4, 4);
+  g.apply({ kind: "torpedo", dice: [0, 0, 0, 0, 0, 2] });
+  assert.equal(g.battle!.roll.hit, 4);
 });

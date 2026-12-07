@@ -190,7 +190,7 @@ export const STEPS = {
   tax(g, d) {
     const p = g.players[d.seat];
     return best(d, "tax", (c) => {
-      const r = TYPE[c.system]!;
+      const r = c.as ?? TYPE[c.system]!;
       const rival = g.buildings[c.system][c.slot]!.owner !== d.seat;
       const gain = g.supply[r] && g.empty(p) ? want(g, r) : 0;
       return gain + (rival ? 1 : 0) || null;
@@ -289,6 +289,14 @@ export const STEPS = {
   ambition(g, d) {
     return best(d, "declare", (c) => (ahead(g, d.seat, c.ambition) ? 1 : null));
   },
+  /** Ambitious: gain the resource we want most. */
+  gain(g, d) {
+    return best(d, "gain", (c) => want(g, c.resource));
+  },
+  /** Seeker Torpedoes: reroll every blank assault die. */
+  torpedo(g, d) {
+    return best(d, "torpedo", (c) => (c.dice.every((k, f) => f === 5 || !k) ? c.dice[5] : null));
+  },
   /** Stop whatever else a card offers. */
   stop(g, d) {
     return best(d, "stop", () => 0);
@@ -328,6 +336,8 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   discard: ["discard"],
   arrange: ["arrange"],
   ambition: ["declare"],
+  gain: ["gain"],
+  torpedo: ["torpedo"],
   stop: ["stop"],
 };
 const BIT: Partial<Record<Choice["kind"], number>> = {};

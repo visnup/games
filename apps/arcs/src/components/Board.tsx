@@ -4,7 +4,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
-import { cardName, describe, faceDown, say, systems } from "../describe.ts";
+import { cardName, cardTitle, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup, undoable } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
@@ -240,6 +240,17 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
             ))}
             <Spoils game={game} seat={p.seat} />
           </div>
+          {p.leader && (
+            <div className="mt-1 text-xs">
+              {[p.leader, ...p.lore].map((id, i) => (
+                <span key={id}>
+                  {i > 0 && ", "}
+                  <CourtName name={cardTitle(id)} />
+                  {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-4 align-[-0.3em]" /> : " (empty)")}
+                </span>
+              ))}
+            </div>
+          )}
           {p.guild.length > 0 && (
             <div className="mt-1 text-xs opacity-75">
               {p.guild.map((c, i) => (
@@ -270,7 +281,7 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
   const col = (c: number) => c * 28;
   return (
     <svg viewBox="0 0 224 40" className="font-numbers mt-1 w-60 max-w-full">
-      {RAID.map((k, i) => (
+      {RAID.slice(0, 6).map((k, i) => (
         <text key={i} x={col(i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
           <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
           {"⚷".repeat(k)}
@@ -282,9 +293,11 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
           {b}
         </text>
       ))}
-      {p.slots.map((r, i) =>
-        r ? <Resource key={i} r={r} x={col(i) + 2} y={16} width={20} height={20} /> : <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />,
-      )}
+      {p.slots
+        .slice(0, 6)
+        .map((r, i) =>
+          r ? <Resource key={i} r={r} x={col(i) + 2} y={16} width={20} height={20} /> : <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />,
+        )}
       {CITIES.map((c, i) => {
         const here = i >= 5 - p.cities;
         return (here || i >= 3) && <Building key={i} kind="city" color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;
