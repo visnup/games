@@ -130,10 +130,12 @@ export function say(line: string, who: (seat: number) => string): string | null 
       r.building && `${r.building} on buildings`,
       r.key && `${r.key} key${r.key > 1 ? "s" : ""}`,
       r.self && `${r.self} self-hit${r.self > 1 ? "s" : ""}`,
-      r.intercept && `intercept (${r.intercept} hit${r.intercept > 1 ? "s" : ""})`,
+      r.intercept && "intercept",
     ].filter(Boolean);
     return `${who(+battle[1])} battles ${who(+battle[2])} at ${battle[3]} and rolls ${parts.join(", ") || "nothing"}`;
   }
+  const intercept = line.match(/^(\d) intercepts for (\d+)$/);
+  if (intercept) return `${who(+intercept[1])}'s intercept lands ${intercept[2]} hit${+intercept[2] > 1 ? "s" : ""}`;
   const winner = line.match(/^winner (\d) with (\d+)/);
   if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
   const chapter = line.match(/^chapter (\d+)/);
@@ -145,7 +147,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
   }
   return line
     .replace(/\bBC\d\d\b/g, (id) => courtName(id))
-    .replace(/\b(\d)(?='s| captures| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))
+    .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/^everyone passes$/, "Everyone passes")
     .replace(/^./, (x) => x.toUpperCase());

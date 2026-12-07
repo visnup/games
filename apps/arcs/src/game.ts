@@ -405,7 +405,7 @@ export class Game {
   }
   /** Gains `r` from the supply into the leftmost empty open slot. */
   gain(seat: number, r: Resource) {
-    if (!this.supply[r]) return;
+    if (!this.supply[r]) return this.log?.(`${seat} gains no ${r}: the supply is out`);
     this.supply[r]--;
     this.hold(seat, r);
   }
@@ -907,7 +907,9 @@ export class Game {
       case "intercept": {
         const { defender, system } = this.battle!;
         const k = this.fresh[system][defender];
-        if (t.rolled && k) this.stack.push({ t: "hits", on: "attacker", n: k });
+        if (!t.rolled || !k) return;
+        this.log?.(`${defender} intercepts for ${k}`);
+        this.stack.push({ t: "hits", on: "attacker", n: k });
         return;
       }
       case "outrage": {
@@ -1367,6 +1369,7 @@ export class Game {
       const top = Math.max(...all);
       if (top === 0) continue;
       const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
+      const before = this.players.map((p) => p.power);
       const first = ms.reduce((x, m) => x + m.first, 0);
       const second = ms.reduce((x, m) => x + m.second, 0);
       const award = (i: number, power: number) => {
@@ -1380,7 +1383,7 @@ export class Game {
         const seconds = rest.flatMap((k, i) => (k === runner ? [i] : []));
         if (runner > 0 && seconds.length === 1) award(seconds[0], second);
       }
-      this.log?.(`${a}: ${counts.join(" ")}${this.neutral ? ` (${neutral})` : ""} → ${this.players.map((p) => p.power).join(" ")}`);
+      this.log?.(`${a}: ${counts.join(" ")}${this.neutral ? ` (${neutral})` : ""} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`);
     }
     for (const p of this.players)
       for (const c of p.guild) {
