@@ -363,6 +363,8 @@ Its second lead paid. Playouts kept preferring Guild card Preludes that the defa
 | v16: battle at even fresh ships                                          |      -0.2 |      -0.4 |      +0.3 | within the noise             |
 | v16: battle with any fresh ships, as Rebel does                          |      -1.7 |      -1.2 |      -0.3 | rejected                     |
 | v16: never battle at random, with or without Leaders & Lore              |      -0.4 |      -0.1 |      +0.3 | within the noise             |
+| v16: never spend a resource at random                                    |      +0.2 |      -0.4 |      +0.2 | within the noise             |
+| v16: never end the turn at random with pips left                         |      +0.6 |      -0.3 |      -0.8 | within the noise             |
 
 Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
 
