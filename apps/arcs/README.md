@@ -144,35 +144,35 @@ Take Upstart, Mystic or Elder if you can, and Railgun Arrays among the lore. Avo
 
 | leader       | 4 players | 3 players | 2 players |
 | ------------ | --------: | --------: | --------: |
-| Upstart      |      +7.8 |      +8.0 |      +8.8 |
-| Mystic       |      +6.7 |      +5.8 |      +8.1 |
-| Elder        |      +5.8 |      +7.5 |      +6.4 |
-| Fuel-Drinker |      +0.4 |      +1.9 |      +6.4 |
-| Warrior      |      -2.7 |      -0.8 |      +3.7 |
-| Demagogue    |      -1.6 |      -1.6 |      -1.5 |
-| Rebel        |      -6.6 |      -6.1 |     -16.3 |
-| Feastbringer |      -9.9 |     -14.9 |     -15.8 |
+| Upstart      |      +7.7 |      +8.1 |      +9.0 |
+| Elder        |      +6.5 |      +7.7 |      +6.6 |
+| Mystic       |      +6.4 |      +5.0 |      +8.1 |
+| Fuel-Drinker |      -0.1 |      +2.7 |      +5.9 |
+| Demagogue    |      -1.6 |      -1.8 |      -1.7 |
+| Warrior      |      -2.9 |      -1.1 |      +3.8 |
+| Rebel        |      -6.5 |      -6.1 |     -15.9 |
+| Feastbringer |      -9.5 |     -14.4 |     -15.7 |
 
 | lore              | 4 players | 3 players | 2 players |
 | ----------------- | --------: | --------: | --------: |
-| Railgun Arrays    |      +3.7 |      +5.1 |      +7.1 |
-| Repair Drones     |      +2.6 |      +2.6 |      +2.5 |
-| Ancient Holdings  |      +2.1 |      +1.6 |      +3.1 |
-| Hidden Harbors    |      +1.9 |      +2.6 |      +1.3 |
-| Tool-Priests      |      +1.9 |      +1.9 |      +0.1 |
-| Cloud Cities      |      -0.4 |      -0.5 |      -2.0 |
-| Gate Stations     |      -0.4 |      -1.1 |      +0.1 |
-| Mirror Plating    |      -1.2 |      -1.6 |      -1.9 |
-| Signal Breaker    |      -1.5 |      -1.0 |      -0.6 |
-| Galactic Rifles   |      -1.5 |      -2.0 |      -1.6 |
-| Living Structures |      -1.6 |      -2.5 |      -3.3 |
-| Seeker Torpedoes  |      -1.8 |      -1.5 |      -1.7 |
-| Gate Ports        |      -1.9 |      -2.0 |      -0.8 |
-| Sprinter Drives   |      -2.0 |      -1.5 |      -2.1 |
+| Railgun Arrays    |      +3.8 |      +4.4 |      +6.7 |
+| Living Structures |      +2.2 |      +2.1 |      +2.8 |
+| Repair Drones     |      +2.0 |      +2.0 |      +2.6 |
+| Ancient Holdings  |      +1.7 |      +1.6 |      +2.1 |
+| Tool-Priests      |      +1.5 |      +1.6 |      -0.2 |
+| Hidden Harbors    |      +1.5 |      +2.6 |      +1.1 |
+| Cloud Cities      |      -0.4 |      -1.1 |      -3.1 |
+| Gate Stations     |      -0.6 |      -0.9 |      -1.9 |
+| Signal Breaker    |      -1.6 |      -2.0 |      -1.9 |
+| Gate Ports        |      -1.7 |      -1.3 |      -0.6 |
+| Sprinter Drives   |      -1.9 |      -2.4 |      -2.2 |
+| Seeker Torpedoes  |      -1.9 |      -1.9 |      -2.1 |
+| Mirror Plating    |      -2.2 |      -2.4 |      -2.3 |
+| Galactic Rifles   |      -2.3 |      -2.3 |      -1.1 |
 
 Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
 
-Some lore loses only because the bots misplayed it. Sprinter Drives first measured -8.6 to -15.5 points: the bots took its extra move after every move, carrying ships past where they meant to stop. Turning the extra move down brought it to about -2. Living Structures went from -0.4 to +2.3 points for Medium once Medium nurtured for resources it wants. That came after the table above.
+Some lore loses only because the bots misplayed it. Sprinter Drives first measured -8.6 to -15.5 points: the bots took its extra move after every move, carrying ships past where they meant to stop. Turning the extra move down brought it to about -2. Living Structures went from -1.6 to +2.2 points at 4 players once the bots nurtured for resources they want. Never firing Galactic Rifles cost Medium 1.2 points, and firing from the most fresh ships cost 2.7.
 
 ### What Hard knows that the rules don't
 
