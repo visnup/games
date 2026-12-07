@@ -2,7 +2,7 @@
 
 Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players. Cole Wehrle designed Arcs. Leder Games published it, and Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
 
-This is an early draft of a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The guide is unfinished. Its advice comes from measuring rules for one bot at a time. The guide doesn't yet measure what good play looks like, like when Hard bots declare or how many ships they keep together.
+This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The cheat sheet comes from measuring rules one at a time for a bot. "What good play looks like" comes from the strongest bots' games.
 
 You can play against its bots, or with friends, at [arcs.visnup.com](https://arcs.visnup.com). The site draws its own map, cards and pieces, and gives the Court cards its own names.
 
@@ -39,7 +39,7 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 - **A fair share** is what you'd win if everyone were equally good: 1 in however many are at the table. That's 50% at 2 players, 33.3% at 3 and 25% at 4.
 - **Points** are percentage points of win rate. A rule worth 4 points takes a player from 25% to 29% of games at 4 players.
 - **The noise.** Any number from a limited number of games is a little off by luck. At 80,000 games it's within about a third of a point. At 40,000 it's within half a point, and at 20,000 about 0.7. A difference smaller than that isn't a finding.
-- **The bots** are the ones you can play online. **Medium** plays the rules in the cheat sheet below and the rest of `src/players.ts`. **Hard** is Medium with two learned models making its decisions. One plays the cards. The other picks the actions. Hard is the strongest player here.
+- **The bots** are the ones you can play online. **Medium** plays the rules in the cheat sheet below and the rest of `src/players.ts`. **Hard** is Medium with two learned models making its decisions. One plays the cards. The other picks the actions. Online, Hard also searches: at each action, it plays its 8 best options out to the end of the chapter on many deals of the hidden cards. It drops any option that falls clearly behind. That search makes it the strongest player here. Most tables below seat Hard without the search, which is hundreds of times faster.
 - **The league** is a Medium bot from every version of its rules, one in each other seat in turn. Most numbers here are one player against the league.
 - **What a rule is worth** is how much less a Medium bot wins without that rule, at a table of Medium bots.
 
@@ -120,7 +120,13 @@ Medium never seizes the initiative. Seizing costs a card, and a card is up to fo
 
 Medium influences only Court cards it doesn't already lead, where one agent outnumbers or ties the most Rival agents. Capping influence that way was Medium's biggest single gain: 8 to 14 points in v7. Before it, Medium kept piling agents onto cards it already led. Influencing late lost 3 to 5 points. Influencing only cards with at most one agent on them lost 6 to 9.
 
-A known tactic is to influence with a psionic and secure with a relic on a turn when Administration was led. Medium and Hard almost never do it: Hard takes 4% of its chances, Medium none. A rule that always takes the combo tied, within 0.2 points at every player count, for Medium against the league (40,000 games) and for Hard against Hard (20,000 games).
+### The Court is part of the story
+
+Securing a Court card takes two actions, each a card's pip or a resource. So the bots secure only a few cards a game. In 1,000 games of 4 among Hard bots, each player secures 2.91 cards a game, and the winner 3.23. Medium secures 3.32. Hard pays for its secures with Aggression pips (1.82 a game), Relics (1.00) and Psionics (0.10).
+
+A known tactic is to influence with a Psionic and secure with a Relic on a turn when Administration was led. Medium and Hard almost never do it: Hard takes 4% of its chances, Medium none. A rule that always takes the combo tied, within 0.2 points at every player count, for Medium against the league (40,000 games) and for Hard against Hard (20,000 games).
+
+Teaching Hard more about the Court tied too. A model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further all tied or lost. The appendix has the numbers. So the bots' three or so secures a game, the cards your ambitions count first, is a fair guide.
 
 ### Guild cards
 
@@ -128,7 +134,9 @@ A known tactic is to influence with a psionic and secure with a relic on a turn 
 
 ### What Hard knows that the rules don't
 
-Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Neither model can explain itself yet. Finding the rules inside them is the next part of this guide.
+Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best actions online adds more again: at a table of Hard bots without the search, it wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players, nearly twice its fair share at 4.
+
+Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copies more, seizes now and then and influences less, but only in some situations. Each blanket rule made the swap in all of them. Two rules came through: Medium v15 and v16 copy and pivot the way Hard does, and gained 1.7 to 2.9 and 0.6 to 1.2 points.
 
 ## How the bots compare
 
@@ -380,3 +388,34 @@ Two independent sets of 16 full-game playouts of the same options agree with a c
 Round 4 did the same with round 3: 112,032 more decisions in 86 minutes. It gained nothing beyond the noise: +0.0, +0.2 and +0.3 against the league, and -0.2, +0.9 and +0.9 against a table of Hard (20,000 games, ±0.7 points). So the action rounds stop at 3 too.
 
 Playouts at the card decisions themselves won 61.7% against defaults at 2 players and 31.0% at 4 (2,000 and 1,000 games). The trees don't play out anything, so they cost a fraction of that.
+
+#### The Court
+
+Three more action rounds tried to teach the model the Court, each against the league and against a table of Hard (20,000 games each, ±0.7 points):
+
+| action round                                                      | 4 players | 3 players | 2 players |
+| ----------------------------------------------------------------- | --------: | --------: | --------: |
+| 5: features for the Court cards, agents and Guild cards held       | +0.8 / -0.3 | +0.8 / -1.1 | +0.2 / +1.4 |
+| 6: each Guild card held counts its worth at a playout's end        | +1.6 / +1.3 | +1.1 / -0.5 | -0.1 / -1.9 |
+| 7: influence and secure decisions played out a chapter further    | +3.0 / +2.2 | +2.5 / +1.9 | +0.2 / +2.4 |
+
+Round 5's new numbers took only 1.3% of the trees' gain. Round 7 gained for Hard alone, but under search it lost: 47.3%, 53.4% and 68.2% against a Hard field, where the online Hard with round 3 wins 47.9%, 56.7% and 70.2% (2,000 games each, ±2.2). The search already sees what the longer labels teach, and a new model only reshuffles which 8 options it races. So round 3 stays.
+
+A Guild card's worth comes from `scripts/gift.ts`: it gives a card to a random seat at a chapter's start, against the card out of the game, with Hard in every seat. Over 200,000 games of 4, a Guild card is worth 1.1 to 4.1 Power by the game's end, about 2.3 on average (`src/worth.ts`).
+
+#### Search
+
+`src/search.ts` plays Hard's top options out on redeals of the hidden cards to the end of the chapter, with Medium playing on, and takes the best Power margin. Against a Hard field (1,000 or 2,000 games each):
+
+| player                                     | 4 players | 3 players | 2 players |
+| ------------------------------------------ | --------: | --------: | --------: |
+| Hard                                       |     23.9% |     32.7% |     49.2% |
+| top 2 on 16 redeals                        |     31.7% |     43.4% |     57.8% |
+| top 3 on 32 redeals                        |     37.9% |     48.3% |     65.3% |
+| top 5, racing up to 64                     |     40.3% |     49.9% |     68.9% |
+| that, keeping the model's pick             |     42.9% |     54.8% |     68.1% |
+| the online Hard: that with the top 8       |     47.9% |     55.5% |     72.0% |
+
+The race plays options 8 redeals at a time and drops one once it's 2 standard errors behind the leader. The model's pick wins if it's still in the race at the end. Against the league, the online Hard wins 91.0%, 97.4% and 99.2% at 4, 3 and 2 players (2,000 games each).
+
+These lost or tied: searching card plays too, playouts to the game's end, Hard playing on in the playouts in place of Medium, the top 12 or every candidate, a win worth 30 instead of 10, scoring against the Rivals' mean Power, Guild cards held worth 2 or 4 Power at the playout's end, and playing Court decisions a chapter further. A model fit to the search's own playouts gained 1.5 points for Hard alone and lost 3.4 under search.
