@@ -77,10 +77,10 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
             {Array.from({ length: SLOTS[s] }, (_, i) => {
               const b = game.buildings[s][i];
               const bx = (i - (SLOTS[s] - 1) / 2) * 22 - 10;
-              if (!b) return <Building key={i} kind="city" x={bx} y={-14} width={20} height={18} opacity={0.6} />;
-              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-14} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
+              if (!b) return <Building key={i} kind="city" x={bx} y={-19} width={20} height={18} opacity={0.6} />;
+              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-19} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
             })}
-            <Ships game={game} s={s} y={SLOTS[s] ? 15 : 2} />
+            <Ships game={game} s={s} y={SLOTS[s] ? 10 : 0} />
           </g>
         );
       })}
