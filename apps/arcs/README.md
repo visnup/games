@@ -317,6 +317,7 @@ Its second lead paid. Playouts kept preferring Guild card Preludes that the defa
 | v14: pivot 1s and 2s only of Aggression and Administration               |      -0.4 |      -0.2 |       0.0 | within the noise             |
 | v14: advance only toward more Rivals than where the ships are (8,000)    |      -0.4 |           |      +0.1 | within the noise             |
 | v14: never move out of a system you control (8,000 games)                |     -33.5 |           |     -44.2 | rejected                     |
+| v16: with Gatekeepers, battle at a gate with its 2 extra dice            |      -0.1 |      +0.2 |      -0.1 | within the noise             |
 
 Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
 
