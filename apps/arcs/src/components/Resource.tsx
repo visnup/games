@@ -3,7 +3,7 @@ import { COURT } from "../court.ts";
 
 // Sampled from the game's resource tokens (arcs-ttpg's resources.jpg): each icon's color, then its field's.
 export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fuel: "#8c742c", weapon: "#cc5424", relic: "#9ccce4", psionic: "#e46c84" };
-export const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
+const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
 // cube, jar-label, rocket, sparkle, eye, crown, city, airplane-takeoff, airplane-tilt, link-break, person, hand-fist and question-mark. Each is its tint at 20%, then its outline.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
-import { Building, FIELDS, Icon, Resource, RESOURCE_COLORS } from "./Resource";
+import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
@@ -77,12 +77,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const tag = TYPE[s] ? 40 : 26;
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
-            <path
-              d={wedge(s)}
-              strokeWidth={1}
-              vectorEffect="non-scaling-stroke"
-              {...(TYPE[s] ? { style: { fill: `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` }, stroke: FIELDS[TYPE[s]!] } : { fill: "#17142f", className: "stroke-white/10" })}
-            >
+            <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
