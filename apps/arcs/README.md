@@ -1,10 +1,8 @@
 # Arcs
 
-Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players. Cole Wehrle designed Arcs. Leder Games published it, and Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
+Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players, designed by Cole Wehrle. Originally published by Leder Games, Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
 
 This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The cheat sheet comes from measuring rules one at a time for a bot. "What good play looks like" comes from the strongest bots' games.
-
-You can play against its bots, or with friends, at [arcs.visnup.com](https://arcs.visnup.com). The site draws its own map, cards and pieces, and gives the Court cards its own names.
 
 The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
