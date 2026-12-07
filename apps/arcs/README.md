@@ -178,7 +178,7 @@ Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the 
 
 Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Hard's Warrior gained +0.8, +0.9 and +1.0 from the same rule (100,000 games each, Hard in every seat). The other two fixes don't help Hard, whose models already play those cards: Medium's Rebel battles cost Hard's Rebel 2.8 to 4.0 points, and never pruning cost Living Structures up to 0.5.
 
-Elder's Just does the same to Tyrant, so Elder shouldn't declare Tyrant. Medium's Elder went from +4.4, +4.7 and +4.3 points to +4.6, +6.5 and +6.3 once it never did (200,000 games each). Hard's Elder went from +6.0, +7.4 and +6.2 to +6.5, +8.0 and +8.1 (100,000 games each).
+Elder's Just does the same to Tyrant, so Elder shouldn't declare Tyrant. Medium's Elder went from +4.4, +4.7 and +4.3 points to +4.6, +6.5 and +6.3 once it never did (200,000 games each). Hard's Elder went from +6.0, +7.4 and +6.2 to +6.5, +8.0 and +8.1 (100,000 games each). Influencing any card with Beloved, as Bold does, tied: +0.6, -0.2 and +0.2.
 
 Demagogue's Bold should influence every card it can. Medium used to influence only where its influence rule would, and Demagogue went from -2.2, -4.1 and -2.2 points to -0.9, -1.1 and +2.2 once Bold influenced everywhere (200,000 games each). Influencing nowhere lost 2.5 to 4.7. Hard's own Bold tied with Medium's: +0.3, -0.5 and +0.2 (100,000 games each). Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points.
 
