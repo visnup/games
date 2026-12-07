@@ -219,7 +219,9 @@ export const STEPS = {
    * Battle a Rival with fewer ships, a Rival who alone leads a declared resource ambition first, then
    * the most Power. Raid that Rival with all raid dice where we can. Use all skirmish dice against
    * other ships, and all raid dice against buildings alone. Skirmish dice beat assault dice by 2.2
-   * points, and half of each by 1.1 (20,000 games of 4).
+   * points, and half of each by 1.1 (20,000 games of 4). Rebel battles whatever the ships: holding
+   * Rebel went from -7.5, -7.8 and -17.6 points against the table to -3.9, -3.1 and -8.3 at 4, 3
+   * and 2 players (100,000 games each). Counting its extra dice as ships gained less than half that.
    */
   battle(g, d) {
     const stock = declared(g).filter((a) => STOCK.includes(a));
@@ -229,9 +231,10 @@ export const STEPS = {
     return best(d, "battle", (c) => {
       if (c.assault) return null;
       const theirs = g.ships(c.system, c.defender);
-      if (g.fresh[c.system][d.seat] <= theirs) return null;
-      // Committed
-      const dice = Math.min(6, g.ships(c.system, d.seat) + (g.is(d.seat, "LEAD05") ? 2 : 0));
+      // Committed's 2 extra dice
+      const rebel = g.is(d.seat, "LEAD05");
+      if (!rebel && g.fresh[c.system][d.seat] <= theirs) return null;
+      const dice = Math.min(6, g.ships(c.system, d.seat) + (rebel ? 2 : 0));
       const r = !theirs || (rich[c.defender] && raids.has(`${c.system} ${c.defender} ${dice}`)) ? dice : 0;
       return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? g.players[c.defender].power + (rich[c.defender] ? 5 : 0) : null;
     });

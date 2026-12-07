@@ -174,6 +174,8 @@ Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium agai
 
 Some lore loses only because the bots misplayed it. Sprinter Drives first measured -8.6 to -15.5 points: the bots took its extra move after every move, carrying ships past where they meant to stop. Turning the extra move down brought it to about -2. Living Structures went from -1.6 to +2.2 points at 4 players once the bots nurtured for resources they want. Never firing Galactic Rifles cost Medium 1.2 points, and firing from the most fresh ships cost 2.7.
 
+Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the odds look like. Medium battles only with more fresh ships than the defender. Once Medium's Rebel battled with any fresh ships, Rebel went from -7.5, -7.8 and -17.6 points to -3.9, -3.1 and -8.3 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Feastbringer should still declare: a Feastbringer who never declared went from -6.1 to -13.0 points at 4 players.
+
 ### What Hard knows that the rules don't
 
 Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best actions online adds more again: at a table of Hard bots without the search, it wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players, nearly twice its fair share at 4.
