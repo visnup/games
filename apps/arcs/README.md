@@ -170,7 +170,7 @@ Take Upstart, Mystic or Elder if you can, and Railgun Arrays among the lore. Avo
 | Mirror Plating    |      -2.2 |      -2.4 |      -2.3 |
 | Galactic Rifles   |      -2.3 |      -2.3 |      -1.1 |
 
-Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
+Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Both draft by the table above, which Hard measured. Medium drafting by its own worths instead gained only +0.2, +1.6 and +0.5 points, and Hard drafting by Medium's lost 2.7 at 4 players (20,000 to 40,000 games). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
 
 Some lore loses only because the bots misplayed it. Sprinter Drives first measured -8.6 to -15.5 points: the bots took its extra move after every move, carrying ships past where they meant to stop. Turning the extra move down brought it to about -2. Living Structures went from -1.6 to +2.2 points at 4 players once the bots nurtured for resources they want. Medium still pruned at random, swapping its cities and starports for nothing. Once it never pruned, Living Structures went from +2.1, +2.0 and +1.3 points to +3.8, +3.2 and +3.1 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Never firing Galactic Rifles cost Medium 1.2 points, and firing from the most fresh ships cost 2.7.
 
