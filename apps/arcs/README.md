@@ -51,29 +51,31 @@ The cheat sheet, in order of what each rule is worth:
 2. **Move every fresh ship to take a planet.** Go where a Rival has a city or where there's room to build. Leave no ships behind to guard.
 3. **Declare an ambition you alone lead.** Early in a chapter, with 5 or more cards in hand, declare one you're tied for too.
 4. **Battle Rivals who have fewer ships than you.** Raid the one who leads an ambition. Roll skirmish dice against ships.
-5. **Tax for a resource you want and have room for.**
-6. **Don't seize the initiative.**
-7. **Spend resources for actions.** Keep those your declared ambitions count.
-8. **Build cities on planets with the resource you want most.**
-9. **When a card lets you steal, take the resource you want most from the leader.**
-10. **Secure the Guild cards your declared ambitions count.**
-11. **Influence only a card you don't already lead.**
+5. **Don't seize the initiative.**
+6. **Tax for a resource you want and have room for.**
+7. **Build cities on planets with the resource you want most.**
+8. **Secure the Guild cards your declared ambitions count.**
+9. **Spend resources for actions.** Keep those your declared ambitions count.
+10. **Influence only a card you don't already lead.**
+11. **When a card lets you steal, take the resource you want most from the leader.**
+12. **Pivot with an Aggression card rather than copy.** Not on an Administration lead.
 
 One Medium bot without a rule, at a table of Medium bots (80,000 games each, ±0.5 points):
 
 | without this rule                                    | 4 players | 3 players | 2 players |
 | ---------------------------------------------------- | --------: | --------: | --------: |
-| surpass with the card with the most pips             |     -24.0 |     -32.0 |     -48.2 |
-| move every fresh ship to take a planet               |     -20.5 |     -28.1 |     -42.0 |
-| declare an ambition you alone lead, or tie for early |     -14.1 |     -19.3 |     -28.2 |
-| battle a Rival with fewer ships                      |     -16.0 |     -21.7 |     -25.3 |
-| tax for a resource you want                          |     -13.7 |     -15.7 |     -18.7 |
-| never seize the initiative                           |     -11.9 |     -19.7 |     -26.1 |
-| spend resources for good actions                     |      -8.0 |     -10.6 |     -12.9 |
-| build cities where the resource is wanted            |      -7.2 |      -8.3 |     -14.3 |
-| steal the resource you want most, from the leader    |      -6.9 |      -7.3 |     -11.4 |
-| secure the Guild cards your ambitions count          |      -6.6 |      -8.0 |      -9.0 |
-| influence only a card you don't lead                 |      -5.0 |      -4.6 |      -0.8 |
+| surpass with the card with the most pips             |     -22.9 |     -30.5 |     -43.8 |
+| move every fresh ship to take a planet               |     -19.8 |     -27.1 |     -40.6 |
+| declare an ambition you alone lead, or tie for early |     -13.7 |     -18.2 |     -28.6 |
+| battle a Rival with fewer ships                      |     -14.5 |     -19.2 |     -21.4 |
+| never seize the initiative                           |     -11.9 |     -16.4 |     -21.1 |
+| tax for a resource you want                          |     -13.3 |     -14.4 |     -19.5 |
+| build cities where the resource is wanted            |      -7.3 |      -8.1 |     -15.3 |
+| secure the Guild cards your ambitions count          |      -7.4 |     -10.6 |     -11.7 |
+| spend resources for good actions                     |      -6.0 |      -7.9 |     -12.0 |
+| influence only a card you don't lead                 |      -5.8 |      -8.4 |      -4.8 |
+| steal the resource you want most, from the leader    |      -5.1 |      -5.6 |      -7.4 |
+| pivot with an Aggression card rather than copy       |      -2.0 |      -3.0 |      -2.7 |
 
 A bot without a rule makes that decision at random, unless a later rule covers it. So these are what each rule is worth over a random choice. The appendix lists every rule.
 
@@ -126,6 +128,8 @@ Securing a Court card takes two actions, each a card's pip or a resource. So the
 
 A known tactic is to influence with a Psionic and secure with a Relic on a turn when Administration was led. Medium and Hard almost never do it: Hard takes 4% of its chances, Medium none. A rule that always takes the combo tied, within 0.2 points at every player count, for Medium against the league (40,000 games) and for Hard against Hard (20,000 games).
 
+Which card to secure matters little too. A rule that secures the card with the most worth, plus the Rival agents it captures, tied: -0.4, -0.4 and +0.6 points for Medium against the league (40,000 games), and -0.1, +0.5 and +0.4 for Hard against Hard (20,000 games).
+
 Teaching Hard more about the Court tied too. A model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further all tied or lost. The appendix has the numbers. So the bots' three or so secures a game, the cards your ambitions count first, is a fair guide.
 
 ### Guild cards
@@ -140,14 +144,14 @@ Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copie
 
 ## How the bots compare
 
-One player against the league (80,000 games each, ±0.3 points):
+One player against the league (80,000 games each, ±0.3 points). The league now has Medium v15 and v16 in it. Every number here is lower than against the older league. The online Hard searches its options as it plays. That makes it slow, and I measured it on only 2,000 games (±1.3 points at most):
 
-| player                   | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
-| ------------------------ | -------------------: | ---------------------: | -------------------: |
-| Hard                     |                71.0% |                  83.8% |                94.0% |
-| Hard with card play only |                55.2% |                  69.0% |                82.2% |
-| Medium                   |                43.7% |                  57.3% |                70.2% |
-| Medium's first version   |                10.2% |                  14.4% |                28.4% |
+| player                    | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
+| ------------------------- | -------------------: | ---------------------: | -------------------: |
+| Hard, online, with search |                91.0% |                  97.4% |                99.2% |
+| Hard, without search      |                67.1% |                  80.8% |                92.2% |
+| Medium                    |                43.0% |                  56.7% |                70.7% |
+| Medium's first version    |                 9.3% |                  12.5% |                26.1% |
 
 Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, Hard with action round 1 wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players. At a table of those, Hard with action round 2 wins 33.7%, 44.2% and 64.3%. At a table of those, today's Hard wins 27.1%, 35.4% and 53.5% (20,000 games).
 
@@ -179,10 +183,14 @@ Each version is the default after a round of changes, played in one seat against
 | v12     | from playouts: otherwise move every fresh ship into a free gate                           |     37.4% |     53.2% |     68.3% |
 | v13     | influence for Guild cards a declared ambition counts, and never seize                     |     41.2% |     55.2% |     69.4% |
 | v14     | from playouts: pivot with an Aggression card before copying                               |     43.7% |     57.3% |     70.2% |
+| v15     | like Hard: lead the highest card at 2 and 3 players, and pivot by the lead's suit         |     42.0% |     56.2% |     70.0% |
+| v16     | like Hard: copy Mobilization cards first, and copy on an Administration lead              |     43.0% |     56.7% |     70.7% |
 | hard r3 | v14 with card play by the learned model, round 3                                          |     55.2% |     69.0% |     82.2% |
 | hard a1 | hard r3 with action decisions by a second learned model, round 1                          |     58.8% |     74.6% |     89.8% |
 | hard a2 | hard r3 with action round 2                                                               |     68.6% |     82.3% |     93.3% |
 | hard    | hard r3 with action round 3                                                               |     71.0% |     83.8% |     94.0% |
+
+Each row was measured when its version was new, against the league of the time. v15 and v16 played against today's league, with both in it. There v14 wins 40.2%, 53.8% and 67.0%.
 
 Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back there. v13 stopped seizing at 4 players too. v12's gates matter only at 2 players: at 3 and 4 it plays almost the same games as v11. The biggest gain was capping influence (v7). Before it, the default kept piling agents onto a card it already led.
 
@@ -190,41 +198,42 @@ Seizing at every player count (v3) lost at 2 and 3 players, and v6 took it back 
 
 A rule's worth is how much less often a default without it wins, seated with defaults. Without its rule, a decision falls to the next rule, and a random choice answers what no rule does. The noise is about ±0.5 points (80,000 games each, `scripts/sim.ts --drops`).
 
-| rule      | what it does                                                                                 | 4 players | 3 players | 2 players |
-| --------- | -------------------------------------------------------------------------------------------- | --------: | --------: | --------: |
-| declare   | lead a card that declares an ambition you alone lead, or tie for with 5+ cards               |      14.1 |      19.3 |      28.2 |
-| lead      | otherwise lead the card with the most pips                                                   |       4.5 |       6.6 |      13.0 |
-| surpass   | surpass with the card with the most pips                                                     |      24.0 |      32.0 |      48.2 |
-| pivot     | otherwise pivot with a 1 or 2                                                                |       1.1 |       0.6 |       0.6 |
-| copy      | otherwise copy with the lowest card                                                          |       0.0 |       0.6 |       1.1 |
-| hold      | never seize or mulligan                                                                      |      11.9 |      19.7 |      26.1 |
-| union     | place a Union by the played card of its suit with the most pips                              |       2.0 |       2.4 |       2.8 |
-| muster    | discard a Guild card to muster 3 ships where the most Rival ships are                        |       1.5 |       1.7 |       0.9 |
-| interests | gain all you can with Mining and Shipping Interest                                           |       1.0 |       0.4 |       0.7 |
-| silver    | steal with Silver-Tongues                                                                    |       0.7 |       0.5 |       0.8 |
-| spend     | spend a resource whose ambition isn't declared for a good action                             |       8.0 |      10.6 |      12.9 |
-| secure    | secure a Guild card a declared ambition counts, then the most Rival agents                   |       6.6 |       8.0 |       9.0 |
-| city      | build a city, on the planet whose resource you want most                                     |       7.2 |       8.3 |      14.3 |
-| battle    | battle a Rival with fewer ships: raid an ambition's leader, skirmish ships                   |      16.0 |      21.7 |      25.3 |
-| tax       | tax for a resource you want and can hold, or a Captive                                       |      13.7 |      15.7 |      18.7 |
-| influence | influence a card you don't lead where one agent outnumbers or ties, wanted Guild cards first |       5.0 |       4.6 |       0.8 |
-| ship      | build ships where Rivals are                                                                 |       3.5 |       4.3 |       2.9 |
-| move      | move every fresh ship to take a planet with a Rival city or room to build                    |      20.5 |      28.1 |      42.0 |
-| gate      | otherwise move every fresh ship into a free gate                                             |       0.5 |       0.7 |       3.6 |
-| repair    | repair, cities first                                                                         |       1.1 |       1.1 |       1.9 |
-| advance   | move every fresh ship toward Rivals rather than end the turn                                 |       0.4 |      -0.1 |       0.1 |
-| hit       | damage your own fresh ships first, destroy damaged Rival pieces first                        |       1.3 |       1.7 |       2.4 |
-| reroll    | reroll every blank skirmish die                                                              |       0.0 |       0.0 |       0.4 |
-| take      | take a Guild card rather than steal a resource                                               |       2.9 |       4.4 |       2.9 |
-| steal     | steal the resource you want most, from the leader                                            |       6.9 |       7.3 |      11.4 |
-| discard   | discard the resource you want least                                                          |       0.5 |       0.8 |       0.6 |
-| arrange   | put the resources you want most in the slots that cost a raid the most keys                  |       1.2 |       0.6 |       1.2 |
-| ambition  | declare an ambition you alone lead when a card offers one                                    |       1.2 |       0.9 |       0.7 |
-| stop      | stop whatever else a card offers                                                             |       0.8 |       0.4 |       0.6 |
+| rule       | what it does                                                                                              | 4 players | 3 players | 2 players |
+| ---------- | --------------------------------------------------------------------------------------------------------- | --------: | --------: | --------: |
+| declare    | lead a card that declares an ambition you alone lead, or tie for with 5+ cards                            |      13.7 |      18.2 |      28.6 |
+| lead       | otherwise lead the card with the most pips; at 2 and 3 players the highest card                           |       3.8 |       8.8 |      15.4 |
+| surpass    | surpass with the card with the most pips                                                                  |      22.9 |      30.5 |      43.8 |
+| pivot      | otherwise pivot with a 1 or 2, not on an Administration or Aggression lead                                |       0.1 |       0.8 |       1.1 |
+| aggression | otherwise pivot with an Aggression card, or an Administration card on a Mobilization or Construction lead |       2.0 |       3.0 |       2.7 |
+| copy       | otherwise copy with the lowest card, Mobilization first, then Construction and Administration             |       2.0 |       2.5 |       2.2 |
+| hold       | never seize or mulligan                                                                                   |      11.9 |      16.4 |      21.1 |
+| union      | place a Union by the played card of its suit with the most pips                                           |       1.8 |       3.3 |       3.4 |
+| muster     | discard a Guild card to muster 3 ships where the most Rival ships are                                     |       1.6 |       2.7 |       1.5 |
+| interests  | gain all you can with Mining and Shipping Interest                                                        |       0.3 |       1.0 |       0.8 |
+| silver     | steal with Silver-Tongues                                                                                 |       0.2 |       0.7 |       1.1 |
+| spend      | spend a resource whose ambition isn't declared for a good action                                          |       6.0 |       7.9 |      12.0 |
+| secure     | secure a Guild card a declared ambition counts, then the most Rival agents                                |       7.4 |      10.6 |      11.7 |
+| city       | build a city, on the planet whose resource you want most                                                  |       7.3 |       8.1 |      15.3 |
+| battle     | battle a Rival with fewer ships: raid an ambition's leader, skirmish ships                                |      14.5 |      19.2 |      21.4 |
+| tax        | tax for a resource you want and can hold, or a Captive                                                    |      13.3 |      14.4 |      19.5 |
+| influence  | influence a card you don't lead where one agent outnumbers or ties, wanted Guild cards first              |       5.8 |       8.4 |       4.8 |
+| ship       | build ships where Rivals are                                                                              |       2.6 |       3.5 |       2.3 |
+| move       | move every fresh ship to take a planet with a Rival city or room to build                                 |      19.8 |      27.1 |      40.6 |
+| gate       | otherwise move every fresh ship into a free gate                                                          |       0.0 |       1.1 |       3.9 |
+| repair     | repair, cities first                                                                                      |       0.6 |       1.1 |       1.6 |
+| advance    | move every fresh ship toward Rivals rather than end the turn                                              |       0.0 |       0.1 |       0.1 |
+| hit        | damage your own fresh ships first, destroy damaged Rival pieces first                                     |       0.9 |       1.3 |       2.8 |
+| reroll     | reroll every blank skirmish die                                                                           |       0.0 |       0.2 |       0.4 |
+| take       | take a Guild card rather than steal a resource                                                            |       2.9 |       4.8 |       4.2 |
+| steal      | steal the resource you want most, from the leader                                                         |       5.1 |       5.6 |       7.4 |
+| discard    | discard the resource you want least                                                                       |       0.9 |       1.0 |       0.8 |
+| arrange    | put the resources you want most in the slots that cost a raid the most keys                               |       1.3 |       1.0 |       2.5 |
+| ambition   | declare an ambition you alone lead when a card offers one                                                 |       0.8 |       1.1 |       1.2 |
+| stop       | stop whatever else a card offers                                                                          |       0.3 |       0.5 |       1.0 |
 
 Rule 9.2.1 lets you rearrange your resources whenever you take one. Until 2026-12-05 nobody did: a resource just filled the leftmost empty slot. I measured arrange against the league, with random arrangements in its place (40,000 games each).
 
-Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. Moves, Guild Preludes and gates took over much of what it did.
+Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. With v15 and v16 it's back up to 4.8 to 8.4. Moves, Guild Preludes and gates took over much of what it did.
 
 #### Strategy guides
 
@@ -393,11 +402,11 @@ Playouts at the card decisions themselves won 61.7% against defaults at 2 player
 
 Three more action rounds tried to teach the model the Court, each against the league and against a table of Hard (20,000 games each, ±0.7 points):
 
-| action round                                                      | 4 players | 3 players | 2 players |
-| ----------------------------------------------------------------- | --------: | --------: | --------: |
-| 5: features for the Court cards, agents and Guild cards held       | +0.8 / -0.3 | +0.8 / -1.1 | +0.2 / +1.4 |
-| 6: each Guild card held counts its worth at a playout's end        | +1.6 / +1.3 | +1.1 / -0.5 | -0.1 / -1.9 |
-| 7: influence and secure decisions played out a chapter further    | +3.0 / +2.2 | +2.5 / +1.9 | +0.2 / +2.4 |
+| action round                                                   |   4 players |   3 players |   2 players |
+| -------------------------------------------------------------- | ----------: | ----------: | ----------: |
+| 5: features for the Court cards, agents and Guild cards held   | +0.8 / -0.3 | +0.8 / -1.1 | +0.2 / +1.4 |
+| 6: each Guild card held counts its worth at a playout's end    | +1.6 / +1.3 | +1.1 / -0.5 | -0.1 / -1.9 |
+| 7: influence and secure decisions played out a chapter further | +3.0 / +2.2 | +2.5 / +1.9 | +0.2 / +2.4 |
 
 Round 5's new numbers took only 1.3% of the trees' gain. Round 7 gained for Hard alone, but under search it lost: 47.3%, 53.4% and 68.2% against a Hard field, where the online Hard with round 3 wins 47.9%, 56.7% and 70.2% (2,000 games each, ±2.2). The search already sees what the longer labels teach, and a new model only reshuffles which 8 options it races. So round 3 stays.
 
@@ -407,14 +416,14 @@ A Guild card's worth comes from `scripts/gift.ts`: it gives a card to a random s
 
 `src/search.ts` plays Hard's top options out on redeals of the hidden cards to the end of the chapter, with Medium playing on, and takes the best Power margin. Against a Hard field (1,000 or 2,000 games each):
 
-| player                                     | 4 players | 3 players | 2 players |
-| ------------------------------------------ | --------: | --------: | --------: |
-| Hard                                       |     23.9% |     32.7% |     49.2% |
-| top 2 on 16 redeals                        |     31.7% |     43.4% |     57.8% |
-| top 3 on 32 redeals                        |     37.9% |     48.3% |     65.3% |
-| top 5, racing up to 64                     |     40.3% |     49.9% |     68.9% |
-| that, keeping the model's pick             |     42.9% |     54.8% |     68.1% |
-| the online Hard: that with the top 8       |     47.9% |     55.5% |     72.0% |
+| player                               | 4 players | 3 players | 2 players |
+| ------------------------------------ | --------: | --------: | --------: |
+| Hard                                 |     23.9% |     32.7% |     49.2% |
+| top 2 on 16 redeals                  |     31.7% |     43.4% |     57.8% |
+| top 3 on 32 redeals                  |     37.9% |     48.3% |     65.3% |
+| top 5, racing up to 64               |     40.3% |     49.9% |     68.9% |
+| that, keeping the model's pick       |     42.9% |     54.8% |     68.1% |
+| the online Hard: that with the top 8 |     47.9% |     55.5% |     72.0% |
 
 The race plays options 8 redeals at a time and drops one once it's 2 standard errors behind the leader. The model's pick wins if it's still in the race at the end. Against the league, the online Hard wins 91.0%, 97.4% and 99.2% at 4, 3 and 2 players (2,000 games each).
 

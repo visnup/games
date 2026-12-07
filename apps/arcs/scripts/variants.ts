@@ -2,7 +2,6 @@ import { declarable } from "../src/cards.ts";
 import type { Choice, Decision, Policy } from "../src/game.ts";
 import { SLOTS } from "../src/map.ts";
 import { ahead, heuristic, NAMES, type Step, type StepName } from "../src/players.ts";
-import { WORTH } from "../src/worth.ts";
 
 /** The option `f` scores highest, skipping those it scores null. */
 const pick = (d: Decision, f: (c: Choice) => number | null) => {
@@ -141,15 +140,4 @@ const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
 /** The earlier defaults, oldest first, then today's. */
 export const LEAGUE: Policy[] = CHANGES.map((change) => heuristic(...NAMES.flatMap((s) => change[s] ?? [s])));
 
-/** Secure the Court card with the most worth (`src/worth.ts`) plus Rival agents to capture. */
-const worthy: Step = (g, d) =>
-  pick(d, (c) => {
-    if (c.kind !== "secure") return null;
-    const { card, agents } = g.court[c.card];
-    return (WORTH[card.id] ?? 0) + agents.reduce((x, k, o) => x + (o === d.seat ? 0 : k), 0);
-  });
-
-export const VARIANTS: Record<string, Policy> = {
-  ...Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p])),
-  worth: heuristic(...NAMES.flatMap((s): (StepName | Step)[] => (s === "secure" ? [worthy] : [s]))),
-};
+export const VARIANTS: Record<string, Policy> = Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p]));
