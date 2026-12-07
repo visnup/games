@@ -32,6 +32,61 @@ The advice is only as good as the simulation. The simulation follows Buried Gian
 - The Court is a row of cards. Players influence them with agents. You secure a card when you have the most agents on it, and then it's yours. Guild cards are lasting effects. Vox cards act once.
 - The game ends when someone has 27 Power at 4 players, 30 at 3 or 33 at 2, or after chapter 5. The most Power wins.
 
+## Your turn: what am I even doing?
+
+New players get stuck at the same moment. It's your turn. You hold six cards. Every one of them does something. Nothing tells you what to want. This section is a way to think about that turn. The rest of the guide backs each piece of it with numbers.
+
+### What you're after
+
+You win with Power. Nearly all Power comes from ambitions at the end of a chapter. An ambition scores only if someone declared it. Each chapter has room for three. So every turn asks the same question: which declared ambition can I place first or second in, and what moves me toward it? A turn that hurts the Rival who leads an ambition is just as good.
+
+Each ambition counts something on your board:
+
+- **Tycoon** counts your Material and Fuel. **Keeper** counts your Relics. **Empath** counts your Psionics. You get resources by taxing your cities. A city pays its own planet's resource.
+- **Warlord** counts your Trophies: Rival ships and buildings you destroyed in battle.
+- **Tyrant** counts your Captives: Rival agents you captured. You capture one each time you tax a Rival's city. Securing a Court card captures every Rival agent on it.
+
+### The engine
+
+Everything you do feeds one loop:
+
+1. **Ships take planets.** You control a system when you have more fresh ships there than each Rival. A fresh ship is an undamaged one.
+2. **Cities go where your pieces are.** Each city you build opens a slot on your board for one more resource.
+3. **Cities pay resources.** Resources score ambitions. You can also spend a resource for an extra action.
+4. **Battles break the Rivals' loops.** A battle destroys Rival pieces for Trophies. A raid also steals their resources and Guild cards.
+
+The Court sits beside the loop. A Guild card is a lasting edge. Some Guild cards also count toward ambitions. The bots secure about three a game. So the Court is worth a few of your actions. The map is worth the rest.
+
+### Pick a card
+
+You don't choose your actions one by one. Your card chooses them. So the card is the first decision.
+
+**When you lead,** pick the suit whose actions you need now. More pips mean more actions. If the card's number lets you declare an ambition you alone lead, declare it. Early in a chapter, with 5 or more cards in hand, declare one you're tied for too. Declaring turns your card's number to 0. Any card of its suit then surpasses it. You'll probably lose the initiative. Pay that price: every way of declaring later lost.
+
+**When you follow,** look for a surpass first. A surpass takes every pip on your card. A copy or a pivot takes one. Surpassing is worth more than any other rule in this guide. Surpass with the card that has the most pips. Without a surpass, give up a card for one action:
+
+- Pivot with an Aggression card. The pivot gives you a battle, a move or a secure. On an Administration lead, copy instead.
+- Otherwise copy with your lowest card. A copy takes one action of the led suit, whatever card you give up.
+
+Don't give up a second card to seize the initiative. A card is up to four actions. Every rule for when to seize lost.
+
+### Spend the actions
+
+Before you spend a pip, spend resources. Material builds or repairs. Fuel moves. A Weapon lets your pips battle this turn. A Relic secures. A Psionic takes an action of the lead card. Spend the resources no declared ambition counts. Keep the ones that score.
+
+Then each suit's pips:
+
+- **Aggression: battle, move, secure.** Battle a Rival who has fewer fresh ships than you in a system. If that Rival leads an ambition, raid them. Otherwise roll skirmish dice against their ships. Secure a Court card you lead, starting with the Guild cards your declared ambitions count.
+- **Construction: build, repair.** Build a city on the planet whose resource you want most. With no room for a city, build a ship at a starport near Rivals. Repair a damaged city before a damaged ship.
+- **Administration: tax, repair, influence.** Tax a city for a resource you want and have room for. A Rival city you control pays too. It also gives you a Captive. Influence a Court card where one agent gives you the lead or a tie. Leave the cards you already lead alone.
+- **Mobilization: move, influence.** Move every fresh ship you can, together, to a planet with a Rival city or room to build. Leave no ship behind to guard. Moving everything beat leaving guards.
+
+### A turn, start to finish
+
+Say a Rival leads Mobilization. Tycoon is declared. You're one resource behind its leader. You hold a higher Mobilization card. So you surpass and take all its pips. Your first pip moves every fresh ship from your starport onto a Fuel planet with an empty slot. Your second pip influences a Court card where one agent ties the most Rival agents. On a later turn, a Construction card builds a city on that planet. Then an Administration card taxes it for the Fuel that draws you level.
+
+None of those actions scored on its own. Each one moved you toward a declared ambition. Play every card that way.
+
 ## Reading the numbers
 
 Almost every number here is a **win rate**: the share of games a player wins, out of thousands of games from different deals.
