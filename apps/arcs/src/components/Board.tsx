@@ -230,10 +230,10 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
               {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>
             {p.outrage.length > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 self-center text-xs">
+              <span className="shrink-0 text-xs whitespace-nowrap">
                 <span className="opacity-75">Outrage</span>
                 {p.outrage.map((r) => (
-                  <Resource key={r} r={r} className="size-4" />
+                  <Resource key={r} r={r} className="ml-1 inline size-4 align-[-0.3em]" />
                 ))}
               </span>
             )}
