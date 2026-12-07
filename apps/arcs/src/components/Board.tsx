@@ -115,36 +115,36 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
       </div>
-      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:overflow-y-auto">
-        <section
-          ref={boxRef}
-          className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${!open && mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
-        >
-          <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
-            {open ? "▾" : "▴"}
+      <section
+        ref={boxRef}
+        className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${!open && mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
+      >
+        <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+          {open ? "▾" : "▴"}
+        </button>
+        {!open ? (
+          <button className="label m-0 block w-full bg-transparent p-0 text-left text-inherit" onClick={() => setOpen(true)}>
+            {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
           </button>
-          {!open ? (
-            <button className="label m-0 block w-full bg-transparent p-0 text-left text-inherit" onClick={() => setOpen(true)}>
-              {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
-            </button>
-          ) : game.over ? (
-            <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
-          ) : mine ? (
-            <Prompt game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
-          ) : (
-            <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
-          )}
-          {open && caught && undoable(replayed, seat) && (
-            <button className="quiet mt-2 text-sm" onClick={() => undo({ game: saved._id, player: me!, n })}>
-              Undo
-            </button>
-          )}
-          {open && !caught && (
-            <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
-              Skip ahead
-            </button>
-          )}
-        </section>
+        ) : game.over ? (
+          <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
+        ) : mine ? (
+          <Prompt game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
+        ) : (
+          <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
+        )}
+        {open && caught && undoable(replayed, seat) && (
+          <button className="quiet mt-2 text-sm" onClick={() => undo({ game: saved._id, player: me!, n })}>
+            Undo
+          </button>
+        )}
+        {open && !caught && (
+          <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
+            Skip ahead
+          </button>
+        )}
+      </section>
+      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} />
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
         <div className="xl:hidden">

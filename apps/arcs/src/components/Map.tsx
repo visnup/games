@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { Building, Icon, Resource } from "./Resource";
@@ -10,21 +11,30 @@ export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
  * planets along the rim, clockwise. Fewer clusters make a smaller ring with wider clusters, so
  * neighboring gates stay as close as with all 6.
  */
-function layout(clusters: number[]) {
+function layout(clusters: number[], aspect: number) {
   const step = 360 / clusters.length;
   const gate = 70 / Math.sin(Math.PI / clusters.length);
+  const [sx, sy] = [Math.min(Math.max(aspect, 1), 1.6), Math.min(Math.max(1 / aspect, 1), 1.6)];
   return (s: number): [number, number] => {
     const k = s % 4;
     const angle = ((-90 + clusters.indexOf(cluster(s)) * step + (k ? (k - 2) * 0.28 * step : 0)) * Math.PI) / 180;
     const r = k ? gate + 105 : gate;
-    return [r * Math.cos(angle), r * Math.sin(angle)];
+    return [sx * r * Math.cos(angle), sy * r * Math.sin(angle)];
   };
 }
 
-/** The map: systems, the links between them, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
+/** The map: systems, the links between them, buildings and ships by seat. The ring stretches toward the shape of its area. `lit` systems glow, and clicking one picks it. */
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [aspect, setAspect] = useState(1);
+  useEffect(() => {
+    const el = ref.current!;
+    const observer = new ResizeObserver(() => el.clientHeight && setAspect(el.clientWidth / el.clientHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
-  const at = layout(clusters);
+  const at = layout(clusters, aspect);
   const links: [number, number][] = [];
   game.adj.forEach((ns, a) => ns.forEach((b) => a < b && links.push([a, b])));
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
@@ -33,7 +43,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const [x0, y0] = [Math.min(...xs) - 44, Math.min(...ys) - 44];
   const [w, h] = [Math.max(...xs) + 44 - x0, Math.max(...ys) + 52 - y0];
   return (
-    <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map size-full" role="img" aria-label="The map">
+    <svg ref={ref} viewBox={`${x0} ${y0} ${w} ${h}`} className="map size-full" role="img" aria-label="The map">
       {clusters.map((c) => (
         <polyline key={c} points={[1, 2, 3].map((k) => at(c * 4 + k).join(",")).join(" ")} fill="none" className="stroke-white/[0.035]" strokeWidth={86} strokeLinecap="round" strokeLinejoin="round" />
       ))}
