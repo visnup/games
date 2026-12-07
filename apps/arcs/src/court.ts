@@ -1,7 +1,7 @@
 import type { Resource } from "./map.ts";
 
 /** A Court card. Guild cards have a suit and a raid cost in keys; Vox resolve when secured. */
-export type Court = { id: string; name: string; kind: "guild" | "vox"; suit?: Resource; keys?: number; text: string };
+export type Court = { id: string; name: string; kind: "guild" | "vox" | "lore" | "council" | "faithful"; suit?: Resource; keys?: number; text: string; print?: string };
 
 /** The base game Court deck: 25 Guild cards and 6 Vox, from the Arcs card library (cards.buriedgiant.com). */
 export const COURT: readonly Court[] = [

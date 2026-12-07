@@ -33,6 +33,9 @@ const PLANETS: Record<string, [Resource, number]> = {
   "6.3": ["psionic", 1],
 };
 export const TYPE: (Resource | null)[] = Array.from({ length: SYSTEMS }, (_, s) => PLANETS[name(s)]?.[0] ?? null);
+/** Each planet's ID symbol, which the campaign's event die rolls: `c.1` an arrow, `c.2` a moon, `c.3` a hex. Read off arcs-ttpg's `map.jpg`. */
+export const SYMBOL = ["", "▲", "☾", "⬡"] as const;
+export const symbol = (s: number) => SYMBOL[s % 4];
 export const SLOTS: number[] = Array.from({ length: SYSTEMS }, (_, s) => PLANETS[name(s)]?.[1] ?? 0);
 
 /**

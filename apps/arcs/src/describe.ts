@@ -2,10 +2,10 @@ import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { type Choice, type Game, RAID } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
-import { cluster, id, TYPE } from "./map.ts";
+import { cluster, id, symbol, TYPE } from "./map.ts";
 
-/** A system as players read it: its cluster, and a planet's resource or "gate". */
-export const place = (s: number) => `${cluster(s) + 1} ${TYPE[s] ?? "gate"}`;
+/** A system as players read it: its cluster, and a planet's resource or "gate". With `symbols`, a planet's ID symbol follows, for the campaign. */
+export const place = (s: number, symbols = false) => `${cluster(s) + 1} ${TYPE[s] ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`;
 
 export const cardName = (c: Card) => `${c.number} ${c.suit}`;
 
@@ -31,6 +31,7 @@ export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id 
 
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
+  const at = (s: number) => place(s, "rolled" in g);
   switch (c.kind) {
     case "lead":
       return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
@@ -45,18 +46,18 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
       const r = c.as ?? TYPE[c.system];
-      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${place(c.system)}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
+      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${at(c.system)}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
     }
     case "build":
-      return c.summon ? `Summon a ship at ${place(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${place(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}`;
+      return c.summon ? `Summon a ship at ${at(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}`;
     case "repair":
-      return `Repair a ${c.piece} at ${place(c.system)}`;
+      return `Repair a ${c.piece} at ${at(c.system)}`;
     case "move": {
       const ships = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
-      return `Move ${ships} from ${place(c.from)} to ${place(c.to)}`;
+      return `Move ${ships} from ${at(c.from)} to ${at(c.to)}`;
     }
     case "battle":
-      return `Battle ${who(c.defender)} at ${place(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
+      return `Battle ${who(c.defender)} at ${at(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
     case "influence":
       return `Influence ${courtName(g.court[c.card].card.id)}`;
     case "secure":
@@ -84,9 +85,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "ransack":
       return `Ransack ${courtName(g.court[c.card].card.id)}`;
     case "gate":
-      return `Into ${place(c.system)}`;
+      return `Into ${at(c.system)}`;
     case "prelude": {
-      const what = [c.system !== undefined && `at ${place(c.system)}`, c.count !== undefined && `×${c.count}`, c.target !== undefined && `by ${cardName(g.played[c.target].card)}`].filter(Boolean).join(" ");
+      const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, c.target !== undefined && `by ${cardName(g.played[c.target].card)}`].filter(Boolean).join(" ");
       return `Use ${courtName(c.card)}${what ? ` ${what}` : ""}`;
     }
     case "captive":
@@ -94,7 +95,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "abduct":
       return `Capture agents from ${courtName(g.court[c.card].card.id)}`;
     case "trade":
-      return `Trade ${c.give} at ${place(c.system)}`;
+      return `Trade ${c.give} at ${at(c.system)}`;
     case "reroll":
       return c.hits || c.blanks ? `Reroll ${c.hits} hits and ${c.blanks} blanks` : "Don't reroll";
     case "manufacture":
@@ -116,7 +117,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "outrage":
       return `${c.resource} Outrage`;
     case "liberate":
-      return `Return my city at ${place(c.system)}`;
+      return `Return my city at ${at(c.system)}`;
     case "initiative":
       return "Take the initiative";
     case "draft":
@@ -128,11 +129,11 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "give":
       return `Give ${courtName(g.players[seat].guild[c.card].id)} to ${who(c.to)}`;
     case "nurture":
-      return `Nurture my city at ${place(c.system)}${c.as ? ` for ${c.as}` : ""}`;
+      return `Nurture my city at ${at(c.system)}${c.as ? ` for ${c.as}` : ""}`;
     case "prune":
-      return `Prune my ${g.buildings[c.system][c.slot]?.kind} at ${place(c.system)}`;
+      return `Prune my ${g.buildings[c.system][c.slot]?.kind} at ${at(c.system)}`;
     case "rifles":
-      return `Fire rifles from ${place(c.system)} at ${who(c.defender)} in ${place(c.target)}`;
+      return `Fire rifles from ${at(c.system)} at ${who(c.defender)} in ${at(c.target)}`;
     case "torpedo": {
       const faces = ["intercept hit", "self hit hit", "self hit", "", "hit hit", "blank"];
       const rerolls = c.dice.flatMap((k, f) => (k ? [`${k} ${faces[f]}`] : []));

@@ -30,6 +30,7 @@ The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `r
 - `scripts/sim.ts` seats one player against a field (`--test`, `--field`: `random`, `default`, `league`, a variant, or `-step` for the default without that step) and prints its win rate. `--test` takes a comma-separated list. `--drops` measures every step by dropping it, and `--variants` plays every entry in `scripts/variants.ts`, both against defaults. `hard+<name>` seats round 3's card model with `<name>` making the rest. `hard@<model.json>` seats round 3's card model with that action model.
 - `scripts/variants.ts` holds `LEAGUE`, a default from every version (`v1` to today's), rebuilt from today's steps and the old ones in `PREVIOUS`. A `league` field seats them in turn. Rules cycle: seizing won against defaults that never seized, then lost once every default seized. So a new rule goes into `STEPS` only when it beats today's default against the league, at 2, 3 and 4 players. Its comment gives the gain, its old step goes into `PREVIOUS`, and a new version joins `CHANGES`. Variants that lost get deleted, and the README keeps their results.
 - `scripts/decisions.ts` plays default games and, at about one decision in `--every`, plays each option out on `--deals` redeals of the hidden cards, everyone playing the default after. Options 2 standard errors behind drop out. The best then plays again against the default's pick on fresh redeals, since the best of many noisy options looks better than it is. It groups the decisions where playouts clearly prefer another option by the step that made the pick. `--hard` plays `hard` everywhere and samples only the decisions it leaves to the rules. 300 games of 4 take 5 minutes on 8 cores. A rule from it still needs the league: moving instead of influencing played out better at 1 influence decision in 8, and a default that always moves first lost 3 to 4 points.
+- `campaign.ts`: the Blighted Reach campaign's Act I, `class Campaign extends Game`. Cards and Fate data are in `fates.ts`, from the cards repo's `blightedreach.yml`. Objective start spaces, Faithful pips and the dice faces are read off arcs-ttpg's `campaign/` textures. The base game calls a few methods the campaign overrides (`controls`, `hostile`, `halts`, `cards`, `ends`, `following`, `scored`), so base sims run the same code as before: `bench.ts` printed the same hashes before and after. Imperial ships, Blight and Free buildings are seats `E`, `B` and `F` past the players in `fresh`, `damaged`, `buildings` and `trophies`. `new Campaign({ players, rng, fates })` sets up, deals Fates (or seats `fates`) and plays 3 chapters. Then `intermission()` runs steps A to E and ends the game, with the most Power as a provisional winner. Summits are propose and accept: a `talks` task goes round the table, each proposal is an `offer` (what I do for you), an `ask` (what you do for me) and an `answer`, and a player makes at most 3 proposals a Summit. All 8 A Fates play (`READY`), and each seat is dealt 2. A Faithful action card is a `Card` with `faithful: true`. Its suit is the side it shows, `zeal` or `wisdom`, and `options` offers both sides of one in hand. `faith` is the stack, `joined` the Faithful cards in the action deck, and `burned` the action cards Teach scrapped. In the Court a Faithful card is a `Court` card of kind `faithful`, attached through `attachments`. `golems` holds the 4 Golems by kind, each in a system or with a seat. The Hearth's holder keeps Golems on the card. A Rival's Golem lowers `open(p)` by 1, so it fills their rightmost open slot. Not in yet: Dealmakers' Bargain, Flagships, and everything after Act I (`TODO.md`). `map.ts`'s `symbol(s)` is a planet's ID symbol (▲ ☾ ⬡), which `describe.ts` adds to a system's label in a campaign and `WithIcons` draws as Phosphor's triangle, moon and hexagon.
 - `node --test 'src/*.test.ts'` runs the rules as tests, with a test for each Court card. It also plays 300 random games, the last 150 with Leaders & Lore, and checks that every ship, city, agent, resource, Court card and action card is somewhere.
 - `TODO.md` is the plan.
 
@@ -82,6 +83,63 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../cards/content/{faq,e
 - Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
 - Galactic Rifles ignores battle modifiers.
 - Prune swaps only buildings in a planet's slots.
+
+The campaign follows these rulings, from `rules/faq.yml` and the cards repo's `faq/arcs/en-US.yml` and `errata/arcs/en-US.yml` (read on 2026-12-07 at cards 9c23d34 and rules d9915d3). In the cards FAQ, each `faq:` block belongs to the `card:` line after it.
+
+In the engine:
+
+- "Like they are Loyal" means no control needed and, for a tax, no Captive (rule 23.1.15). Imperial Authority taxes that way.
+- Securing the Council doesn't refill its place in the Court, and no attached card slides down. The Council never leaves the Court. It leaves only as a reminder (rule 16.3.3).
+- Council Intrigue can flip a Council that's out of the Court. The Council returns to the Court and doesn't resolve that round.
+- For an Imperial Demand, the First Regent alone picks which resource each Regent gives (rule 19.2).
+- Objectives that advance at the end of a chapter advance after ambitions score (rule 6).
+- An objective marker stops at 0 (rule 12.5.1).
+- Free buildings past the supply are proxies (the Free States' Empty Supply rule). Any other replace does nothing when the supply is empty (rule 22.3.5).
+- Song of Freedom frees only a city its securer controls. In its Crisis, a tie for the most Power goes to the tied player nearest the initiative in turn order.
+- Diplomatic Fiasco counts agents after the card's own agents return.
+- A Rival can force a resource off Merchant League by returning a Favor in the Call to Order.
+- Frozen resources count as resources you have (rule 13.3.1), so Merchant League's count for ambitions.
+- Guild Overseers counts second place in an ambition worth 0 Power. It blocks Guild cards' Prelude actions and new actions. It doesn't block abilities like Galactic Bards'.
+- The Partisan doesn't advance for keeping the initiative. No Outrage stops the Partisan advancing for Tyrant.
+- Informants: with several cards tied for the highest number, the giver picks. A hand of only Event cards can't spy.
+- The Admiral advances for agents taken as Trophies when a battle's destroyed city ransacks the Court. The Admiral doesn't advance for an undeclared ambition.
+- The Raid Dice Limit allows raid dice against the Empire and the Blight, since neither has a Loyal building on the map (rule 7.7.1). Their keys find nothing to steal.
+- Golems aren't resources. Nobody trades them in a Summit in Act I. A raid can take them. The Hearth always has room, so a Rival's spent Golem can always go to the Hearth's holder. The Warrior Golem doesn't override the Truce Law.
+- Spreading the Faith (errata): attach first, then scrap. No attach, no scrap.
+- Destroying a Free city Provokes Outrage. Its ransack takes nothing, since a ransack secures cards with the defender's agents and the Free States have none.
+
+Not in the engine yet:
+
+- A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row.
+- Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above.
+- Cards that hold resources have slots for them (rule 9.3.1).
+- In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
+- Dealmakers: the Court refills after the Rival secures, before the Bargain's influence and secure.
+- Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
+
+Campaign readings no ruling covers, not yet confirmed by the user:
+
+- Ships that a Blight Crisis or the intermission destroys return to their supplies. Nobody takes them as Trophies.
+- A Regent may battle with Imperial ships alone where the Presence Law lets them act. A Regent adds all of the Imperial ships in the system or none.
+- An Event card can't be the card discarded to seize. A 2-player mulligan keeps Event cards.
+- A forced Promise Favor in Call to Order would return a Favor to gain one, so the engine doesn't offer it.
+- Use Imperial Foundries replaces a damaged Loyal ship with a damaged Imperial ship.
+- Imperial Authority taxes without a Captive only where the Steward couldn't tax the city otherwise.
+- The Magnate's exception counts Favors and resources, not which ones: each one the Magnate gave a Rival this Summit cancels one that Rival gives back.
+- A Regent with no resource, Trophy, Captive or agent for a Demand becomes an Outlaw only if the First Regent chooses.
+- A Rival's Golem fills their rightmost open slot and costs that slot's keys to raid. Nobody rearranges it or discards it. A raider needs an empty slot to take one, unless they hold the Hearth.
+- The Protector Golem repairs every Loyal damaged ship. It repairs nobody else's.
+- The Warrior Golem destroys every damaged ship in the system that its spender may harm. A Regent's Warrior spares Imperial ships, and Rival Regents' ships where Imperial ships are. Loyal ships return to the supply. It leaves Blight alone, since Blight aren't ships.
+- The spender picks which Rival gets a spent Golem. It goes there Sleeping.
+- Stone-Speakers takes every Golem from Rivals. On a declare before the turn begins, the turn never starts, Prelude included. On a declare mid-turn, the turn loses its pips and Prelude.
+- Stone-Speakers rolls both dice, and the number die matters only to the Crises that follow.
+- Golem Beacon wakes the Golems it takes when its user is in first place alone for a declared ambition.
+- A Faithful card copies face down, so the engine offers one copy for it. A Faithful card scrapped by Teach leaves the game.
+- A Faithful 7 that Surpasses may still seize by discarding a second card.
+- Faithful Disciples needs first place alone in the ambition just declared, counted after the declare.
+- Teach's suit is any planet type where the Believer has a Loyal city.
+- A card attached to a secured card goes to the securer's Guild cards without a When Secured. A removed card's agents don't move to the card that slides down.
+- A protected Guild card has `keys: 0`.
 
 Readings no ruling covers, not yet confirmed by the user:
 

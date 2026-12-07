@@ -1,4 +1,5 @@
 import { mulberry32, shuffle } from "kit/rng.ts";
+import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, type Suit } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import { LEADERS, LORE, type Placement } from "./leaders.ts";
@@ -16,7 +17,7 @@ const PLACE: Placement[] = [
 ];
 /** Tactical and Charismatic: on a Copy or Pivot, the action a leader may take before or after the main one. */
 const PAIRS: Record<string, [Action, Action]> = { LEAD06: ["move", "battle"], LEAD07: ["influence", "secure"] };
-const copyOrPivot = (mode: Mode | "lead") => mode === "copy" || mode === "pivot";
+const copyOrPivot = (mode: Turn["mode"]) => mode === "copy" || mode === "pivot";
 /** Just and Violent: the ambition a leader scores second place for, at best. */
 const JUST: Partial<Record<Ambition, string>> = { tyrant: "LEAD01", empath: "LEAD06" };
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
@@ -26,19 +27,19 @@ const ARRANGE: Record<number, number[]> = { 2: [0, 1], 3: [0, 1, 2], 4: [0, 3, 1
 /** Power to win, by player count. */
 export const TARGET: Record<number, number> = { 2: 33, 3: 30, 4: 27 };
 /** Each ambition marker's first and second place Power, then the same flipped. */
-const MARKERS = [
+export const MARKERS = [
   [5, 3, 9, 4],
   [3, 2, 6, 3],
   [2, 0, 4, 2],
 ];
 /** Dice faces, from arcs-ttpg's dice templates. */
-type Face = { self: number; intercept: number; hit: number; building: number; key: number };
-const face = (s: string): Face => {
+export type Face = { self: number; intercept: number; hit: number; building: number; key: number };
+export const face = (s: string): Face => {
   const f = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
   for (const w of s.split(" ")) if (w) f[w as keyof Face]++;
   return f;
 };
-const DICE = {
+export const DICE = {
   assault: ["intercept hit", "self hit hit", "self hit", "self hit", "hit hit", ""].map(face),
   skirmish: ["hit", "hit", "hit", "", "", ""].map(face),
   raid: ["intercept key key", "self key", "self building", "self building", "building key", "intercept"].map(face),
@@ -85,7 +86,7 @@ export type Player = {
 };
 
 type Mode = "surpass" | "copy" | "pivot";
-export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport";
+export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial";
 
 /** Every choice a player makes, one decision at a time. */
 export type Choice =
@@ -96,9 +97,9 @@ export type Choice =
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource }
   | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true }
-  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" }
-  | { kind: "move"; from: number; to: number; fresh: number; damaged: number }
-  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number }
+  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "free city" | "free starport" }
+  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number] }
+  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true }
   | { kind: "influence"; card: number }
   | { kind: "secure"; card: number }
   | { kind: "spend"; slot: number; as: Resource }
@@ -137,7 +138,8 @@ export type Choice =
   | { kind: "nurture"; system: number; slot: number; as?: Resource }
   | { kind: "prune"; system: number; slot: number }
   | { kind: "rifles"; system: number; target: number; defender: number }
-  | { kind: "torpedo"; dice: number[] };
+  | { kind: "torpedo"; dice: number[] }
+  | CampaignChoice;
 
 /** Sprinter Drives: where fresh Loyal ships just moved to, and how many. */
 type Moved = [system: number, fresh: number][];
@@ -152,16 +154,17 @@ export interface Policy {
 export const randomPolicy: Policy = { choose: (g, d) => Math.floor(g.rng() * d.options.length) };
 
 /** Work still to do, innermost last. Each either asks its seat for a choice or runs on its own. */
-type Task =
+export type Task =
+  | CampaignTask
   | { t: "chapter" }
   | { t: "mulligan"; seat: number }
   | { t: "lead" }
   | { t: "follow"; seat: number }
   | { t: "seize"; seat: number }
-  | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Mode | "lead" }
+  | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"] }
   | { t: "act"; seat: number }
   | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean }
-  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null }
+  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null; imperial?: [fresh: number, damaged: number] }
   | { t: "sprint"; seat: number; moved: Moved }
   | { t: "extra"; seat: number; allowed: readonly Action[] }
   | { t: "draft"; seat: number }
@@ -197,11 +200,12 @@ type Task =
   | { t: "endRound" }
   | { t: "endChapter" };
 
-type Turn = {
+export type Turn = {
   seat: number;
   suit: Suit;
   pips: number;
-  mode: Mode | "lead";
+  /** "event" is the campaign's Event card, which acts like the lead card. */
+  mode: Mode | "lead" | "event";
   prelude: boolean;
   weapon: boolean;
   taxed: string[];
@@ -220,8 +224,21 @@ type Marker = { first: number; second: number; flipped: boolean; box: Ambition |
  * A battle under way. `razed` holds each destroyed city's types, to Provoke Outrage of. `fresh` is
  * whether every attacking ship was fresh at the start, `assaults` how many assault dice were rolled,
  * and `assault` each assault face's count, for Seeker Torpedoes.
+ * In the campaign, `imperial` is whether Imperial ships attack too, and `guard` whether they defend.
  */
-type Battle = { attacker: number; defender: number; system: number; roll: Face; razed: Resource[][]; kept: string[]; fresh: boolean; assaults: number; assault: number[] | null };
+export type Battle = {
+  attacker: number;
+  defender: number;
+  system: number;
+  roll: Face;
+  razed: Resource[][];
+  kept: string[];
+  fresh: boolean;
+  assaults: number;
+  assault: number[] | null;
+  imperial?: boolean;
+  guard?: boolean;
+};
 
 const MAX_STEPS = 100_000;
 
@@ -375,7 +392,7 @@ export class Game {
 
   /** A copy to play on. Cards, the map and the policies are shared, since nothing changes them. */
   clone(): Game {
-    const g = Object.assign(Object.create(Game.prototype) as Game, this);
+    const g = Object.assign(Object.create(Object.getPrototypeOf(this)) as Game, this);
     g.fresh = this.fresh.map((x) => x.slice());
     g.damaged = this.damaged.map((x) => x.slice());
     g.buildings = this.buildings.map((bs) => bs.map((b) => b && { ...b }));
@@ -436,6 +453,23 @@ export class Game {
       else if (f === most && f > 0) tie = true;
     }
     return tie ? null : best;
+  }
+  /** Whether `seat` controls `s`. */
+  controls(s: number, seat: number) {
+    return this.controller(s) === seat;
+  }
+  /** Whether someone else controls `s`, so `seat` builds there damaged. */
+  hostile(s: number, seat: number) {
+    const ctl = this.controller(s);
+    return ctl !== null && ctl !== seat;
+  }
+  /** Whether gate `to`, controlled by `ctl`, ends `seat`'s Catapult move. */
+  halts(seat: number, to: number, ctl: number | null) {
+    return ctl !== null && ctl !== seat;
+  }
+  /** The action deck. */
+  cards(): readonly Card[] {
+    return deck(this.n);
   }
   /** Whether `seat` has any piece in `s`. */
   present(s: number, seat: number) {
@@ -728,12 +762,12 @@ export class Game {
             const b = bs[slot];
             if (b?.kind !== "city" || (turn.taxed.length && turn.taxed.includes(`${s}.${slot}`))) continue;
             // Callow
-            if ((b.owner === seat && p.leader !== "LEAD04") || this.controller(s) === seat) {
+            if ((b.owner === seat && p.leader !== "LEAD04") || this.controls(s, seat)) {
               if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
               else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
             }
-            if (b.owner !== seat && this.controller(s) === seat && this.has(p, "BC23")) {
-              const o = this.players[b.owner];
+            const o = this.players[b.owner];
+            if (o && b.owner !== seat && this.has(p, "BC23") && this.controls(s, seat)) {
               if (o.slots.includes(TYPE[s])) for (const give of new Set(p.slots)) if (give && !o.slots.includes(give) && !o.extra.includes(give)) out.push({ kind: "trade", system: s, slot, give });
             }
           }
@@ -842,11 +876,11 @@ export class Game {
         if (p.cities && p.lore.includes("L11") && !bs.some((b) => b?.kind === "city")) out.push({ kind: "build", system: s, piece: "city" });
       }
       if (p.lore.includes("L09") && SLOTS[s] && bs.length === SLOTS[s] && p.cities && p.slots.includes(TYPE[s]!) && this.present(s, seat)) out.push({ kind: "build", system: s, piece: "city", cloud: true });
-      if (p.lore.includes("L01") && !this.turn!.summoned && p.ships && bs.some((b) => b?.kind === "city") && this.controller(s) === seat) out.push({ kind: "build", system: s, piece: "ship", summon: true });
+      if (p.lore.includes("L01") && !this.turn!.summoned && p.ships && bs.some((b) => b?.kind === "city") && this.controls(s, seat)) out.push({ kind: "build", system: s, piece: "ship", summon: true });
       if (p.lore.includes("L10"))
         bs.forEach((b, slot) => {
           if (b?.owner !== seat || b.kind !== "city" || this.turn!.taxed.includes(`${s}.${slot}`)) return;
-          if (p.leader === "LEAD04" && this.controller(s) !== seat) return;
+          if (p.leader === "LEAD04" && !this.controls(s, seat)) return;
           if (TYPE[s]) out.push({ kind: "nurture", system: s, slot });
           else for (const as of this.gateTypes(s)) out.push({ kind: "nurture", system: s, slot, as });
         });
@@ -875,7 +909,7 @@ export class Game {
       else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.players[v].slots.includes(CARTELS[id]))) out.push({ kind: "prelude", card });
       else if (UNIONS[id]) this.played.forEach((x, target) => x.up && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target) && out.push({ kind: "prelude", card, target }));
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
-      if (MUSTER.includes(id) && p.ships) for (let s = 0; s < SYSTEMS; s++) if (this.controller(s) === seat) out.push({ kind: "prelude", card, system: s });
+      if (MUSTER.includes(id) && p.ships) for (let s = 0; s < SYSTEMS; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
       if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
       if (id === "BC17" && this.discard.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && this.players[v].slots.some((r) => r)))) out.push({ kind: "prelude", card });
@@ -1126,7 +1160,7 @@ export class Game {
     this.stack.pop();
     switch (t.t) {
       case "chapter": {
-        const cards = shuffle(deck(this.n), this.rng);
+        const cards = shuffle(this.cards(), this.rng);
         for (const p of this.players) p.hand = cards.splice(0, 6);
         this.log?.(`chapter ${this.chapter}, initiative ${this.initiative}`);
         this.stack.push({ t: "lead" });
@@ -1588,8 +1622,7 @@ export class Game {
         return;
       }
       case "build": {
-        const ctl = this.controller(c.system);
-        const damaged = ctl !== null && ctl !== seat;
+        const damaged = this.hostile(c.system, seat);
         this.log?.(`${seat} builds a ${c.piece} at ${name(c.system)}`);
         if (c.piece === "ship") {
           if (c.summon) turn.summoned = true;
@@ -1706,7 +1739,7 @@ export class Game {
     this.damaged[c.to][seat] += c.damaged;
     // Gate Ports
     if (isGate(c.to) && ctl !== null && ctl !== seat && this.knows(ctl, "L08") && this.buildings[c.to].some((b) => b?.owner === ctl && b.kind === "starport" && !b.damaged)) this.capture(ctl, seat);
-    if (catapult && isGate(c.to) && (ctl === null || ctl === seat)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
+    if (catapult && isGate(c.to) && !this.halts(seat, c.to, ctl)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
     else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
   }
   sprint(seat: number, moved: Moved) {
@@ -1805,6 +1838,18 @@ export class Game {
     return all.map((_, i) => (i === firsts[0] ? 1 : runner > 0 && seconds.length === 1 && seconds[0] === i ? 2 : 0));
   }
 
+  /** Whether the game ends after this chapter. */
+  ends(best: number) {
+    return best >= TARGET[this.n] || this.chapter === 5;
+  }
+  /** What follows this chapter's scoring. */
+  following(): Task {
+    return { t: "chapter" };
+  }
+  /** After ambition `a` scores: each seat's place, then the neutral's, and everyone's Power before. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  scored(a: Ambition, place: number[], before: number[]) {}
+
   endChapter() {
     for (const p of this.players) this.discard.push(...p.hand.splice(0));
     const scored = new Set<Ambition>();
@@ -1824,6 +1869,7 @@ export class Game {
         if (place[i] === 1) p.power += just ? second : first + this.bonus(p);
         else if (place[i] === 2 && (tied || !just)) p.power += second;
       });
+      this.scored(a, place, before);
       this.log?.(
         `${a}: ${this.players.map((p) => this.count(a, p)).join(" ")}${this.neutral ? ` (${this.neutral[a] ?? 0})` : ""} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`,
       );
@@ -1849,7 +1895,7 @@ export class Game {
             p.slots[i] = null;
             this.supply.fuel++;
           });
-    this.stack.push({ t: "chapter" });
+    this.stack.push(this.following());
     if (scored.has("tyrant"))
       for (const p of this.players)
         p.captives.forEach((k, owner) => {
@@ -1860,6 +1906,7 @@ export class Game {
       for (const p of this.players)
         p.trophies.forEach((t, owner) => {
           const o = this.players[owner];
+          if (!o) return;
           o.ships += t[SHIP];
           o.cities += t[CITY];
           o.starports += t[STARPORT];
@@ -1874,7 +1921,7 @@ export class Game {
       [flip.first, flip.second, flip.flipped] = [MARKERS[i][2], MARKERS[i][3], true];
     }
     const best = Math.max(...this.players.map((p) => p.power));
-    if (best >= TARGET[this.n] || this.chapter === 5) {
+    if (this.ends(best)) {
       this.over = true;
       this.winner = this.order().find((s) => this.players[s].power === best)!;
       this.log?.(`winner ${this.winner} with ${best}`);
@@ -1884,7 +1931,7 @@ export class Game {
   }
 }
 
-const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.number;
+export const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.number;
 
 function seatOf(t: Task, g: Game): number {
   if ("seat" in t) return t.seat;
