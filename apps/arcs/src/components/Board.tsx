@@ -177,7 +177,7 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
       <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
         {hands.map(({ chapter, hand, picks: some }) => (
           <div key={`${chapter}.${hand}`}>
-            <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100">
+            <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100 shadow-[0_-5px_0_var(--table)]">
               Chapter {chapter}
               {hand > 0 && ` · Hand ${hand}`}
             </h3>
