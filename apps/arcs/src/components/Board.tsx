@@ -210,7 +210,7 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
           <div className="flex items-baseline gap-2">
             <b className="truncate">
               <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-              {bot(p.seat) && ` (${bot(p.seat)} bot)`}
+              {bot(p.seat) && ` (${bot(p.seat)})`}
               {p.seat === view && " (you)"}
               {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>

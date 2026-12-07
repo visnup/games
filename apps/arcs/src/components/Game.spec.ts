@@ -9,7 +9,7 @@ test("deals a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Deal 3 players" }).click();
   await expect(page.getByText(/\(you\)/)).toBeVisible();
-  await expect(page.locator("section.seat").filter({ hasText: "(Hard bot)" })).toHaveCount(2);
+  await expect(page.locator("section.seat").filter({ hasText: "(Hard)" })).toHaveCount(2);
   await expect(page.getByRole("img", { name: "The map" })).toBeVisible();
 });
 
