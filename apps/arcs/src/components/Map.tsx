@@ -26,15 +26,15 @@ function layout(clusters: number[], aspect: number) {
 /** The map: systems, the links between them, buildings and ships by seat. The ring stretches toward the shape of its area. `lit` systems glow, and clicking one picks it. */
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
   const ref = useRef<SVGSVGElement>(null);
-  const [aspect, setAspect] = useState(1);
+  const [size, setSize] = useState([1, 1]);
   useEffect(() => {
     const el = ref.current!;
-    const observer = new ResizeObserver(() => el.clientHeight && setAspect(el.clientWidth / el.clientHeight));
+    const observer = new ResizeObserver(() => el.clientHeight && setSize([el.clientWidth, el.clientHeight]));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
-  const at = layout(clusters, aspect);
+  const at = layout(clusters, size[0] / size[1]);
   const links: [number, number][] = [];
   game.adj.forEach((ns, a) => ns.forEach((b) => a < b && links.push([a, b])));
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
@@ -51,7 +51,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/10" strokeWidth={3} />;
       })}
-      <Supply game={game} />
+      <Supply game={game} scale={Math.min(Math.max(18 / (16 * Math.min(size[0] / w, size[1] / h)), 1), 1.8)} />
       {Array.from({ length: SYSTEMS }, (_, s) => {
         if (game.blocked[s]) return null;
         const [x, y] = at(s);
@@ -88,10 +88,10 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   );
 }
 
-/** The supply's resources in a ring at the map's center, a count under each. */
-function Supply({ game }: { game: Game }) {
+/** The supply's resources in a ring at the map's center, a count under each, scaled up by `scale` so a small map keeps them legible. */
+function Supply({ game, scale }: { game: Game; scale: number }) {
   return (
-    <g aria-label="Supply">
+    <g aria-label="Supply" transform={`scale(${scale})`}>
       <text y={4} textAnchor="middle" className="label fill-white/35 text-[9px]">
         Supply
       </text>
@@ -101,7 +101,6 @@ function Supply({ game }: { game: Game }) {
         const k = game.supply[r];
         return (
           <g key={r} transform={`translate(${x} ${y})`} opacity={k ? 1 : 0.35} data-tip={`${k} ${r} in the supply`}>
-            <circle r={17} fill="#14112a" className="stroke-white/10" />
             <Resource r={r} x={-8} y={-12} width={16} height={16} />
             <text y={13} textAnchor="middle" className="fill-white text-[10px] font-bold">
               {k}
