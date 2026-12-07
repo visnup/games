@@ -381,6 +381,19 @@ function Supply({ game }: { game: Game }) {
   );
 }
 
+/** Each seat's place in ambition `a` as scoring would pay it: 1st, 2nd, or 0 for nothing. A tie for first pays second. */
+function places(game: Game, a: Ambition) {
+  const all = [...game.players.map((p) => game.count(a, p)), game.neutral?.[a] ?? 0];
+  const top = Math.max(...all);
+  const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
+  if (!top) return all.map(() => 0);
+  if (firsts.length > 1) return all.map((_, i) => (firsts.includes(i) ? 2 : 0));
+  const rest = all.map((k, i) => (i === firsts[0] ? 0 : k));
+  const runner = Math.max(...rest);
+  const seconds = rest.flatMap((k, i) => (k === runner ? [i] : []));
+  return all.map((_, i) => (i === firsts[0] ? 1 : runner > 0 && seconds.length === 1 && seconds[0] === i ? 2 : 0));
+}
+
 function Ambitions({ game }: { game: Game }) {
   return (
     <section>
@@ -389,6 +402,7 @@ function Ambitions({ game }: { game: Game }) {
         <tbody>
           {AMBITIONS.map((a) => {
             const markers = game.markers.filter((m) => m.box === a);
+            const place = places(game, a);
             return (
               <tr key={a}>
                 <td className="py-0.5 capitalize">
@@ -399,7 +413,7 @@ function Ambitions({ game }: { game: Game }) {
                   .toSorted((p, q) => game.count(a, q) - game.count(a, p))
                   .map((p) => (
                     <td key={p.seat} className="font-numbers text-right" style={{ color: SEATS[p.seat] }}>
-                      {game.count(a, p)}
+                      <span className={["", "underline decoration-2 underline-offset-4", "underline decoration-dotted decoration-2 underline-offset-4"][place[p.seat]]}>{game.count(a, p)}</span>
                     </td>
                   ))}
               </tr>
