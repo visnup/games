@@ -30,7 +30,9 @@ for (const players of args.players.split(",").map(Number)) {
       const c = d.options[bot.choose(g, d)];
       for (const k of KINDS) {
         const offered = d.options.some((o) => o.kind === k && (k !== "reroll" || ("hits" in o && o.hits + o.blanks > 0)));
-        if (offered && !seen.has(`${turns}${k}`)) [seen.add(`${turns}${k}`), add(seats[d.seat], `${k} chances`)];
+        if (!offered || seen.has(`${turns}${k}`)) continue;
+        seen.add(`${turns}${k}`);
+        add(seats[d.seat], `${k} chances`);
       }
       if (KINDS.includes(c.kind as (typeof KINDS)[number]) && (c.kind !== "reroll" || c.hits + c.blanks > 0)) add(seats[d.seat], c.kind);
       g.apply(c);
