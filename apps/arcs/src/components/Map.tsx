@@ -11,6 +11,8 @@ export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
 const [HOLE, GATES, RIM] = [92, 168, 312];
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
 const [GAP, CRACK] = [3, 9];
+/** A building's size in pixels, about as on a player board: 22 to 24px across, as the board's width allows. */
+const CITY = [24, 22];
 
 /**
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its
@@ -66,7 +68,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
   const [w, h] = [2 * (sx * RIM + 4), 2 * (sy * RIM + 4)];
   const px = Math.min(size[0] / w, size[1] / h);
-  // buildings about 20px across at most
+  // ships about 14px across at most
   const pieces = Math.min(Math.max(1 / px, 0.8), 1.5);
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
@@ -102,13 +104,15 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
             ) : (
               <Resource r={TYPE[s]!} x={tx - 11} y={ty - 11} width={22} height={22} />
             )}
-            <g transform={`translate(${x} ${y}) scale(${pieces})`}>
+            <g transform={`translate(${x} ${y}) scale(${1 / px})`}>
               {Array.from({ length: SLOTS[s] }, (_, i) => {
                 const b = game.buildings[s][i];
-                const bx = (i - (SLOTS[s] - 1) / 2) * 22 - 10;
-                if (!b) return <Building key={i} kind="city" x={bx} y={-19} width={20} height={18} opacity={0.6} />;
-                return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-19} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
+                const bx = (i - (SLOTS[s] - 1) / 2) * (CITY[0] + 2) - CITY[0] / 2;
+                if (!b) return <Building key={i} kind="city" x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
+                return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
               })}
+            </g>
+            <g transform={`translate(${x} ${y}) scale(${pieces})`}>
               <Ships game={game} s={s} y={SLOTS[s] ? 10 : 0} control={control} />
             </g>
           </g>
