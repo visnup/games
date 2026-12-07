@@ -1,7 +1,7 @@
 import { declarable } from "../src/cards.ts";
 import type { Choice, Decision, Policy } from "../src/game.ts";
 import { SLOTS } from "../src/map.ts";
-import { ahead, heuristic, NAMES, type Step, type StepName, want } from "../src/players.ts";
+import { ahead, heuristic, NAMES, type Step, type StepName } from "../src/players.ts";
 
 /** The option `f` scores highest, skipping those it scores null. */
 const pick = (d: Decision, f: (c: Choice) => number | null) => {
@@ -143,14 +143,4 @@ export const LEAGUE: Policy[] = CHANGES.map((change) => heuristic(...NAMES.flatM
 export const VARIANTS: Record<string, Policy> = Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p]));
 
 /** Experiments not yet adopted or rejected. */
-export const TRIALS: Record<string, Policy> = {
-  give: heuristic(
-    (g, d) =>
-      pick(d, (c) => {
-        if (c.kind !== "give") return null;
-        const card = g.players[d.seat].guild[c.card];
-        return -(card.suit ? want(g, card.suit) : 1) - (card.keys ?? 0) / 10;
-      }),
-    ...NAMES,
-  ),
-};
+export const TRIALS: Record<string, Policy> = {};
