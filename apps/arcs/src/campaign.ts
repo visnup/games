@@ -122,7 +122,7 @@ export type CampaignChoice =
   | { kind: "upgrade"; slot: number; armor: boolean; piece: "city" | "starport" }
   | { kind: "refit"; slot: number; armor: boolean }
   | { kind: "salve"; owner: number }
-  | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number] }
+  | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number] }
   | { kind: "collect"; board: boolean }
   | { kind: "calm"; resource: Resource }
   | { kind: "enlist" }
@@ -372,7 +372,7 @@ export class Campaign extends Game {
   scrapped: Court[] = [];
   /** Imperial ships moving with the Loyal ships in the hop under way, and a Catapult's limit on them. */
   moving = 0;
-  cap: [number, number] | null = null;
+  cap: { imperial: [number, number]; judged: [number, number] } | null = null;
   warlord = false;
   /** Fate cards gained in setup, which the Court deck's count grows by. */
   issued = 0;
@@ -793,9 +793,9 @@ export class Campaign extends Game {
   spare(s: number, o: number) {
     return [this.fresh[s][o] - (o < this.n && this.aboard(s, o) ? 1 : 0), this.damaged[s][o]];
   }
-  /** Whose ships `seat` acts with: the Empire's for a Regent, the Judge's for the Judge's Chosen. */
-  escort(seat: number) {
-    return this.regent[seat] ? this.E : this.chosen === seat ? this.fate.indexOf("F24") : -1;
+  /** The Judge, whose ships `seat` acts with as the Judge's Chosen, or -1. */
+  judge(seat: number) {
+    return this.chosen === seat ? this.fate.indexOf("F24") : -1;
   }
   /** `seat`'s Flagship, if it's in `s`. */
   aboard(s: number, seat: number) {
@@ -1291,7 +1291,8 @@ export class Campaign extends Game {
     if (this.era === 1 ? this.battle.imperial && this.battle.attacker === by : owner < this.n && !this.regent[owner]) this.advance(by, this.era, this.era);
   }
   hit(s: number, owner: number, target: Target, by: number) {
-    if (target === "imperial" || target === "damaged imperial") [owner, target] = [this.escort(owner), target === "imperial" ? "fresh" : "damaged"];
+    if (target === "imperial" || target === "damaged imperial") [owner, target] = [this.E, target === "imperial" ? "fresh" : "damaged"];
+    if (target === "judged" || target === "damaged judged") [owner, target] = [this.judge(owner), target === "judged" ? "fresh" : "damaged"];
     // Warden's Levy: its ships take an attacking Warden's hits first, fresh ones first, and destroyed ones return to their Vassal
     if (this.battle?.attacker === owner && owner < this.n && this.knows(owner, "F1612")) {
       const fresh = this.levy.findIndex((k, o) => (k ?? 0) > (this.scarred[o] ?? 0));
@@ -1636,12 +1637,15 @@ export class Campaign extends Game {
       if (a === "move" && this.fresh.length > SYSTEMS) this.moves(seat, TWISTED, this.fresh[TWISTED][seat], this.damaged[TWISTED][seat], out);
       if (a === "move") {
         // Imperial Officers and Judge's Chosen: the fleet moves without Loyal ships
-        const o = this.escort(seat);
-        if (o >= 0 && (o !== this.E || this.ignores(seat, "movement")))
-          for (let from = 0; from < SYSTEMS; from++) {
-            const [f, d] = [this.fresh[from][o], this.damaged[from][o]];
-            if (f + d) for (const to of this.adj[from]) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, imperial: [x, y] });
-          }
+        for (const [o, key] of [
+          [reg && this.ignores(seat, "movement") ? this.E : -1, "imperial"],
+          [this.judge(seat), "judged"],
+        ] as const)
+          if (o >= 0)
+            for (let from = 0; from < SYSTEMS; from++) {
+              const [f, d] = [this.fresh[from][o], this.damaged[from][o]];
+              if (f + d) for (const to of this.adj[from]) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, [key]: [x, y] });
+            }
         // Guild Investigators
         if (this.has(p, "F402") && this.placing(seat) && this.courtDiscard.some((c) => c.kind === "guild"))
           this.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !this.attachments.some((x) => x.under === card) && out.push({ kind: "recover", card: i }));
@@ -1727,7 +1731,7 @@ export class Campaign extends Game {
         for (let s = 0; s < SYSTEMS; s++) {
           if (this.damaged[s][this.E] && this.commands(seat, s)) out.push({ kind: "repair", system: s, piece: "imperial" });
           // Judge's Chosen: the Judge's ships, like their own
-          else if (!reg && this.chosen === seat && this.damaged[s][this.escort(seat)]) out.push({ kind: "repair", system: s, piece: "imperial" });
+          if (this.chosen === seat && this.damaged[s][this.judge(seat)]) out.push({ kind: "repair", system: s, piece: "judged" });
           if (this.damaged[s][this.B] && this.tends(seat, s)) out.push({ kind: "repair", system: s, piece: "blight" });
           if (this.fate[seat] === "F18" && this.worn[this.bunkers.indexOf(s)] >= 2) out.push({ kind: "repair", system: s, piece: "bunker" });
           if (this.fate[seat] === "F10" && this.tattered.includes(s)) out.push({ kind: "repair", system: s, piece: "banner" });
@@ -1770,14 +1774,14 @@ export class Campaign extends Game {
     return out;
   }
 
-  /** Battles: against a Rival, the Empire, the Blight or the Free States, with the Imperial ships a Regent commands or without. */
+  /** Battles: against a Rival, the Empire, the Blight or the Free States, with or without the Imperial ships a Regent commands and the Judge's ships the Chosen uses. */
   battles(seat: number, out: Choice[]) {
     const reg = this.regent[seat];
     const truce = reg && !this.ignores(seat, "truce");
     const armistice = this.members[seat] && this.armistice();
     let homeless: boolean[] | null = null;
     const from = out.length;
-    const judge = reg ? -1 : this.escort(seat);
+    const judge = this.judge(seat);
     // Blight Fury's Anger
     if (this.knows(seat, "F1304")) out.push({ kind: "anger" });
     // the Twisted Passage: no Rival can be harmed there
@@ -1805,17 +1809,21 @@ export class Campaign extends Game {
       if (!armistice && !this.knows(seat, "F204") && this.buildings[s].some((b) => b?.owner === this.F)) defenders.push([this.F, true]);
       for (const [defender, raids] of defenders) {
         // Judge's Chosen: the Judge's ships defend against an attack on the Judge
-        const ally = imperial || (defender !== judge ? judged : 0);
-        for (const withFleet of ally ? [false, true] : [false]) {
-          const dice = (withFleet ? loyal + ally : loyal) + extra;
-          if (!withFleet && !loyal) continue;
-          for (let x = 0; x <= Math.min(6, dice); x++)
-            for (let y = 0; x + y <= dice && y <= 6; y++)
-              for (let z = 0; x + y + z <= dice && z <= (raids ? 6 : 0); z++) {
-                if (!x && !y && !z) continue;
-                out.push(withFleet ? { kind: "battle", system: s, defender, assault: x, skirmish: y, raid: z, imperial: true } : { kind: "battle", system: s, defender, assault: x, skirmish: y, raid: z });
-              }
-        }
+        const ally = defender !== judge ? judged : 0;
+        for (const withFleet of imperial ? [false, true] : [false])
+          for (const withJudge of ally ? [false, true] : [false]) {
+            const dice = loyal + (withFleet ? imperial : 0) + (withJudge ? ally : 0) + extra;
+            if (!withFleet && !withJudge && !loyal) continue;
+            for (let x = 0; x <= Math.min(6, dice); x++)
+              for (let y = 0; x + y <= dice && y <= 6; y++)
+                for (let z = 0; x + y + z <= dice && z <= (raids ? 6 : 0); z++) {
+                  if (!x && !y && !z) continue;
+                  const c: Choice = { kind: "battle", system: s, defender, assault: x, skirmish: y, raid: z };
+                  if (withFleet) c.imperial = true;
+                  if (withJudge) c.judged = true;
+                  out.push(c);
+                }
+          }
       }
     }
     // Feast Day: no player harms another in a Fief while one is in the Court
@@ -1832,7 +1840,8 @@ export class Campaign extends Game {
     return this.players[seat].slots.includes("weapon") || (this.arsenal > 0 && this.has(this.players[seat], "F1503"));
   }
   extraDice(seat: number, s: number) {
-    return super.extraDice(seat, s) + this.rig(seat, s) + (this.battle?.imperial && this.battle.attacker === seat && this.battle.system === s ? this.fleet(s, this.escort(seat)) : 0);
+    const b = this.battle?.attacker === seat && this.battle.system === s ? this.battle : null;
+    return super.extraDice(seat, s) + this.rig(seat, s) + (b?.imperial ? this.fleet(s) : 0) + (b?.judged ? this.fleet(s, this.judge(seat)) : 0);
   }
 
   /** The Movement Law: a Regent moves 1 Imperial ship for each Loyal ship moving along. */
@@ -1856,25 +1865,30 @@ export class Campaign extends Game {
             if (i || j) out.push({ kind: "move", from, to, fresh: i, damaged: j });
             out.push({ kind: "move", from, to, fresh: i + 1, damaged: j, flagship: true });
           }
-    const o = this.escort(seat);
-    if (o < 0) return;
-    const free = o !== this.E || this.ignores(seat, "movement");
-    const [f, d] = this.cap ?? [this.fresh[from][o], this.damaged[from][o]];
-    if (!f && !d) return;
-    for (let i = start, end = out.length; i < end; i++) {
-      const m = out[i] as Extract<Choice, { kind: "move" }>;
-      for (let a = 0; a <= f; a++) for (let b = 0; b <= d && (free || a + b <= m.fresh + m.damaged); b++) if (a || b) out.push({ ...m, imperial: [a, b] });
+    if (this.regent[seat]) {
+      const free = this.ignores(seat, "movement");
+      const [f, d] = this.cap?.imperial ?? [this.fresh[from][this.E], this.damaged[from][this.E]];
+      for (let i = start, end = out.length; i < end; i++) {
+        const m = out[i] as Extract<Choice, { kind: "move" }>;
+        for (let a = 0; a <= f; a++) for (let b = 0; b <= d && (free || a + b <= m.fresh + m.damaged); b++) if (a || b) out.push({ ...m, imperial: [a, b] });
+      }
     }
+    const o = this.judge(seat);
+    if (o < 0) return;
+    const [f, d] = this.cap?.judged ?? [this.fresh[from][o], this.damaged[from][o]];
+    for (let i = start, end = out.length; i < end; i++) for (let a = 0; a <= f; a++) for (let b = 0; b <= d; b++) if (a || b) out.push({ ...(out[i] as Extract<Choice, { kind: "move" }>), judged: [a, b] });
   }
   hop(seat: number, c: Extract<Choice, { kind: "move" }>, catapult: boolean, hops: number, sprint: [number, number][] | null = null) {
-    const fleet = c.imperial;
-    if (fleet) {
-      const o = this.escort(seat);
+    for (const [o, fleet] of [
+      [this.E, c.imperial],
+      [this.judge(seat), c.judged],
+    ] as const) {
+      if (!fleet) continue;
       this.fresh[c.from][o] -= fleet[0];
       this.damaged[c.from][o] -= fleet[1];
       this.fresh[c.to][o] += fleet[0];
       this.damaged[c.to][o] += fleet[1];
-      this.moving = fleet[0] + fleet[1];
+      if (o === this.E) this.moving = fleet[0] + fleet[1];
       // the Judge's Flagship goes with the last of their fresh ships
       if (o < this.n && this.flagship[o]?.system === c.from && !this.fresh[c.from][o]) this.flagship[o]!.system = c.to;
     }
@@ -1908,7 +1922,8 @@ export class Campaign extends Game {
     }
     const top = this.stack.at(-1);
     if (top?.t !== "catapult" || top.at !== c.to) return;
-    if (fleet) top.imperial = fleet;
+    if (c.imperial) top.imperial = c.imperial;
+    if (c.judged) top.judged = c.judged;
     top.flagship = !!c.flagship;
   }
 
@@ -2275,7 +2290,7 @@ export class Campaign extends Game {
         return out && out.filter((c) => !(c.kind === "seize" && c.card?.event));
       }
       case "catapult": {
-        this.cap = t.imperial ?? [0, 0];
+        this.cap = { imperial: t.imperial ?? [0, 0], judged: t.judged ?? [0, 0] };
         this.riding = !!t.flagship;
         const out = super.options(t);
         this.cap = this.riding = null;
@@ -2285,17 +2300,19 @@ export class Campaign extends Game {
         const b = this.battle!;
         const s = b.system;
         const targets: Target[] = [];
-        const ships = (seat: number, fleet: boolean | undefined) => {
+        const ships = (seat: number, fleet: boolean | undefined, judged?: boolean) => {
           if (this.loose(s, seat) > 0) targets.push("fresh");
           if (this.damaged[s][seat]) targets.push("damaged");
-          const [f, d] = fleet ? this.spare(s, this.escort(seat)) : [0, 0];
-          if (f) targets.push("imperial");
-          if (d) targets.push("damaged imperial");
+          if (fleet && this.fresh[s][this.E]) targets.push("imperial");
+          if (fleet && this.damaged[s][this.E]) targets.push("damaged imperial");
+          const [f, d] = judged ? this.spare(s, this.judge(seat)) : [0, 0];
+          if (f) targets.push("judged");
+          if (d) targets.push("damaged judged");
         };
         // a Flagship's Upgrades and Armor: hit like ships attacking, like buildings defending
         const board = (seat: number) => this.aboard(s, seat)?.upgrades.forEach((x, i) => x && targets.push(`flagship ${i}`));
         if (t.on === "attacker") {
-          ships(b.attacker, b.imperial);
+          ships(b.attacker, b.imperial, b.judged);
           board(b.attacker);
         } else {
           if (t.on === "ships") ships(b.defender, b.guard);
@@ -2340,7 +2357,7 @@ export class Campaign extends Game {
         }
         if (b.defender !== this.F) return null;
         const r = TYPE[b.system];
-        return r && this.supply[r] && this.ships(b.system, b.attacker) + (b.imperial ? this.fleet(b.system, this.escort(b.attacker)) : 0) ? [{ kind: "stop" }, { kind: "plunder" }] : null;
+        return r && this.supply[r] && this.ships(b.system, b.attacker) + (b.imperial ? this.fleet(b.system) : 0) + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0) ? [{ kind: "stop" }, { kind: "plunder" }] : null;
       }
       case "song": {
         const out: Choice[] = [{ kind: "stop" }];
@@ -3310,7 +3327,7 @@ export class Campaign extends Game {
         const seat = this.turn!.seat;
         this.turn!.preludes++;
         [this.slipped, this.rode] = [true, false];
-        const move = { kind: "move" as const, from: this.flagship[seat]!.system, to: c.to, fresh: c.fresh, damaged: c.damaged, ...(c.imperial && { imperial: c.imperial }) };
+        const move = { kind: "move" as const, from: this.flagship[seat]!.system, to: c.to, fresh: c.fresh, damaged: c.damaged, ...(c.imperial && { imperial: c.imperial }), ...(c.judged && { judged: c.judged }) };
         return this.hop(seat, c.flagship ? { ...move, flagship: true } : move, true, 0);
       }
       case "lodge": {
@@ -4017,10 +4034,11 @@ export class Campaign extends Game {
         roll: face(""),
         razed: [],
         kept: [],
-        fresh: !this.damaged[s][seat] && !(c.imperial && this.damaged[s][this.escort(seat)]),
+        fresh: !this.damaged[s][seat] && !(c.imperial && this.damaged[s][this.E]) && !(c.judged && this.damaged[s][this.judge(seat)]),
         assaults: 0,
         assault: null,
         imperial: !!c.imperial,
+        judged: !!c.judged,
         guard,
       };
       if (this.knows(seat, "L07")) this.stack.push({ t: "drones" });
@@ -4260,8 +4278,8 @@ export class Campaign extends Game {
       if (this.fate[seat] === "F4" && this.has(p, "F403")) this.advance(seat, 2);
       return;
     }
-    if (c.kind === "repair" && (c.piece === "imperial" || c.piece === "blight")) {
-      const o = c.piece === "imperial" ? this.escort(seat) : this.B;
+    if (c.kind === "repair" && (c.piece === "imperial" || c.piece === "judged" || c.piece === "blight")) {
+      const o = c.piece === "imperial" ? this.E : c.piece === "judged" ? this.judge(seat) : this.B;
       this.damaged[c.system][o]--;
       this.fresh[c.system][o]++;
       return;
@@ -4344,13 +4362,18 @@ export class Campaign extends Game {
         for (let i = 0; i <= this.loose(f.system, seat); i++)
           for (let j = 0; j <= this.damaged[f.system][seat]; j++) {
             if (!i && !j) continue;
+            const start = out.length;
             out.push({ kind: "slipstream", to, fresh: i, damaged: j, flagship: false });
             // Imperial ships go along under the Movement Law
-            const o = this.escort(seat);
-            if (o < 0) continue;
-            const free = o !== this.E || this.ignores(seat, "movement");
-            for (let a = 0; a <= this.fresh[f.system][o]; a++)
-              for (let b = 0; b <= this.damaged[f.system][o] && (free || a + b <= i + j); b++) if (a || b) out.push({ kind: "slipstream", to, fresh: i, damaged: j, flagship: false, imperial: [a, b] });
+            if (this.regent[seat]) {
+              const free = this.ignores(seat, "movement");
+              for (let a = 0; a <= this.fresh[f.system][this.E]; a++)
+                for (let b = 0; b <= this.damaged[f.system][this.E] && (free || a + b <= i + j); b++) if (a || b) out.push({ kind: "slipstream", to, fresh: i, damaged: j, flagship: false, imperial: [a, b] });
+            }
+            const o = this.judge(seat);
+            if (o >= 0)
+              for (let k = start, end = out.length; k < end; k++)
+                for (let a = 0; a <= this.fresh[f.system][o]; a++) for (let b = 0; b <= this.damaged[f.system][o]; b++) if (a || b) out.push({ ...(out[k] as Extract<Choice, { kind: "slipstream" }>), judged: [a, b] });
           }
       }
     const p = this.players[seat];

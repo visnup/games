@@ -88,7 +88,7 @@ export type Player = {
 };
 
 type Mode = "surpass" | "copy" | "pivot";
-export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial" | `flagship ${number}` | "bunker" | "banner";
+export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial" | "judged" | "damaged judged" | `flagship ${number}` | "bunker" | "banner";
 
 /** Every choice a player makes, one decision at a time. */
 export type Choice =
@@ -99,9 +99,9 @@ export type Choice =
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource }
   | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true }
-  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
-  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; flagship?: true }
-  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true }
+  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
+  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number]; flagship?: true }
+  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true }
   | { kind: "influence"; card: number }
   | { kind: "secure"; card: number }
   | { kind: "spend"; slot: number; as: Resource }
@@ -166,7 +166,7 @@ export type Task =
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"] }
   | { t: "act"; seat: number }
   | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean }
-  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null; imperial?: [fresh: number, damaged: number]; flagship?: boolean }
+  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number]; flagship?: boolean }
   | { t: "sprint"; seat: number; moved: Moved }
   | { t: "extra"; seat: number; allowed: readonly Action[] }
   | { t: "draft"; seat: number }
@@ -226,7 +226,8 @@ type Marker = { first: number; second: number; flipped: boolean; box: Ambition |
  * A battle under way. `razed` holds each destroyed city's types, to Provoke Outrage of. `fresh` is
  * whether every attacking ship was fresh at the start, `assaults` how many assault dice were rolled,
  * and `assault` each assault face's count, for Seeker Torpedoes.
- * In the campaign, `imperial` is whether Imperial ships attack too, and `guard` whether they defend.
+ * In the campaign, `imperial` is whether Imperial ships attack too, `judged` whether the Judge's do,
+ * and `guard` whether Imperial ships defend.
  */
 export type Battle = {
   attacker: number;
@@ -239,6 +240,7 @@ export type Battle = {
   assaults: number;
   assault: number[] | null;
   imperial?: boolean;
+  judged?: boolean;
   guard?: boolean;
 };
 
@@ -1098,7 +1100,7 @@ export class Game {
       case "arrange":
         return this.arrangements(this.players[t.seat]).map((slots) => ({ kind: "arrange", slots }));
       case "railgun": {
-        const out = this.actions(this.battle!.attacker, ["battle"]).filter((c) => c.kind === "battle" && c.system === t.c.system && c.defender === t.c.defender && !c.imperial === !t.c.imperial);
+        const out = this.actions(this.battle!.attacker, ["battle"]).filter((c) => c.kind === "battle" && c.system === t.c.system && c.defender === t.c.defender && !c.imperial === !t.c.imperial && !c.judged === !t.c.judged);
         return out.length ? out : null;
       }
       case "ransack": {

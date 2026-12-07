@@ -68,7 +68,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - On 2026-12-07 Medium learned Bold, Warrior's Empath, Pruning and Rebel's battles, and Hard learned Warrior's Empath. After them, `expert` won 50.9%, 57.7% and 72.0% of Leaders & Lore games against a Hard field at 4, 3 and 2 players, where it won 47.2%, 55.1% and 70.7% before (2,000 games each, ±2.2 a side). That fits a gain but isn't beyond the noise, and the Hard field changed too. After Elder's Tyrant fix too, it won 48.4%, 58.7% and 71.9%.
   - Fire Rifles tied or lost every way tried: at random, from the most fresh ships, and never.
 - The Blighted Reach campaign: all three Acts are in since 2026-12-07 (`src/campaign.ts`, see `CLAUDE.md`), with all 24 Fates. Random campaigns play to the end of Act III. 1,500 random campaigns with forced objectives ran without an error. Next, in order:
-  - Judge's Chosen: a Chosen who is also a Regent should act with both the Imperial and the Judge's ships. `escort(seat)` returns one owner, so moves, battle dice and hits need a second fleet. The Chosen should also use the Judge's Flagship board and take hits on it.
+  - Judge's Chosen: the Chosen should use the Judge's Flagship board and take hits on it.
   - Random play rarely completes Act I: 5 of 300 random campaigns kept the Steward, Partisan or Admiral into Act II. The unit tests cover what the random games don't.
   - Flagships and cards: Gate Ports and the other lore that checks for Loyal buildings in a system.
   - Act II and III gaps: the Portal never opens in forced games, since a forced Pathfinder always completes. A completed Pirate places Hoard resources on their board but can't spend them for Prelude actions first.
