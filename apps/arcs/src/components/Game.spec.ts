@@ -28,10 +28,10 @@ test("moves ships on the map", async ({ page }) => {
   const move = page.getByRole("button", { name: "Move", exact: true });
   // lead and act until a move is on offer: a lit system with a lit neighbor
   while (!(await move.isVisible())) {
-    const lit = page.locator("g[data-system]:has(circle.animate-pulse)");
+    const lit = page.locator("g[data-system]:has(.animate-pulse)");
     if (await lit.count()) {
       await lit.first().click();
-      const to = page.locator("g[data-system]:has(circle.animate-pulse)");
+      const to = page.locator("g[data-system]:has(.animate-pulse)");
       if (await to.count()) {
         await to.first().click();
         continue;
@@ -59,7 +59,7 @@ test("plays a whole game", async ({ page }) => {
     if (await end.count()) await end.first().click();
     else if (await option.count()) await option.first().click();
     else if (await page.getByRole("button", { name: "Back" }).isVisible()) await page.getByRole("button", { name: "Back" }).click();
-    else if (await page.locator("g[data-system]:has(circle.animate-pulse)").count()) await page.locator("g[data-system]:has(circle.animate-pulse)").first().click();
+    else if (await page.locator("g[data-system]:has(.animate-pulse)").count()) await page.locator("g[data-system]:has(.animate-pulse)").first().click();
     await page.waitForTimeout(100);
   }
   await expect(page.getByText(/wins with \d+ Power/)).toBeVisible();
