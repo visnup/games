@@ -445,7 +445,10 @@ export class Game {
     return p.guild.some((c) => c.id === id);
   }
   holding(p: Player, r: Resource) {
-    return p.slots.filter((x) => x === r).length + p.guild.filter((c) => c.suit === r).length;
+    let k = 0;
+    for (const x of p.slots) if (x === r) k++;
+    for (const c of p.guild) if (c.suit === r) k++;
+    return k;
   }
   /** How much of what `a` counts each player has. A Cartel adds its supply to Tycoon. */
   count(a: Ambition, p: Player): number {
@@ -713,16 +716,17 @@ export class Game {
   // Options
 
   /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. With `any`, it can stop at the first system that offers one. */
-  actions(seat: number, allowed: readonly Action[], any = false): Choice[] {
-    const out: Choice[] = [];
+  actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
     const p = this.players[seat];
     const turn = this.turn!;
     for (const a of allowed) {
       if (any && out.length) return out;
       if (a === "tax")
-        for (let s = 0; s < SYSTEMS; s++)
-          this.buildings[s].forEach((b, slot) => {
-            if (b?.kind !== "city" || turn.taxed.includes(`${s}.${slot}`)) return;
+        for (let s = 0; s < SYSTEMS; s++) {
+          const bs = this.buildings[s];
+          for (let slot = 0; slot < bs.length; slot++) {
+            const b = bs[slot];
+            if (b?.kind !== "city" || (turn.taxed.length && turn.taxed.includes(`${s}.${slot}`))) continue;
             // Callow
             if ((b.owner === seat && p.leader !== "LEAD04") || this.controller(s) === seat) {
               if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
@@ -732,7 +736,8 @@ export class Game {
               const o = this.players[b.owner];
               if (o.slots.includes(TYPE[s])) for (const give of new Set(p.slots)) if (give && !o.slots.includes(give) && !o.extra.includes(give)) out.push({ kind: "trade", system: s, slot, give });
             }
-          });
+          }
+        }
       if (a === "build") {
         for (let s = 0; s < SYSTEMS; s++) {
           if (this.blocked[s]) continue;
@@ -740,8 +745,11 @@ export class Game {
             if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
             if (p.starports) out.push({ kind: "build", system: s, piece: "starport" });
           }
-          const ports = this.buildings[s].filter((b) => b?.owner === seat && b.kind === "starport").length;
-          if (p.ships && ports > turn.built.filter((x) => x === s).length) out.push({ kind: "build", system: s, piece: "ship" });
+          if (!p.ships) continue;
+          let ports = 0;
+          for (const b of this.buildings[s]) if (b?.owner === seat && b.kind === "starport") ports++;
+          for (const x of turn.built) if (x === s) ports--;
+          if (ports > 0) out.push({ kind: "build", system: s, piece: "ship" });
         }
         if (p.lore.length) out.push(...this.builds(seat));
         if (this.has(p, "BC02") && this.supply.material) out.push({ kind: "manufacture" });
@@ -751,7 +759,14 @@ export class Game {
       if (a === "repair")
         for (let s = 0; s < SYSTEMS; s++) {
           if (this.damaged[s][seat]) out.push({ kind: "repair", system: s, piece: "ship" });
-          for (const kind of ["city", "starport"] as const) if (this.buildings[s].some((b) => b?.owner === seat && b.kind === kind && b.damaged)) out.push({ kind: "repair", system: s, piece: kind });
+          let [city, starport] = [false, false];
+          for (const b of this.buildings[s])
+            if (b?.owner === seat && b.damaged) {
+              if (b.kind === "city") city = true;
+              else starport = true;
+            }
+          if (city) out.push({ kind: "repair", system: s, piece: "city" });
+          if (starport) out.push({ kind: "repair", system: s, piece: "starport" });
           // Prune
           if (p.lore.includes("L10"))
             for (let slot = 0; slot < SLOTS[s]; slot++) {
@@ -767,6 +782,7 @@ export class Game {
           this.moves(seat, s, f, d, out);
         }
       if (a === "battle") {
+        const homeless: boolean[] = [];
         for (let s = 0; s < SYSTEMS; s++) {
           const ships = this.ships(s, seat);
           if (!ships) continue;
@@ -777,7 +793,7 @@ export class Game {
             if (def === seat || !this.present(s, def)) continue;
             // Hidden Harbors
             const harbor = this.knows(def, "L05") && this.buildings[s].some((b) => b?.owner === def && b.kind === "starport" && !b.damaged);
-            const raids = !harbor && (this.buildings[s].some((b) => b?.owner === def) || !this.buildings.some((bs) => bs.some((b) => b?.owner === def)));
+            const raids = !harbor && (this.buildings[s].some((b) => b?.owner === def) || (homeless[def] ??= !this.buildings.some((bs) => bs.some((b) => b?.owner === def))));
             for (let x = 0; x <= Math.min(6, dice); x++)
               for (let y = 0; x + y <= dice && y <= 6; y++)
                 for (let z = 0; x + y + z <= dice && z <= (raids ? 6 : 0); z++) if (x + y + z >= least) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
@@ -849,7 +865,7 @@ export class Game {
         if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
       }
     });
-    const rivals = Array.from({ length: this.n }, (_, i) => i).filter((i) => i !== seat);
+    const rivals = p.guild.length ? Array.from({ length: this.n }, (_, i) => i).filter((i) => i !== seat) : [];
     for (const { id } of p.guild) {
       if (turn.secured.includes(id)) continue;
       const card = id;
@@ -901,7 +917,7 @@ export class Game {
         const out: Choice[] = turn.prelude ? this.preludes(t.seat) : [];
         if (turn.pips > 0) {
           const allowed = turn.weapon && turn.suit !== "aggression" ? [...ACTIONS[turn.suit], "battle" as const] : ACTIONS[turn.suit];
-          out.push(...this.actions(t.seat, allowed));
+          this.actions(t.seat, allowed, false, out);
           // Tactical and Charismatic, first
           const pair = PAIRS[this.players[t.seat].leader!];
           if (pair && copyOrPivot(turn.mode) && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => this.leaves(t.seat, c, pair[1]))) out.push({ kind: "first", action: pair[0] });

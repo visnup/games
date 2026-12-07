@@ -177,8 +177,9 @@ export const STEPS = {
     const stock = declared(g).filter((a) => STOCK.includes(a));
     const rich = g.players.map((q) => stock.some((a) => ahead(g, q.seat, a)));
     const raids = new Set<string>();
-    for (const o of d.options) if (o.kind === "battle" && o.raid) raids.add(`${o.system} ${o.defender} ${o.raid}`);
+    if (rich.includes(true)) for (const o of d.options) if (o.kind === "battle" && o.raid) raids.add(`${o.system} ${o.defender} ${o.raid}`);
     return best(d, "battle", (c) => {
+      if (c.assault) return null;
       const theirs = g.ships(c.system, c.defender);
       if (g.fresh[c.system][d.seat] <= theirs) return null;
       // Committed
