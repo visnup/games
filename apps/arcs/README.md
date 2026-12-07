@@ -263,9 +263,7 @@ A rule's worth is how much less often a default without it wins, seated with def
 | move       | move every fresh ship to take a planet with a Rival city or room to build                                 |      19.8 |      27.1 |      40.6 |
 | gate       | otherwise move every fresh ship into a free gate                                                          |       0.0 |       1.1 |       3.9 |
 | repair     | repair, cities first                                                                                      |       0.6 |       1.1 |       1.6 |
-| advance    | move every fresh ship toward Rivals rather than end the turn                                              |       0.0 |       0.1 |       0.1 |
 | hit        | damage your own fresh ships first, destroy damaged Rival pieces first                                     |       0.9 |       1.3 |       2.8 |
-| reroll     | reroll every blank skirmish die                                                                           |       0.0 |       0.2 |       0.4 |
 | take       | take a Guild card rather than steal a resource                                                            |       2.9 |       4.8 |       4.2 |
 | steal      | steal the resource you want most, from the leader                                                         |       5.1 |       5.6 |       7.4 |
 | discard    | discard the resource you want least                                                                       |       0.9 |       1.0 |       0.8 |
@@ -276,6 +274,8 @@ A rule's worth is how much less often a default without it wins, seated with def
 Rule 9.2.1 lets you rearrange your resources whenever you take one. Until 2026-12-05 nobody did: a resource just filled the leftmost empty slot. I measured arrange against the league, with random arrangements in its place (40,000 games each).
 
 Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. With v15 and v16 it's back up to 4.8 to 8.4. Moves, Guild Preludes and gates took over much of what it did.
+
+I deleted two rules on 2026-12-07. One moved every fresh ship toward Rivals rather than end the turn, and the other rerolled every blank skirmish die. Each was worth 0.0 to 0.4 points. Against today's league, dropping one stayed within the noise, with or without Leaders & Lore (80,000 games each).
 
 #### Strategy guides
 

@@ -170,7 +170,7 @@ export const STEPS = {
   /**
    * Discard a Guild card to place 3 ships in a system we control, where the most Rival ships are.
    * Playouts (`decisions.ts`) kept preferring the Guild Preludes the default never played. This
-   * step, the next two, `take` and `advance` gained 5.1, 7.3 and 3.4 points together, at 4, 3 and
+   * step, the next two, `take` and moving rather than ending the turn gained 5.1, 7.3 and 3.4 points together, at 4, 3 and
    * 2 players against the league (80,000 games each). This one alone gained 2.1, 2.3 and 1.0.
    */
   muster(g, d) {
@@ -334,27 +334,12 @@ export const STEPS = {
   repair(g, d) {
     return best(d, "repair", (c) => (c.piece === "city" ? 2 : 1));
   },
-  /**
-   * Move every fresh ship from a system to a neighbor with the most Rivals present. Otherwise a
-   * random action rather than ending the turn with pips left. Ending it lost 0.4 to 2.2 points.
-   */
-  advance(g, d) {
-    if (!d.options.some((c) => c.kind === "done")) return undefined;
-    return best(d, "move", (c) => {
-      if (c.damaged || c.fresh !== g.fresh[c.from][d.seat]) return null;
-      return g.players.reduce((x, q) => x + (q.seat !== d.seat && g.present(c.to, q.seat) ? 1 : 0), 0) || null;
-    });
-  },
   /** Hits on our own ships damage fresh ones first. Hits on a Rival destroy damaged pieces first. */
   hit(g, d) {
     const t = top(g);
     if (t.t !== "hits") return undefined;
     const order: Target[] = t.on === "attacker" ? ["fresh", "damaged"] : ["damaged", "damaged city", "damaged starport", "fresh", "city", "starport"];
     return best(d, "hit", (c) => -order.indexOf(c.target));
-  },
-  /** Reroll every blank skirmish die. */
-  reroll(g, d) {
-    return best(d, "reroll", (c) => (c.hits ? null : c.blanks));
   },
   /** Take a Guild card rather than steal a resource: +0.4, +1.7 and +0.5 alone (40,000 games). */
   take(g, d) {
@@ -429,9 +414,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   move: ["move"],
   gate: ["move"],
   repair: ["repair"],
-  advance: ["move"],
   hit: ["hit"],
-  reroll: ["reroll"],
   take: ["take"],
   steal: ["steal", "take"],
   discard: ["discard"],

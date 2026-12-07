@@ -106,7 +106,7 @@ function battle(dice: "assault" | "skirmish"): Step {
 }
 
 /** v1 to v10 had no Guild Preludes but the Unions', and ended the turn with pips left. */
-const PRE11 = { muster: [], interests: [], silver: [], take: [], advance: [P.done], gate: [], aggression: [] };
+const PRE11 = { muster: [], interests: [], silver: [], take: [], repair: ["repair", P.done], gate: [], aggression: [] } satisfies Partial<Record<StepName, (StepName | Step)[]>>;
 /** v11 didn't move into gates. */
 const PRE12 = { gate: [], aggression: [] };
 /** v6 to v12 seized at 4 players, and v7 to v12 influenced without regard to declared ambitions. */
