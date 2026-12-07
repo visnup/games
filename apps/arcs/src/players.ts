@@ -40,6 +40,12 @@ export function want(g: Game, r: Resource) {
 /** The ambitions a raid can take from. */
 const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
 
+/**
+ * Warrior scores Empath at second place's Power when first, so it never declares Empath: +0.6, +1.1
+ * and +2.9 points for holding Warrior against the table at 4, 3 and 2 players (200,000 games each).
+ */
+const violent = (g: Game, seat: number, a: Ambition) => a === "empath" && g.is(seat, "LEAD06");
+
 /** The Rival with the most Power. */
 const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
 
@@ -94,7 +100,7 @@ export const STEPS = {
    */
   declare(g, d) {
     return best(d, "lead", (c) => {
-      if (!c.declare) return null;
+      if (!c.declare || violent(g, d.seat, c.declare)) return null;
       const mine = g.count(c.declare, g.players[d.seat]);
       const tied = mine > 0 && mine >= (g.neutral?.[c.declare] ?? 0) && g.players.every((q) => g.count(c.declare!, q) <= mine);
       return ahead(g, d.seat, c.declare) || (tied && g.players[d.seat].hand.length >= 5) ? c.card.pips : null;
@@ -360,7 +366,7 @@ export const STEPS = {
   },
   /** Declare an ambition we alone lead when a card offers one. */
   ambition(g, d) {
-    return best(d, "declare", (c) => (ahead(g, d.seat, c.ambition) ? 1 : null));
+    return best(d, "declare", (c) => (ahead(g, d.seat, c.ambition) && !violent(g, d.seat, c.ambition) ? 1 : null));
   },
   /** Ambitious: gain the resource we want most. */
   gain(g, d) {

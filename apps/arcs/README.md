@@ -176,6 +176,8 @@ Some lore loses only because the bots misplayed it. Sprinter Drives first measur
 
 Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the odds look like. Medium battles only with more fresh ships than the defender. Once Medium's Rebel battled with any fresh ships, Rebel went from -7.5, -7.8 and -17.6 points to -3.9, -3.1 and -8.3 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Feastbringer should still declare: a Feastbringer who never declared went from -6.1 to -13.0 points at 4 players.
 
+Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat).
+
 ### What Hard knows that the rules don't
 
 Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best actions online adds more again: at a table of Hard bots without the search, it wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players, nearly twice its fair share at 4.
