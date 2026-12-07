@@ -310,8 +310,8 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
 const Pieces = ({ seat, k, kind }: { seat: number; k: number; kind: (typeof KINDS)[number] }) => (
-  <span className="font-numbers inline-flex items-center" title={`${k} ${kind}${k === 1 ? "" : "s"}`}>
-    <Icon name={kind} color={SEATS[seat]} field="none" className="size-4" />
+  <span className="font-numbers inline-flex items-center gap-1" title={`${k} ${kind}${k === 1 ? "" : "s"}`}>
+    <Icon name={kind} color={SEATS[seat]} field="none" className="size-3.5" />
     {k}
   </span>
 );
@@ -324,11 +324,19 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-1 font-sans text-xs">
-      {p.captives.some(Boolean) && <span className="opacity-75">Captives</span>}
-      {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
-      {trophies.length > 0 && <span className="ml-1 opacity-75">Trophies</span>}
-      {trophies}
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+      {p.captives.some(Boolean) && (
+        <span className="flex items-center gap-3">
+          <span className="font-sans text-xs opacity-75">Captives</span>
+          {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
+        </span>
+      )}
+      {trophies.length > 0 && (
+        <span className="flex items-center gap-3">
+          <span className="font-sans text-xs opacity-75">Trophies</span>
+          {trophies}
+        </span>
+      )}
     </div>
   );
 }
