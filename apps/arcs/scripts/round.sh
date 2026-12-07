@@ -9,6 +9,7 @@
 #   3. train: $TREES trees (500) fit to action rounds 1 to $1, into dataset/actions-model-r$1.json.
 #   4. compare: `hard` with the new model against `hard` today, against the league and against
 #      a table of today's `hard`, $N games a player count (20000).
+#   LEADERS=1 plays the data with Leaders & Lore, and compares with and without them.
 #   scripts/round.sh 3
 set -e
 round=$1
@@ -24,6 +25,7 @@ data=$D/actions-r$id
 # Court features that tied and were deleted, so their rows are wider.
 dirs=${DIRS:-$(for r in $(seq 1 "$round"); do case $r in 2 | 5 | 6 | 7) ;; *) echo $D/actions-r$r ;; esac; done; echo $D/actions-r2)}
 model=$D/actions-model-r$id.json
+compares=$([ -n "$LEADERS" ] && echo 12 || echo 6)
 
 . ../../packages/kit/lock.sh
 lock "arcs action round $round"
@@ -41,7 +43,7 @@ exec > >(tee -a $L/log.txt) 2>&1
 start=$(date +%s)
 rm -f $L/usage.jsonl
 : >$L/events.jsonl
-echo "{ \"round\": \"a$id\", \"prev\": \"a$((round - 1))\", \"start\": ${start}000, \"games\": $games, \"trees\": $trees, \"data\": \"$data\", \"compares\": 6, \"deals\": 32, \"chapters\": 0, \"stages\": [\"data\", \"train\", \"compare\"] }" >$L/run.json
+echo "{ \"round\": \"a$id\", \"prev\": \"a$((round - 1))\", \"start\": ${start}000, \"games\": $games, \"trees\": $trees, \"data\": \"$data\", \"compares\": $compares, \"deals\": 32, \"chapters\": 0, \"stages\": [\"data\", \"train\", \"compare\"] }" >$L/run.json
 echo "$(date) action round $id: $games games, $trees trees"
 
 ev() { echo "{\"t\":$(date +%s)000,\"stage\":\"$stage\",\"state\":\"$1\"}" >>$L/events.jsonl; }
@@ -59,9 +61,11 @@ grep -A3 '^held out' $L/trees.txt
 end
 
 begin compare
-for field in league hard; do
-  for p in 4 3 2; do
-    timeout 3600 node scripts/sim.ts --players $p --n ${N:-20000} --test hard,hard@$model --field $field | grep -v "^simulate:" | tee -a $L/compare.txt
+for leaders in "" ${LEADERS:+--leaders}; do
+  for field in league hard; do
+    for p in 4 3 2; do
+      timeout 3600 node scripts/sim.ts --players $p --n ${N:-20000} --test hard,hard@$model --field $field $leaders | grep -v "^simulate:" | tee -a $L/compare.txt
+    done
   done
 done
 end

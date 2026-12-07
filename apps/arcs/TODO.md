@@ -16,6 +16,7 @@ What's left for rules:
 
 - Moving instead of influencing keeps playing out better at about 1 influence decision in 8. Every blanket rule for it lost 1 to 8 points.
 - reroll, advance, copy, discard, ambition and stop are each worth about a point or less. Delete them if they stay that way.
+- Medium picks Mass Uprising's cluster and the card it ransacks at random. On 2026-12-06, rules for both tied against the league (40,000 games). The rules picked the cluster with the most buildings, the cluster where the new ships take control, and the card with suits Medium wants and Rival agents on it.
 
 Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 points, and round 2 by 0.6 to 2.0 (`README.md`). Next:
 

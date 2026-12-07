@@ -20,13 +20,14 @@ import { redeal } from "../src/search.ts";
 export function shard(players: number, deals: number, out: string, play: string, actions: number, chapters: number, seed: number, n: number) {
   const rng = mulberry32(seed);
   const court = Number(process.env.COURT ?? 0);
+  const leaders = process.env.LEADERS === "1";
   const player = play === "hard" ? hard : play ? learned(flatten(JSON.parse(readFileSync(play, "utf8")))) : defaultPolicy;
   const file = `${out}/${players}p-${String(seed).padStart(3, "0")}.jsonl`;
   writeFileSync(file, "");
   let decisions = 0;
   for (let i = 0; i < n; i++) {
     const seat = i % players;
-    const g = new Game({ players, rng, policies: player });
+    const g = new Game({ players, rng, leaders, policies: player });
     const lines: string[] = [];
     try {
       for (let d = g.decision(); d; d = g.decision()) {
