@@ -3,6 +3,7 @@ import { type Choice, Game, mulberry32, type Policy } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { expert } from "../src/search.ts";
+import { VARIANTS } from "./variants.ts";
 
 // How bots use the Court, per player and for the winner: Guild preludes, the abilities only a Court
 // card offers, what pays for each influence and secure, and the combo of influencing with a psionic
@@ -10,7 +11,7 @@ import { expert } from "../src/search.ts";
 // which the option came up. Uses count every choice applied, lone options the engine takes too.
 
 const { values: args } = parseArgs({ options: { n: { type: "string", default: "500" }, players: { type: "string", default: "4" }, bot: { type: "string", default: "hard" } } });
-const bot: Policy = args.bot === "hard" ? hard : args.bot === "expert" ? expert : defaultPolicy;
+const bot: Policy = args.bot === "hard" ? hard : args.bot === "expert" ? expert : (VARIANTS[args.bot] ?? defaultPolicy);
 const ABILITIES = ["prelude", "manufacture", "synthesize", "pressgang", "execute", "abduct", "trade"] as const;
 type Tally = Record<string, number>;
 const add = (t: Tally, k: string, x = 1) => (t[k] = (t[k] ?? 0) + x);
