@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
-import { Building, Icon, Resource } from "./Resource";
+import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
@@ -11,8 +11,6 @@ export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
 const [HOLE, GATES, RIM] = [92, 168, 312];
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
 const [GAP, CRACK] = [3, 9];
-/** Each planet's fill by its resource, sampled from the wedges of arcs-ttpg's map.jpg. */
-const FILLS: Record<string, string> = { weapon: "#42240c", fuel: "#3c330a", material: "#301921", relic: "#354542", psionic: "#3e3044" };
 /** A building's size in pixels, as on a player board: 26 by 24 in its 224-wide view, 240px across. */
 const CITY = [26, 24].map((v) => (v * 240) / 224);
 
@@ -92,7 +90,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const [tx, ty] = gate ? edge(s, 24, 19) : edge(s, 22, 22);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
-            <path d={wedge(s)} fill={TYPE[s] ? FILLS[TYPE[s]!] : "#17142f"}>
+            <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${place(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
