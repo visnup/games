@@ -64,7 +64,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   }, []);
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
   const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
-  const [w, h] = [2 * (sx * RIM + 30), 2 * (sy * RIM + 12)];
+  const [w, h] = [2 * (sx * RIM + 4), 2 * (sy * RIM + 4)];
   const px = Math.min(size[0] / w, size[1] / h);
   // buildings about 20px across at most
   const pieces = Math.min(Math.max(1 / px, 0.8), 1.5);
@@ -85,22 +85,23 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const control = game.controller(s);
         const gate = isGate(s);
         const [x, y] = at(s, gate ? 0.3 : 0.45);
-        const tag = TYPE[s] ? 32 : 20;
-        const big = gate ? 1.2 : 1.6;
-        const [tx, ty] = gate ? edge(s, big * tag, big * 16) : edge(s, 0, 0);
+        const [tx, ty] = gate ? edge(s, 24, 19) : edge(s, 22, 22);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${place(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
-            <g transform={`translate(${tx} ${ty}) scale(${big})`}>
-              <rect x={-tag / 2} y={-8} width={tag} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
-              <text x={TYPE[s] ? -5 : 0} y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
-                {cluster(s) + 1}
-              </text>
-              {TYPE[s] && <Resource r={TYPE[s]!} x={0} y={-6.5} width={13} height={13} />}
-            </g>
+            {gate ? (
+              <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
+                <rect x={-10} y={-8} width={20} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
+                <text y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
+                  {cluster(s) + 1}
+                </text>
+              </g>
+            ) : (
+              <Resource r={TYPE[s]!} x={tx - 11} y={ty - 11} width={22} height={22} />
+            )}
             <g transform={`translate(${x} ${y}) scale(${pieces})`}>
               {Array.from({ length: SLOTS[s] }, (_, i) => {
                 const b = game.buildings[s][i];
