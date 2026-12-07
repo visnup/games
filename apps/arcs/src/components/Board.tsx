@@ -105,7 +105,12 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
+        <div className="flex min-h-0 flex-col gap-3">
+          <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
+          <div className="mt-auto hidden xl:block">
+            <Ambitions game={game} />
+          </div>
+        </div>
         <div className="min-h-0 flex-1">
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
@@ -142,7 +147,9 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         </section>
         <Round game={game} who={who} />
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
-        <Ambitions game={game} />
+        <div className="xl:hidden">
+          <Ambitions game={game} />
+        </div>
         <Court game={game} />
         <Log game={game} picks={picks.slice(0, at)} who={who} />
       </div>
@@ -445,7 +452,7 @@ function Court({ game }: { game: Game }) {
         {game.court.map(({ card, agents }, i) => (
           <li key={i} className="border-t border-white/10 pt-2 text-sm first:border-0 first:pt-0">
             <div className="flex items-center gap-2">
-              <CourtSuit suit={card.suit} className="size-4 shrink-0" />
+              <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
               <b className="flex-1">{card.name}</b>
               {agents.map((k, seat) => (k ? <Pieces key={seat} seat={seat} k={k} kind="agent" /> : null))}
             </div>
@@ -483,7 +490,7 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
         {card.suit}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between p-[0.4em]">
-        <span className="flex items-start justify-between">
+        <span className="flex flex-col items-start">
           <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
             {number !== undefined && number !== card.number ? (
               <>
@@ -494,17 +501,13 @@ export function Card({ card, small, number }: { card: CardType; small?: boolean;
               card.number
             )}
           </span>
-          {card.number === 7 ? (
-            <Icon name="question" color="#000" field="none" className="mt-[0.2em] size-[1.1em]" />
-          ) : (
-            card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="mt-[0.2em] size-[1.1em] text-black" />
-          )}
+          <span className="relative mt-[0.3em] ml-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
+            {Array.from({ length: card.pips }, (_, i) => (
+              <span key={i} className="absolute size-[0.6em] rounded-full bg-current" style={{ left: `${(i % 2) * 0.5}em`, top: `${i * 0.45}em` }} />
+            ))}
+          </span>
         </span>
-        <span className="flex gap-[0.2em]">
-          {Array.from({ length: card.pips }, (_, i) => (
-            <span key={i} className="size-[0.6em] rounded-full bg-current" />
-          ))}
-        </span>
+        {card.number === 7 ? <Icon name="question" color="#000" field="none" className="size-[1.1em]" /> : card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />}
       </span>
     </div>
   );
