@@ -15,7 +15,7 @@ Started on 2026-12-04: a default player of named rules in `players.ts`, now at v
 What's left for rules:
 
 - Moving instead of influencing keeps playing out better at about 1 influence decision in 8. Every blanket rule for it lost 1 to 8 points.
-- copy, discard, ambition and stop are each worth about a point or less. Delete them if they stay that way. On 2026-12-07 I deleted reroll and advance, whose drops stayed within the noise. Dropping stop lost 1.3 points at 3 players.
+- Done on 2026-12-07: the rules worth about a point or less. I deleted reroll and advance, whose drops stayed within the noise. The others lost when dropped, against the league at 4, 3 and 2 players (80,000 games each): discard -0.5, -0.8 and -0.4, ambition -0.9, -1.2 and -0.6, copy -2.8, -2.5 and -1.8, and stop -0.1, -1.3 and -0.1.
 - Medium picks Mass Uprising's cluster and the card it ransacks at random. On 2026-12-06, rules for both tied against the league (40,000 games). The rules picked the cluster with the most buildings, the cluster where the new ships take control, and the card with suits Medium wants and Rival agents on it.
 
 Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 points, and round 2 by 0.6 to 2.0 (`README.md`). Next:
