@@ -58,6 +58,6 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 - Leaders & Lore: in since 2026-12-06. `scripts/lore.ts` measures each card's worth, and `README.md` has the table. Medium drafts by it, which gained 6.5 to 11.0 points for Medium and Hard. Medium turns down Sprinter Drives' extra move and nurtures with Living Structures. Next:
   - Feastbringer and Rebel lose 6 to 16 points. Giving away the Guild card Medium wants least didn't help Feastbringer.
-  - Hard's action model never saw Leaders & Lore games. An action round on them might teach it the lore powers.
+  - Action round 8 added Leaders & Lore games (`LEADERS=1`) to round 3's data, on round 3's features. For Hard alone it gained in Leaders & Lore games: +2.3, +1.1 and +0.4 points against the league, and +1.2, +0.4 and +2.2 against a Hard field. In base games it tied: +1.4, +0.8 and +0.1 against the league, and 0.0, -0.5 and +0.8 against a Hard field (20,000 games each, ±0.7 a side). Under search it didn't gain. `expert` with round 8's model won 45.7%, 56.3% and 71.7% at 4, 3 and 2 players in Leaders & Lore games, where `expert` won 47.2%, 55.1% and 70.7%. In base games it won 43.2%, 53.4% and 66.9%, where `expert` won 46.6%, 53.1% and 69.8% (2,000 games each, ±2.2 a side). Round 3 stays packed. Like rounds 7 and t1h, a model that gains for Hard alone doesn't help the search.
   - Fire Rifles tied or lost every way tried: at random, from the most fresh ships, and never.
 - The Blighted Reach campaign.
