@@ -11,8 +11,8 @@ export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
 const [HOLE, GATES, RIM] = [92, 168, 312];
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
 const [GAP, CRACK] = [3, 9];
-/** A building's size in pixels, about as on a player board: 22 to 24px across, as the board's width allows. */
-const CITY = [24, 22];
+/** A building's size in pixels, as on a player board: 26 by 24 in its 224-wide view, 240px across. */
+const CITY = [26, 24].map((v) => (v * 240) / 224);
 
 /**
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its

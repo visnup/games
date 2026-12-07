@@ -89,7 +89,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   return (
     <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
       <Tip />
-      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 xl:h-[calc(100dvh-1.5rem)] xl:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
           <div className="mt-auto hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
@@ -269,7 +269,7 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
   const open = game.open(p);
   const col = (c: number) => c * 28;
   return (
-    <svg viewBox="0 0 224 40" className="font-numbers mt-1 w-full max-w-60">
+    <svg viewBox="0 0 224 40" className="font-numbers mt-1 w-60 max-w-full">
       {RAID.map((k, i) => (
         <text key={i} x={col(i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
           <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
