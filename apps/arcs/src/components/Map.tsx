@@ -73,7 +73,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const control = game.controller(s);
         const gate = isGate(s);
         const [x, y] = at(s, gate ? 0.5 : 0.45);
-        const [tx, ty] = at(s, gate ? 0.84 : 0.9);
+        const [tx, ty] = at(s, gate ? 0.78 : 0.84);
         const tag = TYPE[s] ? 40 : 26;
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
@@ -81,7 +81,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
-            <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
+            <g transform={`translate(${tx} ${ty}) scale(1.6)`}>
               <rect x={-tag / 2} y={-8} width={tag} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
               <text x={TYPE[s] ? -6 : 0} y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
                 {name(s)}
