@@ -97,12 +97,12 @@ export type Row = {
  * the leader's. The default's pick never drops. With `hard`, everyone plays `hard` and only the
  * decisions it leaves to the default count.
  */
-export function decisions(players: number, every: number, deals: number, cards: boolean, hard: boolean, seed: number, n: number): Row[] {
+export function decisions(players: number, every: number, deals: number, cards: boolean, hard: boolean, leaders: boolean, seed: number, n: number): Row[] {
   const rng = mulberry32(seed);
   const rows: Row[] = [];
   const policy = hard ? hardPolicy : defaultPolicy;
   for (let i = 0; i < n; i++) {
-    const g = new Game({ players, rng, policies: policy });
+    const g = new Game({ players, rng, leaders, policies: policy });
     try {
       for (let d = g.decision(); d; d = g.decision()) {
         const [step, pick] = why(g, d);
@@ -176,16 +176,17 @@ if (import.meta.main) {
       every: { type: "string", default: "40" },
       cards: { type: "boolean", default: false },
       hard: { type: "boolean", default: false },
+      leaders: { type: "boolean", default: false },
       deals: { type: "string", default: "48" },
       top: { type: "string", default: "25" },
     },
   });
   const players = Number(args.players);
   const start = performance.now();
-  const rows = await parallel<Row[]>(import.meta.url, "decisions", [players, Number(args.every), Number(args.deals), args.cards, args.hard], Number(args.n), (a, b) => a.concat(b));
+  const rows = await parallel<Row[]>(import.meta.url, "decisions", [players, Number(args.every), Number(args.deals), args.cards, args.hard, args.leaders], Number(args.n), (a, b) => a.concat(b));
   const clear = new Set(rows.filter((r) => r.best !== r.pick && r.margin > 2 * r.se));
   const playouts = rows.reduce((x, r) => x + r.playouts, 0);
-  console.log(`${rows.length} decisions in ${args.n} games of ${players}, ${playouts} playouts in ${((performance.now() - start) / 1000).toFixed(0)}s`);
+  console.log(`${rows.length} decisions in ${args.n} games of ${players}${args.leaders ? " with Leaders & Lore" : ""}, ${playouts} playouts in ${((performance.now() - start) / 1000).toFixed(0)}s`);
   console.log(`playouts clearly prefer another option at ${clear.size} (${((100 * clear.size) / rows.length).toFixed(1)}%)\n`);
 
   type Group = { n: number; clear: number; gain: number; margin: number; examples: Map<string, number> };
