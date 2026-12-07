@@ -79,7 +79,9 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path
               d={wedge(s)}
-              {...(TYPE[s] ? { style: { fill: `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` }, stroke: FIELDS[TYPE[s]!], strokeWidth: 2 } : { fill: "#17142f", className: "stroke-white/10", strokeWidth: 1 })}
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+              {...(TYPE[s] ? { style: { fill: `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` }, stroke: FIELDS[TYPE[s]!] } : { fill: "#17142f", className: "stroke-white/10" })}
             >
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </path>
