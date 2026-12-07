@@ -40,7 +40,15 @@ function layout(clusters: number[], aspect: number) {
     const { a0, a1, r0, r1 } = span(s);
     return point(r0 + f * (r1 - r0), (a0 + a1) / 2);
   };
-  return { span, wedge, at, point, sx, sy };
+  /** Where a `w` by `h` box sits in the middle of the system, against its outer edge. */
+  const edge = (s: number, w: number, h: number) => {
+    const { a0, a1, r1 } = span(s);
+    const [x, y] = point(r1 - GAP, (a0 + a1) / 2);
+    const [ux, uy] = [x / Math.hypot(x, y), y / Math.hypot(x, y)];
+    const e = (Math.abs(ux) * w + Math.abs(uy) * h) / 2 + 3;
+    return [x - ux * e, y - uy * e];
+  };
+  return { span, wedge, at, edge, point, sx, sy };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
@@ -54,7 +62,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
     return () => observer.disconnect();
   }, []);
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
-  const { span, wedge, at, point, sx, sy } = layout(clusters, size[0] / size[1]);
+  const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
   const [w, h] = [2 * (sx * RIM + 4), 2 * (sy * RIM + 4)];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
@@ -72,9 +80,9 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
       {shown.map((s) => {
         const control = game.controller(s);
         const gate = isGate(s);
-        const [x, y] = at(s, gate ? 0.5 : 0.45);
-        const [tx, ty] = at(s, gate ? 0.78 : 0.84);
+        const [x, y] = at(s, gate ? 0.35 : 0.45);
         const tag = TYPE[s] ? 40 : 26;
+        const [tx, ty] = edge(s, 1.6 * tag, 1.6 * 16);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
