@@ -335,6 +335,18 @@ export const STEPS = {
       return g.players.some((q) => q.seat !== d.seat && g.fresh[c.to][q.seat]) ? null : c.fresh;
     });
   },
+  /**
+   * Living Structures' Prune, turning a Loyal starport into a city on the planet whose resource we
+   * want most. Holding Living Structures went from +3.6, +2.9 and +3.7 points against the table to
+   * +6.7, +5.0 and +5.4 at 4, 3 and 2 players (200,000 games each). Tried before `city` instead, it
+   * gained a little less.
+   */
+  prune(g, d) {
+    return best(d, "prune", (c) => {
+      const r = TYPE[c.system];
+      return g.buildings[c.system][c.slot]?.kind === "starport" && r ? want(g, r) : null;
+    });
+  },
   /** Repair, cities first. */
   repair(g, d) {
     return best(d, "repair", (c) => (c.piece === "city" ? 2 : 1));
@@ -379,11 +391,11 @@ export const STEPS = {
     return best(d, "stop", () => 0);
   },
   /**
-   * Never Prune with Living Structures: a random choice of the rest. Holding Living Structures went
-   * from +2.1, +2.0 and +1.3 points against the table to +3.8, +3.2 and +3.1 at 4, 3 and 2 players
-   * (100,000 games each).
+   * Otherwise never Prune: a random choice of the rest. Holding Living Structures went from +2.1,
+   * +2.0 and +1.3 points against the table to +3.8, +3.2 and +3.1 at 4, 3 and 2 players (100,000
+   * games each), over pruning at random.
    */
-  prune(g, d) {
+  rest(g, d) {
     const keep = d.options.flatMap((c, i) => (c.kind === "prune" ? [] : [i]));
     return keep.length ? keep[Math.floor(g.rng() * keep.length)] : undefined;
   },
@@ -418,6 +430,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   sprint: ["stop"],
   move: ["move"],
   gate: ["move"],
+  prune: ["prune"],
   repair: ["repair"],
   hit: ["hit"],
   take: ["take"],
@@ -428,7 +441,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   gain: ["gain"],
   torpedo: ["torpedo"],
   stop: ["stop"],
-  prune: ["prune"],
+  rest: ["prune"],
 };
 const BIT: Partial<Record<Choice["kind"], number>> = {};
 for (const k of Object.values(PICKS).flat()) BIT[k] ??= 1 << Object.keys(BIT).length;
