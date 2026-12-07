@@ -324,7 +324,7 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3">
       {p.captives.some(Boolean) && (
         <span className="flex items-center gap-3">
           <span className="-mr-1.5 font-sans text-xs opacity-75">Captives</span>
