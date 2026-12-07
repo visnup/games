@@ -413,7 +413,7 @@ function Ambitions({ game }: { game: Game }) {
                   .toSorted((p, q) => game.count(a, q) - game.count(a, p))
                   .map((p) => (
                     <td key={p.seat} className="font-numbers text-right" style={{ color: SEATS[p.seat] }}>
-                      <span className={["", "underline decoration-2 underline-offset-4", "underline decoration-dotted decoration-2 underline-offset-4"][place[p.seat]]}>{game.count(a, p)}</span>
+                      <span className={["", "underline decoration-2 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4"][place[p.seat]]}>{game.count(a, p)}</span>
                     </td>
                   ))}
               </tr>
