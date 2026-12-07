@@ -356,7 +356,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   );
   const slot = (label: string, children: ReactNode, className = "") => (
     <div className={`flex flex-col justify-between ${className}`}>
-      <div className="flex min-h-[8.4rem] gap-1">{children}</div>
+      <div className="flex min-h-[8rem] gap-1">{children}</div>
       <span className="text-center text-[0.6rem] tracking-wide uppercase opacity-60">{label}</span>
     </div>
   );
