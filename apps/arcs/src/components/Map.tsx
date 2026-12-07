@@ -64,6 +64,9 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
   const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
   const [w, h] = [2 * (sx * RIM + 30), 2 * (sy * RIM + 12)];
+  const px = Math.min(size[0] / w, size[1] / h);
+  // buildings about 20px across at most
+  const pieces = Math.min(Math.max(1 / px, 0.8), 1.5);
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
   const cracks = clusters.flatMap((c, j) => {
@@ -76,27 +79,28 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   });
   return (
     <svg ref={ref} viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} className="map size-full" role="img" aria-label="The map">
-      <Supply game={game} scale={Math.min(Math.max(22 / (24 * Math.min(size[0] / w, size[1] / h)), 1), 1.3)} />
+      <Supply game={game} scale={Math.min(Math.max(22 / (24 * px), 1), 1.3)} />
       {shown.map((s) => {
         const control = game.controller(s);
         const gate = isGate(s);
-        const [x, y] = at(s, gate ? 0.35 : 0.45);
+        const [x, y] = at(s, gate ? 0.3 : 0.45);
         const tag = TYPE[s] ? 40 : 26;
-        const [tx, ty] = gate ? edge(s, 1.6 * tag, 1.6 * 16) : edge(s, 0, 0);
+        const big = gate ? 1.2 : 1.6;
+        const [tx, ty] = gate ? edge(s, big * tag, big * 16) : edge(s, 0, 0);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
-            <g transform={`translate(${tx} ${ty}) scale(1.6)`}>
+            <g transform={`translate(${tx} ${ty}) scale(${big})`}>
               <rect x={-tag / 2} y={-8} width={tag} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
               <text x={TYPE[s] ? -6 : 0} y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
                 {name(s)}
               </text>
               {TYPE[s] && <Resource r={TYPE[s]!} x={4} y={-6.5} width={13} height={13} />}
             </g>
-            <g transform={`translate(${x} ${y}) scale(1.5)`}>
+            <g transform={`translate(${x} ${y}) scale(${pieces})`}>
               {Array.from({ length: SLOTS[s] }, (_, i) => {
                 const b = game.buildings[s][i];
                 const bx = (i - (SLOTS[s] - 1) / 2) * 22 - 10;
