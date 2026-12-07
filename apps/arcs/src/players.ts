@@ -374,6 +374,15 @@ export const STEPS = {
   stop(g, d) {
     return best(d, "stop", () => 0);
   },
+  /**
+   * Never Prune with Living Structures: a random choice of the rest. Holding Living Structures went
+   * from +2.1, +2.0 and +1.3 points against the table to +3.8, +3.2 and +3.1 at 4, 3 and 2 players
+   * (100,000 games each).
+   */
+  prune(g, d) {
+    const keep = d.options.flatMap((c, i) => (c.kind === "prune" ? [] : [i]));
+    return keep.length ? keep[Math.floor(g.rng() * keep.length)] : undefined;
+  },
 } satisfies Record<string, Step>;
 
 export type StepName = keyof typeof STEPS;
@@ -416,6 +425,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   gain: ["gain"],
   torpedo: ["torpedo"],
   stop: ["stop"],
+  prune: ["prune"],
 };
 const BIT: Partial<Record<Choice["kind"], number>> = {};
 for (const k of Object.values(PICKS).flat()) BIT[k] ??= 1 << Object.keys(BIT).length;
