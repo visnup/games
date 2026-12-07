@@ -759,7 +759,8 @@ export class Game {
       if (a === "repair")
         for (let s = 0; s < SYSTEMS; s++) {
           if (this.damaged[s][seat]) out.push({ kind: "repair", system: s, piece: "ship" });
-          let [city, starport] = [false, false];
+          let city = false;
+          let starport = false;
           for (const b of this.buildings[s])
             if (b?.owner === seat && b.damaged) {
               if (b.kind === "city") city = true;
@@ -776,7 +777,8 @@ export class Game {
         }
       if (a === "move")
         for (let s = 0; s < SYSTEMS; s++) {
-          const [f, d] = [this.fresh[s][seat], this.damaged[s][seat]];
+          const f = this.fresh[s][seat];
+          const d = this.damaged[s][seat];
           if (!f && !d) continue;
           if (any && this.adj[s].length) return [{ kind: "move", from: s, to: this.adj[s][0], fresh: f ? 1 : 0, damaged: f ? 0 : 1 }];
           this.moves(seat, s, f, d, out);
