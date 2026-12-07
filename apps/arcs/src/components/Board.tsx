@@ -245,6 +245,14 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
                 {p[`${kind}s`]}
               </span>
             ))}
+            {p.outrage.length > 0 && (
+              <span className="inline-flex items-center gap-1 font-sans text-xs">
+                <span className="opacity-75">Outrage</span>
+                {p.outrage.map((r) => (
+                  <Resource key={r} r={r} className="size-4" />
+                ))}
+              </span>
+            )}
           </div>
           {p.guild.length > 0 && (
             <div className="mt-1 text-xs opacity-75">
@@ -314,17 +322,13 @@ const KINDS = ["ship", "city", "starport", "agent"] as const;
 function Spoils({ game, seat }: { game: Game; seat: number }) {
   const p = game.players[seat];
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
-  if (!p.captives.some(Boolean) && !trophies.length && !p.outrage.length) return null;
+  if (!p.captives.some(Boolean) && !trophies.length) return null;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
       {p.captives.some(Boolean) && <span className="opacity-75">Captives</span>}
       {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
       {trophies.length > 0 && <span className="ml-1 opacity-75">Trophies</span>}
       {trophies}
-      {p.outrage.length > 0 && <span className="ml-1 opacity-75">Outrage</span>}
-      {p.outrage.map((r) => (
-        <Resource key={r} r={r} className="size-4" />
-      ))}
     </div>
   );
 }
