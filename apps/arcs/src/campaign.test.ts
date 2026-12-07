@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Campaign, TWISTED } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
+import { describe } from "./describe.ts";
 import { CAMPAIGN_COURT, FATE_CARDS, LIAISONS, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -3332,4 +3333,18 @@ test("Act III: the second Intermission deals C Fates; only a C Fate has an objec
   g.players.forEach((p) => (p.power = 7));
   g.finish([0, 1, 2]);
   assert.equal(g.winner, 2);
+});
+
+test("describe words every option of random campaign games through Act III", () => {
+  for (let seed = 0; seed < 6; seed++) {
+    const g = new Campaign({ players: 2 + (seed % 3), rng: mulberry32(seed), policies: randomPolicy });
+    for (let d = g.decision(); d; d = g.decision()) {
+      for (const c of d.options) {
+        const s = describe(g, d.seat, c);
+        assert.ok(!/undefined|NaN|null/.test(s) && s !== c.kind, `${s}: ${JSON.stringify(c)}`);
+      }
+      if (g.era < 3) g.objective.fill(0);
+      g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
+    }
+  }
 });

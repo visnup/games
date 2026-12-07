@@ -301,9 +301,9 @@ const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F31
 /** The A Fates whose Act II the engine plays. */
 const SECOND = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16"];
 const ARMISTICES = ["F216", "F217"];
-const HOARD = 8;
-const WELL = 7;
-const ARSENAL = 99;
+export const HOARD = 8;
+export const WELL = 7;
+export const ARSENAL = 99;
 /** The Young Light and The Prodigal One. */
 const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
@@ -320,7 +320,7 @@ const LIAISON: Record<string, [kind: string, gains: Resource, declares: Ambition
   F408: ["secure", "relic", "keeper"],
   F409: ["influence", "psionic", "empath"],
 };
-const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
+export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 /** Guild cards' new actions, which Guild Overseers limits. */
 const GUILD_ACTIONS = ["manufacture", "synthesize", "pressgang", "execute", "abduct", "trade", "bargain"];
 /** The resources an ambition counts, for the Partisan. */
@@ -2357,7 +2357,9 @@ export class Campaign extends Game {
         }
         if (b.defender !== this.F) return null;
         const r = TYPE[b.system];
-        return r && this.supply[r] && this.ships(b.system, b.attacker) + (b.imperial ? this.fleet(b.system) : 0) + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0) ? [{ kind: "stop" }, { kind: "plunder" }] : null;
+        return r && this.supply[r] && this.ships(b.system, b.attacker) + (b.imperial ? this.fleet(b.system) : 0) + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0)
+          ? [{ kind: "stop" }, { kind: "plunder" }]
+          : null;
       }
       case "song": {
         const out: Choice[] = [{ kind: "stop" }];

@@ -1,6 +1,8 @@
+import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
-import { type Choice, type Game, RAID } from "./game.ts";
+import { B_FATES, C_FATES, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
+import { type Choice, type Game, RAID, type Target } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, symbol, TYPE } from "./map.ts";
 
@@ -29,9 +31,31 @@ export function faceDown(c: Choice): string | null {
 /** A leader's or lore card's name. */
 export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? id;
 
+/** A Court card's name by id, from wherever it is in `g`. */
+const named = (g: Game, id: string) => [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
+
+const PIECES = ["ship", "city", "starport", "agent"];
+const TARGETS: Partial<Record<Target, string>> = {
+  imperial: "fresh Imperial ship",
+  "damaged imperial": "damaged Imperial ship",
+  judged: "fresh Judge's ship",
+  "damaged judged": "damaged Judge's ship",
+  bunker: "Bunker",
+  banner: "Banner",
+};
+const REPAIRS: Record<string, string> = { imperial: "Imperial ship", judged: "Judge's ship", blight: "Blight ship", bunker: "Bunker", banner: "Banner" };
+/** Ships moving: Loyal ones as the base game says them, then Imperial ones and the Judge's. */
+function ships(c: { fresh: number; damaged: number; imperial?: [number, number]; judged?: [number, number] }) {
+  const loyal = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
+  return [loyal, ...of(c.imperial, "Imperial"), ...of(c.judged, "Judge's")].filter(Boolean).join(", ");
+}
+const of = (k: [number, number] | undefined, whose: string) => (k ?? [0, 0]).map((n, i) => n && `${n} ${i ? "damaged " : ""}${whose} ship${n > 1 ? "s" : ""}`);
+
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
-  const at = (s: number) => place(s, "rolled" in g);
+  const k = "rolled" in g ? (g as Campaign) : null;
+  const at = (s: number) => place(s, !!k);
+  const whom = (s: number) => (s < g.players.length ? who(s) : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
   switch (c.kind) {
     case "lead":
       return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
@@ -49,31 +73,38 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${at(c.system)}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
     }
     case "build":
-      return c.summon ? `Summon a ship at ${at(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}`;
+      return c.summon ? `Summon a ship at ${at(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}${c.flagship ? " with the Ship Crane" : ""}`;
     case "repair":
-      return `Repair a ${c.piece} at ${at(c.system)}`;
-    case "move": {
-      const ships = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
-      return `Move ${ships} from ${at(c.from)} to ${at(c.to)}`;
+      return `Repair ${c.piece === "imperial" ? "an" : "a"} ${REPAIRS[c.piece] ?? c.piece} at ${at(c.system)}`;
+    case "move":
+      return `Move ${ships(c)}${c.flagship ? " with my Flagship" : ""} from ${at(c.from)} to ${at(c.to)}`;
+    case "battle": {
+      const fleets = [c.imperial && "Imperial ships", c.judged && "the Judge's ships"].filter(Boolean).join(" and ");
+      return `Battle ${whom(c.defender)} at ${at(c.system)}${fleets ? ` with ${fleets}` : ""}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
     }
-    case "battle":
-      return `Battle ${who(c.defender)} at ${at(c.system)}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
     case "influence":
-      return `Influence ${courtName(g.court[c.card].card.id)}`;
+      return `Influence ${g.court[c.card].card.name}`;
     case "secure":
-      return `Secure ${courtName(g.court[c.card].card.id)}`;
-    case "spend":
-      return `Spend ${g.players[seat].slots[c.slot]}${g.players[seat].slots[c.slot] !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
+      return `Secure ${g.court[c.card].card.name}`;
+    case "spend": {
+      const r = k && c.slot >= WELL ? (c.slot === WELL ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
+      return `Spend ${r}${r !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
+    }
     case "done":
       return "End my turn";
     case "stop":
       return "Stop";
-    case "hit":
-      return `Hit a ${c.target} piece`;
+    case "hit": {
+      const up = c.target.match(/^flagship (\d)$/);
+      return up ? `Hit the ${UPGRADES[+up[1]]} on the Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
+    }
     case "steal":
+      if (k && c.slot === ARSENAL) return `Steal a Weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;
+      if (k && c.slot === WELL) return `Steal a Psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
+      if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
     case "take":
-      return `Take ${courtName(g.players[c.from].guild[c.card].id)} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
+      return `Take ${g.players[c.from].guild[c.card].name} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
     case "discard":
       return `Discard ${c.resource}`;
     case "arrange":
@@ -83,17 +114,18 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         .map(([k, rs]) => `${rs.join(", ")} at ${k} ${k === 1 ? "key" : "keys"}`)
         .join("; ")}`;
     case "ransack":
-      return `Ransack ${courtName(g.court[c.card].card.id)}`;
+      return `Ransack ${g.court[c.card].card.name}`;
     case "gate":
       return `Into ${at(c.system)}`;
     case "prelude": {
-      const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, c.target !== undefined && `by ${cardName(g.played[c.target].card)}`].filter(Boolean).join(" ");
-      return `Use ${courtName(c.card)}${what ? ` ${what}` : ""}`;
+      const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${g.court[c.target].card.name}` : `by ${cardName(g.played[c.target].card)}`;
+      const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, target].filter(Boolean).join(" ");
+      return `Use ${named(g, c.card)}${what ? ` ${what}` : ""}`;
     }
     case "captive":
       return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;
     case "abduct":
-      return `Capture agents from ${courtName(g.court[c.card].card.id)}`;
+      return `Capture agents from ${g.court[c.card].card.name}`;
     case "trade":
       return `Trade ${c.give} at ${at(c.system)}`;
     case "reroll":
@@ -116,8 +148,10 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Cluster ${c.cluster + 1}`;
     case "outrage":
       return `${c.resource} Outrage`;
-    case "liberate":
-      return `Return my city at ${at(c.system)}`;
+    case "liberate": {
+      const owner = g.buildings[c.system][c.slot]?.owner ?? seat;
+      return `Return ${owner === seat ? "my" : `${who(owner)}'s`} city at ${at(c.system)}`;
+    }
     case "initiative":
       return "Take the initiative";
     case "draft":
@@ -127,7 +161,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "gain":
       return `Gain ${c.resource}`;
     case "give":
-      return `Give ${courtName(g.players[seat].guild[c.card].id)} to ${who(c.to)}`;
+      return `Give ${g.players[seat].guild[c.card].name} to ${who(c.to)}`;
     case "nurture":
       return `Nurture my city at ${at(c.system)}${c.as ? ` for ${c.as}` : ""}`;
     case "prune":
@@ -140,7 +174,313 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return rerolls.length ? `Reroll ${rerolls.join(", ")}` : "Don't reroll";
     }
     default:
-      return (c as Choice).kind;
+      return k ? campaign(k, seat, c, whom, at) : (c as Choice).kind;
+  }
+}
+
+const FATE_NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+const ordinal = (k: number) => `cluster ${k + 1}`;
+
+/** What `from` does for `to` in a Summit deal. */
+function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at: (s: number) => string): string {
+  switch (d.a) {
+    case "cede":
+      return `a ${d.piece === "fresh" ? "ship" : d.piece === "damaged" ? "damaged ship" : (TARGETS[d.piece] ?? d.piece)} at ${at(d.system)}`;
+    case "delegate":
+      return `an agent on ${g.court[d.card].card.name}`;
+    case "favor":
+      return "a Favor";
+    case "captive":
+      return `a Captive of ${who(d.of)}`;
+    case "trophy":
+      return `a ${PIECES[d.k]} Trophy of ${who(d.of)}`;
+    case "owed":
+      return `a Favor of ${who(d.of)}`;
+    case "resource":
+      return g.players[from].slots[d.slot] ?? "a resource";
+    case "league":
+      return `${g.league[d.k]} from the League`;
+    case "invite":
+      return "an invitation into the Empire";
+    case "lore":
+      return named(g, d.id);
+    case "golem":
+      return `the ${GOLEMS[d.golem]}`;
+    case "guild":
+      return g.players[from].guild[d.card].name;
+    case "forgive":
+      return `forgiveness of ${d.r} Outrage`;
+    case "share":
+      return `a share in the rumor at ${at(g.rumors[d.token].system)}`;
+    case "peace":
+      return `peace in ${ordinal(d.cluster)}`;
+  }
+}
+
+/** The campaign's own choices. */
+function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => string, at: (s: number) => string): string {
+  const t = g.stack.at(-1) as { seat?: number; to?: number; from?: number } | undefined;
+  const guild = (card: number) => g.players[seat].guild[card].name;
+  const court = (card: number) => g.court[card].card.name;
+  const slot = (s: number, armor: boolean) => `${UPGRADES[s]}${armor ? " Armor" : ""}`;
+  switch (c.kind) {
+    case "fate":
+      return `Take the ${FATE_NAMES[c.fate] ?? c.fate} Fate`;
+    case "settle":
+      return `Place a ${c.piece} at ${at(c.system)}`;
+    case "event":
+      return "Play an event card";
+    case "summit":
+      return "Call a Summit";
+    case "resolve":
+      return `Resolve the ${c.what === "crises" ? "Crises" : "Edicts"}`;
+    case "loot":
+      return `Loot ${c.resource} from the Imperial Trust`;
+    case "petition":
+      return "Petition the Imperial Council";
+    case "leave":
+      return "Leave the Empire";
+    case "revive":
+      return "Revive the Empire as its Regent";
+    case "force":
+      return `Spend Favors to force ${who(c.from)} to give ${deal(g, c.from, c.deal, who, at)}`;
+    case "offer":
+      return `Propose to ${who(c.to)}, giving ${c.deal ? deal(g, seat, c.deal, who, at) : "nothing"}`;
+    case "ask":
+      return `Ask for ${c.deal ? deal(g, t?.to ?? seat, c.deal, who, at) : "nothing"} in return`;
+    case "answer":
+      return c.accept ? "Accept" : "Refuse";
+    case "enforce":
+      return "Enforce the policy";
+    case "policy":
+      return `Set the policy to ${c.policy}`;
+    case "demand":
+      return `Pay ${c.resource}`;
+    case "claim":
+      return `Claim a ${c.what === "captive" ? "Captive" : `${PIECES[c.k]} Trophy`} of ${who(c.of)}`;
+    case "exile":
+      return `Outlaw ${who(t?.from ?? seat)}`;
+    case "requisition":
+      return `Requisition an Imperial ship at ${at(c.system)}`;
+    case "plunder":
+      return `Plunder ${TYPE[g.battle?.system ?? -1] ?? "the planet"}`;
+    case "place":
+      return `Place an agent on ${court(c.card)}`;
+    case "drop":
+      return `Discard ${guild(c.card)}`;
+    case "purge":
+      return `Purge the Blight from ${ordinal(c.cluster)}`;
+    case "parade":
+      return `Parade ships to ${at(c.system)}`;
+    case "export":
+      return `Export ${c.slots.map((i) => g.players[seat].slots[i]).join(", ")}`;
+    case "spy":
+    case "hand":
+      return `Give ${cardName(c.card)} to ${who(c.kind === "spy" ? c.to : (t?.to ?? seat))}`;
+    case "teach":
+      return `Spread the Faith to ${court(c.card)}`;
+    case "awaken":
+      return "Awaken my Golems";
+    case "golem":
+      return `Use the ${GOLEMS[c.golem]}`;
+    case "smite":
+      return `Destroy the damaged ships at ${at(c.system)}`;
+    case "lodge":
+      return `Put the Golem on ${c.to === seat ? "my" : `${who(c.to)}'s`} board${c.slot !== undefined ? ` at ${RAID[c.slot]} ${RAID[c.slot] === 1 ? "key" : "keys"}` : ""}`;
+    case "shed":
+      return `Discard the ${GOLEMS[c.golem]}`;
+    case "bargain":
+      return `Bargain with ${who(c.rival)} for ${court(c.card)}`;
+    case "snatch":
+      return `Take the ${GOLEMS[c.golem]}${keys(g, g.ransom(c.golem))}`;
+    case "hush":
+      return "Hush the Stone-Speakers, ending the turn";
+    case "recover":
+      return `Recover a Guild card under ${court(c.card)}`;
+    case "fief":
+      return `Claim a Fief over ${court(c.card)}${c.system !== undefined ? ` with a Seat at ${at(c.system)}` : ""}`;
+    case "reprisal":
+      return `Reprisal in ${ordinal(c.cluster)}${c.imperial ? " with Imperial ships" : ""}`;
+    case "insiders":
+      return "Use Council Insiders";
+    case "revolt":
+      return `Incite revolt at ${at(c.system)}`;
+    case "withdraw":
+      return `Return ${guild(c.card)}`;
+    case "apostasy":
+      return `Remove the ${c.ambition} ideal`;
+    case "pilgrimage":
+      return `Go on pilgrimage with a ${c.suit} card`;
+    case "scrapShip":
+      return `Scrap a ship at ${at(c.system)}`;
+    case "seek":
+      return `Scrap a ship of ${who(c.owner)}'s at the Portal`;
+    case "pilgrim":
+      return `Move a Pilgrim from ${at(g.pilgrims[c.token])} to ${at(c.to)}`;
+    case "deliver":
+      return "Deliver Pilgrims through the Portal";
+    case "rumor":
+      return `Investigate the rumor at ${at(g.rumors[c.token].system)}`;
+    case "anger":
+      return "Anger the Blight";
+    case "assemble":
+      return "Assemble: gain 1 Weapon";
+    case "levy":
+      return `Levy a ship from ${who(c.vassal)}`;
+    case "feast":
+      return `Hold a Feast Day in ${ordinal(c.cluster)}`;
+    case "agenda":
+      return `Declare ${c.ambition} with marker ${c.marker + 1}`;
+    case "anoint":
+      return `Name ${who(c.seat)} the Judge's Chosen`;
+    case "stash":
+      return `Take ${c.r} from the Hoard`;
+    case "outfit":
+      return `Place a ${c.piece} as ${slot(c.slot, c.armor)}`;
+    case "colors":
+      return `Take the Banner at ${at(c.system)} as a Trophy`;
+    case "freeze":
+      return "Freeze it among my Captives";
+    case "relics":
+      return c.k ? `Return ${c.k} Relic${c.k > 1 ? "s" : ""}` : "Keep my Relics";
+    case "guess":
+      return `Guess the Haven is at ${at(c.system)}`;
+    case "alt":
+      return "Declare the alternate ambition";
+    case "seed":
+      return "Seed the Blight";
+    case "seeded":
+      return `Seed the Blight at ${at(c.system)}`;
+    case "passage":
+      return `Open the Twisted Passage at ${at(c.system)}`;
+    case "bunker":
+      return `Build a Bunker at ${at(c.system)}${c.rival !== null ? `, capturing an agent of ${who(c.rival)}` : ""}`;
+    case "release":
+      return `Release my Captives at ${at(c.system)}`;
+    case "ransom":
+      return c.yield ? "Yield to the ransom" : "Refuse the ransom and take Outrage";
+    case "plot":
+      return `Plot in ${who(c.of)}'s color`;
+    case "foil":
+      return `Guess Conspiracy ${c.plot + 1} is ${who(c.of)}'s`;
+    case "balk":
+      return `Balk at peace in ${ordinal(c.cluster)}`;
+    case "angered":
+      return `Unleash the Blight on ${ordinal(c.cluster)}`;
+    case "harvest":
+      return `Harvest a Blight ship at ${at(c.system)} for ${c.as}`;
+    case "manipulate":
+      return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : ""}`;
+    case "pacify":
+      return "Pacify the damaged ships where I rule";
+    case "worship":
+      return `Give up my city at ${at(c.system)}`;
+    case "idol":
+      return `Wake the ${GOLEMS[c.golem]}`;
+    case "sate":
+      return `Scrap ${guild(c.card)}`;
+    case "sponsor":
+      return `Sponsor ${c.ambition}`;
+    case "endow":
+      return `Endow ${c.resource}`;
+    case "stipend":
+      return `Take ${c.resource} from the Imperial Trust`;
+    case "grant":
+      return `Grant ${c.resource}`;
+    case "foundry":
+      return `Trade a ${c.piece} ship at ${at(c.system)} for an Imperial ship`;
+    case "flagship":
+      return `Place my Flagship at ${at(c.system)}`;
+    case "upgrade":
+      return `Build a ${c.piece} as ${slot(c.slot, c.armor)}`;
+    case "refit":
+      return `Repair ${slot(c.slot, c.armor)}`;
+    case "salve":
+      return `Repair ${who(c.owner)}'s ships`;
+    case "slipstream":
+      return `Slipstream ${c.flagship ? "my Flagship" : ships(c)} to ${at(c.to)}`;
+    case "collect":
+      return c.board ? "Take it from their board" : "Take it from the supply";
+    case "calm":
+      return `Calm ${c.resource} Outrage`;
+    case "enlist":
+      return "Join the Empire";
+    case "compel":
+      return `Spend a Favor to compel ${who(c.holder)}`;
+    case "absolve":
+      return `Give ${who(c.from)} Psionic to forgive my ${c.r} Outrage`;
+    case "shelve":
+      return "Put a lore card under it";
+    case "shelf":
+      return `Put it under ${court(c.card)}`;
+    case "search":
+      return `Take ${(c.discard ? g.courtDiscard : g.courtDeck)[c.card].name} from the Court ${c.discard ? "discard" : "deck"}`;
+    case "gift":
+      return `Pass ${guild(c.card)}`;
+    case "summon":
+      return `Demand ${g.players[c.from].guild[c.card].name} from ${who(c.from)}`;
+    case "comply":
+      return c.give ? "Give the card" : "Pay an agent as a Favor";
+    case "doctrine":
+      return `Switch the doctrine to ${g.doctrine === "zeal" ? "wisdom" : "zeal"}`;
+    case "raise":
+      return `Raise a Free ${c.piece} at ${at(c.system)}`;
+    case "commonwealth":
+      return "Found the Commonwealth";
+    case "armistice":
+      return `Sign the Armistice on ${court(c.card)}`;
+    case "scatter":
+      return `Scatter the agents on ${court(c.card)}`;
+    case "tag":
+      return c.k ? `Bring ${c.k} Witness${c.k > 1 ? "es" : ""} along` : "Leave the Witnesses";
+    case "clue":
+      return `Uncover a clue with ${g.players[seat].slots[c.slot]}`;
+    case "banner":
+      return "Plant a Banner";
+    case "spirits":
+      return `Call Spirits at ${at(c.system)}`;
+    case "bodies":
+      return `Call Bodies at ${at(c.system)}`;
+    case "witness":
+      return `Move a Witness from ${at(c.from)} to ${at(c.to)}`;
+    case "drift":
+      return `Drift ${of([c.fresh, c.damaged], "Blight").filter(Boolean).join(", ")} from ${at(c.from)} to ${at(c.to)}`;
+    case "society":
+      return "Spend Psionic to spare my ships";
+    case "dread":
+      return `Provoke ${c.resource} Outrage for 2 ships at ${at(c.system)}`;
+    case "scheme":
+      return `Scheme with ${guild(c.card)} toward ${c.box}`;
+    case "sow":
+      return `Sow ${c.resource} Outrage on ${who(c.rival)}`;
+    case "court":
+      return `Place my Court token for ${ordinal(c.fief)}`;
+    case "uproot":
+      return "Resettle my Flagship";
+    case "homestead":
+      return `Settle at ${at(c.system)}`;
+    case "bestow":
+    case "fairness": {
+      const what = c.what === "resource" ? g.players[seat].slots[c.k] : c.what === "captive" ? `a Captive of ${who(c.owner)}` : `a ${PIECES[c.k]} Trophy of ${who(c.owner)}`;
+      return c.kind === "bestow" ? `Give ${what} to ${who(c.to)}` : `Take ${what} from ${who(c.from)}${keys(g, 1)}`;
+    }
+    case "flip":
+      return `Flip the Witness at ${at(c.system)}`;
+    case "spawn":
+      return `Spawn the Blight at ${at(c.system)}`;
+    case "station":
+    case "fawn":
+      return `Place a ship at ${at(c.system)}`;
+    case "fragment":
+      return `Repair the Hammer fragment at ${at(c.system)}`;
+    case "prepare":
+      return `Prepare the Planet Hammer at ${at(c.system)}`;
+    case "breakWorld":
+      return "Break the world";
+    case "resettle":
+      return `Resettle ${named(g, c.card)} at ${at(c.system)}`;
+    default:
+      return c.kind;
   }
 }
 

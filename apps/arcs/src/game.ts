@@ -166,7 +166,18 @@ export type Task =
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"] }
   | { t: "act"; seat: number }
   | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean }
-  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number]; flagship?: boolean }
+  | {
+      t: "catapult";
+      seat: number;
+      at: number;
+      fresh: number;
+      damaged: number;
+      hops: number;
+      sprint: Moved | null;
+      imperial?: [fresh: number, damaged: number];
+      judged?: [fresh: number, damaged: number];
+      flagship?: boolean;
+    }
   | { t: "sprint"; seat: number; moved: Moved }
   | { t: "extra"; seat: number; allowed: readonly Action[] }
   | { t: "draft"; seat: number }
@@ -1100,7 +1111,9 @@ export class Game {
       case "arrange":
         return this.arrangements(this.players[t.seat]).map((slots) => ({ kind: "arrange", slots }));
       case "railgun": {
-        const out = this.actions(this.battle!.attacker, ["battle"]).filter((c) => c.kind === "battle" && c.system === t.c.system && c.defender === t.c.defender && !c.imperial === !t.c.imperial && !c.judged === !t.c.judged);
+        const out = this.actions(this.battle!.attacker, ["battle"]).filter(
+          (c) => c.kind === "battle" && c.system === t.c.system && c.defender === t.c.defender && !c.imperial === !t.c.imperial && !c.judged === !t.c.judged,
+        );
         return out.length ? out : null;
       }
       case "ransack": {
