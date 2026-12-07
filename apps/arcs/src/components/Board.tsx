@@ -6,7 +6,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
-import { RESOURCES, TYPE } from "../map.ts";
+import { TYPE } from "../map.ts";
 import { replay, setup, undoable } from "../replay.ts";
 import { Map, SEAT_NAMES, SEATS } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
@@ -22,7 +22,7 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
-type Pick = { seat: number; choice: Choice; text: string; lines: string[] };
+type Pick = { seat: number; choice: Choice; text: string; lines: string[]; chapter: number; hand: number };
 
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
@@ -35,8 +35,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const picks = useMemo(() => {
     const out: Pick[] = [];
     let powers: number[] = [];
+    let [chapter, hand] = [0, 0];
     replay(people, saved.log, {}, (g, d, choice) => {
       powers = g.players.map((p) => p.power);
+      if (g.chapter !== chapter) [chapter, hand] = [g.chapter, 0];
+      if (choice.kind === "lead") hand++;
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => {
         const b = g.battle;
@@ -51,7 +54,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         out.at(-1)?.lines.push(line);
       };
       const empty = choice.kind === "tax" && !g.supply[TYPE[choice.system]!] ? [`The ${TYPE[choice.system]} supply is out, so ${who(d.seat)} gains nothing`] : [];
-      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: empty });
+      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: empty, chapter, hand });
     });
     return out;
   }, [people, saved.log, seat, who]);
@@ -99,7 +102,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]">
         <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
@@ -107,7 +110,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </div>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:overflow-y-auto">
         <section
           ref={boxRef}
           className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${!open && mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
@@ -139,7 +142,6 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         </section>
         <Round game={game} who={who} />
         {seat >= 0 && <Hand cards={game.players[seat].hand} />}
-        <Supply game={game} />
         <Ambitions game={game} />
         <Court game={game} />
         <Log game={game} picks={picks.slice(0, at)} who={who} />
@@ -164,32 +166,46 @@ function Named({ text, game, who }: { text: string; game: Game; who: (s: number)
   });
 }
 
-/** The last 100 picks, newest last, scrolled to the newest. The chapter and its lead scroll away above them. */
+/** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. */
 function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number) => string }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [picks.length]);
+  const from = Math.max(0, picks.length - 150);
+  const hands: { chapter: number; hand: number; picks: [Pick, number][] }[] = [];
+  picks.slice(from).forEach((p, i) => {
+    const last = hands.at(-1);
+    if (last?.chapter !== p.chapter || last.hand !== p.hand) hands.push({ chapter: p.chapter, hand: p.hand, picks: [] });
+    hands.at(-1)!.picks.push([p, from + i]);
+  });
   return (
-    <section ref={ref} className="max-h-80 overflow-y-auto">
-      <h2 className="label m-0 mb-2">
-        Chapter {game.chapter}
-        {game.lead && ` · ${game.lead.suit} led`}
-      </h2>
-      <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
-        {picks.slice(-100).map((p, i, all) => (
-          <li key={picks.length - all.length + i} className={i === all.length - 1 ? "font-semibold" : "opacity-70"}>
-            <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
-            {p.lines
-              .flatMap((l) => say(l, who) ?? [])
-              .map((l, j) => (
-                <div key={j} className="pl-3 text-xs font-normal opacity-80">
-                  <Named text={l} game={game} who={who} />
-                </div>
+    <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
+      <h2 className="label m-0 mb-1">Log</h2>
+      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
+        {hands.map(({ chapter, hand, picks: some }) => (
+          <div key={`${chapter}.${hand}`}>
+            <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/60">
+              Chapter {chapter}
+              {hand > 0 && ` · Hand ${hand}`}
+            </h3>
+            <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {some.map(([p, k]) => (
+                <li key={k} className={k === picks.length - 1 ? "font-semibold" : "opacity-70"}>
+                  <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
+                  {p.lines
+                    .flatMap((l) => say(l, who) ?? [])
+                    .map((l, j) => (
+                      <div key={j} className="pl-3 text-xs font-normal opacity-80">
+                        <Named text={l} game={game} who={who} />
+                      </div>
+                    ))}
+                </li>
               ))}
-          </li>
+            </ol>
+          </div>
         ))}
-      </ol>
+      </div>
     </section>
   );
 }
@@ -374,19 +390,6 @@ function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
         />
       ))}
     </span>
-  );
-}
-
-function Supply({ game }: { game: Game }) {
-  return (
-    <section className="flex justify-center gap-3 text-sm" aria-label="Supply">
-      {RESOURCES.map((r) => (
-        <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} title={`${game.supply[r]} ${r} in the supply`}>
-          <Resource r={r} className="size-4" />
-          {game.supply[r]}
-        </span>
-      ))}
-    </section>
   );
 }
 

@@ -1,6 +1,6 @@
 import type { Game } from "../game.ts";
-import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
-import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
+import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
+import { Building, Icon, Resource } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
@@ -23,7 +23,8 @@ function layout(clusters: number[]) {
 
 /** The map: systems, the links between them, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
-  const at = layout([0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c)));
+  const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
+  const at = layout(clusters);
   const links: [number, number][] = [];
   game.adj.forEach((ns, a) => ns.forEach((b) => a < b && links.push([a, b])));
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
@@ -33,38 +34,72 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   const [w, h] = [Math.max(...xs) + 44 - x0, Math.max(...ys) + 52 - y0];
   return (
     <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="map size-full" role="img" aria-label="The map">
+      {clusters.map((c) => (
+        <polyline key={c} points={[1, 2, 3].map((k) => at(c * 4 + k).join(",")).join(" ")} fill="none" className="stroke-white/[0.035]" strokeWidth={86} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
       {links.map(([a, b]) => {
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
-        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/8" strokeWidth={6} />;
+        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/10" strokeWidth={3} />;
       })}
+      <Supply game={game} />
       {Array.from({ length: SYSTEMS }, (_, s) => {
         if (game.blocked[s]) return null;
         const [x, y] = at(s);
         const control = game.controller(s);
-        const r = isGate(s) ? 22 : 34;
+        const gate = isGate(s);
+        const r = gate ? 22 : 34;
+        const tag = TYPE[s] ? 40 : 26;
         return (
           <g key={s} transform={`translate(${x} ${y})`} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             {(lit.has(s) || picked.includes(s)) && <circle r={r + 7} className={picked.includes(s) ? "fill-white/40" : "fill-white/20 animate-pulse"} />}
-            <circle r={r} fill="#1d1838" />
-            <circle r={r} fill={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : "#2b2440"} fillOpacity={TYPE[s] ? 0.16 : 1} />
-            <circle r={r} fill="none" {...(control === null ? { className: "stroke-white/10", strokeWidth: 1.5 } : { stroke: SEATS[control], strokeWidth: 3 })}>
+            <circle
+              r={r}
+              fill={gate ? "#16132d" : "#1f1a3d"}
+              {...(control === null ? { className: "stroke-white/15", strokeWidth: 1.5, strokeDasharray: gate ? "3 3" : undefined } : { stroke: SEATS[control], strokeWidth: 3 })}
+            >
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </circle>
-            <text x={TYPE[s] ? -9 : 0} y={-r + 13} textAnchor="middle" className="fill-white/70 text-[10px]">
+            <rect x={-tag / 2} y={-r - 8} width={tag} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
+            <text x={TYPE[s] ? -6 : 0} y={-r + 3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
               {name(s)}
             </text>
-            {TYPE[s] && <Resource r={TYPE[s]!} x={3} y={-r + 1} width={17} height={17} />}
+            {TYPE[s] && <Resource r={TYPE[s]!} x={4} y={-r - 6.5} width={13} height={13} />}
             {Array.from({ length: SLOTS[s] }, (_, i) => {
               const b = game.buildings[s][i];
-              const bx = (i - (SLOTS[s] - 1) / 2) * 20;
-              if (!b) return <Building key={i} kind="city" x={bx - 10} y={-11} width={20} height={18} />;
-              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx - 10} y={-11} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
+              const bx = (i - (SLOTS[s] - 1) / 2) * 22 - 10;
+              if (!b) return <Building key={i} kind="city" x={bx} y={-14} width={20} height={18} opacity={0.6} />;
+              return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-14} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
             })}
-            <Ships game={game} s={s} y={SLOTS[s] ? 17 : 0} />
+            <Ships game={game} s={s} y={SLOTS[s] ? 15 : 2} />
           </g>
         );
       })}
     </svg>
+  );
+}
+
+/** The supply's resources in a ring at the map's center, a count under each. */
+function Supply({ game }: { game: Game }) {
+  return (
+    <g aria-label="Supply">
+      <text y={4} textAnchor="middle" className="label fill-white/35 text-[9px]">
+        Supply
+      </text>
+      {RESOURCES.map((r, i) => {
+        const a = ((-90 + i * 72) * Math.PI) / 180;
+        const [x, y] = [42 * Math.cos(a), 42 * Math.sin(a)];
+        const k = game.supply[r];
+        return (
+          <g key={r} transform={`translate(${x} ${y})`} opacity={k ? 1 : 0.35} data-tip={`${k} ${r} in the supply`}>
+            <circle r={17} fill="#14112a" className="stroke-white/10" />
+            <Resource r={r} x={-8} y={-12} width={16} height={16} />
+            <text y={13} textAnchor="middle" className="fill-white text-[10px] font-bold">
+              {k}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
