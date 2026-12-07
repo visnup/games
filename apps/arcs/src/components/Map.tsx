@@ -63,7 +63,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
   }, []);
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
   const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
-  const [w, h] = [2 * (sx * RIM + 4), 2 * (sy * RIM + 4)];
+  const [w, h] = [2 * (sx * RIM + 24), 2 * (sy * RIM + 4)];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s]);
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
   const cracks = clusters.flatMap((c, j) => {
@@ -82,7 +82,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const gate = isGate(s);
         const [x, y] = at(s, gate ? 0.35 : 0.45);
         const tag = TYPE[s] ? 40 : 26;
-        const [tx, ty] = edge(s, 1.6 * tag, 1.6 * 16);
+        const [tx, ty] = edge(s, 1.6 * (gate ? tag : 16), 1.6 * 16);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
