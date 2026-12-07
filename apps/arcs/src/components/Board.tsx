@@ -402,7 +402,7 @@ function Ambitions({ game }: { game: Game }) {
         <tbody>
           {AMBITIONS.map((a) => {
             const markers = game.markers.filter((m) => m.box === a);
-            const place = places(game, a);
+            const place = markers.length ? places(game, a) : [];
             return (
               <tr key={a}>
                 <td className="py-0.5 capitalize">
