@@ -76,6 +76,8 @@ export type Player = {
   agents: number;
   guild: Court[];
   outrage: Resource[];
+  /** Outrage slots holding a placeholder, each waiting for an agent to enter the supply. */
+  owed: number;
   /** Captives held, by their owner's seat. */
   captives: number[];
   /** Trophies held, by owner's seat, then SHIP, CITY, STARPORT, AGENT. */
@@ -86,7 +88,7 @@ export type Player = {
 };
 
 type Mode = "surpass" | "copy" | "pivot";
-export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial";
+export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial" | `flagship ${number}` | "bunker";
 
 /** Every choice a player makes, one decision at a time. */
 export type Choice =
@@ -96,9 +98,9 @@ export type Choice =
   | { kind: "seize"; card: Card | null }
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource }
-  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true }
-  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "free city" | "free starport" }
-  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number] }
+  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true }
+  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "free city" | "free starport" | "blight" | "bunker" }
+  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true }
   | { kind: "influence"; card: number }
   | { kind: "secure"; card: number }
@@ -109,7 +111,7 @@ export type Choice =
   | { kind: "steal"; from: number; slot: number }
   | { kind: "take"; from: number; card: number }
   | { kind: "discard"; resource: Resource }
-  | { kind: "arrange"; slots: (Resource | null)[] }
+  | { kind: "arrange"; slots: (Resource | null)[]; golems?: number[] }
   | { kind: "ransack"; card: number }
   | { kind: "gate"; system: number }
   // Guild cards
@@ -164,12 +166,12 @@ export type Task =
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"] }
   | { t: "act"; seat: number }
   | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean }
-  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null; imperial?: [fresh: number, damaged: number] }
+  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null; imperial?: [fresh: number, damaged: number]; flagship?: boolean }
   | { t: "sprint"; seat: number; moved: Moved }
   | { t: "extra"; seat: number; allowed: readonly Action[] }
   | { t: "draft"; seat: number }
   | { t: "setup" }
-  | { t: "roll"; c: Extract<Choice, { kind: "battle" }> }
+  | { t: "railgun"; c: Extract<Choice, { kind: "battle" }> }
   | { t: "torpedo"; seat: number; max: number }
   | { t: "drones" }
   | { t: "beloved"; seat: number; trophies: number }
@@ -293,6 +295,8 @@ export class Game {
   over = false;
   winner: number | null = null;
   steps = 0;
+  /** Outrage placeholders across all players. */
+  owing = 0;
 
   constructor({
     players,
@@ -337,6 +341,7 @@ export class Game {
       agents: 10,
       guild: [],
       outrage: [],
+      owed: 0,
       captives: Array(players).fill(0),
       trophies: Array.from({ length: players }, () => [0, 0, 0, 0]),
       leader: null,
@@ -546,13 +551,17 @@ export class Game {
     if (!this.stack.some((t) => t.t === "arrange" && t.seat === seat)) this.stack.push({ t: "arrange", seat });
     this.fit(seat);
   }
+  /** The slots a player can use, the most costly to raid first. */
+  spots(p: Player) {
+    const open = this.open(p);
+    return p.lore.includes("L13") ? [6, ...ARRANGE[open]] : ARRANGE[open];
+  }
   /**
    * Every way to arrange a player's resources that differs in raid cost. Resources fill the most
    * costly open slots first, since an empty slot can't be raided.
    */
-  arrangements(p: Player): (Resource | null)[][] {
+  arrangements(p: Player, order = this.spots(p)): (Resource | null)[][] {
     const open = this.open(p);
-    const order = p.lore.includes("L13") ? [6, ...ARRANGE[open]] : ARRANGE[open];
     const counts = new Map<Resource, number>();
     let held = 0;
     for (let i = 0; i < 7; i++) {
@@ -724,10 +733,20 @@ export class Game {
     if (!p.outrage.includes(r)) {
       p.outrage.push(r);
       if (p.agents) p.agents--;
+      else (p.owed++, this.owing++);
     }
     this.log?.(`${seat} provokes ${r} outrage`);
     // Beloved
     if (victim !== null && !(this.battle && this.is(victim, "LEAD01"))) this.stack.push({ t: "ransack", seat, victim });
+  }
+  /** Replaces Outrage placeholders with agents that entered their owners' supplies. */
+  settle() {
+    for (const p of this.players) {
+      const k = Math.min(p.owed, p.agents);
+      p.owed -= k;
+      p.agents -= k;
+      this.owing -= k;
+    }
   }
   /** Declares `a` with the highest available marker. */
   declare(seat: number, a: Ambition) {
@@ -1078,6 +1097,10 @@ export class Game {
       }
       case "arrange":
         return this.arrangements(this.players[t.seat]).map((slots) => ({ kind: "arrange", slots }));
+      case "railgun": {
+        const out = this.actions(this.battle!.attacker, ["battle"]).filter((c) => c.kind === "battle" && c.system === t.c.system && c.defender === t.c.defender && !c.imperial === !t.c.imperial);
+        return out.length ? out : null;
+      }
       case "ransack": {
         const out: Choice[] = [];
         this.court.forEach(({ card: c, agents }, card) => c.kind === "guild" && agents[t.victim] && out.push({ kind: "ransack", card }));
@@ -1136,6 +1159,7 @@ export class Game {
   decision(): Decision | null {
     while (this.stack.length && !this.over) {
       if (++this.steps > MAX_STEPS) throw new Error("stalled");
+      if (this.owing) this.settle();
       const t = this.stack[this.stack.length - 1];
       const options = this.options(t);
       if (options === null) this.auto(t);
@@ -1181,8 +1205,9 @@ export class Game {
       }
       case "setup":
         return this.deploy();
-      case "roll":
-        return this.roll(t.c);
+      case "railgun":
+        // no ship left to collect a die
+        return this.roll({ ...t.c, assault: 0, skirmish: 0, raid: 0 });
       case "drones": {
         const { attacker, system } = this.battle!;
         if (!this.damaged[system][attacker]) return;
@@ -1242,6 +1267,10 @@ export class Game {
 
   apply(c: Choice) {
     const t = this.stack[this.stack.length - 1];
+    if (t.t === "railgun" && c.kind === "battle") {
+      this.stack.pop();
+      return this.roll(c);
+    }
     switch (c.kind) {
       case "mulligan": {
         this.stack.pop();
@@ -1666,8 +1695,8 @@ export class Game {
         const d = this.players[c.defender];
         if (d.leader === "LEAD01") this.stack.push({ t: "beloved", seat: c.defender, trophies: this.count("warlord", p) });
         if (p.lore.includes("L07")) this.stack.push({ t: "drones" });
-        // Railgun Arrays: a hit before the attacker collects dice
-        if (d.lore.includes("L12") && this.fresh[s][c.defender]) this.stack.push({ t: "roll", c }, { t: "hits", on: "attacker", n: 1 });
+        // Railgun Arrays: a hit, then the attacker collects dice
+        if (d.lore.includes("L12") && this.fresh[s][c.defender]) this.stack.push({ t: "railgun", c }, { t: "hits", on: "attacker", n: 1 });
         else this.roll(c);
         return;
       }
@@ -1690,21 +1719,21 @@ export class Game {
     }
   }
 
-  /** Rolls a battle's dice. After Railgun Arrays' hit, no more than the attacker's ships still collect. */
+  /** Assault dice `seat` may reroll in the battle under way, besides Seeker Torpedoes'. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  rerolls(seat: number) {
+    return 0;
+  }
+  /** Rolls a battle's dice. */
   roll(c: Extract<Choice, { kind: "battle" }>) {
     const b = this.battle!;
     const seat = b.attacker;
     const p = this.players[seat];
-    let { assault, skirmish, raid } = c;
-    let over = assault + skirmish + raid - this.ships(b.system, seat) - this.extraDice(seat, b.system);
-    for (; over > 0; over--) {
-      if (raid) raid--;
-      else if (skirmish) skirmish--;
-      else assault--;
-    }
+    const { assault, skirmish, raid } = c;
     const roll = b.roll;
     let [hits, blanks] = [0, 0];
-    const counts = p.lore.includes("L14") ? [0, 0, 0, 0, 0, 0] : null;
+    const seeker = p.lore.includes("L14");
+    const counts = seeker || this.rerolls(seat) ? [0, 0, 0, 0, 0, 0] : null;
     const dice: [Face[], number][] = [
       [DICE.assault, assault],
       [DICE.skirmish, skirmish],
@@ -1726,8 +1755,10 @@ export class Game {
     const max = this.has(p, "BC13") ? Math.min(skirmish, this.holding(p, "weapon")) : 0;
     if (max) this.stack.push({ t: "reroll", seat, max, hits, blanks });
     // Seeker Torpedoes
-    const torpedoes = counts ? Math.min(assault, this.fresh[b.system][seat]) : 0;
+    const torpedoes = seeker ? Math.min(assault, this.fresh[b.system][seat]) : 0;
     if (torpedoes) this.stack.push({ t: "torpedo", seat, max: torpedoes });
+    const more = Math.min(assault, this.rerolls(seat));
+    if (more) this.stack.push({ t: "torpedo", seat, max: more });
   }
 
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */

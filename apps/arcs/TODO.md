@@ -14,6 +14,10 @@ Started on 2026-12-04: a default player of named rules in `players.ts`, now at v
 
 What's left for rules:
 
+- Hedge "move everything, guard nothing" in `README.md`. The league could play cyclically: a table that raids empty systems would punish it. The advice could change with what you predict the table does. Say so, and measure it against a table that punishes unguarded systems.
+- Can the league include previous rounds of Hard without search? Check what the league plays today and what an older round's models cost to keep loadable.
+- Go over `README.md`'s cheat sheet for every blanket "never": "Don't seize the initiative", "Leave no ships behind to guard", "Influence only a card you don't already lead", and any rule that tells the player never to use a system of the game. There's probably a case where using it pays. Find the case for each: sample the decisions where playouts prefer the forbidden option (`decisions.ts`), look at what those spots share, and state the exception in the cheat sheet with its number.
+- `README.md` says "Arcs has few written guides". Check that claim. There may be many written guides behind bot walls: BoardGameGeek threads, Reddit and Discord. Ask the user to paste more of them, try each as a variant, and reword the sentence to say which guides the bots have seen.
 - Moving instead of influencing keeps playing out better at about 1 influence decision in 8. Every blanket rule for it lost 1 to 8 points.
 - `decisions.ts --leaders` on 2026-12-07, 600 games each: playouts clearly prefer another option at 11.7% of Medium's decisions at 4 players and 16.2% at 2. The biggest groups match the base game's: influence, battle, move, gate and spend, with moves the usual alternative. Battles disagree most often, at 25% of them at 4 players and 30% at 2. No leader or lore card stands out but Living Structures, where playouts sometimes prefer a Prune over a tax or a build. Rolling assault dice instead of 1 to 3 raid dice against buildings alone, a recurring battle swap, lost 0.0 to 3.0 points against the league (40,000 games each). A battle model would have to learn where those swaps pay, as the action model does for Hard. Inside playouts it would cost speed.
 - Done on 2026-12-07: the rules worth about a point or less. I deleted reroll and advance, whose drops stayed within the noise. The others lost when dropped, against the league at 4, 3 and 2 players (80,000 games each): discard -0.5, -0.8 and -0.4, ambition -0.9, -1.2 and -0.6, copy -2.8, -2.5 and -1.8, and stop -0.1, -1.3 and -0.1.
@@ -53,6 +57,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 - A toggle that shows the out-of-play systems again. The map hides them since 2026-12-05.
 - Undo to a chosen point in the game's history.
+- Hints: show the player what Hard would pick at their decision.
 - Put decisions on the play area where they take effect, like moves and battles on the map: Court cards to influence or secure on the Court, resources to spend on the player board, cards to play in the hand.
 
 ## 5. Expansions
@@ -62,9 +67,11 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - Action round 8 added Leaders & Lore games (`LEADERS=1`) to round 3's data, on round 3's features. For Hard alone it gained in Leaders & Lore games: +2.3, +1.1 and +0.4 points against the league, and +1.2, +0.4 and +2.2 against a Hard field. In base games it tied: +1.4, +0.8 and +0.1 against the league, and 0.0, -0.5 and +0.8 against a Hard field (20,000 games each, ±0.7 a side). Under search it didn't gain. `expert` with round 8's model won 45.7%, 56.3% and 71.7% at 4, 3 and 2 players in Leaders & Lore games, where `expert` won 47.2%, 55.1% and 70.7%. In base games it won 43.2%, 53.4% and 66.9%, where `expert` won 46.6%, 53.1% and 69.8% (2,000 games each, ±2.2 a side). Round 3 stays packed. Like rounds 7 and t1h, a model that gains for Hard alone doesn't help the search.
   - On 2026-12-07 Medium learned Bold, Warrior's Empath, Pruning and Rebel's battles, and Hard learned Warrior's Empath. After them, `expert` won 50.9%, 57.7% and 72.0% of Leaders & Lore games against a Hard field at 4, 3 and 2 players, where it won 47.2%, 55.1% and 70.7% before (2,000 games each, ±2.2 a side). That fits a gain but isn't beyond the noise, and the Hard field changed too. After Elder's Tyrant fix too, it won 48.4%, 58.7% and 71.9%.
   - Fire Rifles tied or lost every way tried: at random, from the most fresh ships, and never.
-- The Blighted Reach campaign: Act I's engine is in since 2026-12-07 (`src/campaign.ts`, see `CLAUDE.md`). Random campaigns play Act I to its intermission. Next, in order:
-  - Dealmakers' Bargain (Steward). The Steward holds the card, and the engine offers no Bargain.
-  - Golems in a player's own choices: rearranging one among slots, and discarding one in place of a resource.
-  - Flagships, then Act II: Intermission step F, the Act I Resolution cards, and the B Fates one at a time, each with a test.
+- The Blighted Reach campaign: all three Acts are in since 2026-12-07 (`src/campaign.ts`, see `CLAUDE.md`), with all 24 Fates. Random campaigns play to the end of Act III. 1,500 random campaigns with forced objectives ran without an error. Next, in order:
+  - Harm the engine doesn't check: Book of Liberation and the Armistice remove battles, Break World's hits, Smite's targets and Breaking Gates' starports (`spares`). Other effects that harm outside battle don't check them yet.
+  - Random play rarely completes Act I: 5 of 300 random campaigns kept the Steward, Partisan or Admiral into Act II. The unit tests cover what the random games don't.
+  - Flagships and cards: Gate Ports and the other lore that checks for Loyal buildings in a system.
+  - Act II and III gaps: the Portal never opens in forced games, since a forced Pathfinder always completes. A completed Pirate places Hoard resources on their board but can't spend them for Prelude actions first.
+  - Act III simplifications: The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`.
   - Summit bots. Random players propose and accept at random. Nothing found on bots negotiating Arcs Summits. The general finding is that fair, conservative offers get accepted and aggressive ones refused. Plan: accept only a deal that doesn't lower the bot's own margin.
   - `describe.ts` words for the campaign's choices, then the online table.

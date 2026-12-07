@@ -76,20 +76,259 @@ export const SYMBOLS = ["arrow", "moon", "hex"] as const;
  * The 8 "A" Fates. `start` is the objective marker's starting space in Act I at 2, 3 and 4
  * players, read off arcs-ttpg's `f0Nb.jpg`.
  */
-export type Fate = { id: string; name: string; start: [number, number, number] };
+export type Fate = { id: string; name: string; start: [number, number, number]; second: [number, number, number] };
 export const FATES: readonly Fate[] = [
-  { id: "F1", name: "Steward", start: [20, 17, 14] },
-  { id: "F2", name: "Founder", start: [18, 16, 14] },
-  { id: "F3", name: "Magnate", start: [10, 10, 10] },
-  { id: "F4", name: "Advocate", start: [18, 18, 18] },
-  { id: "F5", name: "Caretaker", start: [18, 18, 18] },
-  { id: "F6", name: "Partisan", start: [12, 11, 10] },
-  { id: "F7", name: "Admiral", start: [13, 13, 13] },
-  { id: "F8", name: "Believer", start: [10, 9, 8] },
+  { id: "F1", name: "Steward", start: [20, 17, 14], second: [22, 22, 22] },
+  { id: "F2", name: "Founder", start: [18, 16, 14], second: [12, 14, 16] },
+  { id: "F3", name: "Magnate", start: [10, 10, 10], second: [12, 12, 12] },
+  { id: "F4", name: "Advocate", start: [18, 18, 18], second: [12, 12, 12] },
+  { id: "F5", name: "Caretaker", start: [18, 18, 18], second: [7, 8, 9] },
+  { id: "F6", name: "Partisan", start: [12, 11, 10], second: [18, 14, 12] },
+  { id: "F7", name: "Admiral", start: [13, 13, 13], second: [30, 30, 30] },
+  { id: "F8", name: "Believer", start: [10, 9, 8], second: [20, 18, 16] },
+];
+
+/** The 8 "B" Fates, which the Intermission after Act I deals. F9 to F12 gain a Flagship. */
+export const B_FATES: readonly { id: string; name: string; second: [number, number, number] }[] = [
+  { id: "F9", name: "Pathfinder", second: [8, 8, 8] },
+  { id: "F10", name: "Hegemon", second: [14, 14, 14] },
+  { id: "F11", name: "Planet Breaker", second: [12, 12, 12] },
+  { id: "F12", name: "Pirate", second: [24, 21, 18] },
+  { id: "F13", name: "Blight Speaker", second: [18, 16, 14] },
+  { id: "F14", name: "Pacifist", second: [16, 14, 12] },
+  { id: "F15", name: "Peacekeeper", second: [18, 16, 14] },
+  { id: "F16", name: "Warden", second: [22, 22, 22] },
+];
+
+/** The 8 "C" Fates, which the Intermission after Act II deals. `third` is the final objective's starting space, read off arcs-ttpg's `fNNb.jpg`. */
+export const C_FATES: readonly { id: string; name: string; third: [number, number, number] }[] = [
+  { id: "F17", name: "Overlord", third: [20, 20, 20] },
+  { id: "F18", name: "Survivalist", third: [22, 18, 14] },
+  { id: "F19", name: "Redeemer", third: [16, 14, 12] },
+  { id: "F20", name: "Guardian", third: [20, 18, 16] },
+  { id: "F21", name: "Naturalist", third: [18, 16, 14] },
+  { id: "F22", name: "Gate Wraith", third: [24, 21, 18] },
+  { id: "F23", name: "Conspirator", third: [12, 9, 6] },
+  { id: "F24", name: "Judge", third: [6, 6, 6] },
+];
+/** Act III's Chapter track: the Power for one grand ambition and for both, by chapter. From arcs-ttpg's `chapter-back.jpg`. */
+export const GRAND: readonly (readonly [number, number])[] = [
+  [2, 4],
+  [3, 8],
+  [4, 14],
+  [5, 20],
 ];
 
 /** Cards a Fate's Act I setup gains, by Fate. Guild cards with an "X" for a raid cost are protected (`keys: 0`). */
-const guild = (id: string, name: string, suit: Court["suit"], text: string): Court => ({ id, name, kind: "guild", suit, keys: 0, text });
+const guild = (id: string, name: string, suit: Court["suit"], text: string, keys = 0): Court => ({ id, name, kind: "guild", suit, keys, text });
+const vox = (id: string, name: string, text: string): Court => ({ id, name, kind: "vox", text });
+const LESSER = "**Prelude:** You may discard this to declare any ambition.";
+const CARTEL = (id: string, name: string, ambition: string) =>
+  guild(
+    id,
+    `${name} Cartel`,
+    name.toLowerCase() as Resource,
+    `You keep the ${name} supply on here. (You add it to ${ambition} but can't spend it.)\n \nAfter **scoring,** Rivals discard all ${name}.\n \n**Prelude:** You may discard this to steal 1 ${name}.`,
+    2,
+  );
+const liaisons = (id: string, name: string, action: string, ambition: string) =>
+  guild(
+    id,
+    `${name} Liaisons`,
+    (name === "Weapons" ? "weapon" : name.toLowerCase()) as Resource,
+    `When you Copy to **${action},** you may gain 1 ${name === "Weapons" ? "Weapon" : name}.\n \n**Prelude:** You may attach this to a Court card with no agents to declare the ${ambition} ambition.`,
+    2,
+  );
+/** The Advocate's Liaison cards. */
+export const LIAISONS: readonly Court[] = [
+  liaisons("F405", "Material", "build", "Tycoon"),
+  liaisons("F406", "Fuel", "move", "Tycoon"),
+  liaisons("F407", "Weapons", "battle", "Warlord"),
+  liaisons("F408", "Relic", "secure", "Keeper"),
+  liaisons("F409", "Psionic", "influence", "Empath"),
+];
+const unstable = (id: string, golem: string, crisis: string) =>
+  vox(id, `Unstable ${golem}`, `***Scrap this if the ${golem} is not in play.***\n \n**Crisis:** ${crisis}\n \n**When Secured:** Flip the ${golem} to Awake and take it. Discard this card.`);
+/** The Caretaker's Unstable cards, in the Golems' order. */
+export const UNSTABLE: readonly Court[] = [
+  unstable("F511", "Warrior", "Destroy all damaged Loyal ships of the player with the Warrior."),
+  unstable("F510", "Protector", "Repair all ships except those of the player with the Protector."),
+  unstable("F509", "Seeker", "The player with the Seeker moves their Loyal ships from planets of the rolled symbol to the gate in the rolled cluster."),
+  unstable("F508", "Harvester", "The player with the Harvester discards all of their resources."),
+];
+const ROGUE = (id: string) =>
+  guild(
+    id,
+    "Rogue Admirals",
+    "weapon",
+    "***Bury this if you're an Outlaw.***\n \nYou ignore the Empire's Presence, Movement, and Truce Laws.\n \n**Prelude:** You may discard this to place 3 Imperial ships in a system you control.",
+    2,
+  );
+const DEFECTORS = (id: string) =>
+  vox(
+    id,
+    "Imperial Defectors",
+    "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may discard this card or resolve the Crisis in a cluster of your choice.",
+  );
+const INTRIGUE = (id: string) =>
+  vox(
+    id,
+    "Political Intrigue",
+    "**Crisis:** Each player gives Favors as follows. If `symbol:arrow` was rolled, give one to your left. If `symbol:hex` was rolled, give one right. If `symbol:moon` was rolled, give one to both your left and right. Bury this card.\n \n**When Secured:** Take 1 Favor from each Rival. Discard this card.",
+  );
+const ARMISTICE = (id: string) =>
+  vox(
+    id,
+    "Armistice",
+    "***While this is in the Court,*** Members of the Commonwealth cannot **harm** each other or Free buildings. *(This card has no Crisis.)*\n \n**When Secured:** You must place ***all*** agents from here and the card to which it's attached onto any other Court cards. Tuck this card behind Edict 25.",
+  );
+const LIGHT = (id: string, name: string, keys: number) =>
+  guild(
+    id,
+    name,
+    "psionic",
+    "**Prelude:** You may discard 1 non-Event action card to place this card next to a played Faithful card. *(Even one that's face down!)* When the round ends, draw it into your hand and take this card.",
+    keys,
+  );
+/** The Planet Breaker's Refugees cards, by the planet type they resettle. */
+export const REFUGEES: Record<string, Court> = Object.fromEntries(
+  (
+    [
+      ["F1105", "Forgeworld", "material", "Material"],
+      ["F1106", "Blazeworld", "fuel", "Fuel"],
+      ["F1107", "Deadworld", "weapon", "Weapons"],
+      ["F1108", "Lostworld", "relic", "Relics"],
+      ["F1109", "Heartworld", "psionic", "Psionic"],
+    ] as const
+  ).map(([id, world, suit, gains]) => [
+    suit,
+    guild(
+      id,
+      `${world} Refugees`,
+      suit,
+      `***Scrap this if you have the Planet Hammer.***\n \n**Resettle (Build):** Build a Free city on a ${suit[0].toUpperCase()}${suit.slice(1)} planet you control. Clear your ${suit[0].toUpperCase()}${suit.slice(1)} Outrage and gain ${gains} up to your number of empty resource slots. Tuck this card under the Breaking Worlds card.`,
+      2,
+    ),
+  ]),
+);
+/** The Faithful action card numbered `k`, as a card in the Court. */
+export const FAITH = (k: number): Court => ({ id: `FAITH${k}`, name: "Faithful Action Card", kind: "faithful", text: "When you secure this, draw it into your hand." });
+const SPREADS = (print: string): Court => ({
+  ...base("Outrage Spreads", print),
+  text: "**Crisis:** Each player Provokes Outrage of the rolled planet. Discard this card.\n \n**When Secured:** You may choose an Outrage type. Each player *(even you)* must Provoke Outrage of that type. Discard this card.",
+});
+
+/**
+ * The cards a Fate's Act I Resolution adds to the Court deck, for a completed objective and for a
+ * failed one. A card that reads the same as another keeps that card's id, as in `CAMPAIGN_COURT`.
+ */
+export const RESOLUTION: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
+  F1: {
+    done: [
+      { ...CAMPAIGN_COURT.find((c) => c.id === "CC12")!, print: "F105" },
+      guild("F106", "Tax Collectors", "relic", "***Bury this if you're an Outlaw.***\n \nWhen you *tax* an Outlaw's city, you may take the resource from their player board.", 3),
+      guild(
+        "F107",
+        "Hunter Squads",
+        "weapon",
+        "When attacking an Outlaw in **battle**, you may reroll assault dice up to your total Weapons resources and cards.\n \n**Prelude:** You may discard this to place 3 ships in a system you control.",
+        3,
+      ),
+    ],
+    failed: [
+      vox(
+        "F109",
+        "Empire Falls",
+        "**Crisis:** If `symbol:arrow` was rolled, all Regents become Outlaws, hit each Imperial ship on the map, and discard this card.\n \n**When Secured:** You may take any Loyal agents from here and place them on other Court cards. Bury this card.",
+      ),
+      guild("F110", "Lesser Regent", "psionic", LESSER, 2),
+      guild("F111", "Lesser Regent", "psionic", LESSER, 2),
+    ],
+  },
+  F3: {
+    done: [base("Elder Broker", "F304"), base("Relic Fence", "F305"), base("Prison Wardens", "F306")],
+    failed: [base("Material Cartel", "F307"), base("Fuel Cartel", "F308"), CARTEL("F309", "Weapon", "Warlord"), CARTEL("F310", "Psionic", "Empath"), CARTEL("F311", "Relic", "Keeper")],
+  },
+  // Guild Overseers goes to the Court deck either way. A failed objective adds only the Liaisons of the suits the Advocate leads.
+  F4: {
+    done: [...LIAISONS, { ...CAMPAIGN_COURT.find((c) => c.id === "CC13")!, print: "F410" }],
+    failed: [
+      vox(
+        "F411",
+        "Guild Struggle",
+        "**Crisis:** In turn order, each player gives 1 Guild card to their left, except the card they were given. Bury Guild Struggle.\n \n**When Secured:** You may steal 1 Guild card from a Rival. Shuffle all Guild cards from the Court discard pile into the Court deck. Bury Guild Struggle.",
+      ),
+    ],
+  },
+  F7: {
+    done: [ROGUE("F706"), ROGUE("F707"), base("Court Enforcers", "F708"), base("Court Enforcers", "F709")],
+    failed: [base("Court Enforcers", "F708"), base("Court Enforcers", "F709"), DEFECTORS("F710"), DEFECTORS("F711")],
+  },
+  // a completed objective gains Book of Liberation
+  F2: {
+    done: [INTRIGUE("F205"), INTRIGUE("F206"), INTRIGUE("F207")],
+    failed: [base("Construction Union", "F208"), base("Construction Union", "F209"), base("Admin Union", "F210"), base("Admin Union", "F211")],
+  },
+  // a completed objective gains The Young Light
+  F8: {
+    done: [
+      vox(
+        "F817",
+        "Plot to Kidnap",
+        "**Crisis:** Attach The Young Light or The Prophet here. Each player discards their highest-number Faithful action card.\n \n**When Secured:** Search the action discard pile, draw the Faithful action card of highest number, then shuffle it. Discard Plot to Kidnap.",
+      ),
+    ],
+    failed: [LIGHT("F818", "The Prodigal One", 1), base("Secret Order", "F819")],
+  },
+  // a completed objective gains Galactic Bards, the first of `failed`
+  F6: {
+    done: [base("Loyal Engineers", "F605"), base("Loyal Pilots", "F606"), base("Loyal Marines", "F607"), base("Loyal Empaths", "F608"), base("Loyal Keepers", "F609")],
+    failed: [base("Galactic Bards", "F610"), base("Spacing Union", "F611"), base("Arms Union", "F612"), SPREADS("F613"), SPREADS("F614")],
+  },
+};
+const EMPATHS = (id: string) =>
+  vox(
+    id,
+    "Itinerant Empaths",
+    "**Crisis:** The player with the least Power gains Psionic up to their number of empty resource slots. Discard this card.\n \n**When Secured:** Gain Psionic up to your number of empty resource slots. Discard this card.",
+  );
+/**
+ * The cards a Fate's Act II Resolution adds to the Court deck. Only the cards the engine plays are
+ * here: `TODO.md` lists the rest. The Magnate's Cartels and the Caretaker's Unstable cards depend on the game.
+ */
+export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
+  F1: {
+    done: [
+      vox(
+        "F115",
+        "Navy Reprisal",
+        "**Crisis:** Each Imperial ship hits 1 ship of each Outlaw in its system, fresh ships first. Bury this card.\n \n**When Secured:** You may resolve the Crisis in one cluster you choose, or you may hit all Imperial ships in a cluster you choose. Bury this card.",
+      ),
+      guild("F116", "Council Insiders", "psionic", "When you **secure** a Guild card, you may flip the Imperial Council to In Session or you may influence the Imperial Council if it is already In Session.", 2),
+      base("Galactic Bards", "F117"),
+    ],
+    failed: [
+      { ...DEFECTORS("F710"), print: "F118" },
+      { ...DEFECTORS("F711"), print: "F119" },
+      { ...guild("F110", "Lesser Regent", "psionic", LESSER, 2), print: "F120" },
+      { ...guild("F111", "Lesser Regent", "psionic", LESSER, 2), print: "F121" },
+    ],
+  },
+  F2: { done: [], failed: RESOLUTION.F2.failed },
+  F6: { done: [], failed: [base("Spacing Union", "F622"), base("Arms Union", "F623")] },
+  F7: {
+    done: [base("Mass Uprising", "F717"), base("Mass Uprising", "F718")],
+    failed: [
+      { ...DEFECTORS("F710"), print: "F715" },
+      { ...DEFECTORS("F711"), print: "F716" },
+    ],
+  },
+  F8: { done: [], failed: [base("Secret Order", "F826")] },
+  F10: { done: [base("Prison Wardens", "F1007"), base("Prison Wardens", "F1008")], failed: [base("Prison Wardens", "F1007"), base("Prison Wardens", "F1008")] },
+  F12: { done: [], failed: [base("Call to Action", "F1206"), base("Silver-Tongues", "F1207")] },
+  F14: { done: [], failed: [{ ...LIAISONS[4], print: "F1405" }, EMPATHS("F1406"), EMPATHS("F1407")] },
+  F16: { done: [], failed: [base("Skirmishers", "F1615"), base("Sworn Guardians", "F1616")] },
+};
 export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
   [
     guild(
@@ -130,6 +369,186 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "weapon",
       "***Bury this if you are an Outlaw.***\n \nYou ignore the Empire's Presence and Movement Laws. *(Basically, on your turn, you can take actions with **any** Imperial ships and you control **all** Empire-controlled systems! You don't need Loyal pieces in either case.)*",
     ),
+    guild(
+      "F513",
+      "Librarians",
+      "relic",
+      "**Crisis:** The player holding this card must attach it to a card in the Court.\n \nAfter you **secure** a card, you may draw 1 lore card from the lore deck and attach it to the card that refilled the Court.",
+    ),
+    guild("F705", "Honor Guard", "weapon", "Your Weapon Guild cards cannot be stolen while you have any Weapons."),
+    vox(
+      "F713",
+      "Command Chaos",
+      "**Crisis:** Attach Imperial Officers here. Shuffle all Rogue Admirals from the Court discard pile into the Court deck.\n \n**When Secured:** Influence once. You may become a Regent. Shuffle this card into the Court deck.",
+    ),
     guild("F802", "Faithful Disciples", "relic", "If you play a Faithful action card and **declare an ambition** you're winning, gain one more action pip."),
-  ].map((c) => [c.id, c]),
+    guild("F227", "Freedom Fighters", "weapon", "**Incite Revolt (Battle):** In a system with a fresh Free city, destroy all damaged Rival and Imperial ships, ignoring the Imperial Truce Law. Don't take Trophies."),
+    guild("F322", "Prospectors", "material", "You may **build** cities on ***any*** planets if you don't have the Monopoly matching that planet type. *(You don't need Loyal pieces there!)*"),
+    ...["F323", "F324"].map((id) =>
+      vox(
+        id,
+        "Extortion",
+        "**Crisis:** For each resource type, the player with most of it, or the players tied for the most of it, must discard 1 resource of that type. Discard this card.\n \n**When Secured:** Steal 1 resource from a Rival. Discard this card.",
+      ),
+    ),
+    vox(
+      "F416",
+      "Guild Fair",
+      "**Crisis:** Players secure all Guild cards that they currently can. Bury this card.\n \n**When Secured:** Return all Rival agents from Guild cards in the Court. Secure all Guild cards that you currently can. Bury this card.",
+    ),
+    ...(
+      [
+        ["F417", "Material", "material", "Tycoon"],
+        ["F418", "Fuel", "fuel", "Tycoon"],
+        ["F419", "Weapons", "weapon", "Warlord"],
+        ["F420", "Relic", "relic", "Keeper"],
+        ["F421", "Psionic", "psionic", "Empath"],
+      ] as const
+    ).map(([id, name, suit, ambition]) => guild(id, `${name} Guildmasters`, suit, `When you **declare** the ${ambition} ambition, you may steal a ${name === "Weapons" ? "Weapon" : name} Guild card.`, 3)),
+    vox(
+      "F422",
+      "Guilds Withdraw",
+      "**Crisis:** If a `symbol:hex` or `symbol:arrow` was rolled, each player in turn order must bury 1 Guild card. Bury this card.\n \n**When Secured:** Each Rival must bury 1 Guild card. Bury this card.",
+    ),
+    ...["F517", "F518", "F519"].map((id) =>
+      vox(
+        id,
+        "Golem Worship",
+        "**Crisis:** In turn order, each player with any Golems must return 1 Loyal city to their player board. Bury this card.\n \n**When Secured:** Take any Golem and flip it to Awake. Discard this card.",
+      ),
+    ),
+    ...["F620", "F621"].map((id) =>
+      vox(
+        id,
+        "Terror Strike",
+        "**Crisis:** Destroy all damaged pieces at planets matching any players' Outrage. Shuffle this into the Court deck.\n \n**When Secured:** Resolve the Crisis but do not destroy Loyal pieces.",
+      ),
+    ),
+    vox(
+      "F905",
+      "Call to Pilgrimage",
+      "**Crisis:** If `symbol:arrow` was rolled, each player in turn order must discard 1 Guild card.\n \n**When Secured:** Choose a suit of a Guild card you have. Clockwise from you, each Rival must discard all of their Guild cards of that suit. Shuffle Call to Pilgrimage into the Court deck.",
+    ),
+    base("Relic Fence", "F1904"),
+    vox(
+      "F2206",
+      "Passage Storms",
+      "**When Drawn:** The player with initiative attaches this to a card in the Court.\n \n**Crisis:** Hit each piece in the Twisted Passage. Place this under the top card of the Court deck.\n \n**When Secured:** Move any number of times from the Twisted Passage to ***any*** planets. This card remains in the Court.",
+    ),
+    guild(
+      "F2103",
+      "Spore Guides",
+      "psionic",
+      "**Seed (Build):** Roll the number die. For each Loyal agent you choose to return from the Court, change the roll by 1—“6” wraps to “1” and vice versa. In the rolled cluster, place 1 damaged Blight in a system with no Blight.",
+      0,
+    ),
+    base("Farseers", "F2302"),
+    guild(
+      "F2403",
+      "The Arbiter",
+      "relic",
+      "At the start of **scoring**, you may give any number of your Trophies, Captives, and resources to Rivals, up to their number of empty resource slots. Pieces Loyal to that Rival return to their supply.",
+      0,
+    ),
+    ...["F1613", "F1614"].map((id) =>
+      vox(
+        id,
+        "Feast Day",
+        "***While this is in the Court,*** players cannot **harm** each other in Fiefs.\n \n**Crisis:** Scrap this card and agents on it.\n \n**When Secured:** You may replace 1 Rival city that has a Seat token with a Loyal city. Bury this card.",
+      ),
+    ),
+    ...["F1505", "F1506"].map((id) =>
+      guild(
+        id,
+        "Arms Interest",
+        "weapon",
+        "**Assemble (Build):** Gain 1 Weapon.\n \n**Prelude:** You may discard this to gain Weapons up to your number of empty resource slots. If the Weapon supply empties, steal the Weapon instead.",
+        2,
+      ),
+    ),
+    guild("F1305", "Blight Hunters", "weapon", "When attacking in **battle,** you can damage and destroy Blight by dealing only 1 hit *(instead of 2).*", 2),
+    guild(
+      "F1306",
+      "Blight Reapers",
+      "material",
+      "**Harvest (Tax):** Destroy 1 damaged Blight from a system you control. *(Do not take it as a Trophy.)* Gain 1 resource of the planet in that system, or gain any 1 resource if it is a gate.",
+      2,
+    ),
+    ...["F1307", "F1308", "F1309"].map((id) =>
+      vox(
+        id,
+        "Blight Purge",
+        "**Crisis:** Each player gains 2 Power per Blight Trophy they have. Bury this card.\n \n**When Secured:** Gain 2 Power per Blight Trophy you have. Return all Blight Trophies of Rivals to the supply. Discard this card.",
+      ),
+    ),
+    vox(
+      "F1310",
+      "Blight Panic",
+      "**Crisis** In turn order, each player must return 1 Loyal agent from the Court for each Blight at a Loyal building or Flagship. Bury this card.\n \n**When Secured:** Destroy all damaged Blight in a cluster with Loyal pieces, taking them as Trophies. Bury this card.",
+    ),
+    { ...CAMPAIGN_COURT.find((c) => c.id === "CC15")!, print: "F1311" },
+    guild("F1205", "Pirate Smugglers", "weapon", "You may **tax** Rival cities with any Loyal ships, ignoring control, but you do not capture an agent if you do not control it.", 2),
+    ...["F1209", "F1210"].map((id) =>
+      vox(
+        id,
+        "Rumors Spread",
+        "**Crisis:** In the rolled cluster, flip all Rumor tokens face up and return all agents on them. If this flipped any Rumors, discard this card.\n \n**When Secured:** You may place an agent on a Rumor token in a system with Loyal pieces. Discard this card.",
+      ),
+    ),
+    vox(
+      "F1111",
+      "Planet-Eater Loose",
+      "**Crisis:** Roll the event die again. If you roll the same symbol, place a Broken World token on the rolled planet. Resolve the Breaking Worlds card.\n \n**When Secured:** Roll 1 skirmish die per agent here. If you roll at least 3`symbol:hit`, gain 3 Power, draw the bottom card from the action discard pile, and bury this card. If not, this card and agents on it remain.",
+    ),
+    guild("F1006", "Mind Managers", "psionic", "**Manipulate (Influence):** Choose a Rival that you have a Captive of. Peek at their hand, take 1 card from it, then give any card from your hand.", 0),
+    ...["F1009", "F1010"].map((id) =>
+      vox(id, "Against Hegemony", "***Scrap this if no Banners are on the map.***\n \n**Crisis:** Bury this card.\n \n**When Secured:** You may take any Banners you control as Trophies. Discard this card."),
+    ),
+    guild(
+      "F1012",
+      "Happy Hosts",
+      "weapon",
+      "**Pacify (Secure):** Capture all damaged ships you control except Loyal ones.\n \nWhen Captives are returned in **scoring**, you may keep 1 Captive per Banner that you control or is uncontrolled.",
+      0,
+    ),
+    guild("F906", "Portal Seekers", "relic", "In **scoring**, you fulfill a grand ambition if you control the Portal token. *(Fulfilling three grand ambitions does not gain you more Power.)*", 2),
+    ...["F909", "F910", "F911"].map((id) =>
+      vox(
+        id,
+        "Seek the Portal",
+        "**Crisis:** In turn order, each player must scrap 1 Loyal ship on the map.\n \n**When Secured:** If you control the Portal token, scrap any number of ***any*** ships in its system. Gain 2 Power per ship scrapped. Shuffle this card into the Court deck.",
+      ),
+    ),
+    LIGHT("F816", "The Young Light", 3),
+    LIGHT("F825", "The Prophet", 0),
+    {
+      id: "F1602",
+      name: "Claims of Nobility",
+      kind: "lore" as const,
+      text: "**Crisis:** The player holding this card must take the Claim Fief action.\n \n**Claim Fief (Tax):** Attach this to a Court card. You may place a Seat token above a Loyal city you control in a cluster with no Seat.",
+    },
+    guild(
+      "F1102",
+      "Sycophants",
+      "weapon",
+      "When you **Provoke Outrage**, keep this card, and you may place 2 fresh ships at a planet of the Outrage type once per turn.\n \n**Prelude:** You may discard this to place 3 ships in a system you control.",
+    ),
+    guild(
+      "F1203",
+      "Pirate Fleet",
+      "weapon",
+      "When attacking in **battle**, you may collect raid dice even if there are no defending buildings or Flagships. If you do this, you can only steal resources, max 1 per damaged defending ship.",
+    ),
+    guild("F1302", "Spore Ships", "psionic", "When you take a **Catapult move,** Blight no longer ends it.\n \n**Spawn (Build):** Damage 1 fresh Blight you control to place 1 damaged Blight in the same system."),
+    guild(
+      "F1503",
+      "Arsenal Keepers",
+      "weapon",
+      "When you take a Weapon, you may place it here instead. *(Even if you're taking for the Imperial Trust!)*\n \nWeapons on this card are frozen. Their raid cost is `symbol:key` `symbol:key` each.",
+    ),
+    ARMISTICE("F216"),
+    ARMISTICE("F217"),
+  ]
+    .flatMap((c) => (c.id === "F1102" ? [c, { ...c, print: "F1702" }] : [c]))
+    .map((c) => [c.print ?? c.id, c]),
 );

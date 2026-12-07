@@ -83,6 +83,18 @@ function census(g: Game) {
   assert.equal(g.discard.length + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0), g.chapter > 1 || g.discard.length ? deck(g.n).length : 0, "action cards");
 }
 
+test("Outrage with no agent in supply holds a placeholder, and the next agent to enter the supply takes its place", () => {
+  const g = blank();
+  const p = g.players[0];
+  p.agents = 0;
+  g.outrage(0, "fuel", null);
+  assert.deepEqual([p.outrage, p.owed, g.owing], [["fuel"], 1, 1]);
+  p.agents = 2;
+  g.stack = [{ t: "endRound" }];
+  g.decision();
+  assert.deepEqual([p.owed, p.agents, g.owing], [0, 1, 0]);
+});
+
 test("the map: 24 systems, chains of planets, gates in a ring", () => {
   const adj = adjacency([]);
   assert.equal(adj.length, SYSTEMS);
@@ -1360,12 +1372,16 @@ test("Railgun Arrays: the attacker takes a hit before collecting dice", () => {
   turn(g, 0);
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
-  g.rng = dice(3, 3);
   g.apply({ kind: "hit", target: "damaged" });
+  assert.equal(g.players[1].trophies[0][SHIP], 1);
+  // 1 ship left collects 1 die
+  const picks = g.options(g.stack.at(-1)!)!;
+  assert.ok(picks.length > 0 && picks.every((c) => c.kind === "battle" && c.system === x && c.defender === 1 && c.assault + c.skirmish + c.raid === 1));
+  g.rng = dice(3, 3);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 1, raid: 0 });
   g.decision();
   assert.equal(g.battle!.roll.hit, 0);
-  assert.equal(g.players[1].trophies[0][SHIP], 1);
-  assert.equal(g.rng(), 0.51, "1 die rolled: 1 ship left");
+  assert.equal(g.rng(), 0.51, "1 die rolled");
 });
 
 test("Ancient Holdings: a seventh slot, filled last and raided for 4 keys", () => {

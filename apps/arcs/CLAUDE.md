@@ -15,7 +15,7 @@ The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `r
 - `scripts/sim.ts` seats one player against a field (`--test`, `--field`: `random`, `default`, `league`, a variant, or `-step` for the default without that step) and prints its win rate. `--test` takes a comma-separated list. `--drops` measures every step by dropping it, and `--variants` plays every entry in `scripts/variants.ts`, both against defaults. `hard+<name>` seats round 3's card model with `<name>` making the rest. `hard@<model.json>` seats round 3's card model with that action model.
 - `scripts/variants.ts` holds `LEAGUE`, a default from every version (`v1` to today's), rebuilt from today's steps and the old ones in `PREVIOUS`. A `league` field seats them in turn. Rules cycle, so a new rule goes into `STEPS` only when it beats today's default against the league, at 2, 3 and 4 players. Its comment gives the gain, its old step goes into `PREVIOUS`, and a new version joins `CHANGES`. Variants that lost get deleted, and the README keeps their results.
 - `scripts/decisions.ts` plays default games and, at about one decision in `--every`, plays each option out on `--deals` redeals of the hidden cards, everyone playing the default after. Options 2 standard errors behind drop out. The best then plays again against the default's pick on fresh redeals, since the best of many noisy options looks better than it is. It groups the decisions where playouts clearly prefer another option by the step that made the pick. `--hard` plays `hard` everywhere and samples only the decisions it leaves to the rules. 300 games of 4 take 5 minutes on 8 cores. A rule from it still needs the league.
-- `campaign.ts`: the Blighted Reach campaign's Act I, `class Campaign extends Game`. Cards and Fate data are in `fates.ts`, from the cards repo's `blightedreach.yml`. Objective start spaces, Faithful pips and the dice faces are read off arcs-ttpg's `campaign/` textures. The base game calls a few methods the campaign overrides (`controls`, `hostile`, `halts`, `cards`, `ends`, `following`, `scored`), so base sims run the same code as before. Imperial ships, Blight and Free buildings are seats `E`, `B` and `F` past the players in `fresh`, `damaged`, `buildings` and `trophies`. `new Campaign({ players, rng, fates })` sets up, deals Fates (or seats `fates`) and plays 3 chapters. Then `intermission()` runs steps A to E and ends the game, with the most Power as a provisional winner. Summits are propose and accept: a `talks` task goes round the table, each proposal is an `offer` (what I do for you), an `ask` (what you do for me) and an `answer`, and a player makes at most 3 proposals a Summit. All 8 A Fates play (`READY`), and each seat is dealt 2. A Faithful action card is a `Card` with `faithful: true`. Its suit is the side it shows, `zeal` or `wisdom`, and `options` offers both sides of one in hand. `faith` is the stack, `joined` the Faithful cards in the action deck, and `burned` the action cards Teach scrapped. In the Court a Faithful card is a `Court` card of kind `faithful`, attached through `attachments`. `golems` holds the 4 Golems by kind, each in a system or with a seat. The Hearth's holder keeps Golems on the card. A Rival's Golem lowers `open(p)` by 1, so it fills their rightmost open slot. Not in yet: Dealmakers' Bargain, Flagships, and everything after Act I (`TODO.md`). `map.ts`'s `symbol(s)` is a planet's ID symbol (▲ ☾ ⬡), which `describe.ts` adds to a system's label in a campaign and `WithIcons` draws as Phosphor's triangle, moon and hexagon.
+- `campaign.ts`: the Blighted Reach campaign's Act I, `class Campaign extends Game`. Cards and Fate data are in `fates.ts`, from the cards repo's `blightedreach.yml`. Objective start spaces, Faithful pips and the dice faces are read off arcs-ttpg's `campaign/` textures. The base game calls a few methods the campaign overrides (`controls`, `hostile`, `halts`, `cards`, `ends`, `following`, `scored`), so base sims run the same code as before. Imperial ships, Blight and Free buildings are seats `E`, `B` and `F` past the players in `fresh`, `damaged`, `buildings` and `trophies`. `new Campaign({ players, rng, fates })` sets up, deals Fates (or seats `fates`) and plays Acts I, II and III, 3 chapters each. `intermission()` runs steps A to E after each Act. After Act I it also runs step F: each seat picks a Fate from `offered`, and `next()` sets up Act II. After Act II, step A runs `conclude(seat)`, the Fate's Act II Resolution card, and each seat that failed picks a C Fate (`C_FATES`, F17 to F24). `thirdSetup(seat)` is a Fate's Act III setup. `grand(seat)` is an A or B Fate's two grand ambitions, which score with the declared ones. `thirdEnd()` scores the C Fates' objectives after a chapter's scoring, and a completed one with at least 1 Power wins the game. Otherwise the most Power wins after Act III's third chapter. The Gate Wraith's Twisted Passage is a 25th system, `TWISTED`, which exists only once a Gate Wraith sets up. Loops over `SYSTEMS` skip it, so nobody builds or taxes there. Battles, Blight moves and Blight Crises loop to `fresh.length` to include it. `passages` are the gates with a Passage token: `breach(gate)` blocks the gate, joins its neighbors to the Passage in `adj` and moves its pieces there. `twist` is the event die's symbol beside the Passage, and `adj[TWISTED]` holds the planets with that symbol. `dead` is the ships on The Dead Live. The unit tests cover each C Fate. Random campaigns reach all 24 Fates only when the objectives are forced to 0. Summits are propose and accept: a `talks` task goes round the table, each proposal is an `offer` (what I do for you), an `ask` (what you do for me) and an `answer`, and a player makes at most 3 proposals a Summit. All 8 A Fates play (`READY`), and each seat is dealt 2. A Faithful action card is a `Card` with `faithful: true`. Its suit is the side it shows, `zeal` or `wisdom`, and `options` offers both sides of one in hand. `faith` is the stack, `joined` the Faithful cards in the action deck, and `burned` the action cards Teach scrapped. In the Court a Faithful card is a `Court` card of kind `faithful`, attached through `attachments`. `golems` holds the 4 Golems by kind, each in a system or with a seat. The Hearth's holder keeps Golems on the card (`slot` null). A Rival's Golem fills resource slot `slot` on their board. `fit`, `empty` and the `arrange` options work around those slots, and an `arrange` choice's `golems` says where each goes. `flagship[seat]` is a Flagship: its system, and its board's 6 Upgrades with an Armor above each (`UPGRADES`, left to right as on the board in arcs-ttpg's `flagship-board.jpg`). The Flagship piece is one of the seat's fresh ships in that system, so control, presence and moves count it. `loose(s, seat)` is the fresh ships something can hit, cede or replace. A move with `flagship: true` counts the Flagship in `fresh`. A hit on `flagship N` hits column N's Armor, or its Upgrade once the Armor is gone. The Intermission's step A runs `resolve(seat)`, the Fate's Act I Resolution card. `RESOLUTION` in `fates.ts` holds the cards it adds to the Court deck. `secondSetup(seat)` is a kept A Fate's Act II setup card. Its objective starts at `FATES[].second`, read off the Act II Objective card in arcs-ttpg's `f0Nb.jpg`. All sixteen A and B Fates are in `SECOND`. A B Fate's start space is `B_FATES[].second`. `equip(seat)` is the part of a B Fate's setup that needs the Flagship. `next()` queues a `replenish` task for the Fates that refill to 8 ships. `secondEnd()` scores the objectives that advance at a chapter's end. A player who failed Act I can't keep their Fate, so only a completed objective reaches a Fate's Act II. `laws` holds the Fate cards in the rules booklet by id: Imperial Protectors (F108), Imperial Quorum (F113), Partisan Seizing (F616), Use Imperial Foundries (F703), the Magnate's F318 to F320, the Advocate's F413 and F414, the Caretaker's F514 and F515, and the Founder's F214, F215 and F222. The Magnate's Monopoly cards are `monopolies`. The Believer's Doctrine and Ideals are `doctrine` and `ideals`. The Commonwealth is `members`, `commonwealth` (the ambition box its marker is on) and `armistices`. `scored` rescores the Commonwealth's ambition with `share`. The B Fates' state: the Pathfinder's `portal`, `opened` and `clues`; the Hegemon's `banners`, `spirited`, `bodied` and `scuttled`; the Planet Breaker's `fragments`, `hammers`, `hammer`, `broken` and `rubble`; the Pirate's `hoard` and `looted`; the Pacifist's `witnesses`, `minted` and `well`; the Peacekeeper's `arsenal`; the Warden's `seats`, read through `lord(c)` and `vassal(seat, c)`. A `steal` or `spend` slot past the board is `WELL`, `ARSENAL` or `HOARD + i`. `TODO.md` lists what isn't in yet. Lore cards don't count a Flagship's buildings, except Hidden Harbors. Galactic Rifles rolls a die for the Flagship like any fresh ship. `map.ts`'s `symbol(s)` is a planet's ID symbol (▲ ☾ ⬡), which `describe.ts` adds to a system's label in a campaign and `WithIcons` draws as Phosphor's triangle, moon and hexagon.
 - `node --test 'src/*.test.ts'` runs the rules as tests, with a test for each Court card. It also plays 300 random games, the last 150 with Leaders & Lore, and checks that every ship, city, agent, resource, Court card and action card is somewhere.
 - `TODO.md` is the plan. `HISTORY.md` is what was tried and measured, by topic. Read its section before a speed pass or a change to the search or the models. New results go there, and only how things stand goes here.
 
@@ -38,7 +38,7 @@ These are the engine's readings where the rules or the components leave somethin
 - Pips by card, and the dice faces, come from arcs-ttpg's textures and dice templates.
 - Surpassing with a 7 always seizes the initiative when nobody has seized it yet.
 - Every Loyal ship in the battle system attacks, fresh or damaged.
-- With no agent in supply, Outrage covers its slot without one. The rules ask for a placeholder that becomes an agent later. The engine never places that agent.
+- With no agent in supply, Outrage covers its slot with a placeholder (`owed`). The next agent to enter the supply replaces it, before the next decision (`settle`). Clearing Outrage clears placeholders first.
 - A catapult stops after 30 hops, so a random player can't bounce forever.
 - When the Court deck runs out, the Court row stays short.
 
@@ -92,6 +92,8 @@ In the engine:
 - Golems aren't resources. Nobody trades them in a Summit in Act I. A raid can take them. The Hearth always has room, so a Rival's spent Golem can always go to the Hearth's holder. The Warrior Golem doesn't override the Truce Law.
 - Spreading the Faith (errata): attach first, then scrap. No attach, no scrap.
 - Destroying a Free city Provokes Outrage. Its ransack takes nothing, since a ransack secures cards with the defender's agents and the Free States have none.
+- Dealmakers: the Court refills after the Rival secures, before the Bargain's influence and secure.
+- Ancient Holdings' slot holds a Golem.
 
 Not in the engine yet:
 
@@ -99,7 +101,6 @@ Not in the engine yet:
 - Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above.
 - Cards that hold resources have slots for them (rule 9.3.1).
 - In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
-- Dealmakers: the Court refills after the Rival secures, before the Bargain's influence and secure.
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
 
 Campaign readings no ruling covers, not yet confirmed by the user:
@@ -112,7 +113,13 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Imperial Authority taxes without a Captive only where the Steward couldn't tax the city otherwise.
 - The Magnate's exception counts Favors and resources, not which ones: each one the Magnate gave a Rival this Summit cancels one that Rival gives back.
 - A Regent with no resource, Trophy, Captive or agent for a Demand becomes an Outlaw only if the First Regent chooses.
-- A Rival's Golem fills their rightmost open slot and costs that slot's keys to raid. Nobody rearranges it or discards it. A raider needs an empty slot to take one, unless they hold the Hearth.
+- A Rival's Golem costs its slot's keys to raid. A raider needs an empty slot to take one, unless they hold the Hearth.
+- The player who spends or discards a Golem picks the Rival's empty slot it goes in. The Rival rearranges it the next time they take a resource or a Golem.
+- A player may discard a Golem in place of a resource only when a Rival has an empty slot or holds the Hearth. Otherwise they'd keep it.
+- A Golem in a slot that closes moves to an open slot, and the resource there joins the ones to discard.
+- Dealmakers' Bargain: the Rival needs more agents on the card than each other player, the Steward included. The Rival resolves the card's When Secured. The Bargain's influences and secure are the plain actions. The Steward takes them if they can, and the influences stop when their agents run out.
+- All 4 Golems flip to Awake in Act II setup, those on the map too.
+- Stone-Speakers without the Hearth takes as many Golems as its holder has empty slots.
 - The Protector Golem repairs every Loyal damaged ship. It repairs nobody else's.
 - The Warrior Golem destroys every damaged ship in the system that its spender may harm. A Regent's Warrior spares Imperial ships, and Rival Regents' ships where Imperial ships are. Loyal ships return to the supply. It leaves Blight alone, since Blight aren't ships.
 - The spender picks which Rival gets a spent Golem. It goes there Sleeping.
@@ -125,11 +132,88 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Teach's suit is any planet type where the Believer has a Loyal city.
 - A card attached to a secured card goes to the securer's Guild cards without a When Secured. A removed card's agents don't move to the card that slides down.
 - A protected Guild card has `keys: 0`.
+- Step F: players pick their Fates in turn order, so a later player sees the earlier picks. The rules have everyone choose in secret and reveal together.
+- Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 6 of 3 types.
+- Act II setup: a gate with a Flagship has ships, so it gets no Blight.
+- A Flagship builds its 1 ship a turn (2 with a Ship Crane) on top of what starports in its system build. The ship is damaged if a Rival controls the system.
+- A Flagship that attacks with no fresh starport on its board collects no die. Other Loyal ships there still collect theirs.
+- A hit on a Flagship with no Upgrade left does nothing. A destroyed Upgrade or Armor is a Trophy, like a building.
+- In a Crisis, hits go to other fresh Loyal ships, then to the Flagship's Armor and Upgrades, then to damaged ships.
+- Control Array taxes without a Captive only where its holder couldn't tax the city otherwise, like Imperial Authority.
+- Slipstream Drive moves Loyal ships only. No Imperial ships move along.
+- A player with no Loyal piece on the map places 3 ships at a gate of their choice, then the Flagship there (FAQ on rule 20.1.1). The engine does it at the Flagship's setup, not in step D.
+- The Steward's failed Resolution takes Dealmakers from whoever has it, or from the Court discard pile.
+- Tax Collectors: the taxer picks the supply or the Outlaw's board. The board is an option only when the Outlaw has that resource.
+- Hunter Squads rerolls like Seeker Torpedoes: the attacker picks which assault faces to reroll, once.
+- Empire Falls hits each Imperial ship once: fresh ones become damaged and damaged ones are destroyed.
+- "Bury this if you're an Outlaw" also buries the card when an Outlaw secures it.
+- Imperial Quorum: a lone Regent has the most starports and the most cities, even with none built. The Regent who takes the Imperial Action picks Escalation's system.
+- Imperial Protectors spares a system with a fresh Imperial ship, as its reminder says.
+- The Partisan's "play an action card while you have the initiative" is leading. A follower who seizes does it after playing.
+- People's Hero advances by the Partisan's Guild cards after the Outrage clears.
+- Clearing Outrage returns an agent only if one is missing from everywhere else an agent can be.
+- A Partisan who switches Fates scraps Partisan Seizing and clears their Outrage, as the card says.
+- Outrage Spreads' Crisis reads the rolled planet as the rolled symbol's planet in the rolled cluster.
+- Imperial Defectors replaces Imperial ships only as far as the Outlaw's supply goes. The rest stay. With no Outlaw it does nothing.
+- Command Chaos takes Imperial Officers from a player, the Court deck or the Court discard pile. An Outlaw who secures it buries the attached Officers before they may become a Regent.
+- Honor Guard's "any Weapons" is a Weapon resource on the player board.
+- The Admiral's Act II counts a Trophy taken in any battle, attacking or defending. Captives count from securing and from taxing.
+- Monopolies: the holder's own supply counts toward "more than half". The total in play is 5 minus the resources on the 2-player ambition boxes. A deal needs consent only from a third-party holder. The engine doesn't offer a forced resource deal that needs consent, unless Call to Order compelled it.
+- War Profiteering adds the Weapons the holder has. A Cartel's or a Monopoly's supply adds to its ambition.
+- A scrapped Golem is nowhere. Unstable Golems' When Secured takes the Golem only if the player has room. The Seeker moves the Flagship too. The Protector repairs Rivals' and Imperial ships.
+- Lore under Librarians' attachment counts as securing lore, so the Caretaker advances 2. Guild Supremacy (L13) can't be transferred. Transfer Golem needs room.
+- Liaisons gain on every Copy of their action. The "may" is always taken. A Liaison's Prelude attaches to any Court card with no agents, the Council included.
+- Guild Struggle gives to the next seat in turn order. A protected Guild card can't be forced in a Summit.
+- Advocate's Demand: a Rival with no agents gives the card. An Advocate with no agents gives no Favor. Guild Overseers leaves before the failed Resolution counts suits. Its search treats cards of one id as one.
+- Faithful cards print the any-ambition symbol, so they still declare any ambition after Pluralistic Faith goes. Doctrinal Faith covers every declare in a round where the player played a Faithful card, face down too.
+- The Young Light and The Prodigal One use the Unions' spot beside a played card. A played card takes one of them or one Union. The Set Doctrine edict asks whoever holds The Young Light as a Guild card.
+- Plot to Kidnap takes The Young Light from a player, the Court deck or the Court discard pile. Its When Secured shuffles the action discard pile.
+- The Believer's Act II advances by all the Power an untied first place gains, city bonus included.
+- Political Intrigue: left is the next seat. A player with no agent gives no Favor. With 2 players the moon gives the one Rival 2 Favors.
+- Book of Liberation builds a Free building where the Founder could build a Loyal one, outside Empire-controlled systems. It takes the Free States out of the Founder's battles. Other harm to Free buildings isn't checked.
+- Commonwealth Membership: a Member taxes Free cities on planets, builds ships at Free starports, builds beside Free buildings, repairs them and Catapults from Free starports, wherever no fresh Imperial ship is. Those pieces are fresh. Damaging a Free city is harm too.
+- The Armistice stops a Member's battles against Members and the Free States. Other harm isn't checked. Securing it scatters the card's agents one at a time after the Court refills, so the new card can take them. The secured card's When Secured sees no Loyal agents. Any Member may hold the least Power alone, a lone Member included.
+- The Commonwealth Ambition: the Founder places the marker on the ambition they just declared, once a chapter. A winning non-Member gains double first and second place plus their city bonus. A neutral win at 2 players gains nothing. The Founder's "win an ambition" still reads individual places.
+- The Pathfinder's Portal is a random planet, and the engine knows it. Players only see what a Clue's X or Check says. A third Clue takes the oldest off the map.
+- The Hegemon's Banners can't be harmed or repaired. Nothing adds a Warlord Trophy for one. The 4 scrapped ships come from the supply first.
+- The Planet Breaker's Break World gives Trophies for what it destroys. Its buildings go to `rubble`. A Rival answers the Hammer with a battle there, through `resist`.
+- The Pirate always places stolen resources on the Hoard.
+- The Pacifist's gained Psionic always goes to the Well. Witnesses don't ride Catapults. A flipped Witness is a sixth Psionic (`minted`).
+- The Blight Speaker, Pacifist, Peacekeeper and Warden replenish 1 ship a system, each system once.
+- The Peacekeeper's Weapons always go to Arsenal Keepers, stolen ones included. Oath of Peace returns every Trophy but Blight to its owner's supply. Warlord still scores, and then the Peacekeeper's Power goes back. With a Peacekeeper, no Weapon goes in the Warlord box in Act II at 2 players.
+- The Warden: a Seat is "controlled" by whoever controls its system. A Fief's cities are the cities on the map in the cluster, the gate's included, and no Flagship's. Claim Fief attaches to any Court card. Feudal Law's harm is a hit: a Lord's hit on a Vassal's piece in the Fief, or a Vassal's on the Lord's, Provokes Outrage of each planet type in the cluster that has a city. Raids and other harm aren't checked. The Lord title cards aren't cards in the engine.
 
-Readings no ruling covers, not yet confirmed by the user:
+The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
-- Railgun Arrays' hit comes after the attacker picks dice. If it destroys a ship, the roll drops the dice past the ships left: raid dice first, then skirmish, then assault.
-- Galactic Rifles rolls at most 6 dice. A city it destroys Provokes Outrage and ransacks, as in a battle.
-- Gate Ports captures on a Sprinter Drives move too.
-- A gate city destroyed Provokes Outrage of each of its types, and ransacks once.
+- Railgun Arrays' hit comes before the attacker picks dice, as the card says. After the hit, the attacker picks dice for the ships left (`railgun` task).
+- Galactic Rifles rolls at most 6 dice, since there are only 6 skirmish dice. Everything after the roll happens as in a battle (rule 7.7.2 on): a city it destroys Provokes Outrage and ransacks.
+- Gate Ports captures on a Sprinter Drives move too. Sprinter Drives grants another move, and Gate Ports triggers on moves.
+- A gate city destroyed Provokes Outrage of each of its types. It ransacks once, since it's one city.
+
+Act III readings no ruling covers, not yet confirmed by the user:
+
+- Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too. It's offered only before the Blight Crises of a rolled or resolved Crisis, not before the Blight Speaker's Anger.
+- Vow of Fairness offers each Trophy and Captive as its own steal for 1 key, after the raid's other steals are offered. The Arbiter's limit is the Rival's empty slots when scoring starts, and each piece given counts against it, Trophies and Captives too.
+- Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions and Dealmakers' Bargain. A ransack takes a card with a token only in a battle in its Fief. A secure by someone neither Lord nor Vassal returns the token to the supply.
+- The Caretaker's grand ambitions always scrap: their last lore card other than the Golem Hearth, and a Golem they have.
+- Warden's Levy ships take 2 hits each, like ships. The first hit damages a fresh one, and once all are damaged the next destroys one (`scarred`).
+- A Bunker is a building target in battle once the defender's other buildings are gone, like a Flagship's board. A destroyed Bunker is no Trophy. Its destroyer scraps a Survivalist's Captive of another Rival first, then one of their own. A repair clears all its hits. Blight Crises hit only ships, so they never harm a Bunker.
+- Sower of Division: "get the initiative marker from Surpassing" means it changes hands. A Partisan who keeps it by Surpassing places nothing. The Rival's slot counts as their Outrage, without discards. When the Rival clears it, the agent goes back to the Partisan.
+- Conspiracies: the secure's refill offers each of the Conspirator's Guild cards and each ambition box with no marker. A Council secure doesn't refill, so it offers nothing.
+- The Overlord's setup Outrage goes on any planet type, and its 2 ships on any planet of that type.
+- Rebuke of the Keepers counts Relics in resource slots.
+- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder.
+- The forced Forgive in the Call to Order needs the Rival to have an empty slot for the Psionic. A Psionic Monopoly holder who must consent and hasn't been forced blocks it.
+- Judge's Chosen: nobody holds it until the first Judge Sets Agenda. The Chosen moves and battles with the Judge's ships the way a Regent does with Imperial ships, without Loyal ships of their own. The Judge's Flagship stays put. A Chosen who is also a Regent acts with the Imperial ships only. The Chosen doesn't repair the Judge's ships.
+- Each Rival of the Pirate guesses the Haven among the planets they control, in turn order, before the winner is named. A Rival who controls no planet doesn't guess.
+- The Redeemer's Relic scrap and the Haven guesses come after the chapter's other scoring. A completed objective is checked after the Relic scrap (`verdict`).
+- Resettling is offered at the start of Act III's first chapter, to each C Fate with a Flagship. With no ship in supply, the Flagship leaves without a ship in its place.
+- The Gate Wraith's Breaking Gates uses the Wraith's own starport first, then a Free one, then a Rival's (Catapult Overdrive). With no starport, it's the Flagship's Slipstream Drive.
+- A Passage token's gate is out of play like a blocked cluster's. Its buildings return to their supplies. Its ships, Blight, Flagships, Golems and Witnesses go to the Twisted Passage.
+- The setup's Passage goes on any gate the Wraith picks, and its pieces go to the Twisted Passage too.
+- Blight a Crisis places on a gate with a Passage goes to the Twisted Passage, and so do ships the Golem of the rolled cluster's gate gathers. A Blight Crisis of a rolled cluster leaves the Twisted Passage alone, since it's in no cluster.
+- Every ship destroyed while a Gate Wraith plays goes to The Dead Live, Imperial ships and Crisis losses included. Trophies of ships taken this chapter return there after scoring, whoever holds them.
+- Nobody builds, taxes or secures from the Twisted Passage, since it has no slots. Players battle only Blight there: the card bars harming Rivals, and I read the Empire as a Rival too. Blight there has Blight Crises, and Blight Society moves it out like ships. Players move out of it with the move action, and a ship or Blight leaving it rerolls the event die.
+- Passage Storms' When Secured moves ships of the securer from the Twisted Passage to any planets, one move at a time, until they stop.
+- Passage Storms' Crisis damages fresh pieces there, and destroys damaged ones. A Flagship there stays fresh.
