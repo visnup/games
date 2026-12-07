@@ -234,7 +234,7 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
             </span>
           </div>
           <Slots game={game} seat={p.seat} />
-          <div className="font-numbers mt-1 flex items-center gap-3 opacity-90">
+          <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
             <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand`}>
               <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-white/70" />
               {p.hand.length}
@@ -253,8 +253,8 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
                 ))}
               </span>
             )}
+            <Spoils game={game} seat={p.seat} />
           </div>
-          <Spoils game={game} seat={p.seat} />
           {p.guild.length > 0 && (
             <div className="mt-1 text-xs opacity-75">
               {p.guild.map((c, i) => (
@@ -324,7 +324,7 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-1 font-sans text-xs">
       {p.captives.some(Boolean) && <span className="opacity-75">Captives</span>}
       {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
       {trophies.length > 0 && <span className="ml-1 opacity-75">Trophies</span>}
