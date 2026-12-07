@@ -231,18 +231,22 @@ export const STEPS = {
    * and 2 players (100,000 games each). Counting its extra dice as ships gained less than half that.
    */
   battle(g, d) {
-    const stock = declared(g).filter((a) => STOCK.includes(a));
-    const rich = g.players.map((q) => stock.some((a) => ahead(g, q.seat, a)));
-    const raids = new Set<string>();
-    if (rich.includes(true)) for (const o of d.options) if (o.kind === "battle" && o.raid) raids.add(`${o.system} ${o.defender} ${o.raid}`);
+    // Committed's 2 extra dice
+    const rebel = g.is(d.seat, "LEAD05");
+    let rich: boolean[] | undefined;
+    let raids: Set<number> | undefined;
     return best(d, "battle", (c) => {
       if (c.assault) return null;
       const theirs = g.ships(c.system, c.defender);
-      // Committed's 2 extra dice
-      const rebel = g.is(d.seat, "LEAD05");
       if (!rebel && g.fresh[c.system][d.seat] <= theirs) return null;
+      if (!rich) {
+        const stock = declared(g).filter((a) => STOCK.includes(a));
+        rich = g.players.map((q) => stock.some((a) => ahead(g, q.seat, a)));
+        raids = new Set();
+        if (rich.includes(true)) for (const o of d.options) if (o.kind === "battle" && o.raid) raids.add(100 * o.system + 10 * o.defender + o.raid);
+      }
       const dice = Math.min(6, g.ships(c.system, d.seat) + (rebel ? 2 : 0));
-      const r = !theirs || (rich[c.defender] && raids.has(`${c.system} ${c.defender} ${dice}`)) ? dice : 0;
+      const r = !theirs || (rich[c.defender] && raids!.has(100 * c.system + 10 * c.defender + dice)) ? dice : 0;
       return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? g.players[c.defender].power + (rich[c.defender] ? 5 : 0) : null;
     });
   },
