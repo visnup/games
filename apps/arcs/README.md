@@ -176,7 +176,7 @@ Some lore loses only because the bots misplayed it. Sprinter Drives first measur
 
 Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the odds look like. Medium battles only with more fresh ships than the defender. Once Medium's Rebel battled with any fresh ships, Rebel went from -7.5, -7.8 and -17.6 points to -3.9, -3.1 and -8.3 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Feastbringer should still declare: a Feastbringer who never declared went from -6.1 to -13.0 points at 4 players.
 
-Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat).
+Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points.
 
 ### What Hard knows that the rules don't
 
@@ -362,6 +362,7 @@ Its second lead paid. Playouts kept preferring Guild card Preludes that the defa
 | v16: with Gatekeepers, battle at a gate with its 2 extra dice            |      -0.1 |      +0.2 |      -0.1 | within the noise             |
 | v16: battle at even fresh ships                                          |      -0.2 |      -0.4 |      +0.3 | within the noise             |
 | v16: battle with any fresh ships, as Rebel does                          |      -1.7 |      -1.2 |      -0.3 | rejected                     |
+| v16: never battle at random, with or without Leaders & Lore              |      -0.4 |      -0.1 |      +0.3 | within the noise             |
 
 Playouts at the card decisions alone (leading, following and seizing), with the default everywhere else, beat the default 61.7% to 50.5% at 2 players (2,000 games, ±2.2 points, 16 redeals a decision, `--test playouts-16`). So card play has the most room left. At 4 and 3 players, playouts seize at 6% and 8% of the default's holds, and pass at 13% of its leads. Every rule for when to seize or pass lost, by up to 18 points. When to seize depends on more than a rule here can see, which is a learned model's job.
 
