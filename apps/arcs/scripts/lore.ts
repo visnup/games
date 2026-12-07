@@ -1,0 +1,65 @@
+/**
+ * What each leader and lore card is worth. Plays games with Leaders & Lore and `--test` in every
+ * seat. The bots draft at random, so who holds a card is random too. A card's worth is its
+ * holders' win rate and Power margin less every seat's.
+ * `node scripts/lore.ts --players 4 --n 100000`
+ */
+import { parseArgs } from "node:util";
+import { parallel } from "kit/parallel.ts";
+import { Game, mulberry32 } from "../src/game.ts";
+import { LEADERS, LORE } from "../src/leaders.ts";
+import { policy as named } from "./sim.ts";
+
+type Tally = Record<string, number>;
+
+export function worths(players: number, test: string, seed: number, n: number): Tally {
+  const rng = mulberry32(seed);
+  const policy = named(test);
+  const t: Tally = {};
+  const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
+  for (let i = 0; i < n; i++) {
+    const g = new Game({ players, rng, leaders: true, policies: policy });
+    try {
+      g.run();
+    } catch {
+      continue;
+    }
+    if (!g.over) continue;
+    for (const p of g.players) {
+      const win = +(g.winner === p.seat);
+      const margin = g.margin(p.seat);
+      for (const id of ["all", p.leader!, ...p.lore]) {
+        add(`${id}|n`, 1);
+        add(`${id}|win`, win);
+        add(`${id}|win2`, win);
+        add(`${id}|margin`, margin);
+        add(`${id}|margin2`, margin ** 2);
+      }
+    }
+  }
+  return t;
+}
+
+if (import.meta.main) {
+  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" }, test: { type: "string", default: "hard" } } });
+  const players = Number(args.players);
+  const t = await parallel<Tally>(import.meta.url, "worths", [players, args.test], Number(args.n), (a, b) => {
+    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
+    return a;
+  });
+  const get = (k: string) => t[k] ?? 0;
+  const mean = (id: string, x: string) => get(`${id}|${x}`) / get(`${id}|n`);
+  const se = (id: string, x: string) => Math.sqrt((mean(id, `${x}2`) - mean(id, x) ** 2) / get(`${id}|n`));
+  console.log(`${args.n} games of ${players} with Leaders & Lore, ${args.test} in every seat, drafting at random`);
+  console.log("card                     held   win − all (±2se)   margin − all (±2se)");
+  const sign = (x: number, d: number) => `${x >= 0 ? "+" : ""}${x.toFixed(d)}`;
+  const rows = [...LEADERS, ...LORE].map(({ id, name }) => {
+    const win = 100 * (mean(id, "win") - mean("all", "win"));
+    const margin = mean(id, "margin") - mean("all", "margin");
+    return [win, `${name.padEnd(22)}${String(get(`${id}|n`)).padStart(7)}   ${sign(win, 1).padStart(6)} (${(200 * se(id, "win")).toFixed(1)})      ${sign(margin, 2).padStart(6)} (${(2 * se(id, "margin")).toFixed(2)})`] as const;
+  });
+  for (const group of [rows.slice(0, LEADERS.length), rows.slice(LEADERS.length)]) {
+    console.log("");
+    for (const [, line] of [...group].sort((a, b) => b[0] - a[0])) console.log(line);
+  }
+}

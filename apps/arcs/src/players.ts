@@ -220,6 +220,14 @@ export const STEPS = {
     return best(d, "build", (c) => (c.piece === "ship" ? g.players.reduce((x, q) => x + (q.seat !== d.seat ? g.ships(c.system, q.seat) : 0), 0) : null));
   },
   /**
+   * Turn down Sprinter Drives' extra move. The move steps took it after every move, carrying ships
+   * past where they meant to stop. Holding Sprinter Drives went from -11.3 to -1.0 points against
+   * the table for Medium, and from -8.6 to -1.2 for Hard (100,000 games of 4).
+   */
+  sprint(g, d) {
+    return g.stack.at(-1)?.t === "sprint" ? best(d, "stop", () => 0) : undefined;
+  },
+  /**
    * Move every fresh ship to take control of a planet with a Rival city to tax or room to build.
    * Leaving one behind our buildings lost 1.7, 3.0 and 4.3 points at 4, 3 and 2 players (80,000 games against the league).
    */
@@ -327,6 +335,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   tax: ["tax"],
   influence: ["influence"],
   ship: ["build"],
+  sprint: ["stop"],
   move: ["move"],
   gate: ["move"],
   repair: ["repair"],
