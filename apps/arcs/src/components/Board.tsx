@@ -395,11 +395,13 @@ function Ambitions({ game }: { game: Game }) {
                   <AmbitionIcon a={a} className="size-4" /> {a}
                 </td>
                 <td className="text-xs opacity-80">{markers.map((m) => `${m.first}/${m.second}`).join(" + ")}</td>
-                {game.players.map((p) => (
-                  <td key={p.seat} className="font-numbers text-right" style={{ color: SEATS[p.seat] }}>
-                    {game.count(a, p)}
-                  </td>
-                ))}
+                {game.players
+                  .toSorted((p, q) => game.count(a, q) - game.count(a, p))
+                  .map((p) => (
+                    <td key={p.seat} className="font-numbers text-right" style={{ color: SEATS[p.seat] }}>
+                      {game.count(a, p)}
+                    </td>
+                  ))}
               </tr>
             );
           })}
