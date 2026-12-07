@@ -22,8 +22,8 @@ function policy(name: string): Policy {
   if (name in VARIANTS) return VARIANTS[name];
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);
   if (name === "expert") return expert;
-  if (name.startsWith("expert@")) return search(8, 64, 0, 2, 0, 2, flatten(JSON.parse(readFileSync(name.slice(7), "utf8"))));
-  if (name.startsWith("search-")) return search(...(name.slice(7).split("_").map(Number) as [number, number, number?, number?, number?, number?]));
+  if (name.startsWith("expert@")) return search(8, 64, 0, 2, 0, 2, 0, flatten(JSON.parse(readFileSync(name.slice(7), "utf8"))));
+  if (name.startsWith("search-")) return search(...(name.slice(7).split("_").map(Number) as [number, number, number?, number?, number?, number?, number?]));
   if (name.startsWith("playouts")) return playouts(Number(name.split("-")[1] ?? 16));
   if (name.endsWith(".json")) return learned(flatten(JSON.parse(readFileSync(name, "utf8"))));
   throw new Error(`no player ${name}`);

@@ -26,8 +26,10 @@ export function redeal(g: Game, seat: number, seed: number) {
  * decisions. 3 searches action decisions and the rest of 2 to 4 options, which the rules make.
  * With `self` 1, Hard plays the searching seat in the playouts. With `race` 1, options 2 standard
  * errors behind the leader stop early, and with 2 the models' top pick wins if it's still racing.
+ * With `court` 1, a decision whose top options include an influence or secure plays every option a
+ * chapter further. With 2, only those options play a chapter further.
  */
-export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0, model: Forest = actions): Policy {
+export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0, court = 0, model: Forest = actions): Policy {
   const base = model === actions ? hard : learned(forest, defaultPolicy, model);
   return {
     choose(g: Game, d: Decision) {
@@ -53,13 +55,16 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
         .slice(0, k);
       if (top.length < 2) return top[0][0];
       const seed = Math.floor(g.rng() * 2 ** 31);
+      const courtly = (i: number) => d.options[i].kind === "influence" || d.options[i].kind === "secure";
+      const further = court === 1 && top.some(([i]) => courtly(i));
       const playout = (i: number, j: number) => {
+        const end = g.chapter + chapters + +(further || (court === 2 && courtly(i)));
         const c = redeal(g, d.seat, seed + j);
         c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? base : defaultPolicy));
         try {
           c.decision();
           c.apply(d.options[i]);
-          for (let e = c.decision(); e && c.chapter <= g.chapter + chapters; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
+          for (let e = c.decision(); e && c.chapter <= end; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
         } catch {
           return -30;
         }
