@@ -222,14 +222,22 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
     <div className="grid grid-cols-2 gap-2 xl:grid-cols-1 xl:content-start">
       {game.players.map((p) => (
         <section key={p.seat} className={`seat text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-2">
             <b className="truncate">
               <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
               {bot(p.seat) && ` (${bot(p.seat)} bot)`}
               {p.seat === view && " (you)"}
               {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>
-            <span className="font-numbers text-lg" title={`Power, of ${TARGET[game.n]} to win`}>
+            {p.outrage.length > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-1 self-center text-xs">
+                <span className="opacity-75">Outrage</span>
+                {p.outrage.map((r) => (
+                  <Resource key={r} r={r} className="size-4" />
+                ))}
+              </span>
+            )}
+            <span className="font-numbers ml-auto text-lg" title={`Power, of ${TARGET[game.n]} to win`}>
               {p.power}
             </span>
           </div>
@@ -245,14 +253,6 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
                 {p[`${kind}s`]}
               </span>
             ))}
-            {p.outrage.length > 0 && (
-              <span className="inline-flex items-center gap-1 font-sans text-xs">
-                <span className="opacity-75">Outrage</span>
-                {p.outrage.map((r) => (
-                  <Resource key={r} r={r} className="size-4" />
-                ))}
-              </span>
-            )}
             <Spoils game={game} seat={p.seat} />
           </div>
           {p.guild.length > 0 && (
