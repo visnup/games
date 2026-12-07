@@ -1,10 +1,10 @@
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { type Choice, type Game, RAID } from "./game.ts";
-import { name, TYPE } from "./map.ts";
+import { cluster, id, TYPE } from "./map.ts";
 
-/** A system as players read it: its number, and a planet's resource. */
-export const place = (s: number) => (TYPE[s] ? `${name(s)} ${TYPE[s]}` : `gate ${name(s)}`);
+/** A system as players read it: its cluster, and a planet's resource or "gate". */
+export const place = (s: number) => `${cluster(s) + 1} ${TYPE[s] ?? "gate"}`;
 
 export const cardName = (c: Card) => `${c.number} ${c.suit}`;
 
@@ -132,7 +132,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
       r.self && `${r.self} self-hit${r.self > 1 ? "s" : ""}`,
       r.intercept && "intercept",
     ].filter(Boolean);
-    return `${who(+battle[1])} battles ${who(+battle[2])} at ${battle[3]} and rolls ${parts.join(", ") || "nothing"}`;
+    return `${who(+battle[1])} battles ${who(+battle[2])} at ${place(id(battle[3]))} and rolls ${parts.join(", ") || "nothing"}`;
   }
   const intercept = line.match(/^(\d) intercepts for (\d+)$/);
   if (intercept) return `${who(+intercept[1])}'s intercept lands ${intercept[2]} hit${+intercept[2] > 1 ? "s" : ""}`;
@@ -147,6 +147,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
   }
   return line
     .replace(/\bBC\d\d\b/g, (id) => courtName(id))
+    .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
     .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/^everyone passes$/, "Everyone passes")

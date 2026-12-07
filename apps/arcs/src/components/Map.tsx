@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
+import { place } from "../describe.ts";
 import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
@@ -84,21 +85,21 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const control = game.controller(s);
         const gate = isGate(s);
         const [x, y] = at(s, gate ? 0.3 : 0.45);
-        const tag = TYPE[s] ? 40 : 26;
+        const tag = TYPE[s] ? 32 : 20;
         const big = gate ? 1.2 : 1.6;
         const [tx, ty] = gate ? edge(s, big * tag, big * 16) : edge(s, 0, 0);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
-              {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
+              {control !== null && <title>{`${SEAT_NAMES[control]} controls ${place(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
             <g transform={`translate(${tx} ${ty}) scale(${big})`}>
               <rect x={-tag / 2} y={-8} width={tag} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
-              <text x={TYPE[s] ? -6 : 0} y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
-                {name(s)}
+              <text x={TYPE[s] ? -5 : 0} y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
+                {cluster(s) + 1}
               </text>
-              {TYPE[s] && <Resource r={TYPE[s]!} x={4} y={-6.5} width={13} height={13} />}
+              {TYPE[s] && <Resource r={TYPE[s]!} x={0} y={-6.5} width={13} height={13} />}
             </g>
             <g transform={`translate(${x} ${y}) scale(${pieces})`}>
               {Array.from({ length: SLOTS[s] }, (_, i) => {
