@@ -105,7 +105,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col gap-3">
+        <div className="flex flex-col gap-3 xl:h-[calc(100dvh-1.5rem)] xl:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
           <div className="mt-auto hidden xl:block">
             <Ambitions game={game} />
@@ -219,7 +219,7 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
 
 function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) => string; bot: (s: number) => string | null; turn: number | null; view: number }) {
   return (
-    <div className="grid grid-cols-2 gap-2 xl:grid-cols-1 xl:content-start xl:overflow-y-auto">
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-1 xl:content-start">
       {game.players.map((p) => (
         <section key={p.seat} className={`seat text-sm ${turn === p.seat ? "current" : ""}`} style={{ borderTop: `4px solid ${SEATS[p.seat]}`, ["--glow" as string]: SEATS[p.seat] }}>
           <div className="flex items-baseline justify-between gap-2">
