@@ -77,7 +77,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const tag = TYPE[s] ? 40 : 26;
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
-            <path d={wedge(s)} fill={gate ? "#17142f" : "#1f1a3d"} {...(control === null ? { className: "stroke-white/10", strokeWidth: 1 } : { stroke: SEATS[control], strokeWidth: 3 })}>
+            <path d={wedge(s)} fill={gate ? "#17142f" : "#1f1a3d"} className="stroke-white/10" strokeWidth={1}>
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
