@@ -176,7 +176,7 @@ Some lore loses only because the bots misplayed it. Sprinter Drives first measur
 
 Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the odds look like. Medium battles only with more fresh ships than the defender. Once Medium's Rebel battled with any fresh ships, Rebel went from -7.5, -7.8 and -17.6 points to -3.9, -3.1 and -8.3 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Feastbringer should still declare: a Feastbringer who never declared went from -6.1 to -13.0 points at 4 players.
 
-Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points.
+Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Hard's Warrior gained +0.8, +0.9 and +1.0 from the same rule (100,000 games each, Hard in every seat). The other two fixes don't help Hard, whose models already play those cards: Medium's Rebel battles cost Hard's Rebel 2.8 to 4.0 points, and never pruning cost Living Structures up to 0.5. Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points.
 
 ### What Hard knows that the rules don't
 

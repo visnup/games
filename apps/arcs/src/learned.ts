@@ -3,7 +3,7 @@ import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import { type Choice, type Decision, type Game, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
 import { isGate, RESOURCES, SLOTS, TYPE } from "./map.ts";
-import { defaultPolicy, want } from "./players.ts";
+import { defaultPolicy, violent, want } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
 const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
@@ -191,7 +191,10 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
       const pick = base.choose(g, d);
       if (isCards(d)) {
         const xs = rows(g, d, pick);
-        return argmax(scoreAll(forest, xs, xs[0].length - OPTION));
+        const s = scoreAll(forest, xs, xs[0].length - OPTION);
+        // Warrior: +0.8, +0.9 and +1.0 points at 4, 3 and 2 players (100,000 Hard games each)
+        d.options.forEach((c, i) => c.kind === "lead" && c.declare && violent(g, d.seat, c.declare) && (s[i] = -Infinity));
+        return argmax(s);
       }
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);

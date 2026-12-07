@@ -44,7 +44,7 @@ const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
  * Warrior scores Empath at second place's Power when first, so it never declares Empath: +0.6, +1.1
  * and +2.9 points for holding Warrior against the table at 4, 3 and 2 players (200,000 games each).
  */
-const violent = (g: Game, seat: number, a: Ambition) => a === "empath" && g.is(seat, "LEAD06");
+export const violent = (g: Game, seat: number, a: Ambition) => a === "empath" && g.is(seat, "LEAD06");
 
 /** The Rival with the most Power. */
 const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
