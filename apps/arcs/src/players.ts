@@ -268,6 +268,14 @@ export const STEPS = {
     });
   },
   /**
+   * Demagogue's Bold influences every card it can. Holding Demagogue went from -2.2, -4.1 and -2.2
+   * points against the table to -0.9, -1.1 and +2.2 at 4, 3 and 2 players (200,000 games each).
+   * Influencing none lost 2.5 to 4.7.
+   */
+  bold(g, d) {
+    return g.stack.at(-1)?.t === "bold" ? best(d, "influence", () => 0) : undefined;
+  },
+  /**
    * Influence a card we don't already outnumber the Rivals on, where one more agent outnumbers them
    * or ties them, outnumbering first. Against the league, that's +11.4, +15.1 and +15.5 points at 4,
    * 3 and 2 players over piling agents onto a card we already lead (20,000 games each). Ties add
@@ -414,6 +422,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   battle: ["battle"],
   tax: ["tax"],
   nurture: ["nurture"],
+  bold: ["influence"],
   influence: ["influence"],
   ship: ["build"],
   sprint: ["stop"],
