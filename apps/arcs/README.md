@@ -30,7 +30,7 @@ The advice is only as good as the simulation. The simulation follows Buried Gian
 - The Court is a row of cards. Players influence them with agents. You secure a card when you have the most agents on it, and then it's yours. Guild cards are lasting effects. Vox cards act once.
 - The game ends when someone has 27 Power at 4 players, 30 at 3 or 33 at 2, or after chapter 5. The most Power wins.
 
-## Your turn: what am I even doing?
+## Beginner advice: what am I even doing?
 
 New players get stuck at the same moment. It's your turn. You hold six cards. Every one of them does something. Nothing tells you what to want. This section is a way to think about that turn. The rest of the guide backs each piece of it with numbers.
 
@@ -53,7 +53,7 @@ Everything you do feeds one loop:
 3. **Cities pay resources.** Resources score ambitions. You can also spend a resource for an extra action.
 4. **Battles break the Rivals' loops.** A battle destroys Rival pieces for Trophies. A raid also steals their resources and Guild cards.
 
-The Court sits beside the loop. A Guild card is a lasting edge. Some Guild cards also count toward ambitions. The bots secure about three a game. So the Court is worth a few of your actions. The map is worth the rest.
+The Court sits beside the loop. A Guild card is a lasting edge. Guild cards also count toward ambitions. The bots secure about three a game. So the Court is worth a few of your actions. The map is worth the rest.
 
 ### Pick a card
 
@@ -187,7 +187,7 @@ Teaching Hard more about the Court tied too. A model that sees the Court in more
 
 ### Guild cards
 
-"If a card says Union on it, you need it." Placing Unions gained 1.6 to 4.3 points. Playouts found three more uses of Guild cards: muster ships with Guild cards that offer it, gain all you can with Mining and Shipping Interest, and steal with Silver-Tongues. Together with taking Guild cards over stealing resources, those gained 5.1, 7.3 and 3.4 points.
+"If a card says 'Union' on it, you need it," says Francis Snyder's [A Low Key Guide to Winning Base Arcs](https://boardgamegeek.com/thread/3223590/article/43588991#43588991) on BoardGameGeek. Placing Unions gained 1.6 to 4.3 points. Playouts found three more uses of Guild cards: muster ships with Guild cards that offer it, gain all you can with Mining and Shipping Interest, and steal with Silver-Tongues. Together with taking Guild cards over stealing resources, those gained 5.1, 7.3 and 3.4 points.
 
 Trade a resource for a Relic with Relic Fence, unless that resource counts for a declared ambition. That gained 1.2, 1.0 and 0.7 points (40,000 games). Elder Broker's Prelude gained nothing. Hard holds on to the Cartels and Gatekeepers most of the time: it plays Material Cartel's Prelude in 10% of the games it holds it, and Fuel Cartel's in 26%.
 
@@ -338,7 +338,7 @@ I deleted two rules on 2026-12-07. One moved every fresh ship toward Rivals rath
 
 #### Strategy guides
 
-Arcs has few written guides. The advice below came from reviews at [Giant Brain](https://giantbrain.co.uk/2025/07/21/arcs-de-triomphe/) and [Space-Biff!](https://spacebiff.com/2024/04/23/arcs/), from BoardGameGeek threads the user pasted in, and from a summary of guides and videos the user pasted in. Each piece became a variant, played against the league. The gains are points of win rate over the default of the day (80,000 games, ±0.3 points; 40,000, ±0.5; or 20,000, ±0.7).
+Arcs has few written guides. The advice below came from reviews at [Giant Brain](https://giantbrain.co.uk/2025/07/21/arcs-de-triomphe/) and [Space-Biff!](https://spacebiff.com/2024/04/23/arcs/), from BoardGameGeek threads the user pasted in, Francis Snyder's [A Low Key Guide to Winning Base Arcs](https://boardgamegeek.com/thread/3223590/article/43588991#43588991) among them, and from a summary of guides and videos the user pasted in. Each piece became a variant, played against the league. The gains are points of win rate over the default of the day (80,000 games, ±0.3 points; 40,000, ±0.5; or 20,000, ±0.7).
 
 | advice                                                       | 4 players | 3 players | 2 players | verdict                  |
 | ------------------------------------------------------------ | --------: | --------: | --------: | ------------------------ |
