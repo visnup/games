@@ -57,7 +57,10 @@ if (import.meta.main) {
   const rows = [...LEADERS, ...LORE].map(({ id, name }) => {
     const win = 100 * (mean(id, "win") - mean("all", "win"));
     const margin = mean(id, "margin") - mean("all", "margin");
-    return [win, `${name.padEnd(22)}${String(get(`${id}|n`)).padStart(7)}   ${sign(win, 1).padStart(6)} (${(200 * se(id, "win")).toFixed(1)})      ${sign(margin, 2).padStart(6)} (${(2 * se(id, "margin")).toFixed(2)})`] as const;
+    return [
+      win,
+      `${name.padEnd(22)}${String(get(`${id}|n`)).padStart(7)}   ${sign(win, 1).padStart(6)} (${(200 * se(id, "win")).toFixed(1)})      ${sign(margin, 2).padStart(6)} (${(2 * se(id, "margin")).toFixed(2)})`,
+    ] as const;
   });
   for (const group of [rows.slice(0, LEADERS.length), rows.slice(LEADERS.length)]) {
     console.log("");

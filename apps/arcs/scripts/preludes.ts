@@ -20,7 +20,7 @@ export function counts(players: number, test: string, seed: number, n: number): 
       const i = base.choose(g, d);
       if (g.turn) {
         const turn = seen.get(g.turn) ?? seen.set(g.turn, new Set()).get(g.turn)!;
-        for (const o of d.options) if (o.kind === "prelude" && !turn.has(o.card)) turn.add(o.card), add(`${o.card}|offered`), held.add(o.card);
+        for (const o of d.options) if (o.kind === "prelude" && !turn.has(o.card)) (turn.add(o.card), add(`${o.card}|offered`), held.add(o.card));
       }
       const c = d.options[i];
       if (c.kind === "prelude") add(`${c.card}|played`);
