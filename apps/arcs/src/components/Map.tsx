@@ -95,7 +95,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
                 if (!b) return <Building key={i} kind="city" x={bx} y={-19} width={20} height={18} opacity={0.6} />;
                 return <Building key={i} kind={b.kind} color={SEATS[b.owner]} x={bx} y={-19} width={20} height={18} opacity={b.damaged ? 0.45 : 1} />;
               })}
-              <Ships game={game} s={s} y={SLOTS[s] ? 10 : 0} />
+              <Ships game={game} s={s} y={SLOTS[s] ? 10 : 0} control={control} />
             </g>
           </g>
         );
@@ -133,8 +133,8 @@ function Supply({ game, scale }: { game: Game; scale: number }) {
   );
 }
 
-/** Each seat's ships in `s`, a count beside each icon: filled for fresh, a broken link for damaged. Two to a row. */
-function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
+/** Each seat's ships in `s`, a count beside each icon: filled for fresh, a broken link for damaged. Two to a row. The controller's fresh ships are underlined. */
+function Ships({ game, s, y, control }: { game: Game; s: number; y: number; control: number | null }) {
   const items = game.players.flatMap((p) =>
     [
       ["ship", game.fresh[s][p.seat]],
@@ -153,6 +153,7 @@ function Ships({ game, s, y }: { game: Game; s: number; y: number }) {
             <text x={3} y={4} className="fill-white text-[11px] font-bold">
               {k}
             </text>
+            {kind === "ship" && seat === control && <rect x={-12} y={8} width={24} height={3} rx={1.5} fill={SEATS[seat]} />}
           </g>
         );
       })}
