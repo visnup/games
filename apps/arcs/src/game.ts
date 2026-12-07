@@ -88,7 +88,7 @@ export type Player = {
 };
 
 type Mode = "surpass" | "copy" | "pivot";
-export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial" | `flagship ${number}` | "bunker";
+export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial" | `flagship ${number}` | "bunker" | "banner";
 
 /** Every choice a player makes, one decision at a time. */
 export type Choice =
@@ -99,7 +99,7 @@ export type Choice =
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource }
   | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true }
-  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "free city" | "free starport" | "blight" | "bunker" }
+  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
   | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true }
   | { kind: "influence"; card: number }
@@ -775,7 +775,7 @@ export class Game {
     for (const a of allowed) {
       if (any && out.length) return out;
       if (a === "tax")
-        for (let s = 0; s < SYSTEMS; s++) {
+        for (let s = 0; s < this.buildings.length; s++) {
           const bs = this.buildings[s];
           for (let slot = 0; slot < bs.length; slot++) {
             const b = bs[slot];
@@ -887,7 +887,7 @@ export class Game {
   builds(seat: number): Choice[] {
     const p = this.players[seat];
     const out: Choice[] = [];
-    for (let s = 0; s < SYSTEMS; s++) {
+    for (let s = 0; s < this.buildings.length; s++) {
       if (this.blocked[s]) continue;
       const bs = this.buildings[s];
       if (isGate(s) && this.present(s, seat)) {
@@ -926,7 +926,7 @@ export class Game {
       const card = id;
       if (INTERESTS[id]) for (let count = 1; count <= this.empty(p); count++) out.push({ kind: "prelude", card, count });
       else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.players[v].slots.includes(CARTELS[id]))) out.push({ kind: "prelude", card });
-      else if (UNIONS[id]) this.played.forEach((x, target) => x.up && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target) && out.push({ kind: "prelude", card, target }));
+      else if (UNIONS[id]) this.played.forEach((x, target) => x.up && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
       if (MUSTER.includes(id) && p.ships) for (let s = 0; s < SYSTEMS; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
       if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
@@ -1076,7 +1076,7 @@ export class Game {
         const guarded = this.guarded(from);
         const out: Choice[] = [];
         if (!guarded) d.slots.forEach((r, slot) => r && RAID[slot] <= t.keys && out.push({ kind: "steal", from, slot }));
-        d.guild.forEach((c, card) => (c.keys ?? 0) <= t.keys && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
+        d.guild.forEach((c, card) => c.keys !== 0 && (c.keys ?? 0) <= t.keys && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "rob": {
@@ -1086,7 +1086,7 @@ export class Game {
           const d = this.players[from];
           const guarded = this.guarded(from);
           if (t.what !== "guild" && !guarded) d.slots.forEach((r, slot) => r && (t.what === "any" || r === t.what) && d.slots.indexOf(r) === slot && out.push({ kind: "steal", from, slot }));
-          if (t.what === "any" || t.what === "guild") d.guild.forEach((c, card) => (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
+          if (t.what === "any" || t.what === "guild") d.guild.forEach((c, card) => c.keys !== 0 && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
         }
         return out.length ? (t.optional ? [{ kind: "stop" }, ...out] : out) : null;
       }
@@ -1839,10 +1839,13 @@ export class Game {
 
   /** Unions draw their cards back, the rest go to the action discard pile, and the initiative moves. */
   endRound() {
+    const first = this.initiative;
     if (this.seized !== null) this.initiative = this.seized;
     else if (this.surpass) this.initiative = this.surpass[0];
-    for (const u of this.unions) {
-      this.players[u.seat].hand.push(this.played[u.target].card);
+    // a card both a Union and The Young Light claim goes to the first in Choice Order
+    const after = (seat: number) => (seat - first + this.n) % this.n;
+    for (const [i, u] of this.unions.entries()) {
+      if (!this.unions.some((v, j) => v.target === u.target && (after(v.seat) < after(u.seat) || (after(v.seat) === after(u.seat) && j < i)))) this.players[u.seat].hand.push(this.played[u.target].card);
       this.courtDiscard.push(u.card);
     }
     this.discard.push(...this.played.filter((_, i) => !this.unions.some((u) => u.target === i)).map((x) => x.card));
