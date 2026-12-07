@@ -81,14 +81,14 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
               {control !== null && <title>{`${SEAT_NAMES[control]} controls ${name(s)}`}</title>}
             </path>
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
-            <g transform={`translate(${tx} ${ty})`}>
+            <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
               <rect x={-tag / 2} y={-8} width={tag} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
               <text x={TYPE[s] ? -6 : 0} y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
                 {name(s)}
               </text>
               {TYPE[s] && <Resource r={TYPE[s]!} x={4} y={-6.5} width={13} height={13} />}
             </g>
-            <g transform={`translate(${x} ${y})`}>
+            <g transform={`translate(${x} ${y}) scale(1.5)`}>
               {Array.from({ length: SLOTS[s] }, (_, i) => {
                 const b = game.buildings[s][i];
                 const bx = (i - (SLOTS[s] - 1) / 2) * 22 - 10;
