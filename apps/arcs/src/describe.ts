@@ -44,8 +44,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return c.redraw ? "Redraw my hand" : "Keep my hand";
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
-      const r = c.as ?? TYPE[c.system]!;
-      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${place(c.system)}${c.as ? ` for ${c.as}` : ""}${g.supply[r] ? "" : " (the supply is out)"}`;
+      const r = c.as ?? TYPE[c.system];
+      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${place(c.system)}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
     }
     case "build":
       return c.summon ? `Summon a ship at ${place(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${place(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}`;

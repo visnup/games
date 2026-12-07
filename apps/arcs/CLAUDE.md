@@ -71,15 +71,22 @@ The user confirmed all the Court card readings on 2026-12-04:
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
 - Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
 
-Leaders & Lore readings, not yet confirmed by the user:
+Leaders & Lore follows Leder's FAQ and errata, in `../../../cards/content/{faq,errata}/arcs/en-US.yml` (read at its 2026-11-16 commit):
+
+- Attuned and Insatiable gain on a Copy or Pivot's tax or Nurture that a pip paid for. A tax of an empty stack still gains them.
+- Tactical and Charismatic: the engine offers only a move or influence that leaves a legal battle or secure. The FAQ undoes any other. The Tactical move may catapult.
+- Committed's 2 dice are mandatory.
+- Sprinter Drives moves any group of the fresh ships that just moved, from a gate they were dropped in too. It catapults from a Loyal starport. It isn't recursive.
+- Gate Stations: a gate city with no other city in its cluster has no type. Taxing it gains nothing but still takes a Captive. Destroying it Provokes no Outrage.
+- A gate holds at most one starport and one city. Cloud Cities holds one per planet, and is offered even when a slot is free.
+- Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
+- Galactic Rifles ignores battle modifiers.
+- Prune swaps only buildings in a planet's slots.
+
+Readings no ruling covers, not yet confirmed by the user:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
-- Attuned and Insatiable gain only on a tax a pip paid for. Nurture is a build, so it gains nothing extra.
-- Tactical and Charismatic before the main action: the engine offers moving or influencing first, then asks for the battle or secure. If none is legal by then, the turn goes on without one. The FAQ undoes the move instead.
 - Railgun Arrays' hit comes after the attacker picks dice. If it destroys a ship, the roll drops the dice past the ships left: raid dice first, then skirmish, then assault.
-- Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
 - Galactic Rifles rolls at most 6 dice. A city it destroys Provokes Outrage and ransacks, as in a battle.
-- Sprinter Drives' extra hop never catapults. Gate Ports captures on it too.
-- A gate holds one building from Gate Ports or Gate Stations. Cloud Cities is offered even when a slot is free.
-- Prune swaps only buildings in a planet's slots.
+- Gate Ports captures on a Sprinter Drives move too.
 - A gate city destroyed Provokes Outrage of each of its types, and ransacks once.

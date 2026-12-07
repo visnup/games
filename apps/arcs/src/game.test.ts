@@ -996,6 +996,14 @@ test("Mystic: Attuned gains a Psionic when taxing on a Copy or Pivot; Cryptic st
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: s("1.1"), slot: 0 });
   assert.deepEqual(g.players[0].slots.slice(0, 2), ["weapon", "psionic"]);
+  learns(g, 0, "L10");
+  g.buildings[s("1.2")][0] = { owner: 0, kind: "city", damaged: false };
+  g.players[0].cities = 3;
+  turn(g, 0, "construction", 1);
+  g.turn!.mode = "pivot";
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "nurture", system: s("1.2"), slot: 0 });
+  assert.deepEqual(g.players[0].slots.slice(0, 4), ["weapon", "psionic", "fuel", "psionic"], "Nurture too");
   const h = blank(3);
   leads(h, 0, "LEAD02");
   h.deploy();
@@ -1041,14 +1049,19 @@ test("Rebel: Committed collects 2 extra dice; Disorganized moves 2 ships at most
   turn(g, 0);
   const most = Math.max(...kinds(g, 0, "battle").map((c) => (c.kind === "battle" ? c.assault + c.skirmish + c.raid : 0)));
   assert.equal(most, 5);
+  assert.ok(
+    kinds(g, 0, "battle").every((c) => c.kind === "battle" && c.assault + c.skirmish + c.raid >= 2),
+    "the 2 extra dice are mandatory",
+  );
   assert.equal(Math.max(...kinds(g, 0, "move").map((c) => (c.kind === "move" ? c.fresh : 0))), 2);
 });
 
 test("Warrior: Tactical moves before or after a Copy's battle; Violent scores Empath as second place", () => {
   const g = blank(3);
   leads(g, 0, "LEAD06");
-  g.fresh[s("1.1")] = [1, 0, 0];
-  g.fresh[s("1.0")] = [0, 1, 0];
+  g.fresh[s("1.0")] = [1, 0, 0];
+  g.fresh[s("1.1")] = [0, 1, 0];
+  g.fresh[s("1.2")] = [0, 1, 0];
   turn(g, 0, "aggression", 1);
   g.turn!.mode = "copy";
   g.stack = [{ t: "act", seat: 0 }];
@@ -1058,9 +1071,14 @@ test("Warrior: Tactical moves before or after a Copy's battle; Violent scores Em
     g.stack.slice(-2).map((t) => t.t === "free" && t.allowed),
     [["battle"], ["move"]],
   );
-  g.apply({ kind: "move", from: s("1.1"), to: s("1.0"), fresh: 1, damaged: 0 });
+  assert.deepEqual(
+    g.decision()!.options.map((c) => c.kind === "move" && c.to),
+    [s("1.1"), s("1.2")],
+    "only moves that leave a battle",
+  );
+  g.apply({ kind: "move", from: s("1.0"), to: s("1.1"), fresh: 1, damaged: 0 });
   assert.ok(
-    g.decision()!.options.every((c) => c.kind === "battle" && c.system === s("1.0")),
+    g.decision()!.options.every((c) => c.kind === "battle" && c.system === s("1.1")),
     "then the battle",
   );
 
@@ -1162,19 +1180,34 @@ test("Galactic Rifles: skirmish dice for fresh ships, hits on a defender next do
   assert.equal(g.fresh[s("1.1")][0], 2, "nothing hits back");
 });
 
-test("Sprinter Drives: fresh ships may move once more, damaged ones with them", () => {
+test("Sprinter Drives: fresh ships that just moved may move once more, catapulting from a starport", () => {
   const g = blank(3);
   learns(g, 0, "L03");
+  g.buildings[s("1.2")][0] = { owner: 0, kind: "starport", damaged: false };
   g.fresh[s("1.1")] = [2, 0, 0];
   g.damaged[s("1.1")] = [1, 0, 0];
   turn(g, 0, "mobilization");
   g.stack = [{ t: "act", seat: 0 }];
-  g.apply({ kind: "move", from: s("1.1"), to: s("1.0"), fresh: 1, damaged: 1 });
+  g.apply({ kind: "move", from: s("1.1"), to: s("1.2"), fresh: 1, damaged: 1 });
   const d = g.decision()!;
   assert.deepEqual(d.options[0], { kind: "stop" });
-  assert.ok(d.options.slice(1).every((c) => c.kind === "move" && c.from === s("1.0") && c.fresh === 1));
-  g.apply({ kind: "move", from: s("1.0"), to: s("2.0"), fresh: 1, damaged: 1 });
+  assert.ok(d.options.slice(1).every((c) => c.kind === "move" && c.from === s("1.2") && c.fresh === 1 && !c.damaged));
+  g.apply({ kind: "move", from: s("1.2"), to: s("1.0"), fresh: 1, damaged: 0 });
+  assert.equal(g.stack.at(-1)!.t, "catapult");
+  g.apply({ kind: "stop" });
   assert.equal(g.stack.at(-1)!.t, "act", "only once");
+
+  const h = blank(3);
+  learns(h, 0, "L03");
+  h.buildings[s("1.1")][0] = { owner: 0, kind: "starport", damaged: false };
+  h.fresh[s("1.1")] = [2, 0, 0];
+  turn(h, 0, "mobilization");
+  h.stack = [{ t: "act", seat: 0 }];
+  h.apply({ kind: "move", from: s("1.1"), to: s("1.0"), fresh: 2, damaged: 0 });
+  h.apply({ kind: "move", from: s("1.0"), to: s("2.0"), fresh: 1, damaged: 0 });
+  h.apply({ kind: "stop" });
+  const from = new Set(h.decision()!.options.flatMap((c) => (c.kind === "move" ? [c.from] : [])));
+  assert.deepEqual([...from], [s("1.0"), s("2.0")], "the ship dropped in a gate too");
 });
 
 test("Mirror Plating and Signal Breaker: an intercept added for assault dice, and one ignored by all-fresh attackers", () => {
@@ -1236,6 +1269,11 @@ test("Gate Ports: a starport on a gate, and Rivals moving in lose an agent", () 
   g.apply({ kind: "build", system: x, piece: "starport" });
   assert.deepEqual(g.buildings[x], [{ owner: 0, kind: "starport", damaged: false }]);
   assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "build" && c.system === x && c.piece !== "ship"), "1 per gate");
+  learns(g, 0, "L08", "L11");
+  assert.ok(
+    kinds(g, 0, "build").some((c) => c.kind === "build" && c.system === x && c.piece === "city"),
+    "a city beside it",
+  );
   g.fresh[s("1.1")][1] = 1;
   g.hop(1, { kind: "move", from: s("1.1"), to: x, fresh: 1, damaged: 0 }, false, 0);
   assert.equal(g.players[0].captives[1], 1);
@@ -1301,6 +1339,16 @@ test("Gate Stations: a gate city taxes as any of its cluster's city types, and i
   g.hit(x, 0, "damaged city", 1);
   assert.deepEqual(g.players[1].outrage, ["weapon", "material"]);
   assert.equal(g.stack.filter((t) => t.t === "ransack").length, 1);
+
+  const h = blank(3);
+  learns(h, 0, "L11");
+  const y = s("2.0");
+  h.buildings[y] = [{ owner: 0, kind: "city", damaged: false }];
+  turn(h, 0, "administration");
+  assert.deepEqual(kinds(h, 0, "tax"), [{ kind: "tax", system: y, slot: 0 }], "no type, still taxed");
+  h.stack = [{ t: "act", seat: 0 }];
+  h.apply({ kind: "tax", system: y, slot: 0 });
+  assert.deepEqual(h.players[0].slots, Array(6).fill(null));
 });
 
 test("Railgun Arrays: the attacker takes a hit before collecting dice", () => {

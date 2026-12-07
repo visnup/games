@@ -138,6 +138,9 @@ export type Choice =
   | { kind: "rifles"; system: number; target: number; defender: number }
   | { kind: "torpedo"; dice: number[] };
 
+/** Sprinter Drives: where fresh Loyal ships just moved to, and how many. */
+type Moved = [system: number, fresh: number][];
+
 export type Decision = { seat: number; options: Choice[] };
 
 export interface Policy {
@@ -156,9 +159,9 @@ type Task =
   | { t: "seize"; seat: number }
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Mode | "lead" }
   | { t: "act"; seat: number }
-  | { t: "free"; seat: number; allowed: readonly Action[] }
-  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: boolean }
-  | { t: "sprint"; seat: number; at: number; fresh: number; damaged: number }
+  | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean }
+  | { t: "catapult"; seat: number; at: number; fresh: number; damaged: number; hops: number; sprint: Moved | null }
+  | { t: "sprint"; seat: number; moved: Moved }
   | { t: "extra"; seat: number; allowed: readonly Action[] }
   | { t: "draft"; seat: number }
   | { t: "setup" }
@@ -717,7 +720,7 @@ export class Game {
             if (b?.kind !== "city" || turn.taxed.includes(`${s}.${slot}`)) return;
             // Callow
             if ((b.owner === seat && p.leader !== "LEAD04") || this.controller(s) === seat) {
-              if (TYPE[s]) out.push({ kind: "tax", system: s, slot });
+              if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
               else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
             }
             if (b.owner !== seat && this.controller(s) === seat && this.has(p, "BC23")) {
@@ -767,6 +770,7 @@ export class Game {
           if (!ships) continue;
           // Committed
           const dice = ships + (isGate(s) && this.has(p, "BC08") ? 2 : 0) + (p.leader === "LEAD05" ? 2 : 0);
+          const least = p.leader === "LEAD05" ? 2 : 1;
           for (let def = 0; def < this.n; def++) {
             if (def === seat || !this.present(s, def)) continue;
             // Hidden Harbors
@@ -774,7 +778,7 @@ export class Game {
             const raids = !harbor && (this.buildings[s].some((b) => b?.owner === def) || !this.buildings.some((bs) => bs.some((b) => b?.owner === def)));
             for (let x = 0; x <= Math.min(6, dice); x++)
               for (let y = 0; x + y <= dice && y <= 6; y++)
-                for (let z = 0; x + y + z <= dice && z <= (raids ? 6 : 0); z++) if (x + y + z) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
+                for (let z = 0; x + y + z <= dice && z <= (raids ? 6 : 0); z++) if (x + y + z >= least) out.push({ kind: "battle", system: s, defender: def, assault: x, skirmish: y, raid: z });
           }
           if (any && out.length) return out;
         }
@@ -813,9 +817,9 @@ export class Game {
     for (let s = 0; s < SYSTEMS; s++) {
       if (this.blocked[s]) continue;
       const bs = this.buildings[s];
-      if (isGate(s) && !bs.length && this.present(s, seat)) {
-        if (p.starports && p.lore.includes("L08")) out.push({ kind: "build", system: s, piece: "starport" });
-        if (p.cities && p.lore.includes("L11")) out.push({ kind: "build", system: s, piece: "city" });
+      if (isGate(s) && this.present(s, seat)) {
+        if (p.starports && p.lore.includes("L08") && !bs.some((b) => b?.kind === "starport")) out.push({ kind: "build", system: s, piece: "starport" });
+        if (p.cities && p.lore.includes("L11") && !bs.some((b) => b?.kind === "city")) out.push({ kind: "build", system: s, piece: "city" });
       }
       if (p.lore.includes("L09") && SLOTS[s] && bs.length === SLOTS[s] && p.cities && p.slots.includes(TYPE[s]!) && this.present(s, seat)) out.push({ kind: "build", system: s, piece: "city", cloud: true });
       if (p.lore.includes("L01") && !this.turn!.summoned && p.ships && bs.some((b) => b?.kind === "city") && this.controller(s) === seat) out.push({ kind: "build", system: s, piece: "ship", summon: true });
@@ -898,27 +902,36 @@ export class Game {
           out.push(...this.actions(t.seat, allowed));
           // Tactical and Charismatic, first
           const pair = PAIRS[this.players[t.seat].leader!];
-          if (pair && (turn.mode === "copy" || turn.mode === "pivot") && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]], true).length) out.push({ kind: "first", action: pair[0] });
+          if (pair && (turn.mode === "copy" || turn.mode === "pivot") && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => this.leaves(t.seat, c, pair[1])))
+            out.push({ kind: "first", action: pair[0] });
         }
         out.push({ kind: "done" });
         return out;
       }
       case "free": {
-        const out = this.actions(t.seat, t.allowed);
+        const then = this.paired();
+        const out = this.actions(t.seat, t.allowed).filter((c) => !then || this.leaves(t.seat, c, then));
         return out.length ? out : null;
       }
       case "extra": {
         const out = this.actions(t.seat, t.allowed);
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
-      case "catapult":
-      case "sprint": {
+      case "catapult": {
+        const then = this.paired();
         const out: Choice[] = [{ kind: "stop" }];
         const most = this.is(t.seat, "LEAD05") ? 2 : Infinity;
-        if (t.t === "sprint" || t.hops < 30)
-          for (const to of this.adj[t.at])
-            for (let i = t.t === "sprint" ? 1 : 0; i <= t.fresh; i++) for (let j = 0; j <= t.damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from: t.at, to, fresh: i, damaged: j });
-        return t.t === "catapult" || out.length > 1 ? out : null;
+        if (t.hops < 30)
+          for (const to of this.adj[t.at]) for (let i = 0; i <= t.fresh; i++) for (let j = 0; j <= t.damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from: t.at, to, fresh: i, damaged: j });
+        return then ? out.filter((c) => c.kind === "stop" || this.leaves(t.seat, c, then)) : out;
+      }
+      case "sprint": {
+        const then = this.paired();
+        const out: Choice[] = [];
+        const most = this.is(t.seat, "LEAD05") ? 2 : Infinity;
+        for (const [from, fresh] of t.moved) for (const to of this.adj[from]) for (let i = 1; i <= Math.min(fresh, most); i++) out.push({ kind: "move", from, to, fresh: i, damaged: 0 });
+        const legal = then ? out.filter((c) => this.leaves(t.seat, c, then)) : out;
+        return legal.length ? [{ kind: "stop" }, ...legal] : null;
       }
       case "draft": {
         const p = this.players[t.seat];
@@ -1268,7 +1281,7 @@ export class Game {
           const p = this.players[t.seat];
           p.hand.push(...this.discard.splice(0, t.k));
         }
-        if (t.t === "catapult" && t.sprint) this.stack.push({ t: "sprint", seat: t.seat, at: t.at, fresh: t.fresh, damaged: t.damaged });
+        if (t.t === "catapult" && t.sprint) this.sprint(t.seat, t.fresh ? [...t.sprint, [t.at, t.fresh]] : t.sprint);
         return;
       }
       case "draft": {
@@ -1290,7 +1303,7 @@ export class Game {
         this.endPrelude();
         turn.pips--;
         const [first, then] = PAIRS[this.players[turn.seat].leader!];
-        this.stack.push({ t: "free", seat: turn.seat, allowed: [then] }, { t: "free", seat: turn.seat, allowed: [first] });
+        this.stack.push({ t: "free", seat: turn.seat, allowed: [then], paired: true }, { t: "free", seat: turn.seat, allowed: [first] });
         return;
       }
       case "gain":
@@ -1432,12 +1445,13 @@ export class Game {
 
     if (t.t === "catapult" && c.kind === "move") {
       this.stack.pop();
-      this.hop(t.seat, c, true, t.hops, t.sprint);
+      const drops = t.fresh - c.fresh;
+      this.hop(t.seat, c, true, t.hops, t.sprint && (drops ? [...t.sprint, [t.at, drops]] : t.sprint));
       return;
     }
     if (t.t === "sprint" && c.kind === "move") {
       this.stack.pop();
-      this.hop(t.seat, c, false, 0);
+      this.hop(t.seat, c, this.catapults(t.seat, c.from), 0);
       return;
     }
     // Beloved and Bold
@@ -1517,19 +1531,16 @@ export class Game {
         const b = this.buildings[c.system][c.slot]!;
         turn.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} taxes ${name(c.system)}`);
-        this.gain(seat, c.as ?? TYPE[c.system]!);
+        const r = c.as ?? TYPE[c.system];
+        if (r) this.gain(seat, r);
         if (b.owner !== seat) this.capture(seat, b.owner);
-        // Attuned and Insatiable
-        if (pip && (turn.mode === "copy" || turn.mode === "pivot")) {
-          if (p.leader === "LEAD02") this.gain(seat, "psionic");
-          if (p.leader === "LEAD03") this.gain(seat, "fuel");
-        }
-        return;
+        return this.attuned(seat, pip);
       }
       case "nurture":
         turn.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} nurtures ${name(c.system)}`);
-        return this.gain(seat, c.as ?? TYPE[c.system]!);
+        this.gain(seat, c.as ?? TYPE[c.system]!);
+        return this.attuned(seat, pip);
       case "prune": {
         const b = this.buildings[c.system][c.slot]!;
         const city = b.kind === "starport";
@@ -1596,9 +1607,8 @@ export class Game {
         return;
       }
       case "move": {
-        const catapult = this.buildings[c.from].some((b) => b?.owner === seat && b.kind === "starport");
         // Sprinter Drives
-        this.hop(seat, c, catapult, 0, c.fresh > 0 && p.lore.includes("L03"));
+        this.hop(seat, c, this.catapults(seat, c.from), 0, c.fresh > 0 && p.lore.includes("L03") ? [] : null);
         return;
       }
       case "battle": {
@@ -1671,8 +1681,8 @@ export class Game {
     if (torpedoes) this.stack.push({ t: "torpedo", seat, max: torpedoes });
   }
 
-  /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' hop, with `sprint`. */
-  hop(seat: number, c: Extract<Choice, { kind: "move" }>, catapult: boolean, hops: number, sprint = false) {
+  /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
+  hop(seat: number, c: Extract<Choice, { kind: "move" }>, catapult: boolean, hops: number, sprint: Moved | null = null) {
     const ctl = this.controller(c.to);
     this.fresh[c.from][seat] -= c.fresh;
     this.damaged[c.from][seat] -= c.damaged;
@@ -1681,7 +1691,33 @@ export class Game {
     // Gate Ports
     if (isGate(c.to) && ctl !== null && ctl !== seat && this.knows(ctl, "L08") && this.buildings[c.to].some((b) => b?.owner === ctl && b.kind === "starport" && !b.damaged)) this.capture(ctl, seat);
     if (catapult && isGate(c.to) && (ctl === null || ctl === seat)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
-    else if (sprint && c.fresh) this.stack.push({ t: "sprint", seat, at: c.to, fresh: c.fresh, damaged: c.damaged });
+    else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
+  }
+  sprint(seat: number, moved: Moved) {
+    if (moved.length) this.stack.push({ t: "sprint", seat, moved });
+  }
+  catapults(seat: number, s: number) {
+    return this.buildings[s].some((b) => b?.owner === seat && b.kind === "starport");
+  }
+  /** Attuned and Insatiable: a Copy or Pivot's tax or nurture gains one more. */
+  attuned(seat: number, pip: boolean) {
+    const p = this.players[seat];
+    if (!pip || (this.turn!.mode !== "copy" && this.turn!.mode !== "pivot")) return;
+    if (p.leader === "LEAD02") this.gain(seat, "psionic");
+    if (p.leader === "LEAD03") this.gain(seat, "fuel");
+  }
+  /** Tactical and Charismatic: the action the move or influence on top of the stack must leave legal. */
+  paired(): Action | null {
+    const t = this.stack.at(-2);
+    return t?.t === "free" && t.paired ? t.allowed[0] : null;
+  }
+  /** Whether `then` is still legal after `c`. */
+  leaves(seat: number, c: Choice, then: Action) {
+    const g = this.clone();
+    g.log = undefined;
+    if (c.kind === "move") g.hop(seat, c, false, 0);
+    else g.act(seat, c, false);
+    return g.actions(seat, [then], true).length > 0;
   }
 
   endPrelude() {

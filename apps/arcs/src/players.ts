@@ -181,7 +181,8 @@ export const STEPS = {
     return best(d, "battle", (c) => {
       const theirs = g.ships(c.system, c.defender);
       if (g.fresh[c.system][d.seat] <= theirs) return null;
-      const dice = Math.min(6, g.ships(c.system, d.seat));
+      // Committed
+      const dice = Math.min(6, g.ships(c.system, d.seat) + (g.is(d.seat, "LEAD05") ? 2 : 0));
       const r = !theirs || (rich[c.defender] && raids.has(`${c.system} ${c.defender} ${dice}`)) ? dice : 0;
       return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? g.players[c.defender].power + (rich[c.defender] ? 5 : 0) : null;
     });
