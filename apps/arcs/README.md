@@ -120,6 +120,8 @@ Medium never seizes the initiative. Seizing costs a card, and a card is up to fo
 
 Medium influences only Court cards it doesn't already lead, where one agent outnumbers or ties the most Rival agents. Capping influence that way was Medium's biggest single gain: 8 to 14 points in v7. Before it, Medium kept piling agents onto cards it already led. Influencing late lost 3 to 5 points. Influencing only cards with at most one agent on them lost 6 to 9.
 
+A known tactic is to influence with a psionic and secure with a relic on a turn when Administration was led. Medium and Hard almost never do it: Hard takes 4% of its chances, Medium none. A rule that always takes the combo tied, within 0.2 points at every player count, for Medium against the league (40,000 games) and for Hard against Hard (20,000 games).
+
 ### Guild cards
 
 "If a card says Union on it, you need it." Placing Unions gained 1.6 to 4.3 points. Playouts found three more uses of Guild cards: muster ships with Guild cards that offer it, gain all you can with Mining and Shipping Interest, and steal with Silver-Tongues. Together with taking Guild cards over stealing resources, those gained 5.1, 7.3 and 3.4 points.

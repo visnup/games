@@ -140,28 +140,4 @@ const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
 /** The earlier defaults, oldest first, then today's. */
 export const LEAGUE: Policy[] = CHANGES.map((change) => heuristic(...NAMES.flatMap((s) => change[s] ?? [s])));
 
-/**
- * On an Administration lead, holding a psionic and a relic: spend the psionic to influence a card
- * one agent short of outnumbering the Rivals, the one with the most Rival agents, then the relic to
- * secure it.
- */
-const combo: Step = (g, d) => {
-  const turn = g.turn;
-  if (g.lead?.suit !== "administration" || turn?.seat !== d.seat) return undefined;
-  const short = (i: number) => {
-    const { agents } = g.court[i];
-    const most = Math.max(...agents.filter((_, o) => o !== d.seat));
-    return agents[d.seat] <= most && agents[d.seat] + 1 > most ? most : null;
-  };
-  const spend = (r: "psionic" | "relic") => pick(d, (c) => (c.kind === "spend" && c.as === r && g.players[d.seat].slots[c.slot] === r ? 1 : null));
-  if (g.stack.at(-1)?.t === "free" && turn.spent.at(-1) === "psionic") return pick(d, (c) => (c.kind === "influence" ? short(c.card) : null));
-  if (turn.spent.includes("psionic")) return g.actions(d.seat, ["secure"]).length ? spend("relic") : undefined;
-  const p = g.players[d.seat];
-  if (!p.slots.includes("relic") || !p.agents || !g.court.some((_, i) => short(i) !== null)) return undefined;
-  return spend("psionic");
-};
-
-export const VARIANTS: Record<string, Policy> = {
-  ...Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p])),
-  combo: heuristic(...NAMES.flatMap((s): (StepName | Step)[] => (s === "spend" ? [combo, s] : [s]))),
-};
+export const VARIANTS: Record<string, Policy> = Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p]));
