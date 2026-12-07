@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
@@ -161,9 +161,20 @@ function Named({ text, game, who }: { text: string; game: Game; who: (s: number)
 /** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. */
 function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number) => string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // blank a stuck header's text while the next one slides over it, so no sliver of it shows
+  const cover = useCallback(() => {
+    const el = ref.current!;
+    const hs = [...el.querySelectorAll("h3")];
+    hs.forEach((h, i) => {
+      const next = hs[i + 1];
+      const top = next ? (next.nextElementSibling as HTMLElement).offsetTop - next.offsetHeight - el.scrollTop : Infinity;
+      h.style.color = top < h.offsetHeight ? "transparent" : "";
+    });
+  }, []);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
-  }, [picks.length]);
+    cover();
+  }, [picks.length, cover]);
   const from = Math.max(0, picks.length - 150);
   const hands: { chapter: number; hand: number; picks: [Pick, number][] }[] = [];
   picks.slice(from).forEach((p, i) => {
@@ -174,10 +185,10 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
   return (
     <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
       <h2 className="label m-0 mb-1">Log</h2>
-      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
+      <div ref={ref} onScroll={cover} className="relative min-h-0 flex-1 overflow-y-auto text-sm">
         {hands.map(({ chapter, hand, picks: some }) => (
-          <div key={`${chapter}.${hand}`}>
-            <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100 shadow-[0_-5px_0_var(--table)]">
+          <Fragment key={`${chapter}.${hand}`}>
+            <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100">
               Chapter {chapter}
               {hand > 0 && ` · Hand ${hand}`}
             </h3>
@@ -195,7 +206,7 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
                 </li>
               ))}
             </ol>
-          </div>
+          </Fragment>
         ))}
       </div>
     </section>
