@@ -327,13 +327,13 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
     <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
       {p.captives.some(Boolean) && (
         <span className="flex items-center gap-3">
-          <span className="font-sans text-xs opacity-75">Captives</span>
+          <span className="-mr-1.5 font-sans text-xs opacity-75">Captives</span>
           {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
         </span>
       )}
       {trophies.length > 0 && (
         <span className="flex items-center gap-3">
-          <span className="font-sans text-xs opacity-75">Trophies</span>
+          <span className="-mr-1.5 font-sans text-xs opacity-75">Trophies</span>
           {trophies}
         </span>
       )}
