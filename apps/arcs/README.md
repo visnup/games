@@ -144,31 +144,31 @@ Take Upstart, Mystic or Elder if you can, and Railgun Arrays among the lore. Avo
 
 | leader       | 4 players | 3 players | 2 players |
 | ------------ | --------: | --------: | --------: |
-| Upstart      |      +7.7 |      +8.1 |      +9.0 |
-| Elder        |      +6.5 |      +7.7 |      +6.6 |
-| Mystic       |      +6.4 |      +5.0 |      +8.1 |
-| Fuel-Drinker |      -0.1 |      +2.7 |      +5.9 |
-| Demagogue    |      -1.6 |      -1.8 |      -1.7 |
-| Warrior      |      -2.9 |      -1.1 |      +3.8 |
-| Rebel        |      -6.5 |      -6.1 |     -15.9 |
-| Feastbringer |      -9.5 |     -14.4 |     -15.7 |
+| Upstart      |      +8.0 |      +7.3 |      +7.6 |
+| Mystic       |      +6.1 |      +5.4 |      +6.5 |
+| Elder        |      +6.0 |      +7.4 |      +6.2 |
+| Fuel-Drinker |      -0.3 |      +1.3 |      +5.4 |
+| Demagogue    |      -1.3 |      +0.0 |      +0.2 |
+| Warrior      |      -2.3 |      +0.1 |      +4.8 |
+| Rebel        |      -6.2 |      -6.3 |     -13.8 |
+| Feastbringer |     -10.1 |     -15.2 |     -17.0 |
 
 | lore              | 4 players | 3 players | 2 players |
 | ----------------- | --------: | --------: | --------: |
-| Railgun Arrays    |      +3.8 |      +4.4 |      +6.7 |
-| Living Structures |      +2.2 |      +2.1 |      +2.8 |
-| Repair Drones     |      +2.0 |      +2.0 |      +2.6 |
-| Ancient Holdings  |      +1.7 |      +1.6 |      +2.1 |
-| Tool-Priests      |      +1.5 |      +1.6 |      -0.2 |
-| Hidden Harbors    |      +1.5 |      +2.6 |      +1.1 |
-| Cloud Cities      |      -0.4 |      -1.1 |      -3.1 |
-| Gate Stations     |      -0.6 |      -0.9 |      -1.9 |
-| Signal Breaker    |      -1.6 |      -2.0 |      -1.9 |
-| Gate Ports        |      -1.7 |      -1.3 |      -0.6 |
-| Sprinter Drives   |      -1.9 |      -2.4 |      -2.2 |
-| Seeker Torpedoes  |      -1.9 |      -1.9 |      -2.1 |
-| Mirror Plating    |      -2.2 |      -2.4 |      -2.3 |
-| Galactic Rifles   |      -2.3 |      -2.3 |      -1.1 |
+| Railgun Arrays    |      +3.4 |      +5.0 |      +6.5 |
+| Living Structures |      +2.8 |      +2.2 |      +2.5 |
+| Repair Drones     |      +2.1 |      +0.8 |      +3.2 |
+| Ancient Holdings  |      +1.8 |      +2.0 |      +2.2 |
+| Tool-Priests      |      +1.3 |      +1.3 |      +0.8 |
+| Hidden Harbors    |      +1.0 |      +2.0 |      +1.3 |
+| Cloud Cities      |      -0.6 |      -1.2 |      -2.9 |
+| Gate Stations     |      -1.0 |      -0.5 |      -1.6 |
+| Galactic Rifles   |      -1.5 |      -1.8 |      -1.5 |
+| Signal Breaker    |      -1.6 |      -1.5 |      -2.4 |
+| Seeker Torpedoes  |      -1.8 |      -2.2 |      -2.1 |
+| Gate Ports        |      -1.9 |      -2.1 |      -2.0 |
+| Sprinter Drives   |      -2.0 |      -2.1 |      -2.3 |
+| Mirror Plating    |      -2.0 |      -1.8 |      -1.6 |
 
 Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Both draft by the table above, which Hard measured. Medium drafting by its own worths instead gained only +0.2, +1.6 and +0.5 points, and Hard drafting by Medium's lost 2.7 at 4 players (20,000 to 40,000 games). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
 
