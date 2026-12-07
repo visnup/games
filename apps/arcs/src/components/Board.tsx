@@ -254,6 +254,7 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
               </span>
             )}
           </div>
+          <Spoils game={game} seat={p.seat} />
           {p.guild.length > 0 && (
             <div className="mt-1 text-xs opacity-75">
               {p.guild.map((c, i) => (
@@ -264,7 +265,6 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
               ))}
             </div>
           )}
-          <Spoils game={game} seat={p.seat} />
         </section>
       ))}
     </div>
