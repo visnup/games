@@ -102,7 +102,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-4 p-3 pl-1 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 xl:h-[calc(100dvh-1.5rem)] xl:overflow-y-auto">
