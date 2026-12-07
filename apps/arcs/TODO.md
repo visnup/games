@@ -35,7 +35,7 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 - On 2026-12-06 I deleted what rounds 5 and 6 and t1h ran on: `V=2`'s features, `PAD`, `WORTH=1` with `src/worth.ts`, `dataset.ts --sample top` and `--rollout`, and `gift.ts --out` with `giftfit.py`. They're in git at 1a63299. `round.sh` skips rounds 5 to 7's shards, which have `V=2`'s wider rows.
 - Ideas for the Court, cheapest first:
   - Done on 2026-12-06: a Court horizon in `expert`'s search, against a Hard field (2,000 games each, ±2.2). Playing every option a chapter further when an influence or secure is among the top 8 tied: 46.3%, 56.3% and 70.4% at 4, 3 and 2 players, against `expert`'s 47.9%, 56.7% and 70.2%. Playing only the influence and secure options further lost 8 to 9 points: 38.7%, 47.0% and 62.9%. A hypothesis, untested: margins a chapter later aren't on the same scale as this chapter's, so mixing the two horizons in one race skews it.
-  - Count how often Hard plays the preludes of the Guild cards it holds (`gift.ts` already tallies uses). If Hard takes cards and then wastes them, the lever is playing them.
+  - Done on 2026-12-06: how often Hard plays the preludes of the Guild cards it holds (`scripts/preludes.ts`, 300 games of 4). Hard plays nearly all of them, except Material Cartel (in 10% of the games it's offered), Fuel Cartel (26%), Gatekeepers (48%) and Lattice Spies (51%). Medium never played Farseers, Elder Broker, Relic Fence or Lattice Spies. Relic Fence gained 0.7 to 1.2 points and joined Medium. Elder Broker tied.
   - Done on 2026-12-06: a variant that secures the card with the most worth (`src/worth.ts`) plus the Rival agents on it. It tied: -0.4, -0.4 and +0.6 points for Medium against the league (40,000 games), and -0.1, +0.5 and +0.4 for Hard against Hard (20,000 games).
   - Longer Court labels: `COURT=1` or `2` writes only decisions with an influence or secure option, played out 1 or 2 chapters further. Round 7 ran `COURT=1` and gained, above.
   - More redeals for Court decisions only, say 128 instead of 32. A paired margin varies by about 19 Power, and a card is worth about 2.3, so Court labels need the most deals.
@@ -55,5 +55,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 ## 5. Expansions
 
-- Leaders & Lore: in since 2026-12-06. Bots draft at random and decline most optional lore powers. Measure what each leader and lore card is worth, and teach the default to draft.
+- Leaders & Lore: in since 2026-12-06. `scripts/lore.ts` measures each card's worth, and `README.md` has the table. Medium drafts by it, which gained 6.5 to 11.0 points for Medium and Hard. Medium turns down Sprinter Drives' extra move and nurtures with Living Structures. Next:
+  - Feastbringer and Rebel lose 6 to 16 points. Giving away the Guild card Medium wants least didn't help Feastbringer.
+  - Hard's action model never saw Leaders & Lore games. An action round on them might teach it the lore powers.
+  - Fire Rifles tied or lost every way tried: at random, from the most fresh ships, and never.
 - The Blighted Reach campaign.
