@@ -498,7 +498,7 @@ function Hand({ cards }: { cards: CardType[] }) {
 export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
   return (
     <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
-      <span className="rotate-180 pt-[1.2em] pr-[0.6em] pb-[0.6em] pl-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
+      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between p-[0.4em]">
