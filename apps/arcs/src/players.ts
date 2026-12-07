@@ -53,28 +53,28 @@ const top = (g: Game) => g.stack[g.stack.length - 1];
  * every seat, drafting at random (`scripts/lore.ts`, 100,000 games each).
  */
 const WORTH: Record<string, [number, number, number]> = {
-  LEAD01: [6.2, 8.1, 6.7],
-  LEAD02: [6.8, 5.5, 7.5],
-  LEAD03: [0.2, 2.7, 7.1],
-  LEAD04: [8.4, 7.7, 8.3],
-  LEAD05: [-7.1, -6.5, -16.1],
-  LEAD06: [-3.0, -1.0, 3.4],
-  LEAD07: [-9.9, -14.7, -15.4],
-  LEAD08: [-1.7, -1.7, -1.5],
-  L01: [2.8, 2.4, 2.2],
-  L02: [-0.8, -0.9, -0.2],
-  L03: [-1.2, -1.2, -1.2],
-  L04: [-1.2, -1.0, -0.2],
-  L05: [1.9, 2.5, 2.2],
-  L06: [-0.4, -0.7, -0.1],
-  L07: [2.8, 3.2, 2.9],
-  L08: [-1.0, -1.2, -0.4],
-  L09: [-0.1, 0.4, -0.6],
-  L10: [-1.0, -1.5, -1.5],
-  L11: [0.1, -0.3, -0.3],
-  L12: [4.5, 5.7, 8.1],
-  L13: [2.3, 2.9, 4.3],
-  L14: [-1.3, -1.5, -0.8],
+  LEAD01: [5.8, 7.5, 6.4],
+  LEAD02: [6.7, 5.8, 8.1],
+  LEAD03: [0.4, 1.9, 6.4],
+  LEAD04: [7.8, 8.0, 8.8],
+  LEAD05: [-6.6, -6.1, -16.3],
+  LEAD06: [-2.7, -0.8, 3.7],
+  LEAD07: [-9.9, -14.9, -15.8],
+  LEAD08: [-1.6, -1.6, -1.5],
+  L01: [1.9, 1.9, 0.1],
+  L02: [-1.5, -2.0, -1.6],
+  L03: [-2.0, -1.5, -2.1],
+  L04: [-1.2, -1.6, -1.9],
+  L05: [1.9, 2.6, 1.3],
+  L06: [-1.5, -1.0, -0.6],
+  L07: [2.6, 2.6, 2.5],
+  L08: [-1.9, -2.0, -0.8],
+  L09: [-0.4, -0.5, -2.0],
+  L10: [-1.6, -2.5, -3.3],
+  L11: [-0.4, -1.1, 0.1],
+  L12: [3.7, 5.1, 7.1],
+  L13: [2.1, 1.6, 3.1],
+  L14: [-1.8, -1.5, -1.7],
 };
 
 export const STEPS = {
@@ -247,6 +247,18 @@ export const STEPS = {
     });
   },
   /**
+   * Living Structures' Nurture, taxing a Loyal city for a resource we want and can hold. Holding
+   * Living Structures went from -0.4 to +2.3 points against the table (100,000 games of 4).
+   * Firing Galactic Rifles from the most fresh ships lost: -0.3 to -3.0.
+   */
+  nurture(g, d) {
+    const p = g.players[d.seat];
+    return best(d, "nurture", (c) => {
+      const r = c.as ?? TYPE[c.system]!;
+      return g.supply[r] && g.empty(p) ? want(g, r) : null;
+    });
+  },
+  /**
    * Influence a card we don't already outnumber the Rivals on, where one more agent outnumbers them
    * or ties them, outnumbering first. Against the league, that's +11.4, +15.1 and +15.5 points at 4,
    * 3 and 2 players over piling agents onto a card we already lead (20,000 games each). Ties add
@@ -383,6 +395,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   city: ["build"],
   battle: ["battle"],
   tax: ["tax"],
+  nurture: ["nurture"],
   influence: ["influence"],
   ship: ["build"],
   sprint: ["stop"],
