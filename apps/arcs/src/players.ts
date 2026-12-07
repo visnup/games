@@ -48,7 +48,44 @@ const KEEP = ["mobilization", "construction", "administration", "aggression"];
 
 const top = (g: Game) => g.stack[g.stack.length - 1];
 
+/**
+ * Each leader's and lore card's win rate less the average, in points, at 4, 3 and 2 players: Hard in
+ * every seat, drafting at random (`scripts/lore.ts`, 100,000 games each).
+ */
+const WORTH: Record<string, [number, number, number]> = {
+  LEAD01: [6.2, 8.1, 6.7],
+  LEAD02: [6.8, 5.5, 7.5],
+  LEAD03: [0.2, 2.7, 7.1],
+  LEAD04: [8.4, 7.7, 8.3],
+  LEAD05: [-7.1, -6.5, -16.1],
+  LEAD06: [-3.0, -1.0, 3.4],
+  LEAD07: [-9.9, -14.7, -15.4],
+  LEAD08: [-1.7, -1.7, -1.5],
+  L01: [2.8, 2.4, 2.2],
+  L02: [-0.8, -0.9, -0.2],
+  L03: [-1.2, -1.2, -1.2],
+  L04: [-1.2, -1.0, -0.2],
+  L05: [1.9, 2.5, 2.2],
+  L06: [-0.4, -0.7, -0.1],
+  L07: [2.8, 3.2, 2.9],
+  L08: [-1.0, -1.2, -0.4],
+  L09: [-0.1, 0.4, -0.6],
+  L10: [-1.0, -1.5, -1.5],
+  L11: [0.1, -0.3, -0.3],
+  L12: [4.5, 5.7, 8.1],
+  L13: [2.3, 2.9, 4.3],
+  L14: [-1.3, -1.5, -0.8],
+};
+
 export const STEPS = {
+  /**
+   * Draft the leader or lore card worth the most at this player count. Against the league with
+   * Leaders & Lore, +10.2, +8.6 and +9.8 points at 4, 3 and 2 players for Medium, and +11.0, +7.6
+   * and +6.5 for Hard (40,000 games each).
+   */
+  draft(g, d) {
+    return best(d, "draft", (c) => WORTH[c.card][4 - g.n]);
+  },
   /**
    * Lead a card that declares an ambition we alone lead, the one with the most pips. With 5 or 6
    * cards in hand, one we're tied for the lead in too, since early ambitions take the bigger markers.
@@ -328,6 +365,7 @@ export type StepName = keyof typeof STEPS;
 
 /** The kinds of option each step can pick, so `heuristic` skips a step a decision has none of. */
 const PICKS: Record<StepName, Choice["kind"][]> = {
+  draft: ["draft"],
   declare: ["lead"],
   lead: ["lead"],
   surpass: ["play"],

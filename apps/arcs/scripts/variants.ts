@@ -1,7 +1,7 @@
 import { declarable } from "../src/cards.ts";
 import type { Choice, Decision, Policy } from "../src/game.ts";
 import { SLOTS } from "../src/map.ts";
-import { ahead, heuristic, NAMES, type Step, type StepName } from "../src/players.ts";
+import { ahead, heuristic, NAMES, type Step, type StepName, want } from "../src/players.ts";
 
 /** The option `f` scores highest, skipping those it scores null. */
 const pick = (d: Decision, f: (c: Choice) => number | null) => {
@@ -143,30 +143,14 @@ export const LEAGUE: Policy[] = CHANGES.map((change) => heuristic(...NAMES.flatM
 export const VARIANTS: Record<string, Policy> = Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p]));
 
 /** Experiments not yet adopted or rejected. */
-export const TRIALS: Record<string, Policy> = {};
-/** Each leader's and lore card's win rate less the average, in points, at 4, 3 and 2 players: Hard in every seat, drafting at random (100,000 games each). */
-const WORTH: Record<string, [number, number, number]> = {
-  LEAD01: [6.2, 8.1, 6.7],
-  LEAD02: [6.8, 5.5, 7.5],
-  LEAD03: [0.2, 2.7, 7.1],
-  LEAD04: [8.4, 7.7, 8.3],
-  LEAD05: [-7.1, -6.5, -16.1],
-  LEAD06: [-3.0, -1.0, 3.4],
-  LEAD07: [-9.9, -14.7, -15.4],
-  LEAD08: [-1.7, -1.7, -1.5],
-  L01: [2.8, 2.4, 2.2],
-  L02: [-0.8, -0.9, -0.2],
-  L03: [-8.6, -10.0, -15.5],
-  L04: [-1.2, -1.0, -0.2],
-  L05: [1.9, 2.5, 2.2],
-  L06: [-0.4, -0.7, -0.1],
-  L07: [2.8, 3.2, 2.9],
-  L08: [-1.0, -1.2, -0.4],
-  L09: [-0.1, 0.4, -0.6],
-  L10: [-1.0, -1.5, -1.5],
-  L11: [0.1, -0.3, -0.3],
-  L12: [4.5, 5.7, 8.1],
-  L13: [2.3, 2.9, 4.3],
-  L14: [-1.3, -1.5, -0.8],
+export const TRIALS: Record<string, Policy> = {
+  give: heuristic(
+    (g, d) =>
+      pick(d, (c) => {
+        if (c.kind !== "give") return null;
+        const card = g.players[d.seat].guild[c.card];
+        return -(card.suit ? want(g, card.suit) : 1) - (card.keys ?? 0) / 10;
+      }),
+    ...NAMES,
+  ),
 };
-TRIALS.draft = heuristic((g, d) => pick(d, (c) => (c.kind === "draft" ? WORTH[c.card][4 - g.n] : null)), ...NAMES);

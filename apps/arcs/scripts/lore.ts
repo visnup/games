@@ -6,7 +6,7 @@
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
-import { Game, mulberry32 } from "../src/game.ts";
+import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
 import { LEADERS, LORE } from "../src/leaders.ts";
 import { policy as named } from "./sim.ts";
 
@@ -14,7 +14,8 @@ type Tally = Record<string, number>;
 
 export function worths(players: number, test: string, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
-  const policy = named(test);
+  const base = named(test);
+  const policy: Policy = { choose: (g, d) => (d.options[0].kind === "draft" ? randomPolicy : base).choose(g, d) };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   for (let i = 0; i < n; i++) {
