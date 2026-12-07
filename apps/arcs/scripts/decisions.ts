@@ -73,8 +73,7 @@ function playout(g: Game, seat: number, option: Choice, seed: number) {
   } catch {
     return null;
   }
-  const rival = Math.max(...c.players.map((p) => (p.seat === seat ? -Infinity : p.power)));
-  return { win: +(c.winner === seat), margin: c.players[seat].power - rival };
+  return { win: +(c.winner === seat), margin: c.margin(seat) };
 }
 
 export type Row = {

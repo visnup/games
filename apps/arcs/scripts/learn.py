@@ -7,7 +7,6 @@ last directory's last 8 shards of each player count, and reports the playout val
 pick gains over the default's there. LightGBM needs `brew install libomp`."""
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -20,10 +19,6 @@ dirs = [Path(d) for d in sys.argv[3:]] or [Path(__file__).parent.parent / "datas
 data = dirs[-1]
 
 
-# With PAD, older shards with fewer numbers get the missing ones as NaN, PAD numbers from the end.
-pad = int(os.environ.get("PAD", 0))
-width = max(len(json.loads(next(f.open()))["x"][0]) for d in dirs for f in d.glob("*.jsonl") if f.stat().st_size) if pad else 0
-
 
 def read(files):
     X, Y, groups = [], [], []
@@ -31,8 +26,6 @@ def read(files):
         for line in f.open():
             r = json.loads(line)
             groups.append(len(r["y"]))
-            if pad and len(r["x"][0]) < width:
-                r["x"] = [x[:-pad] + [float("nan")] * (width - len(x)) + x[-pad:] for x in r["x"]]
             X.extend(r["x"])
             Y.extend(r["y"])
     return np.array(X, dtype=np.float32), np.array(Y, dtype=np.float32), groups
@@ -56,7 +49,7 @@ model = lgb.train(
     valid_sets=[lgb.Dataset(Xh, Yh, reference=train)],
     callbacks=[lgb.early_stopping(20), lgb.log_evaluation(50)],
 )
-out.write_text(json.dumps({"v": int(os.environ.get("V", 1)), "tree_info": [{"tree_structure": t["tree_structure"]} for t in model.dump_model(num_iteration=model.best_iteration)["tree_info"]]}))
+out.write_text(json.dumps({"tree_info": [{"tree_structure": t["tree_structure"]} for t in model.dump_model(num_iteration=model.best_iteration)["tree_info"]]}))
 
 default = len(X[0]) - 1
 print("\nheld out, playout value a decision over the default's pick (the model's pick, and the best option's, which is noisy):")

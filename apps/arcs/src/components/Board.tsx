@@ -1,8 +1,10 @@
 import { useMutation } from "convex/react";
+import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
+import type { bot } from "../../convex/schema";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, cardTitle, describe, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
@@ -12,7 +14,7 @@ import { lit, pick, type Picking, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
 import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
-export type Level = "default" | "hard";
+export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
   default: { name: "Medium", title: "The default player's rules" },
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
@@ -316,7 +318,7 @@ const Pieces = ({ seat, k, kind }: { seat: number; k: number; kind: (typeof KIND
 /** Trophy kinds, in the order of `Player.trophies`. */
 const KINDS = ["ship", "city", "starport", "agent"] as const;
 
-/** A seat's captives and trophies by owner, its Outrage and extra resources. */
+/** A seat's captives and trophies by owner. */
 function Spoils({ game, seat }: { game: Game; seat: number }) {
   const p = game.players[seat];
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
@@ -410,19 +412,6 @@ function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
   );
 }
 
-/** Each seat's place in ambition `a` as scoring would pay it: 1st, 2nd, or 0 for nothing. A tie for first pays second. */
-function places(game: Game, a: Ambition) {
-  const all = [...game.players.map((p) => game.count(a, p)), game.neutral?.[a] ?? 0];
-  const top = Math.max(...all);
-  const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
-  if (!top) return all.map(() => 0);
-  if (firsts.length > 1) return all.map((_, i) => (firsts.includes(i) ? 2 : 0));
-  const rest = all.map((k, i) => (i === firsts[0] ? 0 : k));
-  const runner = Math.max(...rest);
-  const seconds = rest.flatMap((k, i) => (k === runner ? [i] : []));
-  return all.map((_, i) => (i === firsts[0] ? 1 : runner > 0 && seconds.length === 1 && seconds[0] === i ? 2 : 0));
-}
-
 function Ambitions({ game }: { game: Game }) {
   return (
     <section>
@@ -431,7 +420,7 @@ function Ambitions({ game }: { game: Game }) {
         <tbody>
           {AMBITIONS.map((a) => {
             const markers = game.markers.filter((m) => m.box === a);
-            const place = markers.length ? places(game, a) : [];
+            const place = markers.length ? game.places(a) : [];
             return (
               <tr key={a}>
                 <td className="py-0.5 capitalize">
@@ -493,9 +482,9 @@ function Hand({ cards }: { cards: CardType[] }) {
 }
 
 /** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
-export function Card({ card, small, number }: { card: CardType; small?: boolean; number?: number }) {
+export function Card({ card, number }: { card: CardType; number?: number }) {
   return (
-    <div className={`card ${small ? "small" : ""} flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+    <div className={`card flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>

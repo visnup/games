@@ -1,6 +1,6 @@
 import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
-import { type Choice, type Decision, type Game, mulberry32, type Policy } from "./game.ts";
+import { type Choice, type Decision, type Game, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
 import { isGate, RESOURCES, SLOTS, TYPE } from "./map.ts";
 import { defaultPolicy, want } from "./players.ts";
@@ -10,7 +10,7 @@ const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
 export const isCards = (d: Decision) => d.options.every((c) => CARDS.has(c.kind));
 
 /** What `seat` sees at a decision, as numbers. */
-export function board(g: Game, seat: number): number[] {
+function board(g: Game, seat: number): number[] {
   const p = g.players[seat];
   const rivals = g.players.filter((q) => q.seat !== seat);
   const declared = AMBITIONS.map((a) => +g.markers.some((m) => m.box === a));
@@ -48,7 +48,7 @@ export function board(g: Game, seat: number): number[] {
 }
 
 /** One option's numbers. The last is whether `pick`, the default's choice, is this option. */
-export function option(g: Game, seat: number, c: Choice, pick: boolean): number[] {
+function option(g: Game, seat: number, c: Choice, pick: boolean): number[] {
   const card: Card | null = c.kind === "lead" || c.kind === "play" ? c.card : c.kind === "seize" ? c.card : null;
   const mode = c.kind === "lead" ? 0 : c.kind === "play" ? 1 + ["surpass", "copy", "pivot"].indexOf(c.mode) : c.kind === "seize" ? (card ? 4 : 5) : c.kind === "pass" ? 6 : 7;
   const declare = c.kind === "lead" && c.declare ? AMBITIONS.indexOf(c.declare) : -1;
@@ -67,7 +67,7 @@ export function option(g: Game, seat: number, c: Choice, pick: boolean): number[
 }
 
 /** How many numbers `option` gives. */
-const OPTION = 9;
+export const OPTION = 9;
 
 const ACTIONS: Choice["kind"][] = ["tax", "build", "repair", "move", "battle", "influence", "secure"];
 const MAIN = new Set(ACTIONS);
@@ -78,43 +78,13 @@ const unseen = (g: Game, seat: number) => {
   return DECK.filter((c) => !seen.has(c) && !g.players[seat].hand.includes(c) && (g.n === 4 || (c.number !== 1 && c.number !== 7)));
 };
 
-/** Version 2's numbers for an option, before `option`'s: how many unseen cards could surpass its card, and how many of each action the seat could take right after it. */
-function reach(g: Game, seat: number, c: Choice, hidden: Card[]): number[] {
-  const out = [-1, ...ACTIONS.map(() => -1)];
-  if (c.kind !== "lead" && c.kind !== "play") return out;
-  const suit = c.kind === "lead" ? c.card.suit : g.lead!.suit;
-  out[0] = c.kind === "play" && c.mode !== "surpass" ? -1 : hidden.filter((x) => x.suit === suit && x.number > c.card.number).length;
-  const h = g.clone();
-  h.rng = mulberry32(0);
-  try {
-    h.decision();
-    h.apply(c);
-    const e = h.decision();
-    if (e?.seat === seat) ACTIONS.forEach((k, i) => (out[i + 1] = e.options.filter((o) => o.kind === k).length));
-  } catch {
-    // a lone option the clone can't take
-  }
-  return out;
-}
-const REACH = 1 + ACTIONS.length;
-
-/** Every option's numbers after the board's, in `forest`'s version. */
-export function rows(g: Game, d: Decision, pick: number, v = 1) {
+/** Every option's numbers after the board's. */
+export function rows(g: Game, d: Decision, pick: number) {
   const b = board(g, d.seat);
-  if (v === 1)
-    return d.options.map((c, i) => {
-      const x = new Float64Array(b.length + OPTION);
-      x.set(b);
-      x.set(option(g, d.seat, c, i === pick), b.length);
-      return x;
-    });
-  const hidden = unseen(g, d.seat);
-  b.push(g.surpass && g.lead ? hidden.filter((x) => x.suit === g.lead!.suit && x.number > g.surpass![1]).length : -1);
   return d.options.map((c, i) => {
-    const x = new Float64Array(b.length + REACH + OPTION);
+    const x = new Float64Array(b.length + OPTION);
     x.set(b);
-    x.set(reach(g, d.seat, c, hidden), b.length);
-    x.set(option(g, d.seat, c, i === pick), b.length + REACH);
+    x.set(option(g, d.seat, c, i === pick), b.length);
     return x;
   });
 }
@@ -145,7 +115,7 @@ export function candidates(g: Game, d: Decision, pick: number): number[] {
 }
 
 /** One action option's numbers. The last is whether `pick`, the default's choice, is this option. */
-export function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
+function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
   const p = g.players[seat];
   const s = c.kind === "move" ? c.to : c.kind === "tax" || c.kind === "build" || c.kind === "repair" || c.kind === "battle" ? c.system : -1;
   let rivals = 0;
@@ -194,41 +164,13 @@ export function action(g: Game, seat: number, c: Choice, pick: boolean): number[
 /** How many numbers `action` gives. */
 export const ACTION = 31;
 
-const INDEX = new Map(COURT.map((c, i) => [c.id, i]));
-
-/** Version 2's Court standings for `seat`: its Guild cards less the most a Rival holds, and how many Court cards it and a Rival lead in agents. */
-function standing(g: Game, seat: number): number[] {
-  const p = g.players[seat];
-  let mine = 0;
-  let theirs = 0;
-  for (const { agents } of g.court) {
-    const rival = Math.max(...agents.filter((_, o) => o !== seat));
-    if (agents[seat] > rival) mine++;
-    else if (rival > agents[seat]) theirs++;
-  }
-  return [p.guild.length - Math.max(...g.players.filter((q) => q.seat !== seat).map((q) => q.guild.length)), mine, theirs];
-}
-
-/** Version 2's numbers for an action option, before `action`'s: the Court card it influences or secures, the Rival agents on it, and how many players have agents on it. */
-function court(g: Game, seat: number, c: Choice): number[] {
-  if (c.kind !== "influence" && c.kind !== "secure") return [-1, -1, -1];
-  const { card, agents } = g.court[c.card];
-  return [INDEX.get(card.id)!, agents.reduce((x, a, o) => x + (o === seat ? 0 : a), 0), agents.filter((a) => a > 0).length];
-}
-const COURT_OPTION = 3;
-
-/** How many numbers each action option has after the shared ones, in version `v`. */
-export const optionColumns = (v = 1) => ACTION + (v === 1 ? 0 : COURT_OPTION);
-
-/** The numbers of each of `d`'s `candidates`, after the board's, in version `v`. */
-export function actionRows(g: Game, d: Decision, pick: number, which: number[], v = 1) {
+/** The numbers of each of `d`'s `candidates`, after the board's. */
+export function actionRows(g: Game, d: Decision, pick: number, which: number[]) {
   const b = board(g, d.seat);
-  if (v !== 1) b.push(...standing(g, d.seat));
   return which.map((i) => {
-    const x = new Float64Array(b.length + optionColumns(v));
+    const x = new Float64Array(b.length + ACTION);
     x.set(b);
-    if (v !== 1) x.set(court(g, d.seat, d.options[i]), b.length);
-    x.set(action(g, d.seat, d.options[i], i === pick), x.length - ACTION);
+    x.set(action(g, d.seat, d.options[i], i === pick), b.length);
     return x;
   });
 }
@@ -248,13 +190,13 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
     choose(g, d) {
       const pick = base.choose(g, d);
       if (isCards(d)) {
-        const xs = rows(g, d, pick, forest.v);
-        return argmax(scoreAll(forest, xs, xs[0].length - OPTION - (forest.v === 1 ? 0 : REACH)));
+        const xs = rows(g, d, pick);
+        return argmax(scoreAll(forest, xs, xs[0].length - OPTION));
       }
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);
-      const xs = actionRows(g, d, pick, which, actions.v);
-      return which[argmax(scoreFast(actions, xs, xs[0].length - optionColumns(actions.v)))];
+      const xs = actionRows(g, d, pick, which);
+      return which[argmax(scoreFast(actions, xs, xs[0].length - ACTION))];
     },
   };
 }

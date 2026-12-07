@@ -23,7 +23,7 @@ function best<K extends Choice["kind"]>(d: Decision, kind: K, score: (c: Of<K>) 
 const AMBITION: Record<Resource, Ambition | null> = { material: "tycoon", fuel: "tycoon", weapon: null, relic: "keeper", psionic: "empath" };
 
 /** Ambitions with a marker on them this chapter. */
-export const declared = (g: Game) => g.markers.flatMap((m) => (m.box ? [m.box] : []));
+const declared = (g: Game) => g.markers.flatMap((m) => (m.box ? [m.box] : []));
 
 /** Whether `seat` alone has the most of `a`, the 2-player neutral count included. */
 export function ahead(g: Game, seat: number, a: Ambition) {

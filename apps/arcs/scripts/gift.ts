@@ -5,18 +5,13 @@
  * that seat's wins and Power margin is the card's worth, by chapter, since the gift is random.
  * `node scripts/gift.ts --players 4 --n 200000`
  */
-import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { COURT, courtName } from "../src/court.ts";
 import { Game, mulberry32 } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
-import { board } from "../src/learned.ts";
-import { RESOURCES } from "../src/map.ts";
 
 type Tally = Record<string, number>;
-
-const margin = (g: Game, seat: number) => g.players[seat].power - Math.max(...g.players.map((q) => (q.seat === seat ? -Infinity : q.power)));
 
 function finish(g: Game, seat: number, id: string | null, t: Tally, key: string) {
   for (let d = g.decision(); d; d = g.decision()) {
@@ -24,27 +19,19 @@ function finish(g: Game, seat: number, id: string | null, t: Tally, key: string)
     if (id && d.seat === seat && c.kind === "prelude" && c.card === id) t[`${key}|uses`] = (t[`${key}|uses`] ?? 0) + 1;
     g.apply(c);
   }
-  return [+(g.winner === seat), margin(g, seat)];
+  return [+(g.winner === seat), g.margin(seat)];
 }
 
-/** The gift's situation for `seat`: the board as the action model sees it, the card, and the most of each resource a Rival holds. */
-function situation(g: Game, seat: number, id: string) {
-  return [...board(g, seat), COURT.findIndex((c) => c.id === id), ...RESOURCES.map((r) => Math.max(...g.players.filter((q) => q.seat !== seat).map((q) => g.holding(q, r))))];
-}
-
-export function gifts(players: number, out: string, seed: number, n: number): Tally {
+export function gifts(players: number, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
-  const rows: string[] = [];
   for (let i = 0; i < n; i++) {
     const chapter = 1 + Math.floor(rng() * 3);
-    const later = out ? Math.floor(rng() * 60) : 0;
     const g = new Game({ players, rng, policies: hard });
     try {
       let d = g.decision();
       for (; d && g.chapter < chapter; d = g.decision()) g.apply(d.options[hard.choose(g, d)]);
-      for (let j = 0; d && j < later && g.chapter === chapter; j++, d = g.decision()) g.apply(d.options[hard.choose(g, d)]);
       const guild = g.courtDeck.filter((c) => c.kind === "guild");
       if (!d || !guild.length) continue;
       const card = guild[Math.floor(rng() * guild.length)];
@@ -57,10 +44,8 @@ export function gifts(players: number, out: string, seed: number, n: number): Ta
       withCard.rng = mulberry32(dice);
       withCard.players[seat].guild.push(card);
       const key = `${card.id}|${chapter}`;
-      const x = out ? situation(withCard, seat, card.id) : [];
       const [w0, m0] = finish(without, seat, null, t, key);
       const [w1, m1] = finish(withCard, seat, card.id, t, key);
-      if (out) rows.push(JSON.stringify({ x, y: m1 - m0, win: w1 - w0 }));
       add(`${key}|n`, 1);
       add(`${key}|win`, w1 - w0);
       add(`${key}|win2`, (w1 - w0) ** 2);
@@ -71,15 +56,13 @@ export function gifts(players: number, out: string, seed: number, n: number): Ta
       continue;
     }
   }
-  if (out) writeFileSync(`${out}/${players}p-${String(seed).padStart(3, "0")}.jsonl`, rows.join("\n") + "\n");
   return t;
 }
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" }, out: { type: "string", default: "" } } });
+  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" } } });
   const players = Number(args.players);
-  if (args.out) mkdirSync(args.out, { recursive: true });
-  const t = await parallel<Tally>(import.meta.url, "gifts", [players, args.out], Number(args.n), (a, b) => {
+  const t = await parallel<Tally>(import.meta.url, "gifts", [players], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });

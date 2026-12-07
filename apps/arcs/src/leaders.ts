@@ -4,10 +4,10 @@ import type { Resource } from "./map.ts";
 export type Placement = { ships: number; building: "city" | "starport" | null };
 
 /** A leader card: its powers, then its A, B and C starting pieces and its 2 starting resources. */
-export type Leader = { id: string; name: string; text: string; place: [Placement, Placement, Placement]; resources: [Resource, Resource] };
+type Leader = { id: string; name: string; text: string; place: [Placement, Placement, Placement]; resources: [Resource, Resource] };
 
 /** A lore card. */
-export type Lore = { id: string; name: string; text: string };
+type Lore = { id: string; name: string; text: string };
 
 const at = (ships: number, building: Placement["building"] = null): Placement => ({ ships, building });
 

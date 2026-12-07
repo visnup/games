@@ -16,6 +16,7 @@ const PLACE: Placement[] = [
 ];
 /** Tactical and Charismatic: on a Copy or Pivot, the action a leader may take before or after the main one. */
 const PAIRS: Record<string, [Action, Action]> = { LEAD06: ["move", "battle"], LEAD07: ["influence", "secure"] };
+const copyOrPivot = (mode: Mode | "lead") => mode === "copy" || mode === "pivot";
 /** Just and Violent: the ambition a leader scores second place for, at best. */
 const JUST: Partial<Record<Ambition, string>> = { tyrant: "LEAD01", empath: "LEAD06" };
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
@@ -57,7 +58,7 @@ const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
 /** "Prelude: You may discard this to place 3 ships in a system you control." */
 const MUSTER = ["BC12", "BC13", "BC14", "BC15"];
 
-export type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
+type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
 
 export type Player = {
   seat: number;
@@ -672,6 +673,10 @@ export class Game {
   knows(seat: number, lore: string) {
     return this.players[seat].lore.includes(lore);
   }
+  /** `seat`'s Power less the strongest Rival's. */
+  margin(seat: number) {
+    return this.players[seat].power - Math.max(...this.players.map((q) => (q.seat === seat ? -Infinity : q.power)));
+  }
   /** Provoking Outrage: discard resources and Guild cards of type `r`, and cover its Outrage icon. Destroying a city then ransacks the Court. */
   outrage(seat: number, r: Resource, victim: number | null) {
     const p = this.players[seat];
@@ -754,22 +759,19 @@ export class Game {
               if (b?.owner === seat && (b.kind === "city" ? p.starports : p.cities)) out.push({ kind: "prune", system: s, slot });
             }
         }
-      if (a === "move") {
-        // Disorganized
-        const most = p.leader === "LEAD05" ? 2 : Infinity;
+      if (a === "move")
         for (let s = 0; s < SYSTEMS; s++) {
           const [f, d] = [this.fresh[s][seat], this.damaged[s][seat]];
           if (!f && !d) continue;
           if (any && this.adj[s].length) return [{ kind: "move", from: s, to: this.adj[s][0], fresh: f ? 1 : 0, damaged: f ? 0 : 1 }];
-          for (const to of this.adj[s]) for (let i = 0; i <= f; i++) for (let j = 0; j <= d && i + j <= most; j++) if (i || j) out.push({ kind: "move", from: s, to, fresh: i, damaged: j });
+          this.moves(seat, s, f, d, out);
         }
-      }
       if (a === "battle") {
         for (let s = 0; s < SYSTEMS; s++) {
           const ships = this.ships(s, seat);
           if (!ships) continue;
+          const dice = ships + this.extraDice(seat, s);
           // Committed
-          const dice = ships + (isGate(s) && this.has(p, "BC08") ? 2 : 0) + (p.leader === "LEAD05" ? 2 : 0);
           const least = p.leader === "LEAD05" ? 2 : 1;
           for (let def = 0; def < this.n; def++) {
             if (def === seat || !this.present(s, def)) continue;
@@ -902,8 +904,7 @@ export class Game {
           out.push(...this.actions(t.seat, allowed));
           // Tactical and Charismatic, first
           const pair = PAIRS[this.players[t.seat].leader!];
-          if (pair && (turn.mode === "copy" || turn.mode === "pivot") && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => this.leaves(t.seat, c, pair[1])))
-            out.push({ kind: "first", action: pair[0] });
+          if (pair && copyOrPivot(turn.mode) && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => this.leaves(t.seat, c, pair[1]))) out.push({ kind: "first", action: pair[0] });
         }
         out.push({ kind: "done" });
         return out;
@@ -920,16 +921,13 @@ export class Game {
       case "catapult": {
         const then = this.paired();
         const out: Choice[] = [{ kind: "stop" }];
-        const most = this.is(t.seat, "LEAD05") ? 2 : Infinity;
-        if (t.hops < 30)
-          for (const to of this.adj[t.at]) for (let i = 0; i <= t.fresh; i++) for (let j = 0; j <= t.damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from: t.at, to, fresh: i, damaged: j });
+        if (t.hops < 30) this.moves(t.seat, t.at, t.fresh, t.damaged, out);
         return then ? out.filter((c) => c.kind === "stop" || this.leaves(t.seat, c, then)) : out;
       }
       case "sprint": {
         const then = this.paired();
         const out: Choice[] = [];
-        const most = this.is(t.seat, "LEAD05") ? 2 : Infinity;
-        for (const [from, fresh] of t.moved) for (const to of this.adj[from]) for (let i = 1; i <= Math.min(fresh, most); i++) out.push({ kind: "move", from, to, fresh: i, damaged: 0 });
+        for (const [from, fresh] of t.moved) this.moves(t.seat, from, fresh, 0, out);
         const legal = then ? out.filter((c) => this.leaves(t.seat, c, then)) : out;
         return legal.length ? [{ kind: "stop" }, ...legal] : null;
       }
@@ -955,7 +953,7 @@ export class Game {
       }
       case "beloved": {
         const b = this.battle!;
-        const took = this.players[b.attacker].trophies.flat().reduce((x, k) => x + k, 0) > t.trophies;
+        const took = this.count("warlord", this.players[b.attacker]) > t.trophies;
         if (!took || !this.players[t.seat].agents) return null;
         return [{ kind: "stop" }, ...this.court.map((_, card): Choice => ({ kind: "influence", card }))];
       }
@@ -1472,7 +1470,7 @@ export class Game {
       turn.pips--;
       // Tactical and Charismatic, after
       const pair = PAIRS[this.players[turn.seat].leader!];
-      if (pair && c.kind === pair[1] && (turn.mode === "copy" || turn.mode === "pivot")) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
+      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
     }
     this.act(turn.seat, c, pip);
   }
@@ -1613,9 +1611,9 @@ export class Game {
       }
       case "battle": {
         const s = c.system;
-        this.battle = { attacker: seat, defender: c.defender, system: s, roll: { self: 0, intercept: 0, hit: 0, building: 0, key: 0 }, razed: [], kept: [], fresh: !this.damaged[s][seat], assaults: 0, assault: null };
+        this.battle = { attacker: seat, defender: c.defender, system: s, roll: face(""), razed: [], kept: [], fresh: !this.damaged[s][seat], assaults: 0, assault: null };
         const d = this.players[c.defender];
-        if (d.leader === "LEAD01") this.stack.push({ t: "beloved", seat: c.defender, trophies: p.trophies.flat().reduce((x, k) => x + k, 0) });
+        if (d.leader === "LEAD01") this.stack.push({ t: "beloved", seat: c.defender, trophies: this.count("warlord", p) });
         if (p.lore.includes("L07")) this.stack.push({ t: "drones" });
         // Railgun Arrays: a hit before the attacker collects dice
         if (d.lore.includes("L12") && this.fresh[s][c.defender]) this.stack.push({ t: "roll", c }, { t: "hits", on: "attacker", n: 1 });
@@ -1647,7 +1645,7 @@ export class Game {
     const seat = b.attacker;
     const p = this.players[seat];
     let { assault, skirmish, raid } = c;
-    let over = assault + skirmish + raid - this.ships(b.system, seat) - (isGate(b.system) && this.has(p, "BC08") ? 2 : 0) - (p.leader === "LEAD05" ? 2 : 0);
+    let over = assault + skirmish + raid - this.ships(b.system, seat) - this.extraDice(seat, b.system);
     for (; over > 0; over--) {
       if (raid) raid--;
       else if (skirmish) skirmish--;
@@ -1695,6 +1693,16 @@ export class Game {
   }
   sprint(seat: number, moved: Moved) {
     if (moved.length) this.stack.push({ t: "sprint", seat, moved });
+  }
+  /** Moves of up to `fresh` and `damaged` ships from `from` to each neighbor, 2 at most for the Rebel (Disorganized). */
+  moves(seat: number, from: number, fresh: number, damaged: number, out: Choice[]) {
+    const most = this.is(seat, "LEAD05") ? 2 : Infinity;
+    for (const to of this.adj[from]) for (let i = 0; i <= fresh; i++) for (let j = 0; j <= damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from, to, fresh: i, damaged: j });
+  }
+  /** Battle dice beyond one a ship: Gatekeepers' at a gate, and Committed's. */
+  extraDice(seat: number, s: number) {
+    const p = this.players[seat];
+    return (isGate(s) && this.has(p, "BC08") ? 2 : 0) + (p.leader === "LEAD05" ? 2 : 0);
   }
   catapults(seat: number, s: number) {
     return this.buildings[s].some((b) => b?.owner === seat && b.kind === "starport");
@@ -1766,6 +1774,19 @@ export class Game {
     this.stack.push(this.players.some((p) => p.hand.length) ? { t: "lead" } : { t: "endChapter" });
   }
 
+  /** Each seat's place in ambition `a`, then the neutral's: 1st, 2nd, or 0 for nothing. A tie for first is second. */
+  places(a: Ambition) {
+    const all = [...this.players.map((p) => this.count(a, p)), this.neutral?.[a] ?? 0];
+    const top = Math.max(...all);
+    const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
+    if (!top) return all.map(() => 0);
+    if (firsts.length > 1) return all.map((_, i) => (firsts.includes(i) ? 2 : 0));
+    const rest = all.map((k, i) => (i === firsts[0] ? 0 : k));
+    const runner = Math.max(...rest);
+    const seconds = rest.flatMap((k, i) => (k === runner ? [i] : []));
+    return all.map((_, i) => (i === firsts[0] ? 1 : runner > 0 && seconds.length === 1 && seconds[0] === i ? 2 : 0));
+  }
+
   endChapter() {
     for (const p of this.players) this.discard.push(...p.hand.splice(0));
     const scored = new Set<Ambition>();
@@ -1773,29 +1794,21 @@ export class Game {
       const ms = this.markers.filter((m) => m.box === a);
       if (!ms.length) continue;
       scored.add(a);
-      const counts = this.players.map((p) => this.count(a, p));
-      const neutral = this.neutral?.[a] ?? 0;
-      const all = [...counts, neutral];
-      const top = Math.max(...all);
-      if (top === 0) continue;
-      const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
+      const place = this.places(a);
+      if (!place.some(Boolean)) continue;
       const before = this.players.map((p) => p.power);
       const first = ms.reduce((x, m) => x + m.first, 0);
       const second = ms.reduce((x, m) => x + m.second, 0);
-      const award = (i: number, power: number) => {
-        if (i < this.n) this.players[i].power += power;
-      };
-      // Just and Violent: second place's Power for first, and none for second
-      const just = (i: number) => i < this.n && this.players[i].leader === JUST[a];
-      if (firsts.length > 1) for (const i of firsts) award(i, second);
-      else {
-        award(firsts[0], just(firsts[0]) ? second : first + (firsts[0] < this.n ? this.bonus(this.players[firsts[0]]) : 0));
-        const rest = all.map((k, i) => (i === firsts[0] ? 0 : k));
-        const runner = Math.max(...rest);
-        const seconds = rest.flatMap((k, i) => (k === runner ? [i] : []));
-        if (runner > 0 && seconds.length === 1 && !just(seconds[0])) award(seconds[0], second);
-      }
-      this.log?.(`${a}: ${counts.join(" ")}${this.neutral ? ` (${neutral})` : ""} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`);
+      const tied = !place.includes(1);
+      this.players.forEach((p, i) => {
+        // Just and Violent: second place's Power for first, and none for second
+        const just = p.leader === JUST[a];
+        if (place[i] === 1) p.power += just ? second : first + this.bonus(p);
+        else if (place[i] === 2 && (tied || !just)) p.power += second;
+      });
+      this.log?.(
+        `${a}: ${this.players.map((p) => this.count(a, p)).join(" ")}${this.neutral ? ` (${this.neutral[a] ?? 0})` : ""} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`,
+      );
     }
     for (const p of this.players)
       for (const c of p.guild) {

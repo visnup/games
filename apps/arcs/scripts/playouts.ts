@@ -25,7 +25,7 @@ export function playouts(deals: number): Policy {
             total -= 30;
             continue;
           }
-          total += c.players[d.seat].power - Math.max(...c.players.map((p) => (p.seat === d.seat ? -Infinity : p.power))) + (c.winner === d.seat ? 10 : 0);
+          total += c.margin(d.seat) + (c.winner === d.seat ? 10 : 0);
         }
         if (total > top) [pick, top] = [i, total];
       });

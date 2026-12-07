@@ -1,7 +1,7 @@
 import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
-import { actionRows, candidates, isAction, isCards, learned, optionColumns, rows } from "./learned.ts";
+import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 
 /**
@@ -38,11 +38,11 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
       if (isCards(d)) {
         which = d.options.map((_, i) => i);
         const xs = rows(g, d, pick);
-        scores = scoreAll(forest, xs, xs[0].length - 9);
+        scores = scoreAll(forest, xs, xs[0].length - OPTION);
       } else if (isAction(d)) {
         which = candidates(g, d, pick);
-        const xs = actionRows(g, d, pick, which, model.v);
-        scores = scoreFast(model, xs, xs[0].length - optionColumns(model.v));
+        const xs = actionRows(g, d, pick, which);
+        scores = scoreFast(model, xs, xs[0].length - ACTION);
       } else if (scope === 3 && d.options.length <= 4) {
         which = d.options.map((_, i) => i);
         scores = Float64Array.from(which, (i) => +(i === pick));
@@ -64,7 +64,7 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
         } catch {
           return -30;
         }
-        return c.players[d.seat].power - Math.max(...c.players.map((q) => (q.seat === d.seat ? -Infinity : q.power))) + (c.winner === d.seat ? 10 : 0);
+        return c.margin(d.seat) + (c.winner === d.seat ? 10 : 0);
       };
       // options race on shared redeals, 8 at a time, and drop out once 2 standard errors behind the leader
       let live = top.map(([i]) => ({ i, v: [] as number[] }));

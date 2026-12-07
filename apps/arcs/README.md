@@ -410,7 +410,7 @@ Three more action rounds tried to teach the model the Court, each against the le
 
 Round 5's new numbers took only 1.3% of the trees' gain. Round 7 gained for Hard alone, but under search it lost: 47.3%, 53.4% and 68.2% against a Hard field, where the online Hard with round 3 wins 47.9%, 56.7% and 70.2% (2,000 games each, ±2.2). The search already sees what the longer labels teach, and a new model only reshuffles which 8 options it races. So round 3 stays.
 
-A Guild card's worth comes from `scripts/gift.ts`: it gives a card to a random seat at a chapter's start, against the card out of the game, with Hard in every seat. Over 200,000 games of 4, a Guild card is worth 1.1 to 4.1 Power by the game's end, about 2.3 on average (`src/worth.ts`).
+A Guild card's worth comes from `scripts/gift.ts`: it gives a card to a random seat at a chapter's start, against the card out of the game, with Hard in every seat. Over 200,000 games of 4, a Guild card is worth 1.1 to 4.1 Power by the game's end, about 2.3 on average.
 
 #### Search
 
