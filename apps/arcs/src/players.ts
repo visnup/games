@@ -41,10 +41,11 @@ export function want(g: Game, r: Resource) {
 const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
 
 /**
- * Warrior scores Empath at second place's Power when first, so it never declares Empath: +0.6, +1.1
- * and +2.9 points for holding Warrior against the table at 4, 3 and 2 players (200,000 games each).
+ * Warrior scores Empath, and Elder Tyrant, at second place's Power when first, so neither declares it.
+ * For holding the leader against the table at 4, 3 and 2 players (200,000 games each): Warrior
+ * +0.6, +1.1 and +2.9 points, Elder +0.2, +1.8 and +2.0.
  */
-export const violent = (g: Game, seat: number, a: Ambition) => a === "empath" && g.is(seat, "LEAD06");
+export const inverted = (g: Game, seat: number, a: Ambition) => (a === "empath" && g.is(seat, "LEAD06")) || (a === "tyrant" && g.is(seat, "LEAD01"));
 
 /** The Rival with the most Power. */
 const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
@@ -59,28 +60,28 @@ const top = (g: Game) => g.stack[g.stack.length - 1];
  * every seat, drafting at random (`scripts/lore.ts`, 100,000 games each).
  */
 const WORTH: Record<string, [number, number, number]> = {
-  LEAD01: [6.0, 7.4, 6.2],
-  LEAD02: [6.1, 5.4, 6.5],
-  LEAD03: [-0.3, 1.3, 5.4],
-  LEAD04: [8.0, 7.3, 7.6],
-  LEAD05: [-6.2, -6.3, -13.8],
-  LEAD06: [-2.3, 0.1, 4.8],
-  LEAD07: [-10.1, -15.2, -17.0],
-  LEAD08: [-1.3, 0.0, 0.2],
-  L01: [1.3, 1.3, 0.8],
-  L02: [-1.5, -1.8, -1.5],
-  L03: [-2.0, -2.1, -2.3],
-  L04: [-2.0, -1.8, -1.6],
-  L05: [1.0, 2.0, 1.3],
-  L06: [-1.6, -1.5, -2.4],
-  L07: [2.1, 0.8, 3.2],
-  L08: [-1.9, -2.1, -2.0],
-  L09: [-0.6, -1.2, -2.9],
-  L10: [2.8, 2.2, 2.5],
-  L11: [-1.0, -0.5, -1.6],
-  L12: [3.4, 5.0, 6.5],
-  L13: [1.8, 2.0, 2.2],
-  L14: [-1.8, -2.2, -2.1],
+  LEAD01: [6.5, 8.0, 8.1],
+  LEAD02: [6.0, 4.9, 6.5],
+  LEAD03: [0.0, 1.8, 4.8],
+  LEAD04: [7.6, 6.9, 7.6],
+  LEAD05: [-5.7, -5.5, -14.0],
+  LEAD06: [-2.7, -0.4, 4.5],
+  LEAD07: [-10.5, -15.2, -16.9],
+  LEAD08: [-1.1, -0.8, -0.5],
+  L01: [1.2, 1.2, 0.4],
+  L02: [-1.6, -2.0, -2.1],
+  L03: [-1.5, -1.7, -2.7],
+  L04: [-1.8, -2.4, -1.9],
+  L05: [1.0, 2.1, 1.7],
+  L06: [-1.5, -0.9, -1.6],
+  L07: [1.6, 2.0, 3.2],
+  L08: [-1.4, -2.5, -1.6],
+  L09: [-0.8, -1.7, -2.9],
+  L10: [1.8, 2.8, 2.0],
+  L11: [-0.5, -1.0, -1.3],
+  L12: [4.2, 4.4, 6.7],
+  L13: [1.2, 1.6, 2.1],
+  L14: [-2.0, -2.0, -1.8],
 };
 
 export const STEPS = {
@@ -100,7 +101,7 @@ export const STEPS = {
    */
   declare(g, d) {
     return best(d, "lead", (c) => {
-      if (!c.declare || violent(g, d.seat, c.declare)) return null;
+      if (!c.declare || inverted(g, d.seat, c.declare)) return null;
       const mine = g.count(c.declare, g.players[d.seat]);
       const tied = mine > 0 && mine >= (g.neutral?.[c.declare] ?? 0) && g.players.every((q) => g.count(c.declare!, q) <= mine);
       return ahead(g, d.seat, c.declare) || (tied && g.players[d.seat].hand.length >= 5) ? c.card.pips : null;
@@ -359,7 +360,7 @@ export const STEPS = {
   },
   /** Declare an ambition we alone lead when a card offers one. */
   ambition(g, d) {
-    return best(d, "declare", (c) => (ahead(g, d.seat, c.ambition) && !violent(g, d.seat, c.ambition) ? 1 : null));
+    return best(d, "declare", (c) => (ahead(g, d.seat, c.ambition) && !inverted(g, d.seat, c.ambition) ? 1 : null));
   },
   /** Ambitious: gain the resource we want most. */
   gain(g, d) {

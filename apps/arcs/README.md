@@ -144,31 +144,31 @@ Take Upstart, Mystic or Elder if you can, and Railgun Arrays among the lore. Avo
 
 | leader       | 4 players | 3 players | 2 players |
 | ------------ | --------: | --------: | --------: |
-| Upstart      |      +8.0 |      +7.3 |      +7.6 |
-| Mystic       |      +6.1 |      +5.4 |      +6.5 |
-| Elder        |      +6.0 |      +7.4 |      +6.2 |
-| Fuel-Drinker |      -0.3 |      +1.3 |      +5.4 |
-| Demagogue    |      -1.3 |      +0.0 |      +0.2 |
-| Warrior      |      -2.3 |      +0.1 |      +4.8 |
-| Rebel        |      -6.2 |      -6.3 |     -13.8 |
-| Feastbringer |     -10.1 |     -15.2 |     -17.0 |
+| Upstart      |      +7.6 |      +6.9 |      +7.6 |
+| Elder        |      +6.5 |      +8.0 |      +8.1 |
+| Mystic       |      +6.0 |      +4.9 |      +6.5 |
+| Fuel-Drinker |       0.0 |      +1.8 |      +4.8 |
+| Demagogue    |      -1.1 |      -0.8 |      -0.5 |
+| Warrior      |      -2.7 |      -0.4 |      +4.5 |
+| Rebel        |      -5.7 |      -5.5 |     -14.0 |
+| Feastbringer |     -10.5 |     -15.2 |     -16.9 |
 
 | lore              | 4 players | 3 players | 2 players |
 | ----------------- | --------: | --------: | --------: |
-| Railgun Arrays    |      +3.4 |      +5.0 |      +6.5 |
-| Living Structures |      +2.8 |      +2.2 |      +2.5 |
-| Repair Drones     |      +2.1 |      +0.8 |      +3.2 |
-| Ancient Holdings  |      +1.8 |      +2.0 |      +2.2 |
-| Tool-Priests      |      +1.3 |      +1.3 |      +0.8 |
-| Hidden Harbors    |      +1.0 |      +2.0 |      +1.3 |
-| Cloud Cities      |      -0.6 |      -1.2 |      -2.9 |
-| Gate Stations     |      -1.0 |      -0.5 |      -1.6 |
-| Galactic Rifles   |      -1.5 |      -1.8 |      -1.5 |
-| Signal Breaker    |      -1.6 |      -1.5 |      -2.4 |
-| Seeker Torpedoes  |      -1.8 |      -2.2 |      -2.1 |
-| Gate Ports        |      -1.9 |      -2.1 |      -2.0 |
-| Sprinter Drives   |      -2.0 |      -2.1 |      -2.3 |
-| Mirror Plating    |      -2.0 |      -1.8 |      -1.6 |
+| Railgun Arrays    |      +4.2 |      +4.4 |      +6.7 |
+| Living Structures |      +1.8 |      +2.8 |      +2.0 |
+| Repair Drones     |      +1.6 |      +2.0 |      +3.2 |
+| Tool-Priests      |      +1.2 |      +1.2 |      +0.4 |
+| Ancient Holdings  |      +1.2 |      +1.6 |      +2.1 |
+| Hidden Harbors    |      +1.0 |      +2.1 |      +1.7 |
+| Gate Stations     |      -0.5 |      -1.0 |      -1.3 |
+| Cloud Cities      |      -0.8 |      -1.7 |      -2.9 |
+| Gate Ports        |      -1.4 |      -2.5 |      -1.6 |
+| Sprinter Drives   |      -1.5 |      -1.7 |      -2.7 |
+| Signal Breaker    |      -1.5 |      -0.9 |      -1.6 |
+| Galactic Rifles   |      -1.6 |      -2.0 |      -2.1 |
+| Mirror Plating    |      -1.8 |      -2.4 |      -1.9 |
+| Seeker Torpedoes  |      -2.0 |      -2.0 |      -1.8 |
 
 Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Both draft by the table above, which Hard measured. Medium drafting by its own worths instead gained only +0.2, +1.6 and +0.5 points, and Hard drafting by Medium's lost 2.7 at 4 players (20,000 to 40,000 games). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
 
@@ -176,7 +176,11 @@ Some lore loses only because the bots misplayed it. Sprinter Drives first measur
 
 Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the odds look like. Medium battles only with more fresh ships than the defender. Once Medium's Rebel battled with any fresh ships, Rebel went from -7.5, -7.8 and -17.6 points to -3.9, -3.1 and -8.3 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Feastbringer should still declare: a Feastbringer who never declared went from -6.1 to -13.0 points at 4 players.
 
-Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Hard's Warrior gained +0.8, +0.9 and +1.0 from the same rule (100,000 games each, Hard in every seat). The other two fixes don't help Hard, whose models already play those cards: Medium's Rebel battles cost Hard's Rebel 2.8 to 4.0 points, and never pruning cost Living Structures up to 0.5. Demagogue's Bold should influence every card it can. Medium used to influence only where its influence rule would, and Demagogue went from -2.2, -4.1 and -2.2 points to -0.9, -1.1 and +2.2 once Bold influenced everywhere (200,000 games each). Influencing nowhere lost 2.5 to 4.7. Hard's own Bold tied with Medium's: +0.3, -0.5 and +0.2 (100,000 games each). Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points.
+Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Hard's Warrior gained +0.8, +0.9 and +1.0 from the same rule (100,000 games each, Hard in every seat). The other two fixes don't help Hard, whose models already play those cards: Medium's Rebel battles cost Hard's Rebel 2.8 to 4.0 points, and never pruning cost Living Structures up to 0.5.
+
+Elder's Just does the same to Tyrant, so Elder shouldn't declare Tyrant. Medium's Elder went from +4.4, +4.7 and +4.3 points to +4.6, +6.5 and +6.3 once it never did (200,000 games each). Hard's Elder went from +6.0, +7.4 and +6.2 to +6.5, +8.0 and +8.1 (100,000 games each).
+
+Demagogue's Bold should influence every card it can. Medium used to influence only where its influence rule would, and Demagogue went from -2.2, -4.1 and -2.2 points to -0.9, -1.1 and +2.2 once Bold influenced everywhere (200,000 games each). Influencing nowhere lost 2.5 to 4.7. Hard's own Bold tied with Medium's: +0.3, -0.5 and +0.2 (100,000 games each). Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points.
 
 Medium builds Cloud Cities, gate cities and gate starports when its other rules pass, and that's about right. Never building each one lost up to 2.0 points for its lore card. Building gate cities or gate starports before anything else lost 0.3 to 1.1 (200,000 games each, Medium in every seat).
 
