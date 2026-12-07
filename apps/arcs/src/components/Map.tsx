@@ -51,7 +51,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const [[x1, y1], [x2, y2]] = [at(a), at(b)];
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-white/10" strokeWidth={3} />;
       })}
-      <Supply game={game} scale={Math.min(Math.max(18 / (16 * Math.min(size[0] / w, size[1] / h)), 1), 1.8)} />
+      <Supply game={game} scale={Math.min(Math.max(22 / (24 * Math.min(size[0] / w, size[1] / h)), 1), 1.4)} />
       {Array.from({ length: SYSTEMS }, (_, s) => {
         if (game.blocked[s]) return null;
         const [x, y] = at(s);
@@ -97,12 +97,12 @@ function Supply({ game, scale }: { game: Game; scale: number }) {
       </text>
       {RESOURCES.map((r, i) => {
         const a = ((-90 + i * 72) * Math.PI) / 180;
-        const [x, y] = [42 * Math.cos(a), 42 * Math.sin(a)];
+        const [x, y] = [50 * Math.cos(a), 50 * Math.sin(a)];
         const k = game.supply[r];
         return (
           <g key={r} transform={`translate(${x} ${y})`} opacity={k ? 1 : 0.35} data-tip={`${k} ${r} in the supply`}>
-            <Resource r={r} x={-8} y={-12} width={16} height={16} />
-            <text y={13} textAnchor="middle" className="fill-white text-[10px] font-bold">
+            <Resource r={r} x={-12} y={-17} width={24} height={24} />
+            <text y={18} textAnchor="middle" className="fill-white text-[12px] font-bold">
               {k}
             </text>
           </g>
