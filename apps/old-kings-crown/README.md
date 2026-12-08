@@ -362,6 +362,8 @@ v20 still Ambushed with its strongest card. Ambushing with the weakest card that
 
 Against the league of v3 to v20, with v21 at 45.6%, 55.9% and 70.0% (40,000 games, ±0.5 points), spending a one-use Kingdom Card whenever behind, at any gap, won 45.0%, 55.3% and 70.0%.
 
+Medium cashes Relics at random when the Council of Relics pays. In the same league, cashing the Relic with the most Votes every time won 45.8%, 55.9% and 70.1%. Never cashing one won 44.9%, 55.3% and 70.2%. Hard Governed into Relics instead of Oaths in 217 of 1,492 Governs at 4 players (200 games). Governing into Relics every time, and cashing them, won 23.6%, 31.0% and 45.0%.
+
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
 Hard declined Out Beyond the Lights in 94 Clashes where a swap would have helped. At 100,000 games (±0.3 points), with v20 at 45.0%, 55.4% and 69.0%, two variants were within the noise. Using it only when behind won 45.5%, 55.6% and 69.6%. Using it only when one swap could close the gap won 45.5%, 55.8% and 69.4%.
