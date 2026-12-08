@@ -31,29 +31,29 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 ## How to play well
 
-These are Medium v17's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (v15, 40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
+These are Medium v19's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (v19, 40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
 
 | rule | 4 players | 3 players | 2 players |
 | --- | --: | --: | --: |
-| Put Supporters on your Herald's Region, twice an even share of what's left each year | 18.5 | 24.1 | 34.3 |
-| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion | 14.6 | 19.6 | 28.7 |
-| Govern your weakest card with Votes into the Council of Oaths | 14.9 | 19.2 | 25.5 |
-| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 13.3 | 16.8 | 22.8 |
-| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 8.8 | 14.6 | 29.3 |
-| At the Necropolis, draw every card it offers and discard none | 6.9 | 10.1 | 15.4 |
-| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 6.0 | 8.0 | 11.8 |
-| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 3.1 | 6.4 | 16.1 |
-| Buy the strongest card on your Site of Power you can afford | 5.4 | 6.5 | 9.8 |
-| Take or steal the Kingdom Card worth most, and never take the Bid back | 3.1 | 4.4 | 6.5 |
-| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 3.0 | 4.3 | 6.0 |
-| Break a tie with your strongest card | 3.0 | 3.9 | 5.6 |
-| With Out Beyond the Lights, swap the most Strength into the current Clash. Use it only when one of your Active cards elsewhere is stronger than one in the Clash | 2.6 | 2.8 | 3.6 |
-| End an Action Step once nothing above applies | 1.7 | 2.6 | 4.7 |
-| With Salt Toughness, bring back your strongest card | 1.8 | 1.3 | 2.5 |
+| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion | 23.2 | 31.3 | 46.2 |
+| Put Supporters on your Herald's Region, twice an even share of what's left each year | 17.3 | 23.4 | 32.2 |
+| Govern your weakest card with Votes into the Council of Oaths | 14.0 | 18.4 | 23.9 |
+| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 12.6 | 17.0 | 22.8 |
+| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 8.3 | 14.3 | 27.8 |
+| At the Necropolis, draw every card it offers and discard none | 6.2 | 10.0 | 14.5 |
+| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 2.5 | 6.9 | 16.2 |
+| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 5.8 | 8.0 | 10.2 |
+| Take or steal the Kingdom Card worth most, and never take the Bid back | 5.1 | 7.9 | 8.6 |
+| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 3.6 | 6.7 | 10.2 |
+| Buy the strongest card on your Site of Power you can afford | 4.7 | 6.6 | 8.6 |
+| Break a tie with your strongest card | 2.5 | 3.6 | 4.2 |
+| End an Action Step once nothing above applies | 1.0 | 3.3 | 4.6 |
+| With Out Beyond the Lights, swap the most Strength into the current Clash. Use it only when one of your Active cards elsewhere is stronger than one in the Clash | 0.9 | 2.0 | 2.4 |
+| With Salt Toughness, bring back your strongest card | 1.4 | 2.1 | 1.5 |
 
-Five rules carry the game: where your Supporters go, taking every Action but those that give up an Heir or Champion, what you Govern, which Location you claim, and where your cards go. Without any one of them, a bot wins 9 to 19 points less at 4 players and 23 to 34 points less at 2.
+Five rules carry the game: taking every Action but those that give up an Heir or Champion, where your Supporters go, what you Govern, which Location you claim, and where your cards go. Without any one of them, a bot wins 8 to 23 points less at 4 players and 23 to 46 points less at 2. The Action rule grew most since v15, from 14.6 points at 4 players to 23.2. v16 deleted a rule that had taken the Actions that only gain before any other. This rule now takes them alone.
 
-Five more of Medium's rules are worth at most 1.6 points each, so the table leaves them out. They pick which card to Journey with, which two cards Rally brings back, which Kingdom Card to replace, whether to keep cards that Eliminate, and which card to Ambush with. In the league, Medium without any one of them lost 0.5 to 1.3 points at 4 players.
+Five more of Medium's rules are worth at most 1.3 points at any player count, so the table leaves them out. They pick which card to Journey with, which card to Ambush with, which Kingdom Card to replace, which two cards Rally brings back, and whether to keep cards that Eliminate. The last three are worth nothing within the noise: at most 0.6 points.
 
 v15 also took the Actions that only gain before any other Action. Without that rule, it lost nothing: 0.1 points at 4 players, −0.4 at 3 and 0.1 at 2. In the league, it won 45.1%, 57.1% and 74.1%, against v15's 44.8%, 57.2% and 74.3%. The "every other Action" rule takes those Actions anyway, so v16 dropped it.
 
