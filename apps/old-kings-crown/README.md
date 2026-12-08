@@ -206,4 +206,11 @@ Against v11, with v11 at 24.7% and 50.1% (40,000 games, ±0.5 points), each vari
 | never Salt Toughness           |     23.9% |     48.1% |
 | never any one of the other 13  | 24.6–25.4% | 49.5–50.5% |
 
+Against the league of v3 to v10, with v11 at 39.4%, 50.7% and 68.7% (40,000 games, ±0.5 points):
+
+| variant                                                                       | 4 players | 3 players | 2 players |
+| ----------------------------------------------------------------------------- | --------: | --------: | --------: |
+| the strongest card by the Region below the Herald's, the next by the Herald's |     25.6% |     34.3% |     51.9% |
+| Heirs and Champions by the Region below the Herald's, never by the Herald's   |     17.0% |     21.7% |     37.0% |
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
