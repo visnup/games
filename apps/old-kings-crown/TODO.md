@@ -32,5 +32,5 @@ Against Hard with 32 deals at 2 players (400 games, ±5 points), 64 deals won 57
 
 Started on 2026-12-07: a Next.js and Convex app like `../arcs`'s, at localhost:3060. A 3-player game against two Hard bots plays to the end.
 
-- Pick a card or a Region on the board, not only from the list.
+- Pick a Region, Location or Kingdom Card on the board, not only from the list. Bids and tie-break cards are picked from the hand already.
 - Deploy: a Vercel project and a Convex production deployment.

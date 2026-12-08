@@ -88,7 +88,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         <Road game={game} />
         <Regions game={game} view={view} />
         <Councils game={game} who={who} />
-        {seat >= 0 && <Hand game={game} seat={seat} />}
+        {seat >= 0 && <Hand key={n} game={game} seat={seat} decision={mine} choose={choose} />}
       </main>
       <aside className="flex flex-col gap-3">
         <section className="panel p-4" data-decision={mine ? n : undefined}>
@@ -308,15 +308,24 @@ function Councils({ game, who }: { game: Game; who: (s: number) => string }) {
   );
 }
 
-function Hand({ game, seat }: { game: Game; seat: number }) {
+/** Your hand. When the decision is a Bid or a tie-break card, clicking a card picks it. */
+function Hand({ game, seat, decision, choose }: { game: Game; seat: number; decision: Decision | null; choose: (i: number) => void }) {
   const p = game.players[seat];
+  const picks = new Map<number, number>();
+  decision?.options.forEach((c, i) => (c.kind === "bid" || c.kind === "tie") && picks.set(c.a!, i));
   return (
     <section className="panel p-3">
       <p className="label m-0 mb-2">Your hand</p>
       <div className="flex flex-wrap gap-2">
-        {p.hand.map((c) => (
-          <Card key={c} card={c} />
-        ))}
+        {p.hand.map((c) =>
+          picks.has(c) ? (
+            <button key={c} className="animate-pulse bg-transparent p-0" onClick={() => choose(picks.get(c)!)}>
+              <Card card={c} />
+            </button>
+          ) : (
+            <Card key={c} card={c} />
+          ),
+        )}
         {p.bid >= 0 && (
           <span className="flex flex-col items-center gap-1 text-xs opacity-80">
             <Card card={p.bid} />
