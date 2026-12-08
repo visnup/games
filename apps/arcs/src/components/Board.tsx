@@ -192,7 +192,7 @@ function Log({ game, picks, who, back, undo }: { game: Game; picks: Pick[]; who:
           <div key={`${act}.${chapter}.${hand}`}>
             <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100">
               {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
-              Chapter {chapter}
+              {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
               {hand > 0 && ` · Hand ${hand}`}
             </h3>
             <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
