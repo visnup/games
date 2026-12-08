@@ -139,7 +139,7 @@ export function campaignSearch(base: Policy, deals: number): Policy {
  * every other decision of 2 to 4 options, cards aside, won 2.263× in 2.6 times the time. Playing on to the next chapter's end won 2.462× in
  * about 3 times the time. On 480 campaigns it won 2.469×, and taking the race's best survivor over
  * `fated`'s pick won 2.144×. Scoring a step of the objective at 4 Power won 2.456×. Scoring it at
- * 0 won 2.275×.
+ * 0 won 2.275×. Dropping options after 8 playouts won 2.404×, and it saved little time.
  */
 export const campaignExpert = campaignSearch(fated(), 16);
 
