@@ -1,10 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { randomUUID } from "crypto";
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("step", "off"));
-});
-
 test("deals a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Deal 3 players" }).click();
@@ -22,25 +18,13 @@ test("a reload keeps your seat", async ({ page }) => {
 });
 
 test("moves ships on the map", async ({ page }) => {
-  test.setTimeout(60e3);
+  test.setTimeout(12e3);
   await page.goto(`/${randomUUID()}`);
+  for (const medium of await page.getByRole("button", { name: "Medium" }).all()) await medium.click();
   await page.getByRole("button", { name: "Deal 3 players" }).click();
   const move = page.getByRole("button", { name: "Move", exact: true });
-  // lead and act until a move is on offer: a lit system with a lit neighbor
-  while (!(await move.isVisible())) {
-    const lit = page.locator("g[data-system]:has(.animate-pulse)");
-    if (await lit.count()) {
-      await lit.first().click();
-      const to = page.locator("g[data-system]:has(.animate-pulse)");
-      if (await to.count()) {
-        await to.first().click();
-        continue;
-      }
-      await page.getByRole("button", { name: "Back" }).click();
-    }
-    await page.locator("button.option").first().click();
-    await page.waitForTimeout(100);
-  }
+  // a lit system, then a lit neighbor
+  await play(page, move, (k) => [k.lit, k.option, k.confirm]);
   const log = page.locator("ol li");
   const before = await log.count();
   await move.click();
@@ -48,32 +32,51 @@ test("moves ships on the map", async ({ page }) => {
   expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
-for (const campaign of [false, true])
-  test(`plays a whole ${campaign ? "campaign" : "game"}`, async ({ page }) => {
-    test.setTimeout(campaign ? 600e3 : 120e3);
-    await page.goto(`/${randomUUID()}`);
-    if (campaign) await page.getByLabel("The Blighted Reach campaign").check();
-    await page.getByRole("button", { name: "Deal 3 players" }).click();
-    if (campaign) await expect(page.getByText("Act 1").first()).toBeVisible();
-    await playToTheEnd(page);
-  });
+test("plays a whole game against Hard", async ({ page }) => {
+  test.setTimeout(60e3);
+  await page.goto(`/${randomUUID()}`);
+  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await playToTheEnd(page, 10e3);
+});
 
-async function playToTheEnd(page: Page) {
-  const over = page.getByText(/ won with \d+ Power|The game ended/);
-  while (!(await over.isVisible())) {
-    const end = page.getByRole("button", { name: /^(End my turn|Pass|Keep my hand|Don't seize|Don't reroll|Stop)$/ });
-    const option = page.locator("button.option");
-    const play = page.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot)$/ });
-    // a campaign's End my turn sometimes never passed click()'s stability check, and the decision can change under a click
-    const click = (l: Locator) => l.dispatchEvent("click", undefined, { timeout: 5e3 }).catch(() => {});
-    if (await end.count()) await click(end.first());
-    else if (await option.count()) await click(option.first());
-    else if (await play.count()) await click(play.first());
-    else if (await page.getByRole("button", { name: "Back" }).isVisible()) await page.getByRole("button", { name: "Back" }).click();
-    else if (await page.locator("g[data-system]:has(.animate-pulse)").count()) await page.locator("g[data-system]:has(.animate-pulse)").first().click();
-    await page.waitForTimeout(100);
-  }
+test("plays a whole campaign", async ({ page }) => {
+  test.setTimeout(100e3);
+  await page.goto(`/${randomUUID()}`);
+  await page.getByLabel("The Blighted Reach campaign").check();
+  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await expect(page.getByText("Act 1").first()).toBeVisible();
+  await playToTheEnd(page);
+});
+
+async function playToTheEnd(page: Page, bots?: number) {
+  await play(page, page.getByText(/ won with \d+ Power|The game ended/), (k) => [k.end, k.option, k.confirm, k.lit], bots);
   await expect(page.getByText(/wins with \d+ Power/)).toBeVisible();
+}
+
+/** Clicks the first of `order`'s locators that's there, at each of your decisions, until `until` shows. `bots` is how long the bots may take. */
+async function play(page: Page, until: Locator, order: (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locator[], bots = 2e3) {
+  const box = page.locator("[data-decision]");
+  const k = {
+    end: box.getByRole("button", { name: /^(End my turn|Pass|Keep my hand|Don't seize|Don't reroll|Stop)$/ }),
+    option: box.locator("button.option"),
+    confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
+    lit: page.locator("g[data-system]:has(.animate-pulse)"),
+  };
+  for (;;) {
+    await expect(until.or(box).first()).toBeVisible({ timeout: bots });
+    if (await until.isVisible()) return;
+    const n = await box.getAttribute("data-decision");
+    let picked: Locator | undefined;
+    for (const l of order(k))
+      if (await l.count()) {
+        picked = l;
+        break;
+      }
+    if (!picked) continue;
+    await picked.first().click();
+    // picking a system only lights its neighbors
+    if (picked !== k.lit) await expect(page.locator(`[data-decision="${n}"]`)).toHaveCount(0, { timeout: bots });
+  }
 }
 
 test("two people at one table each see the game", async ({ browser }) => {
@@ -81,7 +84,7 @@ test("two people at one table each see the game", async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(`/${table}`);
   await b.goto(`/${table}`);
-  await expect(a.getByText("Player 2")).toBeVisible({ timeout: 10e3 });
+  await expect(a.getByText("Player 2")).toBeVisible();
   await a.getByRole("button", { name: "Remove bot" }).first().click();
   await a.getByRole("button", { name: "Deal 3 players" }).click();
   for (const page of [a, b]) await expect(page.getByText(/\(you\)/)).toBeVisible();

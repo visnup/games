@@ -5,8 +5,12 @@ export const config = (port: number) =>
   defineConfig({
     testDir: "./src",
     testMatch: "**/*.spec.ts", // *.test.ts are node --test's
+    timeout: 5e3,
+    expect: { timeout: 2e3 },
     use: {
       baseURL: `http://localhost:${port}`,
+      // others' plays show at once (`speed.ts`)
+      storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: "step", value: "off" }] }] },
     },
     projects: [
       {
