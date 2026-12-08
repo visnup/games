@@ -35,4 +35,3 @@ Started on 2026-12-07: a Next.js and Convex app like `../arcs`'s, at localhost:3
 - Undo a pick that drew nothing hidden.
 - Pick a card or a Region on the board, not only from the list.
 - Deploy: a Vercel project and a Convex production deployment.
-- Add the app to the games root `CLAUDE.md`'s list and ports.
