@@ -370,6 +370,8 @@ The Bid's target was last tuned on v12. In the same league, v21 bid closest to 3
 
 v12 had tuned the Supporters' share too. In the same league, with v22 at 43.3%, 55.3% and 68.8%, 1.5 times an even share won 40.3%, 51.0% and 64.2%. 3 times won 42.3%, 55.5% and 70.5%. At 2 players and 100,000 games, with v22 at 69.0%, 2.5 times won 70.0%, 3 times 70.2% and 4 times 68.7%. 3 times at 2 players became v23. Valuing a rival's face-down card at 3 or 6 Strength, instead of 4.5, when deciding to Ambush won within the noise: 42.9%, 55.3% and 68.4%, and 44.0%, 55.2% and 68.9%.
 
+v13's cap still holds. Against the league of v3 to v22, with v23 at 43.2%, 54.3% and 71.4%, never Governing or Journeying with a card stronger than 8 won 43.1%, 54.0% and 70.7%. No cap at all won 40.4%, 49.0% and 64.8%. Bidding closest to 8 at 3 players won 47.5% there, against v23's 54.3%.
+
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
 Hard declined Out Beyond the Lights in 94 Clashes where a swap would have helped. At 100,000 games (±0.3 points), with v20 at 45.0%, 55.4% and 69.0%, two variants were within the noise. Using it only when behind won 45.5%, 55.6% and 69.6%. Using it only when one swap could close the gap won 45.5%, 55.8% and 69.4%.
