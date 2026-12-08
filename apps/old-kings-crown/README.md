@@ -31,27 +31,27 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 ## How to play well
 
-These are Medium's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
+These are Medium v11's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
 
 | rule | 4 players | 3 players | 2 players |
 | --- | --: | --: | --: |
-| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 9.2 | 16.3 | 30.0 |
-| Put Supporters on your Herald's Region, an even share of what's left each year | 14.6 | 18.7 | 21.4 |
-| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 13.2 | 17.5 | 22.5 |
-| Govern your weakest card with Votes into the Council of Oaths, but never one stronger than 8 | 13.0 | 17.2 | 19.7 |
-| At the Necropolis, draw every card it offers and discard none | 5.8 | 10.1 | 14.8 |
-| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names | 7.0 | 9.9 | 13.4 |
-| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 5.6 | 8.5 | 10.3 |
-| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 1.9 | 6.1 | 15.0 |
-| Buy the most expensive card on your Site of Power you can afford | 5.8 | 7.5 | 8.4 |
-| Take or steal the Kingdom Card worth most, and never take the Bid back | 2.7 | 4.4 | 6.1 |
-| Break a tie with your strongest card | 3.5 | 4.4 | 5.0 |
-| Journey with your weakest card that has Lore | 2.1 | 3.2 | 4.9 |
-| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 1.9 | 2.7 | 4.1 |
+| Put Supporters on your Herald's Region, an even share of what's left each year | 14.8 | 19.7 | 25.4 |
+| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 9.4 | 16.6 | 30.9 |
+| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 13.3 | 17.1 | 22.5 |
+| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with a card stronger than 8 | 10.8 | 16.6 | 23.6 |
+| Govern your weakest card with Votes into the Council of Oaths | 11.7 | 14.9 | 17.0 |
+| At the Necropolis, draw every card it offers and discard none | 6.1 | 9.0 | 13.7 |
+| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 6.1 | 9.3 | 12.1 |
+| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 1.8 | 6.0 | 14.8 |
+| Buy the most expensive card on your Site of Power you can afford | 4.7 | 7.4 | 8.4 |
+| Break a tie with your strongest card | 3.7 | 5.7 | 6.7 |
+| Take or steal the Kingdom Card worth most, and never take the Bid back | 2.8 | 5.4 | 6.9 |
+| End an Action Step once nothing above applies | 2.0 | 4.1 | 6.8 |
+| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 1.3 | 2.9 | 3.7 |
 
-Four rules carry the game: where your cards go, where your Supporters go, which Location you claim, and what you Govern. Without any one of them, a bot wins 9 to 15 points less at 4 players and 20 to 30 points less at 2. At 2 players, placement alone is worth 30 points.
+Five rules carry the game: where your cards go, where your Supporters go, which Location you claim, what you Govern, and taking every Action but those that give up a strong card. Without any one of them, a bot wins 9 to 15 points less at 4 players and 17 to 31 points less at 2. At 2 players, placement alone is worth 31 points.
 
-Six more of Medium's rules are worth at most 1.3 points each, so the table leaves them out. They pick which Kingdom Card to replace, which two cards Rally brings back, which card to Ambush with, whether to keep cards that Eliminate, and when to end an Action Step. The sixth takes the Actions that only gain, which the "every other Action" rule takes anyway.
+Six more of Medium's rules are worth at most 1.6 points each, so the table leaves them out. They pick which Kingdom Card to replace, which card to Journey with, which two cards Rally brings back, which card to Ambush with, and whether to keep cards that Eliminate. The sixth takes the Actions that only gain, which the "every other Action" rule takes anyway.
 
 ## How the bots compare
 
