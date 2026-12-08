@@ -161,6 +161,7 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       if (t.t === "pick" && t.what === "ambush") return best(d, (c) => CARDS[c.a!].strength);
     },
   },
+  v21: { bid: bidAt((g) => (g.round === g.rounds ? 0 : g.players.length + 3)) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

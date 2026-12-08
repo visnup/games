@@ -44,7 +44,7 @@ These are Medium v21's rules, most valuable first across the three player counts
 | In a Clash, Ambush or spend a one-use Kingdom Card when you're behind by less than your strongest card in hand, and always in the last year. Take the free Day Actions whenever they're offered |       6.5 |       9.2 |      12.1 |
 | Send your Herald where rival Heralds are, to steal from them. Else the Battlefield                                                                                                              |       2.5 |       6.9 |      17.1 |
 | Take or steal the Kingdom Card worth most, and never take the Bid back                                                                                                                          |       6.0 |       8.8 |       9.3 |
-| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest                                                                                   |       6.1 |       7.6 |      10.3 |
+| Bid the card closest to Strength 7, or 6 at 2 players, never a 0. In the last year, bid your weakest                                                                                            |       6.1 |       7.6 |      10.3 |
 | Buy the strongest card on your Site of Power you can afford                                                                                                                                     |       5.3 |       6.9 |       9.4 |
 | Break a tie with your strongest card                                                                                                                                                            |       2.9 |       4.0 |       5.3 |
 | End an Action Step once nothing above applies                                                                                                                                                   |       1.2 |       2.4 |       5.1 |
@@ -123,6 +123,7 @@ Each version is the default after a round of changes, played in one seat against
 | v19     | a steal counts the same as a take                                                           |     45.1% |     55.7% |     71.4% |
 | v20     | Ambush only when the strongest card in hand could close the gap                             |     45.1% |     55.6% |     69.2% |
 | v21     | Ambush with the weakest card that closes the gap                                            |     45.6% |     55.9% |     70.0% |
+| v22     | bid closest to Strength 7, or 6 at 2 players                                                |     43.3% |     55.3% |     68.8% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -363,6 +364,8 @@ v20 still Ambushed with its strongest card. Ambushing with the weakest card that
 Against the league of v3 to v20, with v21 at 45.6%, 55.9% and 70.0% (40,000 games, ±0.5 points), spending a one-use Kingdom Card whenever behind, at any gap, won 45.0%, 55.3% and 70.0%.
 
 Medium cashes Relics at random when the Council of Relics pays. In the same league, cashing the Relic with the most Votes every time won 45.8%, 55.9% and 70.1%. Never cashing one won 44.9%, 55.3% and 70.2%. Hard Governed into Relics instead of Oaths in 217 of 1,492 Governs at 4 players (200 games). Governing into Relics every time, and cashing them, won 23.6%, 31.0% and 45.0%.
+
+The Bid's target was last tuned on v12. In the same league, v21 bid closest to 3 more than the player count. A target of 2 more won 43.5%, 53.6% and 70.2%. 4 more won 41.1%, 56.9% and 71.4%. A flat 6 won 43.5%, 55.9% and 71.4%. So 4 more helps at 2 and 3 players, and 8 is too high at 4. At 100,000 games (±0.3 points), with v21 at 55.4% and 69.9% at 3 and 2 players, a flat 7 won 56.7% and 70.3%. 4 more, at most 7, won 56.7% and 71.2%. It became v22. At 4 players it still aims for 7, as v21 did.
 
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 

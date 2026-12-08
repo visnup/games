@@ -10,15 +10,14 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-v21 is the default. `scripts/variants.ts` keeps v3 to v20 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early). v15 gave rules to two decisions v14 made at random. v17 came from where Hard picked differently from Medium. v18 measured the Kingdom Cards' worths precisely, for 6.6 to 7.8 points. v19 dropped the bonus a steal had over a take. v20 came from Hard's declined Ambushes: Ambush only when the strongest card in hand could close the gap. v21 Ambushes with the weakest card that closes it.
+v22 is the default. `scripts/variants.ts` keeps v3 to v21 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early). v15 gave rules to two decisions v14 made at random. v17 came from where Hard picked differently from Medium. v18 measured the Kingdom Cards' worths precisely, for 6.6 to 7.8 points. v19 dropped the bonus a steal had over a take. v20 came from Hard's declined Ambushes: Ambush only when the strongest card in hand could close the gap. v21 Ambushes with the weakest card that closes it. v22 re-tuned the Bid's target, last tuned on v12. Other constants tuned long ago may have drifted the same way.
 
 - Worths measured on v18 picked worse than v18's own. A card's worth depends on whether rivals value it too.
 
-- Where Hard and Medium differ most, still untried as rules: Hard places no Supporters 296 times in 3,336 Supporter decisions, and stops drawing at the Necropolis 149 times in 956. Hard's redeal had kept the order of the Discard Pile the Necropolis had just shuffled, so its playouts knew the next card. With that fixed, Hard still stopped 108 times in 823 (200 games at 4 players).
-
-- On v14 at 4 players, `decisions.ts` led with placement (105 of 569 decisions), then the random fallbacks and Supporters. Placement, Herald and resolve variants have lost in the league so far. Of 18 rules for random fallbacks, only Out Beyond the Lights and Salt Toughness won.
+- Where Hard and Medium differ, on v20 at 4 players (200 games, `hardvs.ts` in the session's scratchpad): placement (57% of 2,984), Supporters (38% of 3,464, 293 of them placing none), Governing into Relics (217) and claiming the Castle over the Wilderness (206). Every rule tried for those has lost. Rules from the smaller differences tried on 2026-12-08 tied or lost: The Door in the Night, Out Beyond the Lights only when behind, Retreat, the Necropolis, not buying single cards, the Council of Oaths, Secrets, Moonshine Cove and False Orders, and Relics. Hard's redeal had kept the order of the Discard Pile the Necropolis had just shuffled, so its playouts knew the next card. With that fixed, Hard still stopped drawing 108 times in 823.
+- What won: holding Ambushes back from Clashes Medium can't win (v20), and spending no more Strength than a Clash needs (v21). The same idea might carry to the tie-break, Supporters or placement.
+- On v14 at 4 players, `decisions.ts` led with placement (105 of 569 decisions), then the random fallbacks and Supporters. Of 18 rules for random fallbacks, only Out Beyond the Lights and Salt Toughness won.
 - Fallbacks left at random, each about once a game or more: False Orders, Clockwork Messengers, Witch Trial, Moonlit Foragers, River Runners, Sea Lanes, Courtier's Diary, Spy Network.
-- Bid by the worth of the Kingdom Card the Bid can win.
 
 ## 3. Hard
 

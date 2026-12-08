@@ -84,10 +84,11 @@ export const STEPS = {
   /**
    * Bid the card closest to 3 more Strength than there are players, never a 0: the bid is tied up Occupying the card it wins.
    * In the last Round, bid the weakest (v7: 2.9 points at 4 players, 1.8 at 3 and 0.9 at 2 over closest to 5).
+   * Aim for 6 at 2 players and 7 at 3 and 4 (v22: 1.3 points at 3 players and 1.3 at 2, 100,000 games).
    */
   bid(g, d, t) {
     if (t.t !== "bid") return;
-    const target = g.round === g.rounds ? 0 : g.players.length + 3;
+    const target = g.round === g.rounds ? 0 : Math.min(7, g.players.length + 4);
     return best(d, (c) => (strength(c.a!) === 0 ? -20 : -Math.abs(strength(c.a!) - target)));
   },
   /**
