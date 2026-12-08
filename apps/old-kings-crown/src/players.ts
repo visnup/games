@@ -115,10 +115,11 @@ export const STEPS = {
   /**
    * Send the Herald where rival Heralds are, to steal from them, else to the Battlefield at 2 players and the Wilderness at 3 and 4
    * (v24: 1.0 points at 4 players and 0.6 at 3 over the Battlefield, 100,000 games).
+   * The Shrine at 2 players (v27: 2.4 points over the Battlefield, 100,000 games).
    */
   herald(g, d, t) {
     if (t.t !== "herald") return;
-    const home = g.players.length === 2 ? 3 : 1;
+    const home = g.players.length === 2 ? 4 : 1;
     return best(d, (c) => g.players.filter((p) => p.seat !== t.seat && p.herald === c.a).length * 2 + (c.a === home ? 1 : 0));
   },
   /** The strongest card to the Herald's Region, the next to the Region below it, the weakest to the last (v3: 27.1% at 4 players, even at 2). */

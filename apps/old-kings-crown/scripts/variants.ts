@@ -177,6 +177,11 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
     },
   },
   v25: { resolve: resolveBy(W17, 0) },
+  v26: {
+    herald(g, d, t) {
+      if (t.t === "herald") return (g.players.length === 2 ? heraldTo(3) : heraldTo(1))(g, d, t);
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
