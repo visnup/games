@@ -26,13 +26,15 @@ Against Hard with 32 deals at 2 players (400 games, ±5 points), 64 deals won 57
 
 Against Hard with 64 deals at 2 players (400 games), 128 deals won 53.3% ±5.0, at twice the cost.
 
-- Search only the decisions where playouts disagree with Medium most often (`decisions.ts`), and see if it saves time without losing strength.
+Against a table of Medium v16 at 4 players (400 games), Hard won 94.8%.
+
 - On one core, a Hard decision takes a median 25 ms at 4 players, 65 ms at the 90th percentile and 293 ms at most: 3.5 s a game. At 2 players: 15, 42 and 111 ms, and 2.6 s a game. The online game can afford more deals.
-- Decide which decisions are worth searching.
+- Searching only some decisions saves little. On v16 at 4 players (20 games), placement, Supporters, Spring and Autumn Actions, Bids, the Herald and resolve take 71% of Hard's time. Those are also where `decisions.ts` finds playouts disagreeing with Medium most. Claims, discards, slots, spends and the Necropolis take about 8%.
 
 ## 4. Online
 
 Started on 2026-12-07: a Next.js and Convex app like `../arcs`'s, at localhost:3060. A 3-player game against two Hard bots plays to the end.
 
-- Pick a Kingdom Card or a placement on the board, not only from the list. Bids, tie-break cards, the Herald's Location and claims are picked on the board already.
+Bids, tie-break cards, the Herald's Location, claims, Kingdom Cards to take or steal, and placements are picked on the board as well as from the list.
+
 - Deploy: a Vercel project and a Convex production deployment.

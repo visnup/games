@@ -22,7 +22,7 @@ A Next.js (pages router) and Convex app like `../arcs`'s, at localhost:3060 with
 - `convex/games.ts` is arcs' without Leaders or campaigns. A game is its seed and every decision's pick. `decide` checks a person's pick is for the decision the game waits on. When a bot is up, `bots`, an action, picks for the bots up to the next person. Bots are Medium (the default) or Hard (`search()`).
 - `src/replay.ts` replays a game from its seed and picks. Bots pick on a copy with dice of their own, so their random picks don't change the game. `undoTo` lists the picks a player may take back: their own since the last pick that showed something hidden (a shuffle, a draw, a Kingdom Card, a revealed card or the Bids), with only bots between.
 - `src/describe.ts` puts decisions and options in words. `cardName` hides other players' face-down cards, and `history` hides others' Bids, placements and tie-break cards.
-- `src/components/Board.tsx` draws the table: seats in turn order, the Great Road, the Regions with their Locations, Heralds, Supporters and cards, the Councils, your hand, the decision and a log. Placement groups its options by card.
+- `src/components/Board.tsx` draws the table: seats in turn order, the Great Road, the Regions with their Locations, Heralds, Supporters and cards, the Councils, your hand, the decision and a log. Placement groups its options by card. A decision's cards and Locations pulse on the board, and clicking one picks it. To place, click a card in hand, then a Region.
 
 ## Interpretations
 

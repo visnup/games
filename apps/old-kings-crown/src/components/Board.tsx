@@ -67,6 +67,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const back = caught && seat >= 0 ? undoTo(replayed, seat, setup(saved).bots) : [];
   const mine = caught && decision && decision.seat === seat ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
+  const [selected, select] = useState<{ n: number; card: number } | null>(null);
+  const held = selected?.n === n ? selected.card : null;
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -81,14 +83,14 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           Year {game.round} of {game.rounds} · {season(game)}
         </p>
         {game.order.map((s) => (
-          <Seat key={s} game={game} seat={s} who={who} turn={decision?.seat === s} />
+          <Seat key={s} game={game} seat={s} who={who} turn={decision?.seat === s} decision={mine} choose={choose} />
         ))}
       </aside>
       <main className="flex min-w-0 flex-col gap-3">
-        <Road game={game} />
-        <Regions game={game} view={view} decision={mine} choose={choose} />
+        <Road game={game} decision={mine} choose={choose} />
+        <Regions game={game} view={view} decision={mine} choose={choose} held={held} />
         <Councils game={game} who={who} />
-        {seat >= 0 && <Hand game={game} seat={seat} decision={mine} choose={choose} />}
+        {seat >= 0 && <Hand game={game} seat={seat} decision={mine} choose={choose} held={held} hold={(card) => select({ n, card })} />}
       </main>
       <aside className="flex flex-col gap-3">
         <section className="panel p-4" data-decision={mine ? n : undefined}>
@@ -147,6 +149,16 @@ function Back({ seat, game }: { seat: number; game: Game }) {
   return <span className="card back" style={{ "--glow": COLORS[game.players[seat].faction] } as React.CSSProperties} title="Face-down" />;
 }
 
+/** A card the decision lets you pick by clicking it. */
+function Pickable({ pick, children, title }: { pick?: () => void; children: React.ReactNode; title?: string }) {
+  if (!pick) return children;
+  return (
+    <button className="animate-pulse bg-transparent p-0" onClick={pick} title={title}>
+      {children}
+    </button>
+  );
+}
+
 function KingdomCard({ k, children }: { k: number; children?: React.ReactNode }) {
   return (
     <span className="card kingdom" title={TEXT.get(KINGDOM[k].key)}>
@@ -156,9 +168,12 @@ function KingdomCard({ k, children }: { k: number; children?: React.ReactNode })
   );
 }
 
-function Seat({ game, seat, who, turn }: { game: Game; seat: number; who: (s: number) => string; turn: boolean }) {
+/** A player's board. When the decision is a steal, clicking one of their Kingdom Cards picks it. */
+function Seat({ game, seat, who, turn, decision, choose }: { game: Game; seat: number; who: (s: number) => string; turn: boolean; decision: Decision | null; choose: (i: number) => void }) {
   const p = game.players[seat];
   const color = COLORS[p.faction];
+  const steals = new Map<number, number>();
+  decision?.options.forEach((c, i) => c.kind === "steal" && c.a === seat && steals.set(c.b!, i));
   return (
     <section className={`seat ${turn ? "ring-1 ring-white/50" : ""}`} style={{ "--glow": color } as React.CSSProperties}>
       <div className="flex items-baseline justify-between gap-2">
@@ -180,7 +195,14 @@ function Seat({ game, seat, who, turn }: { game: Game; seat: number; who: (s: nu
       </p>
       {(p.kingdom.some((k) => k) || p.supply.length > 0) && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {p.kingdom.map((o, i) => o && <KingdomCard key={i} k={o.k}>{`${CARDS[o.occ].name} (${CARDS[o.occ].strength})`}</KingdomCard>)}
+          {p.kingdom.map(
+            (o, i) =>
+              o && (
+                <Pickable key={i} pick={steals.has(i) ? () => choose(steals.get(i)!) : undefined} title="Steal">
+                  <KingdomCard k={o.k}>{`${CARDS[o.occ].name} (${CARDS[o.occ].strength})`}</KingdomCard>
+                </Pickable>
+              ),
+          )}
           {p.supply.map((k) => (
             <KingdomCard key={k} k={k}>
               in Supply
@@ -204,23 +226,44 @@ function Seat({ game, seat, who, turn }: { game: Game; seat: number; who: (s: nu
   );
 }
 
-function Road({ game }: { game: Game }) {
+/** The Great Road. When the decision is a Kingdom Card to take, clicking one picks it. */
+function Road({ game, decision, choose }: { game: Game; decision: Decision | null; choose: (i: number) => void }) {
   const top = game.kdeck.at(-1);
+  const takes = new Map<number, number>();
+  decision?.options.forEach((c, i) => c.kind === "take" && c.b === undefined && takes.set(c.a!, i));
+  const pick = (k: number) => (takes.has(k) ? () => choose(takes.get(k)!) : undefined);
   return (
     <section className="panel p-3">
       <p className="label m-0 mb-2">The Great Road</p>
       <div className="flex flex-wrap gap-2">
-        {game.road.map((k, i) => (k >= 0 ? <KingdomCard key={i} k={k} /> : <span key={i} className="card back opacity-30" />))}
-        {top !== undefined && (game.takenTop ? <span className="card back" title="The Kingdom Deck stays face-down until the Great Road refills" /> : <KingdomCard k={top}>top of the Kingdom Deck</KingdomCard>)}
+        {game.road.map((k, i) =>
+          k >= 0 ? (
+            <Pickable key={i} pick={pick(k)} title="Take">
+              <KingdomCard k={k} />
+            </Pickable>
+          ) : (
+            <span key={i} className="card back opacity-30" />
+          ),
+        )}
+        {top !== undefined &&
+          (game.takenTop ? (
+            <span className="card back" title="The Kingdom Deck stays face-down until the Great Road refills" />
+          ) : (
+            <Pickable pick={pick(top)} title="Take">
+              <KingdomCard k={top}>top of the Kingdom Deck</KingdomCard>
+            </Pickable>
+          ))}
       </div>
     </section>
   );
 }
 
-/** The Regions and their Locations. When the decision is a Location for the Herald or a claim, clicking one picks it. */
-function Regions({ game, view, decision, choose }: { game: Game; view: number; decision: Decision | null; choose: (i: number) => void }) {
+/** The Regions and their Locations. When the decision is a Location for the Herald or a claim, clicking one picks it. With a card `held` for placement, so does clicking a Region. */
+function Regions({ game, view, decision, choose, held }: { game: Game; view: number; decision: Decision | null; choose: (i: number) => void; held: number | null }) {
   const picks = new Map<number, number>();
   decision?.options.forEach((c, i) => (c.kind === "herald" || c.kind === "loc") && picks.set(c.a!, i));
+  const places = new Map<number, number>();
+  decision?.options.forEach((c, i) => c.kind === "place" && c.a === held && places.set(c.b!, i));
   return (
     <section className="grid gap-2 sm:grid-cols-3">
       {REGIONS.map((name, r) => {
@@ -283,6 +326,11 @@ function Regions({ game, view, decision, choose }: { game: Game; view: number; d
                   <Back key={s.card} seat={s.seat} game={game} />
                 ),
               )}
+              {places.has(r) && (
+                <button className="card animate-pulse border-dashed text-xs" onClick={() => choose(places.get(r)!)}>
+                  Place {CARDS[held!].name} here
+                </button>
+              )}
             </div>
           </div>
         );
@@ -317,22 +365,27 @@ function Councils({ game, who }: { game: Game; who: (s: number) => string }) {
   );
 }
 
-/** Your hand. When the decision is a Bid or a tie-break card, clicking a card picks it. */
-function Hand({ game, seat, decision, choose }: { game: Game; seat: number; decision: Decision | null; choose: (i: number) => void }) {
+/** Your hand. When the decision is a Bid or a tie-break card, clicking a card picks it. When it's a placement, clicking a card holds it for a Region. */
+function Hand({ game, seat, decision, choose, held, hold }: { game: Game; seat: number; decision: Decision | null; choose: (i: number) => void; held: number | null; hold: (card: number) => void }) {
   const p = game.players[seat];
-  const picks = new Map<number, number>();
-  decision?.options.forEach((c, i) => (c.kind === "bid" || c.kind === "tie") && picks.set(c.a!, i));
+  const picks = new Map<number, () => void>();
+  decision?.options.forEach((c, i) => {
+    if (c.kind === "bid" || c.kind === "tie") picks.set(c.a!, () => choose(i));
+    if (c.kind === "place") picks.set(c.a!, () => hold(c.a!));
+  });
   return (
     <section className="panel p-3">
       <p className="label m-0 mb-2">Your hand</p>
       <div className="flex flex-wrap gap-2">
         {p.hand.map((c) =>
-          picks.has(c) ? (
-            <button key={c} className="animate-pulse bg-transparent p-0" onClick={() => choose(picks.get(c)!)}>
+          c === held ? (
+            <span key={c} className="outline-2 outline-white outline-solid" title="Now click a Region">
               <Card card={c} />
-            </button>
+            </span>
           ) : (
-            <Card key={c} card={c} />
+            <Pickable key={c} pick={picks.get(c)}>
+              <Card card={c} />
+            </Pickable>
           ),
         )}
         {p.bid >= 0 && (
