@@ -26,7 +26,7 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 - **A fair share** is what you'd win if everyone were equally good: 1 in however many are at the table. That's 50% at 2 players, 33.3% at 3 and 25% at 4.
 - **Points** are percentage points of win rate. A rule worth 4 points takes a player from 25% to 29% of games at 4 players.
 - **The noise.** Any number from a limited number of games is a little off by luck. At 40,000 games it's within about half a point, and at 10,000 about 1 point. A difference smaller than that isn't a finding.
-- **The bots.** **Medium** plays the rules in `src/players.ts`. **Hard** is Medium that, at each decision, plays every option out to the end of the game on many deals of the cards it can't see, and takes the one that does best.
+- **The bots.** **Medium** plays the rules in `src/players.ts`. **Hard** is Medium that, at each decision, plays up to 6 options out on many deals of the cards it can't see, one Round past the current one, and takes the one that does best.
 - **The league** is a Medium bot from every version of its rules, one in each other seat in turn.
 
 ## How to play well
@@ -353,6 +353,14 @@ Hard declined the Council of Oaths in 128 of 391 Autumns at 4 players (200 games
 Hard declined The Door in the Night in 92 of about 190 Clashes. In the same league, using it only when behind won 45.2%, 56.3% and 71.8%, within the noise of v19. Never using it won 43.7%, 54.3% and 70.1%. Declining its second marker, which lets the card Ambush from the Discard Pile, won 44.8%, 55.9% and 71.5%.
 
 Hard also declined Ambushes and one-use Kingdom Cards that Medium spent when behind. Three variants spent them only when the gap was small. Behind by at most 5 won 45.7%, 56.9% and 71.6%. Behind by at most 10 won 45.0%, 56.2% and 71.5%. Behind by less than the strongest card in hand won 47.4%, 57.4% and 72.0%. At 100,000 games (±0.3 points), v19 won 44.6%, 55.7% and 71.0%, and the last variant won 47.1%, 57.0% and 71.5%. It became v20. Behind by at most the strongest card won 46.5%, 57.1% and 71.5%.
+
+Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
+
+Hard declined Out Beyond the Lights in 94 Clashes where a swap would have helped. At 100,000 games (±0.3 points), with v20 at 45.0%, 55.4% and 69.0%, two variants were within the noise. Using it only when behind won 45.5%, 55.6% and 69.6%. Using it only when one swap could close the gap won 45.5%, 55.8% and 69.4%.
+
+Hard stopped drawing at the Necropolis in 127 of 903 draws. In the same league, drawing only when the Discard Pile's average Strength was at least the Deck's won 42.9%, 52.5% and 65.8% (40,000 games).
+
+Hard also declined to buy Wandering Embassy, Arch Agitant and Moonshine Cove. At 4 players in the same league, with v20 at 45.0% (100,000 games, ±0.3 points), one variant at a time never bought one of the 20 cards on the Sites of Power. Only five cards mattered. Never buying The Storyteller won 41.1%, Arch Agitant or The Mask Maker 42.0%, The Viceroy 42.4%, The Door in the Night 44.1% and Bringer of the Word 44.2%. Every other card came out between 45.0% and 45.6%, within the noise. Moonshine Cove was the highest. So buying the strongest card holds.
 
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
