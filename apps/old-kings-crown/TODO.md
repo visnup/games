@@ -10,9 +10,10 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-v14 is the default. `scripts/variants.ts` keeps v3 to v13 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early).
+v15 is the default. `scripts/variants.ts` keeps v3 to v14 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early). v15 gave rules to two decisions v14 made at random.
 
-- On v12 at 2 players, `decisions.ts` led with placement (89 of 339 decisions), then the random fallbacks and resolve. Placement, Herald and resolve variants have lost in the league so far.
+- On v14 at 4 players, `decisions.ts` led with placement (105 of 569 decisions), then the random fallbacks and Supporters. Placement, Herald and resolve variants have lost in the league so far. Of 18 rules for random fallbacks, only Out Beyond the Lights and Salt Toughness won.
+- Fallbacks left at random, each about once a game or more: False Orders, Clockwork Messengers, Witch Trial, Moonlit Foragers, River Runners, Sea Lanes, Courtier's Diary, Spy Network.
 - Bid by the worth of the Kingdom Card the Bid can win.
 
 ## 3. Hard

@@ -172,6 +172,20 @@ export const STEPS = {
     }
     return indexOf(d, (o) => o.kind === "done");
   },
+  /** Out Beyond the Lights swaps the most Strength into the current Clash, or nothing (v15: 2.8 points at 4 players and 3.3 at 2 over a random swap). */
+  outBeyond(g, d, t) {
+    if (t.t !== "pick" || t.what !== "outBeyond") return;
+    const r = g.clash!.region;
+    return best(d, (c) => {
+      if (c.kind !== "swap") return 0;
+      const into = strength(c.b!) - strength(c.a!);
+      return g.findSlot(c.a!)!.r === r ? into : g.findSlot(c.b!)!.r === r ? -into : -1;
+    });
+  },
+  /** Salt Toughness brings back the strongest card (v15: 2.4 points at 4 players and 1.7 at 2 over a random one). */
+  salt(g, d, t) {
+    if (t.t === "pick" && t.what === "salt") return best(d, (c) => (c.kind === "card" ? strength(c.a!) : -1));
+  },
   /** Rally (any two) brings back the two strongest Active cards (v5: 0.6 points at 4 players and 1.3 at 2). */
   rally2(g, d, t) {
     if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? strength(c.a!) : 0));

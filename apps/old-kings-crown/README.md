@@ -109,6 +109,7 @@ Each version is the default after a round of changes, played in one seat against
 | v12     | place twice an even share of the Supporters left each year, to spend them early          |     41.4% |     56.0% |     71.7% |
 | v13     | never Govern or Journey with an Heir or Champion, but do with a 9                        |     41.2% |     54.0% |     71.7% |
 | v14     | buy the strongest card on the Site of Power, not the most expensive                       |     40.3% |     53.6% |     69.5% |
+| v15     | Out Beyond the Lights swaps Strength into the Clash, and Salt Toughness takes the strongest |     44.8% |     57.2% |     74.3% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -249,5 +250,30 @@ Against the league of v3 to v12, with v13 at 41.2%, 54.0% and 71.7% (40,000 game
 | buy the most Strength per Lore first                        |     43.2% |     56.3% |     73.9% |
 
 The cheapest and the strongest cards are often the same: every Faction's Champion costs 2 Lore.
+
+v14 still picked at random in decisions no rule covered. Against the league of v3 to v13, with v14 at 40.9%, 54.1% and 70.0% (20,000 games, ±0.7 points), each variant gives one of them a rule:
+
+| variant                                                              | 4 players | 3 players | 2 players |
+| -------------------------------------------------------------------- | --------: | --------: | --------: |
+| Out Beyond the Lights swaps the most Strength into the current Clash |     43.6% |     57.2% |     73.3% |
+| Salt Toughness brings back the strongest card                        |     43.3% |     57.3% |     71.7% |
+| the Wilderness Journeys the weakest card, never an Heir or Champion  |     41.6% |     54.2% |     70.2% |
+| the Wilderness Journeys nothing                                      |     41.3% |     54.7% |     69.5% |
+| Night Raids discards the weakest card                                |     41.3% |     54.7% |     70.4% |
+| the Clash Markers put the Herald's Region first                      |     41.3% |     55.3% |     70.5% |
+| the Clash Markers put the Herald's Region last                       |     40.8% |     54.3% |     69.4% |
+| Sacrifice loses the weakest card in the Discard Pile                 |     41.4% |     54.6% |     70.1% |
+| the Council of Secrets piles its markers on one Location             |     41.1% |     54.9% |     70.5% |
+| Royal Seal always                                                    |     40.9% |     55.2% |     70.4% |
+| Royal Seal never                                                     |     41.4% |     53.9% |     69.9% |
+| Rumours in the Dark never                                            |     41.3% |     54.0% |     70.0% |
+| Rumours in the Dark on every rival, never on itself                  |     41.1% |     55.0% |     70.2% |
+| the Grand Tourney with the strongest card                            |     40.9% |     55.0% |     70.1% |
+| the Grand Tourney with the weakest card                              |     40.9% |     54.1% |     70.3% |
+| the Bringer's marker on the Council of Oaths                         |     41.9% |     54.6% |     70.9% |
+| Kingdom Card markers on the Herald's Region, or the Battlefield      |     41.4% |     54.4% |     69.8% |
+| Propaganda puts itself first                                         |     41.4% |     54.5% |     70.7% |
+
+Only the first two won by more than the noise. Together they won 45.3%, 58.7% and 74.3% (40,000 games, ±0.5 points), and they became v15. Seven of them together won 46.1%, 59.7% and 74.2%: those two, the Wilderness Journey, Night Raids, the Herald's Region first, Sacrifice and the Council of Secrets. Without the Out Beyond the Lights rule, those seven lost 2.8 points at 4 players. Without Salt Toughness, they lost 2.2. Without any one of the other five, they lost at most 0.5 points.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

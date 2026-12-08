@@ -107,6 +107,7 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
       if (t.t === "spend") return best(d, (c) => (c.kind === "buy" ? CARDS[c.a!].cost : 0));
     },
   },
+  v14: { outBeyond: () => undefined, salt: () => undefined },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
