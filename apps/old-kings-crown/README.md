@@ -230,4 +230,6 @@ In the same league, Bids aimed at 2, 4 and 5 more than the player count, against
 | 4 more  |     36.6% |     56.4% |     71.6% |
 | 5 more  |     27.2% |     48.8% |     71.4% |
 
+Returning the Bid instead of taking a Kingdom Card made no difference. Three variants returned it when no Kingdom Card was worth more than 3, more than 4, or more than half the Bid's Strength. Each won within 0.4 points of v12, in the same league.
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
