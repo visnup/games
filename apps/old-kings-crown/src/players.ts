@@ -1,4 +1,4 @@
-import { CARDS, DEADLY, INV, KINGDOM, OATHS, RELICS, SECRETS } from "./cards.ts";
+import { CARDS, KINGDOM, OATHS } from "./cards.ts";
 import { type Choice, type Decision, type Game, type Policy, randomPolicy, regionOf, type Task } from "./game.ts";
 
 /** A named rule: picks an option's index, or leaves the decision to the next rule. */
@@ -96,10 +96,14 @@ export const STEPS = {
       return rank === 0 ? strength(c.a!) * 10 : rank === 1 ? strength(c.a!) : -strength(c.a!);
     });
   },
-  /** All Supporters to the Herald's Region. */
+  /** Supporters to the Herald's Region, an even share of what's left each Round (v4: 7.7 points at 4 players and 1.1 at 2 over all at once). */
   supporters(g, d, t) {
     if (t.t === "act" && t.step === "spring") return indexOf(d, (c) => c.kind === "supporters");
     if (t.t !== "pick" || t.what !== "supporters") return;
+    const p = g.players[t.seat];
+    let placed = 0;
+    for (const r of g.mapSupporters) placed += r[t.seat];
+    if (placed >= Math.ceil((p.supporters + placed) / (g.rounds - g.round + 1))) return indexOf(d, (c) => c.kind === "done");
     const f = focus(g, t.seat);
     return indexOf(d, (c) => c.kind === "to" && c.a === (f >= 0 ? f : 1));
   },
@@ -108,10 +112,10 @@ export const STEPS = {
     if (t.t !== "act") return;
     return indexOf(d, (c) => ALWAYS.has(c.kind));
   },
-  /** Govern with the card worth least in a Clash, into the Council of Oaths, then Secrets. */
+  /** Govern with the card worth least in a Clash, into the Council of Oaths (v4: 8.2 points at 4 players and 6.6 at 2 over Oaths then Secrets). */
   govern(g, d, t) {
     if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" ? 10 - strength(c.a!) : -Infinity));
-    if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === (g.councilVotes(t.seat, OATHS) ? SECRETS : OATHS));
+    if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
   },
   /** Journey with the weakest card that has Lore. */
   journey(g, d, t) {
@@ -122,11 +126,11 @@ export const STEPS = {
     if (t.t !== "spend") return;
     return best(d, (c) => (c.kind === "buy" ? CARDS[c.a!].cost : 0));
   },
-  /** Claim where its Herald is, else the Battlefield or Harvest Field. */
+  /** Claim where its Herald is, else the Battlefield, Harvest Field, Necropolis or Wilderness (v4: 6.7 points at 4 players and 11.4 at 2 over the Shrine and Castle). */
   claim(g, d, t) {
     if (t.t !== "claim") return;
     const h = g.players[t.seat].herald;
-    return best(d, (c) => (c.a === h ? 10 : c.a === 3 ? 2 : c.a === 2 ? 1 : 0));
+    return best(d, (c) => (c.a === h ? 10 : c.a === 3 ? 2 : c.a === 0 || c.a === 4 ? 0 : 1));
   },
   /** Ambush when behind in the Clash, Retreat cards that are losing anyway. */
   day(g, d, t) {
@@ -191,10 +195,6 @@ export const NAMES = Object.keys(STEPS) as StepName[];
 export const defaultPolicy = heuristic(...NAMES);
 /** The default without `drop`. */
 export const without = (drop: StepName) => heuristic(...NAMES.filter((s) => s !== drop));
-
-void DEADLY;
-void INV;
-void RELICS;
 
 /** The default with `name` replaced by `step`, or `step` added before `name` if `before`. */
 export const replace = (name: StepName, step: Step, before = false) => heuristic(...NAMES.flatMap((s) => (s === name ? (before ? [step, s] : [step]) : [s])));

@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
-import { CARDS, KINGDOM, LOCATIONS, REGIONS } from "../src/cards.ts";
-import { type Choice, type Decision, Game, mulberry32, randomPolicy } from "../src/game.ts";
+import { CARDS, COUNCILS, KINGDOM, LOCATIONS, REGIONS } from "../src/cards.ts";
+import { type Choice, type Decision, Game, mulberry32, PERMS, randomPolicy } from "../src/game.ts";
 import { defaultPolicy, NAMES, STEPS, type StepName } from "../src/players.ts";
 import { margin, redeal } from "../src/search.ts";
 
@@ -30,7 +30,16 @@ export function describe(g: Game, c: Choice): string {
       return `${t.t} ${LOCATIONS[c.a!]}`;
     case "resolve":
       return c.kind === "take" ? `take ${KINGDOM[c.a!].name}` : c.kind;
+    case "slot": {
+      const o = g.players[t.seat].kingdom[c.a!];
+      return o ? `replace ${KINGDOM[o.k].name} (${CARDS[o.occ].strength})` : "empty space";
+    }
+    case "where":
+      return `${KINGDOM[t.k].name} to ${t.on === "region" ? REGIONS[c.a!] : LOCATIONS[c.a!]}`;
+    case "markers":
+      return `markers ${PERMS[c.a!].map((r) => REGIONS[r]).join(", ")}`;
   }
+  if (c.kind === "council") return `${t.t === "pick" ? `${t.what} ` : ""}${c.b === undefined ? COUNCILS[c.a!] : `${card(c.a)} to ${COUNCILS[c.b]}`}`;
   if (t.t === "pick" && t.what === "supporters" && c.kind === "to") return `supporters to ${REGIONS[c.a!]}`;
   return `${t.t === "pick" ? `${t.what} ` : t.t === "act" ? `${t.step} ` : ""}${c.kind}${c.a !== undefined && c.kind !== "to" && CARDS[c.a] ? ` ${card(c.a)}` : ""}`;
 }
