@@ -74,7 +74,9 @@ if (import.meta.main) {
     console.log(`\n${args.n} games of ${players} in ${args.mode} mode, ${r.total} decisions with a choice. Where playouts on ${args.deals} deals beat Medium's pick by 2 standard errors:\n`);
     console.log("| Medium's pick → playouts' | decisions | share | mean gain |");
     console.log("| --- | --- | --- | --- |");
-    for (const [k, v] of Object.entries(r.tally).sort((a, b) => b[1].gain - a[1].gain).slice(0, 25))
+    for (const [k, v] of Object.entries(r.tally)
+      .sort((a, b) => b[1].gain - a[1].gain)
+      .slice(0, 25))
       console.log(`| ${k} | ${v.n} | ${((100 * v.n) / r.total).toFixed(1)}% | ${((100 * v.gain) / v.n).toFixed(1)} points |`);
   }
 }

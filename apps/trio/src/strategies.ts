@@ -21,11 +21,23 @@ export const STRATEGIES: Record<string, (seed: number) => Policy> = {
   "anchored 512": (seed) => playouts(512, seed, defaultPolicy, Infinity, defaultPolicy),
   "anchored lap 128": (seed) => playouts(128, seed, defaultPolicy, 1, defaultPolicy),
   /** Medium before 2026-12-08's tuning. */
-  "medium (previous)": () => medium({ explore: 0, later: 0, links: 0 }),
+  "medium (previous)": () => medium({ explore: 0, later: 0, links: 0, win: 10 }),
+  "no explore": () => medium({ explore: 0 }),
+  "no quiet": () => medium({ later: 0 }),
+  "no links": () => medium({ links: 0 }),
+  "no win weight": () => medium({ win: 1 }),
+  "win 10": () => medium({ win: 10 }),
   "recall 0": () => medium({ recall: 0 }),
   "recall 0.25": () => medium({ recall: 0.25 }),
+  "recall 0.6": () => medium({ recall: 0.6 }),
+  "recall 0.7": () => medium({ recall: 0.7 }),
   "recall 0.75": () => medium({ recall: 0.75 }),
+  "recall 0.8": () => medium({ recall: 0.8 }),
+  "recall 0.85": () => medium({ recall: 0.85 }),
   "recall 0.9": () => medium({ recall: 0.9 }),
+  "recall 0.95": () => medium({ recall: 0.95 }),
+  "recall 0.98": () => medium({ recall: 0.98 }),
+  "recall 0.99": () => medium({ recall: 0.99 }),
 };
 
 /** One player of `make` against `field` (the default player) everywhere else, rotating seats. */

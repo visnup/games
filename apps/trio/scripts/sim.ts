@@ -51,7 +51,7 @@ if (import.meta.main) {
         const r = await parallel<ReturnType<typeof simulate>>(import.meta.url, "simulate", [players, mode, test, args.field], n);
         const p = r.wins / n;
         const se = 2 * Math.sqrt((p * (1 - p)) / n);
-        const seats = r.bySeat.map((w) => `${((100 * w * players) / n).toFixed(0)}%`).join(" ");
+        const seats = r.bySeat.map((w) => `${((100 * w * players) / n).toFixed(1)}%`).join(" ");
         console.log(
           `${test.padEnd(10)}${(100 * p).toFixed(1).padStart(5)}%${(100 * se).toFixed(1).padStart(6)}${(r.turns / n).toFixed(1).padStart(7)}${String(r.draws).padStart(7)}  ${seats}  ${((performance.now() - start) / n).toFixed(3)} ms a game`,
         );

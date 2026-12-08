@@ -228,11 +228,14 @@ export function worth(g: Game, seat: number, v: number, win = 10, links = 0) {
  * unknown card scores `explore` more, and a later one `later` more. In Spicy, a trio scores
  * `links` more for each link still open. Tuned against the untuned Medium on 2026-12-08, 40,000
  * games each: `explore` 0.4 over 0.2 and 0.8, a hair below known cards later, and `links` 0.5.
+ * A winning trio counts `win` times, 4 in Simple and 10 in Spicy: 4 beat 10 by a point at 3
+ * players in Simple and tied at 4 to 6, while in Spicy 10 beat 4 and 20.
  */
-export function medium({ recall = 1, explore = 0.4, later = -1e-6, win = 10, links = 0.5 } = {}): Policy {
+export function medium({ recall = 1, explore = 0.4, later = -1e-6, win = undefined as number | undefined, links = 0.5 } = {}): Policy {
   return {
     choose(g, d) {
       const view = new View(g, d.seat, recall);
+      const w = win ?? (g.mode === "simple" ? 4 : 10);
       const k = g.revealed.length;
       const target = k ? value(g.revealed[0]) : 0;
       let best = -Infinity;
@@ -248,7 +251,7 @@ export function medium({ recall = 1, explore = 0.4, later = -1e-6, win = 10, lin
           const x = value(id);
           if (!k || x === target) {
             view.push(c);
-            score = worth(g, d.seat, x, win, links) * view.complete(x, 2 - k);
+            score = worth(g, d.seat, x, w, links) * view.complete(x, 2 - k);
             view.pop();
           }
         } else {
@@ -256,7 +259,7 @@ export function medium({ recall = 1, explore = 0.4, later = -1e-6, win = 10, lin
             const p = view.chance(c, x);
             if (!p) continue;
             view.push(c, x);
-            score += p * worth(g, d.seat, x, win, links) * view.complete(x, 2 - k);
+            score += p * worth(g, d.seat, x, w, links) * view.complete(x, 2 - k);
             view.pop();
           }
           score += k ? later : explore;
