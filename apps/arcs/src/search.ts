@@ -90,15 +90,17 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 /**
- * `base` in a campaign, but at action decisions it races `candidates` on up to `deals` redeals to
- * the end of the chapter, everyone playing `base`, and keeps `base`'s pick unless the race drops it.
+ * `base` in a campaign, but at action decisions it races `candidates`, and at card decisions every
+ * option, on up to `deals` redeals to the end of the chapter. Everyone plays `base` in the playouts.
+ * It keeps `base`'s pick unless the race drops it.
  */
 export function campaignSearch(base: Policy, deals: number): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
-      if (!isAction(d)) return pick;
-      const which = candidates(g, d, pick);
+      const card = d.options.length > 1 && isCards(d);
+      if (!card && !isAction(d)) return pick;
+      const which = card ? d.options.map((_, i) => i) : candidates(g, d, pick);
       if (which.length < 2) return pick;
       const seed = Math.floor(g.rng() * 2 ** 31);
       const era = (g as Game & { era: number }).era;
@@ -134,12 +136,14 @@ export function campaignSearch(base: Policy, deals: number): Policy {
 }
 
 /**
- * Online Hard in a campaign. 2.446× a fair share against Medium to `fated`'s 1.742×, on the same
- * 240 campaigns. 32 redeals won 2.342× in 3 times the time, and 8 won 2.221× in a third. Racing
- * every other decision of 2 to 4 options, cards aside, won 2.263× in 2.6 times the time. Playing on to the next chapter's end won 2.462× in
- * about 3 times the time. On 480 campaigns it won 2.469×, and taking the race's best survivor over
- * `fated`'s pick won 2.144×. Scoring a step of the objective at 4 Power won 2.456×. Scoring it at
- * 0 won 2.275×. Dropping options after 8 playouts won 2.404×, and it saved little time.
+ * Online Hard in a campaign. 2.596× a fair share against Medium on 480 campaigns (±0.113), to
+ * `fated`'s 1.717×. Racing actions alone won 2.469× in about 0.8 times the time. These lost to it,
+ * racing actions alone: on 240 campaigns, 32 redeals won 2.342× to its 2.446× in 3 times the time,
+ * and 8 won 2.221× in a third. Racing the other decisions of 2 to 4 options won 2.263× in 2.6 times
+ * the time. Playing on to the next chapter's end won 2.462× in about 3 times the time. On 480
+ * campaigns, taking the race's best survivor over `fated`'s pick won 2.144×. Scoring a step of the
+ * objective at 4 Power won 2.456×. Scoring it at 0 won 2.275×. Dropping options after 8 playouts won
+ * 2.404×, and it saved little time.
  */
 export const campaignExpert = campaignSearch(fated(), 16);
 

@@ -42,12 +42,12 @@ test("plays a whole game against Hard", async ({ page }) => {
 });
 
 test("plays a whole campaign", async ({ page }) => {
-  test.setTimeout(200e3);
+  test.setTimeout(300e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("The Blighted Reach campaign").check();
   await page.getByRole("button", { name: "Deal 3 players" }).click();
   await expect(page.getByText("Act 1").first()).toBeVisible();
-  await playToTheEnd(page, 10e3);
+  await playToTheEnd(page, 30e3);
 });
 
 async function playToTheEnd(page: Page, bots?: number) {
