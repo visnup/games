@@ -166,7 +166,7 @@ export const STEPS = {
    * and +1.9 points against the league at 4, 3 and 2 players (80,000 games each).
    */
   union(g, d) {
-    return best(d, "prelude", (c) => (c.target !== undefined ? g.played[c.target].card.pips : null));
+    return best(d, "prelude", (c) => (c.target !== undefined && c.card.startsWith("BC") ? g.played[c.target].card.pips : null));
   },
   /**
    * Discard a Guild card to place 3 ships in a system we control, where the most Rival ships are.
@@ -247,7 +247,7 @@ export const STEPS = {
       }
       const dice = Math.min(6, g.ships(c.system, d.seat) + (rebel ? 2 : 0));
       const r = !theirs || (rich[c.defender] && raids!.has(100 * c.system + 10 * c.defender + dice)) ? dice : 0;
-      return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? g.players[c.defender].power + (rich[c.defender] ? 5 : 0) : null;
+      return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? (g.players[c.defender]?.power ?? 0) + (rich[c.defender] ? 5 : 0) : null;
     });
   },
   /** Tax for a resource we want and can hold, or a Captive. */

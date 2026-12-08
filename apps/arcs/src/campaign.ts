@@ -4460,7 +4460,8 @@ export class Campaign extends Game {
   declare(seat: number, a: Ambition) {
     const p = this.players[seat];
     if (this.era === 3 && this.fate[seat] === "F23") {
-      // Conspiracies: a facedown Conspiracy in the box, and no ambition marker
+      // Conspiracies: a facedown Conspiracy in the box, and no ambition marker. With none left, a Prelude's declare does nothing.
+      if (this.plots.length >= 8) return;
       this.declared = true;
       if (this.has(p, "BC17")) this.stack.push({ t: "farseers", seat });
       this.stack.push({ t: "plot", seat, box: a });

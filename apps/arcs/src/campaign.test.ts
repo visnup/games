@@ -2817,6 +2817,16 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   const task = g.stack.find((t) => t.t === "plot")!;
   g.stack = [task];
   g.apply({ kind: "plot", of: 1 });
+  // with all 8 Conspiracies out, a Prelude's declare does nothing
+  const plots = g.plots;
+  g.plots = [0, 1, 2, 3].flatMap((of) => [
+    { box: "tycoon" as const, of },
+    { box: "keeper" as const, of },
+  ]);
+  g.stack = [];
+  g.declare(0, "empath");
+  assert.deepEqual(g.stack, []);
+  g.plots = plots;
   g.plots.push({ box: "tycoon", of: 3 }, { box: "keeper", of: 2 });
   // a Rival guesses
   g.stack = [{ t: "foil", seat: 1 }];
