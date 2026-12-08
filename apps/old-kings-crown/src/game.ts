@@ -247,6 +247,8 @@ const SEAL: Choice[] = [
 const MAYBE: Choice[] = [{ kind: "yes" }, { kind: "no" }];
 const NECRO: Choice[] = [DONE, { kind: "draw" }];
 const HERALD: Choice[] = [0, 1, 2, 3, 4, 5].map((a) => ({ kind: "herald", a }));
+const TO: Choice[] = [0, 1, 2].map((a) => ({ kind: "to", a }));
+const SUPPORT: Choice[] = [DONE, ...TO];
 const WHERE_REGION: Choice[] = [0, 1, 2].map((a) => ({ kind: "where", a }));
 const WHERE_LOC: Choice[] = [0, 1, 2, 3, 4, 5].map((a) => ({ kind: "where", a }));
 const CLAIM: Choice[][] = [0, 1, 2].map((r) => [2 * r, 2 * r + 1].map((a) => ({ kind: "loc", a })));
@@ -1439,13 +1441,13 @@ export class Game {
     const seat = t.seat;
     const p = this.players[seat];
     const c = this.clash;
-    const done: Choice = { kind: "done" };
+    const done = DONE;
     const regions = [0, 1, 2];
     const mine = (cards: number[]) => cards.filter((x) => this.owner(x) === seat);
     switch (t.what) {
       case "supporters":
         if (!p.supporters) return [];
-        return [done, ...regions.map((a) => ({ kind: "to", a }))];
+        return SUPPORT;
       case "retreat": {
         const out: Choice[] = [done];
         for (const s of this.regions[c!.region]) if (s.seat === seat && s.up) out.push({ kind: "card", a: s.card });
