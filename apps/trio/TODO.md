@@ -2,14 +2,18 @@
 
 ## The plan, 2026-12-08
 
-The goal is a strategy guide in `README.md`, written as in `../fives`. The guide needs a strong player whose games show good play. So the steps run in this order, each measured against the noise before the next:
+The goal is a strategy guide in `README.md`, written as in `../fives`. Trio looks like a game that tuned rules cover: after Medium's tuning, playouts on 512 deals gain a point at most, at 3,000 times the cost. So the guide's strong player is Medium, and there's no learned model or Hard bot. The steps:
 
-1. **Medium.** Try cheap rules as options of `medium()`, each against a table of Medium at 40,000 games a player count: reveal cards you don't know over ones you do, weigh a winning trio differently, and in Spicy value trios by their open links. Keep what wins. Medium is also the rollout player, so a stronger Medium makes playouts stronger.
-2. **Playouts.** Make them cheaper and steadier: score a playout by `chance` after a lap instead of playing to the end, and try 2,048 deals. Table them against Medium.
-3. **`scripts/decisions.ts`.** Where playouts clearly prefer another reveal than Medium's. Turn what repeats into rules for step 1.
-4. **The learned model.** `dataset.ts`, `learn.py`, `learned.ts` and `round.sh` from `../fives`: features of each option, labels from playouts, trees, in rounds. Hard becomes it once it beats `playouts(512)`.
-5. **The guide's numbers.** Among Hard bots: who wins by seat, what reveals each turn starts with, own cards against others' and the middle, what each rule in the cheat sheet is worth by dropping it, and Spicy's links.
-6. **`README.md`**, with charts from its own tables.
+1. **Medium.** Try cheap rules as options of `medium()`, each against a table of Medium at 40,000 games a player count. Keep what wins, and stop once rules stop paying.
+2. **Playouts.** Done: they no longer beat Medium (results below). `scripts/decisions.ts` is there if rule ideas run dry.
+3. **The guide's numbers.** Among Medium bots. A short guide is fine: most of the skill is memory, which a guide can't teach. Its questions:
+   - The first player's edge: 41% at 3 players against a fair 33% among untuned Medium. Each seat's win rate at 3 to 6 players.
+   - What memory is worth: Medium recalling a share of what it sees, against a table of full recall.
+   - Whether to start a turn with your own known cards or with cards nobody has seen (`explore`), and what each turn starts with.
+   - What revealing your own cards gives away (`own`), and not revealing what an opponent needs (`deny`).
+   - Which links to chase in Spicy (`links`).
+   - What each rule in the cheat sheet is worth, by dropping it.
+4. **`README.md`**, with charts from its own tables.
 
 ### Results
 
@@ -21,7 +25,25 @@ The goal is a strategy guide in `README.md`, written as in `../fives`. The guide
   | Spicy | 35.3% | 26.4% | 21.0% | 17.4% |
 
   `explore` 0.2 tied 0.4. Larger lost: 0.8 got 32.6% at 3 in Simple, and 2 got 26.1%. A bonus on every reveal (`later` = `explore` = 0.1) gained half as much. `win` 3 and 30 both lost. The old Medium stays in `STRATEGIES` as "medium (previous)". A game still takes 0.15 ms at 3 players.
-- **Step 2, against the tuned Medium, 2,000 games a size in Simple (±2 points at 3 players):**
+- **Rules that lost, 2026-12-08,** against the tuned Medium at 40,000 games a size (±0.5 points). `own`, a penalty for revealing your own cards, changed nothing at 0.02 or 0.1 in either mode. `deny`, a penalty for revealing a card that would win an opponent the game, tied at 0.1, lost about half a point at 0.5, and lost 2 to 4 points at 2. Both are gone from `medium()`. Step 1 is done.
+- **What memory is worth:** Medium recalling a share of earlier reveals, each a coin flip, against full recall. 40,000 games a size:
+
+  | recall | Simple 3 (fair 33.3%) | 4 (25.0%) | 5 (20.0%) | 6 (16.7%) | Spicy 3 | 4 | 5 | 6 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 0 | 2.0% | 1.4% | 1.3% | 1.0% | 4.8% | 2.5% | 1.6% | 0.9% |
+  | 0.25 | 4.7% | 3.2% | 2.8% | 2.2% | 9.1% | 4.9% | 3.4% | 2.3% |
+  | 0.5 (Easy) | 11.1% | 6.8% | 6.1% | 5.1% | 16.3% | 9.7% | 7.0% | 5.1% |
+  | 0.75 | 21.8% | 14.0% | 11.8% | 9.8% | 25.1% | 16.9% | 12.9% | 10.0% |
+  | 0.9 | 28.2% | 19.8% | 16.2% | 13.9% | 29.6% | 21.3% | 16.9% | 13.5% |
+- **Who wins by seat,** among tuned Medium bots, 100,000 games a size (±0.5 to ±0.7 points a seat), first player first:
+
+  | mode | 3 players | 4 | 5 | 6 |
+  | --- | --- | --- | --- | --- |
+  | Simple | 37% 33% 30% | 26% 26% 25% 23% | 20% 22% 21% 19% 18% | 17% 18% 17% 16% 15% 16% |
+  | Spicy | 35% 33% 32% | 25% 26% 24% 24% | 20% 21% 21% 19% 19% | 17% 17% 17% 16% 15% 16% |
+
+  The first player's edge at 3 in Simple fell from 41% among untuned Medium to 37%. From 4 players on, the seats are within about 2 points of fair. A game lasts 13 to 16 turns.
+- **Playouts, against the tuned Medium, 2,000 games a size in Simple (±2 points at 3 players):**
 
   | strategy | 3 players (fair 33.3%) | 4 (25.0%) | 5 (20.0%) | 6 (16.7%) |
   | --- | --- | --- | --- | --- |
@@ -32,7 +54,15 @@ The goal is a strategy guide in `README.md`, written as in `../fives`. The guide
   | playouts 128 | 31.0% | 22.9% | 18.9% | 16.6% |
   | playouts 512 | 33.0% | 22.9% | 20.6% | 15.0% |
 
-  Playouts no longer beat Medium, and scoring by `chance` early doesn't help. Online Hard is no stronger than Medium. Next: anchored playouts, which keep Medium's pick unless another option is 2 standard errors ahead.
+  Playouts no longer beat Medium, and scoring by `chance` early doesn't help. Anchored playouts keep Medium's pick unless another option ends 2 standard errors ahead. They gain a point at most, inside the noise:
+
+  | strategy | 3 players (fair 33.3%) | 4 (25.0%) | 5 (20.0%) | 6 (16.7%) |
+  | --- | --- | --- | --- | --- |
+  | anchored lap 128 | 35.2% | 24.9% | 21.4% | 18.2% |
+  | anchored 128 | 32.5% | 23.1% | 20.9% | 16.9% |
+  | anchored 512 | 35.6% | 23.4% | 20.9% | 17.9% |
+
+  An anchored game costs 0.45 s at 3 players and 1.5 s at 6 on one core.
 
 ## 1. The engine
 
@@ -44,25 +74,12 @@ Done on 2026-12-07: Simple and Spicy modes for 3 to 6 players. 11 tests pass.
 
 Started on 2026-12-07. Against a table of Medium, at 4,000 games a size, Easy wins about a third of a fair share. Random wins almost never.
 
-- Medium ignores what its reveals tell opponents. Measure revealing unknown cards before its own known ones, and which card to reveal once a turn can't succeed.
-- Spicy mode values every non-winning trio at 1. Count its open links, and deny trios that would win for an opponent.
-- The first player wins 41% of 3-player simple games against a fair 33%. Check it among stronger bots.
+- Medium ignores what its reveals tell opponents. Try holding back its own cards, and not revealing cards an opponent needs for a winning trio.
+- The first player wins 41% of 3-player simple games against a fair 33%. Check it among tuned Medium bots.
 
-## 3. Hard
+## 3. Playouts
 
-As in `../fives`: playouts are the upper bound and the labels, and Hard is a learned model trained on them in rounds.
-
-- Started on 2026-12-07: `playouts` in `strategies.ts`. Against a table of Medium, 1,000 games each in simple mode (±3.0 points at 3 players, ±2.3 at 6):
-
-  | deals | 3 players (fair 33.3%) | 6 players (fair 16.7%) |
-  | --- | --- | --- |
-  | 32 | 29.6% | 13.5% |
-  | 128 | 35.9% | 15.2% |
-  | 512 | 38.1% | 19.5% |
-
-  Too few deals lose to Medium: the best of a dozen noisy scores is mostly noise. Try 2,048 deals, and a lower-variance score than win or lose, such as fives' `chance` after a lap.
-- `scripts/decisions.ts`: where playouts clearly prefer another reveal than Medium's.
-- The learned model: `learned.ts`, `dataset.ts`, `learn.py` and `round.sh`, copied from `../fives`.
+Against the untuned Medium on 2026-12-07, 1,000 games each in Simple (±3.0 points at 3 players, ±2.3 at 6), `playouts` won 29.6%, 35.9% and 38.1% at 3 players on 32, 128 and 512 deals, and 13.5%, 15.2% and 19.5% at 6. Against the tuned Medium they gain nothing (see Results).
 
 ## 4. Online
 

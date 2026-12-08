@@ -22,6 +22,10 @@ export const STRATEGIES: Record<string, (seed: number) => Policy> = {
   "anchored lap 128": (seed) => playouts(128, seed, defaultPolicy, 1, defaultPolicy),
   /** Medium before 2026-12-08's tuning. */
   "medium (previous)": () => medium({ explore: 0, later: 0, links: 0 }),
+  "recall 0": () => medium({ recall: 0 }),
+  "recall 0.25": () => medium({ recall: 0.25 }),
+  "recall 0.75": () => medium({ recall: 0.75 }),
+  "recall 0.9": () => medium({ recall: 0.9 }),
 };
 
 /** One player of `make` against `field` (the default player) everywhere else, rotating seats. */
