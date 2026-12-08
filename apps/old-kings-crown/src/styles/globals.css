@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
+  --color-accent: var(--accent);
+}
+
+@layer base {
+  :root {
+    --table: #101a16;
+    --bar: #1b2a24;
+    --seat: rgb(255 255 255 / 0.06);
+    --accent: #d9b25f;
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+
+  body {
+    font-weight: 500;
+    background: radial-gradient(circle at 50% 30%, #213a30, var(--table) 70%) fixed;
+    color: white;
+  }
+
+  button {
+    padding: 0.3em 0.8em;
+    border-radius: 0.5em;
+    background: white;
+    color: black;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+@layer components {
+  .panel {
+    border-radius: 0.75rem;
+    background: var(--bar);
+    box-shadow: var(--shadow);
+  }
+
+  .seat {
+    border-radius: 0.75rem;
+    background: var(--seat);
+    border-left: 4px solid var(--glow, transparent);
+    padding: 0.6em 0.8em;
+  }
+
+  .label {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+
+  .card {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 6.5em;
+    min-height: 4.2em;
+    padding: 0.3em 0.45em;
+    border-radius: 0.4em;
+    border-top: 4px solid var(--glow, #888);
+    background: #f4ecd8;
+    color: #1d1a14;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+  }
+
+  .card.back {
+    background: repeating-linear-gradient(45deg, #2d4a3e, #2d4a3e 6px, #223a30 6px, #223a30 12px);
+    color: white;
+  }
+
+  .card.kingdom {
+    background: #e8dcc0;
+    border-top-color: var(--accent);
+  }
+
+  button.option {
+    background: rgb(255 255 255 / 0.08);
+    color: white;
+    font-size: 0.9rem;
+  }
+
+  button.option:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: black;
+    font-weight: 700;
+  }
+
+  button.quiet {
+    background: rgb(255 255 255 / 0.15);
+    color: white;
+  }
+}

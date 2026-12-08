@@ -132,6 +132,9 @@ const SUITS = ["Trade Suit", "Intrigue Suit", "Martial Suit"];
 /** The 51 Kingdom Cards. `n` is the number in their key, `KC1` to `KC51`. */
 export const KINGDOM: Kingdom[] = raw.filter((c) => c.product === "tokc-base-kingdom-cards").map((c, id) => ({ id, key: c.id, name: c.name, n: Number(c.id.slice(2)), suit: SUITS.findIndex((s) => c.tags.includes(s)) }));
 
+/** Every card's printed text, by its key. */
+export const TEXT = new Map(raw.map((c) => [c.id, c.text ?? ""]));
+
 /** Kingdom Card ids by number: `KC[21]` is the Book of True Names. */
 export const KC: number[] = [];
 for (const k of KINGDOM) KC[k.n] = k.id;
