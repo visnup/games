@@ -74,10 +74,14 @@ export const focus = (g: Game, seat: number) => {
 const ALWAYS = new Set(["bothies", "monument", "oaths", "secrets", "banner", "bank", "harbour", "workshop", "reservists", "pardons", "wall", "bringer", "storms", "stones", "streets", "nightRaids", "highCourt"]);
 
 export const STEPS = {
-  /** Bid the card closest to 5 Strength, never a 0: the bid is tied up Occupying the card it wins. */
+  /**
+   * Bid the card closest to 3 more Strength than there are players, never a 0: the bid is tied up Occupying the card it wins.
+   * In the last Round, bid the weakest (v7: 2.9 points at 4 players, 1.8 at 3 and 0.9 at 2 over closest to 5).
+   */
   bid(g, d, t) {
     if (t.t !== "bid") return;
-    return best(d, (c) => (strength(c.a!) === 0 ? -20 : -Math.abs(strength(c.a!) - 5)));
+    const target = g.round === g.rounds ? 0 : g.players.length + 3;
+    return best(d, (c) => (strength(c.a!) === 0 ? -20 : -Math.abs(strength(c.a!) - target)));
   },
   /** Take or steal the Kingdom Card worth most by `KINGDOM_WORTH`, a steal adding 1, and never return the Bid (v6: 4.0 points at 4 players and 4.5 at 2 over stealing first). */
   resolve(g, d, t) {

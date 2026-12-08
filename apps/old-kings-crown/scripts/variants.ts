@@ -1,6 +1,6 @@
-import { CARDS, OATHS, SECRETS } from "../src/cards.ts";
-import type { Choice, Decision, Policy } from "../src/game.ts";
-import { defaultPolicy, estimate, focus, heuristic, NAMES, rival, type Step, type StepName } from "../src/players.ts";
+import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
+import type { Choice, Decision, Game, Policy } from "../src/game.ts";
+import { defaultPolicy, estimate, focus, heuristic, KINGDOM_WORTH, NAMES, replace, rival, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -18,6 +18,15 @@ const indexOf = (d: Decision, f: (c: Choice) => boolean) => {
   const i = d.options.findIndex(f);
   return i < 0 ? undefined : i;
 };
+
+/** Bids the card closest to `target` Strength, never a 0. */
+const bidAt =
+  (target: (g: Game, seat: number) => number): Step =>
+  (g, d, t) => {
+    if (t.t !== "bid") return;
+    const x = target(g, t.seat);
+    return best(d, (c) => (CARDS[c.a!].strength === 0 ? -20 : -Math.abs(CARDS[c.a!].strength - x)));
+  };
 
 /** Each version's steps that the next version changed, oldest first, for the league. */
 export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
@@ -61,6 +70,7 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
       return best(d, (c) => (c.kind === "steal" ? 3 : c.kind === "take" ? 2 : 0));
     },
   },
+  v6: { bid: bidAt(() => 5) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place. */
@@ -73,4 +83,6 @@ const version = (v: string) => {
 export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultPolicy];
 
 /** Candidate changes to the default, each measured against it. A variant that wins moves into `STEPS`; one that loses is deleted, its result kept in the README. */
-export const VARIANTS: Record<string, Policy> = Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)]));
+export const VARIANTS: Record<string, Policy> = {
+  ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
+};

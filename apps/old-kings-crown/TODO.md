@@ -10,9 +10,10 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-- Run `decisions.ts` at 2 and 4 players, and turn its clearest swaps into variants.
-- `KINGDOM_VALUE` values every Kingdom Card at 1. Measure each card's worth to its holder and use it for bids, takes and steals.
-- Build a league once there are a few versions, as arcs' `variants.ts` does.
+v6 takes and steals Kingdom Cards by `KINGDOM_WORTH`, which `scripts/kingdom.ts` measured. `scripts/variants.ts` keeps v3 to v5 for the league.
+
+- Run `decisions.ts` on v6 at 2 and 4 players, and turn its clearest swaps into variants.
+- Bid by the worth of the Kingdom Card the Bid can win.
 
 ## 3. Hard
 

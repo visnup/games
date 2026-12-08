@@ -51,6 +51,7 @@ Each version is the default after a round of changes, played in one seat against
 | v4      | from playouts: govern into Oaths, spread Supporters, claim the Necropolis or Wilderness   |     28.0% |     36.9% |     55.0% |
 | v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two   |     31.5% |     40.6% |     59.5% |
 | v6      | take and steal Kingdom Cards by their measured worth                                       |     30.3% |     41.7% |     54.1% |
+| v7      | bid closest to 3 more Strength than there are players, and the weakest in the last Round   |     31.8% |     41.5% |     59.0% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -85,5 +86,14 @@ Against the league of v3 to v5, with v5 at 31.5% and 59.5% (40,000 games, ±0.5 
 | with spare cards in hand, keep the strongest out of the Regions          |      9.0% |     20.6% |
 | Clash Markers resolve first the Region we lead most                      |     31.6% |     59.1% |
 | Clash Markers resolve last the Region we lead most                       |     31.3% |     59.2% |
+
+Against the league of v3 to v6, with v6 at 30.5% and 54.3% (20,000 games, ±0.7 points):
+
+| variant                                                      | 4 players | 2 players |
+| ------------------------------------------------------------ | --------: | --------: |
+| bid closest to 7 Strength                                    |     33.0% |     51.6% |
+| bid closest to 3 Strength                                    |     29.2% |     54.3% |
+| bid stronger the more the best Kingdom Card on offer is worth |     26.4% |     47.2% |
+| bid closest to 8 Strength at 3 and 4 players (40,000 games)  |     26.9% |           |
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
