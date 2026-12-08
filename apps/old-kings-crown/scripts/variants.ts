@@ -1,6 +1,6 @@
 import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Game, Policy } from "../src/game.ts";
-import { any, defaultPolicy, estimate, focus, heuristic, KINGDOM_WORTH, NAMES, rival, SKIP, swaps, type Step, type StepName } from "../src/players.ts";
+import { any, defaultPolicy, estimate, focus, heuristic, NAMES, rival, SKIP, swaps, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -41,6 +41,14 @@ type Name = StepName | "always";
 
 /** Actions worth taking whenever they're offered, which v3 to v15 took before the busy step. */
 const ALWAYS = new Set(["bothies", "monument", "oaths", "secrets", "banner", "bank", "harbour", "workshop", "reservists", "pardons", "wall", "bringer", "storms", "stones", "streets", "nightRaids", "highCourt"]);
+
+/** Kingdom Cards' worths measured on v17, which v18 to v25 used. */
+// prettier-ignore
+const W17: Record<number, number> = {
+  1: 2.5, 2: 2.6, 3: 2.0, 4: 6.6, 5: 5.9, 6: 2.7, 7: 2.8, 8: 2.8, 9: 4.6, 10: 6.9, 11: 7.2, 12: 2.5, 13: 2.9, 14: 2.6, 15: 2.6, 16: 2.3, 17: 2.5,
+  18: 2.2, 19: 2.3, 20: 2.5, 21: 2.3, 22: 2.6, 23: 1.1, 24: 2.7, 25: 2.1, 26: 2.7, 27: 2.1, 28: 3.3, 29: 2.4, 30: 2.3, 31: 2.7, 32: 2.6, 33: 3.3, 34: 4.5,
+  35: 3.1, 36: 2.7, 37: 2.5, 38: 2.6, 39: 2.8, 40: 2.3, 41: 2.7, 42: 2.4, 43: 2.8, 44: 2.5, 45: 6.0, 46: 2.8, 47: 2.0, 48: 3.2, 49: 3.8, 50: 3.2, 51: 3.1,
+};
 
 /** Each version's steps that the next version changed, oldest first, for the league. */
 export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Name[] }> = {
@@ -141,8 +149,7 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       35: 5.0, 36: 4.5, 37: 4.7, 38: 4.7, 39: 4.6, 40: 5.1, 41: 5.3, 42: 5.3, 43: 5.2, 44: 4.3, 45: 3.2, 46: 4.2, 47: 4.1, 48: 4.2, 49: 4.5, 50: 5.6, 51: 5.8,
     }),
   },
-  // Today's worths: a version that changes them copies these here.
-  v18: { resolve: resolveBy(KINGDOM_WORTH, 1) },
+  v18: { resolve: resolveBy(W17, 1) },
   v19: {
     day(g, d, t) {
       if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
@@ -169,6 +176,7 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? CARDS[c.a!].strength : 0));
     },
   },
+  v25: { resolve: resolveBy(W17, 0) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

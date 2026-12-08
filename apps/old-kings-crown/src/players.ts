@@ -63,15 +63,17 @@ function best(d: Decision, score: (c: Choice) => number) {
 }
 
 /**
- * Kingdom Cards by number: points of win rate Medium v17 gains holding one from the start, Occupied by its top card,
+ * Kingdom Cards by number: points of win rate Medium gains holding one from the start, Occupied by its top card,
  * at 4 players (`scripts/kingdom.ts`, 100,000 games each, paired with the games without it).
  * The 4-player worths pick better at 3 and 2 players too (v18: 5.2 points at 2 players over the 2-player worths).
+ * The average of v17's and v25's measurements (v26: 2.3 points at 4 players, 2.1 at 3 and 1.9 at 2 over v17's alone, 100,000 games).
+ * v25's alone gained only 0.2 to 0.6 points.
  */
 // prettier-ignore
 export const KINGDOM_WORTH: Record<number, number> = {
-  1: 2.5, 2: 2.6, 3: 2.0, 4: 6.6, 5: 5.9, 6: 2.7, 7: 2.8, 8: 2.8, 9: 4.6, 10: 6.9, 11: 7.2, 12: 2.5, 13: 2.9, 14: 2.6, 15: 2.6, 16: 2.3, 17: 2.5,
-  18: 2.2, 19: 2.3, 20: 2.5, 21: 2.3, 22: 2.6, 23: 1.1, 24: 2.7, 25: 2.1, 26: 2.7, 27: 2.1, 28: 3.3, 29: 2.4, 30: 2.3, 31: 2.7, 32: 2.6, 33: 3.3, 34: 4.5,
-  35: 3.1, 36: 2.7, 37: 2.5, 38: 2.6, 39: 2.8, 40: 2.3, 41: 2.7, 42: 2.4, 43: 2.8, 44: 2.5, 45: 6.0, 46: 2.8, 47: 2.0, 48: 3.2, 49: 3.8, 50: 3.2, 51: 3.1,
+  1: 1.3, 2: 2.35, 3: 2.8, 4: 6.5, 5: 6.55, 6: 2.05, 7: 2.45, 8: 2.55, 9: 3.5, 10: 4.65, 11: 7.85, 12: 2.45, 13: 2.55, 14: 2.35, 15: 2.15, 16: 0.5, 17: 3,
+  18: 1.35, 19: 1.5, 20: 1.25, 21: 2.15, 22: 1.95, 23: 1.1, 24: 2.25, 25: 1.6, 26: 2.4, 27: 1.4, 28: 2.95, 29: 1.65, 30: 1.75, 31: 2.45, 32: 2.3, 33: 3.4, 34: 5.1,
+  35: 3.05, 36: 2.15, 37: 2.65, 38: 2.45, 39: 2.2, 40: 0.55, 41: 2.9, 42: 3.25, 43: 2.3, 44: 1.75, 45: 4.05, 46: 2.75, 47: 1.45, 48: 2.8, 49: 3.85, 50: 3.05, 51: 3.15,
 };
 
 /** The Region a seat is building towards: its Herald's. */

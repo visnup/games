@@ -130,6 +130,7 @@ Each version is the default after a round of changes, played in one seat against
 | v23     | three times an even share of Supporters at 2 players                                        |     43.2% |     54.3% |     71.4% |
 | v24     | the Herald to the Wilderness at 3 and 4 players                                             |     42.4% |     54.0% |     68.4% |
 | v25     | Rally the two weakest cards                                                                 |     45.7% |     56.6% |     70.7% |
+| v26     | Kingdom Cards' worths averaged over two measurements                                        |     46.8% |     57.5% |     71.0% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -354,6 +355,16 @@ Medium takes and steals Kingdom Cards by each card's worth: how many points a se
 | the 2-player worths                   |     46.4% |     57.4% |     73.7% |
 
 Measured again on v18, most worths held. Swansong Horn fell from 6.0 to 2.9, and Emboldened Brigands from 4.6 to 2.8: once every rival values a card, they steal it. Against the league of v3 to v17, with v18 at 43.9%, 56.4% and 71.0%, those second worths won 41.1%, 53.9% and 69.6%. v18 still scored a steal 1 above a take. At 100,000 games (±0.3 points), v18 won 43.7%, 56.1% and 70.6%. Scoring a steal the same as a take won 45.6%, 57.2% and 71.1%, and it became v19. Scoring a steal 1 below a take won 44.7%, 56.4% and 70.3%. Scoring it 2 above won 43.7%, 56.2% and 70.5% (40,000 games).
+
+Measured again on v25 at 4 players (100,000 games a card), the worths had moved further. Merchants' Guild rose from 7.2 to 8.5, White Watchtowers from 5.9 to 7.2 and Mustering Banner from 2.4 to 4.1. Midnight Court fell from 6.9 to 2.4, Swansong Horn from 6.0 to 2.1 and Adventuring Party from 2.5 to 0.1. Hidden Lanes and Abandoned Estate measured −1.2 and −1.3: holding them from the start lost games. Against the league of v3 to v24, with v25 at 45.7%, 56.6% and 70.7% (40,000 games, ±0.5 points), the v25 worths alone won 45.9%, 57.1% and 71.3%: within the noise. The average of the v17 and v25 worths won 48.0%, 59.0% and 72.6%. At 100,000 games (±0.3 points), with v25 at 45.5%, 56.4% and 70.5%:
+
+| worths used                           | 4 players | 3 players | 2 players |
+| ------------------------------------- | --------: | --------: | --------: |
+| a quarter v25's, three quarters v17's |     48.1% |     58.7% |     72.3% |
+| the average, which became v26         |     47.8% |     58.5% |     72.4% |
+| three quarters v25's, a quarter v17's |     46.2% |     57.1% |     71.4% |
+
+At a table of bots using the average, v25 won 1.5 points less than the average at 4 players, 1.4 at 3 and 2.5 at 2. Each measurement holds a card's worth against a table that values cards one way. A guess, untested: the average hedges between two tables, and the newest measurement overfits to v25's own table.
 
 Returning the Bid still makes no difference with the new worths. Against the league of v3 to v18, with v19 at 45.1%, 55.7% and 71.4% (40,000 games, ±0.5 points), three variants returned it. Returning it in the last Round won 44.6%, 55.4% and 71.0%. Returning it in the last Round unless a card is worth 4 won 44.3%, 55.4% and 71.3%. Returning it whenever no card is worth 2.5 won 45.6%, 55.9% and 71.5%.
 
