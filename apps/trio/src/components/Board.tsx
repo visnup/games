@@ -1,5 +1,6 @@
 import { useMutation } from "convex/react";
 import type { Infer } from "convex/values";
+import { shuffle } from "kit/rng.ts";
 import { stepSpeed } from "kit/speed.ts";
 import Link from "next/link";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,9 +23,11 @@ const COLORS = ["#555", "#7b3fa0", "#e8742a", "#2c6fbf", "#d8457a", "#3a9a5b", "
 /** Each seat's color. */
 const SEATS = ["#f2c14e", "#4ec9f2", "#f2638e", "#7ee06a", "#b48cff", "#ff9a4e"];
 
-/** How long each of others' reveals shows before the next, and how long a turn's last reveal stays up, in ms. */
+/** Bots' names, a different initial each, dealt out by a game's seed. */
+const BOTS = ["Ada", "Biscuit", "Clem", "Dot", "Ezra", "Fig", "Gus", "Hazel", "Iggy", "Juno", "Kit", "Lulu", "Mo", "Nell", "Otto", "Pip", "Rosie", "Sully", "Tilly", "Waldo"];
+
+/** How long each of others' reveals shows before the next, in ms. */
 const STEP = 1100;
-const HOLD = 2200;
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 type Hold = "trio" | "miss" | undefined;
@@ -52,7 +55,9 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
 
   useEffect(() => {
     if (held) {
-      const timeout = setTimeout(() => setSettled(shown), HOLD * pace);
+      // a turn's end waits for Continue, so you can study where its cards were
+      if (pace) return;
+      const timeout = setTimeout(() => setSettled(shown));
       return () => clearTimeout(timeout);
     }
     if (shown >= all.length) return;
@@ -60,7 +65,8 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
     return () => clearTimeout(timeout);
   }, [held, shown, all, seat, pace]);
 
-  const name = useCallback((s: number) => (s === seat ? "You" : (saved.names[s] ?? ("bot" in saved.seats[s] ? `Bot ${s + 1}` : `Player ${s + 1}`))), [saved.names, saved.seats, seat]);
+  const bots = useMemo(() => shuffle(BOTS, mulberry32(saved.seed)), [saved.seed]);
+  const name = useCallback((s: number) => (s === seat ? "You" : (saved.names[s] ?? ("bot" in saved.seats[s] ? bots[s] : `Player ${s + 1}`))), [saved.names, saved.seats, seat, bots]);
   const whose = (s: number) => (s === seat ? "Your" : `${name(s)}'s`);
 
   const decide = useMutation(api.games.decide);
@@ -166,7 +172,14 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
           ) : turn !== undefined ? (
             <p className="banner">{whose(turn)} turn</p>
           ) : null}
-          {hold === "miss" && <p className="hint">Remember where they were!</p>}
+          {hold && (
+            <>
+              <p className="hint">Remember where they were!</p>
+              <button className="primary mt-1" autoFocus onClick={() => setSettled(shown)}>
+                Continue
+              </button>
+            </>
+          )}
         </div>
       </div>
       <Seat {...seatProps(view)} big />
@@ -286,7 +299,7 @@ function Seat({
   return (
     <section className={`seat ${big ? "you" : ""} ${active ? "active" : ""}`} style={{ "--seat": SEATS[s], "--n": hand.length } as CSSProperties}>
       <div className="seat-head">
-        <span className="avatar">{mine ? "★" : level ? "🤖" : name[0]?.toUpperCase()}</span>
+        <span className="avatar">{mine ? "★" : name[0]?.toUpperCase()}</span>
         <span className="font-semibold">{name}</span>
         {level && <span className="badge">{LEVELS[level].name}</span>}
         {thinking && (

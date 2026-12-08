@@ -78,7 +78,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     return () => clearTimeout(timeout);
   }, [rename, me, name]);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
-  const [bots, setBots] = useState<Level[]>(["default", "default"]);
+  const [bots, setBots] = useState<Level[]>(["default", "default", "default", "default"]);
   // each new `now` is a new query, so keep showing the last list while it loads
   const active = useQuery(api.players.active, { table, now });
   const [players, setPlayers] = useState<NonNullable<typeof active>>([]);
@@ -160,7 +160,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
           </button>
         ))}
       </div>
-      <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 3} onClick={() => start({ table, players: players.map((p) => p._id), bots, mode })}>
+      <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 3 || total > 6} onClick={() => start({ table, players: players.map((p) => p._id), bots, mode })}>
         Deal {total} players
       </button>
     </section>
