@@ -366,6 +366,8 @@ Measured again on v25 at 4 players (100,000 games a card), the worths had moved 
 
 At a table of bots using the average, v25 won 1.5 points less than the average at 4 players, 1.4 at 3 and 2.5 at 2. Each measurement holds a card's worth against a table that values cards one way. A guess, untested: the average hedges between two tables, and the newest measurement overfits to v25's own table.
 
+Measured a third time, on v26, the worths moved less: Adventuring Party fell to −1.2 and Hidden Lanes to −2.3. In v26's league, with v26 at 46.8%, 57.5% and 71.0% (40,000 games, ±0.5 points), the v26 worths alone won 45.6%, 56.5% and 70.5%. The average of all three measurements won 47.1%, 58.0% and 70.7%. Half the v26 worths and a quarter each of the others won 46.9%, 58.0% and 70.9%. Both are within the noise, so the worths have settled.
+
 Returning the Bid still makes no difference with the new worths. Against the league of v3 to v18, with v19 at 45.1%, 55.7% and 71.4% (40,000 games, ±0.5 points), three variants returned it. Returning it in the last Round won 44.6%, 55.4% and 71.0%. Returning it in the last Round unless a card is worth 4 won 44.3%, 55.4% and 71.3%. Returning it whenever no card is worth 2.5 won 45.6%, 55.9% and 71.5%.
 
 Bidding by the new worths loses too. In the same league, three variants changed the Bid by the best card face up on the Great Road or the Kingdom Deck. Bidding 2 Strength higher when that card is worth 5 won 39.0%, 53.2% and 71.7%. Bidding higher or lower by its worth less 3 won 33.2%, 45.6% and 64.9%. Bidding the weakest card when it's worth under 3 won 45.0%, 55.8% and 72.0%.
