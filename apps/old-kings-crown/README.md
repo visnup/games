@@ -33,23 +33,23 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 These are Medium v19's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (v19, 40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
 
-| rule | 4 players | 3 players | 2 players |
-| --- | --: | --: | --: |
-| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion | 23.2 | 31.3 | 46.2 |
-| Put Supporters on your Herald's Region, twice an even share of what's left each year | 17.3 | 23.4 | 32.2 |
-| Govern your weakest card with Votes into the Council of Oaths | 14.0 | 18.4 | 23.9 |
-| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 12.6 | 17.0 | 22.8 |
-| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 8.3 | 14.3 | 27.8 |
-| At the Necropolis, draw every card it offers and discard none | 6.2 | 10.0 | 14.5 |
-| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 2.5 | 6.9 | 16.2 |
-| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 5.8 | 8.0 | 10.2 |
-| Take or steal the Kingdom Card worth most, and never take the Bid back | 5.1 | 7.9 | 8.6 |
-| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 3.6 | 6.7 | 10.2 |
-| Buy the strongest card on your Site of Power you can afford | 4.7 | 6.6 | 8.6 |
-| Break a tie with your strongest card | 2.5 | 3.6 | 4.2 |
-| End an Action Step once nothing above applies | 1.0 | 3.3 | 4.6 |
-| With Out Beyond the Lights, swap the most Strength into the current Clash. Use it only when one of your Active cards elsewhere is stronger than one in the Clash | 0.9 | 2.0 | 2.4 |
-| With Salt Toughness, bring back your strongest card | 1.4 | 2.1 | 1.5 |
+| rule                                                                                                                                                                | 4 players | 3 players | 2 players |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------: | --------: | --------: |
+| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion |      23.2 |      31.3 |      46.2 |
+| Put Supporters on your Herald's Region, twice an even share of what's left each year                                                                                |      17.3 |      23.4 |      32.2 |
+| Govern your weakest card with Votes into the Council of Oaths                                                                                                       |      14.0 |      18.4 |      23.9 |
+| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last                            |      12.6 |      17.0 |      22.8 |
+| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last                                           |       8.3 |      14.3 |      27.8 |
+| At the Necropolis, draw every card it offers and discard none                                                                                                       |       6.2 |      10.0 |      14.5 |
+| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield                                                                                  |       2.5 |       6.9 |      16.2 |
+| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest                                                       |       5.8 |       8.0 |      10.2 |
+| Take or steal the Kingdom Card worth most, and never take the Bid back                                                                                              |       5.1 |       7.9 |       8.6 |
+| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered              |       3.6 |       6.7 |      10.2 |
+| Buy the strongest card on your Site of Power you can afford                                                                                                         |       4.7 |       6.6 |       8.6 |
+| Break a tie with your strongest card                                                                                                                                |       2.5 |       3.6 |       4.2 |
+| End an Action Step once nothing above applies                                                                                                                       |       1.0 |       3.3 |       4.6 |
+| With Out Beyond the Lights, swap the most Strength into the current Clash. Use it only when one of your Active cards elsewhere is stronger than one in the Clash    |       0.9 |       2.0 |       2.4 |
+| With Salt Toughness, bring back your strongest card                                                                                                                 |       1.4 |       2.1 |       1.5 |
 
 Five rules carry the game: taking every Action but those that give up an Heir or Champion, where your Supporters go, what you Govern, which Location you claim, and where your cards go. Without any one of them, a bot wins 8 to 23 points less at 4 players and 23 to 46 points less at 2. v20 then narrowed the Clash rule: Ambush only when your strongest card in hand could close the gap. The Action rule grew most since v15, from 14.6 points at 4 players to 23.2. v16 deleted a rule that had taken the Actions that only gain before any other. This rule now takes them alone.
 
@@ -61,10 +61,10 @@ v15 also took the Actions that only gain before any other Action. Without that r
 
 Each bot plays in one seat against a table of the bot below it, on Medium v19. **Margin** is how far ahead of the best rival the bot finishes on average.
 
-| bot    | against | games  | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
+| bot    | against |  games | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
 | ------ | ------- | -----: | --------: | --------: | --------: | ------------------: |
-| Medium | random  | 10,000 |     98.5% |     99.4% |     99.8% |   13.4 / 15.3 / 18.1 |
-| Hard   | Medium  |    400 |     92.8% |     97.3% |     97.0% |   14.8 / 18.9 / 23.1 |
+| Medium | random  | 10,000 |     98.5% |     99.4% |     99.8% |  13.4 / 15.3 / 18.1 |
+| Hard   | Medium  |    400 |     92.8% |     97.3% |     97.0% |  14.8 / 18.9 / 23.1 |
 
 Medium beats random play almost every game. Hard beats a table of Medium bots 93% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points. Against Medium v16, Hard had won 94.8%, 95.3% and 98.8%.
 
@@ -72,16 +72,19 @@ Hard looks at up to 6 options at each decision. With more than 6, it takes Mediu
 
 Other settings did worse or cost more. Each line is one Hard bot with that setting against a table of the bot in "against".
 
-| Hard setting                     | against           | games | 4 players | 2 players |
-| -------------------------------- | ----------------- | ----: | --------: | --------: |
-| play out to the end of the game  | Medium v7         |   200 |     86.0% |           |
-| one Round ahead                  | Medium v7         |   200 |     95.5% |           |
-| no Rounds ahead, score the board | Medium v7         |   200 |     78.0% |           |
-| 8 deals                          | Medium v8         |   200 |     71.0% |           |
-| 64 deals                         | Hard with 32 deals |   400 |           |     57.3% |
-| 2 Rounds ahead                   | Hard with 32 deals |   400 |           |     44.5% |
-| 12 options                       | Hard with 32 deals |   400 |           |     48.3% |
-| 128 deals                        | Hard with 64 deals |   400 |           |     53.3% |
+| Hard setting                                                           | against            | games | 4 players | 2 players |
+| ---------------------------------------------------------------------- | ------------------ | ----: | --------: | --------: |
+| play out to the end of the game                                        | Medium v7          |   200 |     86.0% |           |
+| one Round ahead                                                        | Medium v7          |   200 |     95.5% |           |
+| no Rounds ahead, score the board                                       | Medium v7          |   200 |     78.0% |           |
+| 8 deals                                                                | Medium v8          |   200 |     71.0% |           |
+| 64 deals                                                               | Hard with 32 deals |   400 |           |     57.3% |
+| 2 Rounds ahead                                                         | Hard with 32 deals |   400 |           |     44.5% |
+| 12 options                                                             | Hard with 32 deals |   400 |           |     48.3% |
+| 128 deals                                                              | Hard with 64 deals |   400 |           |     53.3% |
+| the 5 others share a card or Region with Medium's pick, where they can | Medium v20         |   800 |     94.8% |           |
+
+Against Medium v20 in the same 800 games, the default won 92.8%, by 14.8 Influence. Others near Medium's pick won 94.8%, by 14.9. That's within the noise of ±1.7 points.
 
 Playing to the end cost 5 times as much and played worse. A likely reason, untested: the rest of the game is all Medium's choices, and their luck drowns out the one decision being measured.
 
@@ -97,28 +100,28 @@ Playing to the end cost 5 times as much and played worse. A likely reason, untes
 
 Each version is the default after a round of changes, played in one seat against the league of the time (40,000 games, `scripts/sim.ts --field league`).
 
-| version | change                                                                                    | 4 players | 3 players | 2 players |
-| ------- | ----------------------------------------------------------------------------------------- | --------: | --------: | --------: |
-| v1      | the first default                                                                         |           |           |           |
-| v2      | take any other Spring and Autumn Action, but a few that cost                              |           |           |           |
-| v3      | the strongest card to the Herald's Region, the next to the Region below, the weakest last |     14.2% |     19.9% |     35.5% |
-| v4      | from playouts: govern into Oaths, spread Supporters, claim the Necropolis or Wilderness   |     28.0% |     36.9% |     55.0% |
-| v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two  |     31.5% |     40.6% |     59.5% |
-| v6      | take and steal Kingdom Cards by their measured worth                                      |     30.3% |     41.7% |     54.1% |
-| v7      | bid closest to 3 more Strength than there are players, and the weakest in the last Round  |     31.8% |     41.5% |     59.0% |
-| v8      | take the free Day Actions whenever they're offered                                        |     31.3% |     41.2% |     54.7% |
-| v9      | never govern a card stronger than 8                                                       |     31.8% |     42.0% |     58.4% |
-| v10     | take the Actions that only gain after Governing, so the Councils pay on its Votes         |     32.1% |     43.2% |     55.9% |
-| v11     | never Govern or Journey with a card stronger than 8, even when nothing else is left to do |     39.4% |     50.7% |     68.7% |
-| v12     | place twice an even share of the Supporters left each year, to spend them early          |     41.4% |     56.0% |     71.7% |
-| v13     | never Govern or Journey with an Heir or Champion, but do with a 9                        |     41.2% |     54.0% |     71.7% |
-| v14     | buy the strongest card on the Site of Power, not the most expensive                       |     40.3% |     53.6% |     69.5% |
+| version | change                                                                                      | 4 players | 3 players | 2 players |
+| ------- | ------------------------------------------------------------------------------------------- | --------: | --------: | --------: |
+| v1      | the first default                                                                           |           |           |           |
+| v2      | take any other Spring and Autumn Action, but a few that cost                                |           |           |           |
+| v3      | the strongest card to the Herald's Region, the next to the Region below, the weakest last   |     14.2% |     19.9% |     35.5% |
+| v4      | from playouts: govern into Oaths, spread Supporters, claim the Necropolis or Wilderness     |     28.0% |     36.9% |     55.0% |
+| v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two    |     31.5% |     40.6% |     59.5% |
+| v6      | take and steal Kingdom Cards by their measured worth                                        |     30.3% |     41.7% |     54.1% |
+| v7      | bid closest to 3 more Strength than there are players, and the weakest in the last Round    |     31.8% |     41.5% |     59.0% |
+| v8      | take the free Day Actions whenever they're offered                                          |     31.3% |     41.2% |     54.7% |
+| v9      | never govern a card stronger than 8                                                         |     31.8% |     42.0% |     58.4% |
+| v10     | take the Actions that only gain after Governing, so the Councils pay on its Votes           |     32.1% |     43.2% |     55.9% |
+| v11     | never Govern or Journey with a card stronger than 8, even when nothing else is left to do   |     39.4% |     50.7% |     68.7% |
+| v12     | place twice an even share of the Supporters left each year, to spend them early             |     41.4% |     56.0% |     71.7% |
+| v13     | never Govern or Journey with an Heir or Champion, but do with a 9                           |     41.2% |     54.0% |     71.7% |
+| v14     | buy the strongest card on the Site of Power, not the most expensive                         |     40.3% |     53.6% |     69.5% |
 | v15     | Out Beyond the Lights swaps Strength into the Clash, and Salt Toughness takes the strongest |     44.8% |     57.2% |     74.3% |
-| v16     | drop the rule that took the Actions that only gain first                                  |     43.4% |     55.4% |     70.8% |
-| v17     | take Out Beyond the Lights only when a swap would help                                    |     43.1% |     54.7% |     72.3% |
-| v18     | the Kingdom Cards' worths measured again, on 100,000 paired games each                    |     43.9% |     56.4% |     71.0% |
-| v19     | a steal counts the same as a take                                                         |     45.1% |     55.7% |     71.4% |
-| v20     | Ambush only when the strongest card in hand could close the gap                           |     45.1% |     55.6% |     69.2% |
+| v16     | drop the rule that took the Actions that only gain first                                    |     43.4% |     55.4% |     70.8% |
+| v17     | take Out Beyond the Lights only when a swap would help                                      |     43.1% |     54.7% |     72.3% |
+| v18     | the Kingdom Cards' worths measured again, on 100,000 paired games each                      |     43.9% |     56.4% |     71.0% |
+| v19     | a steal counts the same as a take                                                           |     45.1% |     55.7% |     71.4% |
+| v20     | Ambush only when the strongest card in hand could close the gap                             |     45.1% |     55.6% |     69.2% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -186,38 +189,38 @@ The Necropolis won only while it was the one Herald away from the Battlefield. A
 
 Against the league of v3 to v8, with v8 at 31.4% and 54.5% (20,000 games, ±0.7 points):
 
-| variant                                                     | 4 players | 2 players |
-| ----------------------------------------------------------- | --------: | --------: |
-| govern only cards of Strength 6 or less                     |     32.0% |     54.7% |
-| govern only cards of Strength 7 or less (40,000 games)      |     32.2% |     55.5% |
-| govern only cards of Strength 9 or less (40,000 games)      |     32.5% |     55.9% |
+| variant                                                      | 4 players | 2 players |
+| ------------------------------------------------------------ | --------: | --------: |
+| govern only cards of Strength 6 or less                      |     32.0% |     54.7% |
+| govern only cards of Strength 7 or less (40,000 games)       |     32.2% |     55.5% |
+| govern only cards of Strength 9 or less (40,000 games)       |     32.5% |     55.9% |
 | the Shrine puts hand cards of Strength 3 or less on the Deck |     31.2% |     54.6% |
 | the Shrine puts nothing on the Deck                          |     31.8% |     54.5% |
 
 Against the league of v3 to v9, with v9 at 31.9% and 59.0% (20,000 games, ±0.7 points):
 
-| variant                                                            | 4 players | 2 players |
-| ------------------------------------------------------------------ | --------: | --------: |
+| variant                                                                         | 4 players | 2 players |
+| ------------------------------------------------------------------------------- | --------: | --------: |
 | keep Heirs and Champions in hand, and place them only when nothing else is left |      9.9% |     19.8% |
-| bid a Champion whenever holding one, but in the last Round          |     24.1% |     47.7% |
+| bid a Champion whenever holding one, but in the last Round                      |     24.1% |     47.7% |
 
 Against v10, with v10 at 24.9% and 50.2% (40,000 games, ±0.5 points), each variant never takes one of the Actions that only gain:
 
-| variant                                        | 4 players | 2 players |
-| ---------------------------------------------- | --------: | --------: |
-| never the Council of Oaths                     |      8.3% |     27.4% |
-| never School of the Streets                    |     20.6% |     45.4% |
-| never School of the Stones                     |     24.8% |     48.0% |
-| never any one of the other 14                  | 24.3–25.3% | 49.6–50.4% |
+| variant                       |  4 players |  2 players |
+| ----------------------------- | ---------: | ---------: |
+| never the Council of Oaths    |       8.3% |      27.4% |
+| never School of the Streets   |      20.6% |      45.4% |
+| never School of the Stones    |      24.8% |      48.0% |
+| never any one of the other 14 | 24.3–25.3% | 49.6–50.4% |
 
 Against v11, with v11 at 24.7% and 50.1% (40,000 games, ±0.5 points), each variant never takes one of the 16 Actions that v11 takes most often when nothing else is left to do:
 
-| variant                        | 4 players | 2 players |
-| ------------------------------ | --------: | --------: |
-| never Rally                    |     20.8% |     37.5% |
-| never Rally (any two)          |     22.3% |     45.4% |
-| never Salt Toughness           |     23.9% |     48.1% |
-| never any one of the other 13  | 24.6–25.4% | 49.5–50.5% |
+| variant                       |  4 players |  2 players |
+| ----------------------------- | ---------: | ---------: |
+| never Rally                   |      20.8% |      37.5% |
+| never Rally (any two)         |      22.3% |      45.4% |
+| never Salt Toughness          |      23.9% |      48.1% |
+| never any one of the other 13 | 24.6–25.4% | 49.5–50.5% |
 
 Against the league of v3 to v10, with v11 at 39.4%, 50.7% and 68.7% (40,000 games, ±0.5 points):
 
@@ -248,15 +251,15 @@ In the same league, v12 never Governed or Journeyed with a card stronger than 8.
 
 Against the league of v3 to v12, with v13 at 41.2%, 54.0% and 71.7% (40,000 games, ±0.5 points):
 
-| variant                                                     | 4 players | 3 players | 2 players |
-| ----------------------------------------------------------- | --------: | --------: | --------: |
-| claim the Castle over the Wilderness                        |     39.8% |     52.0% |     68.4% |
-| claim the Shrine over the Necropolis                        |     29.6% |     39.3% |     54.7% |
-| claim the Harvest Field over the Battlefield                |     40.6% |     54.0% |     72.0% |
-| never buy from the Site of Power                            |     25.3% |     35.7% |     54.5% |
-| buy the cheapest card first                                 |     43.4% |     56.4% |     73.7% |
-| buy the strongest card first, which became v14              |     43.2% |     56.3% |     73.9% |
-| buy the most Strength per Lore first                        |     43.2% |     56.3% |     73.9% |
+| variant                                        | 4 players | 3 players | 2 players |
+| ---------------------------------------------- | --------: | --------: | --------: |
+| claim the Castle over the Wilderness           |     39.8% |     52.0% |     68.4% |
+| claim the Shrine over the Necropolis           |     29.6% |     39.3% |     54.7% |
+| claim the Harvest Field over the Battlefield   |     40.6% |     54.0% |     72.0% |
+| never buy from the Site of Power               |     25.3% |     35.7% |     54.5% |
+| buy the cheapest card first                    |     43.4% |     56.4% |     73.7% |
+| buy the strongest card first, which became v14 |     43.2% |     56.3% |     73.9% |
+| buy the most Strength per Lore first           |     43.2% |     56.3% |     73.9% |
 
 The cheapest and the strongest cards are often the same: every Faction's Champion costs 2 Lore.
 
@@ -298,9 +301,9 @@ Against the league of v3 to v14, with v15 at 44.8%, 57.2% and 74.3% (20,000 game
 
 Against the league of v3 to v15, with v16 at 43.4%, 55.4% and 70.8% (40,000 games, ±0.5 points), each variant stops placing Supporters once its estimate in the Herald's Region leads every rival's. The estimate counts its own cards, rivals' face-down cards at 4.5 and everyone's Supporters.
 
-| variant                    | 4 players | 3 players | 2 players |
-| -------------------------- | --------: | --------: | --------: |
-| stop when ahead            |      7.3% |     10.4% |     19.6% |
+| variant                     | 4 players | 3 players | 2 players |
+| --------------------------- | --------: | --------: | --------: |
+| stop when ahead             |      7.3% |     10.4% |     19.6% |
 | stop when more than 3 ahead |      9.7% |     13.5% |     22.3% |
 | stop when more than 6 ahead |     29.4% |     38.2% |     49.8% |
 
@@ -310,21 +313,21 @@ In the same league, the strongest Ambush card by the Herald's Region, instead of
 
 On v16, `decisions.ts` found 83 of 222 Herald decisions clearly wrong at 4 players, more than any other step. Most were the Battlefield over the Necropolis, and the costliest were in the last Round. In the same league:
 
-| variant                                                        | 4 players | 3 players | 2 players |
-| -------------------------------------------------------------- | --------: | --------: | --------: |
-| the Herald to the Necropolis in the last Round                 |     42.8% |     55.1% |     68.7% |
-| the Herald to a Region with no rival Herald in the last Round  |     42.8% |     55.1% |     68.7% |
-| the Herald to the Necropolis once a rival's is on the Battlefield |  43.3% |     51.1% |     54.1% |
+| variant                                                           | 4 players | 3 players | 2 players |
+| ----------------------------------------------------------------- | --------: | --------: | --------: |
+| the Herald to the Necropolis in the last Round                    |     42.8% |     55.1% |     68.7% |
+| the Herald to a Region with no rival Herald in the last Round     |     42.8% |     55.1% |     68.7% |
+| the Herald to the Necropolis once a rival's is on the Battlefield |     43.3% |     51.1% |     54.1% |
 
 The last one raised Medium's average Influence at 4 players from 11.0 to 13.2, without winning more.
 
 Hard, in one seat against Medium v16 at 4 players (200 games), picked differently from Medium at about half its decisions. Three swaps came up most and could become rules. Hard declined Out Beyond the Lights 201 times, out of 2,682 Day Action decisions. It Governed into the Council of Relics instead of Oaths 193 times, out of 1,384 Governing decisions. It claimed the Castle over the Wilderness 186 times, out of 1,444 claims. Against the league of v3 to v15, with v16 at 43.4%, 55.4% and 70.8% (40,000 games, ±0.5 points):
 
-| variant                                                                   | 4 players | 3 players | 2 players |
-| ------------------------------------------------------------------------- | --------: | --------: | --------: |
-| take Out Beyond the Lights only when a swap would help                    |     43.7% |     56.6% |     71.6% |
-| Govern into the Council of Relics                                         |     18.3% |     28.2% |     44.0% |
-| Govern into Relics once it has the most Votes in Oaths                    |     42.5% |     55.1% |     69.7% |
+| variant                                                                          | 4 players | 3 players | 2 players |
+| -------------------------------------------------------------------------------- | --------: | --------: | --------: |
+| take Out Beyond the Lights only when a swap would help                           |     43.7% |     56.6% |     71.6% |
+| Govern into the Council of Relics                                                |     18.3% |     28.2% |     44.0% |
+| Govern into Relics once it has the most Votes in Oaths                           |     42.5% |     55.1% |     69.7% |
 | claim the Castle over the Wilderness with a card of Votes and Strength 9 or less |     42.3% |     54.5% |     68.7% |
 
 At 100,000 games (±0.3 points), the first won 43.5%, 56.4% and 71.5%, and v16 won 43.1%, 55.3% and 70.7%. It became v17.
@@ -335,12 +338,12 @@ Hard bids lower than Medium. In Rounds 1 to 4 at 4 players (200 games), Hard's B
 
 Medium takes and steals Kingdom Cards by each card's worth: how many points a seat gains holding it from the start. v6 measured those on 10,000 games a card, ±1.2 points, and most cards came out between 4 and 5. So the ranking was mostly noise. On v17 at 2 players, `decisions.ts` found 53 of 144 Kingdom Card picks clearly wrong. v18 measured the worths again on v17, 100,000 games a card at each player count. Each card's game deals the same as a game without it, so the differences are paired, and the spread is clear. At 4 players, Merchants' Guild is worth 7.2 points, Midnight Court 6.9, Mysterious Benefactor 6.6, Swansong Horn 6.0 and White Watchtowers 5.9. Most cards are worth 2 to 3, and The Innkeeper 1.1. Midnight Court had measured −1.1. Against the league of v3 to v16, with v17 at 43.1%, 54.7% and 72.3% (40,000 games, ±0.5 points):
 
-| worths used                          | 4 players | 3 players | 2 players |
-| ------------------------------------ | --------: | --------: | --------: |
+| worths used                           | 4 players | 3 players | 2 players |
+| ------------------------------------- | --------: | --------: | --------: |
 | the 4-player worths, which became v18 |     50.7% |     62.5% |     78.9% |
-| the average over 4, 3 and 2 players  |     49.2% |     60.6% |     76.3% |
-| each player count's own worths       |     50.7% |     60.7% |     73.7% |
-| the 2-player worths                  |     46.4% |     57.4% |     73.7% |
+| the average over 4, 3 and 2 players   |     49.2% |     60.6% |     76.3% |
+| each player count's own worths        |     50.7% |     60.7% |     73.7% |
+| the 2-player worths                   |     46.4% |     57.4% |     73.7% |
 
 Measured again on v18, most worths held. Swansong Horn fell from 6.0 to 2.9, and Emboldened Brigands from 4.6 to 2.8: once every rival values a card, they steal it. Against the league of v3 to v17, with v18 at 43.9%, 56.4% and 71.0%, those second worths won 41.1%, 53.9% and 69.6%. v18 still scored a steal 1 above a take. At 100,000 games (±0.3 points), v18 won 43.7%, 56.1% and 70.6%. Scoring a steal the same as a take won 45.6%, 57.2% and 71.1%, and it became v19. Scoring a steal 1 below a take won 44.7%, 56.4% and 70.3%. Scoring it 2 above won 43.7%, 56.2% and 70.5% (40,000 games).
 
@@ -361,6 +364,8 @@ Hard declined Out Beyond the Lights in 94 Clashes where a swap would have helped
 Hard stopped drawing at the Necropolis in 127 of 903 draws. In the same league, drawing only when the Discard Pile's average Strength was at least the Deck's won 42.9%, 52.5% and 65.8% (40,000 games).
 
 Hard also declined to buy Wandering Embassy, Arch Agitant and Moonshine Cove. At 4 players in the same league, with v20 at 45.0% (100,000 games, ±0.3 points), one variant at a time never bought one of the 20 cards on the Sites of Power. Only five cards mattered. Never buying The Storyteller won 41.1%, Arch Agitant or The Mask Maker 42.0%, The Viceroy 42.4%, The Door in the Night 44.1% and Bringer of the Word 44.2%. Every other card came out between 45.0% and 45.6%, within the noise. Moonshine Cove was the highest. So buying the strongest card holds.
+
+Hard also ended Action Steps without the Council of Secrets (37 times), Moonshine Cove (35) and False Orders (35). In the same league (40,000 games, ±0.5 points), never taking one of them changed nothing. Without the Council of Secrets, Medium won 45.1%, 55.3% and 69.3%. Without Moonshine Cove it won 45.5%, 55.4% and 69.6%, and without False Orders 45.3%, 55.2% and 69.8%.
 
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
