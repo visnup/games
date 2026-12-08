@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: Rockwell, "Roboto Slab", "Courier New", serif;
+  --font-display: Rockwell, "Rockwell Nova", "Roboto Slab", "DejaVu Serif", "Sitka Small", serif;
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --color-accent: var(--accent);
 }
