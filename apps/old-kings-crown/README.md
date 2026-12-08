@@ -62,14 +62,14 @@ v15 also took the Actions that only gain before any other Action. Without that r
 
 ## How the bots compare
 
-Each bot plays in one seat against a table of the bot below it, on Medium v25. **Margin** is how far ahead of the best rival the bot finishes on average.
+Each bot plays in one seat against a table of the bot below it, on Medium v26. **Margin** is how far ahead of the best rival the bot finishes on average.
 
 | bot    | against |  games | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
 | ------ | ------- | -----: | --------: | --------: | --------: | ------------------: |
-| Medium | random  | 10,000 |     98.5% |     99.3% |     99.9% |  11.7 / 13.2 / 17.8 |
-| Hard   | Medium  |    400 |     93.3% |     95.3% |     95.8% |  14.9 / 18.1 / 20.4 |
+| Medium | random  | 10,000 |     98.5% |     99.1% |     99.8% |  11.9 / 13.3 / 18.0 |
+| Hard   | Medium  |    400 |     95.0% |     95.3% |     92.8% |  15.0 / 16.6 / 19.2 |
 
-Medium beats random play almost every game. Hard beats a table of Medium bots 93% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points. Against Medium v16, Hard had won 94.8%, 95.3% and 98.8%, against v19 92.8%, 97.3% and 97.0%, against v23 91.5%, 94.3% and 95.8%, and against v24 94.5%, 95.5% and 95.8%. Hard's lead over Medium shrank from v16 to v23. Against v24 it grew 3 points at 4 players. A guess, untested: the Herald rule cycles there, and Hard's playouts find the Region that a table of v24 bots leaves open.
+Medium beats random play almost every game. Hard beats a table of Medium bots 95% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points. Against Medium v16, Hard had won 94.8%, 95.3% and 98.8%, against v19 92.8%, 97.3% and 97.0%, against v23 91.5%, 94.3% and 95.8%, against v24 94.5%, 95.5% and 95.8%, and against v25 93.3%, 95.3% and 95.8%. At 2 players, Hard's lead over v26 is the smallest yet. Hard's lead over Medium shrank from v16 to v23. Against v24 it grew 3 points at 4 players. A guess, untested: the Herald rule cycles there, and Hard's playouts find the Region that a table of v24 bots leaves open.
 
 Hard looks at up to 6 options at each decision. With more than 6, it takes Medium's pick and 5 others at random. It plays each one out on 64 deals of the hidden cards, one Round past the current one, with everyone playing Medium after. Then it scores the board: the Influence margin, plus 10 for a win. An option drops out once it's 2 standard errors behind the leader. On one core a Hard decision takes a median 25 ms at 4 players, and at most about 0.3 s. A whole game of Hard decisions takes about 3.5 s.
 
