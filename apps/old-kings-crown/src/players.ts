@@ -146,10 +146,10 @@ export const STEPS = {
     if (t.t !== "act") return;
     return indexOf(d, (c) => ALWAYS.has(c.kind));
   },
-  /** Buy the most expensive card on the Site of Power it can. */
+  /** Buy the strongest card on the Site of Power it can (v14: 2.0 points at 4 players and 2.2 at 2 over the most expensive). */
   spend(g, d, t) {
     if (t.t !== "spend") return;
-    return best(d, (c) => (c.kind === "buy" ? CARDS[c.a!].cost : 0));
+    return best(d, (c) => (c.kind === "buy" ? 1 + strength(c.a!) : 0));
   },
   /** Claim where its Herald is, else the Battlefield, Harvest Field, Necropolis or Wilderness (v4: 6.7 points at 4 players and 11.4 at 2 over the Shrine and Castle). */
   claim(g, d, t) {

@@ -102,6 +102,11 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
   },
   v11: { supporters: supportersShare(1) },
   v12: keepUpTo(8),
+  v13: {
+    spend(g, d, t) {
+      if (t.t === "spend") return best(d, (c) => (c.kind === "buy" ? CARDS[c.a!].cost : 0));
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

@@ -10,7 +10,7 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-v13 is the default. `scripts/variants.ts` keeps v3 to v12 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early).
+v14 is the default. `scripts/variants.ts` keeps v3 to v13 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early).
 
 - On v12 at 2 players, `decisions.ts` led with placement (89 of 339 decisions), then the random fallbacks and resolve. Placement, Herald and resolve variants have lost in the league so far.
 - Bid by the worth of the Kingdom Card the Bid can win.

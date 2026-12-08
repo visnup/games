@@ -43,7 +43,7 @@ These are Medium v13's rules, most valuable first across the three player counts
 | At the Necropolis, draw every card it offers and discard none | 6.9 | 10.7 | 15.0 |
 | Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 2.3 | 7.0 | 14.7 |
 | Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 4.6 | 8.5 | 10.2 |
-| Buy the most expensive card on your Site of Power you can afford | 3.0 | 5.0 | 6.5 |
+| Buy the strongest card on your Site of Power you can afford (measured on v13 as buying the most expensive) | 3.0 | 5.0 | 6.5 |
 | Take or steal the Kingdom Card worth most, and never take the Bid back | 1.9 | 4.6 | 5.2 |
 | Break a tie with your strongest card | 2.0 | 3.1 | 4.2 |
 | End an Action Step once nothing above applies | 0.9 | 2.3 | 3.7 |
@@ -108,6 +108,7 @@ Each version is the default after a round of changes, played in one seat against
 | v11     | never Govern or Journey with a card stronger than 8, even when nothing else is left to do |     39.4% |     50.7% |     68.7% |
 | v12     | place twice an even share of the Supporters left each year, to spend them early          |     41.4% |     56.0% |     71.7% |
 | v13     | never Govern or Journey with an Heir or Champion, but do with a 9                        |     41.2% |     54.0% |     71.7% |
+| v14     | buy the strongest card on the Site of Power, not the most expensive                       |     40.3% |     53.6% |     69.5% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -234,5 +235,19 @@ In the same league, Bids aimed at 2, 4 and 5 more than the player count, against
 Returning the Bid instead of taking a Kingdom Card made no difference. Three variants returned it when no Kingdom Card was worth more than 3, more than 4, or more than half the Bid's Strength. Each won within 0.4 points of v12, in the same league.
 
 In the same league, v12 never Governed or Journeyed with a card stronger than 8. Caps of 6 and 7 lost 2.6 and 1.3 points at 4 players. A cap of 9 won 0.9 points at 4 players, 0.4 at 3 and 0.1 at 2 (100,000 games, ±0.3 points). It became v13. Against its own league, v13 won 0.6 points more than v12 at 4 players.
+
+Against the league of v3 to v12, with v13 at 41.2%, 54.0% and 71.7% (40,000 games, ±0.5 points):
+
+| variant                                                     | 4 players | 3 players | 2 players |
+| ----------------------------------------------------------- | --------: | --------: | --------: |
+| claim the Castle over the Wilderness                        |     39.8% |     52.0% |     68.4% |
+| claim the Shrine over the Necropolis                        |     29.6% |     39.3% |     54.7% |
+| claim the Harvest Field over the Battlefield                |     40.6% |     54.0% |     72.0% |
+| never buy from the Site of Power                            |     25.3% |     35.7% |     54.5% |
+| buy the cheapest card first                                 |     43.4% |     56.4% |     73.7% |
+| buy the strongest card first, which became v14              |     43.2% |     56.3% |     73.9% |
+| buy the most Strength per Lore first                        |     43.2% |     56.3% |     73.9% |
+
+The cheapest and the strongest cards are often the same: every Faction's Champion costs 2 Lore.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
