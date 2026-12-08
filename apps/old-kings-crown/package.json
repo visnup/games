@@ -1,0 +1,12 @@
+{
+  "name": "old-kings-crown",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test 'src/*.test.ts'"
+  },
+  "dependencies": {
+    "kit": "workspace:*"
+  }
+}
