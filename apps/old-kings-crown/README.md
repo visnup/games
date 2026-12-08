@@ -304,4 +304,14 @@ Stopping when ahead did as badly as placing no Supporters at all.
 
 In the same league, the strongest Ambush card by the Herald's Region, instead of the strongest card, won 38.5%, 51.5% and 66.3%. The strongest card stays in hand, to Ambush with.
 
+On v16, `decisions.ts` found 83 of 222 Herald decisions clearly wrong at 4 players, more than any other step. Most were the Battlefield over the Necropolis, and the costliest were in the last Round. In the same league:
+
+| variant                                                        | 4 players | 3 players | 2 players |
+| -------------------------------------------------------------- | --------: | --------: | --------: |
+| the Herald to the Necropolis in the last Round                 |     42.8% |     55.1% |     68.7% |
+| the Herald to a Region with no rival Herald in the last Round  |     42.8% |     55.1% |     68.7% |
+| the Herald to the Necropolis once a rival's is on the Battlefield |  43.3% |     51.1% |     54.1% |
+
+The last one raised Medium's average Influence at 4 players from 11.0 to 13.2, without winning more.
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
