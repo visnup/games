@@ -129,4 +129,11 @@ Against the league of v3 to v8, with v8 at 31.4% and 54.5% (20,000 games, ±0.7 
 | the Shrine puts hand cards of Strength 3 or less on the Deck |     31.2% |     54.6% |
 | the Shrine puts nothing on the Deck                          |     31.8% |     54.5% |
 
+Against the league of v3 to v9, with v9 at 31.9% and 59.0% (20,000 games, ±0.7 points):
+
+| variant                                                            | 4 players | 2 players |
+| ------------------------------------------------------------------ | --------: | --------: |
+| keep Heirs and Champions in hand, and place them only when nothing else is left |      9.9% |     19.8% |
+| bid a Champion whenever holding one, but in the last Round          |     24.1% |     47.7% |
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
