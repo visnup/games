@@ -137,7 +137,8 @@ export function campaignSearch(base: Policy, deals: number): Policy {
  * Online Hard in a campaign. 2.446× a fair share against Medium to `fated`'s 1.742×, on the same
  * 240 campaigns. 32 redeals won 2.342× in 3 times the time, and 8 won 2.221× in a third. Racing
  * every other decision of 2 to 4 options, cards aside, won 2.263× in 2.6 times the time. Playing on to the next chapter's end won 2.462× in
- * about 3 times the time.
+ * about 3 times the time. On 480 campaigns it won 2.469×, and taking the race's best survivor over
+ * `fated`'s pick won 2.144×.
  */
 export const campaignExpert = campaignSearch(fated(), 16);
 
