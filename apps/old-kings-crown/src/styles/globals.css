@@ -1,25 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --color-accent: var(--accent);
 }
 
 @layer base {
   :root {
-    --table: #101a16;
-    --bar: #1b2a24;
-    --seat: rgb(255 255 255 / 0.06);
-    --accent: #d9b25f;
-    --shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    --table: #1c2027;
+    --bar: #232d38;
+    --accent: #e2b65a;
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.45);
     color-scheme: dark;
   }
 
   body {
     font-weight: 500;
-    background: radial-gradient(circle at 50% 30%, #213a30, var(--table) 70%) fixed;
-    color: white;
+    background: radial-gradient(circle at 40% 30%, #2a313b, var(--table) 75%) fixed;
+    color: #f1ead9;
   }
 
   button {
@@ -38,62 +37,222 @@
 
 @layer components {
   .panel {
+    border: 1px solid rgb(226 182 90 / 0.35);
     border-radius: 0.75rem;
     background: var(--bar);
     box-shadow: var(--shadow);
   }
 
-  .seat {
-    border-radius: 0.75rem;
-    background: var(--seat);
-    border-left: 4px solid var(--glow, transparent);
-    padding: 0.6em 0.8em;
-  }
-
   .label {
     font-family: var(--font-display);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    opacity: 0.75;
-  }
-
-  .card {
-    box-sizing: border-box;
-    display: inline-flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 6.5em;
-    min-height: 4.2em;
-    padding: 0.3em 0.45em;
-    border-radius: 0.4em;
-    border-top: 4px solid var(--glow, #888);
-    background: #f4ecd8;
-    color: #1d1a14;
     font-size: 0.8rem;
-    line-height: 1.15;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
   }
 
-  .card.back {
-    background: repeating-linear-gradient(45deg, #2d4a3e, #2d4a3e 6px, #223a30 6px, #223a30 12px);
-    color: white;
+  .seat {
+    border: 1px solid rgb(226 182 90 / 0.35);
+    border-top: 6px solid var(--glow);
+    border-radius: 1rem;
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--glow) 18%, #1f2a33), #1f2a33 60%);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.2rem;
+    font-size: 1.1rem;
   }
 
-  .card.kingdom {
-    background: #e8dcc0;
-    border-top-color: var(--accent);
+  .seat.turn {
+    box-shadow:
+      0 0 0 3px var(--glow),
+      0 0 32px color-mix(in oklab, var(--glow) 60%, transparent);
+  }
+
+  .chip {
+    padding: 0.15em 0.6em;
+    border: 1px solid rgb(226 182 90 / 0.4);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.25);
+  }
+
+  .pip {
+    display: inline-block;
+    border: 2px solid rgb(0 0 0 / 0.5);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  }
+
+  .art {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    border-radius: 6px;
+    background-size: cover;
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.6);
+    transition: transform 0.15s;
+  }
+
+  .art:hover {
+    z-index: 30;
+    transform: scale(2.2);
+  }
+
+  .art.spent {
+    filter: saturate(0.3) brightness(0.6);
+  }
+
+  .art.down {
+    outline: 3px dashed rgb(255 255 255 / 0.6);
+    outline-offset: 2px;
+    filter: brightness(0.75);
+  }
+
+  .pickable {
+    padding: 0;
+    border-radius: 8px;
+    background: transparent;
+    animation: glow 1.4s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    50% {
+      box-shadow:
+        0 0 0 4px var(--accent),
+        0 0 24px var(--accent);
+    }
+  }
+
+  .window {
+    overflow: hidden;
+    border: 6px solid #3a2d22;
+    border-radius: 2rem 2rem 0.75rem 0.75rem;
+    box-shadow:
+      0 0 0 2px var(--accent),
+      var(--shadow);
+  }
+
+  .band {
+    position: relative;
+    background-size: cover;
+  }
+
+  .band.clash {
+    box-shadow:
+      inset 0 0 0 5px var(--accent),
+      inset 0 0 60px rgb(226 182 90 / 0.6);
+  }
+
+  .banner {
+    padding: 0.3em 1em;
+    border: 1px solid var(--accent);
+    background: rgb(28 32 39 / 0.85);
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #f1ead9;
+    clip-path: polygon(0.6em 0, calc(100% - 0.6em) 0, 100% 50%, calc(100% - 0.6em) 100%, 0.6em 100%, 0 50%);
+  }
+
+  .herald {
+    width: 56px;
+    height: 56px;
+    filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.8));
+  }
+
+  button.location {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    padding: 0;
+    border-radius: 0;
+    background: rgb(226 182 90 / 0.12);
+    animation: glow-inset 1.4s ease-in-out infinite;
+  }
+
+  button.location:hover {
+    background: rgb(226 182 90 / 0.3);
+  }
+
+  @keyframes glow-inset {
+    50% {
+      box-shadow:
+        inset 0 0 0 4px var(--accent),
+        inset 0 0 40px var(--accent);
+    }
+  }
+
+  button.place {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    background: rgb(226 182 90 / 0.1);
+    color: #f1ead9;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    text-shadow: 0 2px 6px black;
+    animation: glow-inset 1.4s ease-in-out infinite;
+  }
+
+  button.place:hover {
+    background: rgb(226 182 90 / 0.3);
+  }
+
+  .hand {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 2rem 1rem 0.75rem;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.7), transparent);
+    pointer-events: none;
+  }
+
+  .hand > * {
+    pointer-events: auto;
+  }
+
+  .hand .art {
+    width: auto !important;
+    height: min(170px, 22dvh) !important;
+    aspect-ratio: 827 / 1417;
+  }
+
+  .hand .art:hover {
+    transform: translateY(-20%) scale(1.6);
+    transform-origin: bottom;
+  }
+
+  .hand .held .art {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    transform: translateY(-12px);
+  }
+
+  button.zoom {
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: 1px solid rgb(226 182 90 / 0.5);
+    background: rgb(28 32 39 / 0.85);
+    color: var(--accent);
+    font-size: 1.2rem;
   }
 
   button.option {
     background: rgb(255 255 255 / 0.08);
-    color: white;
+    color: #f1ead9;
     font-size: 0.9rem;
   }
 
   button.option:hover {
-    background: rgb(255 255 255 / 0.2);
+    background: rgb(226 182 90 / 0.25);
   }
 
   button.primary {
