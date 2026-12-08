@@ -5,7 +5,8 @@ import { defaultPolicy } from "./players.ts";
 /**
  * A copy of `g` as `seat` sees it: each opponent's hand, Deck, face-down cards and unrevealed Bid
  * dealt again from their pool, its own Deck shuffled, and the Kingdom Deck shuffled under its
- * face-up top card. Cards played face-down during a Clash stay where they are.
+ * face-up top card. A Discard Pile the Necropolis is drawing from is shuffled again. Cards played
+ * face-down during a Clash stay where they are.
  */
 export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
@@ -24,6 +25,7 @@ export function redeal(g: Game, seat: number, seed: number) {
     if (bid) p.bid = pool.pop()!;
     p.deck = pool;
   }
+  for (const t of c.stack) if (t.t === "necro") shuffle(c.players[t.seat].discard, c.rng);
   if (c.kdeck.length > 1) {
     const top = c.kdeck.pop()!;
     shuffle(c.kdeck, c.rng);

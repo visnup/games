@@ -14,7 +14,7 @@ v19 is the default. `scripts/variants.ts` keeps v3 to v18 for the league. The bi
 
 - Worths measured on v18 picked worse than v18's own. A card's worth depends on whether rivals value it too.
 
-- Where Hard and Medium differ most, still untried as rules: Hard places no Supporters 296 times in 3,336 Supporter decisions, stops drawing at the Necropolis 149 times in 956, and declines Council of Oaths Actions 102 times.
+- Where Hard and Medium differ most, still untried as rules: Hard places no Supporters 296 times in 3,336 Supporter decisions, and stops drawing at the Necropolis 149 times in 956. Hard's redeal had kept the order of the Discard Pile the Necropolis had just shuffled, so its playouts knew the next card. With that fixed, Hard still stopped 108 times in 823 (200 games at 4 players).
 
 - On v14 at 4 players, `decisions.ts` led with placement (105 of 569 decisions), then the random fallbacks and Supporters. Placement, Herald and resolve variants have lost in the league so far. Of 18 rules for random fallbacks, only Out Beyond the Lights and Salt Toughness won.
 - Fallbacks left at random, each about once a game or more: False Orders, Clockwork Messengers, Witch Trial, Moonlit Foragers, River Runners, Sea Lanes, Courtier's Diary, Spy Network.

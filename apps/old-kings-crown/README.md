@@ -345,6 +345,8 @@ Measured again on v18, most worths held. Swansong Horn fell from 6.0 to 2.9, and
 
 Returning the Bid still makes no difference with the new worths. Against the league of v3 to v18, with v19 at 45.1%, 55.7% and 71.4% (40,000 games, ±0.5 points), three variants returned it. Returning it in the last Round won 44.6%, 55.4% and 71.0%. Returning it in the last Round unless a card is worth 4 won 44.3%, 55.4% and 71.3%. Returning it whenever no card is worth 2.5 won 45.6%, 55.9% and 71.5%.
 
+Bidding by the new worths loses too. In the same league, three variants changed the Bid by the best card face up on the Great Road or the Kingdom Deck. Bidding 2 Strength higher when that card is worth 5 won 39.0%, 53.2% and 71.7%. Bidding higher or lower by its worth less 3 won 33.2%, 45.6% and 64.9%. Bidding the weakest card when it's worth under 3 won 45.0%, 55.8% and 72.0%.
+
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
