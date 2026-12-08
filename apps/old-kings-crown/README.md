@@ -314,4 +314,6 @@ On v16, `decisions.ts` found 83 of 222 Herald decisions clearly wrong at 4 playe
 
 The last one raised Medium's average Influence at 4 players from 11.0 to 13.2, without winning more.
 
+Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
