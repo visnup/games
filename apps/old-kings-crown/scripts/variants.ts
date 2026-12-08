@@ -37,7 +37,7 @@ const governUpTo =
   };
 
 /** Each version's steps that the next version changed, oldest first, for the league. */
-export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
+export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?: StepName[] }> = {
   v3: {
     supporters(g, d, t) {
       if (t.t === "act" && t.step === "spring") return indexOf(d, (c) => c.kind === "supporters");
@@ -91,12 +91,14 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
     },
   },
   v8: { govern: governUpTo(Infinity) },
+  v9: { order: move(NAMES, "always", "supporters") },
 };
 
-/** An earlier version: today's steps with that version's, and those of every version since, in their place. */
+/** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
 const version = (v: string) => {
   const since = Object.keys(PREVIOUS).slice(Object.keys(PREVIOUS).indexOf(v));
-  return heuristic(...NAMES.map((s) => since.map((w) => PREVIOUS[w][s]).find((f) => f) ?? s));
+  const order = since.map((w) => PREVIOUS[w].order).find((o) => o) ?? NAMES;
+  return heuristic(...order.map((s) => since.map((w) => PREVIOUS[w][s]).find((f) => f) ?? s));
 };
 
 /** A default from every version, today's included, for a `league` field. */
@@ -106,3 +108,10 @@ export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultP
 export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
 };
+
+/** `names` with `step` moved to just after `after`. */
+function move(names: StepName[], step: StepName, after: StepName) {
+  const out = names.filter((s) => s !== step);
+  out.splice(out.indexOf(after) + 1, 0, step);
+  return out;
+}

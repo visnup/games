@@ -10,9 +10,9 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-v6 takes and steals Kingdom Cards by `KINGDOM_WORTH`, which `scripts/kingdom.ts` measured. `scripts/variants.ts` keeps v3 to v5 for the league.
+v10 is the default. `scripts/variants.ts` keeps v3 to v9 for the league. Dropping each step on v9 (40,000 games) found `always` cost 2 points, because it took the Councils' Actions before Governing. Dropping `slot`, `rally2`, `ambush` or `keep` costs at most 1 point. Each is worth a variant.
 
-- Run `decisions.ts` on v6 at 2 and 4 players, and turn its clearest swaps into variants.
+- Turn `decisions.ts`'s clearest swaps on v9 at 2 players into variants: Heirs and Champions placed elsewhere lost.
 - Bid by the worth of the Kingdom Card the Bid can win.
 
 ## 3. Hard

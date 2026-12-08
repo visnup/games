@@ -124,11 +124,6 @@ export const STEPS = {
     const f = focus(g, t.seat);
     return indexOf(d, (c) => c.kind === "to" && c.a === (f >= 0 ? f : 1));
   },
-  /** Take the Actions that only ever gain. */
-  always(g, d, t) {
-    if (t.t !== "act") return;
-    return indexOf(d, (c) => ALWAYS.has(c.kind));
-  },
   /**
    * Govern with the card worth least in a Clash, into the Council of Oaths (v4: 8.2 points at 4 players and 6.6 at 2 over Oaths then Secrets).
    * Never govern a card stronger than 8 (v9: 1.5 points at 4 players and 1.5 at 2).
@@ -140,6 +135,11 @@ export const STEPS = {
   /** Journey with the weakest card that has Lore. */
   journey(g, d, t) {
     if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" ? 10 - strength(c.a!) : -Infinity));
+  },
+  /** Take the Actions that only ever gain, after Governing, so the Councils pay on its Votes (v10: 2.9 points at 4 players and 1.3 at 2 over before). */
+  always(g, d, t) {
+    if (t.t !== "act") return;
+    return indexOf(d, (c) => ALWAYS.has(c.kind));
   },
   /** Buy the most expensive card on the Site of Power it can. */
   spend(g, d, t) {
