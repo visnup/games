@@ -443,8 +443,7 @@ export class Game {
   blank(s: Slot, region: number): 0 | 1 | 2 {
     let b: 0 | 1 | 2 = 0;
     for (const p of this.placed) if (p.region === region && p.k === KC[49] && p.seat !== s.seat) b = 1;
-    if (this.face(s).arch !== "heir")
-      for (const o of this.regions[region]) if (o.up && o.seat !== s.seat && this.rules(o, region, true).includes("guerrilla")) return 2;
+    if (this.face(s).arch !== "heir") for (const o of this.regions[region]) if (o.up && o.seat !== s.seat && this.rules(o, region, true).includes("guerrilla")) return 2;
     return b;
   }
 
@@ -1120,7 +1119,10 @@ export class Game {
         return p.hand.map((a) => ({ kind: "bid", a }));
       }
       case "seal":
-        return [{ kind: "seal", a: 1 }, { kind: "seal", a: 0 }];
+        return [
+          { kind: "seal", a: 1 },
+          { kind: "seal", a: 0 },
+        ];
       case "resolve":
         return this.resolveOptions(t.seat, t.total);
       case "slot": {
@@ -1307,8 +1309,7 @@ export class Game {
       fav();
       if (p.door > 0 && target && !did("door")) out.push({ kind: "door" });
       if (this.holdsHq(seat, "embassy") && can("embassy") && !did("embassy")) out.push({ kind: "embassy" });
-      for (const s of this.inClash(seat))
-        if (this.rules(s, c.region).includes("tooth") && !did(`tooth${s.card}`) && this.lost.some((x) => this.owner(x) === seat)) out.push({ kind: "tooth", a: s.card });
+      for (const s of this.inClash(seat)) if (this.rules(s, c.region).includes("tooth") && !did(`tooth${s.card}`) && this.lost.some((x) => this.owner(x) === seat)) out.push({ kind: "tooth", a: s.card });
       this.simulacrum(seat, step, out);
       return out;
     }
@@ -1483,10 +1484,7 @@ export class Game {
       case "palace":
         return p.tactics.flatMap((x, a) => (x >= 0 ? [{ kind: "tactic", a }] : []));
       case "monument":
-        return [
-          { kind: "no" },
-          { kind: "yes" },
-        ];
+        return [{ kind: "no" }, { kind: "yes" }];
       case "enchantress": {
         if (!t.n || !p.hand.length) return [];
         const out: Choice[] = [done];
@@ -1533,17 +1531,17 @@ export class Game {
         return this.regions[m.region].filter((s) => s.seat === seat && s.up && this.votes(s.card) > 0).map((s) => ({ kind: "card", a: s.card }));
       }
       case "estate":
-        return this.councils.flat().filter((e) => e.seat === seat).map((e) => ({ kind: "card", a: e.card }));
+        return this.councils
+          .flat()
+          .filter((e) => e.seat === seat)
+          .map((e) => ({ kind: "card", a: e.card }));
       case "diary":
         if (t.n < 0) return this.active(seat).map((x) => ({ kind: "card", a: x.s.card }));
         return [0, 1, 2].map((a) => ({ kind: "council", a }));
       case "diaryPurge":
         return [done, ...this.councils[t.x].filter((e) => e.card !== t.n).map((e) => ({ kind: "card", a: e.card }))];
       case "bell":
-        return [
-          { kind: "top" },
-          { kind: "bottom" },
-        ];
+        return [{ kind: "top" }, { kind: "bottom" }];
       case "gear":
         return this.active(seat).map((x) => ({ kind: "card", a: x.s.card }));
       case "reservists":
@@ -1566,7 +1564,13 @@ export class Game {
       case "witchTrial":
         return [0, 1, 2].map((a) => ({ kind: "council", a }));
       case "witchTop":
-        return [done, ...this.councils.flat().filter((e) => e.seat === seat).map((e) => ({ kind: "card", a: e.card }))];
+        return [
+          done,
+          ...this.councils
+            .flat()
+            .filter((e) => e.seat === seat)
+            .map((e) => ({ kind: "card", a: e.card })),
+        ];
       case "martial":
         return regions.filter((r) => this.regions[r].some((s) => s.seat === seat && s.up && this.arch(s, r) === "war")).map((a) => ({ kind: "to", a }));
       case "stars":
@@ -1652,9 +1656,9 @@ export class Game {
     const t = this.stack[this.stack.length - 1];
     switch (t.t) {
       case "propaganda": {
-        t.placed.push(c.a!);
+        t.placed = [...t.placed, c.a!];
         if (t.placed.length === this.order.length - 1) {
-          t.placed.push(this.order.find((s) => !has(t.placed, s))!);
+          t.placed = [...t.placed, this.order.find((s) => !has(t.placed, s))!];
           this.order = t.placed;
           this.stack.pop();
         }
@@ -1726,7 +1730,7 @@ export class Game {
           s.fresh = true;
           this.regions[this.clash!.region].push(s);
           const retie = this.stack.find((x) => x.t === "retie") as Extract<Task, { t: "retie" }>;
-          retie.played.push(t.seat);
+          retie.played = [...retie.played, t.seat]; // clone() shares tasks' arrays
         }
         return;
       }
@@ -1807,8 +1811,7 @@ export class Game {
         else if (t.what === "door") {
           p.door--;
           this.findSlot(t.card)!.s.door = true;
-        }
-        else {
+        } else {
           this.lift(t.card);
           this.toHand(t.card);
         }
@@ -2591,4 +2594,3 @@ export const PERMS = [
   [2, 0, 1],
   [2, 1, 0],
 ];
-

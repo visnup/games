@@ -63,25 +63,7 @@ export const focus = (g: Game, seat: number) => {
 };
 
 /** Actions worth taking whenever they're offered. */
-const ALWAYS = new Set([
-  "bothies",
-  "monument",
-  "oaths",
-  "secrets",
-  "banner",
-  "bank",
-  "harbour",
-  "workshop",
-  "reservists",
-  "pardons",
-  "wall",
-  "bringer",
-  "storms",
-  "stones",
-  "streets",
-  "nightRaids",
-  "highCourt",
-]);
+const ALWAYS = new Set(["bothies", "monument", "oaths", "secrets", "banner", "bank", "harbour", "workshop", "reservists", "pardons", "wall", "bringer", "storms", "stones", "streets", "nightRaids", "highCourt"]);
 
 export const STEPS = {
   /** Bid the weakest card that isn't a 0: the bid is tied up Occupying the card it wins. */

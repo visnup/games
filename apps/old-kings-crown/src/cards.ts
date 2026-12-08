@@ -130,9 +130,7 @@ export const DECK: Card[][] = FACTIONS.map((_, f) => [null!, ...CARDS.filter((c)
 const SUITS = ["Trade Suit", "Intrigue Suit", "Martial Suit"];
 
 /** The 51 Kingdom Cards. `n` is the number in their key, `KC1` to `KC51`. */
-export const KINGDOM: Kingdom[] = raw
-  .filter((c) => c.product === "tokc-base-kingdom-cards")
-  .map((c, id) => ({ id, key: c.id, name: c.name, n: Number(c.id.slice(2)), suit: SUITS.findIndex((s) => c.tags.includes(s)) }));
+export const KINGDOM: Kingdom[] = raw.filter((c) => c.product === "tokc-base-kingdom-cards").map((c, id) => ({ id, key: c.id, name: c.name, n: Number(c.id.slice(2)), suit: SUITS.findIndex((s) => c.tags.includes(s)) }));
 
 /** Kingdom Card ids by number: `KC[21]` is the Book of True Names. */
 export const KC: number[] = [];

@@ -89,6 +89,20 @@ test("clones play the same game", () => {
   }
 });
 
+test("playing a clone out leaves the game as it was", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const g = new Game({ players: 2 + (seed % 3), rng: mulberry32(seed) });
+    for (let d = g.decision(); d; d = g.decision()) {
+      const before = JSON.stringify({ ...g, rng: 0, policies: 0 });
+      const c = g.clone();
+      c.rng = mulberry32(seed);
+      c.run();
+      assert.equal(JSON.stringify({ ...g, rng: 0, policies: 0 }), before);
+      g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
+    }
+  }
+});
+
 /** A 2-player game, Clans (seat 0) against Uprising (seat 1), with nothing next to the Regions. */
 function fresh() {
   const g = new Game({ players: 2, rng: mulberry32(1), factions: [0, 1] });

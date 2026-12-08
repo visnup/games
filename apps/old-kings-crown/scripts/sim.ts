@@ -2,13 +2,15 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
 import { defaultPolicy, STEPS, type StepName, without } from "../src/players.ts";
+import { search } from "../src/search.ts";
 import { VARIANTS } from "./variants.ts";
 
-/** `random`, `default`, a variant, or `-step` for the default without that step. */
+/** `random`, `default`, a variant, `-step` for the default without that step, or `hard:k:deals:rounds`. */
 export function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
   if (name in VARIANTS) return VARIANTS[name];
+  if (name.startsWith("hard")) return search(...name.split(":").slice(1).map(Number));
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);
   throw new Error(`no player ${name}`);
 }
@@ -56,9 +58,7 @@ if (import.meta.main) {
       const p = r.wins / n;
       const se = 2 * Math.sqrt((p * (1 - p)) / n);
       const ms = (performance.now() - start) / n;
-      console.log(
-        `${test.padEnd(14)}${(100 * p).toFixed(1).padStart(5)}%${(100 * se).toFixed(1).padStart(6)}${(r.inf / n).toFixed(1).padStart(7)}${(r.margin / n).toFixed(1).padStart(8)}  ${ms.toFixed(3)} ms a game`,
-      );
+      console.log(`${test.padEnd(14)}${(100 * p).toFixed(1).padStart(5)}%${(100 * se).toFixed(1).padStart(6)}${(r.inf / n).toFixed(1).padStart(7)}${(r.margin / n).toFixed(1).padStart(8)}  ${ms.toFixed(3)} ms a game`);
     }
   }
 }
