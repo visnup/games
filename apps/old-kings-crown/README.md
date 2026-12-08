@@ -220,4 +220,14 @@ Against the league of v3 to v10, with v11 at 39.4%, 50.7% and 68.7% (40,000 game
 | 4 times an even share                                                         |     40.1% |     54.4% |     73.7% |
 | every Supporter as soon as possible                                           |     37.8% |     52.2% |     71.4% |
 
+Against the league of v3 to v11, with v12 at 41.4%, 56.0% and 71.7% (40,000 games, ±0.5 points), Supporters past 3 on the Herald's Region go to the Region below it instead. That variant won 35.4%, 50.6% and 67.4%.
+
+In the same league, Bids aimed at 2, 4 and 5 more than the player count, against v12's 3:
+
+| variant | 4 players | 3 players | 2 players |
+| ------- | --------: | --------: | --------: |
+| 2 more  |     40.4% |     54.8% |     71.0% |
+| 4 more  |     36.6% |     56.4% |     71.6% |
+| 5 more  |     27.2% |     48.8% |     71.4% |
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

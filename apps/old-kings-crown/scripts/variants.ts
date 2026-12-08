@@ -103,6 +103,8 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
   v11: { supporters: supportersShare(1) },
 };
 
+const replace = (steps: Partial<Record<StepName, Step>>) => heuristic(...NAMES.map((s) => steps[s] ?? s));
+
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
 const version = (v: string) => {
   const since = Object.keys(PREVIOUS).slice(Object.keys(PREVIOUS).indexOf(v));
