@@ -72,13 +72,15 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
+  const [all, setAll] = useState(false);
+  const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
+  const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
   const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
   const [w, h] = [2 * (sx * RIM + 4), 2 * (sy * RIM + 4)];
   const px = Math.min(size[0] / w, size[1] / h);
   // ships about 14px across at most
   const pieces = Math.min(Math.max(1 / px, 0.8), 1.5);
-  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s] || (game instanceof Campaign && game.passages.includes(s)));
+  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
   const cracks = clusters.flatMap((c, j) => {
     const next = clusters[(j + 1) % clusters.length];
@@ -99,7 +101,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         // Gate Ports, Gate Stations and Cloud Cities build past the slots
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         return (
-          <g key={s} className="cursor-pointer" data-system={name(s)} onClick={() => onPick(s)}>
+          <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
@@ -149,6 +151,11 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const [[x1, y1], [x2, y2]] = [point(r0, a1), point(r1, a1)];
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0c0a1c" strokeWidth={CRACK} strokeLinecap="round" className="pointer-events-none" />;
       })}
+      {game.setup.blocked.length > 0 && (
+        <text role="button" transform={`translate(${-w / 2 + 6} ${h / 2 - 6}) scale(${Math.min(1 / px, 1.4)})`} className="cursor-pointer fill-white/50 text-[11px] hover:fill-white/80" onClick={() => setAll(!all)}>
+          {all ? "Hide out-of-play systems" : "Show out-of-play systems"}
+        </text>
+      )}
     </svg>
   );
 }

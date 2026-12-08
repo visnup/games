@@ -2,7 +2,7 @@
  * Campaigns with `--test` in one seat, turning with each game, and Medium in the rest, at 2, 3 and
  * 4 players in turn. Prints the test seat's wins as a multiple of a fair share, and for each C Fate
  * how often its holder wins and completes its final objective, for the test seat and the field.
- * `--test` is `medium`, `fated`, or `fated-<step>` without one of its steps.
+ * `--test` is `medium`, `fated`, or `fated-<step>` without one of its steps, its own or Medium's.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
 import { parseArgs } from "node:util";

@@ -13,7 +13,7 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
 /**
  * Steps for the campaign and its Fates, tried before Medium's, in order. Each one's worth is how much
  * worse `fated` does without it, in one seat against Medium (`scripts/campaign.ts`, 40,000
- * campaigns each, ±0.015 a side). `fated` wins 1.588× a fair share there. Medium wins 0.990×. I
+ * campaigns each, ±0.015 a side). `fated` wins 1.730× a fair share there. Medium wins 0.990×. I
  * measured the C Fate steps' worths before `fate`, when `fated` won 1.053×. I measured `fate` and
  * the dropped steps below before `settle`, when `fated` won 1.379×.
  *
@@ -22,12 +22,18 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * into its systems and never battling Blight. The Conspirator naming whoever leads the ambition.
  * The Pacifist never battling (1.365×). Building a starport whenever Medium would otherwise pick at
  * random. Demanding the resource we want most. The Blight Speaker stationing ships where the most
- * Blight is. The Judge anointing the strongest or the weakest Rival. Ending a turn whenever no step picks anything.
+ * Blight is. The Judge anointing the strongest or the weakest Rival. Taking any of these whenever
+ * offered, at 1.718×: the Judge setting the agenda, declaring, purging, exiling, parading, placing
+ * agents, swapping with Farseers, uprooting, hushing, or leaving the Empire. At 1.730×, securing
+ * the Imperial Council, a vox card or a lore card first. The Conspirator plotting on its own color,
+ * or on a color nobody plays. Ending a turn whenever no step picks anything. Placing the Flagship, or
+ * Escalation's Imperial ship, with our most fresh ships.
  *
  * Lost: the Founder leaving the Empire whenever offered (1.347×). The Magnate calling a Summit
  * whenever it could and exporting in every one (1.358×). The Blight Speaker spawning Blight whenever
  * it could (1.346×). The Partisan seizing whenever it could, with Outrage for the resource it held
- * least (about 1.33×). Spending a resource whenever no step picks anything (1.456× to 1.522×). Bots
+ * least (about 1.33×). At 1.588× or 1.718×, taking any of these whenever offered: the Arbiter's
+ * bestow (1.433×), alt (1.478×), foiling (1.679×) and liberating (1.675×). Spending a resource whenever no step picks anything (1.456× to 1.522×). Bots
  * never call a Summit.
  */
 export const FATED: Record<string, Step> = {
@@ -88,6 +94,17 @@ export const FATED: Record<string, Step> = {
   upgrade(g, d) {
     return first(d, "upgrade", (c) => c.piece === "city") ?? first(d, "upgrade");
   },
+  /**
+   * The Conspirator: refill the Court with a Guild card of ours to place a Conspiracy whenever we
+   * can. Without it, 1.588×.
+   */
+  scheme(g, d) {
+    return first(d, "scheme");
+  },
+  /** Take a resource from every Free city we raid. Without it, 1.676×. */
+  plunder(g, d) {
+    return first(d, "plunder");
+  },
   /** Pick the Fate whose holders win most often. Without it, 1.056×. */
   fate(g, d) {
     const worth = d.options.map((c) => (c.kind === "fate" ? (WORTH[c.fate] ?? 1) : -1));
@@ -98,36 +115,37 @@ export const FATED: Record<string, Step> = {
 
 /**
  * Each Fate's picker's wins as a multiple of a fair share, with `fated` picking Fates at random in
- * every seat (40,000 campaigns on 2026-12-07, with `settle`, `enforce` and `edicts`, about 15,000
- * picks of each). A Fates are picked at
- * setup, B Fates after Act I, C Fates after Act II.
+ * every seat (40,000 campaigns on 2026-12-07, with every step above, about 15,000
+ * picks of each). By player count the order barely changes: the Conspirator leads at 2, 3 and 4
+ * players (1.50×, 1.96× and 2.52×). The Overlord moves most (1.12×, 0.95× and 0.68×). A Fates
+ * are picked at setup, B Fates after Act I, C Fates after Act II.
  */
 const WORTH: Record<string, number> = {
-  F14: 1.598,
-  F23: 1.499,
-  F13: 1.408,
-  F15: 1.313,
-  F16: 1.201,
-  F3: 1.143,
-  F24: 1.087,
-  F6: 1.067,
-  F8: 1.039,
-  F20: 1.023,
-  F1: 0.992,
-  F4: 0.983,
-  F2: 0.982,
-  F21: 0.982,
-  F22: 0.935,
-  F5: 0.914,
-  F17: 0.91,
-  F19: 0.908,
-  F7: 0.905,
-  F9: 0.707,
-  F18: 0.629,
-  F11: 0.612,
-  F10: 0.587,
-  F12: 0.552,
+  F23: 2.098,
+  F14: 1.392,
+  F13: 1.231,
+  F3: 1.119,
+  F15: 1.103,
+  F8: 1.051,
+  F6: 1.044,
+  F16: 1.027,
+  F24: 1.011,
+  F1: 1.009,
+  F4: 0.991,
+  F2: 0.98,
+  F7: 0.918,
+  F20: 0.909,
+  F5: 0.908,
+  F21: 0.896,
+  F9: 0.864,
+  F17: 0.863,
+  F22: 0.847,
+  F12: 0.833,
+  F19: 0.811,
+  F11: 0.792,
+  F10: 0.736,
+  F18: 0.526,
 };
 
-/** Medium, with `FATED`'s steps first. `drop` leaves one out. */
-export const fated = (drop?: string): Policy => heuristic(...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step])), ...NAMES);
+/** Medium, with `FATED`'s steps first. `drop` leaves one out, of `FATED`'s or Medium's. */
+export const fated = (drop?: string): Policy => heuristic(...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step])), ...NAMES.filter((name) => name !== drop));

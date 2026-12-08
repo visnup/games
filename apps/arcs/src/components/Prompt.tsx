@@ -13,10 +13,10 @@ type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
 
 /** The card a lead, a play or a seize gives up. */
-const played = (c: Choice) => (c.kind === "lead" || c.kind === "play" || c.kind === "seize" ? c.card : null);
+export const played = (c: Choice) => (c.kind === "lead" || c.kind === "play" || c.kind === "seize" ? c.card : null);
 
 /** What a card's option does with it, in a word or two. */
-function how(c: Choice) {
+export function how(c: Choice) {
   if (c.kind === "lead") return c.declare ? `Lead, declaring ${c.declare}` : "Lead";
   if (c.kind === "play") return `${c.mode[0].toUpperCase()}${c.mode.slice(1)}`;
   return "Seize";

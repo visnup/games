@@ -9,10 +9,10 @@ import { Campaign, UPGRADES } from "../campaign.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
-import { type Choice, type Game, RAID, TARGET } from "../game.ts";
+import { type Choice, type Decision, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup, undoable } from "../replay.ts";
 import { CAMPAIGN_NAMES, Map, SEAT_NAMES, SEATS, tint } from "./Map";
-import { lit, pick, type Picking, Prompt } from "./Prompt";
+import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
 import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
@@ -74,6 +74,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
   const mine = caught && decision && decision.seat === seat ? decision : null;
+  const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -98,7 +99,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 xl:h-[calc(100dvh-1.5rem)] xl:overflow-y-auto">
-          <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} />
+          <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} decision={mine} choose={choose} />
           <div className="mt-auto hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
             <Ambitions game={game} />
           </div>
@@ -109,6 +110,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       </div>
       <section
         ref={boxRef}
+        data-decision={mine ? n : undefined}
         className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${!open && mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
       >
         <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
@@ -121,7 +123,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : game.over ? (
           <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
         ) : mine ? (
-          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
+          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
           <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
         )}
@@ -138,11 +140,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       </section>
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} />
-        {seat >= 0 && <Hand cards={game.players[seat].hand} />}
+        {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="xl:hidden">
           <Ambitions game={game} />
         </div>
-        <Court game={game} />
+        <Court game={game} decision={mine} choose={choose} />
         <Log game={game} picks={picks.slice(0, at)} who={who} />
       </div>
     </div>
@@ -209,7 +211,23 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
   );
 }
 
-function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) => string; bot: (s: number) => string | null; turn: number | null; view: number }) {
+function Seats({
+  game,
+  who,
+  bot,
+  turn,
+  view,
+  decision,
+  choose,
+}: {
+  game: Game;
+  who: (s: number) => string;
+  bot: (s: number) => string | null;
+  turn: number | null;
+  view: number;
+  decision: Decision | null;
+  choose: (i: number) => void;
+}) {
   return (
     <div className="grid grid-cols-2 gap-2 xl:grid-cols-1 xl:content-start">
       {game.players.map((p) => (
@@ -234,7 +252,7 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
             </span>
           </div>
           {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
-          <Slots game={game} seat={p.seat} />
+          <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
           {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
           <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
             <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand`}>
@@ -344,7 +362,16 @@ const CITIES = [2, 3, 4.5, 6, 7];
  * cities not yet built over the slots they close. The last two cities add +2 and +3 Power to each
  * ambition won.
  */
-function Slots({ game, seat }: { game: Game; seat: number }) {
+/** A decision's spend options by board slot, where a slot has exactly one. */
+function spends(d: Decision) {
+  const by = Object.groupBy(
+    d.options.flatMap((c, i) => (c.kind === "spend" && c.slot < 6 ? [{ slot: c.slot, i }] : [])),
+    (o) => o.slot,
+  );
+  return Object.values(by).flatMap((os) => (os!.length === 1 ? os! : []));
+}
+
+function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend: { slot: number; i: number }[]; choose: (i: number) => void }) {
   const p = game.players[seat];
   const open = game.open(p);
   const col = (c: number) => c * 28;
@@ -362,11 +389,22 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
           {b}
         </text>
       ))}
-      {p.slots
-        .slice(0, 6)
-        .map((r, i) =>
-          r ? <Resource key={i} r={r} x={col(i) + 2} y={16} width={20} height={20} /> : <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />,
-        )}
+      {p.slots.slice(0, 6).map((r, i) =>
+        r ? (
+          <g key={i}>
+            <Resource r={r} x={col(i) + 2} y={16} width={20} height={20} />
+            {spend
+              .filter((o) => o.slot === i)
+              .map((o) => (
+                <circle key={o.i} role="button" cx={col(i) + 12} cy={26} r={11.5} className="animate-pulse cursor-pointer fill-white/10 stroke-white" onClick={() => choose(o.i)}>
+                  <title>{`Spend this ${r}`}</title>
+                </circle>
+              ))}
+          </g>
+        ) : (
+          <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />
+        ),
+      )}
       {CITIES.map((c, i) => {
         const here = i >= 5 - p.cities;
         return (here || i >= 3) && <Building key={i} kind="city" color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;
@@ -517,7 +555,8 @@ function Ambitions({ game }: { game: Game }) {
   );
 }
 
-function Court({ game }: { game: Game }) {
+function Court({ game, decision, choose }: { game: Game; decision: Decision | null; choose: (i: number) => void }) {
+  const picks = (decision?.options ?? []).flatMap((c, i) => (c.kind === "influence" || c.kind === "secure" ? [{ card: c.card, kind: c.kind, i }] : []));
   return (
     <section>
       <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
@@ -538,6 +577,13 @@ function Court({ game }: { game: Game }) {
                     ))}
               </b>
               {agents.map((k, seat) => (k ? <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" /> : null))}
+              {picks
+                .filter((p) => p.card === i)
+                .map((p) => (
+                  <button key={p.kind} className="primary px-2 py-0.5 text-xs" onClick={() => choose(p.i)}>
+                    {p.kind === "influence" ? "Influence" : "Secure"}
+                  </button>
+                ))}
             </div>
             <CardText text={card.text} />
           </li>
@@ -547,19 +593,44 @@ function Court({ game }: { game: Game }) {
   );
 }
 
-function Hand({ cards }: { cards: CardType[] }) {
+function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
   const sorted = [...cards].sort(byHand);
+  const plays = Object.groupBy(
+    (decision?.options ?? []).flatMap((c, i) => (played(c) ? [{ c, i }] : [])),
+    ({ c }) => cardName(played(c)!),
+  );
+  const [open, setOpen] = useState<string | null>(null);
   return (
-    <section className="flex" aria-label="Your hand">
-      {/* each card takes its width and a gap, or less once the row is full, so the next one overlaps it */}
-      {sorted.length ? (
-        sorted.map((c) => (
-          <div key={cardName(c)} className="min-w-0 shrink-1 grow-0 basis-[4.35rem] last:shrink-0 last:basis-auto">
-            <Card card={c} />
-          </div>
-        ))
-      ) : (
-        <p className="m-0 text-sm opacity-60">Your hand is empty.</p>
+    <section aria-label="Your hand">
+      <div className="flex">
+        {/* each card takes its width and a gap, or less once the row is full, so the next one overlaps it */}
+        {sorted.length ? (
+          sorted.map((c) => {
+            const name = cardName(c);
+            return (
+              <div
+                key={name}
+                role={plays[name] ? "button" : undefined}
+                className={`min-w-0 shrink-1 grow-0 basis-[4.35rem] transition-transform last:shrink-0 last:basis-auto ${plays[name] ? "cursor-pointer hover:-translate-y-1" : ""} ${open === name ? "-translate-y-2!" : ""}`}
+                onClick={() => plays[name] && setOpen(open === name ? null : name)}
+              >
+                <Card card={c} />
+              </div>
+            );
+          })
+        ) : (
+          <p className="m-0 text-sm opacity-60">Your hand is empty.</p>
+        )}
+      </div>
+      {open && plays[open] && (
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          <span className="mr-auto text-sm">{open}</span>
+          {plays[open].map(({ c, i }) => (
+            <button key={i} className="primary px-2 py-0.5 text-xs" onClick={() => choose(i)}>
+              {how(c)}
+            </button>
+          ))}
+        </div>
       )}
     </section>
   );
