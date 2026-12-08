@@ -106,6 +106,7 @@ Each version is the default after a round of changes, played in one seat against
 | v9      | never govern a card stronger than 8                                                       |     31.8% |     42.0% |     58.4% |
 | v10     | take the Actions that only gain after Governing, so the Councils pay on its Votes         |     32.1% |     43.2% |     55.9% |
 | v11     | never Govern or Journey with a card stronger than 8, even when nothing else is left to do |     39.4% |     50.7% |     68.7% |
+| v12     | place twice an even share of the Supporters left each year, to spend them early          |     41.4% |     56.0% |     71.7% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -212,5 +213,11 @@ Against the league of v3 to v10, with v11 at 39.4%, 50.7% and 68.7% (40,000 game
 | ----------------------------------------------------------------------------- | --------: | --------: | --------: |
 | the strongest card by the Region below the Herald's, the next by the Herald's |     25.6% |     34.3% |     51.9% |
 | Heirs and Champions by the Region below the Herald's, never by the Herald's   |     17.0% |     21.7% |     37.0% |
+| half an even share of the Supporters left each year                           |     20.2% |     30.1% |     51.8% |
+| 1.5 times an even share                                                       |     42.8% |     56.3% |     74.4% |
+| twice an even share, which became v12                                         |     44.4% |     58.3% |     76.7% |
+| 3 times an even share                                                         |     43.1% |     57.6% |     76.4% |
+| 4 times an even share                                                         |     40.1% |     54.4% |     73.7% |
+| every Supporter as soon as possible                                           |     37.8% |     52.2% |     71.4% |
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

@@ -115,14 +115,17 @@ export const STEPS = {
       return rank === 0 ? strength(c.a!) * 10 : rank === 1 ? strength(c.a!) : -strength(c.a!);
     });
   },
-  /** Supporters to the Herald's Region, an even share of what's left each Round (v4: 7.7 points at 4 players and 1.1 at 2 over all at once). */
+  /**
+   * Supporters to the Herald's Region, an even share of what's left each Round (v4: 7.7 points at 4 players and 1.1 at 2 over all at once).
+   * Twice that share, to spend them early (v12: 5.0 points at 4 players and 8.0 at 2).
+   */
   supporters(g, d, t) {
     if (t.t === "act" && t.step === "spring") return indexOf(d, (c) => c.kind === "supporters");
     if (t.t !== "pick" || t.what !== "supporters") return;
     const p = g.players[t.seat];
     let placed = 0;
     for (const r of g.mapSupporters) placed += r[t.seat];
-    if (placed >= Math.ceil((p.supporters + placed) / (g.rounds - g.round + 1))) return indexOf(d, (c) => c.kind === "done");
+    if (placed >= Math.ceil(((p.supporters + placed) / (g.rounds - g.round + 1)) * 2)) return indexOf(d, (c) => c.kind === "done");
     const f = focus(g, t.seat);
     return indexOf(d, (c) => c.kind === "to" && c.a === (f >= 0 ? f : 1));
   },

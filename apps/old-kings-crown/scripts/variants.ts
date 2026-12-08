@@ -100,6 +100,7 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
       if (t.t === "act" && (t.step === "spring" || t.step === "autumn")) return any(g, d, (c) => !SKIP.has(c.kind));
     },
   },
+  v11: { supporters: supportersShare(1) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
@@ -116,6 +117,20 @@ export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultP
 export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
 };
+
+/** Supporters to the Herald's Region, `m` times an even share of what's left each Round. */
+function supportersShare(m: number): Step {
+  return (g, d, t) => {
+    if (t.t === "act" && t.step === "spring") return indexOf(d, (c) => c.kind === "supporters");
+    if (t.t !== "pick" || t.what !== "supporters") return;
+    const p = g.players[t.seat];
+    let placed = 0;
+    for (const r of g.mapSupporters) placed += r[t.seat];
+    if (placed >= Math.ceil(((p.supporters + placed) / (g.rounds - g.round + 1)) * m)) return indexOf(d, (c) => c.kind === "done");
+    const f = focus(g, t.seat);
+    return indexOf(d, (c) => c.kind === "to" && c.a === (f >= 0 ? f : 1));
+  };
+}
 
 /** `names` with `step` moved to just after `after`. */
 function move(names: StepName[], step: StepName, after: StepName) {
