@@ -20,8 +20,10 @@ test("a reload keeps your seat", async ({ page }) => {
 test("moves ships on the map", async ({ page }) => {
   test.setTimeout(12e3);
   await page.goto(`/${randomUUID()}`);
+  const deal = page.getByRole("button", { name: "Deal 3 players" });
+  await expect(deal).toBeVisible();
   for (const medium of await page.getByRole("button", { name: "Medium" }).all()) await medium.click();
-  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await deal.click();
   const move = page.getByRole("button", { name: "Move", exact: true });
   // a lit system, then a lit neighbor
   await play(page, move, (k) => [k.lit, k.option, k.confirm]);

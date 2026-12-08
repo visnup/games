@@ -10,7 +10,7 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Decision, type Game, RAID, TARGET } from "../game.ts";
-import { replay, setup, undoable } from "../replay.ts";
+import { replay, setup, undoTo } from "../replay.ts";
 import { CAMPAIGN_NAMES, Map, SEAT_NAMES, SEATS, tint } from "./Map";
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
@@ -69,6 +69,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
   const undo = useMutation(api.games.undo);
+  const back = caught ? undoTo(replayed, seat, setup(saved).bots) : [];
+  const undoBack = (to: number) => undo({ game: saved._id, player: me!, n, to });
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
@@ -127,8 +129,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : (
           <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
         )}
-        {open && caught && undoable(replayed, seat) && (
-          <button className="quiet mt-2 text-sm" onClick={() => undo({ game: saved._id, player: me!, n })}>
+        {open && back.length > 0 && (
+          <button className="quiet mt-2 text-sm" onClick={() => undoBack(back[0])}>
             Undo
           </button>
         )}
@@ -145,7 +147,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           <Ambitions game={game} />
         </div>
         <Court game={game} decision={mine} choose={choose} />
-        <Log game={game} picks={picks.slice(0, at)} who={who} />
+        <Log game={game} picks={picks.slice(0, at)} who={who} back={back} undo={undoBack} />
       </div>
     </div>
   );
@@ -168,7 +170,7 @@ function Named({ text, game, who }: { text: string; game: Game; who: (s: number)
 }
 
 /** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. */
-function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number) => string }) {
+function Log({ game, picks, who, back, undo }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; undo: (to: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
@@ -193,6 +195,11 @@ function Log({ game, picks, who }: { game: Game; picks: Pick[]; who: (s: number)
             <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
               {some.map(([p, k]) => (
                 <li key={k} className={k === picks.length - 1 ? "font-semibold" : "opacity-70"}>
+                  {back.includes(k) && (
+                    <button className="quiet float-right px-1 py-0 text-xs" title="Take back this pick and everything after it" onClick={() => undo(k)}>
+                      Undo to here
+                    </button>
+                  )}
                   <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
                   {p.lines
                     .flatMap((l) => say(l, who) ?? [])

@@ -55,7 +55,7 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 
 Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
 
-- Undo to a chosen point in the game's history.
+- Undo: since 2026-12-07 you can take back any of your picks since the last one that drew something hidden (a die, a shuffle or a Court card), past bots' picks but not another person's. The log marks each with "Undo to here".
 - Hints: since 2026-12-07 a Hint button names Medium's pick, or `fated`'s in a campaign. Hard's pick needs its search, which takes seconds.
 - Put decisions on the play area where they take effect, like moves and battles on the map. Since 2026-12-07, Court cards have their own Influence and Secure buttons. A resource you can spend pulses on your board, and a click spends it. A click on a card in your hand lists its plays under the hand. The prompt still lists all of these too.
 

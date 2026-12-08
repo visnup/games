@@ -37,6 +37,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
   let n = 0;
   let drawn = -1;
   let last = -1;
+  const seats: number[] = [];
   let d: Decision | null = game.decision();
   let mark = [draws, game.courtDeck[0]];
   const hidden = () => draws !== mark[0] || game.courtDeck[0] !== mark[1];
@@ -57,12 +58,24 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
     onPick?.(game, d, d.options[i]);
     mark = [draws, game.courtDeck[0]];
     last = d.seat;
+    seats.push(d.seat);
     game.apply(d.options[i]);
   }
   if (hidden()) drawn = n - 1;
   if (n < log.length) throw new Error(`${log.length - n} decisions past the end of the game`);
-  return { game, decision: d, n, made, last, drawn };
+  return { game, decision: d, n, made, last, drawn, seats };
 }
 
-/** Whether `seat` may take back the last pick: it was theirs, and it drew nothing hidden. */
-export const undoable = ({ game, n, last, drawn }: ReturnType<typeof replay>, seat: number) => n > 0 && last === seat && drawn < n - 1 && !game.over;
+/**
+ * The picks `seat` may take back to, newest first: their own since the last that drew something
+ * hidden, with only bots' picks between them and now. `bots` is the setup's.
+ */
+export function undoTo({ game, n, drawn, seats }: ReturnType<typeof replay>, seat: number, bots: Setup["bots"]) {
+  const out: number[] = [];
+  if (game.over) return out;
+  for (let k = n - 1; k > drawn; k--) {
+    if (seats[k] === seat) out.push(k);
+    else if (!bots[seats[k]]) break;
+  }
+  return out;
+}

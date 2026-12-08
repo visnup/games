@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hard } from "./hard.ts";
-import { replay, undoable } from "./replay.ts";
+import { replay, undoTo } from "./replay.ts";
 
 test("a game replays the same from its picks", () => {
   for (const players of [2, 3, 4]) {
@@ -32,9 +32,21 @@ test("a pick can be taken back only while it draws nothing hidden", () => {
     const r = replay(setup, made.slice(0, k));
     const before = replay(setup, made.slice(0, k - 1));
     const kind = before.decision!.options[made[k - 1]].kind;
-    kinds[undoable(r, r.last) ? "undoable" : "not"].add(kind);
+    kinds[undoTo(r, r.last, setup.bots)[0] === k - 1 ? "undoable" : "not"].add(kind);
   }
   assert.ok(kinds.undoable.has("move"));
   assert.ok(!kinds.undoable.has("battle"));
   assert.ok(!kinds.undoable.has("secure"));
+});
+
+test("a person may take back picks past bots' picks, but not past another person's", () => {
+  const { made } = replay({ players: 3, seed: 5, bots: Array(3).fill("default") }, []);
+  let past = 0;
+  for (let k = 1; k <= made.length; k++) {
+    const r = replay({ players: 3, seed: 5, bots: [false, false, false] }, made.slice(0, k));
+    const withBots = undoTo(r, 0, [false, "default", "default"]);
+    past += +withBots.some((j) => r.seats.slice(j + 1).some((s) => s !== 0));
+    for (const j of undoTo(r, 0, [false, false, "default"])) assert.ok(!r.seats.slice(j).includes(1));
+  }
+  assert.ok(past > 0);
 });
