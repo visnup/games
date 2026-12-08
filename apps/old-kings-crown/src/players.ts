@@ -25,6 +25,7 @@ export function any(g: Game, d: Decision, f: (c: Choice) => boolean) {
 }
 
 const SKIP = new Set(["done", "retreat", "flank", "palace", "book"]);
+const DAY = new Set(["ambush", "sword", "swansong", "spear", "shield"]);
 
 /** The best opponent's estimate in a Region. */
 export function rival(g: Game, seat: number, region: number) {
@@ -76,11 +77,14 @@ export const STEPS = {
     if (t.t !== "resolve") return;
     return best(d, (c) => (c.kind === "steal" ? 2 + KINGDOM_VALUE[KINGDOM[g.players[c.a!].kingdom[c.b!]!.k].n] : c.kind === "take" ? 1 + KINGDOM_VALUE[KINGDOM[c.a!].n] : 0));
   },
-  /** Fill an empty space before replacing a Kingdom Card. */
+  /** Fill an empty space before replacing a Kingdom Card, then replace the least valuable, the one with the strongest Occupying card on a tie, to get that card back (v5: 1.2 points at 4 players and 1.7 at 2). */
   slot(g, d, t) {
     if (t.t !== "slot") return;
     const p = g.players[t.seat];
-    return best(d, (c) => (p.kingdom[c.a!] ? -KINGDOM_VALUE[KINGDOM[p.kingdom[c.a!]!.k].n] : 10));
+    return best(d, (c) => {
+      const o = p.kingdom[c.a!];
+      return o ? strength(o.occ) - 100 * KINGDOM_VALUE[KINGDOM[o.k].n] : Infinity;
+    });
   },
   /** Send the Herald where rival Heralds are, to steal from them, else to the Battlefield. */
   herald(g, d, t) {
@@ -132,17 +136,19 @@ export const STEPS = {
     const h = g.players[t.seat].herald;
     return best(d, (c) => (c.a === h ? 10 : c.a === 3 ? 2 : c.a === 0 || c.a === 4 ? 0 : 1));
   },
-  /** Ambush when behind in the Clash, Retreat cards that are losing anyway. */
+  /** Ambush, or spend a one-use Kingdom Card, when behind in the Clash, and always in the last Round (v5 added the Spear, the Shield and the last Round: 1.5 points at 4 players and 1.3 at 2). */
   day(g, d, t) {
     if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
     const c = g.clash!;
-    const mine = estimate(g, t.seat, c.region, t.seat);
-    const them = rival(g, t.seat, c.region);
-    if (mine <= them) {
-      const i = indexOf(d, (o) => o.kind === "ambush" || o.kind === "sword" || o.kind === "swansong");
+    if (g.round === g.rounds || estimate(g, t.seat, c.region, t.seat) <= rival(g, t.seat, c.region)) {
+      const i = indexOf(d, (o) => DAY.has(o.kind));
       if (i !== undefined) return i;
     }
     return indexOf(d, (o) => o.kind === "done");
+  },
+  /** Rally (any two) brings back the two strongest Active cards (v5: 0.6 points at 4 players and 1.3 at 2). */
+  rally2(g, d, t) {
+    if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? strength(c.a!) : 0));
   },
   /** Ambush with the strongest card in hand. */
   ambush(g, d, t) {

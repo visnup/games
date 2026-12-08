@@ -3,9 +3,9 @@ import { parallel } from "kit/parallel.ts";
 import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
 import { defaultPolicy, STEPS, type StepName, without } from "../src/players.ts";
 import { search } from "../src/search.ts";
-import { VARIANTS } from "./variants.ts";
+import { LEAGUE, VARIANTS } from "./variants.ts";
 
-/** `random`, `default`, a variant, `-step` for the default without that step, or `hard:k:deals:rounds`. */
+/** `random`, `default`, a variant, `-step` for the default without that step, or `hard:k:deals:rounds`. A `league` field seats a default from every version in turn. */
 export function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
@@ -19,13 +19,13 @@ export function policy(name: string): Policy {
 export function simulate(players: number, test: string, field: string, seed: number, n: number) {
   const rng = mulberry32(seed);
   const a = policy(test);
-  const b = policy(field);
+  const b = field === "league" ? LEAGUE : [policy(field)];
   let wins = 0;
   let inf = 0;
   let margin = 0;
   for (let i = 0; i < n; i++) {
     const seat = i % players;
-    const g = new Game({ players, rng, policies: Array.from({ length: players }, (_, s) => (s === seat ? a : b)) });
+    const g = new Game({ players, rng, policies: Array.from({ length: players }, (_, s) => (s === seat ? a : b[(i + s) % b.length])) });
     g.run();
     wins += +(g.winners![0] === seat);
     inf += g.players[seat].inf;
