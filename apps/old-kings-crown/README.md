@@ -64,7 +64,7 @@ Each bot plays in one seat against a table of the bot below it. **Inf** is the b
 | bot    | against | games  | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
 | ------ | ------- | -----: | --------: | --------: | --------: | ------------------: |
 | Medium | random  | 10,000 |     97.7% |     98.9% |     99.7% |   12.4 / 14.4 / 17.4 |
-| Hard   | Medium  |    400 |     95.0% |     97.0% |     97.8% |   16.0 / 18.5 / 22.3 |
+| Hard   | Medium  |    400 |     94.8% |     95.3% |     98.8% |   16.1 / 18.4 / 22.4 |
 
 Medium beats random play almost every game. Hard beats a table of Medium bots 95% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points.
 
@@ -291,5 +291,15 @@ Against the league of v3 to v14, with v15 at 44.8%, 57.2% and 74.3% (20,000 game
 | Moonlit Foragers takes the Kingdom Card worth most, with the weakest card |     44.6% |     57.4% |     74.2% |
 | River Runners takes the Kingdom Card worth most, with the weakest card    |     44.7% |     57.9% |     74.7% |
 | Sacrifice draws the strongest card                                        |     45.4% |     57.8% |     74.3% |
+
+Against the league of v3 to v15, with v16 at 43.4%, 55.4% and 70.8% (40,000 games, ±0.5 points), each variant stops placing Supporters once its estimate in the Herald's Region leads every rival's. The estimate counts its own cards, rivals' face-down cards at 4.5 and everyone's Supporters.
+
+| variant                    | 4 players | 3 players | 2 players |
+| -------------------------- | --------: | --------: | --------: |
+| stop when ahead            |      7.3% |     10.4% |     19.6% |
+| stop when more than 3 ahead |      9.7% |     13.5% |     22.3% |
+| stop when more than 6 ahead |     29.4% |     38.2% |     49.8% |
+
+Stopping when ahead did as badly as placing no Supporters at all.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
