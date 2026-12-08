@@ -162,6 +162,7 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
     },
   },
   v21: { bid: bidAt((g) => (g.round === g.rounds ? 0 : g.players.length + 3)) },
+  v22: { supporters: supportersShare(2) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

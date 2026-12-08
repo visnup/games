@@ -127,6 +127,7 @@ export const STEPS = {
   /**
    * Supporters to the Herald's Region, an even share of what's left each Round (v4: 7.7 points at 4 players and 1.1 at 2 over all at once).
    * Twice that share, to spend them early (v12: 5.0 points at 4 players and 8.0 at 2).
+   * Three times at 2 players (v23: 1.2 points, 100,000 games).
    */
   supporters(g, d, t) {
     if (t.t === "act" && t.step === "spring") return indexOf(d, (c) => c.kind === "supporters");
@@ -134,7 +135,7 @@ export const STEPS = {
     const p = g.players[t.seat];
     let placed = 0;
     for (const r of g.mapSupporters) placed += r[t.seat];
-    if (placed >= Math.ceil(((p.supporters + placed) / (g.rounds - g.round + 1)) * 2)) return indexOf(d, (c) => c.kind === "done");
+    if (placed >= Math.ceil(((p.supporters + placed) / (g.rounds - g.round + 1)) * (g.players.length === 2 ? 3 : 2))) return indexOf(d, (c) => c.kind === "done");
     const f = focus(g, t.seat);
     return indexOf(d, (c) => c.kind === "to" && c.a === (f >= 0 ? f : 1));
   },

@@ -36,7 +36,7 @@ These are Medium v21's rules, most valuable first across the three player counts
 | rule                                                                                                                                                                                            | 4 players | 3 players | 2 players |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------: | --------: | --------: |
 | Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion                             |      23.4 |      31.4 |      46.4 |
-| Put Supporters on your Herald's Region, twice an even share of what's left each year                                                                                                            |      18.1 |      23.7 |      33.0 |
+| Put Supporters on your Herald's Region, twice an even share of what's left each year, or three times at 2 players                                                                               |      18.1 |      23.7 |      33.0 |
 | Govern your weakest card with Votes into the Council of Oaths                                                                                                                                   |      14.9 |      19.3 |      25.2 |
 | Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last                                                                       |      10.1 |      16.3 |      30.3 |
 | Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last                                                        |      12.7 |      17.4 |      23.3 |
@@ -124,6 +124,7 @@ Each version is the default after a round of changes, played in one seat against
 | v20     | Ambush only when the strongest card in hand could close the gap                             |     45.1% |     55.6% |     69.2% |
 | v21     | Ambush with the weakest card that closes the gap                                            |     45.6% |     55.9% |     70.0% |
 | v22     | bid closest to Strength 7, or 6 at 2 players                                                |     43.3% |     55.3% |     68.8% |
+| v23     | three times an even share of Supporters at 2 players                                        |     43.2% |     54.3% |     71.4% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -366,6 +367,8 @@ Against the league of v3 to v20, with v21 at 45.6%, 55.9% and 70.0% (40,000 game
 Medium cashes Relics at random when the Council of Relics pays. In the same league, cashing the Relic with the most Votes every time won 45.8%, 55.9% and 70.1%. Never cashing one won 44.9%, 55.3% and 70.2%. Hard Governed into Relics instead of Oaths in 217 of 1,492 Governs at 4 players (200 games). Governing into Relics every time, and cashing them, won 23.6%, 31.0% and 45.0%.
 
 The Bid's target was last tuned on v12. In the same league, v21 bid closest to 3 more than the player count. A target of 2 more won 43.5%, 53.6% and 70.2%. 4 more won 41.1%, 56.9% and 71.4%. A flat 6 won 43.5%, 55.9% and 71.4%. So 4 more helps at 2 and 3 players, and 8 is too high at 4. At 100,000 games (±0.3 points), with v21 at 55.4% and 69.9% at 3 and 2 players, a flat 7 won 56.7% and 70.3%. 4 more, at most 7, won 56.7% and 71.2%. It became v22. At 4 players it still aims for 7, as v21 did.
+
+v12 had tuned the Supporters' share too. In the same league, with v22 at 43.3%, 55.3% and 68.8%, 1.5 times an even share won 40.3%, 51.0% and 64.2%. 3 times won 42.3%, 55.5% and 70.5%. At 2 players and 100,000 games, with v22 at 69.0%, 2.5 times won 70.0%, 3 times 70.2% and 4 times 68.7%. 3 times at 2 players became v23. Valuing a rival's face-down card at 3 or 6 Strength, instead of 4.5, when deciding to Ambush won within the noise: 42.9%, 55.3% and 68.4%, and 44.0%, 55.2% and 68.9%.
 
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
