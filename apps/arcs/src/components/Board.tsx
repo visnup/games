@@ -25,7 +25,8 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
-type Pick = { seat: number; choice: Choice; text: string; lines: string[]; chapter: number; hand: number };
+/** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
+type Pick = { seat: number; choice: Choice; text: string; lines: string[]; act: number; chapter: number; hand: number };
 
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
@@ -46,7 +47,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       if (choice.kind === "lead") hand++;
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => out.at(-1)?.lines.push(line);
-      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], chapter, hand });
+      const act = g instanceof Campaign ? g.era : 0;
+      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], act, chapter, hand });
     });
     return out;
   }, [people, saved.log, seat, who]);
@@ -176,19 +178,20 @@ function Log({ game, picks, who, back, undo }: { game: Game; picks: Pick[]; who:
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [picks.length]);
   const from = Math.max(0, picks.length - 150);
-  const hands: { chapter: number; hand: number; picks: [Pick, number][] }[] = [];
+  const hands: { act: number; chapter: number; hand: number; picks: [Pick, number][] }[] = [];
   picks.slice(from).forEach((p, i) => {
     const last = hands.at(-1);
-    if (last?.chapter !== p.chapter || last.hand !== p.hand) hands.push({ chapter: p.chapter, hand: p.hand, picks: [] });
+    if (last?.act !== p.act || last.chapter !== p.chapter || last.hand !== p.hand) hands.push({ act: p.act, chapter: p.chapter, hand: p.hand, picks: [] });
     hands.at(-1)!.picks.push([p, from + i]);
   });
   return (
     <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
       <h2 className="label m-0 mb-1">Log</h2>
       <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
-        {hands.map(({ chapter, hand, picks: some }) => (
-          <div key={`${chapter}.${hand}`}>
+        {hands.map(({ act, chapter, hand, picks: some }) => (
+          <div key={`${act}.${chapter}.${hand}`}>
             <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100">
+              {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
               Chapter {chapter}
               {hand > 0 && ` · Hand ${hand}`}
             </h3>
