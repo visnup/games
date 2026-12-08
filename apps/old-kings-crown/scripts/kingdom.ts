@@ -7,16 +7,15 @@ import { defaultPolicy } from "../src/players.ts";
 /**
  * Plays `n` default games of `players` for each Kingdom Card, one seat (turning with each game)
  * acquiring it before the first Round with the top card of its Deck, and counts that seat's wins
- * and Influence.
+ * and Influence. Each card's game `i` deals the same as the others', so their differences are paired.
  */
 export function kingdom(players: number, seed: number, n: number) {
-  const rng = mulberry32(seed);
   const wins = Array<number>(KINGDOM.length + 1).fill(0);
   const inf = Array<number>(KINGDOM.length + 1).fill(0);
   for (let k = 0; k <= KINGDOM.length; k++)
     for (let i = 0; i < n; i++) {
       const seat = i % players;
-      const g = new Game({ players, rng, policies: defaultPolicy });
+      const g = new Game({ players, rng: mulberry32(seed * 1_000_003 + i), policies: defaultPolicy });
       if (k < KINGDOM.length) {
         const r = g.road.indexOf(k);
         if (r >= 0) g.road[r] = g.kdeck.splice(g.kdeck.length - 2, 1)[0];

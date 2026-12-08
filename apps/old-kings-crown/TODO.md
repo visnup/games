@@ -10,7 +10,9 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-v17 is the default. `scripts/variants.ts` keeps v3 to v16 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early). v15 gave rules to two decisions v14 made at random. v17 came from where Hard picked differently from Medium.
+v18 is the default. `scripts/variants.ts` keeps v3 to v17 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early). v15 gave rules to two decisions v14 made at random. v17 came from where Hard picked differently from Medium. v18 measured the Kingdom Cards' worths precisely, for 6.6 to 7.8 points.
+
+- Measure the Kingdom Cards' worths again on v18, and the steal bonus of 1 against worths that now run 1 to 7.
 
 - Where Hard and Medium differ most, still untried as rules: Hard places no Supporters 296 times in 3,336 Supporter decisions, stops drawing at the Necropolis 149 times in 956, and declines Council of Oaths Actions 102 times.
 

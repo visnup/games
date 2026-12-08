@@ -63,14 +63,15 @@ function best(d: Decision, score: (c: Choice) => number) {
 }
 
 /**
- * Kingdom Cards by number: points of win rate a default gains holding one from the start,
- * Occupied by its top card, averaged over 4 and 2 players (`scripts/kingdom.ts`, 10,000 games each, ±1.2).
+ * Kingdom Cards by number: points of win rate Medium v17 gains holding one from the start, Occupied by its top card,
+ * at 4 players (`scripts/kingdom.ts`, 100,000 games each, paired with the games without it).
+ * The 4-player worths pick better at 3 and 2 players too (v18: 5.2 points at 2 players over the 2-player worths).
  */
 // prettier-ignore
 export const KINGDOM_WORTH: Record<number, number> = {
-  1: 4.8, 2: 4.6, 3: 4.9, 4: 8.4, 5: 6.8, 6: 4.7, 7: 6.0, 8: 4.5, 9: 3.8, 10: -1.1, 11: 7.3, 12: 4.0, 13: 5.3, 14: 4.2, 15: 4.3, 16: 5.2, 17: 4.8,
-  18: 3.9, 19: 3.9, 20: 4.3, 21: 4.7, 22: 4.8, 23: 3.5, 24: 4.4, 25: 4.0, 26: 5.2, 27: 4.2, 28: 4.9, 29: 4.3, 30: 4.5, 31: 4.2, 32: 4.3, 33: 5.3, 34: 2.4,
-  35: 5.0, 36: 4.5, 37: 4.7, 38: 4.7, 39: 4.6, 40: 5.1, 41: 5.3, 42: 5.3, 43: 5.2, 44: 4.3, 45: 3.2, 46: 4.2, 47: 4.1, 48: 4.2, 49: 4.5, 50: 5.6, 51: 5.8,
+  1: 2.5, 2: 2.6, 3: 2.0, 4: 6.6, 5: 5.9, 6: 2.7, 7: 2.8, 8: 2.8, 9: 4.6, 10: 6.9, 11: 7.2, 12: 2.5, 13: 2.9, 14: 2.6, 15: 2.6, 16: 2.3, 17: 2.5,
+  18: 2.2, 19: 2.3, 20: 2.5, 21: 2.3, 22: 2.6, 23: 1.1, 24: 2.7, 25: 2.1, 26: 2.7, 27: 2.1, 28: 3.3, 29: 2.4, 30: 2.3, 31: 2.7, 32: 2.6, 33: 3.3, 34: 4.5,
+  35: 3.1, 36: 2.7, 37: 2.5, 38: 2.6, 39: 2.8, 40: 2.3, 41: 2.7, 42: 2.4, 43: 2.8, 44: 2.5, 45: 6.0, 46: 2.8, 47: 2.0, 48: 3.2, 49: 3.8, 50: 3.2, 51: 3.1,
 };
 
 /** The Region a seat is building towards: its Herald's. */
@@ -89,7 +90,10 @@ export const STEPS = {
     const target = g.round === g.rounds ? 0 : g.players.length + 3;
     return best(d, (c) => (strength(c.a!) === 0 ? -20 : -Math.abs(strength(c.a!) - target)));
   },
-  /** Take or steal the Kingdom Card worth most by `KINGDOM_WORTH`, a steal adding 1, and never return the Bid (v6: 4.0 points at 4 players and 4.5 at 2 over stealing first). */
+  /**
+   * Take or steal the Kingdom Card worth most by `KINGDOM_WORTH`, a steal adding 1, and never return the Bid (v6: 4.0 points at 4 players and 4.5 at 2 over stealing first).
+   * v18 measured the worths again, more precisely: 7.6 points at 4 players, 7.8 at 3 and 6.6 at 2.
+   */
   resolve(g, d, t) {
     if (t.t !== "resolve") return;
     const w = (k: number) => KINGDOM_WORTH[KINGDOM[k].n];

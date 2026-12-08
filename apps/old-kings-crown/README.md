@@ -116,6 +116,7 @@ Each version is the default after a round of changes, played in one seat against
 | v15     | Out Beyond the Lights swaps Strength into the Clash, and Salt Toughness takes the strongest |     44.8% |     57.2% |     74.3% |
 | v16     | drop the rule that took the Actions that only gain first                                  |     43.4% |     55.4% |     70.8% |
 | v17     | take Out Beyond the Lights only when a swap would help                                    |     43.1% |     54.7% |     72.3% |
+| v18     | the Kingdom Cards' worths measured again, on 100,000 paired games each                    |     43.9% |     56.4% |     71.0% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -329,6 +330,15 @@ At 100,000 games (±0.3 points), the first won 43.5%, 56.4% and 71.5%, and v16 w
 In the last Round, Hard Governed into Relics 26 times out of 28, declined the Council of Oaths 39 times out of 44, and claimed the Castle over the Wilderness 69 times out of 98. Against the league of v3 to v16, with v17 at 43.1%, 54.7% and 72.3% (40,000 games, ±0.5 points), each of those as a last-Round rule won within 0.5 points of v17. So did ending the last Autumn without any Action, at 43.1%, 55.2% and 72.1%. Nothing in the last Autumn changes the score, so Hard's picks there are ties.
 
 Hard bids lower than Medium. In Rounds 1 to 4 at 4 players (200 games), Hard's Bid averaged Strength 4.6 and Medium's 6.8. Hard bid a 0 in 17% of those Bids, and Medium never does. In the same league, bidding a 0 whenever one is in hand won 43.0%, 52.9% and 71.6%. Bidding one only in Rounds 1 and 2 won 43.5%, 54.1% and 72.0%.
+
+Medium takes and steals Kingdom Cards by each card's worth: how many points a seat gains holding it from the start. v6 measured those on 10,000 games a card, ±1.2 points, and most cards came out between 4 and 5. So the ranking was mostly noise. On v17 at 2 players, `decisions.ts` found 53 of 144 Kingdom Card picks clearly wrong. v18 measured the worths again on v17, 100,000 games a card at each player count. Each card's game deals the same as a game without it, so the differences are paired, and the spread is clear. At 4 players, Merchants' Guild is worth 7.2 points, Midnight Court 6.9, Mysterious Benefactor 6.6, Swansong Horn 6.0 and White Watchtowers 5.9. Most cards are worth 2 to 3, and The Innkeeper 1.1. Midnight Court had measured −1.1. Against the league of v3 to v16, with v17 at 43.1%, 54.7% and 72.3% (40,000 games, ±0.5 points):
+
+| worths used                          | 4 players | 3 players | 2 players |
+| ------------------------------------ | --------: | --------: | --------: |
+| the 4-player worths, which became v18 |     50.7% |     62.5% |     78.9% |
+| the average over 4, 3 and 2 players  |     49.2% |     60.6% |     76.3% |
+| each player count's own worths       |     50.7% |     60.7% |     73.7% |
+| the 2-player worths                  |     46.4% |     57.4% |     73.7% |
 
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 

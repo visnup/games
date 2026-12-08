@@ -1,4 +1,4 @@
-import { CARDS, OATHS, SECRETS } from "../src/cards.ts";
+import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Game, Policy } from "../src/game.ts";
 import { any, defaultPolicy, estimate, focus, heuristic, NAMES, rival, SKIP, type Step, type StepName } from "../src/players.ts";
 
@@ -133,6 +133,14 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       return indexOf(d, (o) => o.kind === "done");
     },
   },
+  // prettier-ignore
+  v17: {
+    resolve: resolveBy({
+      1: 4.8, 2: 4.6, 3: 4.9, 4: 8.4, 5: 6.8, 6: 4.7, 7: 6.0, 8: 4.5, 9: 3.8, 10: -1.1, 11: 7.3, 12: 4.0, 13: 5.3, 14: 4.2, 15: 4.3, 16: 5.2, 17: 4.8,
+      18: 3.9, 19: 3.9, 20: 4.3, 21: 4.7, 22: 4.8, 23: 3.5, 24: 4.4, 25: 4.0, 26: 5.2, 27: 4.2, 28: 4.9, 29: 4.3, 30: 4.5, 31: 4.2, 32: 4.3, 33: 5.3, 34: 2.4,
+      35: 5.0, 36: 4.5, 37: 4.7, 38: 4.7, 39: 4.6, 40: 5.1, 41: 5.3, 42: 5.3, 43: 5.2, 44: 4.3, 45: 3.2, 46: 4.2, 47: 4.1, 48: 4.2, 49: 4.5, 50: 5.6, 51: 5.8,
+    }),
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
@@ -149,6 +157,15 @@ export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultP
 export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
 };
+
+/** A resolve step that takes or steals the Kingdom Card worth most by `worth`, by number, a steal adding 1. */
+function resolveBy(worth: Record<number, number>): Step {
+  return (g, d, t) => {
+    if (t.t !== "resolve") return;
+    const w = (k: number) => worth[KINGDOM[k].n];
+    return best(d, (c) => (c.kind === "steal" ? 1 + w(g.players[c.a!].kingdom[c.b!]!.k) : c.kind === "take" ? w(c.a!) : -10));
+  };
+}
 
 /** Govern, journey and busy steps that never Govern or Journey with a card stronger than `max`. */
 function keepUpTo(max: number): Partial<Record<StepName, Step>> {
