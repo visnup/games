@@ -91,13 +91,14 @@ export const STEPS = {
     return best(d, (c) => (strength(c.a!) === 0 ? -20 : -Math.abs(strength(c.a!) - target)));
   },
   /**
-   * Take or steal the Kingdom Card worth most by `KINGDOM_WORTH`, a steal adding 1, and never return the Bid (v6: 4.0 points at 4 players and 4.5 at 2 over stealing first).
+   * Take or steal the Kingdom Card worth most by `KINGDOM_WORTH`, and never return the Bid (v6: 4.0 points at 4 players and 4.5 at 2 over stealing first).
    * v18 measured the worths again, more precisely: 7.6 points at 4 players, 7.8 at 3 and 6.6 at 2.
+   * A steal counts the same as a take (v19: 1.9 points at 4 players, 1.1 at 3 and 0.5 at 2 over a steal adding 1, 100,000 games).
    */
   resolve(g, d, t) {
     if (t.t !== "resolve") return;
     const w = (k: number) => KINGDOM_WORTH[KINGDOM[k].n];
-    return best(d, (c) => (c.kind === "steal" ? 1 + w(g.players[c.a!].kingdom[c.b!]!.k) : c.kind === "take" ? w(c.a!) : -10));
+    return best(d, (c) => (c.kind === "steal" ? w(g.players[c.a!].kingdom[c.b!]!.k) : c.kind === "take" ? w(c.a!) : -10));
   },
   /** Fill an empty space before replacing a Kingdom Card, then replace the one with the strongest Occupying card, to get that card back (v5: 1.2 points at 4 players and 1.7 at 2). */
   slot(g, d, t) {

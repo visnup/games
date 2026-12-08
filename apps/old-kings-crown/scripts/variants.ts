@@ -1,6 +1,6 @@
 import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Game, Policy } from "../src/game.ts";
-import { any, defaultPolicy, estimate, focus, heuristic, NAMES, rival, SKIP, type Step, type StepName } from "../src/players.ts";
+import { any, defaultPolicy, estimate, focus, heuristic, KINGDOM_WORTH, NAMES, rival, SKIP, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -141,6 +141,8 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       35: 5.0, 36: 4.5, 37: 4.7, 38: 4.7, 39: 4.6, 40: 5.1, 41: 5.3, 42: 5.3, 43: 5.2, 44: 4.3, 45: 3.2, 46: 4.2, 47: 4.1, 48: 4.2, 49: 4.5, 50: 5.6, 51: 5.8,
     }),
   },
+  // Today's worths: a version that changes them copies these here.
+  v18: { resolve: resolveBy(KINGDOM_WORTH, 1) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
@@ -158,12 +160,12 @@ export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
 };
 
-/** A resolve step that takes or steals the Kingdom Card worth most by `worth`, by number, a steal adding 1. */
-function resolveBy(worth: Record<number, number>): Step {
+/** A resolve step that takes or steals the Kingdom Card worth most by `worth`, by number, a steal adding `steal`. */
+function resolveBy(worth: Record<number, number>, steal = 1): Step {
   return (g, d, t) => {
     if (t.t !== "resolve") return;
     const w = (k: number) => worth[KINGDOM[k].n];
-    return best(d, (c) => (c.kind === "steal" ? 1 + w(g.players[c.a!].kingdom[c.b!]!.k) : c.kind === "take" ? w(c.a!) : -10));
+    return best(d, (c) => (c.kind === "steal" ? steal + w(g.players[c.a!].kingdom[c.b!]!.k) : c.kind === "take" ? w(c.a!) : -10));
   };
 }
 

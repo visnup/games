@@ -117,6 +117,7 @@ Each version is the default after a round of changes, played in one seat against
 | v16     | drop the rule that took the Actions that only gain first                                  |     43.4% |     55.4% |     70.8% |
 | v17     | take Out Beyond the Lights only when a swap would help                                    |     43.1% |     54.7% |     72.3% |
 | v18     | the Kingdom Cards' worths measured again, on 100,000 paired games each                    |     43.9% |     56.4% |     71.0% |
+| v19     | a steal counts the same as a take                                                         |     45.1% |     55.7% |     71.4% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -339,6 +340,8 @@ Medium takes and steals Kingdom Cards by each card's worth: how many points a se
 | the average over 4, 3 and 2 players  |     49.2% |     60.6% |     76.3% |
 | each player count's own worths       |     50.7% |     60.7% |     73.7% |
 | the 2-player worths                  |     46.4% |     57.4% |     73.7% |
+
+Measured again on v18, most worths held. Swansong Horn fell from 6.0 to 2.9, and Emboldened Brigands from 4.6 to 2.8: once every rival values a card, they steal it. Against the league of v3 to v17, with v18 at 43.9%, 56.4% and 71.0%, those second worths won 41.1%, 53.9% and 69.6%. v18 still scored a steal 1 above a take. At 100,000 games (±0.3 points), v18 won 43.7%, 56.1% and 70.6%. Scoring a steal the same as a take won 45.6%, 57.2% and 71.1%, and it became v19. Scoring a steal 1 below a take won 44.7%, 56.4% and 70.3%. Scoring it 2 above won 43.7%, 56.2% and 70.5% (40,000 games).
 
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
