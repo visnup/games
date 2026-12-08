@@ -164,6 +164,11 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
   v21: { bid: bidAt((g) => (g.round === g.rounds ? 0 : g.players.length + 3)) },
   v22: { supporters: supportersShare(2) },
   v23: { herald: heraldTo(3) },
+  v24: {
+    rally2(g, d, t) {
+      if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? CARDS[c.a!].strength : 0));
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

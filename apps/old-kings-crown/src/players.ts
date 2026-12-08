@@ -200,9 +200,9 @@ export const STEPS = {
   salt(g, d, t) {
     if (t.t === "pick" && t.what === "salt") return best(d, (c) => (c.kind === "card" ? strength(c.a!) : -1));
   },
-  /** Rally (any two) brings back the two strongest Active cards (v5: 0.6 points at 4 players and 1.3 at 2). */
+  /** Rally (any two) brings back the two weakest Active cards (v25: 3.9 points at 4 players, 3.4 at 3 and 2.0 at 2 over the two strongest, 100,000 games). */
   rally2(g, d, t) {
-    if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? strength(c.a!) : 0));
+    if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? 20 - strength(c.a!) : 0));
   },
   /** Ambush with the weakest card that puts it ahead in the Clash, else the strongest (v21: 0.4 points at 4 players, 0.8 at 3 and 0.6 at 2 over the strongest, 100,000 games). */
   ambush(g, d, t) {
