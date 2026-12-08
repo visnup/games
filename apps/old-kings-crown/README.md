@@ -59,14 +59,14 @@ v15 also took the Actions that only gain before any other Action. Without that r
 
 ## How the bots compare
 
-Each bot plays in one seat against a table of the bot below it. **Inf** is the bot's average final Influence, and **margin** is how far ahead of the best rival it finishes on average.
+Each bot plays in one seat against a table of the bot below it, on Medium v19. **Margin** is how far ahead of the best rival the bot finishes on average.
 
 | bot    | against | games  | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
 | ------ | ------- | -----: | --------: | --------: | --------: | ------------------: |
-| Medium | random  | 10,000 |     97.7% |     98.9% |     99.7% |   12.4 / 14.4 / 17.4 |
-| Hard   | Medium  |    400 |     94.8% |     95.3% |     98.8% |   16.1 / 18.4 / 22.4 |
+| Medium | random  | 10,000 |     98.5% |     99.4% |     99.8% |   13.4 / 15.3 / 18.1 |
+| Hard   | Medium  |    400 |     92.8% |     97.3% |     97.0% |   14.8 / 18.9 / 23.1 |
 
-Medium beats random play almost every game. Hard beats a table of Medium bots 95% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points.
+Medium beats random play almost every game. Hard beats a table of Medium bots 93% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points. Against Medium v16, Hard had won 94.8%, 95.3% and 98.8%.
 
 Hard looks at up to 6 options at each decision. With more than 6, it takes Medium's pick and 5 others at random. It plays each one out on 64 deals of the hidden cards, one Round past the current one, with everyone playing Medium after. Then it scores the board: the Influence margin, plus 10 for a win. An option drops out once it's 2 standard errors behind the leader. On one core a Hard decision takes a median 25 ms at 4 players, and at most about 0.3 s. A whole game of Hard decisions takes about 3.5 s.
 
