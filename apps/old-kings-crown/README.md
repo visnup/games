@@ -107,6 +107,7 @@ Each version is the default after a round of changes, played in one seat against
 | v10     | take the Actions that only gain after Governing, so the Councils pay on its Votes         |     32.1% |     43.2% |     55.9% |
 | v11     | never Govern or Journey with a card stronger than 8, even when nothing else is left to do |     39.4% |     50.7% |     68.7% |
 | v12     | place twice an even share of the Supporters left each year, to spend them early          |     41.4% |     56.0% |     71.7% |
+| v13     | never Govern or Journey with an Heir or Champion, but do with a 9                        |     41.2% |     54.0% |     71.7% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -231,5 +232,7 @@ In the same league, Bids aimed at 2, 4 and 5 more than the player count, against
 | 5 more  |     27.2% |     48.8% |     71.4% |
 
 Returning the Bid instead of taking a Kingdom Card made no difference. Three variants returned it when no Kingdom Card was worth more than 3, more than 4, or more than half the Bid's Strength. Each won within 0.4 points of v12, in the same league.
+
+In the same league, v12 never Governed or Journeyed with a card stronger than 8. Caps of 6 and 7 lost 2.6 and 1.3 points at 4 players. A cap of 9 won 0.9 points at 4 players, 0.4 at 3 and 0.1 at 2 (100,000 games, ±0.3 points). It became v13. Against its own league, v13 won 0.6 points more than v12 at 4 players.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

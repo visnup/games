@@ -25,8 +25,8 @@ export function any(g: Game, d: Decision, f: (c: Choice) => boolean) {
 }
 
 export const SKIP = new Set(["done", "retreat", "flank", "palace", "book"]);
-/** Governing or Journeying with a card too strong to give up. */
-const strong = (c: Choice) => (c.kind === "govern" || c.kind === "journey") && CARDS[c.a!].strength > 8;
+/** Governing or Journeying with an Heir or Champion, the cards stronger than 9 (v13: 0.9 points at 4 players over stronger than 8, 100,000 games). */
+const strong = (c: Choice) => (c.kind === "govern" || c.kind === "journey") && CARDS[c.a!].strength > 9;
 const DAY = new Set(["ambush", "sword", "swansong", "spear", "shield"]);
 const FREE_DAY = new Set(["stars", "book", "outBeyond", "lanes", "door"]);
 
@@ -131,13 +131,13 @@ export const STEPS = {
   },
   /**
    * Govern with the card worth least in a Clash, into the Council of Oaths (v4: 8.2 points at 4 players and 6.6 at 2 over Oaths then Secrets).
-   * Never govern a card stronger than 8 (v9: 1.5 points at 4 players and 1.5 at 2).
+   * Never govern an Heir or Champion (v9, with a cap of 8: 1.5 points at 4 players and 1.5 at 2).
    */
   govern(g, d, t) {
     if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" && !strong(c) ? 10 - strength(c.a!) : -Infinity));
     if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
   },
-  /** Journey with the weakest card that has Lore, never one stronger than 8. */
+  /** Journey with the weakest card that has Lore, never an Heir or Champion. */
   journey(g, d, t) {
     if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" && !strong(c) ? 10 - strength(c.a!) : -Infinity));
   },
@@ -198,7 +198,7 @@ export const STEPS = {
   },
   /**
    * In spring and autumn, any other Action but a few that cost (v2: 59% at 2 players and 33.6% at 4 against v1).
-   * Never Govern or Journey with a card stronger than 8 (v11: 8.0 points at 4 players and 12.3 at 2).
+   * Never Govern or Journey with an Heir or Champion (v11, with a cap of 8: 8.0 points at 4 players and 12.3 at 2).
    */
   busy(g, d, t) {
     if (t.t === "act" && (t.step === "spring" || t.step === "autumn")) return any(g, d, (c) => !SKIP.has(c.kind) && !strong(c));

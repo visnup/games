@@ -10,9 +10,9 @@ Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, K
 
 Started on 2026-12-07: a default player of named rules in `players.ts`. `README.md` has each version's result and every variant tried.
 
-v12 is the default. `scripts/variants.ts` keeps v3 to v11 for the league. Dropping each step on v9 (40,000 games) found `always` cost 2 points, because it took the Councils' Actions before Governing. Dropping `slot`, `rally2`, `ambush` or `keep` costs at most 1 point. Each is worth a variant.
+v13 is the default. `scripts/variants.ts` keeps v3 to v12 for the league. The biggest gains came from where Medium gave cards or Supporters away: v11 (never Govern or Journey a strong card) and v12 (spend Supporters early).
 
-- Run `decisions.ts` on v12. On v11 at 4 players, the Herald (70 of 214 decisions) and placement (80 of 611) led. Herald and placement variants have lost in the league so far.
+- On v12 at 2 players, `decisions.ts` led with placement (89 of 339 decisions), then the random fallbacks and resolve. Placement, Herald and resolve variants have lost in the league so far.
 - Bid by the worth of the Kingdom Card the Bid can win.
 
 ## 3. Hard

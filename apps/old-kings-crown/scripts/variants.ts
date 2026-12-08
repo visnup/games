@@ -101,9 +101,8 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
     },
   },
   v11: { supporters: supportersShare(1) },
+  v12: keepUpTo(8),
 };
-
-const replace = (steps: Partial<Record<StepName, Step>>) => heuristic(...NAMES.map((s) => steps[s] ?? s));
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
 const version = (v: string) => {
@@ -119,6 +118,23 @@ export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultP
 export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
 };
+
+/** Govern, journey and busy steps that never Govern or Journey with a card stronger than `max`. */
+function keepUpTo(max: number): Partial<Record<StepName, Step>> {
+  const strong = (c: Choice) => (c.kind === "govern" || c.kind === "journey") && CARDS[c.a!].strength > max;
+  return {
+    govern(g, d, t) {
+      if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" && !strong(c) ? 10 - CARDS[c.a!].strength : -Infinity));
+      if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
+    },
+    journey(g, d, t) {
+      if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" && !strong(c) ? 10 - CARDS[c.a!].strength : -Infinity));
+    },
+    busy(g, d, t) {
+      if (t.t === "act" && (t.step === "spring" || t.step === "autumn")) return any(g, d, (c) => !SKIP.has(c.kind) && !strong(c));
+    },
+  };
+}
 
 /** Supporters to the Herald's Region, `m` times an even share of what's left each Round. */
 function supportersShare(m: number): Step {
