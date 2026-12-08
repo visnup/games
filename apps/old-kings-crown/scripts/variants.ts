@@ -182,6 +182,17 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       if (t.t === "herald") return (g.players.length === 2 ? heraldTo(3) : heraldTo(1))(g, d, t);
     },
   },
+  v27: {
+    place(g, d, t) {
+      if (t.t !== "place") return;
+      const f = Math.max(0, focus(g, t.seat));
+      const s = (c: Choice) => CARDS[c.a!].strength;
+      return best(d, (c) => {
+        const rank = (c.b! - f + 3) % 3;
+        return rank === 0 ? s(c) * 10 : rank === 1 ? s(c) : -s(c);
+      });
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

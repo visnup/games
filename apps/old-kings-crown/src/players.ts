@@ -122,13 +122,17 @@ export const STEPS = {
     const home = g.players.length === 2 ? 4 : 1;
     return best(d, (c) => g.players.filter((p) => p.seat !== t.seat && p.herald === c.a).length * 2 + (c.a === home ? 1 : 0));
   },
-  /** The strongest card to the Herald's Region, the next to the Region below it, the weakest to the last (v3: 27.1% at 4 players, even at 2). */
+  /**
+   * The strongest card to the Herald's Region, the next to the Region below it, the weakest to the last (v3: 27.1% at 4 players, even at 2).
+   * At 2 players, the next to the Region above it (v28: 2.7 points).
+   */
   place(g, d, t) {
     if (t.t !== "place") return;
     const f = Math.max(0, focus(g, t.seat));
+    const next = g.players.length === 2 ? 2 : 1;
     return best(d, (c) => {
       const rank = (c.b! - f + 3) % 3;
-      return rank === 0 ? strength(c.a!) * 10 : rank === 1 ? strength(c.a!) : -strength(c.a!);
+      return rank === 0 ? strength(c.a!) * 10 : rank === next ? strength(c.a!) : -strength(c.a!);
     });
   },
   /**
