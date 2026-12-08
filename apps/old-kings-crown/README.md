@@ -43,16 +43,16 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 Each version is the default after a round of changes, played in one seat against the league of the time (40,000 games, `scripts/sim.ts --field league`).
 
-| version | change                                                                                     | 4 players | 3 players | 2 players |
-| ------- | ------------------------------------------------------------------------------------------ | --------: | --------: | --------: |
-| v1      | the first default                                                                          |           |           |           |
-| v2      | take any other Spring and Autumn Action, but a few that cost                               |           |           |           |
+| version | change                                                                                    | 4 players | 3 players | 2 players |
+| ------- | ----------------------------------------------------------------------------------------- | --------: | --------: | --------: |
+| v1      | the first default                                                                         |           |           |           |
+| v2      | take any other Spring and Autumn Action, but a few that cost                              |           |           |           |
 | v3      | the strongest card to the Herald's Region, the next to the Region below, the weakest last |     14.2% |     19.9% |     35.5% |
 | v4      | from playouts: govern into Oaths, spread Supporters, claim the Necropolis or Wilderness   |     28.0% |     36.9% |     55.0% |
-| v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two   |     31.5% |     40.6% |     59.5% |
-| v6      | take and steal Kingdom Cards by their measured worth                                       |     30.3% |     41.7% |     54.1% |
-| v7      | bid closest to 3 more Strength than there are players, and the weakest in the last Round   |     31.8% |     41.5% |     59.0% |
-| v8      | take the free Day Actions whenever they're offered                                         |     31.3% |     41.2% |     54.7% |
+| v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two  |     31.5% |     40.6% |     59.5% |
+| v6      | take and steal Kingdom Cards by their measured worth                                      |     30.3% |     41.7% |     54.1% |
+| v7      | bid closest to 3 more Strength than there are players, and the weakest in the last Round  |     31.8% |     41.5% |     59.0% |
+| v8      | take the free Day Actions whenever they're offered                                        |     31.3% |     41.2% |     54.7% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -80,30 +80,42 @@ Each played in one seat against defaults of its time (10,000 games, ±1 point).
 
 Against the league of v3 to v5, with v5 at 31.5% and 59.5% (40,000 games, ±0.5 points):
 
-| variant                                                                  | 4 players | 2 players |
-| ------------------------------------------------------------------------ | --------: | --------: |
-| steal by worth counting twice, return the Bid for cards worth under 3    |     35.1% |     63.4% |
-| replace the Kingdom Card worth least                                     |     31.7% |     59.5% |
-| with spare cards in hand, keep the strongest out of the Regions          |      9.0% |     20.6% |
-| Clash Markers resolve first the Region we lead most                      |     31.6% |     59.1% |
-| Clash Markers resolve last the Region we lead most                       |     31.3% |     59.2% |
+| variant                                                               | 4 players | 2 players |
+| --------------------------------------------------------------------- | --------: | --------: |
+| steal by worth counting twice, return the Bid for cards worth under 3 |     35.1% |     63.4% |
+| replace the Kingdom Card worth least                                  |     31.7% |     59.5% |
+| with spare cards in hand, keep the strongest out of the Regions       |      9.0% |     20.6% |
+| Clash Markers resolve first the Region we lead most                   |     31.6% |     59.1% |
+| Clash Markers resolve last the Region we lead most                    |     31.3% |     59.2% |
 
 Against the league of v3 to v6, with v6 at 30.5% and 54.3% (20,000 games, ±0.7 points):
 
-| variant                                                      | 4 players | 2 players |
-| ------------------------------------------------------------ | --------: | --------: |
-| bid closest to 7 Strength                                    |     33.0% |     51.6% |
-| bid closest to 3 Strength                                    |     29.2% |     54.3% |
+| variant                                                       | 4 players | 2 players |
+| ------------------------------------------------------------- | --------: | --------: |
+| bid closest to 7 Strength                                     |     33.0% |     51.6% |
+| bid closest to 3 Strength                                     |     29.2% |     54.3% |
 | bid stronger the more the best Kingdom Card on offer is worth |     26.4% |     47.2% |
-| bid closest to 8 Strength at 3 and 4 players (40,000 games)  |     26.9% |           |
+| bid closest to 8 Strength at 3 and 4 players (40,000 games)   |     26.9% |           |
 
 Against the league of v3 to v7, with v7 at 31.3% and 58.5% (20,000 games, ±0.7 points):
 
-| variant                                                                       | 4 players | 2 players |
-| ----------------------------------------------------------------------------- | --------: | --------: |
-| Kingdom Cards' worth shrinks with the Rounds left                             |     31.4% |     58.5% |
-| the same, and return the Bid when nothing is worth more than 1                |     31.6% |     59.1% |
-| the same, and return the Bid when nothing is worth more than 2                |     31.2% |     58.1% |
+| variant                                                                                                            | 4 players | 2 players |
+| ------------------------------------------------------------------------------------------------------------------ | --------: | --------: |
+| Kingdom Cards' worth shrinks with the Rounds left                                                                  |     31.4% |     58.5% |
+| the same, and return the Bid when nothing is worth more than 1                                                     |     31.6% |     59.1% |
+| the same, and return the Bid when nothing is worth more than 2                                                     |     31.2% |     58.1% |
 | the Herald away from Regions with rival Heralds (every league player is on the Battlefield, so this is the Castle) |     25.6% |     24.6% |
+
+Against the league of v3 to v8, with v8 at 31.4% and 54.5% (20,000 games, ±0.7 points). Every league player's Herald goes to the Battlefield, and each variant moves to its Location once a rival's is there:
+
+| variant                         | 4 players | 2 players |
+| ------------------------------- | --------: | --------: |
+| the Herald to the Castle        |     24.7% |     23.2% |
+| the Herald to the Wilderness    |     25.3% |     26.4% |
+| the Herald to the Harvest Field |     19.3% |     46.0% |
+| the Herald to the Shrine        |     28.1% |     31.2% |
+| the Herald to the Necropolis    |     35.6% |     41.8% |
+
+The Necropolis won only while it was the one Herald away from the Battlefield. At 3 and 4 players it went into the league as a v9 (40,000 games). There it won 29.9% at 4 players and 37.9% at 3, and v8 won 30.5% and 40.7%.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

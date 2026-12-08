@@ -23,7 +23,7 @@ The default is 6 options, 32 deals and one Round ahead. Against Medium v7 at 4 p
 
 - Try 2 Rounds ahead, and 8 or 64 deals.
 - Hard nearly always beats Medium, so compare settings by margin, or Hard against Hard.
-- Time a decision on one core, for the online game.
+- On one core, a Hard decision takes a median 25 ms at 4 players, 65 ms at the 90th percentile and 293 ms at most: 3.5 s a game. At 2 players: 15, 42 and 111 ms, and 2.6 s a game. The online game can afford more deals.
 - Decide which decisions are worth searching.
 
 ## 4. Online
