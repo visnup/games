@@ -1,6 +1,6 @@
 import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Game, Policy } from "../src/game.ts";
-import { any, defaultPolicy, estimate, focus, heuristic, KINGDOM_WORTH, NAMES, rival, SKIP, type Step, type StepName } from "../src/players.ts";
+import { any, defaultPolicy, estimate, focus, heuristic, KINGDOM_WORTH, NAMES, rival, SKIP, swaps, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -143,6 +143,19 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
   },
   // Today's worths: a version that changes them copies these here.
   v18: { resolve: resolveBy(KINGDOM_WORTH, 1) },
+  v19: {
+    day(g, d, t) {
+      if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
+      const c = g.clash!;
+      const free = indexOf(d, (o) => ["stars", "book", "lanes", "door"].includes(o.kind) || (o.kind === "outBeyond" && swaps(g, t.seat, c.region)));
+      if (free !== undefined) return free;
+      if (g.round === g.rounds || estimate(g, t.seat, c.region, t.seat) <= rival(g, t.seat, c.region)) {
+        const i = indexOf(d, (o) => ["ambush", "sword", "swansong", "spear", "shield"].includes(o.kind));
+        if (i !== undefined) return i;
+      }
+      return indexOf(d, (o) => o.kind === "done");
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

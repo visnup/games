@@ -31,7 +31,7 @@ const DAY = new Set(["ambush", "sword", "swansong", "spear", "shield"]);
 const FREE_DAY = new Set(["stars", "book", "lanes", "door"]);
 
 /** Whether a seat has an Active card outside `region` stronger than one in it, for Out Beyond the Lights to swap. */
-function swaps(g: Game, seat: number, region: number) {
+export function swaps(g: Game, seat: number, region: number) {
   const mine = g.active(seat);
   return mine.some((a) => a.r === region && mine.some((b) => b.r !== region && strength(b.s.card) > strength(a.s.card)));
 }
@@ -164,13 +164,17 @@ export const STEPS = {
    * Take School of the Stars, Book of True Names, Hidden Lanes and The Door in the Night whenever they're offered (v8: 3.0 points at 4 players and 2.2 at 2).
    * Take Out Beyond the Lights only when an Active card elsewhere is stronger than one in the Clash (v17: 0.4 points at 4 players, 1.1 at 3 and 0.8 at 2 over whenever offered, 100,000 games).
    * Ambush, or spend a one-use Kingdom Card, when behind in the Clash, and always in the last Round (v5 added the Spear, the Shield and the last Round: 1.5 points at 4 players and 1.3 at 2).
+   * Only when behind by less than the strongest card in hand (v20: 2.5 points at 4 players, 1.3 at 3 and 0.5 at 2, 100,000 games).
    */
   day(g, d, t) {
     if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
     const c = g.clash!;
     const free = indexOf(d, (o) => FREE_DAY.has(o.kind) || (o.kind === "outBeyond" && swaps(g, t.seat, c.region)));
     if (free !== undefined) return free;
-    if (g.round === g.rounds || estimate(g, t.seat, c.region, t.seat) <= rival(g, t.seat, c.region)) {
+    const gap = rival(g, t.seat, c.region) - estimate(g, t.seat, c.region, t.seat);
+    let top = 0;
+    for (const h of g.players[t.seat].hand) top = Math.max(top, strength(h));
+    if (g.round === g.rounds || (gap >= 0 && gap < top)) {
       const i = indexOf(d, (o) => DAY.has(o.kind));
       if (i !== undefined) return i;
     }

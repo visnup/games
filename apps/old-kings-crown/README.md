@@ -51,7 +51,7 @@ These are Medium v19's rules, most valuable first across the three player counts
 | With Out Beyond the Lights, swap the most Strength into the current Clash. Use it only when one of your Active cards elsewhere is stronger than one in the Clash | 0.9 | 2.0 | 2.4 |
 | With Salt Toughness, bring back your strongest card | 1.4 | 2.1 | 1.5 |
 
-Five rules carry the game: taking every Action but those that give up an Heir or Champion, where your Supporters go, what you Govern, which Location you claim, and where your cards go. Without any one of them, a bot wins 8 to 23 points less at 4 players and 23 to 46 points less at 2. The Action rule grew most since v15, from 14.6 points at 4 players to 23.2. v16 deleted a rule that had taken the Actions that only gain before any other. This rule now takes them alone.
+Five rules carry the game: taking every Action but those that give up an Heir or Champion, where your Supporters go, what you Govern, which Location you claim, and where your cards go. Without any one of them, a bot wins 8 to 23 points less at 4 players and 23 to 46 points less at 2. v20 then narrowed the Clash rule: Ambush only when your strongest card in hand could close the gap. The Action rule grew most since v15, from 14.6 points at 4 players to 23.2. v16 deleted a rule that had taken the Actions that only gain before any other. This rule now takes them alone.
 
 Five more of Medium's rules are worth at most 1.3 points at any player count, so the table leaves them out. They pick which card to Journey with, which card to Ambush with, which Kingdom Card to replace, which two cards Rally brings back, and whether to keep cards that Eliminate. The last three are worth nothing within the noise: at most 0.6 points.
 
@@ -118,6 +118,7 @@ Each version is the default after a round of changes, played in one seat against
 | v17     | take Out Beyond the Lights only when a swap would help                                    |     43.1% |     54.7% |     72.3% |
 | v18     | the Kingdom Cards' worths measured again, on 100,000 paired games each                    |     43.9% |     56.4% |     71.0% |
 | v19     | a steal counts the same as a take                                                         |     45.1% |     55.7% |     71.4% |
+| v20     | Ambush only when the strongest card in hand could close the gap                           |     45.1% |     55.6% |     69.2% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -348,6 +349,10 @@ Returning the Bid still makes no difference with the new worths. Against the lea
 Bidding by the new worths loses too. In the same league, three variants changed the Bid by the best card face up on the Great Road or the Kingdom Deck. Bidding 2 Strength higher when that card is worth 5 won 39.0%, 53.2% and 71.7%. Bidding higher or lower by its worth less 3 won 33.2%, 45.6% and 64.9%. Bidding the weakest card when it's worth under 3 won 45.0%, 55.8% and 72.0%.
 
 Hard declined the Council of Oaths in 128 of 391 Autumns at 4 players (200 games). Medium should still take it every time. In the same league, never taking it won 19.9%, 27.2% and 43.3%. Taking it only in Rounds 1 and 2 won 28.8%, 38.2% and 54.6%.
+
+Hard declined The Door in the Night in 92 of about 190 Clashes. In the same league, using it only when behind won 45.2%, 56.3% and 71.8%, within the noise of v19. Never using it won 43.7%, 54.3% and 70.1%. Declining its second marker, which lets the card Ambush from the Discard Pile, won 44.8%, 55.9% and 71.5%.
+
+Hard also declined Ambushes and one-use Kingdom Cards that Medium spent when behind. Three variants spent them only when the gap was small. Behind by at most 5 won 45.7%, 56.9% and 71.6%. Behind by at most 10 won 45.0%, 56.2% and 71.5%. Behind by less than the strongest card in hand won 47.4%, 57.4% and 72.0%. At 100,000 games (±0.3 points), v19 won 44.6%, 55.7% and 71.0%, and the last variant won 47.1%, 57.0% and 71.5%. It became v20. Behind by at most the strongest card won 46.5%, 57.1% and 71.5%.
 
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
