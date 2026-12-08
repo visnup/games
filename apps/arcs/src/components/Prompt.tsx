@@ -1,6 +1,7 @@
 import { byHand } from "../cards.ts";
 import { useState } from "react";
-import { cardName, describe, place } from "../describe.ts";
+import { cardName, describe, FATE_NAMES, place } from "../describe.ts";
+import OBJECTIVES from "../objectives.json";
 import { type Choice, type Decision, type Game, mulberry32 } from "../game.ts";
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
@@ -57,18 +58,27 @@ export function Prompt({
 }) {
   const options = decision.options.map((c, i) => ({ c, i }));
   const { at, to } = picking;
+  const [slip, setSlip] = useState<number | null>(null);
   const turn = game.turn?.seat === seat ? game.turn : null;
-  const button = ({ c, i }: Option) => (
-    <li key={i}>
-      <button className="option w-full text-left" onClick={() => choose(i)}>
-        <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
-      </button>
-    </li>
-  );
+  const button = ({ c, i }: Option) => {
+    const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
+    return (
+      <li key={i}>
+        <button className="option w-full text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")}>
+          <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+          {objective && <span className="block text-xs opacity-70">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
+        </button>
+      </li>
+    );
+  };
+  const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
+  if (at === null && slip !== null) return <Move key={`slip-${slip}`} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
   if (at === null) {
     const moves = of(options, "move");
     const battles = of(options, "battle");
-    const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && !played(o.c));
+    const event = options.find((o) => o.c.kind === "event");
+    const rest = options.filter((o) => !["move", "battle", "settle", "slipstream"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
+    const settles = Map.groupBy(of(options, "settle"), (o) => o.c.system);
     const cards = Map.groupBy(
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
@@ -104,6 +114,25 @@ export function Prompt({
                 ))}
               </li>
             ))}
+          {[...settles].map(([system, places]) => (
+            <li key={`settle-${system}`} className="flex flex-wrap items-center gap-1">
+              <span className="mr-auto text-sm">
+                <WithIcons text={place(system)} color={SEATS[seat]} />
+              </span>
+              {places.map(({ c, i }) => (
+                <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                  {c.piece === "city" ? "City" : "Starport"}
+                </button>
+              ))}
+            </li>
+          ))}
+          {[...slips.keys()].map((to) => (
+            <li key={`slip-${to}`}>
+              <button className="option w-full text-left" onClick={() => setSlip(to)}>
+                <WithIcons text={`Slipstream to ${place(to)}…`} color={SEATS[seat]} />
+              </button>
+            </li>
+          ))}
           {rest.map(button)}
         </ul>
       </>
@@ -217,7 +246,7 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
 }
 
 /** How many fresh and damaged ships to move to `to`. */
-function Move({ options, to, choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; choose: (i: number) => void; cancel: () => void }) {
+function Move({ options, to, verb = "Move", choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; verb?: string; choose: (i: number) => void; cancel: () => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
   const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
@@ -226,7 +255,7 @@ function Move({ options, to, choose, cancel }: { options: { c: Of<"move">; i: nu
       {steppers}
       <div className="flex gap-2">
         <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>
-          Move
+          {verb}
         </button>
         <button className="quiet" onClick={cancel}>
           Elsewhere
