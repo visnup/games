@@ -120,6 +120,19 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
     },
     order: move(NAMES, "always", "journey"),
   },
+  v16: {
+    day(g, d, t) {
+      if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
+      const free = indexOf(d, (o) => ["stars", "book", "outBeyond", "lanes", "door"].includes(o.kind));
+      if (free !== undefined) return free;
+      const c = g.clash!;
+      if (g.round === g.rounds || estimate(g, t.seat, c.region, t.seat) <= rival(g, t.seat, c.region)) {
+        const i = indexOf(d, (o) => ["ambush", "sword", "swansong", "spear", "shield"].includes(o.kind));
+        if (i !== undefined) return i;
+      }
+      return indexOf(d, (o) => o.kind === "done");
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

@@ -31,7 +31,7 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 ## How to play well
 
-These are Medium v16's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (v15, 40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
+These are Medium v17's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (v15, 40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
 
 | rule | 4 players | 3 players | 2 players |
 | --- | --: | --: | --: |
@@ -47,7 +47,7 @@ These are Medium v16's rules, most valuable first across the three player counts
 | Take or steal the Kingdom Card worth most, and never take the Bid back | 3.1 | 4.4 | 6.5 |
 | In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 3.0 | 4.3 | 6.0 |
 | Break a tie with your strongest card | 3.0 | 3.9 | 5.6 |
-| With Out Beyond the Lights, swap the most Strength into the current Clash | 2.6 | 2.8 | 3.6 |
+| With Out Beyond the Lights, swap the most Strength into the current Clash. Use it only when one of your Active cards elsewhere is stronger than one in the Clash | 2.6 | 2.8 | 3.6 |
 | End an Action Step once nothing above applies | 1.7 | 2.6 | 4.7 |
 | With Salt Toughness, bring back your strongest card | 1.8 | 1.3 | 2.5 |
 
@@ -115,6 +115,7 @@ Each version is the default after a round of changes, played in one seat against
 | v14     | buy the strongest card on the Site of Power, not the most expensive                       |     40.3% |     53.6% |     69.5% |
 | v15     | Out Beyond the Lights swaps Strength into the Clash, and Salt Toughness takes the strongest |     44.8% |     57.2% |     74.3% |
 | v16     | drop the rule that took the Actions that only gain first                                  |     43.4% |     55.4% |     70.8% |
+| v17     | take Out Beyond the Lights only when a swap would help                                    |     43.1% |     54.7% |     72.3% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -313,6 +314,17 @@ On v16, `decisions.ts` found 83 of 222 Herald decisions clearly wrong at 4 playe
 | the Herald to the Necropolis once a rival's is on the Battlefield |  43.3% |     51.1% |     54.1% |
 
 The last one raised Medium's average Influence at 4 players from 11.0 to 13.2, without winning more.
+
+Hard, in one seat against Medium v16 at 4 players (200 games), picked differently from Medium at about half its decisions. Three swaps came up most and could become rules. Hard declined Out Beyond the Lights 201 times, out of 2,682 Day Action decisions. It Governed into the Council of Relics instead of Oaths 193 times, out of 1,384 Governing decisions. It claimed the Castle over the Wilderness 186 times, out of 1,444 claims. Against the league of v3 to v15, with v16 at 43.4%, 55.4% and 70.8% (40,000 games, ±0.5 points):
+
+| variant                                                                   | 4 players | 3 players | 2 players |
+| ------------------------------------------------------------------------- | --------: | --------: | --------: |
+| take Out Beyond the Lights only when a swap would help                    |     43.7% |     56.6% |     71.6% |
+| Govern into the Council of Relics                                         |     18.3% |     28.2% |     44.0% |
+| Govern into Relics once it has the most Votes in Oaths                    |     42.5% |     55.1% |     69.7% |
+| claim the Castle over the Wilderness with a card of Votes and Strength 9 or less |     42.3% |     54.5% |     68.7% |
+
+At 100,000 games (±0.3 points), the first won 43.5%, 56.4% and 71.5%, and v16 won 43.1%, 55.3% and 70.7%. It became v17.
 
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
