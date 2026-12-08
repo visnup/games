@@ -343,6 +343,8 @@ Medium takes and steals Kingdom Cards by each card's worth: how many points a se
 
 Measured again on v18, most worths held. Swansong Horn fell from 6.0 to 2.9, and Emboldened Brigands from 4.6 to 2.8: once every rival values a card, they steal it. Against the league of v3 to v17, with v18 at 43.9%, 56.4% and 71.0%, those second worths won 41.1%, 53.9% and 69.6%. v18 still scored a steal 1 above a take. At 100,000 games (±0.3 points), v18 won 43.7%, 56.1% and 70.6%. Scoring a steal the same as a take won 45.6%, 57.2% and 71.1%, and it became v19. Scoring a steal 1 below a take won 44.7%, 56.4% and 70.3%. Scoring it 2 above won 43.7%, 56.2% and 70.5% (40,000 games).
 
+Returning the Bid still makes no difference with the new worths. Against the league of v3 to v18, with v19 at 45.1%, 55.7% and 71.4% (40,000 games, ±0.5 points), three variants returned it. Returning it in the last Round won 44.6%, 55.4% and 71.0%. Returning it in the last Round unless a card is worth 4 won 44.3%, 55.4% and 71.3%. Returning it whenever no card is worth 2.5 won 45.6%, 55.9% and 71.5%.
+
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
