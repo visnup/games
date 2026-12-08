@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Choice, DEAL, Game, LINKS, MIDDLE, type Mode, mulberry32, TRIO, value } from "./game.ts";
 import { defaultPolicy, easyPolicy, View } from "./players.ts";
-import { sample, sampled } from "./strategies.ts";
+import { playouts, sample } from "./strategies.ts";
 
 /** Card ids for values, taking each value's copies in order. */
 function ids(...values: number[]) {
@@ -212,5 +212,10 @@ test("a sample deals again only what the seat can't see, and plays out apart fro
       g.apply(d.options[defaultPolicy.choose(g, d)]);
     }
   }
-  assert.equal(sampled.unordered, 0, `${sampled.unordered} of ${sampled.deals} deals ignored a hand's order`);
+});
+
+test("a sample keeps each hand's order when two gaps compete for the same cards", () => {
+  const s = 1152614748;
+  const policies = [defaultPolicy, playouts(32, s, defaultPolicy, 1), defaultPolicy];
+  new Game({ players: 3, rng: mulberry32(s), policies }).run();
 });

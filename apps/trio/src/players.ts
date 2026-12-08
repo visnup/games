@@ -211,18 +211,25 @@ function hash(a: number, b: number, c: number) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** How much a trio of `v` is worth to `seat`: 10 if it wins, else 1. */
-export function worth(g: Game, seat: number, v: number) {
+/** How much a trio of `v` is worth to `seat`: `win` if it wins, else 1, plus `links` for each of its links no one has a trio of yet, in Spicy. */
+export function worth(g: Game, seat: number, v: number, win = 10, links = 0) {
   const t = g.trios[seat];
-  return v === 7 || (g.mode === "simple" ? t.length >= 2 : LINKS[v].some((w) => t.includes(w))) ? 10 : 1;
+  if (v === 7 || (g.mode === "simple" ? t.length >= 2 : LINKS[v].some((w) => t.includes(w)))) return win;
+  if (!links || g.mode === "simple") return 1;
+  let open = 0;
+  for (const w of LINKS[v]) if (!g.trios.some((x) => x.includes(w))) open++;
+  return 1 + links * open;
 }
 
 /**
  * Medium: reveals the card with the best chance of finishing a trio this turn, weighted by what
  * the trio is worth. A known card scores its value's chance of two more. An unknown card scores
- * the chance of each value it could be. Ties go to a random option.
+ * the chance of each value it could be. Ties go to a random option. A turn's first reveal of an
+ * unknown card scores `explore` more, and a later one `later` more. In Spicy, a trio scores
+ * `links` more for each link still open. Tuned against the untuned Medium on 2026-12-08, 40,000
+ * games each: `explore` 0.4 over 0.2 and 0.8, a hair below known cards later, and `links` 0.5.
  */
-export function medium({ recall = 1 } = {}): Policy {
+export function medium({ recall = 1, explore = 0.4, later = -1e-6, win = 10, links = 0.5 } = {}): Policy {
   return {
     choose(g, d) {
       const view = new View(g, d.seat, recall);
@@ -241,7 +248,7 @@ export function medium({ recall = 1 } = {}): Policy {
           const x = value(id);
           if (!k || x === target) {
             view.push(c);
-            score = worth(g, d.seat, x) * view.complete(x, 2 - k);
+            score = worth(g, d.seat, x, win, links) * view.complete(x, 2 - k);
             view.pop();
           }
         } else {
@@ -249,9 +256,10 @@ export function medium({ recall = 1 } = {}): Policy {
             const p = view.chance(c, x);
             if (!p) continue;
             view.push(c, x);
-            score += p * worth(g, d.seat, x) * view.complete(x, 2 - k);
+            score += p * worth(g, d.seat, x, win, links) * view.complete(x, 2 - k);
             view.pop();
           }
+          score += k ? later : explore;
           if (c.kind === "mid") middle = score;
         }
         if (score > best + 1e-12) {
