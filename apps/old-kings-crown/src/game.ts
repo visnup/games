@@ -422,7 +422,17 @@ export class Game {
   holds(seat: number, n: number) {
     const k = KC[n];
     const p = this.players[seat];
-    return p.kingdom.some((o) => o?.k === k) || has(p.supply, k);
+    for (const o of p.kingdom) if (o && o.k === k) return true;
+    return p.supply.length > 0 && has(p.supply, k);
+  }
+
+  /** The Kingdom Cards `seat` holds, by KC number. */
+  held(seat: number) {
+    const p = this.players[seat];
+    const out: number[] = [];
+    for (const o of p.kingdom) if (o) out.push(KINGDOM[o.k].n);
+    for (const k of p.supply) out.push(KINGDOM[k].n);
+    return out;
   }
 
   holdsHq(seat: number, rule: Rule) {
@@ -441,10 +451,15 @@ export class Game {
 
   /** Whether an opponent's ability blanks a Slot's printed information in `region`, and whether its Archetype too. */
   blank(s: Slot, region: number): 0 | 1 | 2 {
-    const poisoned = (seat: number) => this.placed.some((p) => p.region === region && p.k === KC[49] && p.seat !== seat);
     if (this.face(s).arch !== "heir")
-      for (const o of this.regions[region]) if (o.up && o.seat !== s.seat && ((this.face(o).rule === "guerrilla" && !poisoned(o.seat)) || (o.tooth >= 0 && CARDS[o.tooth].rule === "guerrilla"))) return 2;
-    return poisoned(s.seat) ? 1 : 0;
+      for (const o of this.regions[region]) if (o.up && o.seat !== s.seat && ((this.face(o).rule === "guerrilla" && !this.poisoned(o.seat, region)) || (o.tooth >= 0 && CARDS[o.tooth].rule === "guerrilla"))) return 2;
+    return this.poisoned(s.seat, region) ? 1 : 0;
+  }
+
+  /** Whether an opponent's Poisoner's Ball blanks `seat`'s cards in `region`. */
+  poisoned(seat: number, region: number) {
+    for (const p of this.placed) if (p.region === region && p.k === KC[49] && p.seat !== seat) return true;
+    return false;
   }
 
   rules(s: Slot, region: number, skipBlank = false): Rule[] {
@@ -1245,7 +1260,8 @@ export class Game {
     const out: Choice[] = [];
     const did = (id: string) => p.acted.includes(id);
     const can = (what: Pick, n = 0, x = 0) => this.pickOptions({ t: "pick", seat, what, n, x }).some((o) => o.kind !== "done");
-    const kc = (n: number, kind: string) => this.holds(seat, n) && !did(kind) && out.push({ kind });
+    const held = this.held(seat);
+    const kc = (n: number, kind: string, ok?: () => boolean) => has(held, n) && !did(kind) && (!ok || ok()) && out.push({ kind });
     const tactic = (i: number, kind: string) => p.tactics[i] > 0 && !did(kind) && out.push({ kind });
     const fav = () => {
       if (FAVOUR_STEP[p.faction] !== step) return;
@@ -1292,27 +1308,26 @@ export class Game {
     if (step === "day") {
       const c = this.clash!;
       for (const s of this.regions[c.region]) if (s.seat === seat && s.up && !s.spent) this.commands(s, c.region, out);
-      const target = can("target");
+      let known: boolean | undefined;
+      const target = () => (known ??= can("target"));
       kc(21, "book");
-      if (can("lantern")) kc(22, "lantern");
-      if (can("mirror")) kc(29, "mirror");
-      if (can("lanes")) kc(40, "lanes");
-      if (target) {
-        kc(44, "smuggler");
-        kc(45, "swansong");
-        kc(50, "spear");
-        kc(51, "shield");
-      }
+      kc(22, "lantern", () => can("lantern"));
+      kc(29, "mirror", () => can("mirror"));
+      kc(40, "lanes", () => can("lanes"));
+      kc(44, "smuggler", target);
+      kc(45, "swansong", target);
+      kc(50, "spear", target);
+      kc(51, "shield", target);
       kc(46, "sword");
-      if (p.faction === 0 && can("seaLanes")) tactic(1, "seaLanes");
-      if (p.faction === 1 && target) tactic(2, "safehouses");
+      if (p.faction === 0 && p.tactics[1] > 0 && can("seaLanes")) tactic(1, "seaLanes");
+      if (p.faction === 1 && p.tactics[2] > 0 && target()) tactic(2, "safehouses");
       if (p.faction === 3) {
         if (this.mapSupporters[c.region][seat] >= 2 && this.lost.some((x) => this.owner(x) === seat) && !this.martialBlocks(seat, c.region)) tactic(0, "stars");
-        if (can("outBeyond")) tactic(1, "outBeyond");
+        if (p.tactics[1] > 0 && can("outBeyond")) tactic(1, "outBeyond");
       }
       fav();
-      if (p.door > 0 && target && !did("door")) out.push({ kind: "door" });
-      if (this.holdsHq(seat, "embassy") && can("embassy") && !did("embassy")) out.push({ kind: "embassy" });
+      if (p.door > 0 && !did("door") && target()) out.push({ kind: "door" });
+      if (this.holdsHq(seat, "embassy") && !did("embassy") && can("embassy")) out.push({ kind: "embassy" });
       for (const s of this.inClash(seat)) if (this.rules(s, c.region).includes("tooth") && !did(`tooth${s.card}`) && this.lost.some((x) => this.owner(x) === seat)) out.push({ kind: "tooth", a: s.card });
       this.simulacrum(seat, step, out);
       return out;
@@ -1330,13 +1345,13 @@ export class Game {
     if (this.councilVotes(seat, SECRETS) && !did("secrets")) out.push({ kind: "secrets" });
     if (this.councilVotes(seat, OATHS) && !did("oaths")) out.push({ kind: "oaths" });
     if (this.placed.some((m) => m.k === KC[10] && m.seat === seat) && !did("court") && can("court")) out.push({ kind: "court" });
-    if (this.councils.some((c) => c.some((e) => e.seat === seat))) kc(16, "estate");
+    kc(16, "estate", () => this.councils.some((c) => c.some((e) => e.seat === seat)));
     kc(20, "clockwork2");
-    if (can("diary", -1)) kc(24, "diary");
-    if (this.lost.some((c) => this.owner(c) === seat)) kc(31, "bell");
-    if (can("gear")) kc(32, "gear");
-    if (p.discard.some((c) => CARDS[c].arch === "follower")) kc(36, "reservists");
-    if (can("workshop")) kc(37, "workshop");
+    kc(24, "diary", () => can("diary", -1));
+    kc(31, "bell", () => this.lost.some((c) => this.owner(c) === seat));
+    kc(32, "gear", () => can("gear"));
+    kc(36, "reservists", () => p.discard.some((c) => CARDS[c].arch === "follower"));
+    kc(37, "workshop", () => can("workshop"));
     kc(42, "banner");
     if (p.tactics.some((x) => x === 0)) kc(48, "ring");
     if (p.faction === 0) {
