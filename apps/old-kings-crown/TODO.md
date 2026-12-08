@@ -19,7 +19,11 @@ v6 takes and steals Kingdom Cards by `KINGDOM_WORTH`, which `scripts/kingdom.ts`
 
 Started on 2026-12-07: `search.ts` plays each option out on redeals of the hidden cards.
 
-- Find the settings: options, deals, horizon. Time a game.
+The default is 6 options, 32 deals and one Round ahead. Against Medium v7 at 4 players (200 games) it won 95.5%, by 17.3 Influence. Playing out to the end of the game won only 86.0%, at 5 times the cost.
+
+- Try 2 Rounds ahead, and 8 or 64 deals.
+- Hard nearly always beats Medium, so compare settings by margin, or Hard against Hard.
+- Time a decision on one core, for the online game.
 - Decide which decisions are worth searching.
 
 ## 4. Online
