@@ -443,19 +443,35 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   stop: ["stop"],
   rest: ["prune"],
 };
+/** Each kind a step picks, numbered. Masks of them take two 32-bit words. */
 const BIT: Partial<Record<Choice["kind"], number>> = {};
-for (const k of Object.values(PICKS).flat()) BIT[k] ??= 1 << Object.keys(BIT).length;
+const bit = (k: Choice["kind"]) => (BIT[k] ??= Object.keys(BIT).length);
+for (const k of Object.values(PICKS).flat()) bit(k);
 
-/** A player from steps tried in order, then a random choice. A step of ours runs only when the decision has an option it can pick. */
+/** A step that runs only when the decision has an option of one of `kinds`. */
+export const picking = (kinds: Choice["kind"][], step: Step): Step => Object.assign(step, { picks: kinds });
+
+/** A player from steps tried in order, then a random choice. A step runs only when the decision has an option it can pick, if it says which. */
 export function heuristic(...steps: (StepName | Step)[]): Policy {
   const fs = steps.map((s) => (typeof s === "string" ? STEPS[s] : s));
-  const masks = steps.map((s) => (typeof s === "string" ? PICKS[s].reduce((m, k) => m | BIT[k]!, 0) : 0));
+  const masks = steps.map((s) => {
+    const m = [0, 0];
+    for (const k of typeof s === "string" ? PICKS[s] : ((s as { picks?: Choice["kind"][] }).picks ?? [])) m[bit(k) >> 5] |= 1 << (bit(k) & 31);
+    return m;
+  });
   return {
     choose(g, d) {
-      let present = 0;
-      for (const c of d.options) present |= BIT[c.kind] ?? 0;
+      let lo = 0;
+      let hi = 0;
+      for (const c of d.options) {
+        const b = BIT[c.kind];
+        if (b === undefined) continue;
+        if (b < 32) lo |= 1 << b;
+        else hi |= 1 << (b - 32);
+      }
       for (let j = 0; j < fs.length; j++) {
-        if (masks[j] && !(masks[j] & present)) continue;
+        const [mlo, mhi] = masks[j];
+        if ((mlo || mhi) && !(mlo & lo) && !(mhi & hi)) continue;
         const i = fs[j](g, d);
         if (i !== undefined) return i;
       }

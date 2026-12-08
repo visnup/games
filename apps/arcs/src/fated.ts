@@ -1,7 +1,7 @@
 import type { Campaign } from "./campaign.ts";
 import { type Choice, type Decision, mulberry32, type Policy } from "./game.ts";
 import { TYPE } from "./map.ts";
-import { heuristic, NAMES, type Step, want } from "./players.ts";
+import { heuristic, NAMES, picking, type Step, want } from "./players.ts";
 
 type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 
@@ -171,6 +171,21 @@ const WORTH: Record<string, number> = {
   F10: 0.736,
   F18: 0.526,
 };
+
+const KINDS: Record<string, Choice["kind"][]> = {
+  freeze: ["freeze"],
+  relics: ["relics"],
+  bunker: ["bunker"],
+  answer: ["answer"],
+  settle: ["settle"],
+  enforce: ["enforce"],
+  edicts: ["resolve"],
+  upgrade: ["upgrade"],
+  scheme: ["scheme"],
+  plunder: ["plunder"],
+  fate: ["fate"],
+};
+for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 
 let bot: Policy | undefined;
 
