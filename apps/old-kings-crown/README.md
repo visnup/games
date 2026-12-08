@@ -62,14 +62,14 @@ v15 also took the Actions that only gain before any other Action. Without that r
 
 ## How the bots compare
 
-Each bot plays in one seat against a table of the bot below it, on Medium v24. **Margin** is how far ahead of the best rival the bot finishes on average.
+Each bot plays in one seat against a table of the bot below it, on Medium v25. **Margin** is how far ahead of the best rival the bot finishes on average.
 
 | bot    | against |  games | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
 | ------ | ------- | -----: | --------: | --------: | --------: | ------------------: |
-| Medium | random  | 10,000 |     98.3% |     99.0% |     99.8% |  11.5 / 13.0 / 17.9 |
-| Hard   | Medium  |    400 |     94.5% |     95.5% |     95.8% |  15.4 / 17.9 / 21.5 |
+| Medium | random  | 10,000 |     98.5% |     99.3% |     99.9% |  11.7 / 13.2 / 17.8 |
+| Hard   | Medium  |    400 |     93.3% |     95.3% |     95.8% |  14.9 / 18.1 / 20.4 |
 
-Medium beats random play almost every game. Hard beats a table of Medium bots 95% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points. Against Medium v16, Hard had won 94.8%, 95.3% and 98.8%, against v19 92.8%, 97.3% and 97.0%, and against v23 91.5%, 94.3% and 95.8%. Hard's lead over Medium shrank from v16 to v23. Against v24 it grew 3 points at 4 players. A guess, untested: the Herald rule cycles there, and Hard's playouts find the Region that a table of v24 bots leaves open.
+Medium beats random play almost every game. Hard beats a table of Medium bots 93% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points. Against Medium v16, Hard had won 94.8%, 95.3% and 98.8%, against v19 92.8%, 97.3% and 97.0%, against v23 91.5%, 94.3% and 95.8%, and against v24 94.5%, 95.5% and 95.8%. Hard's lead over Medium shrank from v16 to v23. Against v24 it grew 3 points at 4 players. A guess, untested: the Herald rule cycles there, and Hard's playouts find the Region that a table of v24 bots leaves open.
 
 Hard looks at up to 6 options at each decision. With more than 6, it takes Medium's pick and 5 others at random. It plays each one out on 64 deals of the hidden cards, one Round past the current one, with everyone playing Medium after. Then it scores the board: the Influence margin, plus 10 for a win. An option drops out once it's 2 standard errors behind the leader. On one core a Hard decision takes a median 25 ms at 4 players, and at most about 0.3 s. A whole game of Hard decisions takes about 3.5 s.
 
@@ -414,7 +414,7 @@ At 100,000 games (±0.3 points), with v24 at 42.5%, 53.9% and 68.4%, the two wea
 
 Part of the gain was a tie. v24 scored a Strength 0 card the same as stopping, and stopping came first, so it never rallied a 0. The Rally card itself is a Strength 0 Trader with 2 Votes and 2 Lore. Rallying the strongest with the 0s included won 44.4%, 54.8% and 69.7% in v25's league, where v24 won 42.4%, 53.0% and 69.1% and v25 45.7%, 56.6% and 70.7%. Why weak cards beat strong ones in hand isn't tested. One guess: a weak card in hand is the next one Medium Governs or Journeys with, and a strong card in the Discard Pile comes back at the Necropolis.
 
-Two other rules pick the strongest card, so the weakest might beat them too. It doesn't. In v25's league, Salt Toughness bringing back the weakest card won 45.8%, 56.4% and 69.9%. Breaking a tie with the weakest card won 43.8%, 54.2% and 67.8%. Never breaking a tie won 39.3%, 49.0% and 63.9%.
+Two other rules pick the strongest card, so the weakest might beat them too. It doesn't. In v25's league, Salt Toughness bringing back the weakest card won 45.8%, 56.4% and 69.9%. Breaking a tie with the weakest card won 43.8%, 54.2% and 67.8%. Never breaking a tie won 39.3%, 49.0% and 63.9%. A strong card that Rallies itself is another matter. Never using Rally (self) won 39.7%, 48.2% and 59.9%: an Heir back in hand is worth far more than a weak card.
 
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
