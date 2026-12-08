@@ -374,6 +374,8 @@ v13's cap still holds. Against the league of v3 to v22, with v23 at 43.2%, 54.3%
 
 On v23 at 4 players (400 games, a decision in 20), `decisions.ts` found the Herald's Location clearly wrong at 139 of 436 decisions, most often the Battlefield where playouts chose the Necropolis. In the same league, sending the Herald to the Necropolis when the Discard Pile held at least 3, 5 or 8 cards, unless a rival's Herald was elsewhere, won 43.6% to 43.9% at 4 players, 54.4% to 54.7% at 3 and 70.2% to 71.2% at 2: within the noise. Playouts also skipped School of the Streets and Night Raids. Never taking School of the Streets won 39.0%, 49.8% and 68.2%. Taking it only with an Heir by a Region won 43.5%, 54.4% and 71.6%. Never taking Night Raids won 43.5%, 53.9% and 71.0%.
 
+v20 and v21 Ambush from hand, so keeping the strongest card out of the Regions might pay now. It still doesn't. In the same league, placing the next three strongest and keeping the strongest in hand won 25.4%, 30.8% and 41.3%.
+
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
 Hard declined Out Beyond the Lights in 94 Clashes where a swap would have helped. At 100,000 games (±0.3 points), with v20 at 45.0%, 55.4% and 69.0%, two variants were within the noise. Using it only when behind won 45.5%, 55.6% and 69.6%. Using it only when one swap could close the gap won 45.5%, 55.8% and 69.4%.
