@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { shuffle } from "../src/game.ts";
-import { expert } from "../src/search.ts";
+import { campaignExpert, expert } from "../src/search.ts";
 import { replay, setup, undoTo } from "../src/replay.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -30,7 +30,7 @@ export const bots = internalAction({
   handler: async (ctx, { game: id, n }) => {
     const { game, log } = await ctx.runQuery(internal.games.state, { game: id });
     if (log.length !== n || game.winner !== undefined) return;
-    const { made } = replay(setup(game), log, { hard: expert });
+    const { made } = replay(setup(game), log, { hard: expert, "campaign hard": campaignExpert });
     if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made });
   },
 });

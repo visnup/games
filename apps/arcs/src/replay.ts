@@ -50,8 +50,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       // on a copy with its own dice, so a bot's random picks don't change the game's
       const copy = game.clone();
       copy.rng = mulberry32(setup.seed + n);
-      // search.ts doesn't know the campaign, so its bots all play `fated`
-      i = (setup.campaign ? campaignBot : (bots[kind] ?? defaultPolicy)).choose(copy, d);
+      i = (setup.campaign ? (bots[`campaign ${kind}`] ?? campaignBot) : (bots[kind] ?? defaultPolicy)).choose(copy, d);
       made.push(i);
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);

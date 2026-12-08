@@ -2,6 +2,7 @@ import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
+import { fated } from "./fated.ts";
 import { defaultPolicy } from "./players.ts";
 
 /**
@@ -87,6 +88,53 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/**
+ * `base` in a campaign, but at action decisions it races `candidates` on up to `deals` redeals to
+ * the end of the chapter, everyone playing `base`, and keeps `base`'s pick unless the race drops it.
+ */
+export function campaignSearch(base: Policy, deals: number): Policy {
+  return {
+    choose(g: Game, d: Decision) {
+      const pick = base.choose(g, d);
+      if (!isAction(d)) return pick;
+      const which = candidates(g, d, pick);
+      if (which.length < 2) return pick;
+      const seed = Math.floor(g.rng() * 2 ** 31);
+      const era = (g as Game & { era: number }).era;
+      const playout = (i: number, j: number) => {
+        const c = redeal(g, d.seat, seed + j) as Game & { era: number; objective: number[] };
+        c.policies = c.policies.map(() => base);
+        try {
+          c.decision();
+          c.apply(d.options[i]);
+          for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[base.choose(c, e)]);
+        } catch {
+          return -30;
+        }
+        return c.margin(d.seat) - 2 * c.objective[d.seat] + (c.winner === d.seat ? 10 : 0);
+      };
+      let live = which.map((i) => ({ i, v: [] as number[] }));
+      for (let j = 0; j < deals && live.length > 1; j += 8) {
+        for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
+        if (live[0].v.length < 16) continue;
+        const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
+        live = live.filter((o) => {
+          if (o === lead) return true;
+          const diff = o.v.map((x, t) => lead.v[t] - x);
+          const m = sum(diff) / diff.length;
+          const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
+          return m < 2 * se;
+        });
+      }
+      if (live.some((o) => o.i === pick)) return pick;
+      return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
+    },
+  };
+}
+
+/** Online Hard in a campaign. 2.446× a fair share against Medium to `fated`'s 1.742×, on the same 240 campaigns. */
+export const campaignExpert = campaignSearch(fated(), 16);
 
 /**
  * Online Hard: Hard, racing its top 8 actions on up to 64 redeals to the end of the chapter, and

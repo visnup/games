@@ -12,6 +12,7 @@ import { C_FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
+import { campaignSearch } from "../src/search.ts";
 
 type Tally = Record<string, number>;
 
@@ -19,6 +20,7 @@ function policy(name: string): Policy {
   if (name === "medium") return defaultPolicy;
   if (name === "fated") return fated();
   if (name.startsWith("fated-")) return fated(name.slice(6));
+  if (name.startsWith("search")) return campaignSearch(fated(), Number(name.slice(6)) || 64);
   throw new Error(`no player ${name}`);
 }
 
@@ -27,7 +29,7 @@ export function campaigns(test: string, seed: number, n: number): Tally {
   const a = policy(test);
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
-  for (let i = 0; i < n; i++) {
+  for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
     const g = new Campaign({ players, rng, policies: Array.from({ length: players }, (_, s) => (s === me ? a : defaultPolicy)) });

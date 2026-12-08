@@ -117,7 +117,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
           {bots.map((kind, i) => (
             <li key={`bot${i}`} className={row}>
               <span className="flex-1">Bot</span>
-              <span role="group" aria-label="Bot level" className={`flex rounded-lg bg-white/10 p-0.5 ${campaign ? "hidden" : ""}`}>
+              <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
                 {(Object.keys(LEVELS) as Level[]).map((level) => (
                   <button
                     key={level}

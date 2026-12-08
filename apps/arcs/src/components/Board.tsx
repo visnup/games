@@ -38,7 +38,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     (s: number) => (s >= saved.seats.length ? CAMPAIGN_NAMES[s - saved.seats.length] : (saved.names[s] ?? ("bot" in saved.seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`))),
     [saved.names, saved.seats],
   );
-  const bot = (s: number) => ("bot" in saved.seats[s] ? (saved.campaign ? "Bot" : LEVELS[(saved.seats[s] as { bot: Level }).bot].name) : null);
+  const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const picks = useMemo(() => {
     const out: Pick[] = [];
     let [chapter, hand] = [0, 0];
