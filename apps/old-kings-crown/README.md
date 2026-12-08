@@ -197,4 +197,13 @@ Against v10, with v10 at 24.9% and 50.2% (40,000 games, ±0.5 points), each vari
 | never School of the Stones                     |     24.8% |     48.0% |
 | never any one of the other 14                  | 24.3–25.3% | 49.6–50.4% |
 
+Against v11, with v11 at 24.7% and 50.1% (40,000 games, ±0.5 points), each variant never takes one of the 16 Actions that v11 takes most often when nothing else is left to do:
+
+| variant                        | 4 players | 2 players |
+| ------------------------------ | --------: | --------: |
+| never Rally                    |     20.8% |     37.5% |
+| never Rally (any two)          |     22.3% |     45.4% |
+| never Salt Toughness           |     23.9% |     48.1% |
+| never any one of the other 13  | 24.6–25.4% | 49.5–50.5% |
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
