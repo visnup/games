@@ -198,10 +198,12 @@ export const STEPS = {
   rally2(g, d, t) {
     if (t.t === "pick" && t.what === "rally2") return best(d, (c) => (c.kind === "card" ? strength(c.a!) : 0));
   },
-  /** Ambush with the strongest card in hand. */
+  /** Ambush with the weakest card that puts it ahead in the Clash, else the strongest (v21: 0.4 points at 4 players, 0.8 at 3 and 0.6 at 2 over the strongest, 100,000 games). */
   ambush(g, d, t) {
     if (t.t !== "pick" || t.what !== "ambush") return;
-    return best(d, (c) => strength(c.a!));
+    const r = g.clash!.region;
+    const gap = rival(g, t.seat, r) - estimate(g, t.seat, r, t.seat);
+    return best(d, (c) => (strength(c.a!) > gap ? 100 - strength(c.a!) : strength(c.a!)));
   },
   /** Break a tie with the strongest card. */
   tie(g, d, t) {

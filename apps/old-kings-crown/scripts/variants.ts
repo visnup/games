@@ -156,6 +156,11 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
       return indexOf(d, (o) => o.kind === "done");
     },
   },
+  v20: {
+    ambush(g, d, t) {
+      if (t.t === "pick" && t.what === "ambush") return best(d, (c) => CARDS[c.a!].strength);
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */

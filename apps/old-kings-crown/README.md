@@ -122,6 +122,7 @@ Each version is the default after a round of changes, played in one seat against
 | v18     | the Kingdom Cards' worths measured again, on 100,000 paired games each                      |     43.9% |     56.4% |     71.0% |
 | v19     | a steal counts the same as a take                                                           |     45.1% |     55.7% |     71.4% |
 | v20     | Ambush only when the strongest card in hand could close the gap                             |     45.1% |     55.6% |     69.2% |
+| v21     | Ambush with the weakest card that closes the gap                                            |     45.6% |     55.9% |     70.0% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -356,6 +357,8 @@ Hard declined the Council of Oaths in 128 of 391 Autumns at 4 players (200 games
 Hard declined The Door in the Night in 92 of about 190 Clashes. In the same league, using it only when behind won 45.2%, 56.3% and 71.8%, within the noise of v19. Never using it won 43.7%, 54.3% and 70.1%. Declining its second marker, which lets the card Ambush from the Discard Pile, won 44.8%, 55.9% and 71.5%.
 
 Hard also declined Ambushes and one-use Kingdom Cards that Medium spent when behind. Three variants spent them only when the gap was small. Behind by at most 5 won 45.7%, 56.9% and 71.6%. Behind by at most 10 won 45.0%, 56.2% and 71.5%. Behind by less than the strongest card in hand won 47.4%, 57.4% and 72.0%. At 100,000 games (±0.3 points), v19 won 44.6%, 55.7% and 71.0%, and the last variant won 47.1%, 57.0% and 71.5%. It became v20. Behind by at most the strongest card won 46.5%, 57.1% and 71.5%.
+
+v20 still Ambushed with its strongest card. Ambushing with the weakest card that puts it ahead, and the strongest when none does, won 0.8, 1.3 and 0.8 points more than v20 at 40,000 games. At 100,000 games, with v20 at 45.0%, 55.4% and 69.0%, it won 45.4%, 56.2% and 69.6%. It became v21. Keeping 2 Strength to spare won 45.5%, 55.6% and 69.3%.
 
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
