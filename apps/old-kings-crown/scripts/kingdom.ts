@@ -6,8 +6,8 @@ import { defaultPolicy } from "../src/players.ts";
 
 /**
  * Plays `n` default games of `players` for each Kingdom Card, one seat (turning with each game)
- * holding it in its Supply from the start, and counts that seat's wins and Influence. Cards that
- * act only Occupied or placed on the Map are measured as if held, so their numbers are rough.
+ * acquiring it before the first Round with the top card of its Deck, and counts that seat's wins
+ * and Influence.
  */
 export function kingdom(players: number, seed: number, n: number) {
   const rng = mulberry32(seed);
@@ -21,7 +21,7 @@ export function kingdom(players: number, seed: number, n: number) {
         const r = g.road.indexOf(k);
         if (r >= 0) g.road[r] = g.kdeck.splice(g.kdeck.length - 2, 1)[0];
         else g.kdeck.splice(g.kdeck.indexOf(k), 1);
-        g.players[seat].supply.push(k);
+        g.acquire(seat, k, g.players[seat].deck.pop()!);
       }
       g.run();
       wins[k] += +(g.winners![0] === seat);

@@ -53,9 +53,16 @@ function best(d: Decision, score: (c: Choice) => number) {
   return bi;
 }
 
-/** Kingdom Cards by number, worth to their holder in Influence over a game, by hand. */
-export const KINGDOM_VALUE: Record<number, number> = {};
-for (const k of KINGDOM) KINGDOM_VALUE[k.n] = 1;
+/**
+ * Kingdom Cards by number: points of win rate a default gains holding one from the start,
+ * Occupied by its top card, averaged over 4 and 2 players (`scripts/kingdom.ts`, 10,000 games each, ±1.2).
+ */
+// prettier-ignore
+export const KINGDOM_WORTH: Record<number, number> = {
+  1: 4.8, 2: 4.6, 3: 4.9, 4: 8.4, 5: 6.8, 6: 4.7, 7: 6.0, 8: 4.5, 9: 3.8, 10: -1.1, 11: 7.3, 12: 4.0, 13: 5.3, 14: 4.2, 15: 4.3, 16: 5.2, 17: 4.8,
+  18: 3.9, 19: 3.9, 20: 4.3, 21: 4.7, 22: 4.8, 23: 3.5, 24: 4.4, 25: 4.0, 26: 5.2, 27: 4.2, 28: 4.9, 29: 4.3, 30: 4.5, 31: 4.2, 32: 4.3, 33: 5.3, 34: 2.4,
+  35: 5.0, 36: 4.5, 37: 4.7, 38: 4.7, 39: 4.6, 40: 5.1, 41: 5.3, 42: 5.3, 43: 5.2, 44: 4.3, 45: 3.2, 46: 4.2, 47: 4.1, 48: 4.2, 49: 4.5, 50: 5.6, 51: 5.8,
+};
 
 /** The Region a seat is building towards: its Herald's. */
 export const focus = (g: Game, seat: number) => {
@@ -67,23 +74,24 @@ export const focus = (g: Game, seat: number) => {
 const ALWAYS = new Set(["bothies", "monument", "oaths", "secrets", "banner", "bank", "harbour", "workshop", "reservists", "pardons", "wall", "bringer", "storms", "stones", "streets", "nightRaids", "highCourt"]);
 
 export const STEPS = {
-  /** Bid the weakest card that isn't a 0: the bid is tied up Occupying the card it wins. */
+  /** Bid the card closest to 5 Strength, never a 0: the bid is tied up Occupying the card it wins. */
   bid(g, d, t) {
     if (t.t !== "bid") return;
     return best(d, (c) => (strength(c.a!) === 0 ? -20 : -Math.abs(strength(c.a!) - 5)));
   },
-  /** Steal when it can, else take the most valuable Kingdom Card. */
+  /** Take or steal the Kingdom Card worth most by `KINGDOM_WORTH`, a steal adding 1, and never return the Bid (v6: 4.0 points at 4 players and 4.5 at 2 over stealing first). */
   resolve(g, d, t) {
     if (t.t !== "resolve") return;
-    return best(d, (c) => (c.kind === "steal" ? 2 + KINGDOM_VALUE[KINGDOM[g.players[c.a!].kingdom[c.b!]!.k].n] : c.kind === "take" ? 1 + KINGDOM_VALUE[KINGDOM[c.a!].n] : 0));
+    const w = (k: number) => KINGDOM_WORTH[KINGDOM[k].n];
+    return best(d, (c) => (c.kind === "steal" ? 1 + w(g.players[c.a!].kingdom[c.b!]!.k) : c.kind === "take" ? w(c.a!) : -10));
   },
-  /** Fill an empty space before replacing a Kingdom Card, then replace the least valuable, the one with the strongest Occupying card on a tie, to get that card back (v5: 1.2 points at 4 players and 1.7 at 2). */
+  /** Fill an empty space before replacing a Kingdom Card, then replace the one with the strongest Occupying card, to get that card back (v5: 1.2 points at 4 players and 1.7 at 2). */
   slot(g, d, t) {
     if (t.t !== "slot") return;
     const p = g.players[t.seat];
     return best(d, (c) => {
       const o = p.kingdom[c.a!];
-      return o ? strength(o.occ) - 100 * KINGDOM_VALUE[KINGDOM[o.k].n] : Infinity;
+      return o ? strength(o.occ) : Infinity;
     });
   },
   /** Send the Herald where rival Heralds are, to steal from them, else to the Battlefield. */

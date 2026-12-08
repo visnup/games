@@ -1,0 +1,89 @@
+# The Old King's Crown
+
+The Old King's Crown is a game of factions, bids and three-way battles for 2 to 4 players, designed by Pablo Clark and published by Eerie Idol Games. Each player leads a Faction with its own deck of cards. Over five years, you bid for Kingdom Cards, place cards face-down next to three Regions, fight a Clash in each, and send cards to the Councils and on Journeys. Influence wins.
+
+This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it.
+
+The advice is only as good as the simulation. The simulation follows Eerie Idol's rulebook and card texts. Where they leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+
+## The rules in a minute
+
+- Each player is one of four Factions: the Clans, the Uprising, the Nobility or the Gathering. Each Faction has 19 Faction Cards. 14 start in your Deck. The other 5 wait on your Site of Power, where you buy them with Lore.
+- A card has a Strength from 0 to 10 and an Archetype (Ruse, Trader, Follower, Agent, Cavalry, War Machine, Captain, Heir, Champion). Many have Traits (Invulnerable, Resilient, Pathfinder) and Commands (Ambush, Retreat, Flank, Rally, Deploy, Deadly). Some have Votes or Lore.
+- The game lasts five Rounds. Each Round is a year:
+  - **Start of the year.** Everyone draws up to their Hand Size. The Order Track sorts players by Influence, most first.
+  - **Spring.** Everyone bids a card face-down. From the highest bid down, each player takes a face-up Kingdom Card and Occupies it with the bid card, or steals a rival's Kingdom Card by bidding more than the card Occupying it. Then everyone puts their Herald on one of the six Locations and places a card face-down next to each of the three Regions. Then come Spring Actions, like placing Supporters on Regions.
+  - **Summer.** A Clash in each Region, in the order the Clash Markers set. In each, players take Day Actions (Ambush a card in from your hand, Retreat a card out, Flank it to a later Region), then cards reveal. At Night, Deadly cards Eliminate rivals' cards. The highest total of Strength and Supporters wins the Region and claims one of its two Locations: 1 Influence (2 at the Battlefield) and the Location's reward. A Herald on the claimed Location gains 1 more and steals 1 from each rival Herald there.
+  - **Autumn.** Govern a card from your hand into a Council (Relics, Secrets or Oaths), whose Votes pay in their own ways. Journey with a card for its Lore. Rally cards back to your hand.
+  - **Winter.** Face-down cards go to the Discard Pile, Supporters on the Map are lost, and Heralds come home.
+- The Locations: the Castle Governs a card and purges a Council. The Wilderness Journeys. The Harvest Field gives the Kingdom's Favour. The Battlefield pays 2 Influence. The Shrine puts cards on the bottom of your Deck. The Necropolis draws from your Discard Pile.
+- After the fifth Round the most Influence wins. With an empty Site of Power, every 2 Lore left is 1 more Influence.
+
+## Reading the numbers
+
+Almost every number here is a **win rate**: the share of games a player wins, out of thousands of games from different deals.
+
+- **A fair share** is what you'd win if everyone were equally good: 1 in however many are at the table. That's 50% at 2 players, 33.3% at 3 and 25% at 4.
+- **Points** are percentage points of win rate. A rule worth 4 points takes a player from 25% to 29% of games at 4 players.
+- **The noise.** Any number from a limited number of games is a little off by luck. At 40,000 games it's within about half a point, and at 10,000 about 1 point. A difference smaller than that isn't a finding.
+- **The bots.** **Medium** plays the rules in `src/players.ts`. **Hard** is Medium that, at each decision, plays every option out to the end of the game on many deals of the cards it can't see, and takes the one that does best.
+- **The league** is a Medium bot from every version of its rules, one in each other seat in turn.
+
+## How the bots compare
+
+## Appendix: under the hood
+
+### How the simulator reads the rules
+
+`src/game.ts` plays the base game for 2 to 4 players, with every Faction Card, Kingdom Card, Tactic and Favour. Wild Kingdom, Songs of Home and the Whispering Tower Boons aren't in. `src/game.test.ts` checks the rules, and plays 300 random games checking that every card and Supporter is in exactly one place after every decision. Where the rulebook or the cards leave something open, `CLAUDE.md`'s "Interpretations" lists the simulator's readings.
+
+### Medium's rules, and where they came from
+
+#### Versions
+
+Each version is the default after a round of changes, played in one seat against the league of the time (40,000 games, `scripts/sim.ts --field league`).
+
+| version | change                                                                                     | 4 players | 3 players | 2 players |
+| ------- | ------------------------------------------------------------------------------------------ | --------: | --------: | --------: |
+| v1      | the first default                                                                          |           |           |           |
+| v2      | take any other Spring and Autumn Action, but a few that cost                               |           |           |           |
+| v3      | the strongest card to the Herald's Region, the next to the Region below, the weakest last |     14.2% |     19.9% |     35.5% |
+| v4      | from playouts: govern into Oaths, spread Supporters, claim the Necropolis or Wilderness   |     28.0% |     36.9% |     55.0% |
+| v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two   |     31.5% |     40.6% |     59.5% |
+| v6      | take and steal Kingdom Cards by their measured worth                                       |     30.3% |     41.7% |     54.1% |
+
+v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
+
+#### Variants that lost
+
+Each played in one seat against defaults of its time (10,000 games, ±1 point).
+
+| variant                                                         | 4 players | 2 players |
+| --------------------------------------------------------------- | --------: | --------: |
+| spread Supporters to close gaps (v1)                            |     16.5% |     36.4% |
+| bid high (v1)                                                   |     18.3% |     38.6% |
+| return every Bid (v1)                                           |     21.9% |     48.5% |
+| Herald alone, away from rivals (v1)                             |     22.1% |     24.9% |
+| bid low (v1)                                                    |      even |      even |
+| keep Supporters for the last Round (v3)                         |     15.8% |     34.3% |
+| replace the Kingdom Card with the weakest Occupier (v3)         |     24.6% |     49.7% |
+| the Herald always on the Castle (v3)                            |     24.5% |     25.6% |
+| the Herald always on the Wilderness (v3)                        |     24.0% |     27.3% |
+| the Herald always on the Harvest Field (v3)                     |     14.6% |     41.7% |
+| the Herald always on the Shrine (v3)                            |     27.3% |     31.3% |
+| the Herald always on the Necropolis (v3)                        |     34.1% |     40.7% |
+| the Herald on the Necropolis at 3 and 4 players (v4)            |     25.5% |     50.2% |
+| Council of Secrets markers on one Location to claim it (v4)     |     25.0% |     49.8% |
+| the Castle purges the Council where rivals have most Votes (v4) |     25.5% |     49.8% |
+
+Against the league of v3 to v5, with v5 at 31.5% and 59.5% (40,000 games, ±0.5 points):
+
+| variant                                                                  | 4 players | 2 players |
+| ------------------------------------------------------------------------ | --------: | --------: |
+| steal by worth counting twice, return the Bid for cards worth under 3    |     35.1% |     63.4% |
+| replace the Kingdom Card worth least                                     |     31.7% |     59.5% |
+| with spare cards in hand, keep the strongest out of the Regions          |      9.0% |     20.6% |
+| Clash Markers resolve first the Region we lead most                      |     31.6% |     59.1% |
+| Clash Markers resolve last the Region we lead most                       |     31.3% |     59.2% |
+
+Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

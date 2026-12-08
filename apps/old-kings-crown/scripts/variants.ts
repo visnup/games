@@ -1,6 +1,6 @@
-import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
+import { CARDS, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Policy } from "../src/game.ts";
-import { defaultPolicy, estimate, focus, heuristic, KINGDOM_VALUE, NAMES, rival, type Step, type StepName } from "../src/players.ts";
+import { defaultPolicy, estimate, focus, heuristic, NAMES, rival, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -42,7 +42,7 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
     slot(g, d, t) {
       if (t.t !== "slot") return;
       const p = g.players[t.seat];
-      return best(d, (c) => (p.kingdom[c.a!] ? -KINGDOM_VALUE[KINGDOM[p.kingdom[c.a!]!.k].n] : 10));
+      return best(d, (c) => (p.kingdom[c.a!] ? 0 : 1));
     },
     day(g, d, t) {
       if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
@@ -54,6 +54,12 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
       return indexOf(d, (o) => o.kind === "done");
     },
     rally2: () => undefined,
+  },
+  v5: {
+    resolve(g, d, t) {
+      if (t.t !== "resolve") return;
+      return best(d, (c) => (c.kind === "steal" ? 3 : c.kind === "take" ? 2 : 0));
+    },
   },
 };
 
