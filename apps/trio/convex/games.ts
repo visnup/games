@@ -1,0 +1,123 @@
+import { v } from "convex/values";
+import { shuffle } from "kit/rng.ts";
+import { easyPolicy } from "../src/players.ts";
+import { replay, setup } from "../src/replay.ts";
+import { playouts } from "../src/strategies.ts";
+import { internal } from "./_generated/api.js";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
+import { window } from "./players.js";
+import { bot, mode } from "./schema.js";
+
+const policies = { easy: easyPolicy, hard: playouts(512) };
+
+/**
+ * Checks `made`, picks by people or bots, by replaying with them, then saves them. When a bot is up
+ * next, `play` picks for it in an action, which has the time to play out that a mutation lacks.
+ */
+async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, log: number[], made: number[], bot = false) {
+  const { game: g, decision } = replay({ ...setup(game), bots: [] }, [...log, ...made]);
+  for (const [i, choice] of made.entries()) await db.insert("decisions", { game: game._id, n: log.length + i, choice, bot });
+  if (g.over) await db.patch("games", game._id, { winner: g.winner ?? null });
+  if (decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.games.bots, { game: game._id, n: log.length + made.length });
+}
+
+export const state = internalQuery({
+  args: { game: v.id("games") },
+  handler: async ({ db }, { game }) => ({ game: (await db.get("games", game))!, log: await log(db, game) }),
+});
+
+/** The bots' picks from decision `n` up to the next person's. */
+export const bots = internalAction({
+  args: { game: v.id("games"), n: v.number() },
+  handler: async (ctx, { game: id, n }) => {
+    const { game, log } = await ctx.runQuery(internal.games.state, { game: id });
+    if (log.length !== n || game.winner !== undefined) return;
+    const { made } = replay(setup(game), log, policies);
+    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made });
+  },
+});
+
+/** Saves the bots' `picks` from decision `n`, unless the game has moved on since. */
+export const record = internalMutation({
+  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()) },
+  handler: async (ctx, { game: id, n, picks }) => {
+    const game = (await ctx.db.get("games", id))!;
+    const past = await log(ctx.db, id);
+    if (past.length !== n) return;
+    await play(ctx, game, past, picks, true);
+  },
+});
+
+const log = async (db: QueryCtx["db"], game: Id<"games">) =>
+  (
+    await db
+      .query("decisions")
+      .withIndex("byGame", (q) => q.eq("game", game))
+      .collect()
+  ).map((d) => d.choice);
+
+export const start = mutation({
+  args: { table: v.string(), players: v.array(v.id("players")), bots: v.array(bot), mode },
+  handler: async (ctx, { table, players, bots, mode }) => {
+    const { db } = ctx;
+    const seats = shuffle([...players.map((player) => ({ player })), ...bots.map((bot) => ({ bot }))], Math.random);
+    if (seats.length < 3 || seats.length > 6) throw new Error("3 to 6 players");
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    const id = await db.insert("games", { table, seed, mode, seats });
+    await play(ctx, (await db.get("games", id))!, [], []);
+    return id;
+  },
+});
+
+/** Makes `player`'s pick at decision `n`, which must be the one the game waits on. */
+export const decide = mutation({
+  args: { game: v.id("games"), player: v.id("players"), n: v.number(), choice: v.number() },
+  handler: async (ctx, { game: id, player, n, choice }) => {
+    const { db } = ctx;
+    const game = (await db.get("games", id))!;
+    if (game.winner !== undefined) throw new Error("the game is over");
+    const past = await log(db, id);
+    if (n !== past.length) throw new Error("that decision has been made");
+    const { decision } = replay(setup(game), past);
+    const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
+    if (!decision || decision.seat !== seat) throw new Error("not your decision");
+    await play(ctx, game, past, [choice]);
+  },
+});
+
+/** Seats a bot for every player who's stopped pinging, and plays any bots that are up. */
+export const replaceGone = mutation({
+  args: { game: v.id("games") },
+  handler: async (ctx, { game: id }) => {
+    const { db } = ctx;
+    const game = (await db.get("games", id))!;
+    if (game.winner !== undefined) return;
+    const now = Date.now();
+    let seats = await Promise.all(
+      game.seats.map(async (s) => {
+        if (!("player" in s)) return s;
+        const p = await db.get("players", s.player);
+        return p && p.lastSeen > now - window ? s : { bot: "default" as const };
+      }),
+    );
+    // the last person at the table keeps their seat, gone or not
+    if (!seats.some((s) => "player" in s)) seats = game.seats;
+    if (seats.some((s, i) => s !== game.seats[i])) await db.patch("games", id, { seats });
+    await play(ctx, { ...game, seats }, await log(db, id), []);
+  },
+});
+
+export const get = query({
+  args: { table: v.string() },
+  handler: async ({ db }, { table }) => {
+    const game = await db
+      .query("games")
+      .withIndex("byTable", (q) => q.eq("table", table))
+      .order("desc")
+      .first();
+    if (!game) return game;
+    const names = await Promise.all(game.seats.map(async (s) => ("player" in s ? ((await db.get("players", s.player))?.name ?? null) : null)));
+    return { ...game, log: await log(db, game._id), names };
+  },
+});
