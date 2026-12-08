@@ -302,4 +302,6 @@ Against the league of v3 to v15, with v16 at 43.4%, 55.4% and 70.8% (40,000 game
 
 Stopping when ahead did as badly as placing no Supporters at all.
 
+In the same league, the strongest Ambush card by the Herald's Region, instead of the strongest card, won 38.5%, 51.5% and 66.3%. The strongest card stays in hand, to Ambush with.
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
