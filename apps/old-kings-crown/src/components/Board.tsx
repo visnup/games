@@ -93,9 +93,20 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <aside className="flex flex-col gap-3">
         <section className="panel p-4" data-decision={mine ? n : undefined}>
           {game.over ? (
-            <p className="m-0 text-lg font-semibold">
-              {who(game.winners![0])} won with {game.players[game.winners![0]].inf} Influence.
-            </p>
+            <>
+              <p className="m-0 text-lg font-semibold">
+                {who(game.winners![0])} won with {game.players[game.winners![0]].inf} Influence.
+              </p>
+              <ol className="m-0 mt-2 pl-5 text-sm">
+                {[...game.players]
+                  .sort((a, b) => +(b.seat === game.winners![0]) - +(a.seat === game.winners![0]) || b.inf - a.inf)
+                  .map((p) => (
+                    <li key={p.seat}>
+                      {who(p.seat)}: {p.inf} Influence
+                    </li>
+                  ))}
+              </ol>
+            </>
           ) : mine ? (
             <Prompt key={n} game={game} seat={seat} decision={mine} who={who} choose={choose} />
           ) : (
