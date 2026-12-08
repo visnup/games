@@ -73,9 +73,6 @@ export const focus = (g: Game, seat: number) => {
   return h >= 0 ? regionOf(h) : -1;
 };
 
-/** Actions worth taking whenever they're offered. */
-const ALWAYS = new Set(["bothies", "monument", "oaths", "secrets", "banner", "bank", "harbour", "workshop", "reservists", "pardons", "wall", "bringer", "storms", "stones", "streets", "nightRaids", "highCourt"]);
-
 export const STEPS = {
   /**
    * Bid the card closest to 3 more Strength than there are players, never a 0: the bid is tied up Occupying the card it wins.
@@ -140,11 +137,6 @@ export const STEPS = {
   /** Journey with the weakest card that has Lore, never an Heir or Champion. */
   journey(g, d, t) {
     if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" && !strong(c) ? 10 - strength(c.a!) : -Infinity));
-  },
-  /** Take the Actions that only ever gain, after Governing, so the Councils pay on its Votes (v10: 2.9 points at 4 players and 1.3 at 2 over before). */
-  always(g, d, t) {
-    if (t.t !== "act") return;
-    return indexOf(d, (c) => ALWAYS.has(c.kind));
   },
   /** Buy the strongest card on the Site of Power it can (v14: 2.0 points at 4 players and 2.2 at 2 over the most expensive). */
   spend(g, d, t) {

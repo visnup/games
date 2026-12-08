@@ -31,27 +31,31 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 ## How to play well
 
-These are Medium v13's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
+These are Medium v16's rules, most valuable first across the three player counts. Each number is how many points a Medium bot loses without that rule, against a table of Medium bots (v15, 40,000 games, ±0.5 points). Without a rule, the bot decides by its later rules, or at random.
 
 | rule | 4 players | 3 players | 2 players |
 | --- | --: | --: | --: |
-| Put Supporters on your Herald's Region, twice an even share of what's left each year | 16.8 | 23.4 | 30.2 |
-| Govern your weakest card with Votes into the Council of Oaths | 14.3 | 19.1 | 22.4 |
-| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 8.6 | 15.8 | 28.3 |
-| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion | 11.6 | 17.6 | 23.8 |
-| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 13.0 | 16.9 | 21.3 |
-| At the Necropolis, draw every card it offers and discard none | 6.9 | 10.7 | 15.0 |
-| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 2.3 | 7.0 | 14.7 |
-| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 4.6 | 8.5 | 10.2 |
-| Buy the strongest card on your Site of Power you can afford (measured on v13 as buying the most expensive) | 3.0 | 5.0 | 6.5 |
-| Take or steal the Kingdom Card worth most, and never take the Bid back | 1.9 | 4.6 | 5.2 |
-| Break a tie with your strongest card | 2.0 | 3.1 | 4.2 |
-| End an Action Step once nothing above applies | 0.9 | 2.3 | 3.7 |
-| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | -0.3 | 1.5 | 2.4 |
+| Put Supporters on your Herald's Region, twice an even share of what's left each year | 18.5 | 24.1 | 34.3 |
+| Take every other Spring and Autumn Action, except Retreat, Flank, the Forgotten Palace and the Book of True Names. Never Govern or Journey with an Heir or Champion | 14.6 | 19.6 | 28.7 |
+| Govern your weakest card with Votes into the Council of Oaths | 14.9 | 19.2 | 25.5 |
+| Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last | 13.3 | 16.8 | 22.8 |
+| Place your strongest card by your Herald's Region, the next strongest by the Region below it, and the weakest by the last | 8.8 | 14.6 | 29.3 |
+| At the Necropolis, draw every card it offers and discard none | 6.9 | 10.1 | 15.4 |
+| Bid the card closest to 3 more Strength than there are players, never a 0. In the last year, bid your weakest | 6.0 | 8.0 | 11.8 |
+| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield | 3.1 | 6.4 | 16.1 |
+| Buy the strongest card on your Site of Power you can afford | 5.4 | 6.5 | 9.8 |
+| Take or steal the Kingdom Card worth most, and never take the Bid back | 3.1 | 4.4 | 6.5 |
+| In a Clash, Ambush or spend a one-use Kingdom Card when you're behind, and always in the last year. Take the free Day Actions whenever they're offered | 3.0 | 4.3 | 6.0 |
+| Break a tie with your strongest card | 3.0 | 3.9 | 5.6 |
+| With Out Beyond the Lights, swap the most Strength into the current Clash | 2.6 | 2.8 | 3.6 |
+| End an Action Step once nothing above applies | 1.7 | 2.6 | 4.7 |
+| With Salt Toughness, bring back your strongest card | 1.8 | 1.3 | 2.5 |
 
-Five rules carry the game: where your Supporters go, what you Govern, where your cards go, taking every Action but those that give up an Heir or Champion, and which Location you claim. Without any one of them, a bot wins 9 to 17 points less at 4 players and 21 to 30 points less at 2.
+Five rules carry the game: where your Supporters go, taking every Action but those that give up an Heir or Champion, what you Govern, which Location you claim, and where your cards go. Without any one of them, a bot wins 9 to 19 points less at 4 players and 23 to 34 points less at 2.
 
-Six more of Medium's rules are worth at most 1.3 points each, so the table leaves them out. They pick which Kingdom Card to replace, which card to Journey with, which two cards Rally brings back, which card to Ambush with, and whether to keep cards that Eliminate. The sixth takes the Actions that only gain, which the "every other Action" rule takes anyway.
+Five more of Medium's rules are worth at most 1.6 points each, so the table leaves them out. They pick which card to Journey with, which two cards Rally brings back, which Kingdom Card to replace, whether to keep cards that Eliminate, and which card to Ambush with. In the league, Medium without any one of them lost 0.5 to 1.3 points at 4 players.
+
+v15 also took the Actions that only gain before any other Action. Without that rule, it lost nothing: 0.1 points at 4 players, −0.4 at 3 and 0.1 at 2. In the league, it won 45.1%, 57.1% and 74.1%, against v15's 44.8%, 57.2% and 74.3%. The "every other Action" rule takes those Actions anyway, so v16 dropped it.
 
 ## How the bots compare
 
@@ -110,6 +114,7 @@ Each version is the default after a round of changes, played in one seat against
 | v13     | never Govern or Journey with an Heir or Champion, but do with a 9                        |     41.2% |     54.0% |     71.7% |
 | v14     | buy the strongest card on the Site of Power, not the most expensive                       |     40.3% |     53.6% |     69.5% |
 | v15     | Out Beyond the Lights swaps Strength into the Clash, and Salt Toughness takes the strongest |     44.8% |     57.2% |     74.3% |
+| v16     | drop the rule that took the Actions that only gain first                                  |     43.4% |     55.4% |     70.8% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -275,5 +280,16 @@ v14 still picked at random in decisions no rule covered. Against the league of v
 | Propaganda puts itself first                                         |     41.4% |     54.5% |     70.7% |
 
 Only the first two won by more than the noise. Together they won 45.3%, 58.7% and 74.3% (40,000 games, ±0.5 points), and they became v15. Seven of them together won 46.1%, 59.7% and 74.2%: those two, the Wilderness Journey, Night Raids, the Herald's Region first, Sacrifice and the Council of Secrets. Without the Out Beyond the Lights rule, those seven lost 2.8 points at 4 players. Without Salt Toughness, they lost 2.2. Without any one of the other five, they lost at most 0.5 points.
+
+Against the league of v3 to v14, with v15 at 44.8%, 57.2% and 74.3% (20,000 games, ±0.7 points), more rules for decisions v15 makes at random:
+
+| variant                                                                   | 4 players | 3 players | 2 players |
+| ------------------------------------------------------------------------- | --------: | --------: | --------: |
+| False Orders swaps a rival's weaker card into the Herald's Region         |     44.5% |     56.6% |     74.6% |
+| Clockwork Messengers gets back the strongest card for the weakest         |     45.3% |     57.9% |     74.9% |
+| Witch Trial clears the Council with the most rival cards                  |     45.6% |     58.0% |     74.0% |
+| Moonlit Foragers takes the Kingdom Card worth most, with the weakest card |     44.6% |     57.4% |     74.2% |
+| River Runners takes the Kingdom Card worth most, with the weakest card    |     44.7% |     57.9% |     74.7% |
+| Sacrifice draws the strongest card                                        |     45.4% |     57.8% |     74.3% |
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

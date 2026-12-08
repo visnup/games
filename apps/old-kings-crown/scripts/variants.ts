@@ -36,8 +36,14 @@ const governUpTo =
     if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
   };
 
+/** A step name, today's or one v16 deleted. */
+type Name = StepName | "always";
+
+/** Actions worth taking whenever they're offered, which v3 to v15 took before the busy step. */
+const ALWAYS = new Set(["bothies", "monument", "oaths", "secrets", "banner", "bank", "harbour", "workshop", "reservists", "pardons", "wall", "bringer", "storms", "stones", "streets", "nightRaids", "highCourt"]);
+
 /** Each version's steps that the next version changed, oldest first, for the league. */
-export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?: StepName[] }> = {
+export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Name[] }> = {
   v3: {
     supporters(g, d, t) {
       if (t.t === "act" && t.step === "spring") return indexOf(d, (c) => c.kind === "supporters");
@@ -108,13 +114,19 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
     },
   },
   v14: { outBeyond: () => undefined, salt: () => undefined },
+  v15: {
+    always(g, d, t) {
+      if (t.t === "act") return indexOf(d, (c) => ALWAYS.has(c.kind));
+    },
+    order: move(NAMES, "always", "journey"),
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
 const version = (v: string) => {
   const since = Object.keys(PREVIOUS).slice(Object.keys(PREVIOUS).indexOf(v));
   const order = since.map((w) => PREVIOUS[w].order).find((o) => o) ?? NAMES;
-  return heuristic(...order.map((s) => since.map((w) => PREVIOUS[w][s]).find((f) => f) ?? s));
+  return heuristic(...order.map((s) => since.map((w) => PREVIOUS[w][s]).find((f) => f) ?? (s as StepName)));
 };
 
 /** A default from every version, today's included, for a `league` field. */
@@ -157,7 +169,7 @@ function supportersShare(m: number): Step {
 }
 
 /** `names` with `step` moved to just after `after`. */
-function move(names: StepName[], step: StepName, after: StepName) {
+function move(names: Name[], step: Name, after: Name): Name[] {
   const out = names.filter((s) => s !== step);
   out.splice(out.indexOf(after) + 1, 0, step);
   return out;
