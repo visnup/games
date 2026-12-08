@@ -23,7 +23,8 @@ The default is 6 options, 32 deals and one Round ahead. Against Medium v7 at 4 p
 
 Against Hard with 32 deals at 2 players (400 games, ±5 points), 64 deals won 57.3%, 2 Rounds ahead 44.5% and 12 options 48.3%. The default is now 64 deals. Against Medium v8 at 4 players (200 games), 8 deals won only 71.0%.
 
-- Try 128 deals.
+Against Hard with 64 deals at 2 players (400 games), 128 deals won 53.3% ±5.0, at twice the cost.
+
 - Search only the decisions where playouts disagree with Medium most often (`decisions.ts`), and see if it saves time without losing strength.
 - On one core, a Hard decision takes a median 25 ms at 4 players, 65 ms at the 90th percentile and 293 ms at most: 3.5 s a game. At 2 players: 15, 42 and 111 ms, and 2.6 s a game. The online game can afford more deals.
 - Decide which decisions are worth searching.

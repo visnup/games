@@ -53,6 +53,7 @@ Other settings did worse or cost more. Each line is one Hard bot with that setti
 | 64 deals                         | Hard with 32 deals |   400 |           |     57.3% |
 | 2 Rounds ahead                   | Hard with 32 deals |   400 |           |     44.5% |
 | 12 options                       | Hard with 32 deals |   400 |           |     48.3% |
+| 128 deals                        | Hard with 64 deals |   400 |           |     53.3% |
 
 Playing to the end cost 5 times as much and played worse. A likely reason, untested: the rest of the game is all Medium's choices, and their luck drowns out the one decision being measured.
 
