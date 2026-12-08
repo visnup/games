@@ -18,16 +18,23 @@ export const setup = ({ seats, seed }: { seats: ({ bot: string } | object)[]; se
 /**
  * Plays `setup` through `log`, with bots picking for their seats as the player of their kind in
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
- * many decisions came before it, the bots' picks made past `log`, and the game's log lines.
- * `onPick` sees each pick before it's made.
+ * many decisions came before it, the bots' picks made past `log`, the game's log lines, each
+ * pick's seat, and the last pick that showed something hidden, or -1. `onPick` sees each pick
+ * before it's made.
  */
 export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
   const lines: string[] = [];
-  const game = new Game({ players: setup.players, rng: mulberry32(setup.seed), log: (line) => lines.push(line) });
+  const dice = mulberry32(setup.seed);
+  let draws = 0;
+  const game = new Game({ players: setup.players, rng: () => (draws++, dice()), log: (line) => lines.push(line) });
   const made: number[] = [];
+  const seats: number[] = [];
   let n = 0;
+  let drawn = -1;
   let d: Decision | null = game.decision();
+  let mark = seen(game, draws);
   for (; d; d = game.decision(), n++) {
+    if (seen(game, draws) !== mark) drawn = n - 1;
     let i = log[n];
     if (i === undefined) {
       const kind = setup.bots[d.seat];
@@ -41,8 +48,32 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);
     onPick?.(game, d, d.options[i]);
+    mark = seen(game, draws);
+    seats.push(d.seat);
     game.apply(d.options[i]);
   }
+  if (seen(game, draws) !== mark) drawn = n - 1;
   if (n < log.length) throw new Error(`${log.length - n} decisions past the end of the game`);
-  return { game, decision: d, n, made, lines };
+  return { game, decision: d, n, made, lines, seats, drawn };
+}
+
+/** What changes when a pick shows something hidden: a die or shuffle, a draw, a Kingdom Card turned up, a card revealed, or Bids revealed. */
+function seen(g: Game, draws: number) {
+  let up = 0;
+  for (const r of g.regions) for (const s of r) if (s.up) up++;
+  return `${draws} ${g.kdeck.length} ${g.players.map((p) => p.deck.length)} ${up} ${g.stack.some((t) => t.t === "resolveBids")}`;
+}
+
+/**
+ * The picks `seat` may take back to, newest first: their own since the last that showed something
+ * hidden, with only bots' picks between them and now. `bots` is the setup's.
+ */
+export function undoTo({ game, n, drawn, seats }: ReturnType<typeof replay>, seat: number, bots: Setup["bots"]) {
+  const out: number[] = [];
+  if (game.over) return out;
+  for (let k = n - 1; k > drawn; k--) {
+    if (seats[k] === seat) out.push(k);
+    else if (!bots[seats[k]]) break;
+  }
+  return out;
 }

@@ -19,8 +19,8 @@ The rules are Eerie Idol's rulebook, teaching guide, strategy guide and solo rul
 
 A Next.js (pages router) and Convex app like `../arcs`'s, at localhost:3060 with `pnpm dev` (`old-kings-crown` in the parent folder's `.claude/launch.json`). Its local Convex backend is on 3260 and 3261, stored in the ignored `.convex/local/default/config.json` and `.env.local`. It isn't deployed yet: it has no Vercel project or Convex production deployment. The site draws its own cards as text and doesn't use the published game's art.
 
-- `convex/games.ts` is arcs' without undo, Leaders or campaigns. A game is its seed and every decision's pick. `decide` checks a person's pick is for the decision the game waits on. When a bot is up, `bots`, an action, picks for the bots up to the next person. Bots are Medium (the default) or Hard (`search()`).
-- `src/replay.ts` replays a game from its seed and picks. Bots pick on a copy with dice of their own, so their random picks don't change the game.
+- `convex/games.ts` is arcs' without Leaders or campaigns. A game is its seed and every decision's pick. `decide` checks a person's pick is for the decision the game waits on. When a bot is up, `bots`, an action, picks for the bots up to the next person. Bots are Medium (the default) or Hard (`search()`).
+- `src/replay.ts` replays a game from its seed and picks. Bots pick on a copy with dice of their own, so their random picks don't change the game. `undoTo` lists the picks a player may take back: their own since the last pick that showed something hidden (a shuffle, a draw, a Kingdom Card, a revealed card or the Bids), with only bots between.
 - `src/describe.ts` puts decisions and options in words. `cardName` hides other players' face-down cards, and `history` hides others' Bids, placements and tie-break cards.
 - `src/components/Board.tsx` draws the table: seats in turn order, the Great Road, the Regions with their Locations, Heralds, Supporters and cards, the Councils, your hand, the decision and a log. Placement groups its options by card.
 

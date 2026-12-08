@@ -8,7 +8,7 @@ import { CARDS, COUNCILS, FAVOURS, KINGDOM, LOCATIONS, REGIONS, TACTICS, TEXT } 
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { FACTION_NAMES, HIDDEN, history, label, prompt } from "../describe.ts";
 import type { Choice, Decision, Game } from "../game.ts";
-import { replay, setup } from "../replay.ts";
+import { replay, setup, undoTo } from "../replay.ts";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -63,6 +63,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [at, caught, saved.log.length, picks, step, seat]);
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
+  const undo = useMutation(api.games.undo);
+  const back = caught && seat >= 0 ? undoTo(replayed, seat, setup(saved).bots) : [];
   const mine = caught && decision && decision.seat === seat ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
 
@@ -98,6 +100,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             <Prompt key={n} game={game} seat={seat} decision={mine} who={who} choose={choose} />
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
+          )}
+          {back.length > 0 && (
+            <button className="quiet mt-2 text-sm" onClick={() => undo({ game: saved._id, player: me!, n, to: back[0] })}>
+              Undo
+            </button>
           )}
           {!caught && (
             <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
