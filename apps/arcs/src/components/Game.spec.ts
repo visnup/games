@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { randomUUID } from "crypto";
 
 test.beforeEach(async ({ page }) => {
@@ -48,22 +48,33 @@ test("moves ships on the map", async ({ page }) => {
   expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
-test("plays a whole game", async ({ page }) => {
-  test.setTimeout(120e3);
-  await page.goto(`/${randomUUID()}`);
-  await page.getByRole("button", { name: "Deal 3 players" }).click();
+for (const campaign of [false, true])
+  test(`plays a whole ${campaign ? "campaign" : "game"}`, async ({ page }) => {
+    test.setTimeout(campaign ? 600e3 : 120e3);
+    await page.goto(`/${randomUUID()}`);
+    if (campaign) await page.getByLabel("The Blighted Reach campaign").check();
+    await page.getByRole("button", { name: "Deal 3 players" }).click();
+    if (campaign) await expect(page.getByText("Act 1").first()).toBeVisible();
+    await playToTheEnd(page);
+  });
+
+async function playToTheEnd(page: Page) {
   const over = page.getByText(/ won with \d+ Power|The game ended/);
   while (!(await over.isVisible())) {
     const end = page.getByRole("button", { name: /^(End my turn|Pass|Keep my hand|Don't seize|Don't reroll|Stop)$/ });
     const option = page.locator("button.option");
-    if (await end.count()) await end.first().click();
-    else if (await option.count()) await option.first().click();
+    const play = page.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot)$/ });
+    // a campaign's End my turn sometimes never passed click()'s stability check, and the decision can change under a click
+    const click = (l: Locator) => l.dispatchEvent("click", undefined, { timeout: 5e3 }).catch(() => {});
+    if (await end.count()) await click(end.first());
+    else if (await option.count()) await click(option.first());
+    else if (await play.count()) await click(play.first());
     else if (await page.getByRole("button", { name: "Back" }).isVisible()) await page.getByRole("button", { name: "Back" }).click();
     else if (await page.locator("g[data-system]:has(.animate-pulse)").count()) await page.locator("g[data-system]:has(.animate-pulse)").first().click();
     await page.waitForTimeout(100);
   }
   await expect(page.getByText(/wins with \d+ Power/)).toBeVisible();
-});
+}
 
 test("two people at one table each see the game", async ({ browser }) => {
   const table = randomUUID();

@@ -1,5 +1,6 @@
 import type { Choice, Decision, Policy } from "./game.ts";
-import { heuristic, NAMES, type Step } from "./players.ts";
+import { TYPE } from "./map.ts";
+import { heuristic, NAMES, type Step, want } from "./players.ts";
 
 type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 
@@ -10,12 +11,24 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
 }
 
 /**
- * Steps for the campaign's Fates, tried before Medium's, in order. Each one's worth is how much
+ * Steps for the campaign and its Fates, tried before Medium's, in order. Each one's worth is how much
  * worse `fated` does without it, in one seat against Medium (`scripts/campaign.ts`, 40,000
- * campaigns each, ±0.014 a side). `fated` wins 1.053× a fair share there, and Medium 0.990×.
- * Tried and dropped, each within the noise: Edenguard or Blightkin when we alone lead its planets,
- * the Gate Wraith moving every fresh ship into the Twisted Passage, and the Naturalist repairing
- * Blight, drifting fresh Blight into its systems and never battling Blight.
+ * campaigns each, ±0.015 a side). `fated` wins 1.588× a fair share there. Medium wins 0.990×. I
+ * measured the C Fate steps' worths before `fate`, when `fated` won 1.053×. I measured `fate` and
+ * the dropped steps below before `settle`, when `fated` won 1.379×.
+ *
+ * Tied, and dropped: Edenguard or Blightkin when we alone lead its planets. The Gate Wraith moving
+ * every fresh ship into the Twisted Passage. The Naturalist repairing Blight, drifting fresh Blight
+ * into its systems and never battling Blight. The Conspirator naming whoever leads the ambition.
+ * The Pacifist never battling (1.365×). Building a starport whenever Medium would otherwise pick at
+ * random. Demanding the resource we want most. The Blight Speaker stationing ships where the most
+ * Blight is. The Judge anointing the strongest or the weakest Rival. Ending a turn whenever no step picks anything.
+ *
+ * Lost: the Founder leaving the Empire whenever offered (1.347×). The Magnate calling a Summit
+ * whenever it could and exporting in every one (1.358×). The Blight Speaker spawning Blight whenever
+ * it could (1.346×). The Partisan seizing whenever it could, with Outrage for the resource it held
+ * least (about 1.33×). Spending a resource whenever no step picks anything (1.456× to 1.522×). Bots
+ * never call a Summit.
  */
 export const FATED: Record<string, Step> = {
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
@@ -31,6 +44,89 @@ export const FATED: Record<string, Step> = {
   bunker(g, d) {
     return first(d, "bunker", (c) => c.rival !== null) ?? first(d, "bunker");
   },
+  /**
+   * Turn down every Summit proposal and consent. Bots never propose, so this matters only against
+   * people, who'd otherwise see any deal accepted half the time.
+   */
+  answer(g, d) {
+    return first(d, "answer", (c) => !c.accept);
+  },
+  /**
+   * An Act's setup: a city before a starport, on the planet whose resource we want most, in the
+   * cluster with the fewest buildings. Before `enforce`, `edicts` and `upgrade`, it took `fated` from
+   * 1.379× to 1.481×. Then counting Rivals' buildings across the cluster, and not only in the
+   * system, took it from 1.560× to 1.588×. Counting Rivals' buildings twice gave 1.572×. A starport first gave 1.351×. Seeking
+   * clusters we've built in gave 1.466×. Ignoring them gave 1.461×.
+   */
+  settle(g, d) {
+    let pick: number | undefined;
+    let top = -Infinity;
+    d.options.forEach((c, i) => {
+      if (c.kind !== "settle") return;
+      let built = 0;
+      for (let s = c.system & ~3; s < (c.system & ~3) + 4; s++) built += g.buildings[s].filter((b) => b).length;
+      const x = (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
+      if (x > top) [pick, top] = [i, x];
+    });
+    return pick;
+  },
+  /**
+   * The Imperial Council: enforce the Policy we have. Without it, 1.481×. Always changing to War,
+   * Peace or Escalation gave 1.467× to 1.470×.
+   */
+  enforce(g, d) {
+    return first(d, "enforce");
+  },
+  /** Resolve edicts. Without it, 1.495×. Always resolving crises gave 1.473×. */
+  edicts(g, d) {
+    return first(d, "resolve", (c) => c.what === "edicts");
+  },
+  /**
+   * Upgrade the Flagship whenever we can, with a city. Without it, 1.520×. With a starport first,
+   * 1.499×. Upgrades before Armor, or Armor first, tied.
+   */
+  upgrade(g, d) {
+    return first(d, "upgrade", (c) => c.piece === "city") ?? first(d, "upgrade");
+  },
+  /** Pick the Fate whose holders win most often. Without it, 1.056×. */
+  fate(g, d) {
+    const worth = d.options.map((c) => (c.kind === "fate" ? (WORTH[c.fate] ?? 1) : -1));
+    const top = Math.max(...worth);
+    return top < 0 ? undefined : worth.indexOf(top);
+  },
+};
+
+/**
+ * Each Fate's picker's wins as a multiple of a fair share, with `fated` picking Fates at random in
+ * every seat (40,000 campaigns on 2026-12-07, with `settle`, `enforce` and `edicts`, about 15,000
+ * picks of each). A Fates are picked at
+ * setup, B Fates after Act I, C Fates after Act II.
+ */
+const WORTH: Record<string, number> = {
+  F14: 1.598,
+  F23: 1.499,
+  F13: 1.408,
+  F15: 1.313,
+  F16: 1.201,
+  F3: 1.143,
+  F24: 1.087,
+  F6: 1.067,
+  F8: 1.039,
+  F20: 1.023,
+  F1: 0.992,
+  F4: 0.983,
+  F2: 0.982,
+  F21: 0.982,
+  F22: 0.935,
+  F5: 0.914,
+  F17: 0.91,
+  F19: 0.908,
+  F7: 0.905,
+  F9: 0.707,
+  F18: 0.629,
+  F11: 0.612,
+  F10: 0.587,
+  F12: 0.552,
 };
 
 /** Medium, with `FATED`'s steps first. `drop` leaves one out. */

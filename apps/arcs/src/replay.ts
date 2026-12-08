@@ -1,19 +1,24 @@
+import { Campaign } from "./campaign.ts";
+import { fated } from "./fated.ts";
 import { type Choice, type Decision, Game, mulberry32, type Policy } from "./game.ts";
 import { defaultPolicy } from "./players.ts";
+
+const campaignBot = fated();
 
 // A game played by people is its seed and the option picked at every decision, bots' too. The
 // state is the game replayed from the seed through those picks, stopped at the next decision
 // nobody has made.
 
-/** A game to replay, with each seat's kind of bot, or false for a person, and whether it plays with Leaders & Lore. */
-export type Setup = { players: number; seed: number; bots: (string | false)[]; leaders?: boolean };
+/** A game to replay, with each seat's kind of bot, or false for a person, and whether it plays with Leaders & Lore or is a Blighted Reach campaign. */
+export type Setup = { players: number; seed: number; bots: (string | false)[]; leaders?: boolean; campaign?: boolean };
 
 /** A saved game's setup, from its seats: a player's or a bot's. */
-export const setup = ({ seats, seed, leaders }: { seats: ({ bot: string } | object)[]; seed: number; leaders?: boolean }): Setup => ({
+export const setup = ({ seats, seed, leaders, campaign }: { seats: ({ bot: string } | object)[]; seed: number; leaders?: boolean; campaign?: boolean }): Setup => ({
   players: seats.length,
   seed,
   bots: seats.map((s) => ("bot" in s ? s.bot : false)),
   leaders,
+  campaign,
 });
 
 /**
@@ -26,7 +31,8 @@ export const setup = ({ seats, seed, leaders }: { seats: ({ bot: string } | obje
 export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
   const dice = mulberry32(setup.seed);
   let draws = 0;
-  const game = new Game({ players: setup.players, rng: () => (draws++, dice()), leaders: setup.leaders });
+  const rng = () => (draws++, dice());
+  const game = setup.campaign ? new Campaign({ players: setup.players, rng }) : new Game({ players: setup.players, rng, leaders: setup.leaders });
   const made: number[] = [];
   let n = 0;
   let drawn = -1;
@@ -43,7 +49,8 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       // on a copy with its own dice, so a bot's random picks don't change the game's
       const copy = game.clone();
       copy.rng = mulberry32(setup.seed + n);
-      i = (bots[kind] ?? defaultPolicy).choose(copy, d);
+      // search.ts doesn't know the campaign, so its bots all play `fated`
+      i = (setup.campaign ? campaignBot : (bots[kind] ?? defaultPolicy)).choose(copy, d);
       made.push(i);
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);

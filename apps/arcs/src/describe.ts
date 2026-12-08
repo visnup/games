@@ -1,13 +1,13 @@
-import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
-import { B_FATES, C_FATES, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
+import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
 import { type Choice, type Game, RAID, type Target } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, symbol, TYPE } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". With `symbols`, a planet's ID symbol follows, for the campaign. */
-export const place = (s: number, symbols = false) => `${cluster(s) + 1} ${TYPE[s] ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`;
+export const place = (s: number, symbols = false) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${TYPE[s] ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`);
 
 export const cardName = (c: Card) => `${c.number} ${c.suit}`;
 
@@ -178,7 +178,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
   }
 }
 
-const FATE_NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+export const FATE_NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
 const ordinal = (k: number) => `cluster ${k + 1}`;
 
 /** What `from` does for `to` in a Summit deal. */
@@ -510,10 +510,20 @@ export function say(line: string, who: (seat: number) => string): string | null 
     const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} +${k}`] : []));
     return `${scored[1][0].toUpperCase()}${scored[1].slice(1)} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
   }
+  const advance = line.match(/^(\d) advances (\d+), to (\d+)$/);
+  if (advance) return `${who(+advance[1])}'s objective advances ${advance[2]}: ${+advance[3] ? `${advance[3]} to go` : "done"}`;
+  const act = line.match(/^Act (\d) ends/);
+  if (act) return `Act ${act[1]} ends`;
+  const roll = line.match(/^rolls (arrow|hex|moon) (crisis|edict) and (\d)$/);
+  if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
-    .replace(/\bBC\d\d\b/g, (id) => courtName(id))
+    .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
+    .replace(/\b(BC\d\d|CC\d+|AID\d+|FAITH\d+|L\d+|F\d{3,4})\b/g, (id) => courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id))
     .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
-    .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades)/g, (seat) => who(+seat))
+    .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
+    .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
+    .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
+    .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/^everyone passes$/, "Everyone passes")
     .replace(/^./, (x) => x.toUpperCase());

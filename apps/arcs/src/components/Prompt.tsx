@@ -2,6 +2,8 @@ import { byHand } from "../cards.ts";
 import { useState } from "react";
 import { cardName, describe, place } from "../describe.ts";
 import { type Choice, type Decision, type Game, mulberry32 } from "../game.ts";
+import { Campaign } from "../campaign.ts";
+import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { SEATS } from "./Map";
 import { WithIcons } from "./Resource";
@@ -73,10 +75,13 @@ export function Prompt({
     );
     return (
       <>
-        <h2 className="label m-0 mb-2">
-          Your decision
-          {turn && ` · ${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
-        </h2>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="label m-0">
+            Your decision
+            {turn && ` · ${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
+          </h2>
+          {decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
+        </div>
         {(moves.length > 0 || battles.length > 0) && (
           <p className="hint mt-0 mb-1">
             {[moves.length && "move ships", battles.length && "battle"]
@@ -142,6 +147,27 @@ export function Prompt({
   );
 }
 
+const campaignBot = fated();
+
+/** What Medium, or `fated` in a campaign, would pick here. */
+function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s: number) => string; decision: Decision }) {
+  const [hint, setHint] = useState<string | null>(null);
+  if (hint) return <p className="hint m-0 text-right text-sm">A bot would: {hint}</p>;
+  return (
+    <button
+      className="quiet text-sm"
+      onClick={() => {
+        const copy = game.clone();
+        copy.rng = mulberry32(1);
+        const c = decision.options[(game instanceof Campaign ? campaignBot : defaultPolicy).choose(copy, decision)];
+        setHint(describe(game, seat, c, who));
+      }}
+    >
+      Hint
+    </button>
+  );
+}
+
 function Stepper({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
   return (
     <label className="flex items-center justify-between gap-2 text-sm">
@@ -159,18 +185,45 @@ function Stepper({ label, value, max, onChange }: { label: string; value: number
   );
 }
 
+/** A move's counts: the player's ships, then a campaign's Imperial ships, the Judge's ships and the Flagship. */
+const SHIPS: [string, (c: Of<"move">) => number][] = [
+  ["Fresh ships", (c) => c.fresh],
+  ["Damaged ships", (c) => c.damaged],
+  ["Fresh Imperial ships", (c) => c.imperial?.[0] ?? 0],
+  ["Damaged Imperial ships", (c) => c.imperial?.[1] ?? 0],
+  ["Fresh Judge's ships", (c) => c.judged?.[0] ?? 0],
+  ["Damaged Judge's ships", (c) => c.judged?.[1] ?? 0],
+  ["Flagship", (c) => +!!c.flagship],
+];
+/** A battle's dice, then whether a campaign's Imperial ships and the Judge's ships join. */
+const DICE: [string, (c: Of<"battle">) => number][] = [
+  ["Assault dice", (c) => c.assault],
+  ["Skirmish dice", (c) => c.skirmish],
+  ["Raid dice", (c) => c.raid],
+  ["With the Imperial ships", (c) => +!!c.imperial],
+  ["With the Judge's ships", (c) => +!!c.judged],
+];
+
+/** Counts to step for `options`, `dims` of each: those any option has, starting from `start`'s, and the option they match. */
+function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => number][], start: C) {
+  const [counts, setCounts] = useState(() => dims.map(([, f]) => f(start)));
+  const shown = dims.flatMap(([label, f], k) => {
+    const max = Math.max(...options.map((o) => f(o.c)));
+    return k === 0 || max > 0 ? [{ label, k, max }] : [];
+  });
+  const match = options.find((o) => dims.every(([, f], k) => f(o.c) === counts[k]));
+  const steppers = shown.map(({ label, k, max }) => <Stepper key={label} label={label} value={counts[k]} max={max} onChange={(v) => setCounts(counts.map((x, j) => (j === k ? v : x)))} />);
+  return { match, steppers, setCounts };
+}
+
 /** How many fresh and damaged ships to move to `to`. */
 function Move({ options, to, choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; choose: (i: number) => void; cancel: () => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
-  const [fresh, setFresh] = useState(most.c.fresh);
-  const [damaged, setDamaged] = useState(most.c.damaged);
-  const match = options.find((o) => o.c.fresh === fresh && o.c.damaged === damaged);
-  const max = (k: "fresh" | "damaged") => Math.max(...options.map((o) => o.c[k]));
+  const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
     <div className="flex flex-col gap-2">
       <p className="m-0 text-sm">To {place(to)}:</p>
-      <Stepper label="Fresh ships" value={fresh} max={max("fresh")} onChange={setFresh} />
-      {max("damaged") > 0 && <Stepper label="Damaged ships" value={damaged} max={max("damaged")} onChange={setDamaged} />}
+      {steppers}
       <div className="flex gap-2">
         <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>
           Move
@@ -192,10 +245,8 @@ function Battle({ game, who, decision, options, choose }: { game: Game; who: (s:
     return hint ?? options.reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
   });
   const [defender, setDefender] = useState(start.c.defender);
-  const [dice, setDice] = useState({ assault: start.c.assault, skirmish: start.c.skirmish, raid: start.c.raid });
   const theirs = options.filter((o) => o.c.defender === defender);
-  const match = theirs.find((o) => o.c.assault === dice.assault && o.c.skirmish === dice.skirmish && o.c.raid === dice.raid);
-  const max = (k: keyof typeof dice) => Math.max(...theirs.map((o) => o.c[k]));
+  const { match, steppers, setCounts } = useCounts(theirs, DICE, start.c);
   const defenders = [...new Set(options.map((o) => o.c.defender))];
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-white/5 p-2">
@@ -208,16 +259,14 @@ function Battle({ game, who, decision, options, choose }: { game: Game; who: (s:
             onClick={() => {
               const o = options.filter((o) => o.c.defender === d).reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
               setDefender(d);
-              setDice({ assault: o.c.assault, skirmish: o.c.skirmish, raid: o.c.raid });
+              setCounts(DICE.map(([, f]) => f(o.c)));
             }}
           >
             {who(d)}
           </button>
         ))}
       </div>
-      <Stepper label="Assault dice" value={dice.assault} max={max("assault")} onChange={(assault) => setDice({ ...dice, assault })} />
-      <Stepper label="Skirmish dice" value={dice.skirmish} max={max("skirmish")} onChange={(skirmish) => setDice({ ...dice, skirmish })} />
-      <Stepper label="Raid dice" value={dice.raid} max={max("raid")} onChange={(raid) => setDice({ ...dice, raid })} />
+      {steppers}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
         {match ? "Battle" : "No such roll"}
       </button>

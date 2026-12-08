@@ -78,6 +78,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
   const [bots, setBots] = useState<Level[]>(["hard", "hard"]);
   const [step, setStep] = useState(stepSpeed);
   const [leaders, setLeaders] = useState(false);
+  const [campaign, setCampaign] = useState(false);
   // each new `now` is a new query, so keep showing the last list while it loads
   const active = useQuery(api.players.active, { table, now });
   const [players, setPlayers] = useState<NonNullable<typeof active>>([]);
@@ -116,7 +117,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
           {bots.map((kind, i) => (
             <li key={`bot${i}`} className={row}>
               <span className="flex-1">Bot</span>
-              <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
+              <span role="group" aria-label="Bot level" className={`flex rounded-lg bg-white/10 p-0.5 ${campaign ? "hidden" : ""}`}>
                 {(Object.keys(LEVELS) as Level[]).map((level) => (
                   <button
                     key={level}
@@ -144,7 +145,11 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
         </ul>
         <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-80">
           Leaders &amp; Lore
-          <input type="checkbox" className="size-4" checked={leaders} onChange={(e) => setLeaders(e.target.checked)} />
+          <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => setLeaders(e.target.checked)} />
+        </label>
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
+          The Blighted Reach campaign
+          <input type="checkbox" className="size-4" checked={campaign} onChange={(e) => setCampaign(e.target.checked)} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
           Show others&apos; plays one at a time
@@ -161,7 +166,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
             <option value="off">Off</option>
           </select>
         </label>
-        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders })}>
+        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign })}>
           Deal {total} players
         </button>
       </section>

@@ -5,11 +5,13 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
+import { Campaign, UPGRADES } from "../campaign.ts";
+import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
-import { cardName, cardTitle, describe, faceDown, say, systems } from "../describe.ts";
+import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Game, RAID, TARGET } from "../game.ts";
 import { replay, setup, undoable } from "../replay.ts";
-import { Map, SEAT_NAMES, SEATS } from "./Map";
+import { CAMPAIGN_NAMES, Map, SEAT_NAMES, SEATS, tint } from "./Map";
 import { lit, pick, type Picking, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
 import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
@@ -31,8 +33,11 @@ const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
-  const who = useCallback((s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`), [saved.names, saved.seats]);
-  const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
+  const who = useCallback(
+    (s: number) => (s >= saved.seats.length ? CAMPAIGN_NAMES[s - saved.seats.length] : (saved.names[s] ?? ("bot" in saved.seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`))),
+    [saved.names, saved.seats],
+  );
+  const bot = (s: number) => ("bot" in saved.seats[s] ? (saved.campaign ? "Bot" : LEVELS[(saved.seats[s] as { bot: Level }).bot].name) : null);
   const picks = useMemo(() => {
     const out: Pick[] = [];
     let [chapter, hand] = [0, 0];
@@ -116,7 +121,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : game.over ? (
           <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
         ) : mine ? (
-          <Prompt game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
+          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={(i) => decide({ game: saved._id, player: me!, n, choice: i })} />
         ) : (
           <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
         )}
@@ -224,11 +229,13 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
                 ))}
               </span>
             )}
-            <span className="font-numbers ml-auto text-lg" title={`Power, of ${TARGET[game.n]} to win`}>
+            <span className="font-numbers ml-auto text-lg" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
               {p.power}
             </span>
           </div>
+          {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
           <Slots game={game} seat={p.seat} />
+          {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
           <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
             <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand`}>
               <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-white/70" />
@@ -266,6 +273,66 @@ function Seats({ game, who, bot, turn, view }: { game: Game; who: (s: number) =>
         </section>
       ))}
     </div>
+  );
+}
+
+/** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
+function Fate({ game, seat }: { game: Campaign; seat: number }) {
+  const fate = game.fate[seat];
+  const name = fate && FATE_NAMES[fate];
+  const stores: [string, string[]][] = [
+    ["Hoard", fate === "F12" ? game.hoard : []],
+    ["Well", fate === "F14" ? Array(game.well).fill("psionic") : []],
+    ["Arsenal", game.has(game.players[seat], "F1503") ? Array(game.arsenal).fill("weapon") : []],
+    ["Vault", fate === "F20" ? game.vault : []],
+  ];
+  return (
+    <div className="mt-1 flex items-baseline gap-2 text-xs">
+      <span className="opacity-60">Act {game.era}</span>
+      {name ? (
+        <b data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")} className="cursor-help underline decoration-dotted underline-offset-2">
+          {name}
+        </b>
+      ) : (
+        <span className="opacity-60">no Fate yet</span>
+      )}
+      {name && <span className="font-numbers opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "objective done"}</span>}
+      {stores.map(
+        ([label, rs]) =>
+          rs.length > 0 && (
+            <span key={label} className="inline-flex items-center gap-0.5">
+              <span className="mr-0.5 opacity-75">{label}</span>
+              {rs.map((r, i) => (
+                <Resource key={i} r={r} className="inline size-3.5" />
+              ))}
+            </span>
+          ),
+      )}
+      <span className="ml-auto opacity-75">{game.regent[seat] ? "Regent" : "Outlaw"}</span>
+    </div>
+  );
+}
+
+/** A Flagship board: each Upgrade's building, with its Armor's above it. Damaged pieces are faint. */
+function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
+  const f = game.flagship[seat];
+  if (!f) return null;
+  const piece = (p: { kind: "city" | "starport"; damaged: boolean } | null, y: number, i: number) =>
+    p ? (
+      <Building kind={p.kind} color={tint(game, seat)} x={i * 28 + 4} y={y} width={18} height={17} opacity={p.damaged ? 0.45 : 1} />
+    ) : (
+      <rect x={i * 28 + 6} y={y + 2} width={14} height={13} rx={3} className="fill-none stroke-white/20" />
+    );
+  return (
+    <svg viewBox="0 0 168 40" className="mt-1 w-44 max-w-full" aria-label="Flagship board">
+      {UPGRADES.map((name, i) => (
+        <g key={name}>
+          <title>{`${name}: ${f.upgrades[i] ? `a ${f.upgrades[i]!.kind}` : "empty"}, Armor ${f.armor[i] ? `a ${f.armor[i]!.kind}` : "empty"}`}</title>
+          {piece(f.armor[i], 1, i)}
+          {piece(f.upgrades[i], 21, i)}
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -309,9 +376,9 @@ function Slots({ game, seat }: { game: Game; seat: number }) {
 }
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
-const Pieces = ({ seat, k, kind }: { seat: number; k: number; kind: (typeof KINDS)[number] }) => (
-  <span className="font-numbers inline-flex items-center gap-1" title={`${k} ${kind}${k === 1 ? "" : "s"}`}>
-    <Icon name={kind} color={SEATS[seat]} field="none" className="size-3.5" />
+const Pieces = ({ color, k, kind }: { color: string; k: number; kind: (typeof KINDS)[number] }) => (
+  <span className="font-numbers inline-flex items-center gap-1" title={`${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`}>
+    <Icon name={kind} color={color} field="none" className="size-3.5" />
     {k}
   </span>
 );
@@ -321,14 +388,14 @@ const KINDS = ["ship", "city", "starport", "agent"] as const;
 /** A seat's captives and trophies by owner. */
 function Spoils({ game, seat }: { game: Game; seat: number }) {
   const p = game.players[seat];
-  const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} seat={o} k={k} kind={KINDS[i]} />)).filter(Boolean);
+  const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={KINDS[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
   return (
     <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3">
       {p.captives.some(Boolean) && (
         <span className="flex items-center gap-3">
           <span className="-mr-1.5 font-sans text-xs opacity-75">Captives</span>
-          {p.captives.map((k, o) => (k ? <Pieces key={o} seat={o} k={k} kind="agent" /> : null))}
+          {p.captives.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
       {trophies.length > 0 && (
@@ -426,7 +493,14 @@ function Ambitions({ game }: { game: Game }) {
                 <td className="py-0.5 capitalize">
                   <AmbitionIcon a={a} className="size-4" /> {a}
                 </td>
-                <td className="text-xs opacity-80">{markers.map((m) => `${m.first}/${m.second}`).join(" + ")}</td>
+                <td className="text-xs opacity-80">
+                  {markers.map((m) => `${m.first}/${m.second}`).join(" + ")}
+                  {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
+                    <span className="ml-1" data-tip="Facedown Conspiracies">
+                      {game.plots.filter((x) => x.box === a).length} ⧉
+                    </span>
+                  )}
+                </td>
                 {game.players
                   .toSorted((p, q) => game.count(a, q) - game.count(a, p))
                   .map((p) => (
@@ -452,8 +526,18 @@ function Court({ game }: { game: Game }) {
           <li key={i} className="border-t border-white/10 pt-2 text-sm first:border-0 first:pt-0">
             <div className="flex items-center gap-2">
               <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
-              <b className="flex-1">{card.name}</b>
-              {agents.map((k, seat) => (k ? <Pieces key={seat} seat={seat} k={k} kind="agent" /> : null))}
+              <b className="flex-1">
+                {card.name}
+                {game instanceof Campaign &&
+                  game.courts
+                    .filter((x) => x.card.id === card.id)
+                    .map((x) => (
+                      <span key={x.fief} className="ml-2 text-xs font-normal opacity-75">
+                        Court token, cluster {x.fief + 1}
+                      </span>
+                    ))}
+              </b>
+              {agents.map((k, seat) => (k ? <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" /> : null))}
             </div>
             <CardText text={card.text} />
           </li>
@@ -506,7 +590,11 @@ export function Card({ card, number }: { card: CardType; number?: number }) {
             ))}
           </span>
         </span>
-        {card.number === 7 ? <Icon name="question" color="#000" field="none" className="size-[1.1em]" /> : card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />}
+        {card.number === 7 || card.faithful ? (
+          <Icon name="question" color="#000" field="none" className="size-[1.1em]" />
+        ) : (
+          card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />
+        )}
       </span>
     </div>
   );

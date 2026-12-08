@@ -5163,7 +5163,8 @@ export class Campaign extends Game {
       this.plots = this.plots.filter((x) => {
         const scored = this.called[AMBITIONS.indexOf(x.box)];
         const place = scored ? this.places(x.box) : [];
-        k += !scored || place[x.of] === 1 || (!place.includes(1) && place[x.of] === 2) ? 1 : -1;
+        const right = x.of < this.n && (place[x.of] === 1 || (!place.includes(1) && place[x.of] === 2)); // at 2 players, place[2] is the neutral
+        k += !scored || right ? 1 : -1;
         return !scored;
       });
       if (k > 0) this.advance(conspirator, k, 3);

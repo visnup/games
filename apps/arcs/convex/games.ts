@@ -55,13 +55,13 @@ const log = async (db: QueryCtx["db"], game: Id<"games">) =>
   ).map((d) => d.choice);
 
 export const start = mutation({
-  args: { table: v.string(), players: v.array(v.id("players")), bots: v.array(bot), leaders: v.optional(v.boolean()) },
-  handler: async (ctx, { table, players, bots, leaders }) => {
+  args: { table: v.string(), players: v.array(v.id("players")), bots: v.array(bot), leaders: v.optional(v.boolean()), campaign: v.optional(v.boolean()) },
+  handler: async (ctx, { table, players, bots, leaders, campaign }) => {
     const { db } = ctx;
     const seats = shuffle([...players.map((player) => ({ player })), ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > 4) throw new Error("2 to 4 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
-    const id = await db.insert("games", { table, seed, seats, leaders });
+    const id = await db.insert("games", { table, seed, seats, ...(campaign ? { campaign } : { leaders }) });
     await play(ctx, (await db.get("games", id))!, [], []);
     return id;
   },

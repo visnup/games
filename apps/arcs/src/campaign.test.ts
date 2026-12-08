@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Campaign, TWISTED } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
-import { describe } from "./describe.ts";
+import { describe, say } from "./describe.ts";
 import { CAMPAIGN_COURT, FATE_CARDS, LIAISONS, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -2801,6 +2801,24 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   assert.ok(!g.fateEdicts().some((t) => t.t === "declare"));
 });
 
+test("Conspirator at 2 players: a Conspiracy in a color nobody plays is wrong, even when the neutral leads", () => {
+  const g = new Campaign({ players: 2, rng: mulberry32(7), first: 0, fates: ["F2", "F3"] });
+  g.era = 3;
+  g.fate = ["F23", "F2"];
+  g.objective[0] = 5;
+  for (const p of g.players) {
+    for (const r of p.slots) if (r) g.supply[r]++;
+    p.slots = p.slots.map(() => null);
+  }
+  g.neutral!.tycoon = 3;
+  g.plots = [{ box: "tycoon", of: 2 }];
+  g.markers[0].box = "tycoon";
+  g.stack = [];
+  g.chapter = 1;
+  g.endChapter();
+  assert.deepEqual([g.objective[0], g.plots], [6, []]);
+});
+
 test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marker, scoring counts right, wrong and facedown ones, a Rival's wrong guess advances; Judge Sets Agenda costs second place's Power", () => {
   const third = (fate: string) => {
     const g = start();
@@ -3345,9 +3363,14 @@ test("Act III: the second Intermission deals C Fates; only a C Fate has an objec
   assert.equal(g.winner, 2);
 });
 
-test("describe words every option of random campaign games through Act III", () => {
+test("describe words every option, and say every log line, of random campaign games through Act III", () => {
+  const who = (s: number) => ["Red", "Teal", "Gold", "White", "the Empire", "the Blight", "the Free States"][s];
   for (let seed = 0; seed < 6; seed++) {
     const g = new Campaign({ players: 2 + (seed % 3), rng: mulberry32(seed), policies: randomPolicy });
+    g.log = (line) => {
+      const s = say(line, who);
+      assert.ok(s === null || !/undefined|NaN|\b(BC|CC|AID|FAITH)\d|\bF\d{3}|^\d |\b\d's/.test(s), `${line} → ${s}`);
+    };
     for (let d = g.decision(); d; d = g.decision()) {
       for (const c of d.options) {
         const s = describe(g, d.seat, c);

@@ -552,3 +552,16 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
     .flatMap((c) => (c.id === "F1102" ? [c, { ...c, print: "F1702" }] : [c]))
     .map((c) => [c.print ?? c.id, c]),
 );
+
+/** Every Court card the campaign adds, by id. */
+export const CAMPAIGN_CARDS: ReadonlyMap<string, Court> = new Map(
+  [
+    COUNCIL,
+    ...CAMPAIGN_COURT,
+    ...LIAISONS,
+    ...UNSTABLE,
+    ...Object.values(REFUGEES),
+    ...[RESOLUTION, RESOLUTION2].flatMap((r) => Object.values(r).flatMap((x) => [...x.done, ...x.failed])),
+    ...Object.values(FATE_CARDS),
+  ].flatMap((c) => [[c.id, c] as const, [c.print ?? c.id, c] as const]),
+);

@@ -1,0 +1,98 @@
+{
+  "Steward": {
+    "1": "***Consolidate Your Imperial Power***\nEach time you win an ambition while you're the First Regent, advance 1  for each Power you gain from it.\n*Count bonus Power from city slots uncovered on your player board. For example, if you gain 5 Power from winning an ambition and gain 5 bonus city Power, advance your objective marker 10 spaces.*",
+    "2": "***Expand the Empire***\nAt the end of each chapter, if you're the First Regent, **advance** 1  for each cluster where the Empire controls any systems.\n***Ensure the Emperor's Tribute***\nAt the end of each chapter, **advance** 1  for each resource in the First Regent's Imperial Trust.\n*You advance this way even if you're not First Regent.*",
+    "3": "***Entrench the Empire in the Reach***\nYou're a Regent and the Empire controls all Outlaw cities or there are no Outlaws.\nYou're the ***First Regent*** and the Imperial Trust has more resources than the current Chapter."
+  },
+  "Founder": {
+    "1": "***Inspire Confidence in the Cause***\nWhile you're an Outlaw, **advance** 3 for each ambition you win.\n***Defy the Empire's Grip***\nAt the end of a chapter, if you're an Outlaw, **advance** 1 for each system you control.\n*You can become an Outlaw when you call a Summit or when you declare an ambition, using your Parade Fleets card.*",
+    "2": "***Distribute Power Fairly***\nWhen the Commonwealth wins the Commonwealth ambition, **advance 2** for each Member of the Commonwealth.\n*This is explained more on the Commonwealth Ambition card.*\n*Everyone starts as a Member, but stops being a Member if they harm a Free city.*\n***Protect Freedom in the Reach***\nAt the end of a chapter, **advance 1** for each Free city on the map not controlled by the Empire.\n*The Empire controls a system with just 1 fresh Imperial ship.*",
+    "3": "***Secure Freedom for All***\nThe Commonwealth won the Commonwealth ambition and...\n3 Free cities are neither controlled by the Empire nor a player who is not a Commonwealth Member.\n7 Free cities are neither controlled by the Empire nor a player who is not a Commonwealth Member."
+  },
+  "Magnate": {
+    "1": "***Close Deals with Rivals***\nIn Summit Negotiations, **advance 2** each time a Rival gives you a Favor or resource, except one that you gave them during this Summit.\n***Export to the Galactic Core***\nIn Summit Negotiations, **advance 2** each time you choose to discard 3 resources.\n*You can fulfill both objectives multiple times in one Summit!*\n*Summits happen from Event cards and the Imperial Council.*\n*You can't discard resources from your Merchant League—they're frozen except for the Transfer Asset action.*",
+    "2": "***Corner the Market...***\n**Advance 1** each time you gain a Monopoly card from the supply.\n*Players can gain Monopolies as described on the Gain Monopolies edict in the rules booklet.*\n***...And Hold It***\nAt the end of a chapter, **advance 1** for each Monopoly card you have.",
+    "3": "***Escape the Reach, Content with Your Riches***\nHave any Monopolies\nHave at least 2 Monopolies\nAfter scoring, you must scrap 1 Monopoly you have and all of your resources of that Monopoly type.\n*Scrap all resources in your play area, whether they're on your player board, on the Monopoly, Imperial Trust, on Merchant League, and so on!*\n*If you have no Monopolies, do not scrap resources.*"
+  },
+  "Advocate": {
+    "1": "***Prove Yourself to the Overseers***\nWhile you have Guild Overseers, ***advance 3*** each time you use the Prelude action of a Guild card that discards itself.\n*The Guild Overseers card limits when you can use Guild cards, including Guild Investigators!*\n***Keep the Guilds in Power***\nWhile you have Guild Overseers, **advance 2** each time you take the Recover action of your Guild Investigators.",
+    "2": "***Connect with the Guilds***\nAt the end of a chapter, ***advance 1*** for each different suit of Guild card you have.\n***Improve Your Standing***\nAt the end of a chapter, **advance `symbol\"clock`1** for each Rival that you have more Guild cards than.\n*The Advocate's Demand edict will help you advance these objectives!*",
+    "3": "***Consolidate Guild Supremacy***\nHave more different suits of Guild cards than the current Chapter.\nGuild cards make up more than half of the Court.\n*The second grand ambition counts attached cards. For example, if the Court has the Imperial Council, 3 cards, and 2 attached cards, this grand ambition requires 4 Guild cards.*\n*Remember that you can attach a Guild card to the Imperial Council, since it's a card in the Court. It doesn't even have to be In Session!"
+  },
+  "Caretaker": {
+    "1": "***Find the Golems***\nEach time you win an ambition, **advance 2** for each Golem you have.\n*You can take Golems from the map with your Golem Beacon card.*\n***Use the Golems***\n**Advance 2** each time any player spends a Golem in their Prelude.\n*Advance even if the player chooses not to use the Golem's Prelude action.*",
+    "2": "***Collect the Galaxy's Knowledge***\n**Advance 2** each time you secure a lore card.\nIn Summit Negotiations, **advance 1** each time a Rival gives you a lore card using Transfer Lore, unless you gave them that lore card during the same Summit.\n*The Knowledge Set Free card lets players give away lore in Summits.*\n***Build the Largest Collection***\nAt the end of a chapter, **advance 1** for each Rival that you have more lore cards than.",
+    "3": "***Consume Dangerous Lore with the Golems, but Silence Them Before They Eat Everything***\nAt the end of a chapter, you have a Golem and choose to scrap 1 lore card you have except the Golem Hearth.\nAt the end of a chapter, you choose to scrap 1 Golem you have.\n*You can take each of these actions once per chapter. You may scrap the Golem after scrapping the lore card.*"
+  },
+  "Partisan": {
+    "1": "***Sow Division in the Reach***\n**Advance `symobl:clock`1** each time you get the initiative marker in any way.\n*Your Partisan Seizing card changes how you seize the initiative—instead of discarding an extra card, you need to Provoke Outrage.*\n***Appeal to Your Supporters***\n**Advance 2** each time you win an ambition where you don't have Outrage for the resource it counts. Weapon Outrage stops you from advancing by winning Warlord.",
+    "2": "***Show Your Leadership***\n**Advance 1** each time you play an action card while you have the initiative.\n***Burnish Your Image***\nWhen you return Outrage using People's Hero, **advance 1** for each Guild card you have.",
+    "3": "***Form a Dominant Power Bloc*** Have more Guild cards than each Rival. Have the initiative marker."
+  },
+  "Admiral": {
+    "1": "***Prove Yourself as a New Admiral***\nWhile you're a Regent and winning an ambition, **advance 1** for each Imperial ship that anyone places on the map.\n*Imperial ships are placed with the Use Imperial Foundries and Govern the Imperial Reach (Policy of Escalation) edicts.*\n***Demonstrate the Navy's Might***\nWhile you're a Regent, **advance 1** for each Trophy you take in battle with attacking Imperial ships.\n*To advance, you can battle Blight, Free cities, and Outlaws.*\n*You can attack with both Loyal and Imperial ships, and the Imperial ship can be destroyed.*",
+    "2": "***Expand the Navy's Holdings***\nAt the end of a chapter, if you're a Regent, **advance 1** for each planet controlled by the Empire.\n***Crush the Empire's Foes***\nWhile you're a Regent, **advance 2** for each Outlaw piece you take as a Trophy in battle.\n*Unlike in Act I, you don't advance from Blight anymore!*\n***Dominate Rival Regents***\nWhile you're a Regent, **advance 2** for each Regent agent you capture.\n*This doesn't count pieces transferred during Summits.*",
+    "3": "***Keep the Monopoly on Force***\nYou're a Regent and...\nYou control at least 9 planets.\nYou have more Loyal ships on the map than each Rival. *You control planets that are controlled by the Empire if you're the First Regent.*"
+  },
+  "Believer": {
+    "1": "***Spread the Good Word***\nEach time you win an ambition, **advance 1** for each action pip on the top card of the Faithful action card stack. If the stack is empty, **advance 10** instead.\n*Using your Spreading the Faith card, you can attach Faithful action cards from their stack onto cards in the Court.*\n*If you win multiple ambitions in the same chapter, advance multiple times!*",
+    "2": "***Develop the Ideals of your Faith***\nEach time you win an ambition that has an Ideal marker, **advance 1** for each Power you gain from it.\n*As described on Doctrinal Faith in the rules booklet, players place Ideals on ambitions they declare on turns where they play Faithful action cards.*\n*Count bonus Power from city slots uncovered on your player board. For example, if you gain 5 Power from winning an ambition with an Ideal marker and gain 5 bonus city Power, advance your objective marker 10 spaces.*",
+    "3": "***Guide the Flock***\nTwo ambition markers are on ambitions with Ideals.\nAll three ambition markers are on ambitions with Ideals.\n*This objective checks for how many ambition **markers** are on ambitions with Ideals, not how many different ambitions with Ideals have markers.*"
+  },
+  "Pathfinder": {
+    "2": "***Find the Portal***\n**Advance 1** each time a \"Check\" Clue token is placed. This cannot complete your objective.\n**Advance 8** when the Portal token is placed.\n*Your Uncovering Clues ability card describes how Clues and the Portal are placed.*",
+    "3": "***See the Pilgrims Delivered***\nControl the Portal token.\nHave more Pilgrims on this card than the current Chapter.\n*Your Pilgrims and the Portal card says how to move Pilgrims and get them on this card.*"
+  },
+  "Hegemon": {
+    "2": "***Plant Banners of the New Order***\nAt the end of a chapter, **advance 1** for each Banner on the map.\nIf you won any number of ambitions, **advance 1** for each Banner on the map again.\n*For example, if you win 3 ambitions and 2 Banners are on the map, you advance 4.* \n*Your Planting Banners card explains how to place Banners.*",
+    "3": "***Form One Body, One Mind***\nNo Rival won the Tyrant ambition.\nMore Banners are on the map than the current Chapter."
+  },
+  "Planet Breaker": {
+    "2": "***Repair the Planet Hammer***\n**Advance 1**  for each Hammer Fragment you take from the map.\n***Crush a Planet into Dust***\n**Advance 6** when you use the Break World action of the Planet Hammer and flip a Hammer token to its Broken World side.\n*You gain the Hammer of Worlds once you collect all 6 Hammer Fragments.*",
+    "3": "***Break the Worlds of the Reach***\nNo Rival wins the Warlord ambition and...\nEvery player has Outrage.\nMore buildings are on the Breaking Worlds card than the current Chapter, or there are no buildings on the map."
+  },
+  "Pirate": {
+    "2": "***Grow Your Hoard of Resources*\nAt the end of a chapter, **advance 1** for each resource in your Pirate Hoard.\n*Basically, you get resources on your Hoard by stealing them.*\n***Embarrass Your Rivals with Riches***\nAt the end of a chapter, **advance `** for each type of resource that your Pirate Hoard has more of than each Rival.\n*Don't count Guild cards.*\n*With 2 players, count resources on ambition boxes as a Rival.*",
+    "3": "***Laugh at Your Rivals’ Folly***\nYour Pirate Hoard card has at least 2 resources and...\nYou choose to declare truthfully that no Rival pieces are in the Pirate Haven's system.\nYou choose to declare truthfully that a Loyal piece is in the Pirate Haven's system.\n***At the end of Act III,*** the Pirate's Rivals in turn order may each choose 1 planet that they control. Reveal the True Rumor tokens to show the Pirate Haven's planet. If any player chose the Pirate Haven's planet, they gain 10 Power and you lose 10 Power. If no one did, you gain 10 Power."
+  },
+  "Blight Speaker": {
+    "2": "***Contact an Ancient Intelligence**\nEach time you win an ambition, **advance  1** for each Blight in systems with Loyal ships.\n***Spread the Spores of New Life***\n**Advance  1** each time you place Blight on the map using your Spore Ships card.",
+    "3": "***Gorge the Blight with Bodies***\nNo Rival wins the Warlord ambition.\nBlight Hunger has more pieces than the current Chapter."
+  },
+  "Pacifist": {
+    "2": "***Commit to Pacifism***\nAt the end of a chapter, **advance  2** if you have no Trophies, and **advance  1** if you have no Captives.\n***Spread Empathy***\n**Advance  1** for each Psionic you spend in your Prelude while Empath is declared.",
+    "3": "***Demonstrate Nonviolence***\nYou have no Trophies or Captives.\nIn total, your Rivals have more Psionic resources than you."
+  },
+  "Peacekeeper": {
+    "2": "***Restrict the Weapons Supply***\nAt the end of a chapter, **advance 1** for each Weapon you have.\n***Control the Arms Manufacturers***\nAt the end of a chapter, **advance 1** for each Weapons planet you control.\n*For objectives, you control Empire-controlled planets if you're the First Regent.*",
+    "3": "***A Peaceful Reach***\n2 clusters or more are at Peace.\n5 clusters or more are at Peace.\n*You can flip clusters to Peace using your Peace Accords card.*\n*If you're an Outlaw, the First Regent can easily flip clusters to War by using the Empire Balks at Peace edict.*\n*The Peace Dividends edict can encourage players to keep clusters at Peace.*"
+  },
+  "Warden": {
+    "2": "***Control the Fiefs’ Seats***\nAt the end of a chapter, **advance 2** for each Seat you control.\n*Seat tokens are placed using the Claims of Nobility card.*\n***Lord Over the Fiefs***\nAt the end of a chapter, **advance 1** for each city in all Fiefs you are Lord of.\n*You are the Lord of a Fief if you placed its Seat.*\n*When counting cities in your Fiefs, include Free cities and cities with Seat tokens.*",
+    "3": "***Return to the Old Ways*** You are Lord of more Fiefs than each Rival.\nYou control more Seats than the current Chapter."
+  },
+  "Overlord": {
+    "3": "***Rule by Fear Alone***\nAt the end of a chapter, **advance 1** for each resource type you have that matches your Outrage.\n***Control by Fear Alone***\nAt the end of a chapter, **advance 2** for each planet type you control that matches your Outrage.\n*If you're First Regent, you control all Empire-controlled systems for objectives.*\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Survivalist": {
+    "3": "***Keep the People Safe***\nEach time you win an ambition, **advance 1** for each Captive you have or for each Bunker on the map, whichever is lower.\n***Protect Against the Blight***\n**Advance 1** each time a Blight Crisis happens at a planet with a Bunker.\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Redeemer": {
+    "3": "***Subdue the Keepers***\nAfter scoring, if you won Keeper or it was not declared, **advance 3.**\n***Shatter the Relics***\nAfter scoring, if you won any ambitions, you may scrap any number of Relics you have. For each you scrap, **advance 2.**\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Guardian": {
+    "3": "***Give Back to the Land***\nAt the end of a chapter, if you win Tyrant or it's not declared, **advance 1** for each Material or Fuel in your Captives.\n***Guard the Reach's Splendor***\nAt the end of a chapter, if you win Edenguard or it's not declared, **advance 1** for each Material and Fuel planet you control.\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Naturalist": {
+    "3": "***Live in the Garden***\nAt the end of a chapter, if you win Blightkin or it is not declared, **advance 1** for each system you control that has any fresh Blight.\n*Your Blight Society lets you repair Blight and helps you coexist with them.*\n*Your Spore Guides helps you add Blight to the map.*\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Gate Wraith": {
+    "3": "***Collapse the Gates of the Reach***\nEach time you win an ambition, **advance 1** for each Passage token on the map.\n***Control the Twisted Passage***\nAt the end of a chapter, before scoring, **advance 1** for each Passage token on the map if you control the Twisted Passage.\n*Check control before pieces return from The Dead Live.*\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Conspirator": {
+    "3": "***Control the Proceedings***\nWhen scoring ambitions, **advance 1** for each correct revealed Conspiracy and each unrevealed Conspiracy.\n*Conspiracies are scored as described on the Scoring Conspiracies card.*\n*Conspiracies are placed as described on the Conspiracies card and removed by Rivals as described on the Foiling Conspiracies card.*\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  },
+  "Judge": {
+    "3": "***Balance the Reach***\nAt the end of a chapter, **advance 1** for each ambition where any players are tied for first place.\n*If you're playing with 2 players, the resources on ambitions can cause a player to tie.*\n*If a Commonwealth ambition is declared, it only advances the Judge if individual players tie for first place. Do not combine ambition values for this.*\n**At the end of a chapter, you win the game if you completed your objective and have at least 1 Power.**"
+  }
+}
