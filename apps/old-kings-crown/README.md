@@ -118,4 +118,14 @@ Against the league of v3 to v8, with v8 at 31.4% and 54.5% (20,000 games, ±0.7 
 
 The Necropolis won only while it was the one Herald away from the Battlefield. At 3 and 4 players it went into the league as a v9 (40,000 games). There it won 29.9% at 4 players and 37.9% at 3, and v8 won 30.5% and 40.7%.
 
+Against the league of v3 to v8, with v8 at 31.4% and 54.5% (20,000 games, ±0.7 points):
+
+| variant                                                     | 4 players | 2 players |
+| ----------------------------------------------------------- | --------: | --------: |
+| govern only cards of Strength 6 or less                     |     32.0% |     54.7% |
+| govern only cards of Strength 7 or less (40,000 games)      |     32.2% |     55.5% |
+| govern only cards of Strength 9 or less (40,000 games)      |     32.5% |     55.9% |
+| the Shrine puts hand cards of Strength 3 or less on the Deck |     31.2% |     54.6% |
+| the Shrine puts nothing on the Deck                          |     31.8% |     54.5% |
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

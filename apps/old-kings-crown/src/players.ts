@@ -129,9 +129,12 @@ export const STEPS = {
     if (t.t !== "act") return;
     return indexOf(d, (c) => ALWAYS.has(c.kind));
   },
-  /** Govern with the card worth least in a Clash, into the Council of Oaths (v4: 8.2 points at 4 players and 6.6 at 2 over Oaths then Secrets). */
+  /**
+   * Govern with the card worth least in a Clash, into the Council of Oaths (v4: 8.2 points at 4 players and 6.6 at 2 over Oaths then Secrets).
+   * Never govern a card stronger than 8 (v9: 1.5 points at 4 players and 1.5 at 2).
+   */
   govern(g, d, t) {
-    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" ? 10 - strength(c.a!) : -Infinity));
+    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" && strength(c.a!) <= 8 ? 10 - strength(c.a!) : -Infinity));
     if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
   },
   /** Journey with the weakest card that has Lore. */

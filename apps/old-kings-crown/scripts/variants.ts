@@ -28,6 +28,14 @@ const bidAt =
     return best(d, (c) => (CARDS[c.a!].strength === 0 ? -20 : -Math.abs(CARDS[c.a!].strength - x)));
   };
 
+/** Governs the weakest card with Votes into the Council of Oaths, only if its Strength is at most `max`. */
+const governUpTo =
+  (max: number): Step =>
+  (g, d, t) => {
+    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" && CARDS[c.a!].strength <= max ? 10 - CARDS[c.a!].strength : -Infinity));
+    if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
+  };
+
 /** Each version's steps that the next version changed, oldest first, for the league. */
 export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
   v3: {
@@ -82,6 +90,7 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
       return indexOf(d, (o) => o.kind === "done");
     },
   },
+  v8: { govern: governUpTo(Infinity) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place. */
