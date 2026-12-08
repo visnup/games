@@ -1212,6 +1212,7 @@ export class Game {
       case "chapter": {
         const cards = shuffle(this.cards(), this.rng);
         for (const p of this.players) p.hand = cards.splice(0, 6);
+        this.passes = 0;
         this.log?.(`chapter ${this.chapter}, initiative ${this.initiative}`);
         this.stack.push({ t: "lead" });
         if (this.n === 2) this.stack.push({ t: "mulligan", seat: (this.initiative + 1) % 2 });

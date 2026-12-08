@@ -481,6 +481,10 @@ test("passing the initiative ends the round; everyone with cards passing ends th
   g.decision();
   assert.equal(g.chapter, 2);
   assert.ok(g.players.every((p) => p.hand.length === 6));
+  // the new chapter counts passes afresh
+  g.apply({ kind: "pass" });
+  g.decision();
+  assert.equal(g.chapter, 2);
 });
 
 test("Outrage waits for every hit, then each city provokes Outrage and ransacks in turn, before the raid", () => {
