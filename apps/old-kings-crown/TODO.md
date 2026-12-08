@@ -12,7 +12,7 @@ Started on 2026-12-07: a default player of named rules in `players.ts`. `README.
 
 v10 is the default. `scripts/variants.ts` keeps v3 to v9 for the league. Dropping each step on v9 (40,000 games) found `always` cost 2 points, because it took the Councils' Actions before Governing. Dropping `slot`, `rally2`, `ambush` or `keep` costs at most 1 point. Each is worth a variant.
 
-- Turn `decisions.ts`'s clearest swaps on v9 at 2 players into variants: Heirs and Champions placed elsewhere lost.
+- Run `decisions.ts` on v10 at 4 players, and turn its clearest swaps into variants.
 - Bid by the worth of the Kingdom Card the Bid can win.
 
 ## 3. Hard

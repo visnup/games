@@ -163,4 +163,13 @@ Against the league of v3 to v9, with v9 at 31.9% and 59.0% (20,000 games, ±0.7 
 | keep Heirs and Champions in hand, and place them only when nothing else is left |      9.9% |     19.8% |
 | bid a Champion whenever holding one, but in the last Round          |     24.1% |     47.7% |
 
+Against v10, with v10 at 24.9% and 50.2% (40,000 games, ±0.5 points), each variant never takes one of the Actions that only gain:
+
+| variant                                        | 4 players | 2 players |
+| ---------------------------------------------- | --------: | --------: |
+| never the Council of Oaths                     |      8.3% |     27.4% |
+| never School of the Streets                    |     20.6% |     45.4% |
+| never School of the Stones                     |     24.8% |     48.0% |
+| never any one of the other 14                  | 24.3–25.3% | 49.6–50.4% |
+
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
