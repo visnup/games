@@ -5,7 +5,8 @@ import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { CARDS, COUNCILS, FAVOURS, KINGDOM, LOCATIONS, REGIONS, TACTICS, TEXT } from "../cards.ts";
-import { FACTION_NAMES, history, label, prompt } from "../describe.ts";
+import { SPEEDS, stepSpeed } from "kit/speed.ts";
+import { FACTION_NAMES, HIDDEN, history, label, prompt } from "../describe.ts";
 import type { Choice, Decision, Game } from "../game.ts";
 import { replay, setup } from "../replay.ts";
 
@@ -20,7 +21,7 @@ export const COLORS = ["#4a90d9", "#d9534f", "#a46fd6", "#5cb85c"];
 const STEP_NAMES: Record<string, string> = { spring: "Spring", day: "Summer", fresh: "Summer", autumn: "Autumn" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
-type Pick = { seat: number; text: string; round: number };
+type Pick = { seat: number; text: string; round: number; hidden: boolean };
 
 /** The season the game is in, from the task it waits on. */
 function season(g: Game) {
@@ -38,20 +39,31 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const view = seat < 0 ? 0 : seat;
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
-  const replayed = useMemo(() => replay(people, saved.log), [people, saved.log]);
+  const [step] = useState(() => SPEEDS[stepSpeed()]);
+  const [shown, setShown] = useState(saved.log.length);
+  const at = step ? Math.min(shown, saved.log.length) : saved.log.length;
+  const caught = at === saved.log.length;
+  const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
   const { game, decision, n } = replayed;
+  const factions = useMemo(() => replay(people, []).game.players.map((p) => p.faction), [people]);
   const who = useCallback(
-    (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${FACTION_NAMES[game.players[s].faction]} (${LEVELS[(saved.seats[s] as { bot: Level }).bot].name})` : `Player ${s + 1}`),
-    [saved.names, saved.seats, game],
+    (s: number) => saved.names[s] ?? ("bot" in saved.seats[s] ? `${FACTION_NAMES[factions[s]]} (${LEVELS[(saved.seats[s] as { bot: Level }).bot].name})` : `Player ${s + 1}`),
+    [saved.names, saved.seats, factions],
   );
   const picks = useMemo(() => {
     const out: Pick[] = [];
-    replay(people, saved.log, {}, (g, d, c) => out.push({ seat: d.seat, text: history(g, view, d.seat, c, who), round: g.round }));
+    replay(people, saved.log, {}, (g, d, c) => out.push({ seat: d.seat, text: history(g, view, d.seat, c, who), round: g.round, hidden: d.seat !== view && HIDDEN.has(c.kind) }));
     return out;
   }, [people, saved.log, view, who]);
+  useEffect(() => {
+    if (caught) return;
+    const p = picks[at];
+    const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : p.hidden ? step * 0.3 : step);
+    return () => clearTimeout(timeout);
+  }, [at, caught, saved.log.length, picks, step, seat]);
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
-  const mine = decision && decision.seat === seat ? decision : null;
+  const mine = caught && decision && decision.seat === seat ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
 
   useEffect(() => {
@@ -87,8 +99,13 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           ) : (
             <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
           )}
+          {!caught && (
+            <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
+              Skip ahead
+            </button>
+          )}
         </section>
-        <Log picks={picks} who={who} game={game} />
+        <Log picks={picks.slice(0, at)} who={who} game={game} />
       </aside>
     </div>
   );

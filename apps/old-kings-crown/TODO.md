@@ -32,7 +32,6 @@ Against Hard with 32 deals at 2 players (400 games, ±5 points), 64 deals won 57
 
 Started on 2026-12-07: a Next.js and Convex app like `../arcs`'s, at localhost:3060. A 3-player game against two Hard bots plays to the end.
 
-- Show others' plays one at a time (`kit/speed.ts`), as arcs does.
 - Undo a pick that drew nothing hidden.
 - Pick a card or a Region on the board, not only from the list.
 - A Playwright spec that plays a game against bots.

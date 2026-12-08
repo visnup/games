@@ -170,7 +170,7 @@ const PICKS: Partial<Record<string, string>> = {
 };
 
 /** Picks that hide the card from everyone else: Bids, placements and tie-breaks are face-down. */
-const HIDDEN = new Set(["bid", "place", "tie"]);
+export const HIDDEN = new Set(["bid", "place", "tie"]);
 
 /** A pick as someone else at the table sees it. */
 export function history(g: Game, viewer: number, seat: number, c: Choice, who: (seat: number) => string) {
