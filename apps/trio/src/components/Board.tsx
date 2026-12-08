@@ -9,7 +9,9 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { type Choice, Game, LINKS, mulberry32, value } from "../game.ts";
 import { replay, setup } from "../replay.ts";
+import { serape } from "../serape.ts";
 import { muted, setMuted, sounds } from "../sound.ts";
+import { Picado } from "./Picado";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -19,9 +21,9 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 };
 
 /** Each value's color, 1 to 12. */
-const COLORS = ["#555", "#7b3fa0", "#e8742a", "#2c6fbf", "#d8457a", "#3a9a5b", "#1f9e6e", "#d4a72c", "#c0392b", "#1f8a8a", "#d99a12", "#6aa832", "#1fa5a0"];
+const COLORS = ["#555", "#e3266f", "#ee7a12", "#139e9c", "#2f6fd0", "#5f9e2a", "#8e44ad", "#d62828", "#c98a00", "#ff4f98", "#0f7f55", "#b5532a", "#1d3f8f"];
 /** Each seat's color. */
-const SEATS = ["#f2c14e", "#4ec9f2", "#f2638e", "#7ee06a", "#b48cff", "#ff9a4e"];
+const SEATS = ["#ffc93c", "#19b3b1", "#ff5f9e", "#7cc242", "#b07ce0", "#f28c28"];
 
 /** Bots' names, a different initial each, dealt out by a game's seed. */
 const BOTS = ["Ada", "Biscuit", "Clem", "Dot", "Ezra", "Fig", "Gus", "Hazel", "Iggy", "Juno", "Kit", "Lulu", "Mo", "Nell", "Otto", "Pip", "Rosie", "Sully", "Tilly", "Waldo"];
@@ -118,7 +120,6 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
     s,
     mine: s === seat,
     name: s === view ? (seat < 0 ? name(s) : "Your hand") : name(s),
-    level: "bot" in saved.seats[s] ? saved.seats[s].bot : undefined,
     active: turn === s && !over,
     thinking: turn === s && caught && !mine && !over,
     up,
@@ -129,6 +130,7 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
   });
   return (
     <div className="board">
+      <Picado />
       <header className="topbar">
         <Link href="/" className="brand">
           Trio
@@ -145,7 +147,7 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
           {quiet ? "🔇" : "🔊"}
         </button>
       </header>
-      <div className="opponents">
+      <div className="opponents" style={{ "--slots": dealt.hands[0].length } as CSSProperties}>
         {others.map((s) => (
           <Seat key={s} {...seatProps(s)} />
         ))}
@@ -165,21 +167,24 @@ export function Board({ game: saved, me, lobby }: { game: Saved; me?: Id<"player
           ) : over ? (
             <p className="banner">{game.winner === undefined ? "No one won." : `${name(game.winner)} won!`}</p>
           ) : mine ? (
-            <>
-              <p className="banner you">{game.revealed.length ? `Find ${3 - game.revealed.length} more ${value(game.revealed[0])}${game.revealed.length === 1 ? "s" : ""}` : "Your turn!"}</p>
-              <p className="hint">{game.revealed.length ? "Keep going: a different number ends your turn." : "Turn up the lowest or highest card of any hand, or a card in the middle."}</p>
-            </>
+            <p className="banner you">{game.revealed.length ? `Find ${3 - game.revealed.length} more ${value(game.revealed[0])}${game.revealed.length === 1 ? "s" : ""}` : "Your turn!"}</p>
           ) : turn !== undefined ? (
             <p className="banner">{whose(turn)} turn</p>
-          ) : null}
-          {hold && (
-            <>
-              <p className="hint">Remember where they were!</p>
-              <button className="primary mt-1" autoFocus onClick={() => setSettled(shown)}>
-                Continue
-              </button>
-            </>
+          ) : (
+            <p className="banner" />
           )}
+          <div className="below">
+            {hold ? (
+              <>
+                <p className="hint">Remember where they were!</p>
+                <button className="primary" autoFocus onClick={() => setSettled(shown)}>
+                  Continue
+                </button>
+              </>
+            ) : (
+              mine && <p className="hint">{game.revealed.length ? "Keep going: a different number ends your turn." : "Turn up the lowest or highest card of any hand, or a card in the middle."}</p>
+            )}
+          </div>
         </div>
       </div>
       <Seat {...seatProps(view)} big />
@@ -267,7 +272,6 @@ function Seat({
   s,
   mine,
   name,
-  level,
   active,
   thinking,
   up,
@@ -281,7 +285,6 @@ function Seat({
   s: number;
   mine: boolean;
   name: string;
-  level?: Level;
   active: boolean;
   thinking: boolean;
   up: Set<number>;
@@ -297,11 +300,10 @@ function Seat({
   const whose = mine ? "your" : `${name}'s`;
   const mid = (hand.length - 1) / 2;
   return (
-    <section className={`seat ${big ? "you" : ""} ${active ? "active" : ""}`} style={{ "--seat": SEATS[s], "--n": hand.length } as CSSProperties}>
+    <section className={`seat ${big ? "you" : ""} ${active ? "active" : ""}`} style={{ "--seat": SEATS[s], "--n": hand.length, "--stripes": serape(name) } as CSSProperties}>
       <div className="seat-head">
         <span className="avatar">{mine ? "★" : name[0]?.toUpperCase()}</span>
-        <span className="font-semibold">{name}</span>
-        {level && <span className="badge">{LEVELS[level].name}</span>}
+        <span className="min-w-0 truncate font-semibold">{name}</span>
         {thinking && (
           <span className="dots" aria-label="thinking">
             <i />

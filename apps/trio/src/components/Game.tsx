@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board, type Level, LEVELS } from "./Board";
+import { Picado } from "./Picado";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-80";
 
@@ -43,7 +44,13 @@ export function Game({ table }: { table: string }) {
       <p className={notice}>Every seat is taken.</p>
     );
   const lobby = <Lobby table={table} me={player.id} />;
-  if (!game) return <div className="grid min-h-dvh place-items-center p-4">{lobby}</div>;
+  if (!game)
+    return (
+      <div className="flex min-h-dvh flex-col p-4">
+        <Picado />
+        <div className="m-auto w-full">{lobby}</div>
+      </div>
+    );
   // a finished game shows the lobby over the board, once the last reveal has played
   const over = game.winner !== undefined;
   const seated = game.seats.some((s) => "player" in s && s.player === player.id);
@@ -78,7 +85,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     return () => clearTimeout(timeout);
   }, [rename, me, name]);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
-  const [bots, setBots] = useState<Level[]>(["default", "default", "default", "default"]);
+  const [bots, setBots] = useState<Level[]>(["default", "default", "default"]);
   // each new `now` is a new query, so keep showing the last list while it loads
   const active = useQuery(api.players.active, { table, now });
   const [players, setPlayers] = useState<NonNullable<typeof active>>([]);
@@ -91,7 +98,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
   return (
     <section className="panel mx-auto w-full max-w-sm p-6">
-      <h1 className="font-display m-0 text-center text-2xl font-bold tracking-wide uppercase">Trio</h1>
+      <h1 className="brand m-0 text-center text-3xl">Trio</h1>
       <p className="mt-2 mb-5 text-center text-sm opacity-70">Share this page&apos;s address to bring people to the table.</p>
       <ul className="flex flex-col gap-2">
         {players.map((p) =>
@@ -145,14 +152,13 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
       <div role="group" aria-label="Mode" className="mt-4 flex rounded-lg bg-white/10 p-0.5">
         {(
           [
-            ["simple", "Simple", "Three trios win, or the 7s"],
-            ["spicy", "Spicy", "Two linked trios win, or the 7s. Each card's corners name its links."],
+            ["simple", "Simple"],
+            ["spicy", "Spicy"],
           ] as const
-        ).map(([m, name, title]) => (
+        ).map(([m, name]) => (
           <button
             key={m}
             aria-pressed={m === mode}
-            title={title}
             className={`flex-1 rounded-md py-1 text-sm transition-colors ${m === mode ? "bg-white font-semibold text-black" : "bg-transparent text-white/70 hover:text-white"}`}
             onClick={() => setMode(m)}
           >
@@ -160,7 +166,12 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
           </button>
         ))}
       </div>
-      <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 3 || total > 6} onClick={() => start({ table, players: players.map((p) => p._id), bots, mode })}>
+      <p className="mt-2 mb-0 min-h-[4lh] text-sm opacity-75">
+        {mode === "simple"
+          ? "Win with any three trios, or with the trio of 7s alone."
+          : "Win with two linked trios, or with the trio of 7s alone. Two numbers link when they add up to 7 or differ by 7, like 2 and 5 or 3 and 10. Each card shows its links at its foot."}
+      </p>
+      <button className="primary mt-4 w-full py-2 text-lg" disabled={total < 3 || total > 6} onClick={() => start({ table, players: players.map((p) => p._id), bots, mode })}>
         Deal {total} players
       </button>
     </section>

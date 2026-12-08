@@ -1,23 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
+  --font-display: Rockwell, "Roboto Slab", "Courier New", serif;
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --color-accent: var(--accent);
 }
 
 @layer base {
   :root {
-    --table: #141018;
-    --bar: #241d2b;
-    --accent: #f2c14e;
+    --bar: #3b1840;
+    --accent: #ffc93c;
     --shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+    /* a woven serape's stripes */
+    --serape: repeating-linear-gradient(90deg, #e3266f 0 10px, #ffc93c 10px 14px, #19b3b1 14px 24px, #2b1035 24px 26px, #f28c28 26px 34px, #7cc242 34px 38px, #8e44ad 38px 46px, #fff3d6 46px 48px);
+    --sm: clamp(1.5rem, min(5vw, 4.5vh), 2.9rem);
     color-scheme: dark;
   }
 
   body {
     font-weight: 500;
-    background: radial-gradient(circle at 50% 30%, #2e2238, var(--table) 70%) fixed;
+    background:
+      radial-gradient(circle, rgb(255 201 60 / 0.07) 0 2px, transparent 3px) 0 0 / 28px 28px,
+      radial-gradient(circle at 50% 0%, #6a1f55, #2c1033 55%, #1a0a20) fixed;
     color: white;
   }
 
@@ -38,8 +42,26 @@
 @layer components {
   .panel {
     border-radius: 0.75rem;
-    background: var(--bar);
+    background:
+      var(--serape) top / 100% 6px no-repeat,
+      var(--bar);
     box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .picado {
+    display: block;
+    width: 100%;
+    height: clamp(2.6rem, 7vw, 3.6rem);
+    margin-bottom: -0.25rem;
+    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
+    pointer-events: none;
+  }
+
+  .picado .flag {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: sway 3s ease-in-out infinite alternate;
   }
 
   .label {
@@ -76,7 +98,7 @@
 
   .topbar {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 0.75rem;
     font-size: 0.85rem;
   }
@@ -87,7 +109,7 @@
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    background: linear-gradient(90deg, #f2c14e, #f2638e, #4ec9f2);
+    background: linear-gradient(90deg, #ffc93c, #e3266f 40%, #19b3b1 70%, #7cc242);
     background-clip: text;
     color: transparent;
   }
@@ -99,11 +121,18 @@
     gap: 0.75rem;
   }
 
+  /* sized by the dealt hand, never by what's in the seat, so the seats don't move during a game */
+  .opponents .seat {
+    width: min(100%, calc(var(--slots) * (var(--sm) + 0.25rem) + 2rem));
+  }
+
   .seat {
     border-radius: 1rem;
-    background: rgb(255 255 255 / 0.06);
+    background:
+      var(--stripes, var(--serape)) top / 100% 4px no-repeat,
+      rgb(0 0 0 / 0.25);
     border: 2px solid rgb(255 255 255 / 0.15);
-    padding: 0.6rem 0.75rem;
+    padding: 0.75rem 0.75rem 0.6rem;
     transition:
       box-shadow 0.3s,
       border-color 0.3s;
@@ -121,8 +150,9 @@
   .seat-head {
     display: flex;
     align-items: center;
+    white-space: nowrap;
     gap: 0.5rem;
-    min-height: 2rem;
+    height: 2.3rem;
     margin-bottom: 0.5rem;
   }
 
@@ -136,14 +166,6 @@
     color: black;
     font-weight: 800;
     font-size: 0.95rem;
-  }
-
-  .badge {
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.12);
-    padding: 0.05rem 0.5rem;
-    font-size: 0.7rem;
-    opacity: 0.85;
   }
 
   .dots {
@@ -207,10 +229,13 @@
     gap: clamp(0.75rem, 3vw, 2.5rem);
     padding: clamp(0.6rem, 2.5vw, 1.5rem);
     border-radius: 2rem;
-    border: 6px solid #5b3a24;
-    background: radial-gradient(ellipse at center, #2f6b5f, #183a34 75%);
+    border: 3px solid rgb(255 255 255 / 0.15);
+    /* tiles on a turquoise table */
+    background:
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 34px), repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 34px),
+      radial-gradient(ellipse at center, #17898a, #0b4f57 75%);
     box-shadow:
-      inset 0 0 40px rgb(0 0 0 / 0.55),
+      inset 0 0 40px rgb(0 0 0 / 0.45),
       0 10px 30px rgb(0 0 0 / 0.45);
   }
 
@@ -242,6 +267,19 @@
     font-size: clamp(1.1rem, 4vw, 1.5rem);
     font-weight: 800;
     text-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+    /* one fixed line, so the table keeps its height whatever it says */
+    display: grid;
+    place-items: center;
+    height: 2.6rem;
+    white-space: nowrap;
+  }
+
+  .below {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    height: 5.5rem;
   }
 
   .banner.you {
@@ -288,7 +326,7 @@
   }
 
   .card.sm {
-    --w: clamp(1.5rem, min(5vw, 4.5vh), 2.9rem);
+    --w: var(--sm);
   }
 
   .card.md {
@@ -321,32 +359,56 @@
     box-shadow: 0 3px 8px rgb(0 0 0 / 0.45);
   }
 
+  /* cream card stock, the number in its color, a stitched border and a flower in the corner */
   .card .front {
     border-radius: calc(var(--w) * 0.12);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--c) 75%, white), var(--c) 55%);
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%), #fff6e3;
+    color: var(--c);
     box-shadow:
-      inset 0 0 0 calc(var(--w) * 0.05) rgb(255 255 255 / 0.85),
+      inset 0 0 0 calc(var(--w) * 0.045) var(--c),
       0 3px 8px rgb(0 0 0 / 0.45);
   }
 
+  .card .front::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--w) * 0.09);
+    border: max(1px, calc(var(--w) * 0.025)) dashed color-mix(in srgb, var(--c) 55%, transparent);
+    border-radius: calc(var(--w) * 0.07);
+  }
+
+  .card .front::after {
+    content: "✿";
+    position: absolute;
+    top: calc(var(--w) * 0.05);
+    right: calc(var(--w) * 0.12);
+    font-size: calc(var(--w) * 0.24);
+    color: color-mix(in srgb, var(--c) 70%, #ffc93c);
+  }
+
+  /* talavera tiles */
   .card .back {
     border-radius: calc(var(--w) * 0.12);
     transform: rotateY(180deg);
-    background: repeating-conic-gradient(from 45deg, #4a3266 0 25%, #36244d 0 50%) 0 0 / calc(var(--w) * 0.3) calc(var(--w) * 0.3);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f8efd8'/%3E%3Cg fill='%23e6a817'%3E%3Ccircle r='7'/%3E%3Ccircle cx='40' r='7'/%3E%3Ccircle cy='40' r='7'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3Cg fill='%231f4fa3'%3E%3Cpath d='M20 4c5 5 5 9 0 12c-5-3-5-7 0-12z'/%3E%3Cpath d='M20 4c5 5 5 9 0 12c-5-3-5-7 0-12z' transform='rotate(90 20 20)'/%3E%3Cpath d='M20 4c5 5 5 9 0 12c-5-3-5-7 0-12z' transform='rotate(180 20 20)'/%3E%3Cpath d='M20 4c5 5 5 9 0 12c-5-3-5-7 0-12z' transform='rotate(270 20 20)'/%3E%3Ccircle cx='20' cy='20' r='3.5'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='1.5' fill='%23e6a817'/%3E%3C/svg%3E")
+      center / calc(var(--w) * 0.5);
     box-shadow:
-      inset 0 0 0 calc(var(--w) * 0.05) #d9c6f2,
+      inset 0 0 0 calc(var(--w) * 0.06) #f8efd8,
+      inset 0 0 0 calc(var(--w) * 0.09) #1f4fa3,
       0 3px 8px rgb(0 0 0 / 0.45);
   }
 
   .card .num {
-    font-size: calc(var(--w) * 0.55);
-    text-shadow: 0 2px 3px rgb(0 0 0 / 0.45);
+    font-size: calc(var(--w) * 0.58);
+    text-shadow:
+      0 1px 0 white,
+      0 2px 3px rgb(0 0 0 / 0.25);
   }
 
   .card .corner {
     position: absolute;
     top: calc(var(--w) * 0.08);
-    left: calc(var(--w) * 0.12);
+    left: calc(var(--w) * 0.14);
     font-size: calc(var(--w) * 0.2);
   }
 
@@ -360,6 +422,9 @@
 
   .card.xs .corner,
   .card.xs .links,
+  .card.xs .front::before,
+  .card.xs .front::after,
+  .card.sm .front::after,
   .card.sm .corner {
     display: none;
   }
@@ -374,7 +439,7 @@
 
   .card.lit .front {
     box-shadow:
-      inset 0 0 0 calc(var(--w) * 0.05) white,
+      inset 0 0 0 calc(var(--w) * 0.045) var(--c),
       0 0 0 2px var(--accent),
       0 0 14px var(--accent);
   }
@@ -396,7 +461,7 @@
 
   .card.trio .front {
     box-shadow:
-      inset 0 0 0 calc(var(--w) * 0.05) white,
+      inset 0 0 0 calc(var(--w) * 0.045) var(--c),
       0 0 0 3px var(--accent),
       0 0 24px var(--accent);
   }
@@ -434,6 +499,15 @@
     border-radius: 2px;
     animation: fall linear both;
     pointer-events: none;
+  }
+
+  @keyframes sway {
+    from {
+      rotate: -4deg;
+    }
+    to {
+      rotate: 4deg;
+    }
   }
 
   @keyframes beckon {
