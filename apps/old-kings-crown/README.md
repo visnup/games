@@ -31,6 +31,31 @@ Almost every number here is a **win rate**: the share of games a player wins, ou
 
 ## How the bots compare
 
+Each bot plays in one seat against a table of the bot below it. **Inf** is the bot's average final Influence, and **margin** is how far ahead of the best rival it finishes on average.
+
+| bot    | against | games  | 4 players | 3 players | 2 players | margin at 4 / 3 / 2 |
+| ------ | ------- | -----: | --------: | --------: | --------: | ------------------: |
+| Medium | random  | 10,000 |     95.6% |     98.0% |     99.3% |   10.5 / 12.9 / 16.2 |
+| Hard   | Medium  |    400 |     91.0% |     96.5% |     98.3% |   14.6 / 18.5 / 23.5 |
+
+Medium beats random play almost every game. Hard beats a table of Medium bots 91% of the time at 4 players, where a fair share is 25%. At 400 games, Hard's numbers are within about 3 points.
+
+Hard looks at up to 6 options at each decision. With more than 6, it takes Medium's pick and 5 others at random. It plays each one out on 64 deals of the hidden cards, one Round past the current one, with everyone playing Medium after. Then it scores the board: the Influence margin, plus 10 for a win. An option drops out once it's 2 standard errors behind the leader. On one core a Hard decision takes a median 25 ms at 4 players, and at most about 0.3 s. A whole game of Hard decisions takes about 3.5 s.
+
+Other settings did worse or cost more. Each line is one Hard bot with that setting against a table of the bot in "against".
+
+| Hard setting                     | against           | games | 4 players | 2 players |
+| -------------------------------- | ----------------- | ----: | --------: | --------: |
+| play out to the end of the game  | Medium v7         |   200 |     86.0% |           |
+| one Round ahead                  | Medium v7         |   200 |     95.5% |           |
+| no Rounds ahead, score the board | Medium v7         |   200 |     78.0% |           |
+| 8 deals                          | Medium v8         |   200 |     71.0% |           |
+| 64 deals                         | Hard with 32 deals |   400 |           |     57.3% |
+| 2 Rounds ahead                   | Hard with 32 deals |   400 |           |     44.5% |
+| 12 options                       | Hard with 32 deals |   400 |           |     48.3% |
+
+Playing to the end cost 5 times as much and played worse. A likely reason, untested: the rest of the game is all Medium's choices, and their luck drowns out the one decision being measured.
+
 ## Appendix: under the hood
 
 ### How the simulator reads the rules
