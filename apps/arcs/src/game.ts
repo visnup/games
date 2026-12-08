@@ -257,34 +257,37 @@ export type Battle = {
 
 const MAX_STEPS = 100_000;
 
+/** Whether a constructor runs for `clone`, which needs only the class fields. */
+export let copying = false;
+
 export class Game {
-  n: number;
-  rng: () => number;
-  policies: Policy[];
+  n!: number;
+  rng!: () => number;
+  policies!: Policy[];
   log?: (line: string) => void;
 
-  setup: Setup;
-  adj: number[][];
-  blocked: boolean[];
+  setup!: Setup;
+  adj!: number[][];
+  blocked!: boolean[];
   /** Ships on each system by seat, fresh and damaged. */
-  fresh: number[][];
-  damaged: number[][];
-  buildings: (Building | null)[][];
-  players: Player[];
-  supply: Record<Resource, number>;
+  fresh!: number[][];
+  damaged!: number[][];
+  buildings!: (Building | null)[][];
+  players!: Player[];
+  supply!: Record<Resource, number>;
   /** 2 players: the out-of-play planets' resources on the ambition boxes, counted as a third player. */
   neutral: Record<Ambition, number> | null = null;
   court: { card: Court; agents: number[] }[] = [];
   /** The Court deck, top first. */
-  courtDeck: Court[];
+  courtDeck!: Court[];
   courtDiscard: Court[] = [];
-  markers: Marker[];
+  markers!: Marker[];
   /** Leaders & Lore: the face-up rows still to draft from, null without them. */
   leaders: string[] | null = null;
   lore: string[] = [];
 
   chapter = 1;
-  initiative: number;
+  initiative!: number;
   lead: Card | null = null;
   /** The lead card's number, 0 once the zero marker covers it. */
   leadNumber = 0;
@@ -329,6 +332,7 @@ export class Game {
     leaders?: boolean;
     log?: (line: string) => void;
   }) {
+    if (copying) return;
     this.n = players;
     this.rng = rng;
     this.log = log;
@@ -410,7 +414,14 @@ export class Game {
 
   /** A copy to play on. Cards, the map and the policies are shared, since nothing changes them. */
   clone(): Game {
-    const g = Object.assign(Object.create(Object.getPrototypeOf(this)) as Game, this);
+    // Object.create and Object.assign leave a Campaign's 156 fields in dictionary mode
+    copying = true;
+    let g: Game;
+    try {
+      g = Object.assign(new (this.constructor as new (o: object) => Game)({}), this);
+    } finally {
+      copying = false;
+    }
     g.fresh = this.fresh.map((x) => x.slice());
     g.damaged = this.damaged.map((x) => x.slice());
     g.buildings = this.buildings.map((bs) => bs.map((b) => b && { ...b }));

@@ -1,7 +1,7 @@
 import { type Action, AMBITIONS, type Ambition, type Card, deck, FAITHFUL } from "./cards.ts";
 import type { Court } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_COURT, COUNCIL, DEMAND, FATE_CARDS, FAITH, FATES, GOVERN, type Govern, GRAND, LIAISONS, LORE_COURT, REFUGEES, RESOLUTION, RESOLUTION2, UNSTABLE } from "./fates.ts";
-import { AGENT, CITY, type Choice, DICE, face, Game, MARKERS, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
+import { AGENT, CITY, type Choice, copying, DICE, face, Game, MARKERS, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -336,36 +336,36 @@ const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tyco
 export class Campaign extends Game {
   era = 1;
   /** The Empire's, the Blight's and the Free States' seats. */
-  E: number;
-  B: number;
-  F: number;
+  E!: number;
+  B!: number;
+  F!: number;
   /** Pieces in the general supply. Free buildings past the supply are proxies, so these can go below 0. */
   imperial = 15;
   blight = 24;
   freeCities = 28;
   freeStarports = 14;
   /** The two Imperial clusters of setup. */
-  clusters: number[];
-  regent: boolean[];
+  clusters!: number[];
+  regent!: boolean[];
   /** The First Regent's seat, and the Imperial Trust on their tile. */
   first: number | null = null;
   trust: Resource[] = [];
   /** Favors: `favors[holder][owner]` agents of `owner` on `holder`'s Fate card. */
-  favors: number[][];
+  favors!: number[][];
   /** The 2 Fates each seat drew, then the one they chose. */
-  offered: string[][];
+  offered!: string[][];
   /** Fates chosen and not yet revealed, by seat. */
   picked: string[] = [];
-  fate: (string | null)[];
+  fate!: (string | null)[];
   /** Each objective marker's space on the Power track. 0 is complete. */
-  objective: number[];
+  objective!: number[];
   /** Whether the Imperial Council is In Session, and whose played card it's tucked under. */
   session = true;
   tucked: number | null = null;
   /** Event cards played this round. */
   events = 0;
   /** Govern the Imperial Reach's Policies, the one in force first. */
-  govern: Govern[];
+  govern!: Govern[];
   /** The event and number dice as last rolled: a planet ID symbol 1 to 3, the Edict icon, and a cluster. */
   rolled = { symbol: 1, edict: false, cluster: 0 };
   /** Court cards scrapped. */
@@ -395,7 +395,7 @@ export class Campaign extends Game {
   /** 2 players: the resources on the ambition boxes. */
   boxed: Resource[] = [];
   /** Each seat's Flagship. Its piece is one of the seat's fresh ships in its system. */
-  flagship: (Flagship | null)[];
+  flagship!: (Flagship | null)[];
   /** This turn: ships the Flagship built, whether Slipstream Drive moved, and whether the Flagship moved in the move under way. */
   craned = 0;
   slipped = false;
@@ -413,7 +413,7 @@ export class Campaign extends Game {
   /** Monopoly holders whose consent this Summit's caller forced. */
   forced: number[] = [];
   /** The lore deck, and the lore cards the Caretaker gave away in this Summit. */
-  loreDeck: Court[];
+  loreDeck!: Court[];
   shared: string[] = [];
   /** Guild cards given in the Guild Struggle Crisis under way. */
   gifts: Court[] = [];
@@ -524,6 +524,7 @@ export class Campaign extends Game {
 
   constructor(o: { players: number; rng: () => number; policies?: Policy | Policy[]; first?: number; fates?: string[]; log?: (line: string) => void }) {
     super({ players: o.players, rng: o.rng, policies: o.policies, first: o.first, setup: { name: "Campaign", blocked: [], seats: [] }, log: o.log });
+    if (copying) return;
     const n = this.n;
     const rng = this.rng;
     [this.E, this.B, this.F] = [n, n + 1, n + 2];
