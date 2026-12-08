@@ -414,6 +414,8 @@ At 100,000 games (±0.3 points), with v24 at 42.5%, 53.9% and 68.4%, the two wea
 
 Part of the gain was a tie. v24 scored a Strength 0 card the same as stopping, and stopping came first, so it never rallied a 0. The Rally card itself is a Strength 0 Trader with 2 Votes and 2 Lore. Rallying the strongest with the 0s included won 44.4%, 54.8% and 69.7% in v25's league, where v24 won 42.4%, 53.0% and 69.1% and v25 45.7%, 56.6% and 70.7%. Why weak cards beat strong ones in hand isn't tested. One guess: a weak card in hand is the next one Medium Governs or Journeys with, and a strong card in the Discard Pile comes back at the Necropolis.
 
+Two other rules pick the strongest card, so the weakest might beat them too. It doesn't. In v25's league, Salt Toughness bringing back the weakest card won 45.8%, 56.4% and 69.9%. Breaking a tie with the weakest card won 43.8%, 54.2% and 67.8%. Never breaking a tie won 39.3%, 49.0% and 63.9%.
+
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 
 Hard declined Out Beyond the Lights in 94 Clashes where a swap would have helped. At 100,000 games (±0.3 points), with v20 at 45.0%, 55.4% and 69.0%, two variants were within the noise. Using it only when behind won 45.5%, 55.6% and 69.6%. Using it only when one swap could close the gap won 45.5%, 55.8% and 69.4%.
