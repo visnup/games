@@ -488,8 +488,14 @@ export class Game {
     return out;
   }
 
+  /** Whether `rules(s, region)` includes `rule`. */
+  hasRule(s: Slot, region: number, rule: Rule) {
+    return (this.face(s).rule === rule && !this.blank(s, region)) || (s.tooth >= 0 && CARDS[s.tooth].rule === rule);
+  }
+
   arch(s: Slot, region: number) {
-    return this.blank(s, region) === 2 ? null : this.face(s).arch;
+    const a = this.face(s).arch;
+    return a && a !== "heir" && this.blank(s, region) === 2 ? null : a;
   }
 
   /** Traits and Commands a card gains from its owner's Kingdom Cards, HQ Cards and Tactics, wherever it is. */
@@ -511,7 +517,7 @@ export class Game {
 
   flags(s: Slot, region: number) {
     const face = this.face(s);
-    let f = (this.blank(s, region) ? 0 : face.flags) | s.round | s.clash | this.passive(s.seat, face);
+    let f = (face.flags && !this.blank(s, region) ? face.flags : 0) | s.round | s.clash | this.passive(s.seat, face);
     if (s.tooth >= 0) f |= CARDS[s.tooth].flags;
     return f;
   }
@@ -1043,7 +1049,7 @@ export class Game {
   tally() {
     const c = this.clash!;
     const totals = c.players.map((s) => this.total(s));
-    const eye = this.regions[c.region].some((s) => s.up && !s.spent && this.rules(s, c.region).includes("eye"));
+    const eye = this.regions[c.region].some((s) => s.up && !s.spent && this.hasRule(s, c.region, "eye"));
     let best: number;
     if (eye) {
       const pos = totals.filter((t) => t > 0);
@@ -1072,7 +1078,7 @@ export class Game {
     if (winner < 0) return;
     this.log?.(`${winner} wins region ${region}`);
     const active = this.regions[region].filter((s) => s.seat === winner && s.up);
-    if (active.some((s) => this.rules(s, region).includes("riders"))) this.players[winner].inf++;
+    if (active.some((s) => this.hasRule(s, region, "riders"))) this.players[winner].inf++;
     if (this.holds(winner, 17) && active.some((s) => CARDS[s.card].arch === "heir")) this.players[winner].inf++;
     this.push({ t: "claim", seat: winner, region });
   }
@@ -1340,7 +1346,7 @@ export class Game {
       fav();
       if (p.door > 0 && !did("door") && target()) out.push({ kind: "door" });
       if (this.holdsHq(seat, "embassy") && !did("embassy") && can("embassy")) out.push({ kind: "embassy" });
-      for (const s of this.inClash(seat)) if (this.rules(s, c.region).includes("tooth") && !did(`tooth${s.card}`) && this.lost.some((x) => this.owner(x) === seat)) out.push({ kind: "tooth", a: s.card });
+      for (const s of this.inClash(seat)) if (this.hasRule(s, c.region, "tooth") && !did(`tooth${s.card}`) && this.lost.some((x) => this.owner(x) === seat)) out.push({ kind: "tooth", a: s.card });
       this.simulacrum(seat, step, out);
       return out;
     }
@@ -1351,7 +1357,7 @@ export class Game {
       const f = this.flags(s, r);
       if (f & RALLY && !did(`rally${s.card}`)) out.push({ kind: "rally", a: s.card });
       if (f & RALLY2 && !did(`rally${s.card}`)) out.push({ kind: "rally2", a: s.card });
-      if (this.rules(s, r).includes("wall") && !did(`wall${s.card}`) && this.mapSupporters[r][seat] >= 2) out.push({ kind: "wall", a: s.card });
+      if (this.hasRule(s, r, "wall") && !did(`wall${s.card}`) && this.mapSupporters[r][seat] >= 2) out.push({ kind: "wall", a: s.card });
     }
     for (const c of p.hand) if (this.deploys(c) && !did(`deploy-a${c}`)) out.push({ kind: "deploy", a: c });
     if (this.councilVotes(seat, SECRETS) && !did("secrets")) out.push({ kind: "secrets" });
@@ -2230,7 +2236,7 @@ export class Game {
         f.s.used = 0;
         f.s.clash = 0;
         this.regions[c.a!].push(f.s);
-        if (this.rules(f.s, c.a!).includes("raze")) this.stack.push({ t: "pick", seat, what: "raze", n: c.a!, x: region });
+        if (this.hasRule(f.s, c.a!, "raze")) this.stack.push({ t: "pick", seat, what: "raze", n: c.a!, x: region });
         return;
       }
       case "raze": {
