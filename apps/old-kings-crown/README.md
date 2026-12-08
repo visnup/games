@@ -42,7 +42,7 @@ These are Medium v21's rules, most valuable first across the three player counts
 | Claim the Location your Herald is on. Else the Battlefield, then the Wilderness, Harvest Field or Necropolis. The Castle and Shrine last                                                        |      12.7 |      17.4 |      23.3 |
 | At the Necropolis, draw every card it offers and discard none                                                                                                                                   |       6.1 |      10.0 |      15.2 |
 | In a Clash, Ambush or spend a one-use Kingdom Card when you're behind by less than your strongest card in hand, and always in the last year. Take the free Day Actions whenever they're offered |       6.5 |       9.2 |      12.1 |
-| Send your Herald where rival Heralds are, to steal from them. Else the Battlefield                                                                                                              |       2.5 |       6.9 |      17.1 |
+| Send your Herald where rival Heralds are, to steal from them. Else the Wilderness, or the Battlefield at 2 players                                                                              |       2.5 |       6.9 |      17.1 |
 | Take or steal the Kingdom Card worth most, and never take the Bid back                                                                                                                          |       6.0 |       8.8 |       9.3 |
 | Bid the card closest to Strength 7, or 6 at 2 players, never a 0. In the last year, bid your weakest                                                                                            |       6.1 |       7.6 |      10.3 |
 | Buy the strongest card on your Site of Power you can afford                                                                                                                                     |       5.3 |       6.9 |       9.4 |
@@ -125,6 +125,7 @@ Each version is the default after a round of changes, played in one seat against
 | v21     | Ambush with the weakest card that closes the gap                                            |     45.6% |     55.9% |     70.0% |
 | v22     | bid closest to Strength 7, or 6 at 2 players                                                |     43.3% |     55.3% |     68.8% |
 | v23     | three times an even share of Supporters at 2 players                                        |     43.2% |     54.3% |     71.4% |
+| v24     | the Herald to the Wilderness at 3 and 4 players                                             |     42.4% |     54.0% |     68.4% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -375,6 +376,19 @@ v13's cap still holds. Against the league of v3 to v22, with v23 at 43.2%, 54.3%
 On v23 at 4 players (400 games, a decision in 20), `decisions.ts` found the Herald's Location clearly wrong at 139 of 436 decisions, most often the Battlefield where playouts chose the Necropolis. In the same league, sending the Herald to the Necropolis when the Discard Pile held at least 3, 5 or 8 cards, unless a rival's Herald was elsewhere, won 43.6% to 43.9% at 4 players, 54.4% to 54.7% at 3 and 70.2% to 71.2% at 2: within the noise. Playouts also skipped School of the Streets and Night Raids. Never taking School of the Streets won 39.0%, 49.8% and 68.2%. Taking it only with an Heir by a Region won 43.5%, 54.4% and 71.6%. Never taking Night Raids won 43.5%, 53.9% and 71.0%.
 
 v20 and v21 Ambush from hand, so keeping the strongest card out of the Regions might pay now. It still doesn't. In the same league, placing the next three strongest and keeping the strongest in hand won 25.4%, 30.8% and 41.3%.
+
+On v8, every Herald Location but the Necropolis lost to the Battlefield. That has changed. In the same league, Medium sent its Herald somewhere else when no rival's Herald was there:
+
+| the Herald, when no rival's is there | 4 players | 3 players | 2 players |
+| ------------------------------------ | --------: | --------: | --------: |
+| the Battlefield (v23)                |     43.2% |     54.3% |     71.4% |
+| the Castle                           |     44.3% |     54.8% |     68.8% |
+| the Wilderness                       |     44.6% |     55.2% |     70.6% |
+| the Harvest Field                    |     44.2% |     54.7% |     71.4% |
+| the Shrine                           |     44.5% |     54.7% |     70.0% |
+| the Necropolis                       |     43.7% |     54.0% |     70.0% |
+
+Claiming the Harvest Field before the Battlefield won 43.9%, 54.0% and 71.1%. Every league player's Herald goes to the Battlefield, so a Herald elsewhere might win only by avoiding them. It doesn't. At a table where every other seat sent its Herald to the Wilderness, v23 won 1.5 points less than a Wilderness Herald at 4 players, 1.4 less at 3 and 1.3 less at 2. Where every other seat used the Shrine, v23 won 1.5, 2.3 and 2.5 points less than a Shrine Herald. At 100,000 games (±0.3 points), with v23 at 43.1% and 54.0%, the Wilderness won 44.1% and 54.6%, and the Shrine 44.1% and 54.4%. The Wilderness at 3 and 4 players became v24. At 2 players the Battlefield stays.
 
 Hard Retreated in 35 Clashes where Medium never does. Against the league of v3 to v19, with v20 at 45.1%, 55.6% and 69.2% (40,000 games, ±0.5 points), Medium Retreated whenever behind by at least its strongest card in hand. Pulling back the strongest card and the weakest both won 44.7%, 55.3% and 68.3%. Retreating in the last Round as well won 44.4%, 54.6% and 68.8%.
 

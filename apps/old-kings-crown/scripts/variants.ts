@@ -163,6 +163,7 @@ export const PREVIOUS: Record<string, Partial<Record<Name, Step>> & { order?: Na
   },
   v21: { bid: bidAt((g) => (g.round === g.rounds ? 0 : g.players.length + 3)) },
   v22: { supporters: supportersShare(2) },
+  v23: { herald: heraldTo(3) },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
@@ -179,6 +180,14 @@ export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultP
 export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
 };
+
+/** A herald step that goes where rival Heralds are, else to `loc`. */
+function heraldTo(loc: number): Step {
+  return (g, d, t) => {
+    if (t.t !== "herald") return;
+    return best(d, (c) => g.players.filter((p) => p.seat !== t.seat && p.herald === c.a).length * 2 + (c.a === loc ? 1 : 0));
+  };
+}
 
 /** A resolve step that takes or steals the Kingdom Card worth most by `worth`, by number, a steal adding `steal`. */
 function resolveBy(worth: Record<number, number>, steal = 1): Step {
