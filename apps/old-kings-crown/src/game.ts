@@ -1126,7 +1126,7 @@ export class Game {
       case "slot": {
         const p = this.players[t.seat];
         if (t.cove) return [{ kind: "slot", a: 2 }];
-        const n = Math.min(2, p.kingdom.length);
+        const n = p.kingdom.length;
         return Array.from({ length: n }, (_, a) => ({ kind: "slot", a }));
       }
       case "where":
@@ -1324,7 +1324,7 @@ export class Game {
     for (const c of p.hand) if (this.deploys(c) && !did(`deploy-a${c}`)) out.push({ kind: "deploy", a: c });
     if (this.councilVotes(seat, SECRETS) && !did("secrets")) out.push({ kind: "secrets" });
     if (this.councilVotes(seat, OATHS) && !did("oaths")) out.push({ kind: "oaths" });
-    for (const m of this.placed) if (m.k === KC[10] && m.seat === seat && !did("court") && this.regions[m.region].some((s) => s.seat === seat && s.up)) out.push({ kind: "court" });
+    if (this.placed.some((m) => m.k === KC[10] && m.seat === seat) && !did("court") && can("court")) out.push({ kind: "court" });
     if (this.councils.some((c) => c.some((e) => e.seat === seat))) kc(16, "estate");
     kc(20, "clockwork2");
     if (can("diary", -1)) kc(24, "diary");
@@ -1342,7 +1342,7 @@ export class Game {
     if (p.faction === 3) tactic(3, "sacrifice");
     fav();
     if (this.holdsHq(seat, "bank") && !did("bank")) out.push({ kind: "bank" });
-    if (this.holdsHq(seat, "cove") && !did("cove") && !p.kingdom[2]) out.push({ kind: "cove" });
+    if (this.holdsHq(seat, "cove") && !did("cove")) out.push({ kind: "cove" });
     for (let c = 0; c < 3; c++)
       for (const e of this.councils[c])
         if (e.seat === seat) {
@@ -1530,7 +1530,7 @@ export class Game {
       }
       case "court": {
         const m = this.placed.find((x) => x.k === KC[10] && x.seat === seat)!;
-        return this.regions[m.region].filter((s) => s.seat === seat && s.up).map((s) => ({ kind: "card", a: s.card }));
+        return this.regions[m.region].filter((s) => s.seat === seat && s.up && this.votes(s.card) > 0).map((s) => ({ kind: "card", a: s.card }));
       }
       case "estate":
         return this.councils.flat().filter((e) => e.seat === seat).map((e) => ({ kind: "card", a: e.card }));
@@ -1836,14 +1836,15 @@ export class Game {
     const victim = c.a!;
     const o = this.players[victim];
     const k = o.kingdom[c.b!]!;
+    const brigands = this.players.filter((q) => this.holds(q.seat, 9));
     o.kingdom[c.b!] = null;
     this.toHand(k.occ);
     if (k.k === KC[17]) {
       o.handSize = Math.max(MIN_HAND, o.handSize - 1);
       if (o.hand.length > o.handSize) this.stack.push({ t: "overflow", seat: victim });
     }
-    for (const q of this.players) if (this.holds(q.seat, 9) && q.seat !== victim) q.inf++;
     if (k.k === KC[9]) p.inf++;
+    else for (const q of brigands) q.inf++;
     this.log?.(`${t.seat} steals ${KINGDOM[k.k].name} from ${victim}`);
     this.acquire(t.seat, k.k, card);
   }

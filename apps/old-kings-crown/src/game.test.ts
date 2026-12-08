@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CARDS, DECK, KINGDOM } from "./cards.ts";
+import { CARDS, DECK, KC, KINGDOM } from "./cards.ts";
 import { Game, mulberry32, SUPPORTERS } from "./game.ts";
 
 /** Every Faction Card, Kingdom Card and Supporter is in exactly one place. */
@@ -87,4 +87,155 @@ test("clones play the same game", () => {
       g.players.map((p) => p.inf),
     );
   }
+});
+
+/** A 2-player game, Clans (seat 0) against Uprising (seat 1), with nothing next to the Regions. */
+function fresh() {
+  const g = new Game({ players: 2, rng: mulberry32(1), factions: [0, 1] });
+  g.stack = [];
+  return g;
+}
+const card = (f: number, n: number) => DECK[f][n].id;
+/** Puts a card face-up next to a Region, out of wherever it was. */
+function up(g: Game, c: number, region: number) {
+  g.lift(c);
+  const s = g.slot(c, g.owner(c), true);
+  g.regions[region].push(s);
+  return s;
+}
+function clash(g: Game, region: number) {
+  g.clash = { region, players: [0, 1], bonus: [0, 0], n: 0 };
+}
+
+test("Deadly Eliminates opponents' cards but not Invulnerable ones; Resilient ones go to the Discard Pile", () => {
+  const g = fresh();
+  up(g, card(0, 7), 0); // Clans Agent, Deadly
+  up(g, card(1, 14), 0); // Uprising Heir, Resilient
+  up(g, card(1, 3), 0); // Uprising Follower, Invulnerable
+  clash(g, 0);
+  g.night();
+  assert.ok(g.players[1].discard.includes(card(1, 14)));
+  assert.ok(g.regions[0].some((s) => s.card === card(1, 3)));
+  // the Follower Eliminates the Agent
+  assert.ok(g.lost.includes(card(0, 7)));
+});
+
+test("two Deadly cards Eliminate each other", () => {
+  const g = fresh();
+  up(g, card(0, 7), 1);
+  up(g, card(1, 7), 1);
+  clash(g, 1);
+  g.night();
+  assert.equal(g.regions[1].length, 0);
+  assert.equal(g.lost.length, 2);
+});
+
+test("a Clash totals cards and Supporters, and Ruined Citadel halves opponents rounding up", () => {
+  const g = fresh();
+  up(g, card(0, 13), 2); // 9
+  up(g, card(1, 12), 2); // 8
+  g.mapSupporters[2][1] = 1;
+  clash(g, 2);
+  assert.equal(g.total(0), 9);
+  assert.equal(g.total(1), 9);
+  g.placed.push({ k: KC[43], seat: 1, region: 2, loc: -1 });
+  g.kdeck.splice(g.kdeck.indexOf(KC[43]), 1);
+  assert.equal(g.total(0), 5);
+});
+
+test("a tie lets the tied players start a new Clash; spent cards and Supporters don't count in it", () => {
+  const g = fresh();
+  up(g, card(0, 10), 0); // 6
+  up(g, card(1, 10), 0); // 6
+  g.mapSupporters[0][0] = 1;
+  g.mapSupporters[0][1] = 1;
+  g.clash = { region: 0, players: [0, 1], bonus: [0, 0], n: 0 };
+  g.clashOrder = [0, 1, 2];
+  g.tally();
+  assert.deepEqual(
+    g.stack.map((t) => t.t),
+    ["tie", "tie", "retie"].reverse(),
+  );
+  g.decision();
+  g.apply({ kind: "tie", a: g.players[0].hand[0] });
+  g.apply({ kind: "pass" });
+  const played = g.regions[0].find((s) => s.fresh)!;
+  g.decision();
+  assert.equal(g.clash!.n, 1);
+  assert.ok(played.up);
+  assert.equal(g.total(1), 0);
+  assert.equal(g.total(0), g.strength(played));
+});
+
+test("a steal needs a higher Bid than the Occupying card; a Champion treats it as 0", () => {
+  const g = fresh();
+  const occ = card(1, 13); // 9
+  g.lift(occ);
+  g.players[1].kingdom[0] = { k: KC[20], occ };
+  g.kdeck.splice(g.kdeck.indexOf(KC[20]), 1);
+  g.players[0].bid = card(0, 12); // 8
+  assert.ok(!g.resolveOptions(0, 8).some((c) => c.kind === "steal"));
+  assert.ok(g.resolveOptions(0, 10).some((c) => c.kind === "steal"));
+  g.players[0].bid = card(0, 15); // The Storyteller, a Champion
+  assert.ok(g.resolveOptions(0, 1).some((c) => c.kind === "steal"));
+});
+
+test("Attrition reshuffles the Discard Pile and lowers the Hand Size, not below 3", () => {
+  const g = fresh();
+  const p = g.players[0];
+  p.discard.push(...p.deck.splice(0));
+  p.hand = [];
+  g.drawUp(0);
+  assert.equal(p.handSize, 5);
+  assert.equal(p.hand.length, 5);
+  p.handSize = 3;
+  p.discard.push(...p.deck.splice(0), ...p.hand.splice(0));
+  g.drawUp(0);
+  assert.equal(p.handSize, 3);
+});
+
+test("the Order Track sorts by Influence, reversing ties", () => {
+  const g = new Game({ players: 4, rng: mulberry32(2) });
+  g.stack = [];
+  g.order = [0, 1, 2, 3];
+  g.players.forEach((p, i) => (p.inf = [5, 4, 5, 4][i]));
+  g.push({ t: "year" });
+  g.decision();
+  assert.deepEqual(g.order, [2, 0, 3, 1]);
+});
+
+test("a Herald on the claimed Location gains 1 and steals 1 from each opponent's Herald there", () => {
+  const g = fresh();
+  g.players[0].herald = 3;
+  g.players[1].herald = 3;
+  g.players[1].inf = 2;
+  g.push({ t: "claim", seat: 0, region: 1 });
+  g.apply({ kind: "loc", a: 3 });
+  g.decision();
+  assert.equal(g.players[0].inf, 1 + 1 + 2);
+  assert.equal(g.players[1].inf, 1);
+});
+
+test("the Castle Governs and discards every other card at that Council", () => {
+  const g = fresh();
+  g.govern(card(1, 10), 2);
+  g.govern(card(0, 11), 2);
+  g.push({ t: "castle", seat: 0 });
+  g.apply({ kind: "castle", a: card(0, 12), b: 2 });
+  assert.deepEqual(
+    g.councils[2].map((e) => e.card),
+    [card(0, 12)],
+  );
+  assert.ok(g.players[1].discard.includes(card(1, 10)));
+});
+
+test("an empty Site of Power turns 2 Lore into 1 Influence, and ties go to the Kingdom's Favour", () => {
+  const g = fresh();
+  g.players[0].site = [];
+  g.players[0].lore = 5;
+  g.players[1].inf = 2;
+  g.favour = 0;
+  g.end();
+  assert.equal(g.players[0].inf, 2);
+  assert.deepEqual(g.winners, [0]);
 });
