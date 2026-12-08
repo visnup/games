@@ -315,7 +315,7 @@ Against the league of v3 to v15, with v16 at 43.4%, 55.4% and 70.8% (40,000 game
 | stop when more than 3 ahead |      9.7% |     13.5% |     22.3% |
 | stop when more than 6 ahead |     29.4% |     38.2% |     49.8% |
 
-Stopping when ahead did as badly as placing no Supporters at all.
+Stopping when ahead did as badly as placing no Supporters at all. On v25, in its league (40,000 games), sending them where Medium trailed by least, else to the Herald's Region, won 19.6%, 26.8% and 33.3%. Sending them elsewhere only when already ahead in the Herald's Region won 19.8%, 26.9% and 33.1%. v25 won 45.7%, 56.6% and 70.7%.
 
 In the same league, the strongest Ambush card by the Herald's Region, instead of the strongest card, won 38.5%, 51.5% and 66.3%. The strongest card stays in hand, to Ambush with.
 
