@@ -1,7 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-/** A bot's kind: easy, medium (the default player) or hard (`playouts` in `src/strategies.ts`). */
+/** A bot's kind: easy or medium (the default player). Games from before 2026-12-08 have hard bots, which now play as Medium. */
 export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
 export const mode = v.union(v.literal("simple"), v.literal("spicy"));
 

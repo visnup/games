@@ -13,11 +13,10 @@ import { serape } from "../serape.ts";
 import { muted, setMuted, sounds } from "../sound.ts";
 import { Picado } from "./Picado";
 
-export type Level = Infer<typeof bot>;
+export type Level = Exclude<Infer<typeof bot>, "hard">;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
   easy: { name: "Easy", title: "Medium that remembers only half of what it sees" },
   default: { name: "Medium", title: "Remembers every card revealed, and reveals the card likeliest to finish a trio this turn" },
-  hard: { name: "Hard", title: "Medium, checking each reveal by playing the game out on up to 512 deals of the cards it can't see" },
 };
 
 /** Each value's color, 1 to 12. */

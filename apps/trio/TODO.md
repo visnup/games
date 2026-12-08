@@ -66,7 +66,7 @@ As in `../fives`: playouts are the upper bound and the labels, and Hard is a lea
 
 ## 4. Online
 
-Done on 2026-12-08: a Next.js and Convex app at localhost:3070, with Easy, Medium and Hard bots. See `CLAUDE.md`.
+Done on 2026-12-08: a Next.js and Convex app at localhost:3070, with Easy and Medium bots. See `CLAUDE.md`.
 
 - Deploy it: a Vercel project rooted at `apps/trio` and a Convex production deployment.
-- Hard is `playouts(512)` for now. Swap in the learned model once it beats that.
+- Hard, once a player beats Medium. `playouts(512)` was Hard until it stopped beating the tuned Medium.

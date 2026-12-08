@@ -2,18 +2,17 @@ import { v } from "convex/values";
 import { shuffle } from "kit/rng.ts";
 import { easyPolicy } from "../src/players.ts";
 import { replay, setup } from "../src/replay.ts";
-import { playouts } from "../src/strategies.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "./players.js";
 import { bot, mode } from "./schema.js";
 
-const policies = { easy: easyPolicy, hard: playouts(512) };
+const policies = { easy: easyPolicy };
 
 /**
  * Checks `made`, picks by people or bots, by replaying with them, then saves them. When a bot is up
- * next, `play` picks for it in an action, which has the time to play out that a mutation lacks.
+ * next, `play` picks for it in an action.
  */
 async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, log: number[], made: number[], bot = false) {
   const { game: g, decision } = replay({ ...setup(game), bots: [] }, [...log, ...made]);
