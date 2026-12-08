@@ -2,6 +2,8 @@
 
 The Old King's Crown is a game of factions, bids and three-way battles for 2 to 4 players, designed by Pablo Clark and published by Eerie Idol Games. Each player leads a Faction with its own deck of cards. Over five years, you bid for Kingdom Cards, place cards face-down next to three Regions, fight a Clash in each, and send cards to the Councils and on Journeys. Influence wins.
 
+You can play it against the bots below at [crown.visnup.com](https://crown.visnup.com).
+
 This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it.
 
 The advice is only as good as the simulation. The simulation follows Eerie Idol's rulebook and card texts. Where they leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.

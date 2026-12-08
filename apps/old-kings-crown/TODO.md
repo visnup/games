@@ -41,5 +41,3 @@ Against a table of Medium v16 at 4 players (400 games), Hard won 94.8%. Against 
 Started on 2026-12-07: a Next.js and Convex app like `../arcs`'s, at localhost:3060. A 3-player game against two Hard bots plays to the end.
 
 Bids, tie-break cards, the Herald's Location, claims, Kingdom Cards to take or steal, and placements are picked on the board as well as from the list.
-
-- Deploy: a Vercel project and a Convex production deployment.
