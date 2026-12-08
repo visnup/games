@@ -413,6 +413,8 @@ Where the second and third cards go is a cycle. With its Herald on the Wildernes
 
 On v24 at 4 players (400 games, a decision in 20), `decisions.ts` found the Herald clearly wrong at 161 of 405 decisions. In 85 of them, playouts chose the Battlefield over the Wilderness. Those playouts run among v24 bots, where the Herald rule cycles. Sending the Herald to the Battlefield in the last Round lost 0.3 points at 4 players and 0.9 at 3 in the league, and 1.0 and 1.1 against v24 bots.
 
+A Herald that still chased rivals but picked its home at random didn't escape the cycle. In v26's league, with v26 at 46.8% and 57.5% (40,000 games), a home picked between the Wilderness and the Battlefield won 46.1% and 57.2%. A home picked among all six Locations won 46.3% and 57.2%. Against a table of v26 bots, both won 24.3% at 4 players, under a fair share. At 3 they won 32.5% and 32.8%. So the random Herald that beat v26 bots won by not chasing them.
+
 The drops on v24 found three rules worth nothing. Without them, against the league with v24 at 42.4%, 54.0% and 68.4% (40,000 games, ±0.5 points), a bot won 43.2%, 54.7% and 68.5% when it rallied at random. It won 42.5%, 53.8% and 68.1% when it kept every card that Eliminates, and 42.2%, 53.7% and 68.0% when it replaced Kingdom Cards at random. A random Rally beating the two strongest cards was the surprise. In the same league, other Rally rules won:
 
 | Rally (any two) brings back                        | 4 players | 3 players | 2 players |
