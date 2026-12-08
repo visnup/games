@@ -86,9 +86,9 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       </aside>
       <main className="flex min-w-0 flex-col gap-3">
         <Road game={game} />
-        <Regions game={game} view={view} />
+        <Regions game={game} view={view} decision={mine} choose={choose} />
         <Councils game={game} who={who} />
-        {seat >= 0 && <Hand key={n} game={game} seat={seat} decision={mine} choose={choose} />}
+        {seat >= 0 && <Hand game={game} seat={seat} decision={mine} choose={choose} />}
       </main>
       <aside className="flex flex-col gap-3">
         <section className="panel p-4" data-decision={mine ? n : undefined}>
@@ -217,7 +217,10 @@ function Road({ game }: { game: Game }) {
   );
 }
 
-function Regions({ game, view }: { game: Game; view: number }) {
+/** The Regions and their Locations. When the decision is a Location for the Herald or a claim, clicking one picks it. */
+function Regions({ game, view, decision, choose }: { game: Game; view: number; decision: Decision | null; choose: (i: number) => void }) {
+  const picks = new Map<number, number>();
+  decision?.options.forEach((c, i) => (c.kind === "herald" || c.kind === "loc") && picks.set(c.a!, i));
   return (
     <section className="grid gap-2 sm:grid-cols-3">
       {REGIONS.map((name, r) => {
@@ -231,7 +234,13 @@ function Regions({ game, view }: { game: Game; view: number }) {
             <ul className="m-0 mt-1 list-none p-0 text-xs opacity-80">
               {[2 * r, 2 * r + 1].map((loc) => (
                 <li key={loc}>
-                  {LOCATIONS[loc]}
+                  {picks.has(loc) ? (
+                    <button className="animate-pulse bg-transparent p-0 text-xs font-semibold text-inherit underline" onClick={() => choose(picks.get(loc)!)}>
+                      {LOCATIONS[loc]}
+                    </button>
+                  ) : (
+                    LOCATIONS[loc]
+                  )}
                   {game.players
                     .filter((p) => p.herald === loc)
                     .map((p) => (
