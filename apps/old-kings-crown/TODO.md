@@ -29,7 +29,7 @@ Against Hard with 32 deals at 2 players (400 games, ±5 points), 64 deals won 57
 
 Against Hard with 64 deals at 2 players (400 games), 128 deals won 53.3% ±5.0, at twice the cost.
 
-Against a table of Medium v16 at 4 players (400 games), Hard won 94.8%. Against Medium v19, it won 92.8% at 4 players, 97.3% at 3 and 97.0% at 2.
+Against a table of Medium v16 at 4 players (400 games), Hard won 94.8%. Against Medium v19, it won 92.8% at 4 players, 97.3% at 3 and 97.0% at 2. Against v23: 91.5%, 94.3% and 95.8%.
 
 - On one core, a Hard decision takes a median 25 ms at 4 players, 65 ms at the 90th percentile and 293 ms at most: 3.5 s a game. At 2 players: 15, 42 and 111 ms, and 2.6 s a game. The online game can afford more deals.
 - Searching only some decisions saves little. On v16 at 4 players (20 games), placement, Supporters, Spring and Autumn Actions, Bids, the Herald and resolve take 71% of Hard's time. Those are also where `decisions.ts` finds playouts disagreeing with Medium most. Claims, discards, slots, spends and the Necropolis take about 8%.
