@@ -21,8 +21,10 @@ Started on 2026-12-07: `search.ts` plays each option out on redeals of the hidde
 
 The default is 6 options, 32 deals and one Round ahead. Against Medium v7 at 4 players (200 games) it won 95.5%, by 17.3 Influence. Playing out to the end of the game won only 86.0%, at 5 times the cost.
 
-- Try 2 Rounds ahead, and 8 or 64 deals.
-- Hard nearly always beats Medium, so compare settings by margin, or Hard against Hard.
+Against Hard with 32 deals at 2 players (400 games, ±5 points), 64 deals won 57.3%, 2 Rounds ahead 44.5% and 12 options 48.3%. The default is now 64 deals. Against Medium v8 at 4 players (200 games), 8 deals won only 71.0%.
+
+- Try 128 deals.
+- Search only the decisions where playouts disagree with Medium most often (`decisions.ts`), and see if it saves time without losing strength.
 - On one core, a Hard decision takes a median 25 ms at 4 players, 65 ms at the 90th percentile and 293 ms at most: 3.5 s a game. At 2 players: 15, 42 and 111 ms, and 2.6 s a game. The online game can afford more deals.
 - Decide which decisions are worth searching.
 

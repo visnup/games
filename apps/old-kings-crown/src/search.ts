@@ -47,7 +47,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  * Influence margin, plus 10 for a win. Options race on shared redeals and drop out once 2
  * standard errors behind the leader. Larger decisions race the default's pick against `k - 1` others at random.
  */
-export function search(k = 6, deals = 32, rounds = 1, base: Policy = defaultPolicy): Policy {
+export function search(k = 6, deals = 64, rounds = 1, base: Policy = defaultPolicy): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
