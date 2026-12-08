@@ -239,6 +239,22 @@ export const regionOf = (loc: number) => loc >> 1;
 /** Kingdom's Favour Actions by Faction: the Step each is in. */
 const FAVOUR_STEP: Step[] = ["day", "spring", "spring", "autumn"];
 
+const DONE: Choice = { kind: "done" };
+const SEAL: Choice[] = [
+  { kind: "seal", a: 1 },
+  { kind: "seal", a: 0 },
+];
+const MAYBE: Choice[] = [{ kind: "yes" }, { kind: "no" }];
+const NECRO: Choice[] = [DONE, { kind: "draw" }];
+const HERALD: Choice[] = [0, 1, 2, 3, 4, 5].map((a) => ({ kind: "herald", a }));
+const WHERE_REGION: Choice[] = [0, 1, 2].map((a) => ({ kind: "where", a }));
+const WHERE_LOC: Choice[] = [0, 1, 2, 3, 4, 5].map((a) => ({ kind: "where", a }));
+const CLAIM: Choice[][] = [0, 1, 2].map((r) => [2 * r, 2 * r + 1].map((a) => ({ kind: "loc", a })));
+
+/** Traits and Commands Kingdom Card `n` gives its holder's card of Archetype `arch`. */
+const kcPassive = (n: number, arch: Card["arch"]) =>
+  n === 1 ? PATH : arch === "heir" ? (n === 35 ? DEADLY | RETREAT : n === 39 ? FLANK : n === 41 ? DEPLOY : 0) : n === 36 && (arch === "follower" || arch === "cavalry") ? DEPLOY : 0;
+
 export class Game {
   players: Player[];
   policies: Policy[];
@@ -478,18 +494,18 @@ export class Game {
 
   /** Traits and Commands a card gains from its owner's Kingdom Cards, HQ Cards and Tactics, wherever it is. */
   passive(seat: number, card: Card) {
+    const p = this.players[seat];
     let f = 0;
-    if (this.holds(seat, 1)) f |= PATH;
-    if (this.holdsHq(seat, "harbour")) f |= RES;
+    for (const o of p.kingdom) if (o) f |= kcPassive(KINGDOM[o.k].n, card.arch);
+    for (const k of p.supply) f |= kcPassive(KINGDOM[k].n, card.arch);
+    if (p.hq.length) {
+      if (this.holdsHq(seat, "harbour")) f |= RES;
+      if (card.arch === "trader" && this.holdsHq(seat, "embassy")) f |= FLANK;
+    }
     if (card.arch === "heir") {
-      if (this.holds(seat, 35)) f |= DEADLY | RETREAT;
-      if (this.holds(seat, 39)) f |= FLANK;
-      if (this.holds(seat, 41)) f |= DEPLOY;
       if (this.streets[seat]) f |= DEADLY;
       if (this.regal[seat]) f |= INV;
     }
-    if (card.arch === "trader" && this.holdsHq(seat, "embassy")) f |= FLANK;
-    if ((card.arch === "follower" || card.arch === "cavalry") && this.holds(seat, 36)) f |= DEPLOY;
     return f;
   }
 
@@ -1138,10 +1154,7 @@ export class Game {
         return p.hand.map((a) => ({ kind: "bid", a }));
       }
       case "seal":
-        return [
-          { kind: "seal", a: 1 },
-          { kind: "seal", a: 0 },
-        ];
+        return SEAL;
       case "resolve":
         return this.resolveOptions(t.seat, t.total);
       case "slot": {
@@ -1151,7 +1164,7 @@ export class Game {
         return Array.from({ length: n }, (_, a) => ({ kind: "slot", a }));
       }
       case "where":
-        return t.on === "region" ? [0, 1, 2].map((a) => ({ kind: "where", a })) : [0, 1, 2, 3, 4, 5].map((a) => ({ kind: "where", a }));
+        return t.on === "region" ? WHERE_REGION : WHERE_LOC;
       case "beacon": {
         const p = this.players[t.seat];
         if (!p.site.length) return [];
@@ -1159,7 +1172,7 @@ export class Game {
         return p.site.filter((c) => CARDS[c].cost === low).map((a) => ({ kind: "buy", a }));
       }
       case "herald":
-        return [0, 1, 2, 3, 4, 5].map((a) => ({ kind: "herald", a }));
+        return HERALD;
       case "place": {
         const p = this.players[t.seat];
         const out: Choice[] = [];
@@ -1167,7 +1180,7 @@ export class Game {
         return out;
       }
       case "act":
-        return [{ kind: "done" }, ...this.actions(t.seat, t.step)];
+        return this.actions(t.seat, t.step);
       case "markers": {
         const seat = this.storms >= 0 ? this.storms : this.order[this.order.length - 1];
         t.seat = seat;
@@ -1177,9 +1190,8 @@ export class Game {
         const p = this.players[t.seat];
         return [{ kind: "pass" }, ...p.hand.map((a) => ({ kind: "tie", a }))];
       }
-      case "claim": {
-        return [2 * t.region, 2 * t.region + 1].map((a) => ({ kind: "loc", a }));
-      }
+      case "claim":
+        return CLAIM[t.region];
       case "relics": {
         const out: Choice[] = [{ kind: "done" }];
         for (const e of this.councils[RELICS]) if (e.seat === t.seat && this.votes(e.card) > 0) out.push({ kind: "relic", a: e.card });
@@ -1204,7 +1216,7 @@ export class Game {
       case "necro": {
         const p = this.players[t.seat];
         if (!t.n || !p.discard.length || p.hand.length >= p.handSize) return [];
-        return [{ kind: "done" }, { kind: "draw" }];
+        return NECRO;
       }
       case "dump": {
         const p = this.players[t.seat];
@@ -1217,7 +1229,7 @@ export class Game {
         return out;
       }
       case "maybe":
-        return [{ kind: "yes" }, { kind: "no" }];
+        return MAYBE;
       case "overflow": {
         const p = this.players[t.seat];
         if (p.hand.length <= p.handSize) return [];
@@ -1257,7 +1269,7 @@ export class Game {
   /** Actions and Commands `seat` may activate now. */
   actions(seat: number, step: Step): Choice[] {
     const p = this.players[seat];
-    const out: Choice[] = [];
+    const out: Choice[] = [DONE];
     const did = (id: string) => p.acted.includes(id);
     const can = (what: Pick, n = 0, x = 0) => this.pickOptions({ t: "pick", seat, what, n, x }).some((o) => o.kind !== "done");
     const held = this.held(seat);
@@ -1400,10 +1412,14 @@ export class Game {
     const f = this.flags(s, region);
     const either = f & EITHER && s.used & (AMBUSH | RETREAT);
     const p = this.players[s.seat];
-    const blocked = this.martialBlocks(s.seat, region);
-    if (f & AMBUSH && !(s.used & AMBUSH) && !either && (p.hand.length || (s.door && p.discard.length)) && !blocked) out.push({ kind: "ambush", a: s.card });
+    if (f & AMBUSH && !(s.used & AMBUSH) && !either && (p.hand.length || (s.door && p.discard.length)) && !this.martialBlocks(s.seat, region)) out.push({ kind: "ambush", a: s.card });
     if (f & RETREAT && !(s.used & RETREAT) && !either) out.push({ kind: "retreat", a: s.card });
-    if (f & FLANK && !(s.used & FLANK) && this.clashOrder.slice(this.resolved + 1).some((r) => !this.martialBlocks(s.seat, r))) out.push({ kind: "flank", a: s.card });
+    if (f & FLANK && !(s.used & FLANK))
+      for (let i = this.resolved + 1; i < this.clashOrder.length; i++)
+        if (!this.martialBlocks(s.seat, this.clashOrder[i])) {
+          out.push({ kind: "flank", a: s.card });
+          break;
+        }
   }
 
   /** Whether an opponent's Martial Law keeps `seat` from adding cards to `region` now. */
