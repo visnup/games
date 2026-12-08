@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CARDS, DECK, KC, KINGDOM } from "./cards.ts";
 import { Game, mulberry32, SUPPORTERS } from "./game.ts";
+import { redeal } from "./search.ts";
 
 /** Every Faction Card, Kingdom Card and Supporter is in exactly one place. */
-export function check(g: Game) {
+function check(g: Game) {
   const where = new Map<number, string>();
   const put = (card: number, at: string) => {
     assert.ok(!where.has(card), `${CARDS[card].key} in ${where.get(card)} and ${at}`);
@@ -98,6 +99,23 @@ test("playing a clone out leaves the game as it was", () => {
       c.rng = mulberry32(seed);
       c.run();
       assert.equal(JSON.stringify({ ...g, rng: 0, policies: 0 }), before);
+      g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
+    }
+  }
+});
+
+test("a redeal keeps every piece and the decider's options", () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const g = new Game({ players: 2 + (seed % 3), rng: mulberry32(seed) });
+    for (let d = g.decision(); d; d = g.decision()) {
+      const c = redeal(g, d.seat, seed);
+      check(c);
+      const e = c.decision()!;
+      assert.equal(e.seat, d.seat);
+      assert.deepEqual(
+        e.options.map((o) => o.kind),
+        d.options.map((o) => o.kind),
+      );
       g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
     }
   }
