@@ -326,6 +326,10 @@ Hard, in one seat against Medium v16 at 4 players (200 games), picked differentl
 
 At 100,000 games (±0.3 points), the first won 43.5%, 56.4% and 71.5%, and v16 won 43.1%, 55.3% and 70.7%. It became v17.
 
+In the last Round, Hard Governed into Relics 26 times out of 28, declined the Council of Oaths 39 times out of 44, and claimed the Castle over the Wilderness 69 times out of 98. Against the league of v3 to v16, with v17 at 43.1%, 54.7% and 72.3% (40,000 games, ±0.5 points), each of those as a last-Round rule won within 0.5 points of v17. So did ending the last Autumn without any Action, at 43.1%, 55.2% and 72.1%. Nothing in the last Autumn changes the score, so Hard's picks there are ties.
+
+Hard bids lower than Medium. In Rounds 1 to 4 at 4 players (200 games), Hard's Bid averaged Strength 4.6 and Medium's 6.8. Hard bid a 0 in 17% of those Bids, and Medium never does. In the same league, bidding a 0 whenever one is in hand won 43.0%, 52.9% and 71.6%. Bidding one only in Rounds 1 and 2 won 43.5%, 54.1% and 72.0%.
+
 Medium spends its one-use Tactics the first time it can. Holding School of the Stones, School of the Streets, Night Raids and School of the Storms until Round 3 won 42.9%, 54.7% and 69.0% in the same league. Holding them until the last Round won 41.8%, 53.7% and 68.1%.
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.
