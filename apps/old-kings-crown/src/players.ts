@@ -24,7 +24,9 @@ export function any(g: Game, d: Decision, f: (c: Choice) => boolean) {
   return pick;
 }
 
-const SKIP = new Set(["done", "retreat", "flank", "palace", "book"]);
+export const SKIP = new Set(["done", "retreat", "flank", "palace", "book"]);
+/** Governing or Journeying with a card too strong to give up. */
+const strong = (c: Choice) => (c.kind === "govern" || c.kind === "journey") && CARDS[c.a!].strength > 8;
 const DAY = new Set(["ambush", "sword", "swansong", "spear", "shield"]);
 const FREE_DAY = new Set(["stars", "book", "outBeyond", "lanes", "door"]);
 
@@ -129,12 +131,12 @@ export const STEPS = {
    * Never govern a card stronger than 8 (v9: 1.5 points at 4 players and 1.5 at 2).
    */
   govern(g, d, t) {
-    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" && strength(c.a!) <= 8 ? 10 - strength(c.a!) : -Infinity));
+    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "govern" && !strong(c) ? 10 - strength(c.a!) : -Infinity));
     if (t.t === "pick" && t.what === "govern") return indexOf(d, (c) => c.a === OATHS);
   },
-  /** Journey with the weakest card that has Lore. */
+  /** Journey with the weakest card that has Lore, never one stronger than 8. */
   journey(g, d, t) {
-    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" ? 10 - strength(c.a!) : -Infinity));
+    if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" && !strong(c) ? 10 - strength(c.a!) : -Infinity));
   },
   /** Take the Actions that only ever gain, after Governing, so the Councils pay on its Votes (v10: 2.9 points at 4 players and 1.3 at 2 over before). */
   always(g, d, t) {
@@ -191,9 +193,12 @@ export const STEPS = {
     if (t.t === "necro") return indexOf(d, (c) => c.kind === "draw");
     if (t.t === "dump") return indexOf(d, (c) => c.kind === "done");
   },
-  /** In spring and autumn, any other Action but a few that cost (v2: 59% at 2 players and 33.6% at 4 against v1). */
+  /**
+   * In spring and autumn, any other Action but a few that cost (v2: 59% at 2 players and 33.6% at 4 against v1).
+   * Never Govern or Journey with a card stronger than 8 (v11: 8.0 points at 4 players and 12.3 at 2).
+   */
   busy(g, d, t) {
-    if (t.t === "act" && (t.step === "spring" || t.step === "autumn")) return any(g, d, (c) => !SKIP.has(c.kind));
+    if (t.t === "act" && (t.step === "spring" || t.step === "autumn")) return any(g, d, (c) => !SKIP.has(c.kind) && !strong(c));
   },
   /** Otherwise end an Action Step. */
   done(g, d, t) {

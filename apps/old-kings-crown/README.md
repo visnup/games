@@ -105,6 +105,7 @@ Each version is the default after a round of changes, played in one seat against
 | v8      | take the free Day Actions whenever they're offered                                        |     31.3% |     41.2% |     54.7% |
 | v9      | never govern a card stronger than 8                                                       |     31.8% |     42.0% |     58.4% |
 | v10     | take the Actions that only gain after Governing, so the Councils pay on its Votes         |     32.1% |     43.2% |     55.9% |
+| v11     | never Govern or Journey with a card stronger than 8, even when nothing else is left to do |     39.4% |     50.7% |     68.7% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 

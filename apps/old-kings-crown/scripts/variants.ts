@@ -1,6 +1,6 @@
 import { CARDS, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Game, Policy } from "../src/game.ts";
-import { defaultPolicy, estimate, focus, heuristic, NAMES, rival, type Step, type StepName } from "../src/players.ts";
+import { any, defaultPolicy, estimate, focus, heuristic, NAMES, rival, SKIP, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -92,6 +92,14 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>> & { order?
   },
   v8: { govern: governUpTo(Infinity) },
   v9: { order: move(NAMES, "always", "supporters") },
+  v10: {
+    journey(g, d, t) {
+      if (t.t === "act" && t.step === "autumn") return best(d, (c) => (c.kind === "journey" ? 10 - CARDS[c.a!].strength : -Infinity));
+    },
+    busy(g, d, t) {
+      if (t.t === "act" && (t.step === "spring" || t.step === "autumn")) return any(g, d, (c) => !SKIP.has(c.kind));
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place and order. */
