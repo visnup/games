@@ -52,6 +52,7 @@ Each version is the default after a round of changes, played in one seat against
 | v5      | spend the one-use Kingdom Cards, replace the strongest Occupier, Rally the strongest two   |     31.5% |     40.6% |     59.5% |
 | v6      | take and steal Kingdom Cards by their measured worth                                       |     30.3% |     41.7% |     54.1% |
 | v7      | bid closest to 3 more Strength than there are players, and the weakest in the last Round   |     31.8% |     41.5% |     59.0% |
+| v8      | take the free Day Actions whenever they're offered                                         |     31.3% |     41.2% |     54.7% |
 
 v1 to v3 played before the league: against v1, v2 won 59% at 2 players and 33.6% at 4, and v3 broke even at 2 players and won 27.1% at 4 against v2 (10,000 games).
 
@@ -95,5 +96,14 @@ Against the league of v3 to v6, with v6 at 30.5% and 54.3% (20,000 games, ±0.7 
 | bid closest to 3 Strength                                    |     29.2% |     54.3% |
 | bid stronger the more the best Kingdom Card on offer is worth |     26.4% |     47.2% |
 | bid closest to 8 Strength at 3 and 4 players (40,000 games)  |     26.9% |           |
+
+Against the league of v3 to v7, with v7 at 31.3% and 58.5% (20,000 games, ±0.7 points):
+
+| variant                                                                       | 4 players | 2 players |
+| ----------------------------------------------------------------------------- | --------: | --------: |
+| Kingdom Cards' worth shrinks with the Rounds left                             |     31.4% |     58.5% |
+| the same, and return the Bid when nothing is worth more than 1                |     31.6% |     59.1% |
+| the same, and return the Bid when nothing is worth more than 2                |     31.2% |     58.1% |
+| the Herald away from Regions with rival Heralds (every league player is on the Battlefield, so this is the Castle) |     25.6% |     24.6% |
 
 Each row was measured when its version was new, against the league of the time. v6 played against a league with itself in it, so its row is lower than v5's.

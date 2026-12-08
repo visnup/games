@@ -1,6 +1,6 @@
-import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
+import { CARDS, OATHS, SECRETS } from "../src/cards.ts";
 import type { Choice, Decision, Game, Policy } from "../src/game.ts";
-import { defaultPolicy, estimate, focus, heuristic, KINGDOM_WORTH, NAMES, replace, rival, type Step, type StepName } from "../src/players.ts";
+import { defaultPolicy, estimate, focus, heuristic, NAMES, replace, rival, type Step, type StepName } from "../src/players.ts";
 
 const best = (d: Decision, score: (c: Choice) => number) => {
   let bi: number | undefined;
@@ -26,6 +26,14 @@ const bidAt =
     if (t.t !== "bid") return;
     const x = target(g, t.seat);
     return best(d, (c) => (CARDS[c.a!].strength === 0 ? -20 : -Math.abs(CARDS[c.a!].strength - x)));
+  };
+
+/** The Herald on `loc` once a rival's is on the Battlefield. */
+const heraldOffBattlefield =
+  (loc: number): Step =>
+  (g, d, t) => {
+    if (t.t !== "herald") return;
+    if (g.players.some((p) => p.seat !== t.seat && p.herald === 3)) return indexOf(d, (c) => c.a === loc);
   };
 
 /** Each version's steps that the next version changed, oldest first, for the league. */
@@ -71,6 +79,17 @@ export const PREVIOUS: Record<string, Partial<Record<StepName, Step>>> = {
     },
   },
   v6: { bid: bidAt(() => 5) },
+  v7: {
+    day(g, d, t) {
+      if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
+      const c = g.clash!;
+      if (g.round === g.rounds || estimate(g, t.seat, c.region, t.seat) <= rival(g, t.seat, c.region)) {
+        const i = indexOf(d, (o) => ["ambush", "sword", "swansong", "spear", "shield"].includes(o.kind));
+        if (i !== undefined) return i;
+      }
+      return indexOf(d, (o) => o.kind === "done");
+    },
+  },
 };
 
 /** An earlier version: today's steps with that version's, and those of every version since, in their place. */
@@ -85,4 +104,5 @@ export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultP
 /** Candidate changes to the default, each measured against it. A variant that wins moves into `STEPS`; one that loses is deleted, its result kept in the README. */
 export const VARIANTS: Record<string, Policy> = {
   ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
+  ...Object.fromEntries(["Castle", "Wilderness", "Harvest", "Battlefield", "Shrine", "Necropolis"].map((name, loc) => [`herald${name}`, replace("herald", heraldOffBattlefield(loc), true)])),
 };

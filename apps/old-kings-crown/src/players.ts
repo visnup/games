@@ -26,6 +26,7 @@ export function any(g: Game, d: Decision, f: (c: Choice) => boolean) {
 
 const SKIP = new Set(["done", "retreat", "flank", "palace", "book"]);
 const DAY = new Set(["ambush", "sword", "swansong", "spear", "shield"]);
+const FREE_DAY = new Set(["stars", "book", "outBeyond", "lanes", "door"]);
 
 /** The best opponent's estimate in a Region. */
 export function rival(g: Game, seat: number, region: number) {
@@ -148,9 +149,14 @@ export const STEPS = {
     const h = g.players[t.seat].herald;
     return best(d, (c) => (c.a === h ? 10 : c.a === 3 ? 2 : c.a === 0 || c.a === 4 ? 0 : 1));
   },
-  /** Ambush, or spend a one-use Kingdom Card, when behind in the Clash, and always in the last Round (v5 added the Spear, the Shield and the last Round: 1.5 points at 4 players and 1.3 at 2). */
+  /**
+   * Take School of the Stars, Book of True Names, Out Beyond the Lights, Hidden Lanes and The Door in the Night whenever they're offered (v8: 3.0 points at 4 players and 2.2 at 2).
+   * Ambush, or spend a one-use Kingdom Card, when behind in the Clash, and always in the last Round (v5 added the Spear, the Shield and the last Round: 1.5 points at 4 players and 1.3 at 2).
+   */
   day(g, d, t) {
     if (t.t !== "act" || (t.step !== "day" && t.step !== "fresh")) return;
+    const free = indexOf(d, (o) => FREE_DAY.has(o.kind));
+    if (free !== undefined) return free;
     const c = g.clash!;
     if (g.round === g.rounds || estimate(g, t.seat, c.region, t.seat) <= rival(g, t.seat, c.region)) {
       const i = indexOf(d, (o) => DAY.has(o.kind));
