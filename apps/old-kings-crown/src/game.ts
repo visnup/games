@@ -441,10 +441,10 @@ export class Game {
 
   /** Whether an opponent's ability blanks a Slot's printed information in `region`, and whether its Archetype too. */
   blank(s: Slot, region: number): 0 | 1 | 2 {
-    let b: 0 | 1 | 2 = 0;
-    for (const p of this.placed) if (p.region === region && p.k === KC[49] && p.seat !== s.seat) b = 1;
-    if (this.face(s).arch !== "heir") for (const o of this.regions[region]) if (o.up && o.seat !== s.seat && this.rules(o, region, true).includes("guerrilla")) return 2;
-    return b;
+    const poisoned = (seat: number) => this.placed.some((p) => p.region === region && p.k === KC[49] && p.seat !== seat);
+    if (this.face(s).arch !== "heir")
+      for (const o of this.regions[region]) if (o.up && o.seat !== s.seat && ((this.face(o).rule === "guerrilla" && !poisoned(o.seat)) || (o.tooth >= 0 && CARDS[o.tooth].rule === "guerrilla"))) return 2;
+    return poisoned(s.seat) ? 1 : 0;
   }
 
   rules(s: Slot, region: number, skipBlank = false): Rule[] {
@@ -525,8 +525,10 @@ export class Game {
   acquirable(seat: number) {
     const out = this.road.filter((k) => k >= 0);
     const n = this.kdeck.length;
-    if (n) out.push(this.kdeck[n - 1]);
-    if (this.holds(seat, 34)) for (let i = 2; i <= 3 && n - i >= 0; i++) out.push(this.kdeck[n - i]);
+    // once a Bid takes the face-up card, the next stays face-down until the Great Road refills
+    const up = this.takenTop ? 0 : 1;
+    if (n && up) out.push(this.kdeck[n - 1]);
+    if (this.holds(seat, 34)) for (let i = 1 + up; i <= 2 + up && n - i >= 0; i++) out.push(this.kdeck[n - i]);
     return out;
   }
 
@@ -817,8 +819,10 @@ export class Game {
       }
       case "spring": {
         const each = (f: (seat: number) => Task) => this.order.map(f);
+        const noble = this.players.find((q) => q.faction === 2 && q.tactics[1] > 0);
         this.push(
           ...each((seat) => ({ t: "bid", seat })),
+          ...(noble ? [{ t: "seal", seat: noble.seat } as Task] : []),
           { t: "resolveBids" },
           { t: "road", bids: true },
           ...each((seat) => ({ t: "herald", seat })),
@@ -1303,7 +1307,7 @@ export class Game {
       if (p.faction === 0 && can("seaLanes")) tactic(1, "seaLanes");
       if (p.faction === 1 && target) tactic(2, "safehouses");
       if (p.faction === 3) {
-        if (this.mapSupporters[c.region][seat] >= 2 && this.lost.some((x) => this.owner(x) === seat)) tactic(0, "stars");
+        if (this.mapSupporters[c.region][seat] >= 2 && this.lost.some((x) => this.owner(x) === seat) && !this.martialBlocks(seat, c.region)) tactic(0, "stars");
         if (can("outBeyond")) tactic(1, "outBeyond");
       }
       fav();
@@ -1407,7 +1411,7 @@ export class Game {
         return [done, ...regions.map((a) => ({ kind: "to", a }))];
       case "retreat": {
         const out: Choice[] = [done];
-        for (const s of this.inClash(seat)) out.push({ kind: "card", a: s.card });
+        for (const s of this.regions[c!.region]) if (s.seat === seat && s.up) out.push({ kind: "card", a: s.card });
         if (p.herald >= 0 && regionOf(p.herald) === c!.region) out.push({ kind: "herald" });
         if (this.mapSupporters[c!.region][seat]) out.push({ kind: "supporter" });
         return out;
@@ -1643,7 +1647,7 @@ export class Game {
       case "queen": {
         if (!t.n) return [];
         const out: Choice[] = [done];
-        for (const a of [...mine(this.lost), ...p.discard]) for (let b = 0; b < 3; b++) if (!(t.x & (1 << b))) out.push({ kind: "council", a, b });
+        for (const a of [...mine(this.lost), ...p.discard]) if (this.votes(a) > 0) for (let b = 0; b < 3; b++) if (!(t.x & (1 << b))) out.push({ kind: "council", a, b });
         return out;
       }
     }
@@ -1669,10 +1673,6 @@ export class Game {
         const p = this.players[t.seat];
         remove(p.hand, c.a!);
         p.bid = c.a!;
-        if (t.seat === this.order[this.order.length - 1]) {
-          const noble = this.players.find((q) => q.faction === 2 && q.tactics[1] > 0);
-          if (noble) this.push({ t: "seal", seat: noble.seat });
-        }
         return;
       }
       case "seal": {
@@ -2097,6 +2097,7 @@ export class Game {
         return pick("foragers");
       case "sacrifice":
         p.tactics[3] = 0;
+        pick("sacrificeDraw");
         return pick("sacrifice", 3);
       case "favour":
       case "simulacrum": {
@@ -2453,7 +2454,10 @@ export class Game {
         const k = o.kingdom[c.b!]!;
         o.kingdom[c.b!] = null;
         this.toHand(k.occ);
-        if (k.k === KC[17]) o.handSize = Math.max(MIN_HAND, o.handSize - 1);
+        if (k.k === KC[17]) {
+          o.handSize = Math.max(MIN_HAND, o.handSize - 1);
+          if (o.hand.length > o.handSize) this.stack.push({ t: "overflow", seat: c.a! });
+        }
         remove(p.hand, c.c!);
         return this.acquire(seat, k.k, c.c!);
       }
@@ -2495,13 +2499,11 @@ export class Game {
         remove(p.hand, c.b!);
         return this.acquire(seat, c.a!, c.b!);
       case "sacrifice":
+        if (t.n === 3) this.stack.splice(this.stack.length - 1, 0, { t: "spend", seat });
         t.n--;
         this.lift(c.a!);
         this.lost.push(c.a!);
         p.lore++;
-        if (!this.stack.some((x) => x.t === "pick" && x.what === "sacrificeDraw")) {
-          this.stack.splice(this.stack.length - 1, 0, { t: "pick", seat, what: "sacrificeDraw", n: 0, x: 0 }, { t: "spend", seat });
-        }
         return;
       case "sacrificeDraw":
         pop();
