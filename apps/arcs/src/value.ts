@@ -1,5 +1,7 @@
+import { score, unpack } from "kit/trees.ts";
 import type { Campaign } from "./campaign.ts";
 import { SYSTEMS } from "./map.ts";
+import model from "./packed/value.ts";
 
 /** Each Fate's number in `features`, F1 to F24. */
 const FATE = (id: string | null) => (id ? Number(id.slice(1)) : 0);
@@ -43,4 +45,11 @@ export function features(c: Campaign, seat: number): number[] {
     c.fate[seat] === "F11" ? c.broken.length : -1,
     c.fate[seat] === "F24" ? c.ties : -1,
   ];
+}
+
+const forest = unpack(model);
+
+/** A seat's chance of winning the campaign, out of 100, by the packed value model (`scripts/value.py`). */
+export function value(c: Campaign, seat: number) {
+  return 100 / (1 + Math.exp(-score(forest, features(c, seat))));
 }

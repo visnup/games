@@ -2,7 +2,9 @@ import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { type Choice, type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
+import type { Campaign } from "./campaign.ts";
 import { fated } from "./fated.ts";
+import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
 
 /**
@@ -143,7 +145,9 @@ export function campaignSearch(base: Policy, deals: number, fates = false, leaf?
 }
 
 /**
- * Online Hard in a campaign. 2.596× a fair share against Medium on 480 campaigns (±0.113), to
+ * Online Hard in a campaign, scoring each playout's end by `value`. On 480 campaigns on 2026-12-09
+ * it won 2.531× a fair share against Medium (±0.116), to 1.910× (±0.135) scoring Power margin and
+ * the objective. Before that leaf, it won 2.596× a fair share against Medium on 480 campaigns (±0.113), to
  * `fated`'s 1.717×. Racing actions alone won 2.469× in about 0.8 times the time. On 960 other
  * campaigns, it won 2.550× (±0.081) to racing actions alone's 2.405× (±0.086). These lost to it,
  * racing actions alone: on 240 campaigns, 32 redeals won 2.342× to its 2.446× in 3 times the time,
@@ -154,7 +158,7 @@ export function campaignSearch(base: Policy, deals: number, fates = false, leaf?
  * 2.404×, and it saved little time. Racing the Fate decisions too (`fates`) tied on 960 campaigns:
  * 2.509× (±0.081) to its 2.570× (±0.080).
  */
-export const campaignExpert = campaignSearch(fated(), 16);
+export const campaignExpert = campaignSearch(fated(), 16, false, (g, seat) => value(g as Campaign, seat));
 
 /**
  * Online Hard: Hard, racing its top 8 actions on up to 64 redeals to the end of the chapter, and

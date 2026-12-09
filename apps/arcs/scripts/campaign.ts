@@ -8,23 +8,21 @@
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
- * `searchv16+steps` is Hard with `dataset/value.json` scoring its playouts, and `fated` with those trial steps.
+ * `searchv16+steps` is the online Hard, scoring its playouts by `value`, and `fated` with those trial steps.
  * `searchvp16+steps` races `fated` with those steps as one more option, a plan for the rest of the chapter.
  * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
-import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
-import { flatten, score } from "kit/trees.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { type Game, mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { campaignSearch } from "../src/search.ts";
-import { features } from "../src/value.ts";
+import { value } from "../src/value.ts";
 
 type Tally = Record<string, number>;
 
@@ -40,8 +38,7 @@ export function player(name: string): Policy {
   }
   if (name.startsWith("searchv")) {
     const [deals, ...add] = name.slice(7).split("+");
-    const forest = flatten(JSON.parse(readFileSync(new URL("../dataset/value.json", import.meta.url), "utf8")));
-    const leaf = (g: Game, seat: number) => 100 / (1 + Math.exp(-score(forest, features(g as Campaign, seat))));
+    const leaf = (g: Game, seat: number) => value(g as Campaign, seat);
     return name.startsWith("searchvp")
       ? campaignSearch(fated(), Number(name.slice(8).split("+")[0]) || 64, false, leaf, [fated(undefined, name.split("+").slice(1))])
       : campaignSearch(fated(undefined, add), Number(deals) || 64, false, leaf);
