@@ -55,8 +55,7 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * with a starport and the Foundries whenever it was winning (1.583×, 12.2 left, against 1.678×).
  * The Magnate,
  * against `fated` in every other seat, offering each Rival its least wanted resource for a Favor or
- * the resource it wants most (1.117× to 1.096×, 0% complete to 3.1%, 10.0 spaces left to 7.6). The Believer
- * teaching whenever it could (1.774× to 1.739×, 0% complete to 3.4%, 7.2 spaces left to 5.9). Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
+ * the resource it wants most (1.117× to 1.096×, 0% complete to 3.1%, 10.0 spaces left to 7.6). Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
  * (40,000 campaigns). Without a starport the Admiral never gets the Foundries.
  * On 2026-12-09, against `fated` in every other seat, the Founder leaving the Empire whenever Parade
  * Fleets let it: 1.013× to 0.886×, 0% complete to 15%, 16.0 spaces left to 6.9. Leaving only from
@@ -137,6 +136,15 @@ export const FATED: Record<string, Step> = {
     return toward(c, d, goal, (o) => o.fresh > 0);
   },
 
+  /**
+   * The Believer teaches whenever it can, so each ambition it wins advances it by more pips. Medium:
+   * 1.034× to 1.024×, 0% complete to 1.9%, 7.5 spaces left to 6.4 (6,000 campaigns). Hard:
+   * 2.554× to 2.671×, 2.9% complete to 27.9%, 5.5 left to 3.0 (240 campaigns, ±0.16).
+   */
+  teach(g, d) {
+    const c = g as Campaign;
+    return c.era === 1 && c.fate[d.seat] === "F8" ? first(d, "teach") : undefined;
+  },
   /** The Hegemon plants a Banner whenever it can. With `plant`, 1.683× to 1.809× and 13.9 spaces left to 1.5 (6,000 campaigns). Alone, 1.662×. */
   banner(g, d) {
     return first(d, "banner");
@@ -306,6 +314,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   awaken: ["awaken"],
   golem: ["golem"],
   seek: ["move"],
+  teach: ["teach"],
   banner: ["banner"],
   plant: ["move"],
   freeze: ["freeze"],
