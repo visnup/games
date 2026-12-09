@@ -97,11 +97,11 @@ const FATE = new Set<Choice["kind"]>(["leave", "parade", "summit", "export"]);
  * Fate decisions that aren't action decisions: leaving the Empire, Parade Fleets, calling a Summit
  * and exporting.
  */
-export function campaignSearch(base: Policy, deals: number, cards = true, fates = false): Policy {
+export function campaignSearch(base: Policy, deals: number, fates = false): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
-      const card = cards && d.options.length > 1 && isCards(d);
+      const card = d.options.length > 1 && isCards(d);
       const fate = fates && d.options.length > 1 && d.options.some((c) => FATE.has(c.kind));
       if (!card && !fate && !isAction(d)) return pick;
       const which = card || fate ? d.options.map((_, i) => i) : candidates(g, d, pick);
@@ -141,7 +141,8 @@ export function campaignSearch(base: Policy, deals: number, cards = true, fates 
 
 /**
  * Online Hard in a campaign. 2.596× a fair share against Medium on 480 campaigns (±0.113), to
- * `fated`'s 1.717×. Racing actions alone won 2.469× in about 0.8 times the time. These lost to it,
+ * `fated`'s 1.717×. Racing actions alone won 2.469× in about 0.8 times the time. On 960 other
+ * campaigns, it won 2.550× (±0.081) to racing actions alone's 2.405× (±0.086). These lost to it,
  * racing actions alone: on 240 campaigns, 32 redeals won 2.342× to its 2.446× in 3 times the time,
  * and 8 won 2.221× in a third. Racing the other decisions of 2 to 4 options won 2.263× in 2.6 times
  * the time. Playing on to the next chapter's end won 2.462× in about 3 times the time. On 480
