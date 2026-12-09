@@ -49,10 +49,26 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * objectives nobody completed: the Magnate calling every Summit and exporting in each (1.775× to
  * 1.783×, 10.0 spaces left to 8.1; with Hard, 2.608× to 2.567× and 7.7 left on 240 campaigns), the
  * Admiral's Imperial attacks (1.590× to 1.681×, 12.6 left to 12.0), the Planet Breaker taking Fragments,
- * moving onto them and breaking worlds (1.690× to 1.698×, 11.7 left to 10.1) and the Hegemon's Banners
- * (1.661× to 1.682×, 13.9 left to 13.4).
+ * moving onto them and breaking worlds (1.690× to 1.698×, 11.7 left to 10.1). Each of those alone, or
+ * moving onto Fragments with taking them, lost too (1.631× to 1.655×, against 1.685×). The Admiral
+ * with a starport and the Foundries whenever it was winning (1.583×, 12.2 left, against 1.678×).
+ * Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
+ * (40,000 campaigns). Without a starport the Admiral never gets the Foundries.
  */
 export const FATED: Record<string, Step> = {
+  /** The Hegemon plants a Banner whenever it can. With `plant`, 1.683× to 1.809× and 13.9 spaces left to 1.5 (6,000 campaigns). Alone, 1.662×. */
+  banner(g, d) {
+    return first(d, "banner");
+  },
+  /** The Hegemon moves its Flagship toward the nearest planet where it could plant a Banner. */
+  plant(g, d) {
+    const c = g as Campaign;
+    const f = c.flagship[d.seat];
+    if (c.era !== 2 || c.fate[d.seat] !== "F10" || !f) return;
+    const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
+    if (open(f.system)) return;
+    return toward(c, d, open, (o) => !!o.flagship);
+  },
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
   freeze(g, d) {
     return first(d, "freeze");
@@ -199,6 +215,8 @@ const WORTH: Record<string, number> = {
 };
 
 const KINDS: Record<string, Choice["kind"][]> = {
+  banner: ["banner"],
+  plant: ["move"],
   freeze: ["freeze"],
   relics: ["relics"],
   bunker: ["bunker"],
@@ -215,9 +233,25 @@ const KINDS: Record<string, Choice["kind"][]> = {
 };
 /** Steps on trial, which `fated` takes only when named. */
 export const TRY: Record<string, Step> = {};
+const TRY_KINDS: Record<string, Choice["kind"][]> = {};
+
+/** The move that brings the most fresh ships closer to the nearest system `goal` accepts. */
+function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: Of<"move">) => boolean): number | undefined {
+  const dist = Array(c.adj.length).fill(Infinity);
+  const queue: number[] = [];
+  for (let s = 0; s < c.adj.length; s++) if (goal(s)) (dist[s] = 0), queue.push(s);
+  for (let i = 0; i < queue.length; i++) for (const t of c.adj[queue[i]]) if (dist[t] === Infinity) (dist[t] = dist[queue[i]] + 1), queue.push(t);
+  let best: number | undefined;
+  d.options.forEach((o, i) => {
+    if (o.kind !== "move" || !ok(o) || !(dist[o.to] < dist[o.from])) return;
+    const b = best === undefined ? undefined : (d.options[best] as Of<"move">);
+    if (!b || dist[o.to] < dist[b.to] || (dist[o.to] === dist[b.to] && o.fresh > b.fresh)) best = i;
+  });
+  return best;
+}
 
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
-for (const name of Object.keys(TRY)) picking([name as Choice["kind"]], TRY[name]);
+for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice["kind"]], TRY[name]);
 
 let bot: Policy | undefined;
 

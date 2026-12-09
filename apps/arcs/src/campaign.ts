@@ -4350,7 +4350,7 @@ export class Campaign extends Game {
     // Planting Banners
     if (f && this.knows(seat, "F1002") && TYPE[f.system] && this.banners.length + this.spoils.reduce((x, k) => x + (k ?? 0), 0) < this.flags && !this.banners.includes(f.system)) {
       const s = f.system;
-      const others = this.fresh[s].some((k, o) => o !== seat && k + this.damaged[s][o] > 0) || this.buildings[s].some((b) => b && b.owner !== seat);
+      const others = this.fresh[s].some((k, o) => o !== seat && o !== this.B && k + this.damaged[s][o] > 0) || this.buildings[s].some((b) => b && b.owner !== seat);
       if (!others) out.push({ kind: "banner" });
     }
     // Uncovering Clues

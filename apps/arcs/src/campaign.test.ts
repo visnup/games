@@ -1315,6 +1315,10 @@ test("Hegemon: the fleet refills to 6 and scraps 4; a Banner goes where only Loy
     g.restore(o, SHIP, g.fresh[home][o] + g.damaged[home][o]);
     g.fresh[home][o] = g.damaged[home][o] = 0;
   }
+  // Blight is neither ships nor buildings, so it doesn't stop a Banner
+  const blighted = g.damaged.findIndex((r) => r[g.B] > 0);
+  g.damaged[blighted][g.B]--;
+  g.damaged[home][g.B]++;
   assert.ok(g.preludes(0).some((c) => c.kind === "banner"));
   g.apply({ kind: "banner" });
   assert.deepEqual([g.banners, g.preludes(0).some((c) => c.kind === "banner")], [[home], false]);
