@@ -1,0 +1,46 @@
+import type { Campaign } from "./campaign.ts";
+import { SYSTEMS } from "./map.ts";
+
+/** Each Fate's number in `features`, F1 to F24. */
+const FATE = (id: string | null) => (id ? Number(id.slice(1)) : 0);
+
+/** A seat's numbers at a chapter's end, for the campaign value model. */
+export function features(c: Campaign, seat: number): number[] {
+  const p = c.players[seat];
+  const powers = c.players.map((q) => q.power);
+  const others = powers.filter((_, s) => s !== seat);
+  const best = Math.max(...others);
+  let [ships, cities, ports] = [0, 0, 0];
+  for (let s = 0; s < SYSTEMS; s++) {
+    ships += c.fresh[s][seat] + c.damaged[s][seat];
+    for (const b of c.buildings[s]) if (b?.owner === seat) b.kind === "city" ? cities++ : b.kind === "starport" && ports++;
+  }
+  const f = c.flagship[seat];
+  return [
+    c.n,
+    c.era,
+    c.chapter,
+    3 * (c.era - 1) + c.chapter,
+    p.power,
+    p.power - best,
+    others.filter((x) => x > p.power).length,
+    p.power - others.reduce((x, y) => x + y, 0) / others.length,
+    c.objective[seat],
+    FATE(c.fate[seat]),
+    +!!c.regent[seat],
+    +(c.first === seat),
+    cities,
+    ports,
+    ships,
+    p.slots.filter(Boolean).length,
+    p.guild.length,
+    p.lore.length,
+    p.outrage.length,
+    p.trophies.reduce((x, row) => x + row.reduce((a, b) => a + b, 0), 0),
+    p.captives.reduce((x, k) => x + k, 0),
+    f ? f.upgrades.filter(Boolean).length : -1,
+    c.fate[seat] === "F11" ? c.hammers : -1,
+    c.fate[seat] === "F11" ? c.broken.length : -1,
+    c.fate[seat] === "F24" ? c.ties : -1,
+  ];
+}

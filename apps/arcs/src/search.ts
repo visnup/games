@@ -95,9 +95,11 @@ const FATE = new Set<Choice["kind"]>(["leave", "parade", "summit", "export"]);
  * option, on up to `deals` redeals to the end of the chapter. Everyone plays `base` in the playouts.
  * It keeps `base`'s pick unless the race drops it. With `fates`, it also races every option of the
  * Fate decisions that aren't action decisions: leaving the Empire, Parade Fleets, calling a Summit
- * and exporting.
+ * and exporting. With `leaf`, it scores a playout's end by `leaf` instead of Power margin and the
+ * objective: a campaign win's chance, out of 100. Each of `plans` races as one more option: its
+ * pick, then that policy in our seat for the rest of the chapter.
  */
-export function campaignSearch(base: Policy, deals: number, fates = false): Policy {
+export function campaignSearch(base: Policy, deals: number, fates = false, leaf?: (g: Game, seat: number) => number, plans: Policy[] = []): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
@@ -108,21 +110,22 @@ export function campaignSearch(base: Policy, deals: number, fates = false): Poli
       if (which.length < 2) return pick;
       const seed = Math.floor(g.rng() * 2 ** 31);
       const era = (g as Game & { era: number }).era;
-      const playout = (i: number, j: number) => {
+      const playout = (i: number, j: number, me: Policy) => {
         const c = redeal(g, d.seat, seed + j) as Game & { era: number; objective: number[] };
         c.policies = c.policies.map(() => base);
         try {
           c.decision();
           c.apply(d.options[i]);
-          for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[base.choose(c, e)]);
+          for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[(e.seat === d.seat ? me : base).choose(c, e)]);
         } catch {
-          return -30;
+          return leaf ? 0 : -30;
         }
+        if (leaf) return c.winner !== null ? 100 * +(c.winner === d.seat) : leaf(c, d.seat);
         return c.margin(d.seat) - 2 * c.objective[d.seat] + (c.winner === d.seat ? 10 : 0);
       };
-      let live = which.map((i) => ({ i, v: [] as number[] }));
+      let live = [...which.map((i) => ({ i, p: base })), ...plans.map((p) => ({ i: p.choose(g, d), p }))].map((o) => ({ ...o, v: [] as number[] }));
       for (let j = 0; j < deals && live.length > 1; j += 8) {
-        for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
+        for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t, o.p));
         if (live[0].v.length < Math.min(16, deals)) continue;
         const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
         live = live.filter((o) => {
@@ -133,7 +136,7 @@ export function campaignSearch(base: Policy, deals: number, fates = false): Poli
           return m < 2 * se;
         });
       }
-      if (live.some((o) => o.i === pick)) return pick;
+      if (live.some((o) => o.i === pick && o.p === base)) return pick;
       return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
     },
   };

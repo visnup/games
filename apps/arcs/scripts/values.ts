@@ -1,0 +1,59 @@
+/**
+ * Rows for the campaign value model: every seat's `features` at every chapter's end, labeled by
+ * whether that seat won the campaign. Every seat plays `fated` with the Planet Breaker's trial
+ * steps, each dealt a random A Fate. In a quarter of the campaigns one seat takes the Planet
+ * Breaker whenever it's offered, and in each campaign one seat picks at random 5% of the time.
+ * `node scripts/values.ts --n 20000` writes `dataset/values.csv`: campaign, the features, then won.
+ */
+import { writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import { parallel } from "kit/parallel.ts";
+import { shuffle } from "kit/rng.ts";
+import { Campaign, READY } from "../src/campaign.ts";
+import { fated } from "../src/fated.ts";
+import { mulberry32, type Policy } from "../src/game.ts";
+import { features } from "../src/value.ts";
+
+export const PLAN = ["raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
+
+export function rows(seed: number, n: number): number[][] {
+  const rng = mulberry32(seed);
+  const bot = fated(undefined, PLAN);
+  const out: number[][] = [];
+  for (let i = seed; i < seed + n; i++) {
+    const players = 2 + (i % 3);
+    const [breaker, noisy] = [i % 4 === 0 ? Math.floor(rng() * players) : -1, Math.floor(rng() * players)];
+    const policies = Array.from({ length: players }, (_, s): Policy => ({
+      choose(g, d) {
+        if (s === breaker) {
+          const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === "F11");
+          if (k >= 0) return k;
+        }
+        return s === noisy && rng() < 0.05 ? Math.floor(rng() * d.options.length) : bot.choose(g, d);
+      },
+    }));
+    const g = new Campaign({ players, rng, fates: shuffle(READY.slice(), rng).slice(0, players), policies });
+    const seen: number[][] = [];
+    try {
+      let at = `${g.era}|${g.chapter}`;
+      for (let d = g.decision(); d; d = g.decision()) {
+        if (`${g.era}|${g.chapter}` !== at) {
+          at = `${g.era}|${g.chapter}`;
+          for (let s = 0; s < players; s++) seen.push([i, s, ...features(g, s)]);
+        }
+        g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+      }
+    } catch {
+      continue;
+    }
+    for (const r of seen) out.push([r[0], ...r.slice(2), +(g.winner === r[1])]);
+  }
+  return out;
+}
+
+if (import.meta.main) {
+  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" } } });
+  const all = await parallel<number[][]>(import.meta.url, "rows", [], Number(args.n), (a, b) => a.concat(b));
+  writeFileSync(new URL("../dataset/values.csv", import.meta.url), all.map((r) => r.join(",")).join("\n") + "\n");
+  console.log(`${all.length} rows`);
+}

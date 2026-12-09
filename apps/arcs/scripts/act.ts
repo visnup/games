@@ -1,0 +1,94 @@
+/**
+ * A cheaper test of a player in one Act. Each campaign plays with `fated` in every seat to the
+ * start of Act `--act`, with the test seat picking `--fate` whenever it's offered. The test player
+ * then plays that seat through the Act. From the next Act's start, `--rollouts` redealt playouts
+ * with `fated` in every seat give the test seat's chance of winning the campaign. Every test player
+ * sees the same campaigns, so their chances pair up. `--fate F7,F11` deals the test seat the Admiral first.
+ * `node scripts/act.ts --test searchv16 --fate F11 --n 480`
+ */
+import { parseArgs } from "node:util";
+import { parallel } from "kit/parallel.ts";
+import { shuffle } from "kit/rng.ts";
+import { Campaign, READY } from "../src/campaign.ts";
+import { fated } from "../src/fated.ts";
+import { mulberry32, type Policy } from "../src/game.ts";
+import { redeal } from "../src/search.ts";
+import { player } from "./campaign.ts";
+
+type Tally = Record<string, number>;
+
+export function act(test: string, fates: string, era: number, rollouts: number, seed: number, n: number): Tally {
+  const bot = fated();
+  const me = player(test);
+  const [first, fate] = fates.includes(",") ? fates.split(",") : [null, fates];
+  const t: Tally = {};
+  const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
+  for (let i = seed; i < seed + n; i++) {
+    const players = 2 + (i % 3);
+    const seat = Math.floor(i / 3) % players;
+    const pick: Policy = {
+      choose(g, d) {
+        const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
+        return k >= 0 ? k : bot.choose(g, d);
+      },
+    };
+    const rng = mulberry32(i);
+    const dealt = first
+      ? shuffle(
+          READY.filter((f) => f !== first),
+          rng,
+        ).slice(0, players)
+      : undefined;
+    if (dealt) dealt[seat] = first!;
+    const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
+    try {
+      let d = g.decision();
+      for (; d && g.era < era; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+      if (!d || g.fate[seat] !== fate) continue;
+      g.policies[seat] = me;
+      let done = 0;
+      for (; d && g.era === era; d = g.decision()) {
+        if (g.chapter > 3) done = +!g.objective[seat];
+        g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+      }
+      add("n", 1);
+      add("done", done);
+      let won = 0;
+      for (let k = 0; k < rollouts; k++) {
+        const c = redeal(g, seat, i * 1000 + k) as Campaign;
+        c.policies = c.policies.map(() => bot);
+        for (let e = c.decision(); e; e = c.decision()) c.apply(e.options[bot.choose(c, e)]);
+        won += +(c.winner === seat);
+      }
+      add("p", won / rollouts);
+      add("p2", (won / rollouts) ** 2);
+      add(`p|${i}`, won / rollouts);
+    } catch {
+      add("errors", 1);
+    }
+  }
+  return t;
+}
+
+if (import.meta.main) {
+  const { values: args } = parseArgs({
+    options: {
+      test: { type: "string", default: "fated" },
+      fate: { type: "string", default: "F11" },
+      act: { type: "string", default: "2" },
+      rollouts: { type: "string", default: "32" },
+      n: { type: "string", default: "480" },
+    },
+  });
+  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.fate, Number(args.act), Number(args.rollouts)], Number(args.n), (a, b) => ({
+    ...a,
+    ...Object.fromEntries(Object.entries(b).map(([k, v]) => [k, (a[k] ?? 0) + v])),
+  }));
+  const n = t.n ?? 0;
+  const p = (t.p ?? 0) / n;
+  const se = Math.sqrt(((t.p2 ?? 0) / n - p * p) / n);
+  console.log(
+    `${args.test} as ${args.fate} in Act ${args.act}: ${n} campaigns, done ${((100 * (t.done ?? 0)) / n).toFixed(1)}%, wins ${(100 * p).toFixed(1)}% (±${(200 * se).toFixed(1)})${t.errors ? `, ${t.errors} errors` : ""}`,
+  );
+  console.log(`per campaign: ${JSON.stringify(Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith("p|"))))}`);
+}
