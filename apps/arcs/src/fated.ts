@@ -62,7 +62,9 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * chapter 2 (0.892×) or 3 (0.887×), or only when not First Regent (0.913×), lost as much. Hard agrees:
  * staying won 2.633×, and racing the choice left, completed 63% and won 2.350× (240 campaigns).
  * The Naturalist steering fresh ships toward fresh Blight it doesn't hold: 0.936× to 0.897×, 13.6
- * spaces left to 12.0 (20,000 campaigns).
+ * spaces left to 12.0 (20,000 campaigns). The Judge's Arbiter giving the piece that adds a tie for
+ * first: 0.941× to 0.942×, but the Judge's own wins fell from 24.0% to 22.1% (20,000 campaigns). Giving
+ * pieces that also close the gap to first, with `agenda`: 5.1% complete instead of 0.2%, and 21.4% wins.
  */
 export const FATED: Record<string, Step> = {
   /**
@@ -169,6 +171,23 @@ export const FATED: Record<string, Step> = {
     const c = g as Campaign;
     if (c.era !== 3 || d.seat !== c.wraith()) return;
     return first(d, "move", (o) => o.from < SYSTEMS && !isGate(o.from) && o.to === o.from - (o.from % 4) && !c.blocked[o.to] && c.catapults(d.seat, o.from));
+  },
+  /**
+   * Judge Sets Agenda declares an undeclared ambition whose first place is tied now, with the
+   * cheapest marker. 0.953× to 0.969× (±0.011), the Judge's wins 24.6% to 25.6%, and 5.0 spaces left
+   * to 4.5 (60,000 campaigns).
+   */
+  agenda(g, d) {
+    const c = g as Campaign;
+    let best: number | undefined;
+    d.options.forEach((o, i) => {
+      if (o.kind !== "agenda" || c.markers.some((m) => m.box === o.ambition)) return;
+      const counts = c.players.map((p) => c.count(o.ambition, p)).sort((x, y) => y - x);
+      if (!counts[0] || counts[0] !== counts[1]) return;
+      const b = best === undefined ? undefined : (d.options[best] as Of<"agenda">);
+      if (!b || c.markers[o.marker].second < c.markers[b.marker].second) best = i;
+    });
+    return best ?? first(d, "stop");
   },
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
   freeze(g, d) {
@@ -330,6 +349,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   banner: ["banner"],
   plant: ["move"],
   breach: ["move"],
+  agenda: ["agenda"],
   freeze: ["freeze"],
   relics: ["relics"],
   bunker: ["bunker"],

@@ -374,7 +374,7 @@ A failed B Fate picks one of these. All C Fates score at a chapter's end, and a 
 - **Overlord.** Resources and planets that match your Outrage.
 - **Naturalist.** Win Blightkin or leave it undeclared for systems you hold with fresh Blight.
 - **Gate Wraith.** Passages when you win an ambition, and Passages again while you hold the Twisted Passage. Each Passage counts every time you score, so break gates early. You break one by catapulting from a planet with a starport to its own cluster's gate. That uses up the starport. Hard breaking a gate whenever it could completed it 16% of the time instead of 11%, on 56 campaigns. That's within the noise.
-- **Judge.** Ambitions tied for first place. You need 6 ties in 4 chapters. Hard managed about 1.
+- **Judge.** Ambitions tied for first place. You need 6 ties in 4 chapters. Hard managed about 1. Judge Sets Agenda lets you declare any ambition, for second place's Power. Use it on an undeclared ambition already tied for first, with the cheapest marker. Medium playing that way ended with 4.5 spaces left instead of 5.0. Its wins went from 24.6% to 25.6% (60,000 campaigns). The Arbiter lets you give pieces away before scoring. Giving one whenever it made a tie cost Medium 2 points of wins.
 - **Survivalist.** Captives or Bunkers when you win an ambition, and Blight Crises at Bunkers. Hard never picked it on its own. When it had to, it completed the objective more often than any C Fate but the Conspirator.
 
 A kept B Fate goes on to its Act III objective, and a kept A Fate too. Hard completed a kept B Fate's 46% (the Peacekeeper) to 86% (the Pirate) of the time, on 13 to 49 campaigns each. A completed one wins.
