@@ -4524,7 +4524,11 @@ export class Campaign extends Game {
     }
     // Foiling Conspiracies
     const conspirator = this.plots.length ? this.fate.indexOf("F23") : -1;
-    if (conspirator >= 0 && conspirator !== seat && (card.kind === "vox" || agents[conspirator])) this.stack.push({ t: "foil", seat });
+    if (conspirator >= 0 && conspirator !== seat) {
+      // a guess for each Vox card secured, attached ones too
+      const guesses = +(card.kind === "vox" || !!agents[conspirator]) + this.attachments.filter((x) => x.under === card && x.card.kind === "vox").length;
+      for (let k = 0; k < guesses; k++) this.stack.push({ t: "foil", seat });
+    }
     // the Armistice scatters in When Secured, before the refill
     let scatter: Task | null = null;
     for (const { card: attached } of this.attachments.filter((x) => x.under === card)) {

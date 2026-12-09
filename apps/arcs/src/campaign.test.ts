@@ -2854,6 +2854,14 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   g.apply({ kind: "foil", plot: 2, of: 2 });
   assert.equal(g.plots.length, 2);
   g.plots.push({ box: "keeper", of: 2 });
+  // a Rival securing a Vox card with a Vox card attached guesses twice
+  const [vox, other] = g.courtDeck.filter((c) => c.kind === "vox");
+  const clone = g.clone();
+  clone.court[0] = { card: vox, agents: clone.court[0].agents.map(() => 0) };
+  clone.attachments.push({ under: vox, card: other });
+  clone.stack = [];
+  clone.take(1, 0, "captives");
+  assert.equal(clone.stack.filter((t) => t.t === "foil").length, 2);
   // scoring: seat 1 wins Tycoon, so 1 right, 1 wrong and 1 facedown
   for (const p of g.players) {
     for (const r of p.slots) if (r) g.supply[r]++;
