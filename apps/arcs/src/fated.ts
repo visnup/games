@@ -53,7 +53,9 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * moving onto them and breaking worlds (1.690× to 1.698×, 11.7 left to 10.1). Each of those alone, or
  * moving onto Fragments with taking them, lost too (1.631× to 1.655×, against 1.685×). The Admiral
  * with a starport and the Foundries whenever it was winning (1.583×, 12.2 left, against 1.678×).
- * The Believer
+ * The Magnate,
+ * against `fated` in every other seat, offering each Rival its least wanted resource for a Favor or
+ * the resource it wants most (1.117× to 1.096×, 0% complete to 3.1%, 10.0 spaces left to 7.6). The Believer
  * teaching whenever it could (1.774× to 1.739×, 0% complete to 3.4%, 7.2 spaces left to 5.9). Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
  * (40,000 campaigns). Without a starport the Admiral never gets the Foundries.
  */
@@ -317,16 +319,15 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */
-export const TRY: Record<string, Step> = {
-};
+export const TRY: Record<string, Step> = {};
 const TRY_KINDS: Record<string, Choice["kind"][]> = {};
 
 /** Each system's distance to the nearest one `goal` accepts. */
 function hops(c: Campaign, goal: (s: number) => boolean): number[] {
   const dist = Array(c.adj.length).fill(Infinity);
   const queue: number[] = [];
-  for (let s = 0; s < c.adj.length; s++) if (goal(s)) (dist[s] = 0), queue.push(s);
-  for (let i = 0; i < queue.length; i++) for (const t of c.adj[queue[i]]) if (dist[t] === Infinity) (dist[t] = dist[queue[i]] + 1), queue.push(t);
+  for (let s = 0; s < c.adj.length; s++) if (goal(s)) ((dist[s] = 0), queue.push(s));
+  for (let i = 0; i < queue.length; i++) for (const t of c.adj[queue[i]]) if (dist[t] === Infinity) ((dist[t] = dist[queue[i]] + 1), queue.push(t));
   return dist;
 }
 
