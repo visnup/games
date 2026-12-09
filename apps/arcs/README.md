@@ -265,6 +265,23 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Advance your objective, even when you can't finish it.** Each space left costs a Power at the end of Acts I and II. Medium ends Act I with 10 to 18 spaces left on most Fates. Hard ends it with 2 to 6 on the Fates it plays for.
 - **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did, and nearly all of that came from the Conspirator.
 
+### Which Fate to pick
+
+You pick from 2 Fates three times: at the start, after Act I and after Act II. Pick the one higher on this list. Each number is how often the player who picked that Fate won the campaign, as a multiple of a fair share. It comes from 40,000 campaigns with Medium in every seat, about 15,000 picks of each Fate. Medium and Hard both pick by this list.
+
+| A Fate    | wins  | B Fate         | wins  | C Fate      | wins  |
+| --------- | ----: | -------------- | ----: | ----------- | ----: |
+| Magnate   | 1.12× | Pacifist       | 1.39× | Conspirator | 2.10× |
+| Believer  | 1.05× | Blight Speaker | 1.23× | Judge       | 1.01× |
+| Partisan  | 1.04× | Peacekeeper    | 1.10× | Guardian    | 0.91× |
+| Steward   | 1.01× | Warden         | 1.03× | Naturalist  | 0.90× |
+| Advocate  | 0.99× | Pathfinder     | 0.86× | Overlord    | 0.86× |
+| Founder   | 0.98× | Pirate         | 0.83× | Gate Wraith | 0.85× |
+| Admiral   | 0.92× | Planet Breaker | 0.79× | Redeemer    | 0.81× |
+| Caretaker | 0.91× | Hegemon        | 0.74× | Survivalist | 0.53× |
+
+The A Fates barely differ, so pick the one whose objective suits the map. The Magnate tops the list without ever advancing its objective. It loses its 10 spaces of Power at the end of Act I and still wins most often. Medium almost never completes an A Fate, so this list mostly says which ones cost the least to fail. The C Fates differ most. Take the Conspirator whenever you're offered it. The Survivalist wins least for Medium, but Hard completed it more often than any C Fate but the Conspirator. Pick it only if you'll play for it. The Conspirator's lead grows with the table: 1.50× at 2 players, 1.96× at 3 and 2.52× at 4.
+
 ### Act I: the A Fates
 
 | Fate      | Hard: campaigns | done | left | wins | Medium: done | left |
