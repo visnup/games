@@ -8,6 +8,7 @@
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
+ * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
 import { parseArgs } from "node:util";
@@ -32,7 +33,22 @@ function policy(name: string): Policy {
     return campaignSearch(fated(undefined, add), Number(deals) || 64, true);
   }
   if (name.startsWith("search")) return campaignSearch(fated(), Number(name.slice(6)) || 64);
+  if (name === "passive") return passive(fated());
   throw new Error(`no player ${name}`);
+}
+
+/** `base`, never battling the Planet Breaker or moving onto a Fragment or the Hammer, when it has another option. */
+function passive(base: Policy): Policy {
+  return {
+    choose(g, d) {
+      const c = g as Campaign;
+      const pb = c.fate.indexOf("F11");
+      if (pb < 0 || d.seat === pb) return base.choose(g, d);
+      const keep = d.options.flatMap((o, i) => ((o.kind === "battle" && o.defender === pb) || (o.kind === "move" && (c.fragments.includes(o.to) || o.to === c.hammer)) ? [] : [i]));
+      if (!keep.length || keep.length === d.options.length) return base.choose(g, d);
+      return keep[base.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
+    },
+  };
 }
 
 export function campaigns(test: string, fate: string, field: string, seed: number, n: number): Tally {
@@ -67,7 +83,10 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
     const acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[] = [];
     try {
       for (let d = g.decision(); d; d = g.decision()) {
-        if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
+        if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) {
+          acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
+          if (g.era === 2 && g.fate[me] === "F11") add(`hammer|${g.broken.length ? "broken" : g.hammer !== null ? "prepared" : g.hammers}`, 1);
+        }
         const pick = g.policies[d.seat].choose(g, d);
         if (d.seat === me)
           for (const kind of new Set(d.options.map((c) => c.kind)))
@@ -124,6 +143,8 @@ if (import.meta.main) {
         );
     }
   }
+  const stages = Object.keys(t).filter((k) => k.startsWith("hammer|"));
+  if (stages.length) console.log(`Planet Breaker at Act II's end: ${stages.map((k) => `${k.slice(7)} ${t[k]}`).join(", ")}`);
   console.log("Choices the test seat takes more or less often with a Fate than with any: taken when offered");
   const rate = (k: string) => get(`${k}|t`) / Math.max(1, get(`${k}|o`));
   for (const act of [1, 2, 3])

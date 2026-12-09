@@ -365,8 +365,83 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */
-export const TRY: Record<string, Step> = {};
-const TRY_KINDS: Record<string, Choice["kind"][]> = {};
+export const TRY: Record<string, Step> = {
+  /** The Planet Breaker takes every Fragment it can. */
+  shards(g, d) {
+    return (g as Campaign).fate[d.seat] === "F11" ? first(d, "fragment") : undefined;
+  },
+  /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's. */
+  forge(g, d) {
+    const c = g as Campaign;
+    if (c.fate[d.seat] !== "F11" || c.hammer !== null) return;
+    const edge = (s: number) => 2 * c.fresh[s][d.seat] - c.fresh[s].reduce((x, k) => x + k, 0);
+    let best: number | undefined;
+    d.options.forEach((o, i) => {
+      if (o.kind === "prepare" && (best === undefined || edge(o.system) > edge((d.options[best] as Of<"prepare">).system))) best = i;
+    });
+    return best;
+  },
+  /** It breaks the world as soon as it can. */
+  smash(g, d) {
+    return (g as Campaign).fate[d.seat] === "F11" ? first(d, "breakWorld") : undefined;
+  },
+  /** It battles at a Fragment planet it doesn't control. */
+  siege(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F11") return;
+    return first(d, "battle", (o) => c.fragments.includes(o.system) && !c.controls(o.system, d.seat) && o.defender < c.n);
+  },
+  /** It plays the suit its plan needs next: Construction on a Fragment it controls or to Prepare, Aggression to Break, Mobilization otherwise. */
+  suit(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F11") return;
+    const ours = (s: number) => c.controller(s) === d.seat || (c.fresh[s][c.E] > 0 && c.commands(d.seat, s));
+    const want = c.hammer !== null ? "aggression" : c.hammers >= 6 || c.fragments.some(ours) ? "construction" : "mobilization";
+    const acts = (o: Choice) => (o.kind === "lead" ? o.card.suit : o.kind === "play" ? (o.mode === "copy" ? c.lead?.suit : o.card.suit) : undefined);
+    let best: number | undefined;
+    d.options.forEach((o, i) => {
+      if ((o.kind !== "lead" || o.declare) && o.kind !== "play") return;
+      if (acts(o) !== want) return;
+      const b = best === undefined ? undefined : d.options[best];
+      const pips = (x: Choice) => (x.kind === "play" ? (x.mode === "surpass" ? x.card.pips : 1) : x.kind === "lead" ? x.card.pips : 0);
+      if (!b || pips(o) > pips(b)) best = i;
+    });
+    return best;
+  },
+  /** Raiding parties: it moves the fewest fresh ships that would control the nearest Fragment planet it doesn't, toward it. */
+  raid(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F11" || c.hammers >= 6) return;
+    const goal = (s: number) => c.fragments.includes(s) && !c.controls(s, d.seat);
+    if (!c.fragments.some(goal)) return;
+    const dist = hops(c, goal);
+    const need = (s: number) => 1 + Math.max(0, ...c.fresh[s].map((k, o) => (o === d.seat || o === c.B ? 0 : k)));
+    let best: number | undefined;
+    d.options.forEach((o, i) => {
+      if (o.kind !== "move" || o.flagship || o.damaged || !(dist[o.to] < dist[o.from])) return;
+      const target = c.fragments.filter(goal).reduce((x, s) => (hops(c, (t) => t === s)[o.to] < hops(c, (t) => t === x)[o.to] ? s : x));
+      if (o.fresh < need(target)) return;
+      const b = best === undefined ? undefined : (d.options[best] as Of<"move">);
+      if (!b || dist[o.to] < dist[b.to] || (dist[o.to] === dist[b.to] && o.fresh < b.fresh)) best = i;
+    });
+    return best;
+  },
+  /** It spends Material for Repair Hammer when it controls a Fragment. */
+  ore(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F11" || !c.fragments.some((s) => c.controls(s, d.seat))) return;
+    return first(d, "spend", (o) => o.as === "material");
+  },
+  /** It moves toward the nearest Fragment planet it doesn't control, Flagship first. */
+  hunt(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F11" || c.hammers >= 6) return;
+    const goal = (s: number) => c.fragments.includes(s) && !c.controls(s, d.seat);
+    if (!c.fragments.some(goal)) return;
+    return toward(c, d, goal, (o) => !!o.flagship) ?? toward(c, d, goal, (o) => o.fresh > 0);
+  },
+};
+const TRY_KINDS: Record<string, Choice["kind"][]> = { shards: ["fragment"], forge: ["prepare"], smash: ["breakWorld"], siege: ["battle"], hunt: ["move"], ore: ["spend"], suit: ["lead", "play"], raid: ["move"] };
 
 /** Each system's distance to the nearest one `goal` accepts. */
 function hops(c: Campaign, goal: (s: number) => boolean): number[] {
