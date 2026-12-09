@@ -264,7 +264,7 @@ An objective is a track. You advance along it, and you complete it when you reac
 ### What the campaign rewards
 
 - **Hard wins with any Fate.** It won 81% to 92% of campaigns with each A Fate. Its share of wins ranged from 2.37 to 2.72 times a fair share. Most of those differences are within the noise of ±0.16. The Fate matters less than playing well.
-- **Advance your objective, even when you can't finish it.** Each space left costs a Power at the end of Acts I and II. Medium ends Act I with 9 to 16 spaces left on most Fates. Hard ends it with 2 to 6 on the Fates it plays for.
+- **Advance your objective, even when you can't finish it.** Each space left costs a Power at the end of Acts I and II. Medium ends Act I with 9 to 16 spaces left on most Fates. Hard ends it with 2 to 6 on the Fates it plays for. The Founder is the exception. Advancing it means leaving the Empire. Leaving loses more than the Power it saves.
 - **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did. Nearly all of that came from the Conspirator.
 
 ### With Hard in every seat
