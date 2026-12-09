@@ -26,7 +26,10 @@ function policy(name: string): Policy {
   if (name === "fated") return fated();
   if (name.startsWith("fated-")) return fated(name.slice(6));
   if (name.startsWith("fated+")) return fated(undefined, name.slice(6).split("+"));
-  if (name.startsWith("searchf")) return campaignSearch(fated(), Number(name.slice(7)) || 64, true);
+  if (name.startsWith("searchf")) {
+    const [deals, ...add] = name.slice(7).split("+");
+    return campaignSearch(fated(undefined, add), Number(deals) || 64, true);
+  }
   if (name.startsWith("search")) return campaignSearch(fated(), Number(name.slice(6)) || 64);
   throw new Error(`no player ${name}`);
 }

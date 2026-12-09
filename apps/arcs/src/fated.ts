@@ -44,6 +44,13 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * the Founder parading and leaving the Empire (1.436× to 1.717×, though it completed 13.8% instead of
  * 0%), the Magnate exporting in every Summit (1.743× to 1.783×), the Advocate's Recover (1.644× to
  * 1.708×) and the Admiral attacking with Imperial ships (1.568× to 1.641×). Bots never call a Summit.
+ *
+ * Tied or lost on 2026-12-08, 6,000 campaigns each (±0.04) with the Fate forced, chasing the
+ * objectives nobody completed: the Magnate calling every Summit and exporting in each (1.775× to
+ * 1.783×, 10.0 spaces left to 8.1; with Hard, 2.608× to 2.567× and 7.7 left on 240 campaigns), the
+ * Admiral's Imperial attacks (1.590× to 1.681×, 12.6 left to 12.0), the Planet Breaker taking Fragments,
+ * moving onto them and breaking worlds (1.690× to 1.698×, 11.7 left to 10.1) and the Hegemon's Banners
+ * (1.661× to 1.682×, 13.9 left to 13.4).
  */
 export const FATED: Record<string, Step> = {
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
