@@ -7,7 +7,7 @@
  * `--test` is `medium`, `fated`, or `fated-<step>` without one of its steps, its own or Medium's.
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
- * the test seat picks it whenever it's offered.
+ * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
 import { parseArgs } from "node:util";
@@ -39,27 +39,29 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
   const rng = mulberry32(seed);
   const base = policy(test);
   const others = policy(field);
-  const a: Policy =
-    READY.includes(fate) || !fate
-      ? base
-      : {
-          choose(g, d) {
-            const i = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
-            return i < 0 ? base.choose(g, d) : i;
-          },
-        };
+  const list = fate.split(",");
+  const seated = list.find((f) => READY.includes(f));
+  const forced = list.filter((f) => f && f !== seated);
+  const a: Policy = !forced.length
+    ? base
+    : {
+        choose(g, d) {
+          const i = d.options.findIndex((c) => c.kind === "fate" && forced.includes(c.fate));
+          return i < 0 ? base.choose(g, d) : i;
+        },
+      };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
-    const fates = READY.includes(fate)
+    const fates = seated
       ? shuffle(
-          READY.filter((f) => f !== fate),
+          READY.filter((f) => f !== seated),
           rng,
         ).slice(0, players)
       : undefined;
-    if (fates) fates[me] = fate;
+    if (fates) fates[me] = seated!;
     const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : others)) });
     // each Act's Fates and whether their objectives completed, read at its Intermission
     const acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[] = [];
@@ -97,7 +99,9 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
 }
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" }, field: { type: "string", default: "medium" } } });
+  const { values: args } = parseArgs({
+    options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" }, field: { type: "string", default: "medium" } },
+  });
   const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
