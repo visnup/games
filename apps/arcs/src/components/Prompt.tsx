@@ -2,7 +2,7 @@ import { byHand } from "../cards.ts";
 import { useState } from "react";
 import { cardName, describe, FATE_NAMES, place } from "../describe.ts";
 import OBJECTIVES from "../objectives.json";
-import { type Choice, type Decision, type Game, mulberry32 } from "../game.ts";
+import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
@@ -10,7 +10,6 @@ import { SEATS } from "./Map";
 import { WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
-type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
 
 /** The card a lead, a play or a seize gives up. */

@@ -4,7 +4,7 @@ import { Campaign, TWISTED } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
 import { describe, say } from "./describe.ts";
 import { CAMPAIGN_COURT, FATE_CARDS, LIAISONS, REFUGEES } from "./fates.ts";
-import { AGENT, CITY, type Choice, face, mulberry32, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
+import { AGENT, CITY, type Choice, face, mulberry32, type Of, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
 
 /** Every piece is somewhere: a supply, the map, a trophies or captives box, the Court, a Fate card or the Imperial Trust. */
@@ -795,7 +795,7 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   g.turn = { seat: 1, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
   const muster = g.preludes(1).find((x) => x.kind === "prelude" && x.card === "F706")!;
   const before = g.imperial;
-  g.prelude(1, muster as Extract<Choice, { kind: "prelude" }>);
+  g.prelude(1, muster as Of<"prelude">);
   assert.deepEqual([g.imperial, g.has(g.players[1], "F706")], [before - 3, false]);
   // Command Chaos
   const chaos = [...g.courtDeck, ...g.court.map((x) => x.card)].find((x) => x.id === "F713")!;
@@ -1023,7 +1023,7 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
   f.turn!.prelude = true;
   const attach = f.preludes(0).filter((c) => c.kind === "prelude" && c.card === "F408");
   assert.equal(attach.length, f.court.length);
-  f.prelude(0, attach[1] as Extract<Choice, { kind: "prelude" }>);
+  f.prelude(0, attach[1] as Of<"prelude">);
   assert.ok(f.markers.some((m) => m.box === "keeper") && f.attachments.some((x) => x.card.id === "F408" && x.under === f.court[1].card));
 
   const g = start("F4");
@@ -1035,7 +1035,7 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
   census(g);
   // Guild Overseers' When Secured
   g.stack = [{ t: "search", seat: 1 }];
-  const found = g.decision()!.options[0] as Extract<Choice, { kind: "search" }>;
+  const found = g.decision()!.options[0] as Of<"search">;
   const card = g.courtDeck[found.card];
   g.apply(found);
   assert.ok(g.players[1].guild.includes(card) && !g.courtDeck.includes(card));
@@ -1087,7 +1087,7 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
   f.turn!.prelude = true;
   const light = f.preludes(0).filter((c) => c.kind === "prelude" && c.card === "F816");
   assert.deepEqual(light, [{ kind: "prelude", card: "F816", target: 0, slot: 1 }]);
-  f.prelude(0, light[0] as Extract<Choice, { kind: "prelude" }>);
+  f.prelude(0, light[0] as Of<"prelude">);
   assert.deepEqual([p.hand, f.discard.at(-1), f.has(p, "F816")], [[event], spare, false]);
   f.endRound();
   assert.deepEqual([p.hand, f.has(p, "F816"), f.courtDiscard.some((c) => c.id === "F816")], [[event, FAITHFUL[8]], true, false]);
@@ -1496,7 +1496,7 @@ test("Blight Speaker: 2 ships are scrapped and the fleet refills to 8, a ship a 
   const before = loyal();
   const seen = new Set<number>();
   for (let d = g.decision(); d; d = g.decision()) {
-    const c = d.options[0] as Extract<Choice, { kind: "station" }>;
+    const c = d.options[0] as Of<"station">;
     assert.ok(!seen.has(c.system));
     seen.add(c.system);
     g.apply(c);

@@ -69,9 +69,6 @@ export const GOVERN: readonly Govern[] = ["war", "peace", "escalation"];
 /** What each Policy's Demand takes. War takes a Trophy or Captive. */
 export const DEMAND: Record<Govern, readonly Resource[]> = { war: [], peace: ["relic", "psionic"], escalation: ["weapon", "fuel", "material"] };
 
-/** The event die: a planet ID symbol on each face, three of them with the Edict icon. From arcs-ttpg's `event.json`. */
-export const SYMBOLS = ["arrow", "moon", "hex"] as const;
-
 /**
  * The 8 "A" Fates. `start` is the objective marker's starting space in Act I at 2, 3 and 4
  * players, read off arcs-ttpg's `f0Nb.jpg`.

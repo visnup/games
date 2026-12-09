@@ -50,6 +50,8 @@ export const SHIP = 0;
 export const CITY = 1;
 export const STARPORT = 2;
 export const AGENT = 3;
+/** Their names, by index. */
+export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 
 /** Guild cards by id, grouped by what they do. */
 const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
@@ -146,6 +148,8 @@ export type Choice =
 /** Sprinter Drives: where fresh Loyal ships just moved to, and how many. */
 type Moved = [system: number, fresh: number][];
 
+/** The choice of kind `K`. */
+export type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
 export type Decision = { seat: number; options: Choice[] };
 
 export interface Policy {
@@ -182,7 +186,7 @@ export type Task =
   | { t: "extra"; seat: number; allowed: readonly Action[] }
   | { t: "draft"; seat: number }
   | { t: "setup" }
-  | { t: "railgun"; c: Extract<Choice, { kind: "battle" }> }
+  | { t: "railgun"; c: Of<"battle"> }
   | { t: "torpedo"; seat: number; max: number }
   | { t: "drones" }
   | { t: "beloved"; seat: number; trophies: number }
@@ -627,7 +631,11 @@ export class Game {
     for (let i = open; i < 6; i++) if (p.slots[i]) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
     for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i]) p.slots[i] = p.extra.shift()!;
     if (p.extra.length && !p.slots[6] && p.lore.includes("L13")) p.slots[6] = p.extra.shift()!;
-    if (p.extra.length && !this.stack.some((t) => t.t === "overflow" && t.seat === seat)) this.stack.push({ t: "overflow", seat });
+    if (p.extra.length) this.overflow(seat);
+  }
+  /** Queues `seat`'s discard of the resources past their slots, once. */
+  overflow(seat: number) {
+    if (!this.stack.some((t) => t.t === "overflow" && t.seat === seat)) this.stack.push({ t: "overflow", seat });
   }
   capture(by: number, owner: number) {
     if (!this.players[owner].agents) return;
@@ -806,8 +814,9 @@ export class Game {
             if (b?.kind !== "city" || (turn.taxed.length && turn.taxed.includes(`${s}.${slot}`))) continue;
             // Callow
             if ((b.owner === seat && p.leader !== "LEAD04") || this.controls(s, seat)) {
-              if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
-              else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
+              const types = TYPE[s] ? [] : this.gateTypes(s);
+              if (!types.length) out.push({ kind: "tax", system: s, slot });
+              else for (const as of types) out.push({ kind: "tax", system: s, slot, as });
             }
             const o = this.players[b.owner];
             if (o && b.owner !== seat && this.has(p, "BC23") && this.controls(s, seat)) {
@@ -1584,7 +1593,7 @@ export class Game {
   }
 
   /** A Guild card's Prelude action. */
-  prelude(seat: number, c: Extract<Choice, { kind: "prelude" }>) {
+  prelude(seat: number, c: Of<"prelude">) {
     const p = this.players[seat];
     const id = c.card;
     this.log?.(`${seat} uses ${id}`);
@@ -1752,7 +1761,7 @@ export class Game {
     return 0;
   }
   /** Rolls a battle's dice. */
-  roll(c: Extract<Choice, { kind: "battle" }>) {
+  roll(c: Of<"battle">) {
     const b = this.battle!;
     const seat = b.attacker;
     const p = this.players[seat];
@@ -1789,7 +1798,7 @@ export class Game {
   }
 
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
-  hop(seat: number, c: Extract<Choice, { kind: "move" }>, catapult: boolean, hops: number, sprint: Moved | null = null) {
+  hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {
     const ctl = this.controller(c.to);
     this.fresh[c.from][seat] -= c.fresh;
     this.damaged[c.from][seat] -= c.damaged;

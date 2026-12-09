@@ -1,14 +1,13 @@
 import type { Ambition } from "./cards.ts";
-import { type Choice, type Decision, Game, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
+import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, SLOTS, TYPE } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
 export type Step = (game: Game, d: Decision) => number | undefined;
 
-type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
-
 /** The option of kind `kind` with the highest score, skipping those scored null. */
-function best<K extends Choice["kind"]>(d: Decision, kind: K, score: (c: Of<K>) => number | null): number | undefined {
+/** The option of `kind` with the highest `score`, the first on ties, skipping a null score. */
+export function best<K extends Choice["kind"]>(d: Decision, kind: K, score: (c: Of<K>) => number | null): number | undefined {
   let pick: number | undefined;
   let top = -Infinity;
   for (let i = 0; i < d.options.length; i++) {

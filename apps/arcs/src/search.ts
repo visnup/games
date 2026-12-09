@@ -1,5 +1,5 @@
 import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
-import { type Choice, type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
+import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
 import type { Campaign } from "./campaign.ts";
@@ -90,44 +90,38 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const FATE = new Set<Choice["kind"]>(["leave", "parade", "summit", "export"]);
 
 /**
  * `base` in a campaign, but at action decisions it races `candidates`, and at card decisions every
  * option, on up to `deals` redeals to the end of the chapter. Everyone plays `base` in the playouts.
- * It keeps `base`'s pick unless the race drops it. With `fates`, it also races every option of the
- * Fate decisions that aren't action decisions: leaving the Empire, Parade Fleets, calling a Summit
- * and exporting. With `leaf`, it scores a playout's end by `leaf` instead of Power margin and the
- * objective: a campaign win's chance, out of 100. Each of `plans` races as one more option: its
- * pick, then that policy in our seat for the rest of the chapter.
+ * It scores a playout's end by `value`, the seat's chance of winning the campaign, and keeps
+ * `base`'s pick unless the race drops it.
  */
-export function campaignSearch(base: Policy, deals: number, fates = false, leaf?: (g: Game, seat: number) => number, plans: Policy[] = []): Policy {
+export function campaignSearch(base: Policy, deals: number): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
       const card = d.options.length > 1 && isCards(d);
-      const fate = fates && d.options.length > 1 && d.options.some((c) => FATE.has(c.kind));
-      if (!card && !fate && !isAction(d)) return pick;
-      const which = card || fate ? d.options.map((_, i) => i) : candidates(g, d, pick);
+      if (!card && !isAction(d)) return pick;
+      const which = card ? d.options.map((_, i) => i) : candidates(g, d, pick);
       if (which.length < 2) return pick;
       const seed = Math.floor(g.rng() * 2 ** 31);
       const era = (g as Game & { era: number }).era;
-      const playout = (i: number, j: number, me: Policy) => {
-        const c = redeal(g, d.seat, seed + j) as Game & { era: number; objective: number[] };
+      const playout = (i: number, j: number) => {
+        const c = redeal(g, d.seat, seed + j) as Campaign;
         c.policies = c.policies.map(() => base);
         try {
           c.decision();
           c.apply(d.options[i]);
-          for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[(e.seat === d.seat ? me : base).choose(c, e)]);
+          for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[base.choose(c, e)]);
         } catch {
-          return leaf ? 0 : -30;
+          return 0;
         }
-        if (leaf) return c.winner !== null ? 100 * +(c.winner === d.seat) : leaf(c, d.seat);
-        return c.margin(d.seat) - 2 * c.objective[d.seat] + (c.winner === d.seat ? 10 : 0);
+        return c.winner !== null ? 100 * +(c.winner === d.seat) : value(c, d.seat);
       };
-      let live = [...which.map((i) => ({ i, p: base })), ...plans.map((p) => ({ i: p.choose(g, d), p }))].map((o) => ({ ...o, v: [] as number[] }));
+      let live = which.map((i) => ({ i, v: [] as number[] }));
       for (let j = 0; j < deals && live.length > 1; j += 8) {
-        for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t, o.p));
+        for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
         if (live[0].v.length < Math.min(16, deals)) continue;
         const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
         live = live.filter((o) => {
@@ -138,16 +132,18 @@ export function campaignSearch(base: Policy, deals: number, fates = false, leaf?
           return m < 2 * se;
         });
       }
-      if (live.some((o) => o.i === pick && o.p === base)) return pick;
+      if (live.some((o) => o.i === pick)) return pick;
       return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
     },
   };
 }
 
 /**
- * Online Hard in a campaign, scoring each playout's end by `value`. On 480 campaigns on 2026-12-09
- * it won 2.531× a fair share against Medium (±0.116), to 1.910× (±0.135) scoring Power margin and
- * the objective. Before that leaf, it won 2.596× a fair share against Medium on 480 campaigns (±0.113), to
+ * Online Hard in a campaign. On 480 campaigns on 2026-12-09 it won 2.531× a fair share against
+ * Medium (±0.116), to 1.910× (±0.135) scoring each playout by Power margin less 2 for each space of
+ * objective left, plus 10 for a win. Racing `fated` with the Planet Breaker's trial steps as one more
+ * option, kept for the rest of the chapter, tied as the Planet Breaker after the Admiral (70
+ * campaigns): 82% wins and 1.5% done, to 86% and 0%. Before the learned leaf, it won 2.596× a fair share against Medium on 480 campaigns (±0.113), to
  * `fated`'s 1.717×. Racing actions alone won 2.469× in about 0.8 times the time. On 960 other
  * campaigns, it won 2.550× (±0.081) to racing actions alone's 2.405× (±0.086). These lost to it,
  * racing actions alone: on 240 campaigns, 32 redeals won 2.342× to its 2.446× in 3 times the time,
@@ -158,7 +154,7 @@ export function campaignSearch(base: Policy, deals: number, fates = false, leaf?
  * 2.404×, and it saved little time. Racing the Fate decisions too (`fates`) tied on 960 campaigns:
  * 2.509× (±0.081) to its 2.570× (±0.080).
  */
-export const campaignExpert = campaignSearch(fated(), 16, false, (g, seat) => value(g as Campaign, seat));
+export const campaignExpert = campaignSearch(fated(), 16);
 
 /**
  * Online Hard: Hard, racing its top 8 actions on up to 64 redeals to the end of the chapter, and

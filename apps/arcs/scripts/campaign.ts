@@ -4,12 +4,12 @@
  * Fates how often their holders win the campaign and complete the Act's objective, for the test seat
  * and the field, and the objective spaces left at the Act's end. An Act III objective counts as
  * complete only for the winner.
- * `--test` is `medium`, `fated`, or `fated-<step>` without one of its steps, its own or Medium's.
+ * `--test` is `medium`, `fated`, `fated-<step>` without one of its steps, its own or Medium's, or
+ * `fated+<step>+…` with trial steps. `search16` is the online Hard on 16 redeals, and `search16+<step>`
+ * searches over `fated` with those trial steps.
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
- * `searchv16+steps` is the online Hard, scoring its playouts by `value`, and `fated` with those trial steps.
- * `searchvp16+steps` races `fated` with those steps as one more option, a plan for the rest of the chapter.
  * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
@@ -19,10 +19,9 @@ import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
-import { type Game, mulberry32, type Policy } from "../src/game.ts";
+import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { campaignSearch } from "../src/search.ts";
-import { value } from "../src/value.ts";
 
 type Tally = Record<string, number>;
 
@@ -32,18 +31,10 @@ export function player(name: string): Policy {
   if (name === "fated") return fated();
   if (name.startsWith("fated-")) return fated(name.slice(6));
   if (name.startsWith("fated+")) return fated(undefined, name.slice(6).split("+"));
-  if (name.startsWith("searchf")) {
-    const [deals, ...add] = name.slice(7).split("+");
-    return campaignSearch(fated(undefined, add), Number(deals) || 64, true);
+  if (name.startsWith("search")) {
+    const [deals, ...add] = name.replace(/^searchv?/, "").split("+");
+    return campaignSearch(fated(undefined, add), Number(deals) || 64);
   }
-  if (name.startsWith("searchv")) {
-    const [deals, ...add] = name.slice(7).split("+");
-    const leaf = (g: Game, seat: number) => value(g as Campaign, seat);
-    return name.startsWith("searchvp")
-      ? campaignSearch(fated(), Number(name.slice(8).split("+")[0]) || 64, false, leaf, [fated(undefined, name.split("+").slice(1))])
-      : campaignSearch(fated(undefined, add), Number(deals) || 64, false, leaf);
-  }
-  if (name.startsWith("search")) return campaignSearch(fated(), Number(name.slice(6)) || 64);
   if (name === "passive") return passive(fated());
   throw new Error(`no player ${name}`);
 }

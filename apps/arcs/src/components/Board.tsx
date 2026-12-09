@@ -9,7 +9,7 @@ import { Campaign, UPGRADES } from "../campaign.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
-import { type Choice, type Decision, type Game, RAID, TARGET } from "../game.ts";
+import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { CAMPAIGN_NAMES, Map, SEAT_NAMES, SEATS, tint } from "./Map";
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
@@ -367,11 +367,6 @@ function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
 /** Where each city on the player board sits, in columns of slots: the third straddles slots 5 and 6. */
 const CITIES = [2, 3, 4.5, 6, 7];
 
-/**
- * A player board like the game's: the 6 resource slots with the keys a raid on each costs, and the
- * cities not yet built over the slots they close. The last two cities add +2 and +3 Power to each
- * ambition won.
- */
 /** A decision's spend options by board slot, where a slot has exactly one. */
 function spends(d: Decision) {
   const by = Object.groupBy(
@@ -381,6 +376,11 @@ function spends(d: Decision) {
   return Object.values(by).flatMap((os) => (os!.length === 1 ? os! : []));
 }
 
+/**
+ * A player board like the game's: the 6 resource slots with the keys a raid on each costs, and the
+ * cities not yet built over the slots they close. The last two cities add +2 and +3 Power to each
+ * ambition won.
+ */
 function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend: { slot: number; i: number }[]; choose: (i: number) => void }) {
   const p = game.players[seat];
   const open = game.open(p);
@@ -424,19 +424,17 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
 }
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
-const Pieces = ({ color, k, kind }: { color: string; k: number; kind: (typeof KINDS)[number] }) => (
+const Pieces = ({ color, k, kind }: { color: string; k: number; kind: (typeof TROPHIES)[number] }) => (
   <span className="font-numbers inline-flex items-center gap-1" title={`${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`}>
     <Icon name={kind} color={color} field="none" className="size-3.5" />
     {k}
   </span>
 );
-/** Trophy kinds, in the order of `Player.trophies`. */
-const KINDS = ["ship", "city", "starport", "agent"] as const;
 
 /** A seat's captives and trophies by owner. */
 function Spoils({ game, seat }: { game: Game; seat: number }) {
   const p = game.players[seat];
-  const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={KINDS[i]} />)).filter(Boolean);
+  const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={TROPHIES[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
   return (
     <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3">
@@ -647,7 +645,7 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
 }
 
 /** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
-export function Card({ card, number }: { card: CardType; number?: number }) {
+function Card({ card, number }: { card: CardType; number?: number }) {
   return (
     <div className={`card flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>

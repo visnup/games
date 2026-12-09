@@ -1,9 +1,7 @@
 import type { Campaign } from "./campaign.ts";
-import { type Choice, type Decision, mulberry32, type Policy } from "./game.ts";
+import { type Choice, type Decision, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
-import { heuristic, NAMES, picking, type Step, want } from "./players.ts";
-
-type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
+import { best, heuristic, NAMES, picking, type Step, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
 function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) => boolean = () => true): number | undefined {
@@ -66,7 +64,7 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * first: 0.941× to 0.942×, but the Judge's own wins fell from 24.0% to 22.1% (20,000 campaigns). Giving
  * pieces that also close the gap to first, with `agenda`: 5.1% complete instead of 0.2%, and 21.4% wins.
  */
-export const FATED: Record<string, Step> = {
+const FATED: Record<string, Step> = {
   /**
    * The Pacifist flips Witnesses, declares Empath, spends Psionic while it's declared, and walks Witnesses
    * and ships to the Psionic planets. Together they tied, 1.733× to 1.720× (40,000 campaigns), and took
@@ -83,11 +81,7 @@ export const FATED: Record<string, Step> = {
     const c = g as Campaign;
     if (c.fate[d.seat] !== "F14") return;
     const dist = hops(c, (s) => TYPE[s] === "psionic");
-    let best: number | undefined;
-    d.options.forEach((o, i) => {
-      if (o.kind === "witness" && dist[o.to] < dist[o.from] && (best === undefined || dist[o.to] < dist[(d.options[best] as Of<"witness">).to])) best = i;
-    });
-    return best;
+    return best(d, "witness", (o) => (dist[o.to] < dist[o.from] ? -dist[o.to] : null));
   },
   /** The Pacifist moves ships toward a Psionic planet with a Witness that it doesn't control. */
   guard(g, d) {
@@ -179,15 +173,12 @@ export const FATED: Record<string, Step> = {
    */
   agenda(g, d) {
     const c = g as Campaign;
-    let best: number | undefined;
-    d.options.forEach((o, i) => {
-      if (o.kind !== "agenda" || c.markers.some((m) => m.box === o.ambition)) return;
+    const pick = best(d, "agenda", (o) => {
+      if (c.markers.some((m) => m.box === o.ambition)) return null;
       const counts = c.players.map((p) => c.count(o.ambition, p)).sort((x, y) => y - x);
-      if (!counts[0] || counts[0] !== counts[1]) return;
-      const b = best === undefined ? undefined : (d.options[best] as Of<"agenda">);
-      if (!b || c.markers[o.marker].second < c.markers[b.marker].second) best = i;
+      return counts[0] && counts[0] === counts[1] ? -c.markers[o.marker].second : null;
     });
-    return best ?? first(d, "stop");
+    return pick ?? first(d, "stop");
   },
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
   freeze(g, d) {
@@ -240,18 +231,12 @@ export const FATED: Record<string, Step> = {
    * system, took it from 1.560× to 1.588×. Counting Rivals' buildings twice gave 1.572×. A starport first gave 1.351×. Seeking
    * clusters we've built in gave 1.466×. Ignoring them gave 1.461×.
    */
-  settle(g, d) {
-    let pick: number | undefined;
-    let top = -Infinity;
-    d.options.forEach((c, i) => {
-      if (c.kind !== "settle") return;
+  settle: (g, d) =>
+    best(d, "settle", (c) => {
       let built = 0;
       for (let s = c.system & ~3; s < (c.system & ~3) + 4; s++) built += g.buildings[s].filter((b) => b).length;
-      const x = (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
-      if (x > top) [pick, top] = [i, x];
-    });
-    return pick;
-  },
+      return (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
+    }),
   /**
    * The Imperial Council: enforce the Policy we have. Without it, 1.481×. Always changing to War,
    * Peace or Escalation gave 1.467× to 1.470×.
@@ -365,7 +350,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */
-export const TRY: Record<string, Step> = {
+const TRY: Record<string, Step> = {
   /** The Planet Breaker takes every Fragment it can. */
   shards(g, d) {
     return (g as Campaign).fate[d.seat] === "F11" ? first(d, "fragment") : undefined;
