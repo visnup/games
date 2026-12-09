@@ -5,6 +5,7 @@
  * and the field, and the objective spaces left at the Act's end. An Act III objective counts as
  * complete only for the winner.
  * `--test` is `medium`, `fated`, or `fated-<step>` without one of its steps, its own or Medium's.
+ * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered.
  * `node scripts/campaign.ts --test fated --n 20000`
@@ -34,9 +35,10 @@ function policy(name: string): Policy {
   throw new Error(`no player ${name}`);
 }
 
-export function campaigns(test: string, fate: string, seed: number, n: number): Tally {
+export function campaigns(test: string, fate: string, field: string, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
   const base = policy(test);
+  const others = policy(field);
   const a: Policy =
     READY.includes(fate) || !fate
       ? base
@@ -58,7 +60,7 @@ export function campaigns(test: string, fate: string, seed: number, n: number): 
         ).slice(0, players)
       : undefined;
     if (fates) fates[me] = fate;
-    const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : defaultPolicy)) });
+    const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : others)) });
     // each Act's Fates and whether their objectives completed, read at its Intermission
     const acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[] = [];
     try {
@@ -95,8 +97,8 @@ export function campaigns(test: string, fate: string, seed: number, n: number): 
 }
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" } } });
-  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate], Number(args.n), (a, b) => {
+  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" }, field: { type: "string", default: "medium" } } });
+  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });
@@ -104,7 +106,7 @@ if (import.meta.main) {
   const games = get("games");
   const share = get("share") / games;
   const se = Math.sqrt((get("share2") / games - share ** 2) / games);
-  console.log(`${games} campaigns of 2 to 4, ${args.test} in one seat and Medium in the rest${get("errors") ? `, ${get("errors")} errors` : ""}`);
+  console.log(`${games} campaigns of 2 to 4, ${args.test} in one seat and ${args.field} in the rest${get("errors") ? `, ${get("errors")} errors` : ""}`);
   console.log(`${args.test} wins ${share.toFixed(3)}× a fair share (±${(2 * se).toFixed(3)})`);
   const pct = (k: string, x: string) => ((100 * get(`${k}|${x}`)) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
   const left = (k: string) => (get(`${k}|left`) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
