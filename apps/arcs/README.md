@@ -266,6 +266,27 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Advance your objective, even when you can't finish it.** Each space left costs a Power at the end of Acts I and II. Medium ends Act I with 10 to 18 spaces left on most Fates. Hard ends it with 2 to 6 on the Fates it plays for.
 - **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did. Nearly all of that came from the Conspirator.
 
+### With Hard in every seat
+
+The tables below seat Hard against Medium. Strong players face strong Rivals, so I also played 3,000 campaigns with the online Hard in every seat, at 2, 3 and 4 players in turn, on 2026-12-09. Each Fate below was held in 211 to 2,279 of them. A fair share of wins is 33% here, averaged over the seats. **Done** is how often the holder completed that Act's objective. **Wins** is how often the holder won the campaign.
+
+| A Fate    | done | wins | B Fate         | done | wins | C Fate      | done | wins |
+| --------- | ---: | ---: | -------------- | ---: | ---: | ----------- | ---: | ---: |
+| Magnate   |   0% |  36% | Hegemon        |  90% |  51% | Conspirator |  70% |  70% |
+| Advocate  |  27% |  34% | Pathfinder     |  67% |  37% | Overlord    |  28% |  31% |
+| Steward   |  16% |  33% | Pirate         |  25% |  35% | Guardian    |  21% |  26% |
+| Caretaker |  18% |  33% | Warden         |  38% |  31% | Naturalist  |   7% |  15% |
+| Partisan  |  11% |  33% | Peacekeeper    |  18% |  31% | Redeemer    |   6% |  12% |
+| Believer  |   0% |  32% | Blight Speaker |  34% |  29% | Judge       |   0% |  12% |
+| Founder   |   0% |  31% | Pacifist       |  36% |  28% | Gate Wraith |   2% |   9% |
+
+- **The A Fates still barely differ.** Their holders won 31% to 36% of campaigns.
+- **The Hegemon is the B Fate to take at a strong table.** It completed Act II 90% of the time and won half its campaigns. A kept Hegemon won 48% of all campaigns it reached Act III in (983).
+- **The Conspirator still decides Act III.** It won 70% of its campaigns. The next best C Fate won 31%.
+- **Strong Rivals cut every other Fate's completion.** The Blight Speaker fell from 60% against Medium to 34%. The Warden fell from 42% to 38%. The Pirate fell from 41% to 25%.
+- The Founder's 0% comes from the bot. The online Hard never leaves the Empire. An Outlaw is what the Founder needs to advance. That reading fits the data but isn't tested.
+- Nobody held the Admiral, the Planet Breaker or the Survivalist. Hard picks by the list below. Each of those sits last in its Act.
+
 ### Which Fate to pick
 
 You pick from 2 Fates three times: at the start, after Act I and after Act II. Pick the one higher on this list. Each number is how often the player who picked that Fate won the campaign, as a multiple of a fair share. It comes from 40,000 campaigns with Medium in every seat, about 15,000 picks of each Fate, on 2026-12-08. Medium and Hard both pick by this list.
