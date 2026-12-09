@@ -55,11 +55,10 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   // Others' picks show one at a time: `shown` of them so far.
   const [step] = useState(() => SPEEDS[stepSpeed()]);
   const [shown, setShown] = useState(saved.log.length);
-  const at = Math.min(shown, saved.log.length);
+  const at = step ? Math.min(shown, saved.log.length) : saved.log.length;
   useEffect(() => {
     if (at === saved.log.length) return;
     const p = picks[at];
-    if (!step) return setShown(saved.log.length);
     const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
     return () => clearTimeout(timeout);
   }, [at, saved.log.length, picks, step, seat]);

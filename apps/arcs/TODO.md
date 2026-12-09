@@ -1,14 +1,6 @@
 # TODO
 
-## 1. The engine without Court card effects
-
-Done on 2026-12-04: setup, rounds, every standard action, battle, Outrage, scoring, the 2-player rules and elimination. 25 tests pass, including 150 random games.
-
-## 2. Court card effects
-
-Done on 2026-12-04: all 25 Guild and 6 Vox cards, each with a test. Outrage now waits for every hit in a battle, then each destroyed city provokes Outrage and ransacks in turn, before the raid. The engine keeps the action discard pile and the cards played each round. 49 tests pass. The user confirmed every Court card reading in `CLAUDE.md`.
-
-## 3. Players
+## 1. Players
 
 Started on 2026-12-04: a default player of named rules in `players.ts`, now at v16. `README.md` has each version against the league, what each rule is worth, and every variant tried. v11 to v14 came from `decisions.ts`, which plays out each option at a sample of the default's decisions.
 
@@ -41,7 +33,7 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 - On 2026-12-06 I deleted what rounds 5 and 6 and t1h ran on: `V=2`'s features, `PAD`, `WORTH=1` with `src/worth.ts`, `dataset.ts --sample top` and `--rollout`, and `gift.ts --out` with `giftfit.py`. They're in git at 1a63299. `round.sh` skips rounds 5 to 7's shards, which have `V=2`'s wider rows.
 - Ideas for the Court, cheapest first:
   - Done on 2026-12-06: a Court horizon in `expert`'s search, against a Hard field (2,000 games each, ±2.2). Playing every option a chapter further when an influence or secure is among the top 8 tied: 46.3%, 56.3% and 70.4% at 4, 3 and 2 players, against `expert`'s 47.9%, 56.7% and 70.2%. Playing only the influence and secure options further lost 8 to 9 points: 38.7%, 47.0% and 62.9%. A hypothesis, untested: margins a chapter later aren't on the same scale as this chapter's, so mixing the two horizons in one race skews it.
-  - Done on 2026-12-06: how often Hard plays the preludes of the Guild cards it holds (`scripts/preludes.ts`, 300 games of 4). Hard plays nearly all of them, except Material Cartel (in 10% of the games it's offered), Fuel Cartel (26%), Gatekeepers (48%) and Lattice Spies (51%). Medium never played Farseers, Elder Broker, Relic Fence or Lattice Spies. Relic Fence gained 0.7 to 1.2 points and joined Medium. Elder Broker tied. On 2026-12-07 Medium played Gatekeepers, Lattice Spies and the Cartels in 1.4% to 2.1% of the games it held them (4,000 games of 4). Playing each whenever offered tied or lost against the league (40,000 games each): Gatekeepers -0.4, -0.8 and -0.5 points at 4, 3 and 2 players, Lattice Spies -0.3, -0.4 and -0.2, and both Cartels -1.2, -2.2 and 0.0. Gatekeepers only from chapter 3 or 4 on tied too.
+  - Done on 2026-12-06: how often Hard plays the preludes of the Guild cards it holds (`scripts/preludes.ts`, in git at 50cb8a9, 300 games of 4). Hard plays nearly all of them, except Material Cartel (in 10% of the games it's offered), Fuel Cartel (26%), Gatekeepers (48%) and Lattice Spies (51%). Medium never played Farseers, Elder Broker, Relic Fence or Lattice Spies. Relic Fence gained 0.7 to 1.2 points and joined Medium. Elder Broker tied. On 2026-12-07 Medium played Gatekeepers, Lattice Spies and the Cartels in 1.4% to 2.1% of the games it held them (4,000 games of 4). Playing each whenever offered tied or lost against the league (40,000 games each): Gatekeepers -0.4, -0.8 and -0.5 points at 4, 3 and 2 players, Lattice Spies -0.3, -0.4 and -0.2, and both Cartels -1.2, -2.2 and 0.0. Gatekeepers only from chapter 3 or 4 on tied too.
   - Done on 2026-12-06: a variant that secures the card with the most worth (`src/worth.ts`) plus the Rival agents on it. It tied: -0.4, -0.4 and +0.6 points for Medium against the league (40,000 games), and -0.1, +0.5 and +0.4 for Hard against Hard (20,000 games).
   - Longer Court labels: `COURT=1` or `2` writes only decisions with an influence or secure option, played out 1 or 2 chapters further. Round 7 ran `COURT=1` and gained, above.
   - More redeals for Court decisions only, say 128 instead of 32. A paired margin varies by about 19 Power, and a card is worth about 2.3, so Court labels need the most deals.
@@ -49,9 +41,9 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
   - Denial: a card's worth to the strongest Rival, as a feature on each influence option.
   - A Court model of its own, fit to gift-style paired games in situations where Hard chooses, as one feature for the action model. It costs many games, but its signal is the cleanest.
 - Medium v15 and v16 came from `distill.ts`, which tallies where Hard's picks differ from Medium's. Blanket rules from its action tallies all lost: influencing before taxing, battling before securing, building ships before cities, moving onto Rival planets before influencing, raiding guarded buildings. Hard's actions depend on more than a rule sees.
-- Ships go back and forth within a turn. `scripts/backforth.ts` counts them: in 200 4-player games, Medium bounces in 12.8% of turns with moves and Hard in 6.0%. Medium's `move` retakes the system it just left uncontrolled, and its `gate` hops between empty gates. Four fixes each lost or tied against the league over 40,000 games on 2026-12-05. Moving only toward more Rivals gained +0.2, 0 and +0.1. Moving only to a better system lost up to 0.6. Gating only from a planet lost 0.6 to 2.2. Both together lost 1.1 to 3.3. The pips a fix saves go to some other bounce: a bounce is how a rule spends a spare pip, and the alternatives are worse.
+- Ships go back and forth within a turn. `scripts/backforth.ts` (in git at 50cb8a9) counted them: in 200 4-player games, Medium bounces in 12.8% of turns with moves and Hard in 6.0%. Medium's `move` retakes the system it just left uncontrolled, and its `gate` hops between empty gates. Four fixes each lost or tied against the league over 40,000 games on 2026-12-05. Moving only toward more Rivals gained +0.2, 0 and +0.1. Moving only to a better system lost up to 0.6. Gating only from a planet lost 0.6 to 2.2. Both together lost 1.1 to 3.3. The pips a fix saves go to some other bounce: a bounce is how a rule spends a spare pip, and the alternatives are worse.
 
-## 4. Playing online
+## 2. Playing online
 
 Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
 
@@ -59,7 +51,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - Hints: since 2026-12-07 a Hint button names Medium's pick, or `fated`'s in a campaign. Hard's pick needs its search, which takes seconds.
 - Put decisions on the play area where they take effect, like moves and battles on the map. Since 2026-12-07, Court cards have their own Influence and Secure buttons. A resource you can spend pulses on your board, and a click spends it. A click on a card in your hand lists its plays under the hand. The prompt still lists all of these too.
 
-## 5. Expansions
+## 3. Expansions
 
 - Leaders & Lore: in since 2026-12-06. `scripts/lore.ts` measures each card's worth, and `README.md` has the table. Medium drafts by it, which gained 6.5 to 11.0 points for Medium and Hard. Medium turns down Sprinter Drives' extra move and nurtures with Living Structures. Next:
   - Feastbringer and Rebel lose 6 to 16 points. Giving away the Guild card Medium wants least didn't help Feastbringer, and never declaring cost it 6.9 points. Done on 2026-12-07: Medium's Rebel battles with any fresh ships, which gained 3.6, 4.7 and 9.3 points for Rebel. Medium's Rebel did better adopted in `battle` than as a step before it (-4.8, -4.6 and -11.8). Unexplained.
