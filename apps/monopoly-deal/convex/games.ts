@@ -5,7 +5,7 @@ import { STRATEGIES } from "../src/strategies.ts";
 import { type Choice, replay, setup } from "../src/replay.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
-import { window } from "./players.js";
+import { window } from "kit/players.ts";
 import { bot } from "./schema.js";
 
 async function play(db: MutationCtx["db"], game: Doc<"games">, log: Choice[], made: Choice[]) {

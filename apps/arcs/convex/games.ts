@@ -5,7 +5,7 @@ import { replay, setup, undoTo } from "../src/replay.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
-import { window } from "./players.js";
+import { window } from "kit/players.ts";
 import { bot } from "./schema.js";
 
 /**

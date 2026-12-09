@@ -5,7 +5,7 @@ import { type Choice, replay, setup } from "../src/replay.ts";
 import { STRATEGIES } from "../src/strategies.ts";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
-import { window } from "./players.js";
+import { window } from "kit/players.ts";
 import { bot } from "./schema.js";
 
 /** Checks `made`, people's new choices, by replaying with them, then saves them and the bots' decisions up to the next person's. */

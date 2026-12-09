@@ -1,16 +1,12 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { playersTable } from "kit/players.ts";
 
 /** A bot's kind: medium (the default player) or hard (`search` in `src/search.ts`). */
 export const bot = v.union(v.literal("default"), v.literal("hard"));
 
 export default defineSchema({
-  players: defineTable({
-    table: v.string(),
-    seat: v.number(),
-    lastSeen: v.number(),
-    name: v.optional(v.string()),
-  }).index("byLastSeen", ["table", "lastSeen"]),
+  players: playersTable,
   games: defineTable({
     table: v.string(),
     seed: v.number(),

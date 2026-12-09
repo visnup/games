@@ -18,10 +18,11 @@ with `pnpm install`, and run an app's scripts from its own directory.
   `markdown.ts` (the README tables `charts.ts` draws from), `readme.ts` and `learn.css` (the
   README as the `/learn` page, and pieces of it for the trainers), `status.ts` (a round's status page, which each
   app's `scripts/status.ts` configures), `chime.ts`, `speed.ts` (how fast others' plays show), `table.ts` (the markdown table header
-  scripts print under) and `words.ts` (table names). The Next apps list it in
+  scripts print under), `words.ts` (table names) and `players.ts` (the Convex `players` table and
+  the functions that seat people at a table). The Next apps list it in
   `transpilePackages`.
 - A file moves to the kit once it's the same in every app that has it. Still copied, and
-  drifting: `round.sh`, `learn.py`, `Game.tsx`, `Review.tsx` and `convex/`.
+  drifting: `round.sh`, `learn.py`, `Game.tsx`, `Review.tsx` and the rest of `convex/`.
 - Each app is its own Vercel project, rooted at `apps/<name>`, and each Next app has its own
   Convex deployment.
   `pnpm exec vercel` from an app's directory acts on its project. Each project skips
@@ -40,7 +41,7 @@ don't work here: `dataset/` is ignored and holds every model and shard.
   `git commit -a`, which would take the other sessions' unfinished edits. Pull before pushing.
 
 - Ports: app N's Next is on 30N0 and its round status page on 30N1. monopoly-deal is 3010 and
-  3011, hilt 3020 and 3021, fives 3030 and 3031, arcs 3050, old-kings-crown 3060, trio 3070.
+  3011, hilt 3020 and 3021, fives 3030 and 3031, arcs 3050 and 3051, old-kings-crown 3060, trio 3070.
 - Local Convex backends: fives is on 3210 and 3211, hilt on 3220 and 3221, monopoly-deal on
   3230 and 3231, arcs on 3250 and 3251, old-kings-crown on 3260 and 3261, and trio on 3270 and 3271. Each app keeps its
   ports in its ignored `.convex/local/default/config.json`. Anonymous mode names every backend
