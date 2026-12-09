@@ -61,7 +61,14 @@ export function campaigns(test: string, fate: string, seed: number, n: number): 
     try {
       for (let d = g.decision(); d; d = g.decision()) {
         if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
-        g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+        const pick = g.policies[d.seat].choose(g, d);
+        if (d.seat === me)
+          for (const kind of new Set(d.options.map((c) => c.kind)))
+            for (const k of [`kind|${g.era}|${g.fate[me]}|${kind}`, `kind|all|${kind}`]) {
+              add(`${k}|o`, 1);
+              add(`${k}|t`, +(d.options[pick].kind === kind));
+            }
+        g.apply(d.options[pick]);
       }
     } catch {
       add("errors", 1);
@@ -108,4 +115,17 @@ if (import.meta.main) {
         );
     }
   }
+  console.log("Choices the test seat takes more or less often with a Fate than with any: taken when offered");
+  const rate = (k: string) => get(`${k}|t`) / Math.max(1, get(`${k}|o`));
+  for (const act of [1, 2, 3])
+    for (const { id, name } of [...FATES, ...B_FATES, ...C_FATES]) {
+      if (get(`test|${act}|${id}|n`) < 30) continue;
+      const kinds = Object.keys(t)
+        .filter((k) => k.startsWith(`kind|${act}|${id}|`) && k.endsWith("|o") && t[k] >= 20)
+        .map((k) => k.split("|")[3])
+        .map((kind) => ({ kind, r: rate(`kind|${act}|${id}|${kind}`), all: rate(`kind|all|${kind}`) }))
+        .sort((a, b) => Math.abs(b.r - b.all) - Math.abs(a.r - a.all))
+        .slice(0, 8);
+      console.log(`Act ${act} ${name}: ${kinds.map((x) => `${x.kind} ${(100 * x.r).toFixed(0)}% (${(100 * x.all).toFixed(0)}%)`).join(", ")}`);
+    }
 }
