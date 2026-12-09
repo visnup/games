@@ -269,22 +269,22 @@ An objective is a track. You advance along it, and you complete it when you reac
 
 ### With Hard in every seat
 
-The tables below seat Hard against Medium. Strong players face strong Rivals, so I also played 3,000 campaigns with the online Hard in every seat, at 2, 3 and 4 players in turn, on 2026-12-09. Each Fate below was held in 211 to 2,279 of them. A fair share of wins is 33% here, averaged over the seats. **Done** is how often the holder completed that Act's objective. **Wins** is how often the holder won the campaign.
+The tables below seat Hard against Medium. Strong players face strong Rivals, so I also played 3,000 campaigns with the online Hard in every seat, at 2, 3 and 4 players in turn, on 2026-12-09. Each Fate below was held in 213 to 2,263 of them. A fair share of wins is 33% here, averaged over the seats. **Done** is how often the holder completed that Act's objective. **Wins** is how often the holder won the campaign.
 
 | A Fate    | done | wins | B Fate         | done | wins | C Fate      | done | wins |
 | --------- | ---: | ---: | -------------- | ---: | ---: | ----------- | ---: | ---: |
-| Magnate   |   0% |  36% | Hegemon        |  90% |  51% | Conspirator |  70% |  70% |
-| Advocate  |  27% |  34% | Pathfinder     |  67% |  37% | Overlord    |  28% |  31% |
-| Steward   |  16% |  33% | Pirate         |  25% |  35% | Guardian    |  21% |  26% |
-| Caretaker |  18% |  33% | Warden         |  38% |  31% | Naturalist  |   7% |  15% |
-| Partisan  |  11% |  33% | Peacekeeper    |  18% |  31% | Redeemer    |   6% |  12% |
-| Believer  |   0% |  32% | Blight Speaker |  34% |  29% | Judge       |   0% |  12% |
-| Founder   |   0% |  31% | Pacifist       |  36% |  28% | Gate Wraith |   2% |   9% |
+| Magnate   |   0% |  36% | Hegemon        |  91% |  56% | Conspirator |  65% |  66% |
+| Steward   |  18% |  34% | Pathfinder     |  68% |  37% | Overlord    |  30% |  36% |
+| Believer  |   4% |  34% | Pirate         |  24% |  36% | Guardian    |  22% |  27% |
+| Founder   |   0% |  33% | Peacekeeper    |  18% |  30% | Redeemer    |  12% |  16% |
+| Partisan  |  14% |  33% | Warden         |  38% |  29% | Naturalist  |   6% |  14% |
+| Advocate  |  29% |  31% | Blight Speaker |  36% |  28% | Judge       |   1% |  13% |
+| Caretaker |  22% |  30% | Pacifist       |  35% |  27% | Gate Wraith |   2% |  11% |
 
-- **The A Fates still barely differ.** Their holders won 31% to 36% of campaigns.
-- **The Hegemon is the B Fate to take at a strong table.** It completed Act II 90% of the time and won half its campaigns. A kept Hegemon won 48% of all campaigns it reached Act III in (983).
-- **The Conspirator still decides Act III.** It won 70% of its campaigns. The next best C Fate won 31%.
-- **Strong Rivals cut every other Fate's completion.** The Blight Speaker fell from 63% against Medium to 34%. The Warden fell from 58% to 38%. The Pacifist barely moved: 33% against Medium, 36% here.
+- **The A Fates still barely differ.** Their holders won 30% to 36% of campaigns.
+- **The Hegemon is the B Fate to take at a strong table.** It completed Act II 91% of the time and won 56% of its campaigns. A kept Hegemon won 53% of all campaigns it reached Act III in (1,046).
+- **The Conspirator still decides Act III.** It won 66% of its campaigns. The next best C Fate won 36%.
+- **Strong Rivals cut every other Fate's completion.** The Blight Speaker fell from 63% against Medium to 36%. The Warden fell from 58% to 38%. The Pacifist barely moved: 33% against Medium, 35% here.
 - The Founder's 0% is the right play. The Founder advances only as an Outlaw. The online Hard never leaves the Empire. Leaving loses campaigns (see the Founder below).
 - Nobody held the Admiral, the Planet Breaker or the Survivalist. Hard picks by the list below. Each of those sits last in its Act.
 
