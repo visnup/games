@@ -61,6 +61,8 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * Fleets let it: 1.013× to 0.886×, 0% complete to 15%, 16.0 spaces left to 6.9. Leaving only from
  * chapter 2 (0.892×) or 3 (0.887×), or only when not First Regent (0.913×), lost as much. Hard agrees:
  * staying won 2.633×, and racing the choice left, completed 63% and won 2.350× (240 campaigns).
+ * The Naturalist steering fresh ships toward fresh Blight it doesn't hold: 0.936× to 0.897×, 13.6
+ * spaces left to 12.0 (20,000 campaigns).
  */
 export const FATED: Record<string, Step> = {
   /**
