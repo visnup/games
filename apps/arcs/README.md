@@ -325,7 +325,7 @@ A failed A Fate picks one of these. Hard picks the Pacifist, the Blight Speaker 
 - **Peacekeeper.** Weapons held and Weapons planets controlled.
 - **Pathfinder.** Clues, then the Portal (8).
 - **Pacifist.** No Trophies (2 a chapter) and no Captives (1), and Psionics spent while Empath is declared. Hard ends close but rarely finishes.
-- **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition. You need 14 over 3 chapter ends. Three Banners standing at each end, with an ambition won each chapter, makes 18. Hard averaged about 1.
+- **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition. You need 14 over 3 chapter ends. Three Banners standing at each end, with an ambition won each chapter, makes 18. Hard advanced about 1 space in all.
 - **Planet Breaker.** Hammer Fragments (1 each), then Break World (6). The Hammer comes only with all 6 Fragments, so completing it takes every Fragment and a broken world. Medium moving onto Fragments and taking each one it could went from 11.7 spaces left to 10.1 (6,000 campaigns).
 
 A kept A Fate goes on to its Act II objective. Hard completed the Advocate's 39% of the time (94 campaigns), the Founder's 26% (174), the Partisan's 14% (92) and the Steward's 13% (107).
@@ -345,7 +345,7 @@ A failed B Fate picks one of these. All C Fates score at a chapter's end, and a 
 | Gate Wraith |             348 |  13% | 10.7 |  88% |           0% | 18.2 |
 | Judge       |             902 |   0% |  4.9 |  79% |           0% |  5.1 |
 
-- **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it 30% of the time.
+- **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it 30% of the time. Scoring reveals only the Conspiracies on ambitions that scored. Each one still face down advances you 1, and it stays to score again the next chapter. When you declare, you place a Conspiracy in place of a marker, so that ambition doesn't score and the Conspiracy stays hidden. Securing a card can place more, in boxes with no marker. At 4 players the track starts at 6, so three hidden Conspiracies finish it in two chapters. A Rival removes one only by guessing its color right, after securing a Vox card or a card with your agents. A wrong guess advances you 1. Medium guessing whenever it could lost wins.
 - **Guardian.** Win Tyrant or leave it undeclared for Material and Fuel Captives, and Edenguard for Material and Fuel planets.
 - **Redeemer.** Win Keeper or leave it undeclared (3), and scrap Relics (2 each).
 - **Overlord.** Resources and planets that match your Outrage.
