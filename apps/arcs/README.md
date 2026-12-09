@@ -285,14 +285,14 @@ The tables below seat Hard against Medium. Strong players face strong Rivals, so
 - **The Hegemon is the B Fate to take at a strong table.** It completed Act II 90% of the time and won half its campaigns. A kept Hegemon won 48% of all campaigns it reached Act III in (983).
 - **The Conspirator still decides Act III.** It won 70% of its campaigns. The next best C Fate won 31%.
 - **Strong Rivals cut every other Fate's completion.** The Blight Speaker fell from 60% against Medium to 34%. The Warden fell from 42% to 38%. The Pirate fell from 41% to 25%.
-- The Founder's 0% comes from the bot. The online Hard never leaves the Empire. An Outlaw is what the Founder needs to advance. That reading fits the data but isn't tested.
+- The Founder's 0% is the right play. The Founder advances only as an Outlaw. The online Hard never leaves the Empire. Leaving loses campaigns (see the Founder below).
 - Nobody held the Admiral, the Planet Breaker or the Survivalist. Hard picks by the list below. Each of those sits last in its Act.
 
 ### Which Fate to pick
 
 You pick from 2 Fates three times: at the start, after Act I and after Act II. Pick the one higher on this list. Each number is how often the player who picked that Fate won the campaign, as a multiple of a fair share. It comes from 40,000 campaigns with Medium in every seat, about 15,000 picks of each Fate, on 2026-12-08. Medium and Hard both pick by this list.
 
-| A Fate    | wins  | B Fate         | wins  | C Fate      | wins  |
+| A Fate    |  wins | B Fate         |  wins | C Fate      |  wins |
 | --------- | ----: | -------------- | ----: | ----------- | ----: |
 | Magnate   | 1.14× | Pacifist       | 1.19× | Conspirator | 2.11× |
 | Partisan  | 1.06× | Warden         | 1.17× | Judge       | 0.94× |
@@ -318,7 +318,7 @@ The A Fates barely differ. Pick the one whose objective suits the map. The Magna
 | Magnate   |             303 |   0% | 10.0 |  85% |           0% | 10.0 |          40% |  27% |
 | Admiral   |             246 |   0% | 11.4 |  90% |           0% | 12.9 |          27% |  28% |
 
-- **Founder.** Be an Outlaw. You advance 3 for each ambition you win and 1 for each system you control at a chapter's end. Leave the Empire when you declare, with Parade Fleets. Hard completes it more often than any other A Fate. Medium never leaves the Empire, and never completes it.
+- **Founder.** Stay in the Empire, and give up the objective. You advance only as an Outlaw: 3 for each ambition you win and 1 for each system you control at a chapter's end. Parade Fleets lets you leave the Empire when you declare. Leaving completes the objective. It also loses campaigns. The Hard in this table races that choice. It left, completed the objective 63% of the time and won 80% of campaigns (2.35× a fair share). The online Hard never leaves. It won 89% (2.63×, 240 campaigns each). Medium leaving whenever it could went from 0% complete to 15%, and from 1.01× a fair share to 0.89× (6,000 campaigns). Leaving only late in the Act lost as much. So did leaving only when someone else was First Regent.
 - **Steward.** Win ambitions as First Regent. You advance a space for each Power you give.
 - **Advocate.** While you hold Guild Overseers, use Guild cards that discard themselves (3 each) and Recover with Guild Investigators (2 each).
 - **Partisan.** Take the initiative (1 each time), and win ambitions without that resource's Outrage (2 each). Even Medium ends close.

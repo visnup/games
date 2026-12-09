@@ -58,6 +58,10 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * the resource it wants most (1.117× to 1.096×, 0% complete to 3.1%, 10.0 spaces left to 7.6). The Believer
  * teaching whenever it could (1.774× to 1.739×, 0% complete to 3.4%, 7.2 spaces left to 5.9). Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
  * (40,000 campaigns). Without a starport the Admiral never gets the Foundries.
+ * On 2026-12-09, against `fated` in every other seat, the Founder leaving the Empire whenever Parade
+ * Fleets let it: 1.013× to 0.886×, 0% complete to 15%, 16.0 spaces left to 6.9. Leaving only from
+ * chapter 2 (0.892×) or 3 (0.887×), or only when not First Regent (0.913×), lost as much. Hard agrees:
+ * staying won 2.633×, and racing the choice left, completed 63% and won 2.350× (240 campaigns).
  */
 export const FATED: Record<string, Step> = {
   /**
