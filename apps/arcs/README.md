@@ -256,7 +256,7 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Wins** is how often the player holding the Fate wins the whole campaign.
 - Hard plays one seat against Medium bots. It races its best actions and every card play to the end of the chapter, on 16 deals of the hidden cards. Here it also races the Fate decisions that aren't actions: leaving the Empire, Parade Fleets, calling a Summit and exporting. The online Hard doesn't race those. Racing them tied in win share: 2.51× a fair share to the online Hard's 2.57× (960 campaigns, ±0.08).
 - I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective. Those Fates also show up in other runs, when Hard chose them on its own. The tables count every distinct campaign where Hard held the Fate. **Campaigns** is that count.
-- The Caretaker, Pathfinder, Pacifist and Hegemon rows come from reruns on 2026-12-09, after their new planners and the Hegemon's fix. A B Fate's row counts only its own rerun and the Caretaker's. Those counts are smaller than the others'.
+- The Caretaker, Believer, Pathfinder, Pacifist and Hegemon rows come from reruns on 2026-12-09, after their new planners and the Hegemon's fix. A B Fate's row counts only its own rerun and the Caretaker's. Those counts are smaller than the others'.
 - **The noise.** With 240 campaigns, a done rate is within about 6 points. With 50, it's within about 14.
 - Medium's numbers come from 40,000 other campaigns with the online Medium in every seat, on 2026-12-09. Each Fate was held in 4,000 to 30,000 of them. Medium picks by the list below. It never held the Admiral, the Planet Breaker or the Survivalist. The Hard runs seat Medium without its campaign steps. That Medium plays every Fate as if it were the base game.
 - **People** are about 200 campaigns that real players finished at 3 and 4 players on [HRF](https://hrf.im/play/arcs-br), an online version of the campaign. Haunt Roll Fail made HRF. They counted those campaigns in May 2026 in the BoardGameGeek thread [Full Campaign on HRF](https://boardgamegeek.com/thread/3666431/article/47677264#47677264). There, **wins** is how often a player who picked the Fate won. A fair share is about 29%. Each Fate was picked in only a fraction of those campaigns, so these numbers are rough.
@@ -314,7 +314,7 @@ The A Fates barely differ. Pick the one whose objective suits the map. The Magna
 | Steward   |             282 |  49% |  5.4 |  89% |           4% | 13.6 |          42% |  36% |
 | Advocate  |             265 |  44% |  4.9 |  89% |           0% | 15.2 |          62% |  23% |
 | Partisan  |             275 |  36% |  2.2 |  89% |           6% |  5.0 |          48% |  28% |
-| Believer  |             285 |   3% |  5.5 |  92% |           0% |  7.4 |          24% |  30% |
+| Believer  |             240 |  28% |  3.0 |  90% |           0% |  7.4 |          24% |  30% |
 | Magnate   |             303 |   0% | 10.0 |  85% |           0% | 10.0 |          40% |  27% |
 | Admiral   |             246 |   0% | 11.4 |  90% |            — |    — |          27% |  28% |
 
