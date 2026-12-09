@@ -247,7 +247,7 @@ Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copie
 
 The Blighted Reach is a campaign of three Acts. Acts I and II have 3 chapters each, and Act III has 4. Each player plays a Fate. A Fate is a role with its own cards and an objective for each Act. You pick an A Fate from 2 at the start. After Act I you keep it if you completed its objective. Otherwise you pick a B Fate. After Act II, anyone who failed picks a C Fate.
 
-An objective is a track. You advance along it, and you complete it when you reach 0. At the end of Acts I and II you lose a Power for every space you have left. In Act III a completed objective wins the game at the end of a chapter, if you have at least 1 Power. Otherwise the most Power after Act III's fourth chapter wins.
+An objective is a track. You advance along it, and you complete it when you reach 0. At the end of Acts I and II you lose a Power for every space you have left. In Act III, a completed objective wins the game at the end of a chapter. To win that way, you need at least 1 Power. Otherwise the most Power after Act III's fourth chapter wins.
 
 ### Reading the campaign numbers
 
@@ -255,16 +255,16 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Left** is the average number of spaces left at the Act's end. Each one costs a Power at the end of Acts I and II.
 - **Wins** is how often the player holding the Fate wins the whole campaign.
 - Hard plays one seat against Medium bots. It races its best actions and every card play to the end of the chapter, on 16 deals of the hidden cards. Here it also races the Fate decisions that aren't actions: leaving the Empire, Parade Fleets, calling a Summit and exporting. The online Hard doesn't race those yet.
-- I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective, so those Fates also show up when Hard chose them on its own. The tables count every distinct campaign where Hard held the Fate. **Campaigns** is that count.
+- I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective. Those Fates also show up in other runs, when Hard chose them on its own. The tables count every distinct campaign where Hard held the Fate. **Campaigns** is that count.
 - **The noise.** With 240 campaigns, a done rate is within about 6 points. With 50, it's within about 14.
 - Medium's numbers are the other seats in the same campaigns, 500 to 1,700 for each Fate.
-- **People** are about 200 campaigns that real players finished at 3 and 4 players on [HRF](https://hrf.im/play/arcs-br), an online version of the campaign. Haunt Roll Fail, who made it, counted them in May 2026 in the BoardGameGeek thread [Full Campaign on HRF](https://boardgamegeek.com/thread/3666431/article/47677264#47677264). There, **wins** is how often a player who picked the Fate won. A fair share is about 29%. Each Fate was picked in only a fraction of those campaigns, so these numbers are rough.
+- **People** are about 200 campaigns that real players finished at 3 and 4 players on [HRF](https://hrf.im/play/arcs-br), an online version of the campaign. Haunt Roll Fail made HRF. They counted those campaigns in May 2026 in the BoardGameGeek thread [Full Campaign on HRF](https://boardgamegeek.com/thread/3666431/article/47677264#47677264). There, **wins** is how often a player who picked the Fate won. A fair share is about 29%. Each Fate was picked in only a fraction of those campaigns, so these numbers are rough.
 
 ### What the campaign rewards
 
 - **Hard wins with any Fate.** It won 81% to 92% of campaigns with each A Fate. Its share of wins ranged from 2.37 to 2.72 times a fair share. Most of those differences are within the noise of ±0.16. The Fate matters less than playing well.
 - **Advance your objective, even when you can't finish it.** Each space left costs a Power at the end of Acts I and II. Medium ends Act I with 10 to 18 spaces left on most Fates. Hard ends it with 2 to 6 on the Fates it plays for.
-- **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did, and nearly all of that came from the Conspirator.
+- **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did. Nearly all of that came from the Conspirator.
 
 ### Which Fate to pick
 
@@ -281,7 +281,7 @@ You pick from 2 Fates three times: at the start, after Act I and after Act II. P
 | Admiral   | 0.92× | Planet Breaker | 0.79× | Redeemer    | 0.81× |
 | Caretaker | 0.91× | Hegemon        | 0.74× | Survivalist | 0.53× |
 
-The A Fates barely differ, so pick the one whose objective suits the map. The Magnate tops the list without ever advancing its objective. It loses its 10 spaces of Power at the end of Act I and still wins most often. Medium almost never completes an A Fate, so this list mostly says which ones cost the least to fail. The C Fates differ most. Take the Conspirator whenever you're offered it. The Survivalist wins least for Medium, but Hard completed it more often than any C Fate but the Conspirator. Pick it only if you'll play for it. The Conspirator's lead grows with the table: 1.50× at 2 players, 1.96× at 3 and 2.52× at 4.
+The A Fates barely differ. Pick the one whose objective suits the map. The Magnate tops the list without ever advancing its objective. It loses its 10 spaces of Power at the end of Act I and still wins most often. Medium almost never completes an A Fate. This list mostly says which ones cost the least to fail. The C Fates differ most. Take the Conspirator whenever you're offered it. The Survivalist wins least for Medium, but Hard completed it more often than any C Fate but the Conspirator. Pick it only if you'll play for it. The Conspirator's lead grows with the table: 1.50× at 2 players, 1.96× at 3 and 2.52× at 4.
 
 ### Act I: the A Fates
 
@@ -302,7 +302,7 @@ The A Fates barely differ, so pick the one whose objective suits the map. The Ma
 - **Partisan.** Take the initiative (1 each time), and win ambitions without that resource's Outrage (2 each). Even Medium ends close.
 - **Caretaker.** Golems. You advance 2 per Golem you hold when you win an ambition, and 2 whenever anyone spends one.
 - **Believer.** Win ambitions. You advance by the pips on the Faithful stack's top card, or 10 once it's empty. Teach empties it. Hard ends close but rarely finishes.
-- **Magnate.** Summits. You advance 2 for each Favor or resource a Rival gives you, and 2 for each export of 3 resources. Both happen only in a Summit, and you call one only when you secure the Imperial Council or an Event lets you. That's about 1.5 Summits an Act. Neither bot ever called one, so neither ever advanced. Call every Summit you can, and export in it. That took Hard from 10 spaces left to 7.7, about 2 Power saved, with no loss of wins (240 campaigns). Finishing it takes Rivals who give you Favors and resources.
+- **Magnate.** Summits. You advance 2 for each Favor or resource a Rival gives you, and 2 for each export of 3 resources. Both happen only in a Summit. You call one only when you secure the Imperial Council or an Event lets you. That's about 1.5 Summits an Act. Neither bot ever called one. Neither ever advanced. Call every Summit you can, and export in it. Hard did that and ended Act I with 7.7 spaces left instead of 10. That saved about 2 Power and cost no wins (240 campaigns). Finishing it takes Rivals who give you Favors and resources.
 - **Admiral.** As a Regent, Imperial ships placed while you win an ambition, and Trophies from battles with attacking Imperial ships. Attacking with Imperial ships whenever Medium could cut only 0.6 spaces and cost 0.09× of its wins (6,000 campaigns).
 
 ### Act II: the B Fates
@@ -320,14 +320,14 @@ A failed A Fate picks one of these. Hard picks the Pacifist, the Blight Speaker 
 | Hegemon        |              53 |   0% | 12.9 |  93% |           0% | 13.9 |          31% |  31% |
 | Planet Breaker |             129 |   0% | 10.2 |  81% |           0% | 11.6 |          28% |   7% |
 
-- **Blight Speaker.** Blight beside your ships when you win an ambition, and Blight you spawn with Spore Ships. The easiest objective in the campaign.
+- **Blight Speaker.** Blight beside your ships when you win an ambition, and Blight you spawn with Spore Ships. Hard completes it more often than any other B Fate. People completed it less often than most.
 - **Warden.** Seats you control (2 each) and cities in your Fiefs.
 - **Pirate.** Resources in your Hoard, and types you hold more of than each Rival.
 - **Peacekeeper.** Weapons held and Weapons planets controlled.
 - **Pathfinder.** Clues, then the Portal (8).
 - **Pacifist.** No Trophies (2 a chapter) and no Captives (1), and Psionics spent while Empath is declared. Hard ends close but rarely finishes.
 - **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition. You need 14 over 3 chapter ends. Three Banners standing at each end, with an ambition won each chapter, makes 18. Hard advanced about 1 space in all.
-- **Planet Breaker.** Hammer Fragments (1 each), then Break World (6). The Hammer comes only with all 6 Fragments, so completing it takes every Fragment and a broken world. Medium moving onto Fragments and taking each one it could went from 11.7 spaces left to 10.1 (6,000 campaigns).
+- **Planet Breaker.** Hammer Fragments (1 each), then Break World (6). The Hammer comes only with all 6 Fragments. Completing the objective takes every Fragment and a broken world. Medium moving onto Fragments and taking each one it could went from 11.7 spaces left to 10.1 (6,000 campaigns).
 
 A kept A Fate goes on to its Act II objective. Hard completed the Advocate's 39% of the time (94 campaigns), the Founder's 26% (174), the Partisan's 14% (92) and the Steward's 13% (107).
 
@@ -346,7 +346,7 @@ A failed B Fate picks one of these. All C Fates score at a chapter's end, and a 
 | Gate Wraith |             348 |  13% | 10.7 |  88% |           0% | 18.2 |          12% |
 | Judge       |             902 |   0% |  4.9 |  79% |           0% |  5.1 |           9% |
 
-- **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it 30% of the time. Scoring reveals only the Conspiracies on ambitions that scored. Each one still face down advances you 1, and it stays to score again the next chapter. When you declare, you place a Conspiracy in place of a marker, so that ambition doesn't score and the Conspiracy stays hidden. Securing a card can place more, in boxes with no marker. At 4 players the track starts at 6, so three hidden Conspiracies finish it in two chapters. A Rival removes one only by guessing its color right, after securing a Vox card or a card with your agents. A wrong guess advances you 1. Medium guessing whenever it could lost wins. The Void Chroniclers' [guide to the Conspirator](https://boardgamegeek.com/thread/3467021/a-void-chroniclers-guide-to-conspirator) gives the same advice from play: "flood the zone". Keep 2 or 3 Conspiracies on ambitions nobody declares, and use them as a cushion for riskier predictions.
+- **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it 30% of the time. Scoring reveals only the Conspiracies on ambitions that scored. Each one still face down advances you 1. It stays to score again the next chapter. When you declare, you place a Conspiracy in place of a marker. That ambition doesn't score, and the Conspiracy stays hidden. Securing a card can place more, in boxes with no marker. At 4 players the track starts at 6, so three hidden Conspiracies finish it in two chapters. A Rival removes one only by guessing its color right, after securing a Vox card or a card with your agents. A wrong guess advances you 1. Medium guessing whenever it could lost wins. The Void Chroniclers' [guide to the Conspirator](https://boardgamegeek.com/thread/3467021/a-void-chroniclers-guide-to-conspirator) gives the same advice from play: "flood the zone". Keep 2 or 3 Conspiracies on ambitions nobody declares, and use them as a cushion for riskier predictions.
 - **Guardian.** Win Tyrant or leave it undeclared for Material and Fuel Captives, and Edenguard for Material and Fuel planets.
 - **Redeemer.** Win Keeper or leave it undeclared (3), and scrap Relics (2 each).
 - **Overlord.** Resources and planets that match your Outrage.
