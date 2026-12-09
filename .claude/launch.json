@@ -48,6 +48,24 @@
       "runtimeExecutable": "env",
       "runtimeArgs": ["CONVEX_AGENT_MODE=anonymous", "pnpm", "-C", "apps/arcs", "dev"],
       "port": 3050
+    },
+    {
+      "name": "arcs status",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["-C", "apps/arcs", "exec", "node", "scripts/status.ts"],
+      "port": 3051
+    },
+    {
+      "name": "old-kings-crown",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["CONVEX_AGENT_MODE=anonymous", "pnpm", "-C", "apps/old-kings-crown", "dev"],
+      "port": 3060
+    },
+    {
+      "name": "trio",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["CONVEX_AGENT_MODE=anonymous", "pnpm", "-C", "apps/trio", "dev"],
+      "port": 3070
     }
   ]
 }
