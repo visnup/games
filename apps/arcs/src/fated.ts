@@ -14,7 +14,8 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
 /**
  * Steps for the campaign and its Fates, tried before Medium's, in order. Each one's worth is how much
  * worse `fated` does without it, in one seat against Medium (`scripts/campaign.ts`, 40,000
- * campaigns each, ±0.015 a side). `fated` wins 1.730× a fair share there. Medium wins 0.990×. I
+ * campaigns each, ±0.015 a side). `fated` wins 1.735× a fair share there (2026-12-08). Medium wins
+ * 0.990×. I
  * measured the C Fate steps' worths before `fate`, when `fated` won 1.053×. I measured `fate` and
  * the dropped steps below before `settle`, when `fated` won 1.379×.
  *
@@ -28,14 +29,21 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * agents, swapping with Farseers, uprooting, hushing, or leaving the Empire. At 1.730×, securing
  * the Imperial Council, a vox card or a lore card first. The Conspirator plotting on its own color,
  * or on a color nobody plays. Ending a turn whenever no step picks anything. Placing the Flagship, or
- * Escalation's Imperial ship, with our most fresh ships.
+ * Escalation's Imperial ship, with our most fresh ships. With each Fate forced in our seat (20,000
+ * campaigns each, ±0.022), taking these whenever offered: the Caretaker's Golem Beacon and Golem
+ * spends (1.601× to 1.614×), the Believer's Teach (1.780× to 1.765×), the Hegemon's Banners (1.662× to
+ * 1.653×), the Pathfinder's Clues (1.685× to 1.701×) and the Planet Breaker's Fragments (1.672× to
+ * 1.682×). The Magnate calling Summits never came up (1.783×).
  *
  * Lost: the Founder leaving the Empire whenever offered (1.347×). The Magnate calling a Summit
  * whenever it could and exporting in every one (1.358×). The Blight Speaker spawning Blight whenever
- * it could (1.346×). The Partisan seizing whenever it could, with Outrage for the resource it held
+ * it could, before `settle` (1.346×). The Partisan seizing whenever it could, with Outrage for the resource it held
  * least (about 1.33×). At 1.588× or 1.718×, taking any of these whenever offered: the Arbiter's
- * bestow (1.433×), alt (1.478×), foiling (1.679×) and liberating (1.675×). Spending a resource whenever no step picks anything (1.456× to 1.522×). Bots
- * never call a Summit.
+ * bestow (1.433×), alt (1.478×), foiling (1.679×) and liberating (1.675×). Spending a resource
+ * whenever no step picks anything (1.456× to 1.522×). With each Fate forced, against its baseline:
+ * the Founder parading and leaving the Empire (1.436× to 1.717×, though it completed 13.8% instead of
+ * 0%), the Magnate exporting in every Summit (1.743× to 1.783×), the Advocate's Recover (1.644× to
+ * 1.708×) and the Admiral attacking with Imperial ships (1.568× to 1.641×). Bots never call a Summit.
  */
 export const FATED: Record<string, Step> = {
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
@@ -130,6 +138,17 @@ export const FATED: Record<string, Step> = {
   plunder(g, d) {
     return first(d, "plunder");
   },
+  /** The Warden: claim a Fief whenever we can. Without it, 1.717×. With the Warden forced, 1.680× to 1.724×. */
+  fief(g, d) {
+    return first(d, "fief");
+  },
+  /**
+   * The Blight Speaker: spawn Blight with Spore Ships whenever we can. Without it, 1.724×. With the
+   * Blight Speaker forced, 1.690× to 1.725×.
+   */
+  spawn(g, d) {
+    return first(d, "spawn");
+  },
   /** Pick the Fate whose holders win most often. Without it, 1.056×. */
   fate(g, d) {
     const worth = d.options.map((c) => (c.kind === "fate" ? (WORTH[c.fate] ?? 1) : -1));
@@ -183,11 +202,18 @@ const KINDS: Record<string, Choice["kind"][]> = {
   upgrade: ["upgrade"],
   scheme: ["scheme"],
   plunder: ["plunder"],
+  fief: ["fief"],
+  spawn: ["spawn"],
   fate: ["fate"],
 };
+/** Steps on trial, which `fated` takes only when named. */
+export const TRY: Record<string, Step> = {};
+
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
+for (const name of Object.keys(TRY)) picking([name as Choice["kind"]], TRY[name]);
 
 let bot: Policy | undefined;
 
 /** Medium, with `FATED`'s steps first. `drop` leaves one out, of `FATED`'s or Medium's. */
-export const fated = (drop?: string): Policy => heuristic(...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step])), ...NAMES.filter((name) => name !== drop));
+export const fated = (drop?: string, add: string[] = []): Policy =>
+  heuristic(...add.map((name) => TRY[name]), ...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step])), ...NAMES.filter((name) => name !== drop));

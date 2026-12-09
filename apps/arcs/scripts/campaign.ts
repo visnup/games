@@ -1,14 +1,19 @@
 /**
  * Campaigns with `--test` in one seat, turning with each game, and Medium in the rest, at 2, 3 and
- * 4 players in turn. Prints the test seat's wins as a multiple of a fair share, and for each C Fate
- * how often its holder wins and completes its final objective, for the test seat and the field.
+ * 4 players in turn. Prints the test seat's wins as a multiple of a fair share, and for each Act's
+ * Fates how often their holders win the campaign and complete the Act's objective, for the test seat
+ * and the field, and the objective spaces left at the Act's end. An Act III objective counts as
+ * complete only for the winner.
  * `--test` is `medium`, `fated`, or `fated-<step>` without one of its steps, its own or Medium's.
+ * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
+ * the test seat picks it whenever it's offered.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
-import { Campaign } from "../src/campaign.ts";
-import { C_FATES } from "../src/fates.ts";
+import { shuffle } from "kit/rng.ts";
+import { Campaign, READY } from "../src/campaign.ts";
+import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
@@ -20,21 +25,45 @@ function policy(name: string): Policy {
   if (name === "medium") return defaultPolicy;
   if (name === "fated") return fated();
   if (name.startsWith("fated-")) return fated(name.slice(6));
+  if (name.startsWith("fated+")) return fated(undefined, name.slice(6).split("+"));
+  if (name.startsWith("searchf")) return campaignSearch(fated(), Number(name.slice(7)) || 64, true, true);
+  if (name.startsWith("searcha")) return campaignSearch(fated(), Number(name.slice(7)) || 64, false);
   if (name.startsWith("search")) return campaignSearch(fated(), Number(name.slice(6)) || 64);
   throw new Error(`no player ${name}`);
 }
 
-export function campaigns(test: string, seed: number, n: number): Tally {
+export function campaigns(test: string, fate: string, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
-  const a = policy(test);
+  const base = policy(test);
+  const a: Policy =
+    READY.includes(fate) || !fate
+      ? base
+      : {
+          choose(g, d) {
+            const i = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
+            return i < 0 ? base.choose(g, d) : i;
+          },
+        };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
-    const g = new Campaign({ players, rng, policies: Array.from({ length: players }, (_, s) => (s === me ? a : defaultPolicy)) });
+    const fates = READY.includes(fate)
+      ? shuffle(
+          READY.filter((f) => f !== fate),
+          rng,
+        ).slice(0, players)
+      : undefined;
+    if (fates) fates[me] = fate;
+    const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : defaultPolicy)) });
+    // each Act's Fates and whether their objectives completed, read at its Intermission
+    const acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[] = [];
     try {
-      g.run();
+      for (let d = g.decision(); d; d = g.decision()) {
+        if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
+        g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+      }
     } catch {
       add("errors", 1);
       continue;
@@ -42,19 +71,23 @@ export function campaigns(test: string, seed: number, n: number): Tally {
     add("games", 1);
     add("share", g.winner === me ? players : 0);
     add("share2", g.winner === me ? players ** 2 : 0);
-    g.fate.forEach((f, seat) => {
-      const who = seat === me ? "test" : "field";
-      add(`${who}|${f}|n`, 1);
-      add(`${who}|${f}|win`, +(g.winner === seat));
-      add(`${who}|${f}|done`, +(g.winner === seat && !g.objective[seat]));
-    });
+    if (g.era === 3) acts[2] = { fate: g.fate.slice(), done: g.objective.map((o, seat) => g.winner === seat && !o), left: g.objective.slice() };
+    acts.forEach(({ fate, done, left }, act) =>
+      fate.forEach((f, seat) => {
+        const k = `${seat === me ? "test" : "field"}|${act + 1}|${f}`;
+        add(`${k}|n`, 1);
+        add(`${k}|win`, +(g.winner === seat));
+        add(`${k}|done`, +done[seat]);
+        add(`${k}|left`, left[seat]);
+      }),
+    );
   }
   return t;
 }
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" } } });
-  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test], Number(args.n), (a, b) => {
+  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" } } });
+  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });
@@ -64,10 +97,16 @@ if (import.meta.main) {
   const se = Math.sqrt((get("share2") / games - share ** 2) / games);
   console.log(`${games} campaigns of 2 to 4, ${args.test} in one seat and Medium in the rest${get("errors") ? `, ${get("errors")} errors` : ""}`);
   console.log(`${args.test} wins ${share.toFixed(3)}× a fair share (±${(2 * se).toFixed(3)})`);
-  console.log("Fate            test: held  win%  done%   field: held  win%  done%");
-  const pct = (who: string, id: string, x: string) => ((100 * get(`${who}|${id}|${x}`)) / Math.max(1, get(`${who}|${id}|n`))).toFixed(1).padStart(5);
-  for (const { id, name } of C_FATES)
-    console.log(
-      `${name.padEnd(16)}${String(get(`test|${id}|n`)).padStart(10)} ${pct("test", id, "win")} ${pct("test", id, "done")}  ${String(get(`field|${id}|n`)).padStart(12)} ${pct("field", id, "win")} ${pct("field", id, "done")}`,
-    );
+  const pct = (k: string, x: string) => ((100 * get(`${k}|${x}`)) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
+  const left = (k: string) => (get(`${k}|left`) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
+  for (const act of [1, 2, 3]) {
+    console.log(`Act ${act} Fate      test: held  win%  done%  left   field: held  win%  done%  left`);
+    for (const { id, name } of [...FATES, ...B_FATES, ...C_FATES]) {
+      const [test, field] = [`test|${act}|${id}`, `field|${act}|${id}`];
+      if (get(`${test}|n`) + get(`${field}|n`))
+        console.log(
+          `${name.padEnd(16)}${String(get(`${test}|n`)).padStart(10)} ${pct(test, "win")} ${pct(test, "done")} ${left(test)}  ${String(get(`${field}|n`)).padStart(12)} ${pct(field, "win")} ${pct(field, "done")} ${left(field)}`,
+        );
+    }
+  }
 }

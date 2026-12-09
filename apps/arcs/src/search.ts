@@ -1,5 +1,5 @@
 import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
-import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
+import { type Choice, type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
 import { fated } from "./fated.ts";
@@ -88,19 +88,23 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const FATE = new Set<Choice["kind"]>(["leave", "parade", "summit", "export"]);
 
 /**
  * `base` in a campaign, but at action decisions it races `candidates`, and at card decisions every
  * option, on up to `deals` redeals to the end of the chapter. Everyone plays `base` in the playouts.
- * It keeps `base`'s pick unless the race drops it.
+ * It keeps `base`'s pick unless the race drops it. With `fates`, it also races every option of the
+ * Fate decisions that aren't action decisions: leaving the Empire, Parade Fleets, calling a Summit
+ * and exporting.
  */
-export function campaignSearch(base: Policy, deals: number): Policy {
+export function campaignSearch(base: Policy, deals: number, cards = true, fates = false): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
-      const card = d.options.length > 1 && isCards(d);
-      if (!card && !isAction(d)) return pick;
-      const which = card ? d.options.map((_, i) => i) : candidates(g, d, pick);
+      const card = cards && d.options.length > 1 && isCards(d);
+      const fate = fates && d.options.length > 1 && d.options.some((c) => FATE.has(c.kind));
+      if (!card && !fate && !isAction(d)) return pick;
+      const which = card || fate ? d.options.map((_, i) => i) : candidates(g, d, pick);
       if (which.length < 2) return pick;
       const seed = Math.floor(g.rng() * 2 ** 31);
       const era = (g as Game & { era: number }).era;
