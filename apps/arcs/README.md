@@ -301,8 +301,8 @@ The A Fates barely differ, so pick the one whose objective suits the map. The Ma
 - **Partisan.** Take the initiative (1 each time), and win ambitions without that resource's Outrage (2 each). Even Medium ends close.
 - **Caretaker.** Golems. You advance 2 per Golem you hold when you win an ambition, and 2 whenever anyone spends one.
 - **Believer.** Win ambitions. You advance by the pips on the Faithful stack's top card, or 10 once it's empty. Teach empties it. Hard ends close but rarely finishes.
-- **Magnate.** Summits. You advance 2 for each Favor or resource a Rival gives you, and 2 for each export of 3 resources. Neither bot ever advanced it.
-- **Admiral.** As a Regent, Imperial ships placed while you win an ambition, and Trophies from battles with attacking Imperial ships.
+- **Magnate.** Summits. You advance 2 for each Favor or resource a Rival gives you, and 2 for each export of 3 resources. Both happen only in a Summit, and you call one only when you secure the Imperial Council or an Event lets you. That's about 1.5 Summits an Act. Neither bot ever called one, so neither ever advanced. Call every Summit you can, and export in it. That took Hard from 10 spaces left to 7.7, about 2 Power saved, with no loss of wins (240 campaigns). Finishing it takes Rivals who give you Favors and resources.
+- **Admiral.** As a Regent, Imperial ships placed while you win an ambition, and Trophies from battles with attacking Imperial ships. Attacking with Imperial ships whenever Medium could cut only 0.6 spaces and cost 0.09× of its wins (6,000 campaigns).
 
 ### Act II: the B Fates
 
@@ -325,8 +325,8 @@ A failed A Fate picks one of these. Hard picks the Pacifist, the Blight Speaker 
 - **Peacekeeper.** Weapons held and Weapons planets controlled.
 - **Pathfinder.** Clues, then the Portal (8).
 - **Pacifist.** No Trophies (2 a chapter) and no Captives (1), and Psionics spent while Empath is declared. Hard ends close but rarely finishes.
-- **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition.
-- **Planet Breaker.** Hammer Fragments (1 each), then Break World (6).
+- **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition. You need 14 over 3 chapter ends. Three Banners standing at each end, with an ambition won each chapter, makes 18. Hard averaged about 1.
+- **Planet Breaker.** Hammer Fragments (1 each), then Break World (6). The Hammer comes only with all 6 Fragments, so completing it takes every Fragment and a broken world. Medium moving onto Fragments and taking each one it could went from 11.7 spaces left to 10.1 (6,000 campaigns).
 
 A kept A Fate goes on to its Act II objective. Hard completed the Advocate's 39% of the time (94 campaigns), the Founder's 26% (174), the Partisan's 14% (92) and the Steward's 13% (107).
 
@@ -351,7 +351,7 @@ A failed B Fate picks one of these. All C Fates score at a chapter's end, and a 
 - **Overlord.** Resources and planets that match your Outrage.
 - **Naturalist.** Win Blightkin or leave it undeclared for systems you hold with fresh Blight.
 - **Gate Wraith.** Passages when you win an ambition, and Passages again while you hold the Twisted Passage.
-- **Judge.** Ambitions tied for first place. Hard gets close but almost never ties.
+- **Judge.** Ambitions tied for first place. You need 6 ties in 4 chapters. Hard managed about 1.
 - **Survivalist.** Captives or Bunkers when you win an ambition, and Blight Crises at Bunkers. Hard never picked it on its own. When it had to, it completed the objective more often than any C Fate but the Conspirator.
 
 A kept B Fate goes on to its Act III objective, and a kept A Fate too. Hard won 77% to 100% of those campaigns.
