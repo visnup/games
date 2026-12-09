@@ -255,27 +255,28 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Left** is the average number of spaces left at the Act's end. Each one costs a Power at the end of Acts I and II.
 - **Wins** is how often the player holding the Fate wins the whole campaign.
 - Hard plays one seat against Medium bots. It races its best actions and every card play to the end of the chapter, on 16 deals of the hidden cards. Here it also races the Fate decisions that aren't actions: leaving the Empire, Parade Fleets, calling a Summit and exporting. The online Hard doesn't race those yet.
-- Each Fate got 240 campaigns with Hard holding it, at 2, 3 and 4 players in turn. The tables pool every campaign where Hard held a Fate, so the counts differ. With 240 campaigns, a done rate is within about 6 points.
-- Medium's numbers are the other seats in the same campaigns, about 800 for each Fate.
+- I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective, so those Fates also show up when Hard chose them on its own. The tables count every distinct campaign where Hard held the Fate. **Campaigns** is that count.
+- **The noise.** With 240 campaigns, a done rate is within about 6 points. With 50, it's within about 14.
+- Medium's numbers are the other seats in the same campaigns, 500 to 1,700 for each Fate.
 
 ### What the campaign rewards
 
-- **Hard wins with any Fate.** It won 81% to 91% of campaigns with each A Fate. Its share of wins ranged from 2.37 to 2.72 times a fair share. Most of those differences are within the noise of ±0.16. The Fate matters less than playing well.
+- **Hard wins with any Fate.** It won 81% to 92% of campaigns with each A Fate. Its share of wins ranged from 2.37 to 2.72 times a fair share. Most of those differences are within the noise of ±0.16. The Fate matters less than playing well.
 - **Advance your objective, even when you can't finish it.** Each space left costs a Power at the end of Acts I and II. Medium ends Act I with 10 to 18 spaces left on most Fates. Hard ends it with 2 to 6 on the Fates it plays for.
 - **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did, and nearly all of that came from the Conspirator.
 
 ### Act I: the A Fates
 
-| Fate      | Hard: done | left | wins | Medium: done | left |
-| --------- | ---------: | ---: | ---: | -----------: | ---: |
-| Founder   |        69% |  2.4 |  84% |           0% | 15.3 |
-| Steward   |        43% |  6.0 |  88% |           0% | 14.3 |
-| Advocate  |        39% |  5.2 |  87% |           0% | 15.9 |
-| Partisan  |        33% |  2.3 |  87% |           2% |  5.7 |
-| Caretaker |         3% | 15.2 |  90% |           0% | 18.0 |
-| Believer  |         2% |  5.3 |  91% |           0% |  7.8 |
-| Magnate   |         0% | 10.0 |  82% |           0% | 10.0 |
-| Admiral   |         0% | 11.5 |  90% |           0% | 12.8 |
+| Fate      | Hard: campaigns | done | left | wins | Medium: done | left |
+| --------- | --------------: | ---: | ---: | ---: | -----------: | ---: |
+| Founder   |             264 |  66% |  2.9 |  81% |           0% | 15.3 |
+| Steward   |             282 |  49% |  5.4 |  89% |           1% | 14.1 |
+| Advocate  |             265 |  44% |  4.9 |  89% |           0% | 15.8 |
+| Partisan  |             275 |  36% |  2.2 |  89% |           2% |  5.7 |
+| Caretaker |             240 |   3% | 15.2 |  90% |           0% | 18.0 |
+| Believer  |             285 |   3% |  5.5 |  92% |           0% |  7.8 |
+| Magnate   |             303 |   0% | 10.0 |  85% |           0% | 10.0 |
+| Admiral   |             246 |   0% | 11.4 |  90% |           0% | 12.9 |
 
 - **Founder.** Be an Outlaw. You advance 3 for each ambition you win and 1 for each system you control at a chapter's end. Leave the Empire when you declare, with Parade Fleets. Hard completes it more often than any other A Fate. Medium never leaves the Empire, and never completes it.
 - **Steward.** Win ambitions as First Regent. You advance a space for each Power you give.
@@ -290,16 +291,16 @@ An objective is a track. You advance along it, and you complete it when you reac
 
 A failed A Fate picks one of these. Hard picks the Pacifist, the Blight Speaker and the Peacekeeper most often.
 
-| Fate           | Hard: done | left | wins | Medium: done | left |
-| -------------- | ---------: | ---: | ---: | -----------: | ---: |
-| Blight Speaker |        59% |  2.7 |  84% |           0% | 14.0 |
-| Warden         |        39% |  5.2 |  86% |           0% | 19.5 |
-| Pirate         |        39% |  6.1 |  82% |           0% | 19.3 |
-| Peacekeeper    |        19% |  5.5 |  88% |           3% | 10.4 |
-| Pathfinder     |        13% |  6.7 |  89% |           1% |  7.9 |
-| Pacifist       |         9% |  4.7 |  90% |           0% |  7.7 |
-| Hegemon        |         0% | 12.9 |  92% |           0% | 13.9 |
-| Planet Breaker |         0% | 10.3 |  83% |           0% | 11.6 |
+| Fate           | Hard: campaigns | done | left | wins | Medium: done | left |
+| -------------- | --------------: | ---: | ---: | ---: | -----------: | ---: |
+| Blight Speaker |             786 |  60% |  2.6 |  83% |           0% | 14.0 |
+| Warden         |             490 |  42% |  4.9 |  86% |           0% | 19.6 |
+| Pirate         |             259 |  41% |  6.1 |  81% |           0% | 19.4 |
+| Peacekeeper    |             725 |  20% |  5.4 |  88% |           3% | 10.4 |
+| Pathfinder     |             337 |  12% |  6.7 |  88% |           1% |  7.9 |
+| Pacifist       |             819 |   9% |  4.6 |  89% |           0% |  7.7 |
+| Hegemon        |              53 |   0% | 12.9 |  93% |           0% | 13.9 |
+| Planet Breaker |             129 |   0% | 10.2 |  81% |           0% | 11.6 |
 
 - **Blight Speaker.** Blight beside your ships when you win an ambition, and Blight you spawn with Spore Ships. The easiest objective in the campaign.
 - **Warden.** Seats you control (2 each) and cities in your Fiefs.
@@ -310,31 +311,31 @@ A failed A Fate picks one of these. Hard picks the Pacifist, the Blight Speaker 
 - **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition.
 - **Planet Breaker.** Hammer Fragments (1 each), then Break World (6).
 
-A kept A Fate goes on to its Act II objective. Hard completed the Advocate's 41% of the time, the Founder's 26%, the Partisan's 13% and the Steward's 12%.
+A kept A Fate goes on to its Act II objective. Hard completed the Advocate's 39% of the time (94 campaigns), the Founder's 26% (174), the Partisan's 14% (92) and the Steward's 13% (107).
 
 ### Act III: the C Fates
 
 A failed B Fate picks one of these. All C Fates score at a chapter's end, and a completed one wins at once. Hard picks the Conspirator most often.
 
-| Fate        | Hard: done | left | wins | Medium: done | left |
-| ----------- | ---------: | ---: | ---: | -----------: | ---: |
-| Conspirator |        94% |  0.2 |  98% |          27% |  3.0 |
-| Guardian    |        44% |  3.8 |  81% |           0% | 14.6 |
-| Redeemer    |        34% |  3.6 |  74% |           4% |  7.6 |
-| Overlord    |        25% |  7.1 |  80% |           6% | 11.8 |
-| Naturalist  |        14% |  8.4 |  83% |           0% | 13.6 |
-| Gate Wraith |        13% | 10.5 |  87% |           0% | 18.2 |
-| Judge       |         0% |  4.8 |  82% |           0% |  5.0 |
-| Survivalist |            |      |      |           1% | 14.1 |
+| Fate        | Hard: campaigns | done | left | wins | Medium: done | left |
+| ----------- | --------------: | ---: | ---: | ---: | -----------: | ---: |
+| Conspirator |            1163 |  94% |  0.1 |  98% |          30% |  2.8 |
+| Survivalist |              51 |  57% |  3.2 |  84% |           0% | 14.0 |
+| Guardian    |             655 |  44% |  3.9 |  79% |           0% | 14.6 |
+| Redeemer    |             151 |  35% |  3.5 |  70% |           3% |  7.7 |
+| Overlord    |             506 |  21% |  7.4 |  80% |           7% | 11.9 |
+| Naturalist  |             600 |  14% |  8.5 |  80% |           0% | 13.6 |
+| Gate Wraith |             348 |  13% | 10.7 |  88% |           0% | 18.2 |
+| Judge       |             902 |   0% |  4.9 |  79% |           0% |  5.1 |
 
-- **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it a quarter of the time.
+- **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it 30% of the time.
 - **Guardian.** Win Tyrant or leave it undeclared for Material and Fuel Captives, and Edenguard for Material and Fuel planets.
 - **Redeemer.** Win Keeper or leave it undeclared (3), and scrap Relics (2 each).
 - **Overlord.** Resources and planets that match your Outrage.
 - **Naturalist.** Win Blightkin or leave it undeclared for systems you hold with fresh Blight.
 - **Gate Wraith.** Passages when you win an ambition, and Passages again while you hold the Twisted Passage.
 - **Judge.** Ambitions tied for first place. Hard gets close but almost never ties.
-- **Survivalist.** Captives or Bunkers when you win an ambition, and Blight Crises at Bunkers. Hard never picked it.
+- **Survivalist.** Captives or Bunkers when you win an ambition, and Blight Crises at Bunkers. Hard never picked it on its own. When it had to, it completed the objective more often than any C Fate but the Conspirator.
 
 A kept B Fate goes on to its Act III objective, and a kept A Fate too. Hard won 77% to 100% of those campaigns.
 
