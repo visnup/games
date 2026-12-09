@@ -1,6 +1,6 @@
 import type { Campaign } from "./campaign.ts";
 import { type Choice, type Decision, mulberry32, type Policy } from "./game.ts";
-import { cluster, SYSTEMS, TYPE } from "./map.ts";
+import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
 import { heuristic, NAMES, picking, type Step, want } from "./players.ts";
 
 type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
@@ -157,6 +157,16 @@ export const FATED: Record<string, Step> = {
     const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
     if (open(f.system)) return;
     return toward(c, d, open, (o) => !!o.flagship);
+  },
+  /**
+   * The Gate Wraith breaks a gate whenever it can catapult to one. Medium: 0.937× to 0.944×, 17.9
+   * spaces left to 16.9 (20,000 campaigns). Hard: 2.596× to 2.646×, 10.7% complete to 16.1%, 10.9
+   * left to 9.3 (56 campaigns). Steering ships into the Twisted Passage too: 0.925×.
+   */
+  breach(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 3 || d.seat !== c.wraith()) return;
+    return first(d, "move", (o) => o.from < SYSTEMS && !isGate(o.from) && o.to === o.from - (o.from % 4) && !c.blocked[o.to] && c.catapults(d.seat, o.from));
   },
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
   freeze(g, d) {
@@ -317,6 +327,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   teach: ["teach"],
   banner: ["banner"],
   plant: ["move"],
+  breach: ["move"],
   freeze: ["freeze"],
   relics: ["relics"],
   bunker: ["bunker"],
