@@ -1,6 +1,6 @@
 import type { Campaign } from "./campaign.ts";
 import { type Choice, type Decision, mulberry32, type Policy } from "./game.ts";
-import { TYPE } from "./map.ts";
+import { cluster, SYSTEMS, TYPE } from "./map.ts";
 import { heuristic, NAMES, picking, type Step, want } from "./players.ts";
 
 type Of<K extends Choice["kind"]> = Extract<Choice, { kind: K }>;
@@ -52,10 +52,84 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * moving onto them and breaking worlds (1.690× to 1.698×, 11.7 left to 10.1). Each of those alone, or
  * moving onto Fragments with taking them, lost too (1.631× to 1.655×, against 1.685×). The Admiral
  * with a starport and the Foundries whenever it was winning (1.583×, 12.2 left, against 1.678×).
- * Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
+ * The Believer
+ * teaching whenever it could (1.774× to 1.739×, 0% complete to 3.4%, 7.2 spaces left to 5.9). Every seat's second placement a starport, where `settle` places two cities: 1.657× against 1.736×
  * (40,000 campaigns). Without a starport the Admiral never gets the Foundries.
  */
 export const FATED: Record<string, Step> = {
+  /**
+   * The Pacifist flips Witnesses, declares Empath, spends Psionic while it's declared, and walks Witnesses
+   * and ships to the Psionic planets. Together they tied, 1.733× to 1.720× (40,000 campaigns), and took
+   * the Pacifist from 0% complete to 14.0% and 8.3 spaces left to 5.0. Without moving, 4.1% and 7.1.
+   */
+  flip(g, d) {
+    return (g as Campaign).fate[d.seat] === "F14" ? first(d, "flip") : undefined;
+  },
+  empath(g, d) {
+    return (g as Campaign).fate[d.seat] === "F14" ? first(d, "declare", (o) => o.ambition === "empath") : undefined;
+  },
+  /** The Pacifist moves a Witness one step closer to the nearest Psionic planet. */
+  escort(g, d) {
+    const c = g as Campaign;
+    if (c.fate[d.seat] !== "F14") return;
+    const dist = hops(c, (s) => TYPE[s] === "psionic");
+    let best: number | undefined;
+    d.options.forEach((o, i) => {
+      if (o.kind === "witness" && dist[o.to] < dist[o.from] && (best === undefined || dist[o.to] < dist[(d.options[best] as Of<"witness">).to])) best = i;
+    });
+    return best;
+  },
+  /** The Pacifist moves ships toward a Psionic planet with a Witness that it doesn't control. */
+  guard(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F14") return;
+    const goal = (s: number) => TYPE[s] === "psionic" && c.witnesses.includes(s) && !c.controls(s, d.seat);
+    if (!c.witnesses.some(goal)) return;
+    return toward(c, d, goal, (o) => o.fresh > 0);
+  },
+  /** The Pacifist spends Psionic while Empath is declared. */
+  well(g, d) {
+    const c = g as Campaign;
+    if (c.fate[d.seat] !== "F14" || !c.markers.some((m) => m.box === "empath")) return;
+    return first(d, "spend", (o) => o.as === "psionic");
+  },
+  /**
+   * The Pathfinder uncovers a Clue whenever it can and heads for planets the Clues allow. Together they
+   * tied, 1.713× to 1.685×, and took it from 0.8% complete to 23.5% and 7.9 spaces left to 5.6
+   * (6,000 campaigns). Clues alone, 5.2% and 1.696×.
+   */
+  clue(g, d) {
+    return (g as Campaign).fate[d.seat] === "F9" ? first(d, "clue") : undefined;
+  },
+  /** The Pathfinder moves its Flagship toward the nearest planet the Clues on the map still allow, with no Clue on it. */
+  path(g, d) {
+    const c = g as Campaign;
+    const f = c.flagship[d.seat];
+    if (c.era !== 2 || c.fate[d.seat] !== "F9" || !f || c.opened) return;
+    const fits = (s: number) => !!TYPE[s] && s < SYSTEMS && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+    if (fits(f.system)) return;
+    return toward(c, d, fits, (o) => !!o.flagship);
+  },
+  /**
+   * The Caretaker takes Golems with Awaken, spends them and seeks them. Together, 1.647× to 1.704×,
+   * 0% complete to 19.6%, and 18.0 spaces left to 7.1 (6,000 campaigns). Seeking alone gave
+   * 1.549×, and with Awaken 1.650×.
+   */
+  awaken(g, d) {
+    return (g as Campaign).fate[d.seat] === "F5" ? first(d, "awaken") : undefined;
+  },
+  golem(g, d) {
+    return (g as Campaign).fate[d.seat] === "F5" ? first(d, "golem") : undefined;
+  },
+  /** The Caretaker moves its most fresh ships toward the nearest Golem on the map it doesn't control. */
+  seek(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F5") return;
+    const goal = (s: number) => c.golems.some((x) => x.system === s) && !c.controls(s, d.seat);
+    if (!c.golems.some((x) => x.system !== null && goal(x.system))) return;
+    return toward(c, d, goal, (o) => o.fresh > 0);
+  },
+
   /** The Hegemon plants a Banner whenever it can. With `plant`, 1.683× to 1.809× and 13.9 spaces left to 1.5 (6,000 campaigns). Alone, 1.662×. */
   banner(g, d) {
     return first(d, "banner");
@@ -215,6 +289,16 @@ const WORTH: Record<string, number> = {
 };
 
 const KINDS: Record<string, Choice["kind"][]> = {
+  flip: ["flip"],
+  empath: ["declare"],
+  well: ["spend"],
+  escort: ["witness"],
+  guard: ["move"],
+  clue: ["clue"],
+  path: ["move"],
+  awaken: ["awaken"],
+  golem: ["golem"],
+  seek: ["move"],
   banner: ["banner"],
   plant: ["move"],
   freeze: ["freeze"],
@@ -232,15 +316,22 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */
-export const TRY: Record<string, Step> = {};
+export const TRY: Record<string, Step> = {
+};
 const TRY_KINDS: Record<string, Choice["kind"][]> = {};
 
-/** The move that brings the most fresh ships closer to the nearest system `goal` accepts. */
-function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: Of<"move">) => boolean): number | undefined {
+/** Each system's distance to the nearest one `goal` accepts. */
+function hops(c: Campaign, goal: (s: number) => boolean): number[] {
   const dist = Array(c.adj.length).fill(Infinity);
   const queue: number[] = [];
   for (let s = 0; s < c.adj.length; s++) if (goal(s)) (dist[s] = 0), queue.push(s);
   for (let i = 0; i < queue.length; i++) for (const t of c.adj[queue[i]]) if (dist[t] === Infinity) (dist[t] = dist[queue[i]] + 1), queue.push(t);
+  return dist;
+}
+
+/** The move that brings the most fresh ships closer to the nearest system `goal` accepts. */
+function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: Of<"move">) => boolean): number | undefined {
+  const dist = hops(c, goal);
   let best: number | undefined;
   d.options.forEach((o, i) => {
     if (o.kind !== "move" || !ok(o) || !(dist[o.to] < dist[o.from])) return;

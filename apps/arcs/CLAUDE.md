@@ -193,6 +193,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - The Commonwealth Ambition: the Founder places the marker on the ambition they just declared, once a chapter. A winning non-Member gains double first and second place plus their city bonus. A neutral win at 2 players gains nothing. The Founder's "win an ambition" still reads individual places.
 - The Pathfinder's Portal is a random planet, and the engine knows it. Players only see what a Clue's X or Check says. A third Clue takes the oldest off the map.
 - The Hegemon's 4 scrapped ships come from the supply first.
+- The Pacifist's Spread Empathy advances only for a Psionic spent in the Prelude, as the card says. HRF advances for any resource paid in the Prelude while Empath is declared (`game.scala:1182`), so its players' Pacifist rates are on an easier rule.
 - Blight doesn't stop a Banner. Blight is neither ships nor buildings ("Destroy all buildings in systems that have Blight and no ships"). HRF reads it the same way. Until 2026-12-08 the engine counted Blight, and no bot ever completed the Hegemon.
 - The Planet Breaker's broken buildings go to `rubble`. A Rival answers the Hammer with a battle there, through `resist`.
 - The Pirate always places stolen resources on the Hoard.
