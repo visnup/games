@@ -148,7 +148,8 @@ export function campaignSearch(base: Policy, deals: number, fates = false): Poli
  * the time. Playing on to the next chapter's end won 2.462× in about 3 times the time. On 480
  * campaigns, taking the race's best survivor over `fated`'s pick won 2.144×. Scoring a step of the
  * objective at 4 Power won 2.456×. Scoring it at 0 won 2.275×. Dropping options after 8 playouts won
- * 2.404×, and it saved little time.
+ * 2.404×, and it saved little time. Racing the Fate decisions too (`fates`) tied on 960 campaigns:
+ * 2.509× (±0.081) to its 2.570× (±0.080).
  */
 export const campaignExpert = campaignSearch(fated(), 16);
 

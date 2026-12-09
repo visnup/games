@@ -254,7 +254,7 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Done** is how often a player completes that Act's objective with the Fate.
 - **Left** is the average number of spaces left at the Act's end. Each one costs a Power at the end of Acts I and II.
 - **Wins** is how often the player holding the Fate wins the whole campaign.
-- Hard plays one seat against Medium bots. It races its best actions and every card play to the end of the chapter, on 16 deals of the hidden cards. Here it also races the Fate decisions that aren't actions: leaving the Empire, Parade Fleets, calling a Summit and exporting. The online Hard doesn't race those yet.
+- Hard plays one seat against Medium bots. It races its best actions and every card play to the end of the chapter, on 16 deals of the hidden cards. Here it also races the Fate decisions that aren't actions: leaving the Empire, Parade Fleets, calling a Summit and exporting. The online Hard doesn't race those. Racing them tied in win share: 2.51× a fair share to the online Hard's 2.57× (960 campaigns, ±0.08).
 - I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective. Those Fates also show up in other runs, when Hard chose them on its own. The tables count every distinct campaign where Hard held the Fate. **Campaigns** is that count.
 - **The noise.** With 240 campaigns, a done rate is within about 6 points. With 50, it's within about 14.
 - Medium's numbers are the other seats in the same campaigns, 500 to 1,700 for each Fate.
