@@ -14,7 +14,8 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
 /**
  * Steps for the campaign and its Fates, tried before Medium's, in order. Each one's worth is how much
  * worse `fated` does without it, in one seat against Medium (`scripts/campaign.ts`, 40,000
- * campaigns each, ±0.015 a side). `fated` wins 1.735× a fair share there (2026-12-08). Medium wins
+ * campaigns each, ±0.015 a side). `fated` wins 1.787× a fair share there (2026-12-08, with WORTH remeasured after the Banner fix and
+ * the Caretaker, Pathfinder and Pacifist steps; 1.733× before). Medium wins
  * 0.990×. I
  * measured the C Fate steps' worths before `fate`, when `fated` won 1.053×. I measured `fate` and
  * the dropped steps below before `settle`, when `fated` won 1.379×.
@@ -256,36 +257,36 @@ export const FATED: Record<string, Step> = {
 
 /**
  * Each Fate's picker's wins as a multiple of a fair share, with `fated` picking Fates at random in
- * every seat (40,000 campaigns on 2026-12-07, with every step above, about 15,000
- * picks of each). By player count the order barely changes: the Conspirator leads at 2, 3 and 4
- * players (1.50×, 1.96× and 2.52×). The Overlord moves most (1.12×, 0.95× and 0.68×). A Fates
+ * every seat (40,000 campaigns on 2026-12-08, with every step above, about 15,000
+ * picks of each). On 2026-12-07, by player count, the order barely changed: the Conspirator leads at 2, 3 and 4
+ * players (1.50×, 1.96× and 2.52×). The Overlord moved most (1.12×, 0.95× and 0.68×). A Fates
  * are picked at setup, B Fates after Act I, C Fates after Act II.
  */
 const WORTH: Record<string, number> = {
-  F23: 2.098,
-  F14: 1.392,
-  F13: 1.231,
-  F3: 1.119,
-  F15: 1.103,
-  F8: 1.051,
-  F6: 1.044,
-  F16: 1.027,
-  F24: 1.011,
-  F1: 1.009,
-  F4: 0.991,
-  F2: 0.98,
-  F7: 0.918,
-  F20: 0.909,
-  F5: 0.908,
-  F21: 0.896,
-  F9: 0.864,
-  F17: 0.863,
-  F22: 0.847,
-  F12: 0.833,
-  F19: 0.811,
-  F11: 0.792,
-  F10: 0.736,
-  F18: 0.526,
+  F23: 2.113,
+  F14: 1.194,
+  F16: 1.168,
+  F3: 1.137,
+  F13: 1.133,
+  F10: 1.124,
+  F6: 1.062,
+  F8: 1.055,
+  F15: 1.053,
+  F4: 0.971,
+  F2: 0.971,
+  F5: 0.969,
+  F1: 0.953,
+  F24: 0.941,
+  F7: 0.916,
+  F20: 0.866,
+  F21: 0.828,
+  F17: 0.795,
+  F9: 0.794,
+  F19: 0.786,
+  F22: 0.782,
+  F12: 0.758,
+  F11: 0.739,
+  F18: 0.519,
 };
 
 const KINDS: Record<string, Choice["kind"][]> = {
