@@ -258,6 +258,7 @@ An objective is a track. You advance along it, and you complete it when you reac
 - I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective, so those Fates also show up when Hard chose them on its own. The tables count every distinct campaign where Hard held the Fate. **Campaigns** is that count.
 - **The noise.** With 240 campaigns, a done rate is within about 6 points. With 50, it's within about 14.
 - Medium's numbers are the other seats in the same campaigns, 500 to 1,700 for each Fate.
+- **People** are about 200 campaigns that real players finished at 3 and 4 players on [HRF](https://hrf.im/play/arcs-br), an online version of the campaign. Haunt Roll Fail, who made it, counted them in May 2026 in the BoardGameGeek thread [Full Campaign on HRF](https://boardgamegeek.com/thread/3666431/article/47677264#47677264). There, **wins** is how often a player who picked the Fate won. A fair share is about 29%. Each Fate was picked in only a fraction of those campaigns, so these numbers are rough.
 
 ### What the campaign rewards
 
@@ -284,16 +285,16 @@ The A Fates barely differ, so pick the one whose objective suits the map. The Ma
 
 ### Act I: the A Fates
 
-| Fate      | Hard: campaigns | done | left | wins | Medium: done | left |
-| --------- | --------------: | ---: | ---: | ---: | -----------: | ---: |
-| Founder   |             264 |  66% |  2.9 |  81% |           0% | 15.3 |
-| Steward   |             282 |  49% |  5.4 |  89% |           1% | 14.1 |
-| Advocate  |             265 |  44% |  4.9 |  89% |           0% | 15.8 |
-| Partisan  |             275 |  36% |  2.2 |  89% |           2% |  5.7 |
-| Caretaker |             240 |   3% | 15.2 |  90% |           0% | 18.0 |
-| Believer  |             285 |   3% |  5.5 |  92% |           0% |  7.8 |
-| Magnate   |             303 |   0% | 10.0 |  85% |           0% | 10.0 |
-| Admiral   |             246 |   0% | 11.4 |  90% |           0% | 12.9 |
+| Fate      | Hard: campaigns | done | left | wins | Medium: done | left | People: done | wins |
+| --------- | --------------: | ---: | ---: | ---: | -----------: | ---: | -----------: | ---: |
+| Founder   |             264 |  66% |  2.9 |  81% |           0% | 15.3 |          37% |  33% |
+| Steward   |             282 |  49% |  5.4 |  89% |           1% | 14.1 |          42% |  36% |
+| Advocate  |             265 |  44% |  4.9 |  89% |           0% | 15.8 |          62% |  23% |
+| Partisan  |             275 |  36% |  2.2 |  89% |           2% |  5.7 |          48% |  28% |
+| Caretaker |             240 |   3% | 15.2 |  90% |           0% | 18.0 |          43% |  24% |
+| Believer  |             285 |   3% |  5.5 |  92% |           0% |  7.8 |          24% |  30% |
+| Magnate   |             303 |   0% | 10.0 |  85% |           0% | 10.0 |          40% |  27% |
+| Admiral   |             246 |   0% | 11.4 |  90% |           0% | 12.9 |          27% |  28% |
 
 - **Founder.** Be an Outlaw. You advance 3 for each ambition you win and 1 for each system you control at a chapter's end. Leave the Empire when you declare, with Parade Fleets. Hard completes it more often than any other A Fate. Medium never leaves the Empire, and never completes it.
 - **Steward.** Win ambitions as First Regent. You advance a space for each Power you give.
@@ -308,16 +309,16 @@ The A Fates barely differ, so pick the one whose objective suits the map. The Ma
 
 A failed A Fate picks one of these. Hard picks the Pacifist, the Blight Speaker and the Peacekeeper most often.
 
-| Fate           | Hard: campaigns | done | left | wins | Medium: done | left |
-| -------------- | --------------: | ---: | ---: | ---: | -----------: | ---: |
-| Blight Speaker |             786 |  60% |  2.6 |  83% |           0% | 14.0 |
-| Warden         |             490 |  42% |  4.9 |  86% |           0% | 19.6 |
-| Pirate         |             259 |  41% |  6.1 |  81% |           0% | 19.4 |
-| Peacekeeper    |             725 |  20% |  5.4 |  88% |           3% | 10.4 |
-| Pathfinder     |             337 |  12% |  6.7 |  88% |           1% |  7.9 |
-| Pacifist       |             819 |   9% |  4.6 |  89% |           0% |  7.7 |
-| Hegemon        |              53 |   0% | 12.9 |  93% |           0% | 13.9 |
-| Planet Breaker |             129 |   0% | 10.2 |  81% |           0% | 11.6 |
+| Fate           | Hard: campaigns | done | left | wins | Medium: done | left | People: done | wins |
+| -------------- | --------------: | ---: | ---: | ---: | -----------: | ---: | -----------: | ---: |
+| Blight Speaker |             786 |  60% |  2.6 |  83% |           0% | 14.0 |          26% |  24% |
+| Warden         |             490 |  42% |  4.9 |  86% |           0% | 19.6 |          33% |  24% |
+| Pirate         |             259 |  41% |  6.1 |  81% |           0% | 19.4 |          25% |   8% |
+| Peacekeeper    |             725 |  20% |  5.4 |  88% |           3% | 10.4 |          14% |  14% |
+| Pathfinder     |             337 |  12% |  6.7 |  88% |           1% |  7.9 |          48% |  24% |
+| Pacifist       |             819 |   9% |  4.6 |  89% |           0% |  7.7 |          29% |  22% |
+| Hegemon        |              53 |   0% | 12.9 |  93% |           0% | 13.9 |          31% |  31% |
+| Planet Breaker |             129 |   0% | 10.2 |  81% |           0% | 11.6 |          28% |   7% |
 
 - **Blight Speaker.** Blight beside your ships when you win an ambition, and Blight you spawn with Spore Ships. The easiest objective in the campaign.
 - **Warden.** Seats you control (2 each) and cities in your Fiefs.
@@ -334,16 +335,16 @@ A kept A Fate goes on to its Act II objective. Hard completed the Advocate's 39%
 
 A failed B Fate picks one of these. All C Fates score at a chapter's end, and a completed one wins at once. Hard picks the Conspirator most often.
 
-| Fate        | Hard: campaigns | done | left | wins | Medium: done | left |
-| ----------- | --------------: | ---: | ---: | ---: | -----------: | ---: |
-| Conspirator |            1163 |  94% |  0.1 |  98% |          30% |  2.8 |
-| Survivalist |              51 |  57% |  3.2 |  84% |           0% | 14.0 |
-| Guardian    |             655 |  44% |  3.9 |  79% |           0% | 14.6 |
-| Redeemer    |             151 |  35% |  3.5 |  70% |           3% |  7.7 |
-| Overlord    |             506 |  21% |  7.4 |  80% |           7% | 11.9 |
-| Naturalist  |             600 |  14% |  8.5 |  80% |           0% | 13.6 |
-| Gate Wraith |             348 |  13% | 10.7 |  88% |           0% | 18.2 |
-| Judge       |             902 |   0% |  4.9 |  79% |           0% |  5.1 |
+| Fate        | Hard: campaigns | done | left | wins | Medium: done | left | People: wins |
+| ----------- | --------------: | ---: | ---: | ---: | -----------: | ---: | -----------: |
+| Conspirator |            1163 |  94% |  0.1 |  98% |          30% |  2.8 |          39% |
+| Survivalist |              51 |  57% |  3.2 |  84% |           0% | 14.0 |          30% |
+| Guardian    |             655 |  44% |  3.9 |  79% |           0% | 14.6 |          13% |
+| Redeemer    |             151 |  35% |  3.5 |  70% |           3% |  7.7 |          20% |
+| Overlord    |             506 |  21% |  7.4 |  80% |           7% | 11.9 |          13% |
+| Naturalist  |             600 |  14% |  8.5 |  80% |           0% | 13.6 |          19% |
+| Gate Wraith |             348 |  13% | 10.7 |  88% |           0% | 18.2 |          12% |
+| Judge       |             902 |   0% |  4.9 |  79% |           0% |  5.1 |           9% |
 
 - **Conspirator.** Conspiracies on ambitions: each correct or unrevealed one scores. It's the strongest Fate in the campaign. Even Medium completes it 30% of the time. Scoring reveals only the Conspiracies on ambitions that scored. Each one still face down advances you 1, and it stays to score again the next chapter. When you declare, you place a Conspiracy in place of a marker, so that ambition doesn't score and the Conspiracy stays hidden. Securing a card can place more, in boxes with no marker. At 4 players the track starts at 6, so three hidden Conspiracies finish it in two chapters. A Rival removes one only by guessing its color right, after securing a Vox card or a card with your agents. A wrong guess advances you 1. Medium guessing whenever it could lost wins.
 - **Guardian.** Win Tyrant or leave it undeclared for Material and Fuel Captives, and Edenguard for Material and Fuel planets.
