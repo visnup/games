@@ -13,7 +13,7 @@ Known gaps, each of which could change the advice once it's closed:
 - **Summits.** Bots barely negotiate. They answer proposals, but they rarely call a Summit or propose one. So Favors, trades and the Fates that run on them, the Magnate first, look weaker here than at a table of people. A bot that calls every Summit and proposes the trade both seats' playouts favor won no more than one that never does (6,000 campaigns each, ±0.04 of a fair share). Its playouts end with the next chapter, and Medium plays them out. A trade pays off over a whole Act, through Favors and resources that Medium seldom uses well.
 - **Conspiracies.** Bots never guess a Conspiracy. A Rival who always guessed right would cut the Conspirator's wins from 1.8 to 1.3 times a fair share. It would still lead the C Fates. A guesser that infers the color from play isn't built yet.
 - **The base game's league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
-- **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. Bots never held the Admiral, the Planet Breaker or the Survivalist at a table of Hard.
+- **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. The Admiral, the Planet Breaker and the Survivalist have only 95 to 118 campaigns each at a table of Hard.
 - **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `CLAUDE.md` lists them.
 - **Unconfirmed readings.** Some campaign readings that no ruling covers are in `CLAUDE.md`, and not all of them are confirmed. Three of them move a Fate's completion among bots: the Pacifist's Spread Empathy, the Believer's Act II and the Warden's Seats. Each Fate's advice below notes its reading. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
@@ -335,7 +335,7 @@ The tables below seat Hard against Medium. Strong players face strong Rivals, so
 - **The Conspirator still leads Act III among bots.** It won 53% of its campaigns. The next best C Fate won 36%. Bots never guess Conspiracies, so expect less at a table of people.
 - **Strong Rivals cut every other Fate's completion.** With the same Hard against Medium, the Blight Speaker completed 48% and the Warden 51%. Here they completed 22% and 42%. The Pathfinder fell from 29% to 23%. The Pacifist fell from 12% to 7%.
 - The Founder's 0% is the right play. The Founder advances only as an Outlaw. The online Hard never leaves the Empire. Leaving loses campaigns (see the Founder below).
-- Nobody held the Admiral, the Planet Breaker or the Survivalist. The Hard in this table picked by an older list, which put each of them last in its Act.
+- Nobody held the Admiral, the Planet Breaker or the Survivalist. The Hard in this table picked by an older list, which put each of them last in its Act. So on 2026-12-10 I gave one seat each of them, with Hard in every seat. The Admiral won 37% and never completed (100 campaigns). The Planet Breaker won 38% and never completed (118 campaigns). Most ended Act II with 1 of its 6 Fragments. The Survivalist won 37% and completed 33% (95 campaigns). All three won about a fair share, within ±10 points.
 
 ### Which Fate to pick
 

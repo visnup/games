@@ -196,6 +196,10 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-10, each of `fated`'s general steps dropped, 40,000 campaigns against Medium (±0.015 each), against 1.807×: the setup step (`settle`) 1.680×, Flagship upgrades 1.748×, resolving edicts 1.770×, enforcing the Policy 1.772×. Leaving the Empire whenever we could (`leave` in `TRY`) won 1.765×. Without the Fate pick list (`fate`), 1.486×.
 - 2026-12-10, a Favor's worth (`scripts/favors.ts`, 29,843 campaigns with `fated` in every seat). At the start of a random chapter of Act I or II, one seat got a Favor from a Rival, gave the Rival a resource, or both, on the same dice as a copy with neither. A Favor gained +0.3 points of campaign wins (±0.4). A resource given cost 0.7 (±0.7), and so did the trade. No Fate's numbers stood out from the noise.
 
+## Hard in every seat
+
+- 2026-12-10, each Fate forced in one seat with `search16` in every seat (the new `value`): the Admiral in 100 campaigns won 37.0%, completed 0% and ended Act I with 12.0 spaces left. The Planet Breaker in 118 campaigns (seeds 1 and 1001 on, 240 each) won 38.2%, completed 0% and ended Act II with 10.7 left, mostly with 1 Fragment. The Survivalist in 95 campaigns won 36.8% and completed 32.6%. A campaign with Hard in every seat costs about 118 core-seconds.
+
 ## Completion worth
 
 - 2026-12-10, `scripts/worth.ts --test search16`: Hard plays the forked seat to the end against `fated`. A Fates at Act I's end, 400 pairs: +1.0 (±4.3), each Fate within ±25 of 0 on about 50 pairs. The Hegemon at Act II's end, 239 pairs of 1,000 seeds: +4.2 (±4.1), winning 96.7% done and 92.5% failed. The Planet Breaker, 255 pairs: -0.4 (±5.7), at 84.3% and 84.7%. A pair costs about 75 core-seconds from Act I's end. Under `fated` the same fork gave the Hegemon +19.3.
