@@ -188,6 +188,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Denial
 
 - 2026-12-10, the Hegemon forced in one `fated` seat, `fated` in the rest, 20,000 campaigns each. Baseline: it completed Act II 55.5% of the time and won 41.1%. Scrapping one Banner at each chapter's end (the upper bound) cut completion to 15.1% and wins to 30.8%. Rivals with `raze` (hit Banners first, battle where a Banner is, move fresh ships toward one) cut completion to 23.1% and wins to 35.3%. Against Medium, `fated+raze` tied `fated`: 1.804× against 1.807× (40,000 campaigns). `fated` in a field of `fated+raze` won 1.063× (±0.014). `raze` joined `fated`.
+- 2026-12-10: `WORTH` became the pick table with `raze` (`scripts/picks.ts`, 80,000 campaigns, 97 s, `dataset/picks-1210.txt`). The Hegemon's Act II edge fell from +4.4 to +2.1 points, and the Warden led the B Fates at +4.3. Keeping the Hegemon into Act III still led everything at +11.7. Against Medium, who doesn't raze, `fated` with the new list won 1.785× (±0.015), against 1.804× with the old.
+- 2026-12-10, the denial audit: each Fate forced in one `fated` seat for 1,500 campaigns, counting its Rivals' choices. Rivals battled at the Warden's Seats 137 of 456 times they could, and hit the Survivalist's Bunkers 298 of 320 times. They never raided the Caretaker's Golems (0 of 227) and rarely battled at the Planet Breaker's Fragments (15 of 579). Battles at Clue planets (59 chances) and steals from the Pirate's Hoard (5) hardly came up.
 
 ## Conspiracies
 

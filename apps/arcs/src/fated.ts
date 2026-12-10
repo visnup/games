@@ -312,43 +312,42 @@ const FATED: Record<string, Step> = {
 
 /**
  * What picking each Fate is worth, in points of campaign wins against the other Fate offered
- * (`scripts/picks.ts`, 80,000 campaigns on 2026-12-09, ±0.8 a Fate). Each pick is cloned once per
+ * (`scripts/picks.ts`, 80,000 campaigns on 2026-12-10 with `raze`, ±0.8 a Fate). Each pick is cloned once per
  * Fate offered and played out with `fated` in every seat. Keys are the Act the pick is for and the
  * Fate. In Acts II and III a completed Fate may be kept. Rows with under 400 picks are left out.
  */
 const WORTH: Record<string, number> = {
-  "1|F3": 2.8, // Magnate
-  "1|F8": 0.9, // Believer
-  "1|F6": 0.6, // Partisan
+  "1|F3": 2.0, // Magnate
+  "1|F6": 1.2, // Partisan
+  "1|F8": 0.2, // Believer
   "1|F4": 0.1, // Advocate
+  "1|F5": -0.2, // Caretaker
   "1|F2": -0.5, // Founder
-  "1|F7": -0.6, // Admiral
-  "1|F5": -1.5, // Caretaker
-  "1|F1": -1.9, // Steward
-  "2|F10": 4.4, // Hegemon
-  "2|F5": 2.9, // keep Caretaker
-  "2|F16": 2.8, // Warden
-  "2|F13": 1.8, // Blight Speaker
-  "2|F1": 1.5, // keep Steward
-  "2|F14": 0.6, // Pacifist
-  "2|F6": 0.1, // keep Partisan
-  "2|F15": -0.3, // Peacekeeper
-  "2|F9": -2.6, // Pathfinder
-  "2|F11": -3.2, // Planet Breaker
-  "2|F12": -4.1, // Pirate
-  "3|F23": 13.0, // Conspirator
-  "3|F10": 10.7, // keep Hegemon
-  "3|F16": 7.9, // keep Warden
-  "3|F13": 5.3, // keep Blight Speaker
-  "3|F9": 3.0, // keep Pathfinder
-  "3|F24": -0.3, // Judge
-  "3|F14": -1.2, // keep Pacifist
-  "3|F20": -1.3, // Guardian
-  "3|F17": -2.2, // Overlord
-  "3|F21": -2.3, // Naturalist
-  "3|F22": -2.9, // Gate Wraith
-  "3|F19": -3.8, // Redeemer
-  "3|F18": -6.0, // Survivalist
+  "1|F1": -1.1, // Steward
+  "1|F7": -1.7, // Admiral
+  "2|F16": 4.3, // Warden
+  "2|F5": 3.0, // keep Caretaker
+  "2|F13": 2.7, // Blight Speaker
+  "2|F10": 2.1, // Hegemon
+  "2|F14": 1.7, // Pacifist
+  "2|F1": 0.3, // keep Steward
+  "2|F15": 0.0, // Peacekeeper
+  "2|F6": 0.0, // keep Partisan
+  "2|F9": -3.2, // Pathfinder
+  "2|F11": -3.7, // Planet Breaker
+  "2|F12": -4.6, // Pirate
+  "3|F10": 11.7, // keep Hegemon
+  "3|F23": 10.6, // Conspirator
+  "3|F16": 6.6, // keep Warden
+  "3|F13": 3.9, // keep Blight Speaker
+  "3|F24": 0.2, // Judge
+  "3|F14": -0.4, // keep Pacifist
+  "3|F20": -0.9, // Guardian
+  "3|F21": -1.1, // Naturalist
+  "3|F22": -1.3, // Gate Wraith
+  "3|F17": -3.1, // Overlord
+  "3|F19": -4.5, // Redeemer
+  "3|F18": -5.9, // Survivalist
 };
 
 const KINDS: Record<string, Choice["kind"][]> = {
