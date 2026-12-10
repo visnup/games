@@ -222,6 +222,10 @@ The user confirmed these campaign readings on 2026-12-09:
 - The Guardian's Act III objective starts at 20, 18 or 16 at 2, 3 and 4 players, as the card prints. HRF (`../../../haunt-roll-fail`) starts it at 15.
 - A declared ambition that nobody qualifies for is still declared, and it still scores ("Score each ambition that has any number of ambition markers"). The Qualifying rule's own example calls it declared. So it blocks "or it's not declared" for the Guardian, the Redeemer and the Naturalist, and its Conspiracies are revealed. With nobody in first place, each counts as wrong. HRF counts it as undeclared and leaves its Conspiracies facedown. HRF's reading changed no Fate's completion or wins by more than half a point (20,000 `fated` campaigns for each of those four Fates).
 
+The user confirmed this campaign reading on 2026-12-10:
+
+- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Rule 8.1.3 doesn't say the effect must happen, and the FAQ on rule 9.1 allows the same for resources. Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each. The engine offers these discards last among the Prelude's options, in campaigns only.
+
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.

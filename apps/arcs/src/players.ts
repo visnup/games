@@ -182,7 +182,7 @@ export const STEPS = {
   },
   /** Silver-Tongues' Prelude, stealing: +0.4, +0.6 and +0.2 on top of the rest. */
   silver(g, d) {
-    return best(d, "prelude", (c) => (c.card === "BC20" ? 1 : null));
+    return best(d, "prelude", (c) => (c.card === "BC20" && !c.empty ? 1 : null));
   },
   /**
    * Relic Fence's Prelude, trading a resource whose ambition isn't declared for a Relic: +1.2, +1.0
@@ -190,7 +190,7 @@ export const STEPS = {
    */
   fence(g, d) {
     return best(d, "prelude", (c) => {
-      if (c.card !== "BC24") return null;
+      if (c.card !== "BC24" || c.empty) return null;
       const a = AMBITION[g.players[d.seat].slots[c.slot!]!];
       return a && declared(g).includes(a) ? null : 1;
     });

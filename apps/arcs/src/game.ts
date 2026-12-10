@@ -117,7 +117,7 @@ export type Choice =
   | { kind: "ransack"; card: number }
   | { kind: "gate"; system: number }
   // Guild cards
-  | { kind: "prelude"; card: string; system?: number; target?: number; slot?: number; count?: number }
+  | { kind: "prelude"; card: string; system?: number; target?: number; slot?: number; count?: number; empty?: true }
   | { kind: "manufacture" }
   | { kind: "synthesize" }
   | { kind: "pressgang" }

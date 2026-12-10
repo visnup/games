@@ -306,6 +306,9 @@ const ROGUES = ["F706", "F707"];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 /** The A Fates whose Act II the engine plays. */
+const DISCARDS = new Map<string, boolean>();
+/** Whether a Guild card's Prelude discards it. */
+const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*You may discard this/.test(c.text)), DISCARDS.get(c.id)!);
 const SECOND = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16"];
 const ARMISTICES = ["F216", "F217"];
 export const HOARD = 8;
@@ -4382,9 +4385,16 @@ export class Campaign extends Game {
       if (ROGUES.includes(id) && this.imperial) for (let s = 0; s < SYSTEMS; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
     }
     // Guild Overseers
+    // HRF's "Discard Guild Cards with No Effect"
+    for (const c of p.guild) if (!this.turn!.secured.includes(c.id) && discards(c)) out.push({ kind: "prelude", card: c.id, empty: true });
     return this.has(p, "F403") && !this.placing(seat) ? out.filter((c) => c.kind !== "prelude") : out;
   }
   prelude(seat: number, c: Of<"prelude">) {
+    if (c.empty) {
+      this.drop(seat, c.card);
+      if (this.fate[seat] === "F4" && this.has(this.players[seat], "F403")) this.advance(seat, 3);
+      return;
+    }
     if (ROGUES.includes(c.card)) {
       this.drop(seat, c.card);
       const k = Math.min(3, this.imperial);
@@ -5700,8 +5710,9 @@ export class Campaign extends Game {
       this.place(seat, f.system, Math.max(0, Math.min(6 - loyal, p.ships)));
       const supply = Math.min(4, p.ships);
       p.ships -= supply;
-      this.fresh[f.system][seat] -= Math.min(4 - supply, this.fresh[f.system][seat] - 1);
-      this.scuttled[seat] = 4;
+      const map = Math.min(4 - supply, this.fresh[f.system][seat] - 1);
+      this.fresh[f.system][seat] -= map;
+      this.scuttled[seat] = supply + map;
     }
   }
 

@@ -119,7 +119,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "prelude": {
       const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${g.court[c.target].card.name}` : `by ${cardName(g.played[c.target].card)}`;
       const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, target].filter(Boolean).join(" ");
-      return `Use ${named(g, c.card)}${what ? ` ${what}` : ""}`;
+      return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}`;
     }
     case "captive":
       return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;

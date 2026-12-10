@@ -102,6 +102,7 @@ export function candidates(g: Game, d: Decision, pick: number): number[] {
   const out: number[] = [];
   d.options.forEach((c, i) => {
     if (i !== pick) {
+      if (c.kind === "prelude" && c.empty) return;
       if (c.kind === "move") {
         const f = g.fresh[c.from][d.seat];
         const everything = c.fresh === f && c.damaged === g.ships(c.from, d.seat) - f;

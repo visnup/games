@@ -199,6 +199,19 @@ test("Advocate: Guild Overseers allows Guild actions only in first or second pla
   assert.equal(g.attachments.length, 0);
 });
 
+test("Advocate: a Guild card whose Prelude discards it may be discarded with no effect, which advances 3 with Guild Overseers", () => {
+  const g = start("F4");
+  const mining = CAMPAIGN_COURT.find((c) => c.name === "Mining Interest")!;
+  g.players[0].guild.push(mining);
+  tycoon(g);
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  const empty = g.preludes(0).filter((c) => c.kind === "prelude" && c.empty);
+  assert.deepEqual(empty, [{ kind: "prelude", card: mining.id, empty: true }]);
+  const before = g.objective[0];
+  g.prelude(0, empty[0] as Of<"prelude">);
+  assert.deepEqual([g.objective[0], g.has(g.players[0], mining.id), g.courtDiscard.at(-1)?.id], [before - 3, false, mining.id]);
+});
+
 test("Partisan: seizing Provokes Outrage instead of discarding a card; getting the initiative advances 1, and an ambition won without its Outrage 2", () => {
   const g = start("F6");
   g.initiative = 1;
