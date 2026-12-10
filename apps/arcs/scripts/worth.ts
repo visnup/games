@@ -5,7 +5,9 @@
  * in wins is the worth of completing, by Fate, and the failed copy's wins are split by the Fate
  * picked next.
  * The forcing happens as the Intermission starts, after the last chapter's scoring.
- * `node scripts/worth.ts --n 20000`
+ * `--test` plays that seat after the fork, and `--act` forks only at that Act's end. `--fate` has the seat
+ * pick that Fate whenever it's offered, and counts only campaigns where it holds it at the fork.
+ * `node scripts/worth.ts --n 20000`, or `--test search16 --fate F10 --n 400` for Hard's Hegemon
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
@@ -13,37 +15,45 @@ import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
-import { mulberry32 } from "../src/game.ts";
+import { mulberry32, type Policy } from "../src/game.ts";
+import { player } from "./campaign.ts";
 
 type Tally = Record<string, number>;
 
 /** Plays `g` to the end with `fated` in every seat, noting `me`'s Fate when the next Act starts. */
-function finish(g: Campaign, me: number, era: number): { won: boolean; next: string | null } {
+function finish(g: Campaign, me: number, era: number, mine: Policy): { won: boolean; next: string | null } {
   const bot = fated();
   let next: string | null = null;
   for (let d = g.decision(); d; d = g.decision()) {
     if (next === null && g.era > era) next = g.fate[me];
-    g.apply(d.options[bot.choose(g, d)]);
+    g.apply(d.options[(d.seat === me ? mine : bot).choose(g, d)]);
   }
   return { won: g.winner === me, next };
 }
 
-export function worth(seed: number, n: number): Tally {
+export function worth(test: string, act: number, fate: string, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
   const bot = fated();
+  const mine = test ? player(test) : bot;
+  const pick: Policy = {
+    choose(g, d) {
+      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
+      return k >= 0 ? k : bot.choose(g, d);
+    },
+  };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
-    const era = 1 + ((i >> 2) % 2);
+    const era = act || 1 + ((i >> 2) % 2);
     const fates = shuffle(READY.slice(), rng).slice(0, players);
-    const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, () => bot) });
+    const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (fate && s === me ? pick : bot)) });
     try {
       let d = g.decision();
-      for (; d && !(g.era === era && g.chapter === 3); d = g.decision()) g.apply(d.options[bot.choose(g, d)]);
-      if (!d || g.era !== era) continue;
-      const fate = g.fate[me]!;
+      for (; d && !(g.era === era && g.chapter === 3); d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+      if (!d || g.era !== era || (fate && g.fate[me] !== fate)) continue;
+      const held = g.fate[me]!;
       let [left, natural] = [0, false];
       const force = (c: Campaign, complete: boolean) => {
         c.intermission = function (this: Campaign) {
@@ -55,19 +65,20 @@ export function worth(seed: number, n: number): Tally {
         };
         return c;
       };
-      const a = finish(force(g.clone() as Campaign, true), me, era);
-      const b = finish(force(g.clone() as Campaign, false), me, era);
-      const k = `${era}|${fate}`;
-      add(`${k}|n`, 1);
-      add(`${k}|done`, +a.won);
-      add(`${k}|failed`, +b.won);
-      add(`${k}|d2`, (+a.won - +b.won) ** 2);
-      add(`${k}|left`, left);
-      add(`${k}|natural`, +natural);
-      add(`${k}|share`, players);
-      if (b.next) {
-        add(`${k}|next|${b.next}|n`, 1);
-        add(`${k}|next|${b.next}|won`, +b.won);
+      const a = finish(force(g.clone() as Campaign, true), me, era, mine);
+      const b = finish(force(g.clone() as Campaign, false), me, era, mine);
+      for (const k of [`${era}|${held}`, `${era}|all`]) {
+        add(`${k}|n`, 1);
+        add(`${k}|done`, +a.won);
+        add(`${k}|failed`, +b.won);
+        add(`${k}|d2`, (+a.won - +b.won) ** 2);
+        add(`${k}|left`, left);
+        add(`${k}|natural`, +natural);
+        add(`${k}|share`, players);
+        if (b.next) {
+          add(`${k}|next|${b.next}|n`, 1);
+          add(`${k}|next|${b.next}|won`, +b.won);
+        }
       }
     } catch {
       add("errors", 1);
@@ -77,13 +88,15 @@ export function worth(seed: number, n: number): Tally {
 }
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" } } });
-  const t = await parallel<Tally>(import.meta.url, "worth", [], Number(args.n), (a, b) => {
+  const { values: args } = parseArgs({
+    options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "" }, act: { type: "string", default: "0" }, fate: { type: "string", default: "" } },
+  });
+  const t = await parallel<Tally>(import.meta.url, "worth", [args.test, Number(args.act), args.fate], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });
   const get = (k: string) => t[k] ?? 0;
-  const names = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+  const names: Record<string, string> = { ...Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name])), all: "all" };
   if (get("errors")) console.log(`${get("errors")} errors`);
   for (const era of [1, 2]) {
     console.log(`Act ${era} Fate         held  left  done%  complete  fail   worth (±2se)  next Fate after failing: wins`);

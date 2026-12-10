@@ -314,7 +314,7 @@ Players who complete their objective win more often. But they were often ahead a
 - **Completing an A Fate is worth little.** Every A Fate's worth is within the noise. Failing still costs a Power for each space left, and these seats failed with 5 to 16 spaces left. Act I's Power barely decides the campaign.
 - **Completing the Hegemon is worth 19 points.** No other Fate comes close. The Pirate, the Blight Speaker and the Warden are worth 5 to 8. The Peacekeeper, the Pacifist and the Pathfinder are worth nothing.
 - **After a failed B Fate, the bots did best with the Conspirator.** Its holder won 61% to 66% of campaigns. The other C Fates' holders won 12% to 35%. Bots never hunt hidden Conspiracies, so expect less at a table of people (see the Conspirator below).
-- Hard's value model learned the same. It still completes the Hegemon 98% of the time, and the Advocate only 7%.
+- **Under Hard, completing is worth almost nothing among bots.** I made the same copies with Hard playing the seat after the copy, against Medium, on 2026-12-10. The A Fates pooled were worth +1.0 (±4.3, 400 campaigns). The Hegemon was worth +4.2 (±4.1, 239 campaigns). The Planet Breaker was worth -0.4 (±5.7, 255 campaigns). Hard won 84% to 97% of these campaigns whether it completed or not. Wins that high leave little room for any worth to show.
 
 ### With Hard in every seat
 
