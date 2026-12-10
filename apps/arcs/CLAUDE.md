@@ -136,19 +136,19 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - A Regent may battle with Imperial ships alone where the Presence Law lets them act. Requiring a Loyal ship moved no Fate's wins or completion by more than about 2 points (2026-12-10).
 - An Event card can't be the card discarded to seize. A 2-player mulligan keeps Event cards.
 - A forced Promise Favor in Call to Order would return a Favor to gain one, so the engine doesn't offer it.
-- Use Imperial Foundries replaces a damaged Loyal ship with a damaged Imperial ship. A fresh one changed none of 20,000 Admiral campaigns (2026-12-10).
+- Use Imperial Foundries replaces a damaged Loyal ship with a damaged Imperial ship. Bots get the choice in about 1 Admiral campaign in 200 (2026-12-10).
 - Imperial Authority taxes without a Captive only where the Steward couldn't tax the city otherwise.
 - A Regent with no resource, Trophy, Captive or agent for a Demand becomes an Outlaw only if the First Regent chooses. Always exiling moved `fated`'s fair share by -0.017 (±0.021, 40,000 campaigns, 2026-12-10).
-- A Rival's Golem costs its slot's keys to raid.
+- A Rival's Golem costs its slot's keys to raid. A flat 1 key moved a Golem-raiding Caretaker's fair share by +0.022 (±0.022, 2026-12-10). Medium never raids Golems.
 - The player who spends or discards a Golem picks the Rival's empty slot it goes in. The Rival rearranges it the next time they take a resource or a Golem.
 - A player may discard a Golem in place of a resource only when a Rival has an empty slot or holds the Hearth. Otherwise they'd keep it.
 - A Golem in a slot that closes moves to an open slot, and the resource there joins the ones to discard.
 - Dealmakers' Bargain: the Rival needs more agents on the card than each other player, the Steward included. The Rival resolves the card's When Secured. The Bargain's influences and secure are the plain actions. The Steward takes them if they can, and the influences stop when their agents run out.
-- All 4 Golems flip to Awake in Act II setup, those on the map too. Waking only held ones changed none of 60,000 campaigns (2026-12-10).
+- All 4 Golems flip to Awake in Act II setup, those on the map too. Among bots no Golem is on the map by then (1,500 campaigns, 2026-12-10).
 - The Protector Golem repairs every damaged Loyal ship. Its spender picks other owners' ships by owner: all of an owner's or none.
 - The Warrior Golem destroys every damaged ship in the system that its spender may harm. A Regent's Warrior spares Imperial ships, and Rival Regents' ships where Imperial ships are. Loyal ships return to the supply. It leaves Blight alone, since Blight aren't ships.
 - The spender picks which Rival gets a spent Golem. It goes there Sleeping.
-- Stone-Speakers takes every Golem from Rivals, since the engine reads "any" as all. Taking one changed none of 20,000 Caretaker campaigns (2026-12-10). On a declare before the turn begins, the turn never starts, Prelude included. On a declare mid-turn, the turn loses its pips and Prelude.
+- Stone-Speakers takes every Golem from Rivals, since the engine reads "any" as all. For a Caretaker who always hushes, taking one cut Act I completion from 28.8% to 22.7%, with wins flat (20,000 campaigns, 2026-12-10). Medium never hushes. On a declare before the turn begins, the turn never starts, Prelude included. On a declare mid-turn, the turn loses its pips and Prelude.
 - Golem Beacon wakes the Golems it takes when its user is in first place alone for a declared ambition.
 - A Faithful card copies face down, so the engine offers one copy for it. A Faithful card scrapped by Teach leaves the game.
 - A Faithful 7 that Surpasses may still seize by discarding a second card.
