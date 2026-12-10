@@ -283,14 +283,14 @@ An objective is a track. You advance along it, and you complete it when you reac
 
 Medium plays these rules in campaigns, and so does Hard between its searches. With all of them, Medium wins 1.81 times a fair share at a table of Medium bots that play none of them. I measured each rule by dropping it alone, in 40,000 campaigns on 2026-12-10. **Worth** is how much of a fair share Medium loses without the rule. The noise on each is about ±0.02.
 
-| Rule                                                                                                          | worth |
-| ------------------------------------------------------------------------------------------------------------- | ----: |
-| Pick Fates by the list in "Which Fate to pick".                                                               |  0.32 |
+| Rule                                                                                                                                       | worth |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ----: |
+| Pick Fates by the list in "Which Fate to pick".                                                                                            |  0.32 |
 | In each Act's setup, place a city before a starport, on the planet whose resource you want most, in the cluster with the fewest buildings. |  0.13 |
-| Upgrade your Flagship whenever you can, with a city before a starport.                                        |  0.06 |
-| Stay in the Empire. Leaving whenever you can costs this much.                                                 |  0.04 |
-| When the Council resolves, resolve its edicts, not its crises.                                                |  0.04 |
-| When you govern, enforce the Policy in place. Don't change it.                                                |  0.04 |
+| Upgrade your Flagship whenever you can, with a city before a starport.                                                                     |  0.06 |
+| Stay in the Empire. Leaving whenever you can costs this much.                                                                              |  0.04 |
+| When the Council resolves, resolve its edicts, not its crises.                                                                             |  0.04 |
+| When you govern, enforce the Policy in place. Don't change it.                                                                             |  0.04 |
 
 - **A Favor is worth little among bots.** I copied campaigns at the start of a chapter in Act I or II. In one copy a Rival gave a seat a Favor. Both copies played on with Medium in every seat. The Favor gained 0.3 points of campaign wins (±0.4, 29,843 campaigns). Giving a Rival a resource cost 0.7 points (±0.7). Trading a resource for a Favor cost the same. Bots rarely call Summits, so they seldom cash a Favor in. At a table of people, a Favor likely buys more (see the known gaps).
 - **Stay in the Empire even as the Founder.** Leaving completes the Founder's objective. It still loses campaigns (see the Founder below).
