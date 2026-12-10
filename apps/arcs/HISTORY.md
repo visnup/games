@@ -21,18 +21,18 @@ What was tried and measured, by topic. `CLAUDE.md` says how things are now, `TOD
 
 Against a Hard field on 2026-12-06 (1,000 or 2,000 games each):
 
-| player                            | 4 players | 3 players | 2 players |
-| --------------------------------- | --------- | --------- | --------- |
-| Hard                              | 23.9%     | 32.7%     | 49.2%     |
-| top 2 on 16 redeals               | 31.7%     | 43.4%     | 57.8%     |
-| top 3 on 32 redeals               | 37.9%     | 48.3%     | 65.3%     |
-| top 3 on 64 redeals               | 38.9%     |           |           |
-| top 4 on 32 redeals               | 36.4%     |           |           |
-| top 5, racing up to 64            | 40.3%     | 49.9%     | 68.9%     |
-| that, keeping the model's pick    | 42.9%     | 54.8%     | 68.1%     |
-| `expert`: that with the top 8     | 47.9%     | 55.5%     | 72.0%     |
-| that with the top 12              | 48.0%     |           |           |
-| that with every candidate         | 43.1%     |           |           |
+| player                         | 4 players | 3 players | 2 players |
+| ------------------------------ | --------- | --------- | --------- |
+| Hard                           | 23.9%     | 32.7%     | 49.2%     |
+| top 2 on 16 redeals            | 31.7%     | 43.4%     | 57.8%     |
+| top 3 on 32 redeals            | 37.9%     | 48.3%     | 65.3%     |
+| top 3 on 64 redeals            | 38.9%     |           |           |
+| top 4 on 32 redeals            | 36.4%     |           |           |
+| top 5, racing up to 64         | 40.3%     | 49.9%     | 68.9%     |
+| that, keeping the model's pick | 42.9%     | 54.8%     | 68.1%     |
+| `expert`: that with the top 8  | 47.9%     | 55.5%     | 72.0%     |
+| that with the top 12           | 48.0%     |           |           |
+| that with every candidate      | 43.1%     |           |           |
 
 Against the league, `expert` won 91.0%, 97.4% and 99.2% at 4, 3 and 2 players, where Hard won 75.3%, 88.1% and 95.2% (2,000 games each).
 
@@ -62,3 +62,16 @@ These lost or tied:
 - 2026-12-05: the site was titled Arcs, and the Court began showing each card's name and text.
 - Fonts: Copperplate was too ugly for titles.
 - `CONVEX_DEPLOY_KEY`: a copy and paste twice turned its `|` into `%7C`.
+
+## The guide
+
+What changed in `README.md`'s numbers, and why. The guide itself keeps only how things stand.
+
+- Teaching Hard more about the Court tied or lost: a model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further. `README.md`'s appendix has the numbers.
+- 2026-12-09: Hard's leaf changed from Power and objective spaces to the learned campaign value. Before, it ended Act I with 2 to 5 spaces left and won 66% to 76% of campaigns with each A Fate. After, 3 to 10 spaces and 83% to 89%.
+- 2026-12-08: the engine wrongly counted Blight against the Hegemon's Banners. Hard completed it 0% of the time before the fix and 99% after.
+- When Medium v15 and v16 joined the league, every player's win rate against it fell.
+- 2026-12-05: the bots started arranging resources (rule 9.2.1). Before, a resource just filled the leftmost empty slot.
+- Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. With v15 and v16 it's back up to 4.8 to 8.4. Moves, Guild Preludes and gates took over much of what it did.
+- I deleted two rules on 2026-12-07. One moved every fresh ship toward Rivals rather than end the turn, and the other rerolled every blank skirmish die. Each was worth 0.0 to 0.4 points. Against today's league, dropping one stayed within the noise, with or without Leaders & Lore (80,000 games each).
+- Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.

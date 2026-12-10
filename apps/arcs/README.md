@@ -6,7 +6,7 @@ This is a strategy guide written by a simulator. The simulator plays millions of
 
 The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables.
 
-**This guide has blind spots.** Everything in it comes from bots playing bots. A card or tactic the bots play badly looks worse than it is. Sprinter Drives measured -9 to -16 points until the bots stopped taking its extra move every time. A card or tactic the bots play badly against looks better than it is. The bots guess hidden Conspiracies at random, so the Conspirator wins far more among bots than among people. The bots don't bluff, read a table, or gang up on a leader the way people do. They barely negotiate. Treat a number here as what works against bots like these. Where people's results exist, the campaign section sets them beside the bots'. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+**This guide has blind spots.** Everything in it comes from bots playing bots. A card or tactic the bots play badly looks worse than it is. Sprinter Drives loses 9 to 16 points for a bot that takes its extra move every time, and about 2 for one that turns it down. A card or tactic the bots play badly against looks better than it is. The bots guess hidden Conspiracies at random, so the Conspirator wins far more among bots than among people. The bots don't bluff, read a table, or gang up on a leader the way people do. They barely negotiate. Treat a number here as what works against bots like these. Where people's results exist, the campaign section sets them beside the bots'. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
 ## The rules in a minute
 
@@ -155,7 +155,7 @@ How Hard bots play, next to Medium bots (500 games a player count, `scripts/look
 | skirmish dice a battle                 |     1.95 |       1.63 |     2.00 |       1.83 |     1.81 |       1.40 |
 | raid dice a battle                     |     1.49 |       1.84 |     1.70 |       2.07 |     1.64 |       2.11 |
 
-Hard fights more and influences less. It battles half again to nearly twice as often as Medium, and it rolls more skirmish dice against ships than raid dice against buildings. It spends about two fifths fewer actions on the Court than Medium at 3 and 4 players. At 2 players it spends three fifths fewer. It also copies more and surpasses less, and it seizes the initiative once or twice a game. Its games run longer. At 2 and 4 players its winners win by less. None of these became a rule for Medium yet: the appendix has what was tried.
+Hard fights more and influences less. It battles half again to nearly twice as often as Medium, and it rolls more skirmish dice against ships than raid dice against buildings. It spends about two fifths fewer actions on the Court than Medium at 3 and 4 players. At 2 players it spends three fifths fewer. It also copies more and surpasses less, and it seizes the initiative once or twice a game. Its games run longer. At 2 and 4 players its winners win by less. Blanket rules that copy these for Medium mostly lost: the appendix has what was tried.
 
 ### Surpass, and take the whole card
 
@@ -175,7 +175,7 @@ Medium never seizes the initiative. Seizing costs a card, and a card is up to fo
 
 ### Influence where it changes the lead
 
-Medium influences only Court cards it doesn't already lead, where one agent outnumbers or ties the most Rival agents. Capping influence that way was Medium's biggest single gain: 8 to 14 points in v7. Before it, Medium kept piling agents onto cards it already led. Influencing late lost 3 to 5 points. Influencing only cards with at most one agent on them lost 6 to 9.
+Medium influences only Court cards it doesn't already lead, where one agent outnumbers or ties the most Rival agents. That cap is worth 8 to 14 points over piling agents onto cards you already lead. Influencing late lost 3 to 5 points. Influencing only cards with at most one agent on them lost 6 to 9.
 
 ### The Court is part of the story
 
@@ -183,9 +183,7 @@ Securing a Court card takes two actions, each a card's pip or a resource. So the
 
 A known tactic is to influence with a Psionic and secure with a Relic on a turn when Administration was led. Medium and Hard almost never do it: Hard takes 4% of its chances, Medium none. A rule that always takes the combo tied, within 0.2 points at every player count, for Medium against the league (40,000 games) and for Hard against Hard (20,000 games).
 
-Which card to secure matters little too. A rule that secures the card with the most worth, plus the Rival agents it captures, tied: -0.4, -0.4 and +0.6 points for Medium against the league (40,000 games), and -0.1, +0.5 and +0.4 for Hard against Hard (20,000 games).
-
-Teaching Hard more about the Court tied too. A model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further all tied or lost. The appendix has the numbers. So the bots' three or so secures a game, the cards your ambitions count first, is a fair guide.
+Which card to secure matters little too. A rule that secures the card with the most worth, plus the Rival agents it captures, tied: -0.4, -0.4 and +0.6 points for Medium against the league (40,000 games), and -0.1, +0.5 and +0.4 for Hard against Hard (20,000 games). So the bots' three or so secures a game, the cards your ambitions count first, is a fair guide.
 
 ### Guild cards
 
@@ -246,7 +244,7 @@ Medium builds Cloud Cities, gate cities and gate starports when its other rules 
 
 Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best actions online adds more again: at a table of Hard bots without the search, it wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players, nearly twice its fair share at 4.
 
-Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copies more, seizes now and then and influences less, but only in some situations. Each blanket rule made the swap in all of them. Two rules came through: Medium v15 and v16 copy and pivot the way Hard does, and gained 1.7 to 2.9 and 0.6 to 1.2 points.
+Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copies more, seizes now and then and influences less, but only in some situations. Each blanket rule made the swap in all of them. Two rules came through. Leading the highest card at 2 and 3 players and pivoting by the lead's suit gained 1.7 to 2.9 points. Copying Mobilization cards first, and copying on an Administration lead, gained 0.6 to 1.2.
 
 ## The Blighted Reach campaign
 
@@ -269,7 +267,7 @@ An objective is a track. You advance along it, and you complete it when you reac
 ### What the campaign rewards
 
 - **Hard wins with any Fate.** It won 83% to 89% of campaigns with each A Fate. Its share of wins ranged from 2.42 to 2.61 times a fair share. Those differences are within the noise of ±0.17. The Fate matters less than playing well.
-- **Play to win the campaign, not to finish the objective.** Each space left costs a Power at the end of Acts I and II. Until 2026-12-09, Hard scored its playouts by Power and objective spaces. It ended Act I with 2 to 5 spaces left on the Fates it played for, and won 66% to 76% of campaigns. Hard now scores them by its chance to win the campaign. It leaves 3 to 10 spaces, completes fewer objectives and wins 83% to 89% (240 campaigns each). The Advocate fell from 49% complete to 7%. Medium ends Act I with 9 to 16 spaces left on most Fates.
+- **Play to win the campaign, not to finish the objective.** Each space left costs a Power at the end of Acts I and II. Hard scores its playouts by its chance to win the campaign. It ends Act I with 3 to 10 spaces left, and wins 83% to 89% of campaigns (240 campaigns each). It completes the Advocate only 7% of the time. Completing an A Fate is worth little, as the next section shows. Medium ends Act I with 9 to 16 spaces left on most Fates.
 - **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did. Nearly all of that came from the Conspirator.
 
 ### What completing a Fate is worth
@@ -344,11 +342,11 @@ The A Fates barely differ. Pick the one whose objective suits the map. The Magna
 | Admiral   |             240 |   0% | 11.8 |  89% |            — |    — |          27% |  28% |
 | Founder   |             240 |   0% | 16.0 |  84% |           0% | 15.6 |          37% |  33% |
 
-- **Founder.** Stay in the Empire, and give up the objective. You advance only as an Outlaw: 3 for each ambition you win and 1 for each system you control at a chapter's end. Parade Fleets lets you leave the Empire when you declare. Leaving completes the objective. It also loses campaigns. The Hard in this table never leaves. It ended Act I 16 spaces short and still won 84% of campaigns. Against Medium without its campaign steps, a Hard that raced the choice left, completed the objective 63% of the time and won 80% (2.35× a fair share). Staying won 89% there (2.63×, 240 campaigns each). Medium leaving whenever it could went from 0% complete to 15%, and from 1.01× a fair share to 0.89× (6,000 campaigns). Leaving only late in the Act lost as much. So did leaving only when someone else was First Regent.
+- **Founder.** Stay in the Empire, and give up the objective. You advance only as an Outlaw: 3 for each ambition you win and 1 for each system you control at a chapter's end. Parade Fleets lets you leave the Empire when you declare. Leaving completes the objective. It also loses campaigns. The Hard in this table never leaves. It ended Act I 16 spaces short and still won 84% of campaigns. Against Medium without its campaign steps, a Hard that raced the choice left, completed the objective 63% of the time and won 80% (2.35× a fair share). Staying won 89% there (2.63×, 240 campaigns each). Medium leaving whenever it could completed it 15% of the time instead of 0%, and won 0.89× a fair share instead of 1.01× (6,000 campaigns). Leaving only late in the Act lost as much. So did leaving only when someone else was First Regent.
 - **Steward.** Win ambitions as First Regent. You advance a space for each Power you give.
 - **Advocate.** While you hold Guild Overseers, use Guild cards that discard themselves (3 each) and Recover with Guild Investigators (2 each).
 - **Partisan.** Take the initiative (1 each time), and win ambitions without that resource's Outrage (2 each). Even Medium ends close.
-- **Caretaker.** Golems. You advance 2 per Golem you hold when you win an ambition, and 2 whenever anyone spends one. You take a Golem with Awaken, an Influence action at a gate you control. So send ships to the gates with Golems, Awaken there, and spend each Golem you hold. Medium playing that way went from 0% complete to 20%, and from 18 spaces left to 7.1. Its share of wins went from 1.65× to 1.70× (6,000 campaigns).
+- **Caretaker.** Golems. You advance 2 per Golem you hold when you win an ambition, and 2 whenever anyone spends one. You take a Golem with Awaken, an Influence action at a gate you control. So send ships to the gates with Golems, Awaken there, and spend each Golem you hold. Medium playing that way completed it 20% of the time instead of 0%, with 7.1 spaces left instead of 18. It won 1.70× a fair share instead of 1.65× (6,000 campaigns).
 - **Believer.** Win ambitions. You advance by the pips on the Faithful stack's top card, or 10 once it's empty. The stack starts with a 1-pip card on top, and each Teach takes one card off. Teach whenever you can, so each ambition you win is worth more. Hard teaching whenever it could completed it 28% of the time instead of 3%, and ended with 3.0 spaces left instead of 5.5 (240 campaigns). Its wins didn't change.
 - **Magnate.** Summits. You advance 2 for each Favor or resource a Rival gives you, and 2 for each export of 3 resources. Both happen only in a Summit. You call one only when you secure the Imperial Council or an Event lets you. That's about 1.5 Summits an Act. Neither bot ever called one. Neither ever advanced. Call every Summit you can, and export in it. Hard did that and ended Act I with 7.7 spaces left instead of 10. That saved about 2 Power and cost no wins (240 campaigns). Finishing it takes Rivals who give you Favors and resources. Bots rarely do. Medium offering each Rival a resource for a Favor completed it 3% of the time (6,000 campaigns). People completed it 40% of the time.
 - **Admiral.** As a Regent, Imperial ships placed while you win an ambition, and Trophies from battles with attacking Imperial ships. Attacking with Imperial ships whenever Medium could cut only 0.6 spaces and cost 0.09× of its wins (6,000 campaigns). The ships come from Use Imperial Foundries, which replaces a Loyal ship at each of your starports. Its Edicts resolve only on an Event or the Council. The bots build no starports in setup. With a starport and the Foundries whenever it was winning, Medium still ended with 12.2 spaces left.
@@ -372,9 +370,9 @@ A failed A Fate picks one of these. Hard picks the Pacifist, the Warden and the 
 - **Warden.** Seats you control (2 each) and cities in your Fiefs.
 - **Pirate.** Resources in your Hoard, and types you hold more of than each Rival.
 - **Peacekeeper.** Weapons held and Weapons planets controlled.
-- **Pathfinder.** Clues, then the Portal (8). Each Clue rules planets in or out. A Check says the Portal shares the Clue's cluster or its symbol. An X says it shares neither. Fly the Flagship to the nearest planet the Clues still allow, and uncover a Clue at every stop. Medium playing that way went from 1% complete to 24% (40,000 campaigns), with no change in wins.
-- **Pacifist.** No Trophies (2 a chapter) and no Captives (1), and Psionics spent while Empath is declared. Walk your Witnesses to Psionic planets, control them, and flip them. Each flip puts a Psionic on Well of Empathy and lets you declare Empath. Then spend the Well's Psionic in your Preludes. Medium playing that way went from 0% complete to 14% (40,000 campaigns), with no change in wins. On HRF, any resource spent in a Prelude under Empath advances you. The card says only Psionics count.
-- **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition. You need 14 over 3 chapter ends. Three Banners standing at each end, with an ambition won each chapter, makes 18. You plant a Banner where your Flagship sits on a planet with no Rival or Imperial ships and no Rival buildings. Blight doesn't stop you. Until 2026-12-08 our engine wrongly counted Blight. Hard completed it 0% of the time before the fix and 99% after. Plant a Banner every time you can, and fly the Flagship to the nearest open planet when you can't. Medium playing that way completed it 62% of the time instead of 0%, and its share of wins went from 1.68× to 1.81× (6,000 campaigns).
+- **Pathfinder.** Clues, then the Portal (8). Each Clue rules planets in or out. A Check says the Portal shares the Clue's cluster or its symbol. An X says it shares neither. Fly the Flagship to the nearest planet the Clues still allow, and uncover a Clue at every stop. Medium playing that way completed it 24% of the time instead of 1% (40,000 campaigns), with no change in wins.
+- **Pacifist.** No Trophies (2 a chapter) and no Captives (1), and Psionics spent while Empath is declared. Walk your Witnesses to Psionic planets, control them, and flip them. Each flip puts a Psionic on Well of Empathy and lets you declare Empath. Then spend the Well's Psionic in your Preludes. Medium playing that way completed it 14% of the time instead of 0% (40,000 campaigns), with no change in wins. On HRF, any resource spent in a Prelude under Empath advances you. The card says only Psionics count.
+- **Hegemon.** Banners on the map at a chapter's end, twice if you won an ambition. You need 14 over 3 chapter ends. Three Banners standing at each end, with an ambition won each chapter, makes 18. You plant a Banner where your Flagship sits on a planet with no Rival or Imperial ships and no Rival buildings. Blight doesn't stop you. Plant a Banner every time you can, and fly the Flagship to the nearest open planet when you can't. Medium playing that way completed it 62% of the time instead of 0%, and won 1.81× a fair share instead of 1.68× (6,000 campaigns).
 - **Planet Breaker.** Hammer Fragments (1 each), then Break World (6). The Hammer comes only with all 6 Fragments. Completing the objective takes every Fragment and a broken world. You can complete it, but playing for it lost campaigns for both bots. The Void Chroniclers call the Admiral its best lead-in, since a Regent takes Fragments with Imperial ships. So I measured it after the Admiral. Medium with a plan completed it 11% of the time and held the Hammer in 27% of campaigns (20,000 campaigns). The plan sends the fewest ships that control a Fragment's planet, plays the suit its next step needs, and breaks a world once it holds the Hammer. Its holder won 20.8% of campaigns, where plain Medium won 26.7%. Rivals who never contested it didn't help: the plan's own pips are the limit, and most Hammers came only in the Act's last chapter. Hard with the same plan completed it 20% of the time and won 76%. Without the plan, Hard never completed it and won 86% (70 campaigns each, ±10 points). Take Fragments when they're on your way, and play for Power.
 
 A kept A Fate goes on to its Act II objective. Hard completed the Believer's 81% of the time (16 campaigns), the Caretaker's 33% (24), the Advocate's 17% (6), the Steward's 3% (29) and the Partisan's 0% (27).
@@ -400,14 +398,14 @@ A failed B Fate picks one of these. All C Fates score at a chapter's end, and a 
 - **Overlord.** Resources and planets that match your Outrage.
 - **Naturalist.** Win Blightkin or leave it undeclared for systems you hold with fresh Blight.
 - **Gate Wraith.** Passages when you win an ambition, and Passages again while you hold the Twisted Passage. Each Passage counts every time you score, so break gates early. You break one by catapulting from a planet with a starport to its own cluster's gate. That uses up the starport. Hard breaking a gate whenever it could completed it 16% of the time instead of 11%, on 56 campaigns. That's within the noise.
-- **Judge.** Ambitions tied for first place. You need 6 ties in 4 chapters. Hard managed about 1, and never completed it in 52 campaigns. It still won 79% of them, by Power. Our engine counts ties the way HRF does. Judge Sets Agenda lets you declare any ambition, for second place's Power. Use it on an undeclared ambition already tied for first, with the cheapest marker. Medium playing that way ended with 4.5 spaces left instead of 5.0. Its wins went from 24.6% to 25.6% (60,000 campaigns). The Arbiter lets you give pieces away before scoring. Giving one whenever it made a tie cost Medium 2 points of wins.
+- **Judge.** Ambitions tied for first place. You need 6 ties in 4 chapters. Hard managed about 1, and never completed it in 52 campaigns. It still won 79% of them, by Power. Our engine counts ties the way HRF does. Judge Sets Agenda lets you declare any ambition, for second place's Power. Use it on an undeclared ambition already tied for first, with the cheapest marker. Medium playing that way ended with 4.5 spaces left instead of 5.0. It won 25.6% of campaigns instead of 24.6% (60,000 campaigns). The Arbiter lets you give pieces away before scoring. Giving one whenever it made a tie cost Medium 2 points of wins.
 - **Survivalist.** Captives or Bunkers when you win an ambition, and Blight Crises at Bunkers. Hard never picked it on its own. When it had to, it completed the objective about as often as the Guardian. Only the Conspirator did better.
 
 A kept B Fate goes on to its Act III objective, and a kept A Fate too. Hard completed a kept B Fate's 75% (the Blight Speaker) to 100% (the Pirate) of the time, on 5 to 58 campaigns each. A completed one wins. No Peacekeeper reached Act III.
 
 ## How the bots compare
 
-One player against the league (80,000 games each, ±0.3 points). The league now has Medium v15 and v16 in it. Every number here is lower than against the older league. The online Hard searches its options as it plays. That makes it slow, and I measured it on only 2,000 games (±1.3 points at most):
+One player against the league (80,000 games each, ±0.3 points). The online Hard searches its options as it plays. That makes it slow, and I measured it on only 2,000 games (±1.3 points at most):
 
 | player                    | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
 | ------------------------- | -------------------: | ---------------------: | -------------------: |
@@ -492,11 +490,7 @@ A rule's worth is how much less often a default without it wins, seated with def
 | ambition   | declare an ambition you alone lead when a card offers one                                                 |       0.8 |       1.1 |       1.2 |
 | stop       | stop whatever else a card offers                                                                          |       0.3 |       0.5 |       1.0 |
 
-Rule 9.2.1 lets you rearrange your resources whenever you take one. Until 2026-12-05 nobody did: a resource just filled the leftmost empty slot. I measured arrange against the league, with random arrangements in its place (40,000 games each).
-
-Influence fell from 7.0 to 17.0 points in v10 to 0.8 to 5.0 in v13. With v15 and v16 it's back up to 4.8 to 8.4. Moves, Guild Preludes and gates took over much of what it did.
-
-I deleted two rules on 2026-12-07. One moved every fresh ship toward Rivals rather than end the turn, and the other rerolled every blank skirmish die. Each was worth 0.0 to 0.4 points. Against today's league, dropping one stayed within the noise, with or without Leaders & Lore (80,000 games each).
+Rule 9.2.1 lets you rearrange your resources whenever you take one. I measured arranging against the league, with random arrangements in its place (40,000 games each).
 
 #### Strategy guides
 
@@ -606,8 +600,6 @@ Playouts at the card decisions alone (leading, following and seizing), with the 
 | battle counting damaged ships too                |      -0.5 |      -0.3 | within the noise |
 
 Every one lost or stayed within the noise. The model makes each swap only in some situations, and a blanket rule makes it in all of them.
-
-Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.
 
 ### Hard: the learned models
 
