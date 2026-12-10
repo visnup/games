@@ -13,7 +13,7 @@ From a Fable review on 2026-12-09. Change every bot's play on `fated` first, whi
 1. **The general campaign advice and the cheat sheet** (3). The Council, the Flagship, Regent or Outlaw, and a Favor's worth from cloned Summits with a forced trade (a resource for a Favor) or none. Measure each cheat-sheet rule by dropping it (`--test fated-<step>`). Stop at ±0.02 of a fair share.
 2. **The remaining rulings.** The unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers. Test each by sensitivity, as the unqualified-ambition ruling was.
 3. **A speed pass on Hard's campaign search, and `scripts/act.ts`'s mismatch** (2). Stop when the next fix gives under 1.2×, or after a day.
-4. **`value` with Rivals' objectives and ambition standings** (1, then 10). Refit offline first. Test it as Hard's leaf on 480 paired campaigns only if held-out log loss gains 0.01 or more on 0.549.
+4. **`value` with Rivals' objectives and ambition standings** (1, then 10). Refit offline first, on the chapter rows that `campaign.ts` now saves. Test it as Hard's leaf on 480 paired campaigns only if held-out log loss gains 0.01 or more on 0.549.
 5. **One Hard pass, the bots frozen** (120). The every-seat table at 3,000 campaigns. Then each rare B and C Fate forced to 100 held, and to 240 where it overlaps a neighbor.
 6. **What completing is worth under Hard** (15). The A Fates pooled, the Hegemon and the Planet Breaker, 400 pairs each.
 7. **After the guide.** The Summit proposer and the Magnate's Call to Order. The Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.

@@ -11,9 +11,13 @@
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
  * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
+ * Each run also writes a row per campaign to `dataset/runs/<time>-<test>-<field>/` (see `Row`).
  * `node scripts/campaign.ts --test fated --n 20000`
  */
+import { execSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { gzipSync } from "node:zlib";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
@@ -22,8 +26,36 @@ import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { campaignSearch } from "../src/search.ts";
+import { AMBITIONS } from "../src/cards.ts";
+import { RESOURCES } from "../src/map.ts";
+import { features } from "../src/value.ts";
 
 type Tally = Record<string, number>;
+
+/**
+ * One campaign, as a line of `<seed>.jsonl.gz`. To replay campaign `i`, run `campaigns` at the
+ * `meta.json` commit with its arguments and that file's seed, through campaign `i`. `acts[a]` holds each seat's Fate, whether it completed and the objective
+ * spaces left. `chapters` holds a row at each chapter's end, the last one included: `declared` and `counts` (each seat's
+ * count for each of `AMBITIONS`) just before scoring. Then, per seat, `value.ts`'s `features`, the
+ * resources in its slots for each of `RESOURCES`, and `favors[seat]` after scoring.
+ */
+export type Row = {
+  i: number;
+  players: number;
+  me: number;
+  winner: number | null;
+  power: number[];
+  acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[];
+  chapters: { era: number; chapter: number; declared: string[]; counts: number[][]; seats: { f: number[]; res: number[]; favors: number[] }[] }[];
+};
+
+function seats(g: Campaign) {
+  return g.players.map((p, s) => ({ f: features(g, s), res: RESOURCES.map((r) => p.slots.filter((x) => x === r).length), favors: g.favors[s].slice() }));
+}
+
+function standing(g: Campaign) {
+  return { declared: g.markers.flatMap((m) => (m.box ? [m.box] : [])), counts: g.players.map((p) => AMBITIONS.map((a) => g.count(a, p))) };
+}
 
 /** A player by its name on the command line. */
 export function player(name: string): Policy {
@@ -53,7 +85,7 @@ function passive(base: Policy): Policy {
   };
 }
 
-export function campaigns(test: string, fate: string, field: string, seed: number, n: number): Tally {
+export function campaigns(test: string, fate: string, field: string, dir: string, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
   const base = player(test);
   const others = player(field);
@@ -70,6 +102,7 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
       };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
+  const rows: string[] = [];
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
@@ -82,9 +115,16 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
     if (fates) fates[me] = seated!;
     const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : others)) });
     // each Act's Fates and whether their objectives completed, read at its Intermission
-    const acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[] = [];
+    const acts: Row["acts"] = [];
+    const chapters: Row["chapters"] = [];
+    let [era, chapter, before] = [g.era, g.chapter, standing(g)];
     try {
       for (let d = g.decision(); d; d = g.decision()) {
+        if (g.era !== era || g.chapter !== chapter) {
+          chapters.push({ era, chapter, ...before, seats: seats(g) });
+          [era, chapter] = [g.era, g.chapter];
+        }
+        before = standing(g);
         if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) {
           acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
           if (g.era === 2 && g.fate[me] === "F11") add(`hammer|${g.broken.length ? "broken" : g.hammer !== null ? "prepared" : g.hammers}`, 1);
@@ -98,6 +138,7 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
             }
         g.apply(d.options[pick]);
       }
+      chapters.push({ era, chapter, ...before, seats: seats(g) });
     } catch {
       add("errors", 1);
       continue;
@@ -115,7 +156,10 @@ export function campaigns(test: string, fate: string, field: string, seed: numbe
         add(`${k}|left`, left[seat]);
       }),
     );
+    const row: Row = { i, players, me, winner: g.winner, power: g.players.map((p) => p.power), acts, chapters };
+    rows.push(JSON.stringify(row));
   }
+  if (dir) writeFileSync(`${dir}/${seed}.jsonl.gz`, gzipSync(rows.join("\n") + "\n"));
   return t;
 }
 
@@ -123,7 +167,12 @@ if (import.meta.main) {
   const { values: args } = parseArgs({
     options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" }, field: { type: "string", default: "medium" } },
   });
-  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field], Number(args.n), (a, b) => {
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+  const dir = new URL(`../dataset/runs/${stamp}-${[args.test, args.field, args.fate].filter(Boolean).join("-").replaceAll(",", "+")}`, import.meta.url).pathname;
+  mkdirSync(dir, { recursive: true });
+  const git = (c: string) => execSync(`git ${c}`, { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
+  writeFileSync(`${dir}/meta.json`, JSON.stringify({ script: "campaign.ts", ...args, commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" }, null, 2) + "\n");
+  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field, dir], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });
