@@ -10,6 +10,7 @@
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
+ * `--from 1000` starts the seeds past 1000, for more campaigns that don't repeat a run's.
  * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
  * Each run also saves a `Row` per campaign to `dataset/runs/<time>-<test>-<field>/`.
  * `node scripts/campaign.ts --test fated --n 20000`
@@ -117,7 +118,8 @@ function passive(base: Policy): Policy {
   };
 }
 
-export function campaigns(test: string, fate: string, field: string, dir: string, seed: number, n: number): Tally {
+export function campaigns(test: string, fate: string, field: string, dir: string, from: number, seed: number, n: number): Tally {
+  seed += from;
   const rng = mulberry32(seed);
   const base = player(test);
   const others = player(field);
@@ -191,10 +193,16 @@ export function campaigns(test: string, fate: string, field: string, dir: string
 
 if (import.meta.main) {
   const { values: args } = parseArgs({
-    options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" }, field: { type: "string", default: "medium" } },
+    options: {
+      n: { type: "string", default: "20000" },
+      test: { type: "string", default: "fated" },
+      fate: { type: "string", default: "" },
+      field: { type: "string", default: "medium" },
+      from: { type: "string", default: "0" },
+    },
   });
   const dir = runs("campaign.ts", [args.test, args.field, args.fate].filter(Boolean).join("-"), args);
-  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field, dir], Number(args.n), (a, b) => {
+  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field, dir, Number(args.from)], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });
