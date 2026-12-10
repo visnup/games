@@ -273,6 +273,33 @@ const FATED: Record<string, Step> = {
   spawn(g, d) {
     return first(d, "spawn");
   },
+  /**
+   * A Rival of the Hegemon hits its Banners first, battles where a Banner is, and moves fresh ships
+   * toward one. Against Medium it tied: 1.804× against 1.807× (40,000 campaigns). With the Hegemon
+   * forced in a `fated` seat, Rivals who raze cut its Act II completion from 55.5% to 23.1% and its
+   * wins from 41.1% to 35.3% (20,000 campaigns each). Scrapping one Banner at each chapter's end, the
+   * upper bound, cut completion to 15.1%.
+   */
+  raze(g, d) {
+    const c = g as Campaign;
+    const h = c.fate.indexOf("F10");
+    if (h < 0 || h === d.seat || !c.banners.length) return;
+    const hit = first(d, "hit", (o) => o.target === "banner");
+    if (hit !== undefined) return hit;
+    let best: number | undefined;
+    d.options.forEach((o, i) => {
+      if (o.kind === "battle" && o.defender === h && c.banners.includes(o.system) && (best === undefined || o.assault > (d.options[best] as Of<"battle">).assault)) best = i;
+    });
+    return (
+      best ??
+      toward(
+        c,
+        d,
+        (s) => c.banners.includes(s),
+        (o) => o.fresh > 1,
+      )
+    );
+  },
   /** Pick the Fate with the most edge in `WORTH`. Without a pick list, 1.056×. */
   fate(g, d) {
     if (!d.options.every((c) => c.kind === "fate")) return;
@@ -352,6 +379,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   plunder: ["plunder"],
   fief: ["fief"],
   spawn: ["spawn"],
+  raze: ["hit", "battle", "move"],
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */

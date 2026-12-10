@@ -185,6 +185,10 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-10, the Caretaker forced in one `fated` seat, 20,000 campaigns each: a spent or discarded Golem going in the Rival's leftmost empty slot, against ours (its spender picks the slot). Bots reached the slot choice 3,530 times in 1,500 campaigns. `fated` won 1.775× a fair share instead of 1.777× (±0.021). Act I completion stayed at 19.9%. Bots were offered a Golem discard (`shed`) 13,839 times in those 1,500 campaigns and never took one, so that reading is unreached.
 - 2026-12-10: the cards settle three readings that sensitivity tests flagged. The Believer's Act II card says to count the city bonus. The Warden's card says "Lord" only in its Fief line, and HRF counts Seats by system control. Leder's card FAQ says Loyal Empaths' spends count for Spread Empathy, which rules out HRF's any-resource reading. The engine missed that FAQ case until 2026-12-10: it checked the resource in the slot, not what the player spent it as.
 
+## Denial
+
+- 2026-12-10, the Hegemon forced in one `fated` seat, `fated` in the rest, 20,000 campaigns each. Baseline: it completed Act II 55.5% of the time and won 41.1%. Scrapping one Banner at each chapter's end (the upper bound) cut completion to 15.1% and wins to 30.8%. Rivals with `raze` (hit Banners first, battle where a Banner is, move fresh ships toward one) cut completion to 23.1% and wins to 35.3%. Against Medium, `fated+raze` tied `fated`: 1.804× against 1.807× (40,000 campaigns). `fated` in a field of `fated+raze` won 1.063× (±0.014). `raze` joined `fated`.
+
 ## Conspiracies
 
 - 2026-12-09: Medium never foils (0 of 1,163 chances in 600 campaigns), so "bots guess at random" in the README was wrong. With the Conspirator forced in one `fated` seat, 20,000 campaigns each: Rivals never foiling, it won 64.5% and completed 62.6%. Foiling at random whenever offered, 72.4% and 71.1%. Foiling only right guesses (`oracle`), 46.1% and 42.5%. The other C Fates won 21% to 26% there, so its rank holds.
