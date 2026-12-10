@@ -144,7 +144,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - A player may discard a Golem in place of a resource only when a Rival has an empty slot or holds the Hearth. Otherwise they'd keep it.
 - A Golem in a slot that closes moves to an open slot, and the resource there joins the ones to discard.
 - Dealmakers' Bargain: the Rival needs more agents on the card than each other player, the Steward included. The Rival resolves the card's When Secured. The Bargain's influences and secure are the plain actions. The Steward takes them if they can, and the influences stop when their agents run out.
-- All 4 Golems flip to Awake in Act II setup, those on the map too.
+- All 4 Golems flip to Awake in Act II setup, those on the map too. Waking only held ones changed none of 60,000 campaigns (2026-12-10).
 - The Protector Golem repairs every damaged Loyal ship. Its spender picks other owners' ships by owner: all of an owner's or none.
 - The Warrior Golem destroys every damaged ship in the system that its spender may harm. A Regent's Warrior spares Imperial ships, and Rival Regents' ships where Imperial ships are. Loyal ships return to the supply. It leaves Blight alone, since Blight aren't ships.
 - The spender picks which Rival gets a spent Golem. It goes there Sleeping.
@@ -200,7 +200,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - The Pacifist's gained Psionic always goes to the Well. A flipped Witness is a sixth Psionic (`minted`).
 - The Blight Speaker, Pacifist, Peacekeeper and Warden replenish 1 ship a system, each system once.
 - The Peacekeeper's Weapons always go to Arsenal Keepers, stolen ones included. Oath of Peace returns every Trophy but Blight to its owner's supply. Warlord still scores, and then the Peacekeeper's Power goes back. With a Peacekeeper, no Weapon goes in the Warlord box in Act II at 2 players.
-- The Warden: a Seat is "controlled" by whoever controls its system. A Fief's cities are the cities on the map in the cluster, the gate's included, and no Flagship's. Feudal Law's harm is a hit or a choice of defender: a Lord's on a Vassal in the Fief, or a Vassal's on the Lord, Provokes Outrage of each planet type in the cluster that has a city. Raids aren't checked. The Lord title cards aren't cards in the engine.
+- The Warden: a Seat is "controlled" by whoever controls its system. A Fief's cities are the cities on the map in the cluster, the gate's included, and no Flagship's. Feudal Law's harm is a hit or a choice of defender: a Lord's on a Vassal in the Fief, or a Vassal's on the Lord, Provokes Outrage of each planet type in the cluster that has a city. Raids aren't checked. A raid always follows a choice of defender, which already counts as harm. The Lord title cards aren't cards in the engine.
 
 The user confirmed these campaign readings on 2026-12-07:
 

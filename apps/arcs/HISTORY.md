@@ -178,6 +178,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-10, the Admiral forced in one `fated` seat, 20,000 campaigns each: Use Imperial Foundries replacing a damaged Loyal ship with a fresh Imperial ship, against ours (a damaged one). Every campaign ended the same, so the case never decided one among bots.
 - 2026-12-10, the Believer forced in one `fated` seat, 20,000 campaigns each: Act II advancing by first place's Power without the city bonus, against ours (with it). Of the 276 Believers kept into Act II, 14.1% completed it instead of 27.2%, and 72.8% won instead of 74.3%. Over all campaigns, wins stayed at 64.1% and 64.2%.
 - 2026-12-10, the Caretaker forced in one `fated` seat, 20,000 campaigns each: Stone-Speakers taking one Golem from Rivals, against ours (every Golem). Every campaign ended the same.
+- 2026-12-10: Act II setup waking only the Golems a player holds, against ours (all 4, those on the map too). Every campaign ended the same, 20,000 with the Caretaker forced and 40,000 with any Fate.
 
 ## Conspiracies
 
