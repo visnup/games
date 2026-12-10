@@ -8,22 +8,25 @@ Since 2026-12-08: a campaign strategy guide in `README.md` covering all 24 Fates
 
 ## Plan, in order
 
-1. **Settle the rulings.** The unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers. Test each by sensitivity, as the unqualified-ambition ruling was.
-2. **A speed pass on Hard's campaign search.** The every-seat table took about 4 hours on 20 cores for 3,000 campaigns. Every step below is a Hard run.
-3. **Richer `value` features.** Resources by type, Favors held and given, and ambition standings. Refit, and test it as Hard's leaf. If it gains, rerun the per-Fate tables.
-4. **The guide's missing worths.** The Council and the Flagship, each forced on and off. The Act-to-Act pairs, and a `WORTH` by previous Fate. What completing is worth for Hard, and for the Planet Breaker.
-5. **Summits again.** Play each trade to the end of the Act, score it by the new `value`, and confirm the best one on fresh seeds. The Magnate's Call to Order.
-6. **Conspiracies.** Rivals guess from what they can see, such as the ambitions the Conspirator leaves undeclared. The Conspirator plots to dodge that. This measures how much of its lead comes from the bots.
-7. **Rare Fates.** About 240 Hard campaigns for each B and C Fate, the Admiral, Planet Breaker and Survivalist included.
-8. **A campaign cheat sheet.** Measure each rule by dropping it, and draw charts from the README's tables. Read the Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.
+From a Fable review on 2026-12-09. Change every bot's play on `fated` first, which is cheap. Then run Hard once, with the bots frozen. Costs are rough core-hours.
+
+1. **Bound the Conspiracies** (1). Play a Rival that foils only correct Conspiracies (an oracle) beside today's random one, on `fated`. The two bound what the Conspirator is worth. Stop if both bounds leave its rank unchanged. Build a guesser that infers from what it sees only if they don't.
+2. **A pick table from cloned campaigns** (2). At each Fate pick, clone the campaign, force each offered Fate, and play on with `fated`, as `worth.ts` does. Report it by player count and by the previous Fate. It replaces the `WORTH` list, which ranks the Pacifist first among B Fates while Hard in every seat does best with the Hegemon. Stop when neighbors on the list differ by 2 standard errors, or at 80,000 campaigns.
+3. **The general campaign advice and the cheat sheet** (3). The Council, the Flagship, Regent or Outlaw, and a Favor's worth from cloned Summits with a forced trade (a resource for a Favor) or none. Measure each cheat-sheet rule by dropping it (`--test fated-<step>`). Stop at ±0.02 of a fair share.
+4. **The remaining rulings.** The unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers. Test each by sensitivity, as the unqualified-ambition ruling was.
+5. **A speed pass on Hard's campaign search, and `scripts/act.ts`'s mismatch** (2). Stop when the next fix gives under 1.2×, or after a day.
+6. **`value` with Rivals' objectives and ambition standings** (1, then 10). Refit offline first. Test it as Hard's leaf on 480 paired campaigns only if held-out log loss gains 0.01 or more on 0.549.
+7. **One Hard pass, the bots frozen** (120). The every-seat table at 3,000 campaigns. Then each rare B and C Fate forced to 100 held, and to 240 where it overlaps a neighbor.
+8. **What completing is worth under Hard** (15). The A Fates pooled, the Hegemon and the Planet Breaker, 400 pairs each.
+9. **After the guide.** The Summit proposer and the Magnate's Call to Order. The Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.
 
 ## Known deficiencies
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
-- **Summits.** Bots call one only when a step takes it, and the proposer (`summon` and `propose` in `fated.ts`'s `TRY`) tied. It scores each trade by Power margin less 2 a space of objective at the end of the next chapter, on 4 seeds. Plan step 5.
-- **Conspiracies.** Medium plots at random, and Rivals foil at random. Plan step 6.
-- **`value`'s features are coarse.** Resources count only as filled slots. It sees no resource types, Favors or ambition standings. Plan step 3.
+- **Summits.** Bots call one only when a step takes it, and the proposer (`summon` and `propose` in `fated.ts`'s `TRY`) tied. It scores each trade by Power margin less 2 a space of objective at the end of the next chapter, on 4 seeds. Plan step 9.
+- **Conspiracies.** Medium plots at random, and Rivals foil at random. Plan step 1.
+- **`value`'s features are coarse.** Resources count only as filled slots. It sees no resource types, Favors or ambition standings. Plan step 6.
 - **The Planet Breaker.** With the learned leaf, Hard prefers Power to the plan. Racing the planner as a plan (`searchvp16`) committed in 1.5% of campaigns.
 - **The Naturalist, Gate Wraith and Judge** complete 2% to 5% of the time, even with Hard in every seat.
 - **`scripts/act.ts`'s win rates** don't match full campaigns: plain Medium as the Planet Breaker won 21.5% there, against 26.7%.
