@@ -140,8 +140,8 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Imperial Authority taxes without a Captive only where the Steward couldn't tax the city otherwise.
 - A Regent with no resource, Trophy, Captive or agent for a Demand becomes an Outlaw only if the First Regent chooses. Always exiling moved `fated`'s fair share by -0.017 (±0.021, 40,000 campaigns, 2026-12-10).
 - A Rival's Golem costs its slot's keys to raid. A flat 1 key moved a Golem-raiding Caretaker's fair share by +0.022 (±0.022, 2026-12-10). Medium never raids Golems.
-- The player who spends or discards a Golem picks the Rival's empty slot it goes in. The Rival rearranges it the next time they take a resource or a Golem.
-- A player may discard a Golem in place of a resource only when a Rival has an empty slot or holds the Hearth. Otherwise they'd keep it.
+- The player who spends or discards a Golem picks the Rival's empty slot it goes in. The Rival rearranges it the next time they take a resource or a Golem. The leftmost empty slot instead moved a Caretaker's fair share by -0.002 (±0.021, 2026-12-10).
+- A player may discard a Golem in place of a resource only when a Rival has an empty slot or holds the Hearth. Otherwise they'd keep it. Bots never discard a Golem (none of 13,839 chances, 2026-12-10).
 - A Golem in a slot that closes moves to an open slot, and the resource there joins the ones to discard.
 - Dealmakers' Bargain: the Rival needs more agents on the card than each other player, the Steward included. The Rival resolves the card's When Secured. The Bargain's influences and secure are the plain actions. The Steward takes them if they can, and the influences stop when their agents run out.
 - All 4 Golems flip to Awake in Act II setup, those on the map too. Among bots no Golem is on the map by then (1,500 campaigns, 2026-12-10).
