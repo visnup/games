@@ -15,7 +15,7 @@ Known gaps, each of which could change the advice once it's closed:
 - **The base game's league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
 - **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. Bots never held the Admiral, the Planet Breaker or the Survivalist at a table of Hard.
 - **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `CLAUDE.md` lists them.
-- **Readings that differ from HRF.** HRF starts the Guardian's track at 15. Ours starts at 20, 18 or 16, by player count. HRF also counts a declared ambition nobody qualified for as undeclared, which helps the Redeemer, the Guardian and the Conspirator. Campaign readings no ruling covers are in `CLAUDE.md`. Not all of them are confirmed. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+- **Unconfirmed readings.** Some campaign readings that no ruling covers are in `CLAUDE.md`, and not all of them are confirmed. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
 ## The rules in a minute
 

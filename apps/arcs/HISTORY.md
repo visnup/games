@@ -166,3 +166,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - Rulings to check, from a comparison with haunt-roll-fail's engine on 2026-12-07:
     - The Guardian starts at 15 there and at 20, 18 and 16 here.
     - There, a declared ambition nobody qualifies for counts as undeclared. Here, it counts as called, which blocks the Redeemer's Subdue the Keepers and the Guardian's Give Back to the Land and costs Conspiracies on it.
+
+## Rulings
+
+- 2026-12-09: HRF's reading of a declared ambition nobody qualifies for (undeclared, Conspiracies stay facedown) against ours (declared and scored), on the same seeds, 20,000 `fated` campaigns with each Fate forced in one seat. Redeemer 12.7% complete and 23.4% wins under ours, 13.2% and 23.9% under HRF's. Guardian 10.8% and 25.9%, against 11.0% and 26.0%. Naturalist 0.5% and 22.2%, against 0.5% and 22.4%. Conspirator 62.6% and 64.5%, against 62.7% and 64.6%. The user kept ours.

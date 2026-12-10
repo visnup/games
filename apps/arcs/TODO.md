@@ -8,7 +8,7 @@ Since 2026-12-08: a campaign strategy guide in `README.md` covering all 24 Fates
 
 ## Plan, in order
 
-1. **Settle the rulings.** The Guardian's start (HRF 15, ours 20, 18 or 16). A declared ambition nobody qualifies for (HRF counts it as undeclared). Then the unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers.
+1. **Settle the rulings.** The unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers. Test each by sensitivity, as the unqualified-ambition ruling was.
 2. **A speed pass on Hard's campaign search.** The every-seat table took about 4 hours on 20 cores for 3,000 campaigns. Every step below is a Hard run.
 3. **Richer `value` features.** Resources by type, Favors held and given, and ambition standings. Refit, and test it as Hard's leaf. If it gains, rerun the per-Fate tables.
 4. **The guide's missing worths.** The Council and the Flagship, each forced on and off. The Act-to-Act pairs, and a `WORTH` by previous Fate. What completing is worth for Hard, and for the Planet Breaker.

@@ -212,6 +212,11 @@ The user confirmed these campaign readings on 2026-12-07:
 - The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder.
 - A Resettle with no ship in supply removes the Flagship without a ship in its place.
 
+The user confirmed these campaign readings on 2026-12-09:
+
+- The Guardian's Act III objective starts at 20, 18 or 16 at 2, 3 and 4 players, as the card prints. HRF (`../../../haunt-roll-fail`) starts it at 15.
+- A declared ambition that nobody qualifies for is still declared, and it still scores ("Score each ambition that has any number of ambition markers"). The Qualifying rule's own example calls it declared. So it blocks "or it's not declared" for the Guardian, the Redeemer and the Naturalist, and its Conspiracies are revealed. With nobody in first place, each counts as wrong. HRF counts it as undeclared and leaves its Conspiracies facedown. HRF's reading changed no Fate's completion or wins by more than half a point (20,000 `fated` campaigns for each of those four Fates).
+
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
@@ -230,7 +235,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - A Bunker's destroyer scraps a Survivalist's Captive of another Rival first, then one of their own. A repair clears all its hits. Blight Crises hit only ships, so they never harm a Bunker.
 - Sower of Division: "get the initiative marker from Surpassing" means it changes hands. A Partisan who keeps it by Surpassing places nothing. The Rival's slot counts as their Outrage, without discards. When the Rival clears it, the agent goes back to the Partisan.
 - Conspiracies: the secure's refill offers each of the Conspirator's Guild cards and each ambition box with no marker. A Council secure doesn't refill, so it offers nothing.
-- A declared ambition that nobody places in still scored ("Score each ambition that has any number of ambition markers"), so its Conspiracies are revealed. With nobody in first place (Qualifying), each counts as wrong. HRF (`../../../haunt-roll-fail`) leaves them facedown, scoring 1 each. No FAQ or errata covers it. A Rival who secures a Vox card with another Vox card attached guesses once for each, as HRF does.
+- A Rival who secures a Vox card with another Vox card attached guesses once for each, as HRF does.
 - The Overlord's setup Outrage goes on any planet type, and its 2 ships on any planet of that type.
 - A Psionic Monopoly holder who must consent to the forced Forgive and hasn't been forced blocks it.
 - Judge's Chosen: nobody holds it until the first Judge Sets Agenda. The Chosen moves, battles with and repairs the Judge's ships the way a Regent does Imperial ships, without Loyal ships of their own. The Judge's Flagship rolls its die and moves with the last of the Judge's fresh ships that leave its system. The Chosen doesn't use the Flagship's board or take hits on it. A Chosen who is also a Regent acts with both fleets. Choices carry the Judge's ships in `judged`, apart from `imperial`. The Judge's ships ignore the Movement Law.
