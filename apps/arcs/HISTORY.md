@@ -201,6 +201,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Hard in every seat
 
 - 2026-12-10, each Fate forced in one seat with `search16` in every seat (the new `value`): the Admiral in 100 campaigns won 37.0%, completed 0% and ended Act I with 12.0 spaces left. The Planet Breaker in 118 campaigns (seeds 1 and 1001 on, 240 each) won 38.2%, completed 0% and ended Act II with 10.7 left, mostly with 1 Fragment. The Survivalist in 95 campaigns won 36.8% and completed 32.6%. A campaign with Hard in every seat costs about 118 core-seconds.
+- 2026-12-10, the baseline: 3,000 campaigns with `search16` in every seat at commit 0d8c16c (the 39-feature `value`), 4.2 hours on 20 cores (`dataset/runs/20261210-180715-search16-search16`). A kept Hegemon reached Act III in 1,620 of the 3,000 campaigns, and it won 64% of the campaigns it held there. Its holders won 81%, 64% and 57% at 2, 3 and 4 players. With a kept Hegemon at the table, the Conspirator won 26.9% (921 held) and the Overlord 29.5% (407). Without one they won 42.9% (969) and 40.8% (458). Among B Fates at 4 players, the Pathfinder won 25.0% and the Planet Breaker 24.5%. The Blight Speaker won 14.3%, the Warden 15.0% and the Pacifist 15.8%. Act I's A Fates all won about a fair share at each player count, except the Caretaker at 4 players (15.2%, 125 held) and the Magnate at 2 (57.8%, 491).
 
 ## Completion worth
 
