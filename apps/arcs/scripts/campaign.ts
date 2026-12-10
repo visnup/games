@@ -11,7 +11,7 @@
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
  * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
- * Each run also writes a row per campaign to `dataset/runs/<time>-<test>-<field>/` (see `Row`).
+ * Each run also saves a `Row` per campaign to `dataset/runs/<time>-<test>-<field>/`.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
 import { execSync } from "node:child_process";
@@ -55,6 +55,38 @@ function seats(g: Campaign) {
 
 function standing(g: Campaign) {
   return { declared: g.markers.flatMap((m) => (m.box ? [m.box] : [])), counts: g.players.map((p) => AMBITIONS.map((a) => g.count(a, p))) };
+}
+
+/** `Row`'s `chapters` for `g`. Call `see` before each decision, and `end` after the last one. */
+export function chapters(g: Campaign) {
+  const rows: Row["chapters"] = [];
+  let [era, chapter, before] = [g.era, g.chapter, standing(g)];
+  return {
+    rows,
+    see() {
+      if (g.era !== era || g.chapter !== chapter) {
+        rows.push({ era, chapter, ...before, seats: seats(g) });
+        [era, chapter] = [g.era, g.chapter];
+      }
+      before = standing(g);
+    },
+    end: () => void rows.push({ era, chapter, ...before, seats: seats(g) }),
+  };
+}
+
+/** A new `dataset/runs/<time>-<name>/` with a `meta.json` of the commit and `args`. */
+export function runs(script: string, name: string, args: object) {
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+  const dir = new URL(`../dataset/runs/${stamp}-${name.replaceAll(",", "+")}`, import.meta.url).pathname;
+  mkdirSync(dir, { recursive: true });
+  const git = (c: string) => execSync(`git ${c}`, { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
+  writeFileSync(`${dir}/meta.json`, JSON.stringify({ script, ...args, commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" }, null, 2) + "\n");
+  return dir;
+}
+
+/** Writes a chunk's rows to `<dir>/<seed>.jsonl.gz`. */
+export function save(dir: string, seed: number, rows: object[]) {
+  writeFileSync(`${dir}/${seed}.jsonl.gz`, gzipSync(rows.map((r) => JSON.stringify(r) + "\n").join("")));
 }
 
 /** A player by its name on the command line. */
@@ -102,7 +134,7 @@ export function campaigns(test: string, fate: string, field: string, dir: string
       };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
-  const rows: string[] = [];
+  const rows: Row[] = [];
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
@@ -116,15 +148,10 @@ export function campaigns(test: string, fate: string, field: string, dir: string
     const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : others)) });
     // each Act's Fates and whether their objectives completed, read at its Intermission
     const acts: Row["acts"] = [];
-    const chapters: Row["chapters"] = [];
-    let [era, chapter, before] = [g.era, g.chapter, standing(g)];
+    const ch = chapters(g);
     try {
       for (let d = g.decision(); d; d = g.decision()) {
-        if (g.era !== era || g.chapter !== chapter) {
-          chapters.push({ era, chapter, ...before, seats: seats(g) });
-          [era, chapter] = [g.era, g.chapter];
-        }
-        before = standing(g);
+        ch.see();
         if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) {
           acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
           if (g.era === 2 && g.fate[me] === "F11") add(`hammer|${g.broken.length ? "broken" : g.hammer !== null ? "prepared" : g.hammers}`, 1);
@@ -138,7 +165,7 @@ export function campaigns(test: string, fate: string, field: string, dir: string
             }
         g.apply(d.options[pick]);
       }
-      chapters.push({ era, chapter, ...before, seats: seats(g) });
+      ch.end();
     } catch {
       add("errors", 1);
       continue;
@@ -156,10 +183,9 @@ export function campaigns(test: string, fate: string, field: string, dir: string
         add(`${k}|left`, left[seat]);
       }),
     );
-    const row: Row = { i, players, me, winner: g.winner, power: g.players.map((p) => p.power), acts, chapters };
-    rows.push(JSON.stringify(row));
+    rows.push({ i, players, me, winner: g.winner, power: g.players.map((p) => p.power), acts, chapters: ch.rows });
   }
-  if (dir) writeFileSync(`${dir}/${seed}.jsonl.gz`, gzipSync(rows.join("\n") + "\n"));
+  save(dir, seed, rows);
   return t;
 }
 
@@ -167,11 +193,7 @@ if (import.meta.main) {
   const { values: args } = parseArgs({
     options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "fated" }, fate: { type: "string", default: "" }, field: { type: "string", default: "medium" } },
   });
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-  const dir = new URL(`../dataset/runs/${stamp}-${[args.test, args.field, args.fate].filter(Boolean).join("-").replaceAll(",", "+")}`, import.meta.url).pathname;
-  mkdirSync(dir, { recursive: true });
-  const git = (c: string) => execSync(`git ${c}`, { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
-  writeFileSync(`${dir}/meta.json`, JSON.stringify({ script: "campaign.ts", ...args, commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" }, null, 2) + "\n");
+  const dir = runs("campaign.ts", [args.test, args.field, args.fate].filter(Boolean).join("-"), args);
   const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field, dir], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
