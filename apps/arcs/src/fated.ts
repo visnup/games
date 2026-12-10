@@ -1,4 +1,4 @@
-import type { Campaign } from "./campaign.ts";
+import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
 import { best, heuristic, NAMES, picking, type Step, want } from "./players.ts";
@@ -63,6 +63,11 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * spaces left to 12.0 (20,000 campaigns). The Judge's Arbiter giving the piece that adds a tie for
  * first: 0.941× to 0.942×, but the Judge's own wins fell from 24.0% to 22.1% (20,000 campaigns). Giving
  * pieces that also close the gap to first, with `agenda`: 5.1% complete instead of 0.2%, and 21.4% wins.
+ * Calling every Summit and proposing a trade (`summon` and `propose` in `TRY`), against `fated` in
+ * every other seat: 1.015× to 1.003× (6,000 campaigns each, ±0.037). The Magnate ended Act I with 8.3
+ * spaces left instead of 10.0 and won 39.0% instead of 39.5%. It took 455 s against 11 s. With every
+ * seat proposing, 3,000 campaigns called 13,578 Summits, and Rivals accepted all 11,433 proposals.
+ * `plan` keeps only trades that both seats' playouts favor, so every proposal is accepted.
  */
 const FATED: Record<string, Step> = {
   /**
@@ -205,22 +210,8 @@ const FATED: Record<string, Step> = {
     const yes = first(d, "answer", (c) => c.accept);
     if (no === undefined || yes === undefined) return no;
     const c0 = g as Campaign;
-    const me = (bot ??= fated());
-    const score = (i: number, seed: number) => {
-      const c = c0.clone() as Campaign;
-      c.rng = mulberry32(seed);
-      c.policies = c.policies.map(() => me);
-      try {
-        c.decision();
-        c.apply(d.options[i]);
-        for (let e = c.decision(); e && c.chapter <= c0.chapter + 1 && c.era === c0.era; e = c.decision()) c.apply(e.options[me.choose(c, e)]);
-      } catch {
-        return -30;
-      }
-      return c.margin(d.seat) - 2 * c.objective[d.seat];
-    };
     let gain = 0;
-    for (let seed = 1; seed <= 16; seed++) gain += score(yes, seed) - score(no, seed);
+    for (let seed = 1; seed <= 16; seed++) gain += outlook(c0, yes, seed, [d.seat])[0] - outlook(c0, no, seed, [d.seat])[0];
     const asked = (c0.stack.at(-1) as { get?: unknown }).get;
     return gain > 0 || (gain === 0 && !asked) ? yes : no;
   },
@@ -426,7 +417,136 @@ const TRY: Record<string, Step> = {
     return toward(c, d, goal, (o) => !!o.flagship) ?? toward(c, d, goal, (o) => o.fresh > 0);
   },
 };
-const TRY_KINDS: Record<string, Choice["kind"][]> = { shards: ["fragment"], forge: ["prepare"], smash: ["breakWorld"], siege: ["battle"], hunt: ["move"], ore: ["spend"], suit: ["lead", "play"], raid: ["move"] };
+Object.assign(TRY, {
+  /** Call a Summit whenever we can. */
+  summon(g, d) {
+    return first(d, "summit");
+  },
+  /** Propose the trade `plan` finds, then ask for its other half. */
+  propose(g, d) {
+    const c = g as Campaign;
+    if (d.options.some((o) => o.kind === "offer")) return plan(c, d);
+    const t = c.stack.at(-1) as { t: string; to: number; give: Deal | null };
+    if (t.t !== "ask") return;
+    const key = planKey(c, d.seat, t.to, t.give, made(c));
+    if (!plans.has(key)) return;
+    const get = JSON.stringify(plans.get(key));
+    return first(d, "ask", (o) => JSON.stringify(o.deal) === get);
+  },
+} satisfies Record<string, Step>);
+const TRY_KINDS: Record<string, Choice["kind"][]> = {
+  summon: ["summit"],
+  propose: ["offer", "ask"],
+  shards: ["fragment"],
+  forge: ["prepare"],
+  smash: ["breakWorld"],
+  siege: ["battle"],
+  hunt: ["move"],
+  ore: ["spend"],
+  suit: ["lead", "play"],
+  raid: ["move"],
+};
+
+/**
+ * Each of `seats`' Power margin less twice its objective left, after taking option `i` (if any) on a
+ * copy of `c0` and playing on with `fated` to the end of the next chapter.
+ */
+function outlook(c0: Campaign, i: number | null, seed: number, seats: number[]): number[] {
+  const c = c0.clone() as Campaign;
+  c.rng = mulberry32(seed);
+  const me = (bot ??= fated());
+  c.policies = c.policies.map(() => me);
+  try {
+    const d = c.decision();
+    if (i !== null) c.apply(d!.options[i]);
+    for (let e = c.decision(); e && c.chapter <= c0.chapter + 1 && c.era === c0.era; e = c.decision()) c.apply(e.options[me.choose(c, e)]);
+  } catch {
+    return seats.map(() => -30);
+  }
+  return seats.map((s) => c.margin(s) - 2 * c.objective[s]);
+}
+
+/** The Negotiation actions a bot trades: resources by type, Favors, Captives, Trophies and the Empire. */
+function tradable(c: Campaign, from: number, to: number): (Deal | null)[] {
+  const seen = new Set<string>();
+  const out: (Deal | null)[] = [null];
+  for (const d of c.deals(from, to)) {
+    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "forgive"].includes(d.a)) continue;
+    const key = d.a === "resource" ? `resource ${c.players[from].slots[d.slot]}` : d.a === "trophy" ? `trophy ${d.of}` : JSON.stringify(d);
+    if (!seen.has(key)) out.push(d);
+    seen.add(key);
+  }
+  return out;
+}
+
+/** The proposals `plan` settled on, by Summit, seat, Rival and what it gives, for the `ask` that follows. */
+const plans = new Map<string, Deal | null>();
+const planKey = (c: Campaign, seat: number, to: number, give: Deal | null, made: number) => `${c.era}.${c.chapter}.${made}.${seat}.${to}.${JSON.stringify(give)}`;
+/** Proposals made so far in this Summit. */
+const made = (c: Campaign) => (c.stack.findLast((t) => t.t === "talks") as { made: number[] } | undefined)?.made.reduce((x, k) => x + k, 0) ?? 0;
+
+/**
+ * A Summit proposal: every trade of `tradable` actions with each Rival, played out on 4 deals for
+ * both sides. The 3 that gain us most among those that gain the Rival too play out again the way the
+ * Rival will judge them: its own `answer`, and our gain on 16 deals. The best one it would accept.
+ */
+function plan(c0: Campaign, d: Decision): number | undefined {
+  const me = d.seat;
+  const offers = new Map<string, number>();
+  d.options.forEach((o, i) => o.kind === "offer" && offers.set(`${o.to} ${JSON.stringify(o.deal)}`, i));
+  const base = new Map<number, number[][]>();
+  const scored: { to: number; give: Deal | null; get: Deal | null; mine: number; theirs: number }[] = [];
+  for (let to = 0; to < c0.n; to++) {
+    if (to === me) continue;
+    const at = (seed: number) => outlook(c0, null, seed, [me, to]);
+    base.set(to, [1, 2, 3, 4].map(at));
+    for (const give of tradable(c0, me, to)) {
+      if (!offers.has(`${to} ${JSON.stringify(give)}`)) continue;
+      for (const get of tradable(c0, to, me)) {
+        if ((!give && !get) || c0.consents(me, to, give, get).length) continue;
+        const c = c0.clone() as Campaign;
+        c.talking = true;
+        try {
+          if (give) c.deal(me, to, give);
+          if (get) c.deal(to, me, get);
+        } catch {
+          continue;
+        }
+        c.talking = false;
+        let [mine, theirs] = [0, 0];
+        for (let seed = 1; seed <= 4; seed++) {
+          const [a, b] = outlook(c, null, seed, [me, to]);
+          mine += a - base.get(to)![seed - 1][0];
+          theirs += b - base.get(to)![seed - 1][1];
+        }
+        if (mine > 0 && theirs > 0) scored.push({ to, give, get, mine, theirs });
+      }
+    }
+  }
+  scored.sort((a, b) => b.mine - a.mine);
+  let pick: { i: number; gain: number; to: number; give: Deal | null; get: Deal | null } | undefined;
+  for (const s of scored.slice(0, 3)) {
+    const i = offers.get(`${s.to} ${JSON.stringify(s.give)}`)!;
+    const c = c0.clone() as Campaign;
+    c.apply(d.options[i]);
+    const ask = c.decision();
+    const j = ask?.options.findIndex((o) => o.kind === "ask" && JSON.stringify(o.deal) === JSON.stringify(s.get)) ?? -1;
+    if (!ask || j < 0) continue;
+    c.apply(ask.options[j]);
+    const e = c.decision();
+    if (!e || e.seat !== s.to) continue;
+    const yes = first(e, "answer", (o) => o.accept)!;
+    const no = first(e, "answer", (o) => !o.accept)!;
+    if (FATED.answer(c, e) !== yes) continue;
+    let gain = 0;
+    for (let seed = 1; seed <= 16; seed++) gain += outlook(c, yes, seed, [me])[0] - outlook(c, no, seed, [me])[0];
+    if (gain > 0 && (!pick || gain > pick.gain)) pick = { i, gain, ...s };
+  }
+  if (!pick) return;
+  if (plans.size > 1000) plans.clear();
+  plans.set(planKey(c0, me, pick.to, pick.give, made(c0) + 1), pick.get);
+  return pick.i;
+}
 
 /** Each system's distance to the nearest one `goal` accepts. */
 function hops(c: Campaign, goal: (s: number) => boolean): number[] {
