@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Campaign, TWISTED } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
+import { COURT } from "./court.ts";
 import { describe, say } from "./describe.ts";
 import { CAMPAIGN_COURT, FATE_CARDS, LIAISONS, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
@@ -1590,6 +1591,13 @@ test("Pacifist: Outrage clears and a Witness sits on each Weapon planet; a Witne
   const spend = g.preludes(0).find((c) => c.kind === "spend" && c.slot === 7)!;
   g.apply(spend);
   assert.deepEqual([g.well, g.objective[0]], [0, 13]);
+  // Loyal Empaths: another resource spent as Psionic advances it too (card FAQ)
+  g.turn!.secured = [];
+  p.guild.push({ ...COURT.find((c) => c.id === "BC19")! });
+  p.slots[0] = "material";
+  const empaths = g.preludes(0).find((c) => c.kind === "spend" && c.slot === 0 && c.as === "psionic")!;
+  g.apply(empaths);
+  assert.equal(g.objective[0], 12);
   // Well of Empathy: a defender's Trophies come back as Psionic
   g.battle = { attacker: 1, defender: 0, system: psi, roll: face(""), razed: [], kept: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
   g.damaged[psi][1]++;
@@ -1604,10 +1612,10 @@ test("Pacifist: Outrage clears and a Witness sits on each Weapon planet; a Witne
   g.battle = null;
   // the objective
   g.chapterEnd();
-  assert.equal(g.objective[0], 10);
+  assert.equal(g.objective[0], 9);
   p.captives[1] = 1;
   g.chapterEnd();
-  assert.equal(g.objective[0], 8);
+  assert.equal(g.objective[0], 7);
 });
 
 test("Peacekeeper: Weapon Outrage, Oath of Peace and Arsenal Keepers; Weapons go to the Arsenal and cost 2 keys; Trophies return; Warlord scores nothing; no War policy; Weapons and Weapon planets advance", () => {

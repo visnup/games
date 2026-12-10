@@ -121,6 +121,9 @@ In the engine:
 - The forced Forgive needs no empty slot. The Rival discards if full (card errata).
 - The Twisted Passage: "Rival" means another player, so players may battle Imperial ships and Free buildings there. It's a gate, so Gate Stations and Gate Ports build there, and its cities are Psionic.
 - Passage Storms hits each piece there once. Blight is Tough, so one hit does nothing. A Flagship takes its hit on its rightmost Armor, then Upgrade (rules, Flagships in Events). Nobody takes Trophies.
+- The Believer's Act II advances by all the Power an untied first place gains, city bonus included. The card says to count it, with an example of 5 and 5 advancing 10.
+- The Pacifist's Spread Empathy advances for each Psionic spent in the Prelude while Empath is declared. A resource spent as Psionic through Loyal Empaths counts too (card FAQ). HRF advances for any resource paid in the Prelude while Empath is declared (`game.scala:1182`), which the FAQ's question rules out. That reading took `fated`'s Pacifist from 13.5% complete to 30.8%, with wins unchanged at 68% (20,000 campaigns each, 2026-12-10). So HRF players' Pacifist rates are on an easier rule.
+- The Warden's "each Seat you control" counts a Seat in a system the Warden controls. The card's next line says "Lord" where it means Lord, and HRF counts system control too (`fate-warden.scala:2314`).
 
 Not in the engine yet:
 
@@ -185,7 +188,6 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Faithful cards print the any-ambition symbol, so they still declare any ambition after Pluralistic Faith goes. Doctrinal Faith covers every declare in a round where the player played a Faithful card, face down too.
 - The Set Doctrine edict asks whoever holds The Young Light as a Guild card.
 - Plot to Kidnap's When Secured shuffles the action discard pile.
-- The Believer's Act II advances by all the Power an untied first place gains, city bonus included. Without the bonus, `fated`'s kept Believers completed Act II 14.1% of the time instead of 27.2%, with wins at 72.8% and 74.3% (276 of 20,000 campaigns, 2026-12-10).
 - Political Intrigue: left is the next seat. A player with no agent gives no Favor. With 2 players the moon gives the one Rival 2 Favors.
 - Book of Liberation builds a Free building where the Founder could build a Loyal one, outside Empire-controlled systems. It takes the Free States out of the Founder's battles.
 - Commonwealth Membership: a Member taxes Free cities on planets, builds ships at Free starports, builds beside Free buildings, repairs them and Catapults from Free starports, wherever no fresh Imperial ship is. Those pieces are fresh.
@@ -193,14 +195,13 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - The Commonwealth Ambition: the Founder places the marker on the ambition they just declared, once a chapter. A winning non-Member gains double first and second place plus their city bonus. A neutral win at 2 players gains nothing. The Founder's "win an ambition" still reads individual places.
 - The Pathfinder's Portal is a random planet, and the engine knows it. Players only see what a Clue's X or Check says. A third Clue takes the oldest off the map.
 - The Hegemon's 4 scrapped ships come from the supply first.
-- The Pacifist's Spread Empathy advances only for a Psionic spent in the Prelude, as the card says. HRF advances for any resource paid in the Prelude while Empath is declared (`game.scala:1182`), so its players' Pacifist rates are on an easier rule. HRF's reading took `fated`'s Pacifist from 13.5% complete to 30.8%, with wins unchanged at 68% (20,000 campaigns each, 2026-12-10).
 - Blight doesn't stop a Banner. Blight is neither ships nor buildings ("Destroy all buildings in systems that have Blight and no ships"). HRF reads it the same way. Until 2026-12-08 the engine counted Blight, and no bot ever completed the Hegemon.
 - The Planet Breaker's broken buildings go to `rubble`. A Rival answers the Hammer with a battle there, through `resist`.
 - The Pirate always places stolen resources on the Hoard.
 - The Pacifist's gained Psionic always goes to the Well. A flipped Witness is a sixth Psionic (`minted`).
 - The Blight Speaker, Pacifist, Peacekeeper and Warden replenish 1 ship a system, each system once.
 - The Peacekeeper's Weapons always go to Arsenal Keepers, stolen ones included. Oath of Peace returns every Trophy but Blight to its owner's supply. Warlord still scores, and then the Peacekeeper's Power goes back. With a Peacekeeper, no Weapon goes in the Warlord box in Act II at 2 players.
-- The Warden: a Seat is "controlled" by whoever controls its system. Counting the Seats the Warden is Lord of instead took `fated`'s Act II completion from 7.3% to 12.9%, with wins at 63.1% and 64.0% (20,000 campaigns, 2026-12-10). A Fief's cities are the cities on the map in the cluster, the gate's included, and no Flagship's. Feudal Law's harm is a hit or a choice of defender: a Lord's on a Vassal in the Fief, or a Vassal's on the Lord, Provokes Outrage of each planet type in the cluster that has a city. Raids aren't checked. A raid always follows a choice of defender, which already counts as harm. The Lord title cards aren't cards in the engine.
+- The Warden: a Fief's cities are the cities on the map in the cluster, the gate's included, and no Flagship's. Feudal Law's harm is a hit or a choice of defender: a Lord's on a Vassal in the Fief, or a Vassal's on the Lord, Provokes Outrage of each planet type in the cluster that has a city. Raids aren't checked. A raid always follows a choice of defender, which already counts as harm. The Lord title cards aren't cards in the engine.
 
 The user confirmed these campaign readings on 2026-12-07:
 

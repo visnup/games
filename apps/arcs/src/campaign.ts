@@ -3116,8 +3116,8 @@ export class Campaign extends Game {
       case "spend": {
         const turn = this.turn!;
         const r = c.slot < WELL ? this.players[turn.seat].slots[c.slot]! : c.slot === WELL ? "psionic" : this.hoard[c.slot - HOARD];
-        // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared"
-        if (r === "psionic" && this.fate[turn.seat] === "F14" && this.markers.some((m) => m.box === "empath")) this.advance(turn.seat, 1, 2);
+        // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared", Loyal Empaths' too (card FAQ)
+        if ((r === "psionic" || c.as === "psionic") && this.fate[turn.seat] === "F14" && this.markers.some((m) => m.box === "empath")) this.advance(turn.seat, 1, 2);
         if (c.slot < WELL) break;
         if (c.slot === WELL) this.well--;
         else this.hoard.splice(c.slot - HOARD, 1);
