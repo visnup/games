@@ -42,6 +42,7 @@ for era in (1, 2, 3):
     print(f"  Act {era}: {-np.mean(y[held][m] * np.log(p[m]) + (1 - y[held][m]) * np.log(1 - p[m])):.4f}")
 gain = model.feature_importance("gain")
 names = "players era chapter step power margin behind vsmean left fate regent first cities ports ships resources guild lore outrage trophies captives upgrades hammers broken ties".split()
+names += "material fuel weapon relic psionic favors given tycoon tyrant warlord keeper empath rivalmin rivalmean".split()
 print("gain:", ", ".join(f"{names[i]} {gain[i] / gain.sum():.2f}" for i in np.argsort(-gain)[:12]))
 dump = model.dump_model(num_iteration=model.best_iteration)
 (root / "value.json").write_text(json.dumps({"tree_info": [{"tree_structure": t["tree_structure"]} for t in dump["tree_info"]]}))

@@ -1,6 +1,7 @@
 import { score, unpack } from "kit/trees.ts";
 import type { Campaign } from "./campaign.ts";
-import { SYSTEMS } from "./map.ts";
+import { AMBITIONS } from "./cards.ts";
+import { RESOURCES, SYSTEMS } from "./map.ts";
 import model from "./packed/value.ts";
 
 /** Each Fate's number in `features`, F1 to F24. */
@@ -18,6 +19,8 @@ export function features(c: Campaign, seat: number): number[] {
     for (const b of c.buildings[s]) if (b?.owner === seat) b.kind === "city" ? cities++ : b.kind === "starport" && ports++;
   }
   const f = c.flagship[seat];
+  const rivals = c.players.filter((q) => q.seat !== seat);
+  const left = rivals.map((q) => c.objective[q.seat]);
   return [
     c.n,
     c.era,
@@ -44,6 +47,12 @@ export function features(c: Campaign, seat: number): number[] {
     c.fate[seat] === "F11" ? c.hammers : -1,
     c.fate[seat] === "F11" ? c.broken.length : -1,
     c.fate[seat] === "F24" ? c.ties : -1,
+    ...RESOURCES.map((r) => p.slots.filter((x) => x === r).length),
+    c.favors[seat].reduce((x, k) => x + k, 0),
+    c.favors.reduce((x, row) => x + row[seat], 0),
+    ...AMBITIONS.map((a) => c.count(a, p) - Math.max(...rivals.map((q) => c.count(a, q)))),
+    Math.min(...left),
+    left.reduce((x, k) => x + k, 0) / left.length,
   ];
 }
 

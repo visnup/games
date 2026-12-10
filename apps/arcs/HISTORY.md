@@ -16,6 +16,7 @@ What was tried and measured, by topic. `CLAUDE.md` says how things are now, `TOD
 - Holding out round 3 stopped the fit at 9 trees. Round 3's labels are end-of-chapter playouts, on a smaller scale than round 2's. `round.sh` lists round 2 last, since `learn.py` holds out the last directory.
 - 2026-12-05: two independent sets of 16 full-game playouts agreed with a correlation of only 0.35 at 2 players and 0.20 at 4. End-of-chapter playouts on 32 redeals cost 0.4× as much and agreed with full-game ones better than another full-game set did.
 - Action round 8 trained on Leaders & Lore games and didn't help the search (`TODO.md`).
+- 2026-12-10: the campaign's `value` gained 14 features: the resources of each type in a seat's slots, Favors held and given, the lead over the best Rival in each ambition's count, and the Rivals' fewest and mean objective spaces left. On 1.27M rows its held-out log loss fell from 0.5464 to 0.5341. Its top inputs are the Fate, the Power margin, the player count, the spaces left and the Rivals' fewest. As Hard's leaf, it won 2.905× a fair share against Medium, where the old model won 2.770× (960 campaigns each on the same seeds). Paired by campaign, that's +0.135 (±0.066). Hard won 318, 315 and 302 of 320 at 2, 3 and 4 players, where the old model won 314, 301 and 282.
 
 ## Search
 
@@ -173,6 +174,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-10, 40,000 `fated` campaigns against Medium on the same seeds: a Regent who needs a Loyal ship to battle with Imperial ships, against ours (Imperial ships alone may battle). `fated` won 1.791× instead of 1.807×. No Fate's wins or completion moved by more than about 2 points, for the test seat or the field.
 - 2026-12-10, the Pacifist forced in one `fated` seat, 20,000 campaigns each: HRF's Spread Empathy (any resource spent in the Prelude while Empath is declared) against ours (each Psionic, as the card says). Completion went from 13.5% to 30.8%, and Medium's from 0.1% to 3.9%. Wins stayed at 67.7% and 68.0%.
 - 2026-12-10: HRF scores Conspiracies as we do. A Conspiracy on an ambition nobody scored stays facedown and advances the Conspirator 1 at every chapter's end (`game-common.scala:2375`).
+- 2026-12-10, 40,000 `fated` campaigns against Medium on the same seeds: a Regent who can't pay a Demand always becomes an Outlaw, against ours (the First Regent chooses). `fated` won 1.790× instead of 1.807×. Paired by campaign, that's -0.017 (±0.021), inside the noise.
+- 2026-12-10, the Admiral forced in one `fated` seat, 20,000 campaigns each: Use Imperial Foundries replacing a damaged Loyal ship with a fresh Imperial ship, against ours (a damaged one). Every campaign ended the same, so the case never decided one among bots.
 
 ## Conspiracies
 

@@ -10,19 +10,17 @@ Since 2026-12-08: a campaign strategy guide in `README.md` covering all 24 Fates
 
 From a Fable review on 2026-12-09. Change every bot's play on `fated` first, which is cheap. Then run Hard once, with the bots frozen. Costs are rough core-hours.
 
-1. **The remaining rulings.** The unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers. Test each by sensitivity, as the unqualified-ambition ruling was. Done so far: a Regent battling with Imperial ships alone (insensitive), the Pacifist's Spread Empathy (sensitive: the user's call), Scoring Conspiracies (HRF reads it as we do).
-2. **`value` with Rivals' objectives and ambition standings** (10). Offline, the new features (`extra` in `value.ts`) cut held-out log loss from 0.548 to 0.534 on the same rows. Test it as Hard's leaf (`searchx16`) on 480 paired campaigns.
-3. **One Hard pass, the bots frozen** (120). The every-seat table at 3,000 campaigns. Then each rare B and C Fate forced to 100 held, and to 240 where it overlaps a neighbor.
-4. **What completing is worth under Hard** (15). The A Fates pooled, the Hegemon and the Planet Breaker, 400 pairs each.
-5. **After the guide.** The Summit proposer and the Magnate's Call to Order. The Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.
+1. **The remaining rulings.** The unconfirmed campaign readings in `CLAUDE.md` that move a Fate's numbers. Test each by sensitivity, as the unqualified-ambition ruling was. Done so far: a Regent battling with Imperial ships alone (insensitive), the Pacifist's Spread Empathy (sensitive: the user's call), Scoring Conspiracies (HRF reads it as we do), an unpaid Demand's exile (insensitive), Use Imperial Foundries' damaged ship (never decided a campaign). Still untested: the Golems and the Caretaker, the Believer's Act II, the Warden.
+2. **One Hard pass, the bots frozen** (120). It also refreshes the README's Hard numbers, which predate the new `value`. The every-seat table at 3,000 campaigns. Then each rare B and C Fate forced to 100 held, and to 240 where it overlaps a neighbor.
+3. **What completing is worth under Hard** (15). The A Fates pooled, the Hegemon and the Planet Breaker, 400 pairs each.
+4. **After the guide.** The Summit proposer and the Magnate's Call to Order. The Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.
 
 ## Known deficiencies
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
-- **Summits.** Bots call one only when a step takes it, and the proposer (`summon` and `propose` in `fated.ts`'s `TRY`) tied. It scores each trade by Power margin less 2 a space of objective at the end of the next chapter, on 4 seeds. Plan step 5.
-- **Conspiracies.** Medium plots at random, and Rivals never foil. An always-right Rival (`oracle`) cuts the Conspirator to 46% wins, still first among C Fates. Report Hard's Conspirator with and without `oracle` in plan step 3. A guesser that infers from play is worth building only if that pass changes the Conspirator's rank.
-- **`value`'s features are coarse.** Resources count only as filled slots. It sees no resource types, Favors or ambition standings. Plan step 2.
+- **Summits.** Bots call one only when a step takes it, and the proposer (`summon` and `propose` in `fated.ts`'s `TRY`) tied. It scores each trade by Power margin less 2 a space of objective at the end of the next chapter, on 4 seeds. Plan step 4.
+- **Conspiracies.** Medium plots at random, and Rivals never foil. An always-right Rival (`oracle`) cuts the Conspirator to 46% wins, still first among C Fates. Report Hard's Conspirator with and without `oracle` in plan step 2. A guesser that infers from play is worth building only if that pass changes the Conspirator's rank.
 - **The Planet Breaker.** With the learned leaf, Hard prefers Power to the plan. Racing the planner as a plan (`searchvp16`) committed in 1.5% of campaigns.
 - **The Naturalist, Gate Wraith and Judge** complete 2% to 5% of the time, even with Hard in every seat.
 - **Engine gaps.** The Judge's Chosen doesn't use the Judge's Flagship board or take hits on it. The Portal never opens in forced games, since a forced Pathfinder always completes. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `CLAUDE.md`'s "Not in the engine yet" lists the rules still missing.
