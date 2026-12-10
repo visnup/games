@@ -56,6 +56,12 @@
       "port": 3051
     },
     {
+      "name": "arcs runs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["-C", "apps/arcs", "exec", "node", "scripts/runs.ts"],
+      "port": 3052
+    },
+    {
       "name": "old-kings-crown",
       "runtimeExecutable": "env",
       "runtimeArgs": ["CONVEX_AGENT_MODE=anonymous", "pnpm", "-C", "apps/old-kings-crown", "dev"],
