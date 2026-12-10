@@ -11,14 +11,15 @@ Other work waits unless it shortens the way to one of them.
 
 The guide is done only when it argues it's near real play. The evidence is fixed: about 200 HRF campaigns at 3 and 4 players (`README.md`'s People columns). No more is coming soon.
 
-**A Fate is done when Hard plays it as a good player would.** That drives each Fate's work, one Fate at a time. Four checks, each from evidence in hand:
+**A Fate is done when Hard plays it as a good player would.** That drives each Fate's work, one Fate at a time. Five checks, each from evidence in hand:
 
 - **Its numbers.** Its completion and wins with Hard in every seat sit inside people's interval, or the guide says why they can't.
+- **Its fate-wins.** Hard wins some campaigns still holding it. `scripts/reality.ts` lists the Fates with none. People's numbers can't check this: HRF's post gives fate-wins only for the C Fates, pooled.
 - **Its plan.** Hard chases the objective's sources a good player would, and uses its own cards and laws. The stage tally (`kind|` in `campaign.ts`) shows where its progress comes from.
 - **Its advice.** A written guide's advice, where one exists, matches what Hard does, line by line.
 - **Its look.** In three recorded campaigns, its moves read as aimed at its objective, or at a better plan.
 
-The scorecard (plan step 1) prints each Fate's status. When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: every Fate's completion rate among Hard bots, with people's interval beside it.
+The scorecard (plan step 1) prints each Fate's status. On 2026-12-10 eight Fates had no fate-wins with Hard in every seat: seven of the eight A Fates (all but the Partisan, at 0.1%), the Planet Breaker and the Peacekeeper. With `fated`, four: the Founder, the Magnate, the Partisan and the Planet Breaker. When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: every Fate's completion rate among Hard bots, with people's interval beside it.
 
 The test, at 3 and 4 players only:The test, at 3 and 4 players only:
 

@@ -76,6 +76,7 @@ for (const r of rows)
       held.add(f);
     });
     for (const f of held) add(`win|${f}`, r.winner === seat);
+    for (const f of held) add(`fate|${f}`, r.winner === seat && r.acts.at(-1)!.fate[seat] === f);
   }
 
 const z = (b: Tally, p: number, n: number) => {
@@ -94,8 +95,10 @@ const corr = (a: number[], b: number[]) => {
 
 const meta = JSON.parse(readFileSync(`${dir}/meta.json`, "utf8"));
 console.log(`${dir}: ${rows.length} campaigns at 3 and 4 players, commit ${meta.commit ?? "?"}`);
-console.log(`Fate              people n   wins: people  bots       done: people  bots       kept: people  bots`);
+console.log(`Fate              people n   wins: people  bots       done: people  bots       kept: people  bots       fate-won`);
 const cells = { win: [] as [number, number, number][], done: [] as [number, number, number][], kept: [] as [number, number, number][] };
+const never: string[] = [];
+let held = 0;
 let miss = 0,
   tests = 0;
 for (const [id, fate] of name) {
@@ -115,7 +118,10 @@ for (const [id, fate] of name) {
     console.log(`${fate.padEnd(16)} ${String(n).padStart(8)}    not held`);
     continue;
   }
-  console.log(`${fate.padEnd(16)} ${String(n).padStart(8)}    ${cell("win", p.win)} ${cell("done", p.done)} ${cell("kept", p.kept)}`);
+  held++;
+  const f = t[`fate|${id}`];
+  if (!f.k) never.push(fate);
+  console.log(`${fate.padEnd(16)} ${String(n).padStart(8)}    ${cell("win", p.win)} ${cell("done", p.done)} ${cell("kept", p.kept)} ${((100 * f.k) / f.n).toFixed(1).padStart(5)}`);
 }
 const cdone = C_FATES.reduce((s, f) => ({ n: s.n + (t[`done|${f.id}`]?.n ?? 0), k: s.k + (t[`done|${f.id}`]?.k ?? 0) }), { n: 0, k: 0 });
 console.log(`C Fates pooled, done: people ${C_DONE}, bots ${((100 * cdone.k) / cdone.n).toFixed(0)} (${cdone.n} seats)`);
@@ -126,4 +132,5 @@ for (const key of ["win", "done", "kept"] as const) {
     `${key.padEnd(5)}: rank correlation ${corr(rank(c.map((x) => x[0])), rank(c.map((x) => x[1]))).toFixed(2)}, mean gap ${gap.toFixed(1)} points, ${c.filter((x) => Math.abs(x[2]) > 2).length} of ${c.length} past 2 standard errors`,
   );
 }
+console.log(`Fate-wins, a campaign won while still holding the Fate: none for ${never.length} of the ${held} Fates held${never.length ? ` (${never.join(", ")})` : ""}. A good table gives every Fate some.`);
 console.log(`${miss} of ${tests} numbers past 2 standard errors. By chance alone, expect about ${Math.round(tests * 0.046)}.`);
