@@ -1,6 +1,6 @@
 # TODO
 
-What's next, and what's still wrong. Finished work and its results go to `HISTORY.md`. Results a player would read go to `README.md`. Keep this file short: when an item is done, move it out in the same commit. When work turns up a deficiency, add it under **Known deficiencies** with the follow-up it needs.
+What's next, and what's still wrong. Finished work and its results go to `HISTORY.md`. Results a player would read go to `README.md`. Keep this file short: when an item is done, move it out in the same commit. When work turns up a deficiency, add it under **Known gaps** with the follow-up it needs.
 
 ## The goals
 
@@ -79,13 +79,14 @@ Until a step above backs one, the guide says "among bots" beside it.
 
 Two claims agree with people, and the guide can say so. The B list's bottom two are people's bottom two (the Planet Breaker and the Pirate), and its top three are in people's top four. The Conspirator leads the C Fates on both sides.
 
-## Known deficiencies
+## Known gaps
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
+- **Act I: bots almost never complete an A Fate. This is the biggest gap.** Every seat plays an A Fate, and Act I decides who keeps it and who falls to the B Fates. People complete the A Fates 24% to 62% of the time. `fated` completes them 0% to 8%, and Hard 0% to 10%. Kept A Fates complete Act II 13% to 40% among `fated` bots, against people's 48% to 100%. The rest of the completion gap is smaller per seat: B Fates 0% to 18% against 14% to 48%, and C Fates 17% pooled against 39%. Plan step 3, A Fates first.
+  - The Advocate, hypothesis, untested: HRF lets a player discard a Guild card that discards itself "with no effect" (`game-common.scala:1234`), and seize with one (Lattice). The Advocate holding Guild Overseers advances 3 for each. Our engine advances only when the card's action resolves. If the rules allow the empty use, six such discards complete the objective. Check the rules for an action taken with no effect first, then count the Advocate's chances in 1,500 campaigns.
 - **People's numbers are thin.** About 200 campaigns, 25 to 60 a Fate, on HRF's rules, finished campaigns only, with Fates people chose. No C Fate has a completion number. Plan steps 1 and 2 are the whole remedy.
 - **`raze` may overshoot.** Among `fated` bots at 3 and 4 players the Hegemon now completes 11% (people 31%) and wins 28% (people 31%). Check it under Hard in plan step 7. Don't tune a step to hit people's number: a step joins `fated` when it wins for the bots that play it.
-- **Bots complete less than people, nearly everywhere.** With Hard in every seat no A Fate completed Act I more than 10% of the time. Two causes are likely, both hypotheses: `fated` has no plan for most objectives (plan step 3), and `value` rates Power over the objective (plan step 6).
 - **Conspiracies.** Rivals never foil. Plan step 4. With a kept Hegemon at the table, Hard's Conspirator won 27%, and 43% without one. Quote both.
 - **`value` misjudges a table of Hard.** It learned from `fated` games. On 2,160 Hard campaigns it gave the Conspirator 61% at Act III's start, and holders won 35%. It gave the Hegemon 38% at its pick, and holders won 60%. Its 75% to 85% predictions won 61% to 71%. Plan step 6.
 - **The pick list is Medium's.** `picks.ts` plays `fated` in every seat, and Hard picks by its list. At a table of Hard at 4 players the Pathfinder (25%) and the Planet Breaker (25%) beat the Warden (15%) and the Blight Speaker (14%), the reverse of the list. Plan steps 5 and 7.

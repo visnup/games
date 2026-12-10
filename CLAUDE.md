@@ -38,7 +38,7 @@ Each app's `TODO.md` is its plan and its open problems, nothing more. Keep it sh
 
 - When an item is done, move its results to `HISTORY.md` (or the README, for what a player would read) in the same commit.
 - Update it as work goes, not at the end.
-- When work turns up a deficiency (a bot that can't play something, an engine gap, a number that doesn't match, a claim nobody checked), add it to the TODO's known deficiencies with the follow-up it needs, even if it's off the current task.
+- When work turns up a gap (a bot that can't play something, an engine gap, a number that doesn't match, a claim nobody checked), add it to the TODO's known gaps with the follow-up it needs, even if it's off the current task.
 
 ## Working on several apps at once
 
