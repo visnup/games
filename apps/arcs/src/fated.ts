@@ -63,6 +63,9 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * spaces left to 12.0 (20,000 campaigns). The Judge's Arbiter giving the piece that adds a tie for
  * first: 0.941× to 0.942×, but the Judge's own wins fell from 24.0% to 22.1% (20,000 campaigns). Giving
  * pieces that also close the gap to first, with `agenda`: 5.1% complete instead of 0.2%, and 21.4% wins.
+ * Medium never foils: 0 of 1,163 chances in 600 campaigns. With the Conspirator forced in our seat and
+ * Rivals foiling (20,000 campaigns each), its wins went from 64.5% to 72.4% when they guessed at
+ * random whenever they could, and to 46.1% when they guessed only right (`oracle` in `TRY`).
  * Calling every Summit and proposing a trade (`summon` and `propose` in `TRY`), against `fated` in
  * every other seat: 1.015× to 1.003× (6,000 campaigns each, ±0.037). The Magnate ended Act I with 8.3
  * spaces left instead of 10.0 and won 39.0% instead of 39.5%. It took 455 s against 11 s. With every
@@ -433,8 +436,14 @@ Object.assign(TRY, {
     const get = JSON.stringify(plans.get(key));
     return first(d, "ask", (o) => JSON.stringify(o.deal) === get);
   },
+  /** Foil a Conspiracy only when the guess is right, seeing the facedown token: the bound people can't beat. */
+  oracle(g, d) {
+    const c = g as Campaign;
+    return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
+  },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
+  oracle: ["foil"],
   summon: ["summit"],
   propose: ["offer", "ask"],
   shards: ["fragment"],

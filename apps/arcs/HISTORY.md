@@ -170,3 +170,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Rulings
 
 - 2026-12-09: HRF's reading of a declared ambition nobody qualifies for (undeclared, Conspiracies stay facedown) against ours (declared and scored), on the same seeds, 20,000 `fated` campaigns with each Fate forced in one seat. Redeemer 12.7% complete and 23.4% wins under ours, 13.2% and 23.9% under HRF's. Guardian 10.8% and 25.9%, against 11.0% and 26.0%. Naturalist 0.5% and 22.2%, against 0.5% and 22.4%. Conspirator 62.6% and 64.5%, against 62.7% and 64.6%. The user kept ours.
+
+## Conspiracies
+
+- 2026-12-09: Medium never foils (0 of 1,163 chances in 600 campaigns), so "bots guess at random" in the README was wrong. With the Conspirator forced in one `fated` seat, 20,000 campaigns each: Rivals never foiling, it won 64.5% and completed 62.6%. Foiling at random whenever offered, 72.4% and 71.1%. Foiling only right guesses (`oracle`), 46.1% and 42.5%. The other C Fates won 21% to 26% there, so its rank holds.
