@@ -126,6 +126,8 @@ In the engine:
 - The Believer's Act II advances by all the Power an untied first place gains, city bonus included. The card says to count it, with an example of 5 and 5 advancing 10.
 - The Pacifist's Spread Empathy advances for each Psionic spent in the Prelude while Empath is declared. A resource spent as Psionic through Loyal Empaths counts too (card FAQ). HRF advances for any resource paid in the Prelude while Empath is declared (`game.scala:1182`), which the FAQ's question rules out. That reading took `fated`'s Pacifist from 13.5% complete to 30.8%, with wins unchanged at 68% (20,000 campaigns each, 2026-12-10). So HRF players' Pacifist rates are on an easier rule.
 - The Warden's "each Seat you control" counts a Seat in a system the Warden controls. The card's next line says "Lord" where it means Lord, and HRF counts system control too (`fate-warden.scala:2314`).
+- The Pirate's Embarrass Your Rivals with Riches advances 2 for each type, as the printed card shows (arcs-ttpg's `f12b.jpg`). The cards repo's text lost the 2 in its 2024-08-19 "symbol fixes" commit (f039aeb), which turned `symbol:2` into an empty clock. HRF advances 2 too.
+- The Judge's Balance the Reach counts only declared ambitions. The rules define first place only for an ambition that scores, one with a marker in its box (rules, Scoring Ambitions). An ambition nobody qualifies for has no first place, so it never counts. HRF reads it the same way.
 
 Not in the engine yet:
 
