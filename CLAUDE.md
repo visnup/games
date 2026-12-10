@@ -172,7 +172,7 @@ When the loop stops paying (rounds no longer gain, and new rules lose), rewrite 
 - **Measure the guide's numbers among strong players.** Rule worths are one player against a
   table of Medium bots, but what hands look like, who leads and when to flip come from Hard
   bots' games, which is how good play looks.
-- **No history.** The README is a living document. It says how things stand. When a number changes, replace it, and drop old bugs, fixes and before-and-afters. `HISTORY.md` keeps what's worth keeping.
+- **No history.** The README is a living document. It says how things stand. When a number changes, replace it, and drop old bugs, fixes and before-and-afters. `HISTORY.md` keeps what's worth keeping. Known gaps and blind spots do belong, in a list near the top: what the bots or the engine can't do yet, and which advice that may change.
 - **Check every rule before you write it down.** Measure what each rule in the cheat sheet is
   worth by dropping it. A rule worth nothing goes, and one that loses gets fixed first: in fives
   that rewrite found "take sure tricks" cost 4 points.

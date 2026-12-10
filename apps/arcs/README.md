@@ -6,7 +6,16 @@ This is a strategy guide written by a simulator. The simulator plays millions of
 
 The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables.
 
-**This guide has blind spots.** Everything in it comes from bots playing bots. A card or tactic the bots play badly looks worse than it is. Sprinter Drives loses 9 to 16 points for a bot that takes its extra move every time, and about 2 for one that turns it down. A card or tactic the bots play badly against looks better than it is. The bots guess hidden Conspiracies at random, so the Conspirator wins far more among bots than among people. The bots don't bluff, read a table, or gang up on a leader the way people do. They barely negotiate. Treat a number here as what works against bots like these. Where people's results exist, the campaign section sets them beside the bots'. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+**This guide has blind spots.** Everything in it comes from bots playing bots. A card or tactic the bots play badly looks worse than it is. Sprinter Drives loses 9 to 16 points for a bot that takes its extra move every time, and about 2 for one that turns it down. A card or tactic the bots play badly against looks better than it is. The bots guess hidden Conspiracies at random, so the Conspirator wins far more among bots than among people. The bots don't bluff, read a table, or gang up on a leader the way people do. They barely negotiate. Treat a number here as what works against bots like these. Where people's results exist, the campaign section sets them beside the bots'.
+
+Known gaps, each of which could change the advice once it's closed:
+
+- **Summits.** Bots barely negotiate. They answer proposals, but they rarely call a Summit or propose one. So Favors, trades and the Fates that run on them, the Magnate first, look weaker here than at a table of people. Bots that propose trades are being measured now.
+- **Conspiracies.** Bots guess a Conspiracy's color at random, so the Conspirator looks stronger than it is.
+- **The base game's league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
+- **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. Bots never held the Admiral, the Planet Breaker or the Survivalist at a table of Hard.
+- **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `CLAUDE.md` lists them.
+- **Readings that differ from HRF.** HRF starts the Guardian's track at 15. Ours starts at 20, 18 or 16, by player count. HRF also counts a declared ambition nobody qualified for as undeclared, which helps the Redeemer, the Guardian and the Conspirator. Campaign readings no ruling covers are in `CLAUDE.md`. Not all of them are confirmed. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
 ## The rules in a minute
 
