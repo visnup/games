@@ -4,7 +4,9 @@ Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players, design
 
 This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The cheat sheet comes from measuring rules one at a time for a bot. "What good play looks like" comes from the strongest bots' games.
 
-The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+The advice is only as good as the simulation. The simulation follows Buried Giant's rules library. Where the rules leave something open, the appendix says how the simulator reads it. Nobody has checked the simulator against real tables.
+
+**This guide has blind spots.** Everything in it comes from bots playing bots. A card or tactic the bots play badly looks worse than it is. Sprinter Drives measured -9 to -16 points until the bots stopped taking its extra move every time. A card or tactic the bots play badly against looks better than it is. The bots guess hidden Conspiracies at random, so the Conspirator wins far more among bots than among people. The bots don't bluff, read a table, or gang up on a leader the way people do. They barely negotiate. Treat a number here as what works against bots like these. Where people's results exist, the campaign section sets them beside the bots'. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
 ## The rules in a minute
 
@@ -225,15 +227,18 @@ Take Upstart, Mystic or Elder if you can, and Railgun Arrays among the lore. Avo
 
 Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Both draft by the table above, which Hard measured. Medium drafting by its own worths instead gained only +0.2, +1.6 and +0.5 points, and Hard drafting by Medium's lost 2.7 at 4 players (20,000 to 40,000 games). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
 
-Some lore loses only because the bots misplayed it. Sprinter Drives first measured -8.6 to -15.5 points: the bots took its extra move after every move, carrying ships past where they meant to stop. Turning the extra move down brought it to about -2. Living Structures went from -1.6 to +2.2 points at 4 players once the bots nurtured for resources they want. Medium still pruned at random, swapping its cities and starports for nothing. Once it never pruned, Living Structures went from +2.1, +2.0 and +1.3 points to +3.8, +3.2 and +3.1 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Playouts still preferred a Prune at some taxes and builds (`decisions.ts`). Once Medium pruned a starport into a city on the planet whose resource it wants most, Living Structures went on to +6.7, +5.0 and +5.4 (200,000 games each). Never firing Galactic Rifles cost Medium 1.2 points, and firing from the most fresh ships cost 2.7.
+Each card needs its own play, and the table assumes the bots' play below. Each number is what the play gained for Medium over its old play (100,000 to 200,000 games each, Medium in every seat).
 
-Rebel rolls 2 extra dice in every battle, so a Rebel should battle whatever the odds look like. Medium battles only with more fresh ships than the defender. Once Medium's Rebel battled with any fresh ships, Rebel went from -7.5, -7.8 and -17.6 points to -3.9, -3.1 and -8.3 at 4, 3 and 2 players (100,000 games each, Medium in every seat). Feastbringer should still declare: a Feastbringer who never declared went from -6.1 to -13.0 points at 4 players.
-
-Warrior scores Empath at second place's Power even when first, so Warrior shouldn't declare Empath. Once Medium's Warrior never did, Warrior went from -4.1, -3.4 and -1.5 points to -3.5, -2.3 and +1.4 at 4, 3 and 2 players (200,000 games each, Medium in every seat). Hard's Warrior gained +0.8, +0.9 and +1.0 from the same rule (100,000 games each, Hard in every seat). The other two fixes don't help Hard, whose models already play those cards: Medium's Rebel battles cost Hard's Rebel 2.8 to 4.0 points, and never pruning cost Living Structures up to 0.5.
-
-Elder's Just does the same to Tyrant, so Elder shouldn't declare Tyrant. Medium's Elder went from +4.4, +4.7 and +4.3 points to +4.6, +6.5 and +6.3 once it never did (200,000 games each). Hard's Elder went from +6.0, +7.4 and +6.2 to +6.5, +8.0 and +8.1 (100,000 games each). Influencing any card with Beloved, as Bold does, tied: +0.6, -0.2 and +0.2.
-
-Demagogue's Bold should influence every card it can. Medium used to influence only where its influence rule would, and Demagogue went from -2.2, -4.1 and -2.2 points to -0.9, -1.1 and +2.2 once Bold influenced everywhere (200,000 games each). Influencing nowhere lost 2.5 to 4.7. Hard's own Bold tied with Medium's: +0.3, -0.5 and +0.2 (100,000 games each). Fuel-Drinker discards its Fuel when Tycoon scores, but it should still declare Tycoon: a Fuel-Drinker who never did lost 1.9 to 3.1 points. Mystic and Fuel-Drinker gain a resource when they pivot to tax, but pivoting with Administration cards for it didn't pay: Mystic tied (+0.1 to +0.6), and Fuel-Drinker lost 0.9 to 1.2 points.
+- **Sprinter Drives:** turn down the extra move unless you meant to go further. Taking it after every move carried ships past where they meant to stop, and cost 7 to 14 points.
+- **Living Structures:** nurture for resources you want. Prune a starport into a city on the planet whose resource you want most, and don't prune otherwise. Those plays took it from -1.6 points to +6.7 at 4 players.
+- **Galactic Rifles:** no rule for firing helped. Never firing cost 1.2 points, and firing from the most fresh ships cost 2.7.
+- **Rebel:** it rolls 2 extra dice in every battle, so battle with any fresh ships, whatever the odds look like. That gained 3.6, 4.7 and 9.3 points at 4, 3 and 2 players. Hard's own battle choices do better still.
+- **Feastbringer:** it must give away a Guild card to declare, but declare anyway. Never declaring cost 6.9 points at 4 players.
+- **Warrior:** it scores Empath at second place's Power even when first, so don't declare Empath. That gained 0.6 to 2.9 points for Medium and 0.8 to 1.0 for Hard.
+- **Elder:** its Just does the same to Tyrant, so don't declare Tyrant. That gained 0.2 to 2.0 points for Medium and 0.5 to 1.9 for Hard. Influencing any card with Beloved, as Bold does, tied.
+- **Demagogue:** Bold should influence every card it can. That gained 1.3 to 4.4 points. Influencing nowhere lost 2.5 to 4.7.
+- **Fuel-Drinker:** it discards its Fuel when Tycoon scores, but declare Tycoon anyway. Never declaring it lost 1.9 to 3.1 points.
+- **Mystic and Fuel-Drinker** gain a resource when they pivot to tax. Pivoting with Administration cards for it didn't pay: Mystic tied, and Fuel-Drinker lost 0.9 to 1.2 points.
 
 Medium builds Cloud Cities, gate cities and gate starports when its other rules pass, and that's about right. Never building each one lost up to 2.0 points for its lore card. Building gate cities or gate starports before anything else lost 0.3 to 1.1 (200,000 games each, Medium in every seat).
 
