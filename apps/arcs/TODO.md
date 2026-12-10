@@ -9,6 +9,8 @@ What's next, and what's still wrong. Finished work and its results go to `HISTOR
 
 Other work waits unless it shortens the way to one of them.
 
+The guide is done only when it argues it's near real play. The test: each Fate's completion and wins among Hard bots sit within people's noise (`README.md`'s People columns, about 200 HRF campaigns), or the guide says why not. On 2026-12-10, before `raze`, Hard in every seat missed it. Fate wins rank-correlated 0.47 with people's, with a mean gap of 7 points, near people's own noise of 6 to 9 points a Fate. Completion correlated 0.13, with a mean gap of 29 points. Hard completed the Hegemon 85% (people 31%) and the Advocate 2% (people 62%).
+
 ## Plan, in order
 
 From Fable reviews on 2026-12-09 and 2026-12-10. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds. A `fated` run of 20,000 campaigns costs minutes.
@@ -44,7 +46,7 @@ These run beside the guide's steps. Steps 1 and 2 above serve both goals.
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
-- **Nobody contests Banners.** In 302 Hegemon Act IIs among `fated` bots, Rivals destroyed none of 1,844 Banners. They battled at a Banner 3 of the 212 times they could. Hard completes the Hegemon 79% to 93% of the time. People complete it 31%. The guide's top pick rests on this. Plan step 1.
+- **Too few people's campaigns.** About 200 HRF campaigns, 25 to 60 a Fate, give each win rate ±6 to 9 points. First step: ask HRF's author for their campaign logs, and count finished campaigns online here. Add each source's count beside its numbers.
 - **Conspiracies.** Rivals never foil. An always-right Rival (`oracle`) cuts Medium's Conspirator to 46% wins. First step: tally whom each Conspiracy names against the ambition's standings at scoring, from 20,000 `fated` campaigns. A rule that guesses right more than half the time becomes `foil`. Without one, the guide keeps `oracle` as the bound. In the running table the Conspirator wins 41%, 33% and 33% at 2, 3 and 4 players, where the last table said 53% pooled. Find out why before quoting either: the kept Hegemon, the new `value`, or the new pick list.
 - **`value` misjudges a table of Hard.** It learned from `fated` games. On 2,160 Hard campaigns it gave the Conspirator 61% at Act III's start, and holders won 35%. It gave the Hegemon 38% at its pick, and holders won 60%. Its 75% to 85% predictions won 61% to 71%. Hard's "play for Power, skip the objective" comes from this leaf. Plan step 2.
 - **The pick list is Medium's.** `picks.ts` plays `fated` in every seat, and Hard picks by its list. At a table of Hard the Pathfinder (37% wins) and the Planet Breaker (33%) beat the Warden (25%) and the Blight Speaker (21%), the reverse of the list. The Overlord (36%) matches the Conspirator there. Plan step 3.
