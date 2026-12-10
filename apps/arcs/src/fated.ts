@@ -1,5 +1,5 @@
 import type { Campaign, Deal } from "./campaign.ts";
-import { type Choice, type Decision, mulberry32, type Of, type Policy } from "./game.ts";
+import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
 import { best, heuristic, NAMES, picking, type Step, want } from "./players.ts";
@@ -383,6 +383,21 @@ const KINDS: Record<string, Choice["kind"][]> = {
 };
 /** Steps on trial, which `fated` takes only when named. */
 const TRY: Record<string, Step> = {
+  /** The Advocate holding Guild Overseers Recovers whenever it can in Act I. */
+  recover(g, d) {
+    const c = g as Campaign;
+    return c.era === 1 && c.fate[d.seat] === "F4" && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
+  },
+  /** The Advocate holding Guild Overseers discards a Guild card with no effect whenever it can in Act I. */
+  shed: Object.assign(
+    (g: Game, d: Decision) => {
+      const c = g as Campaign;
+      if (c.era !== 1 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+      const i = d.options.findIndex((o) => o.kind === "prelude" && o.empty);
+      return i < 0 ? undefined : i;
+    },
+    { empty: true },
+  ),
   /** The Planet Breaker takes every Fragment it can. */
   shards(g, d) {
     return (g as Campaign).fate[d.seat] === "F11" ? first(d, "fragment") : undefined;
@@ -485,6 +500,8 @@ Object.assign(TRY, {
   },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
+  recover: ["recover"],
+  shed: ["prelude"],
   oracle: ["foil"],
   summon: ["summit"],
   propose: ["offer", "ask"],

@@ -458,6 +458,7 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
     for (const k of typeof s === "string" ? PICKS[s] : ((s as { picks?: Choice["kind"][] }).picks ?? [])) m[bit(k) >> 5] |= 1 << (bit(k) & 31);
     return m;
   });
+  const raw = fs.filter((f) => (f as { empty?: boolean }).empty);
   return {
     choose(g, d) {
       let lo = 0;
@@ -465,6 +466,10 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
       for (const c of d.options) {
         // no step takes an empty Guild discard yet
         if (c.kind === "prelude" && c.empty) {
+          for (const f of raw) {
+            const i = f(g, d);
+            if (i !== undefined) return i;
+          }
           const keep = d.options.flatMap((c, i) => (c.kind === "prelude" && c.empty ? [] : [i]));
           return keep[this.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
         }

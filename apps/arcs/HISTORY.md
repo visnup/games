@@ -185,6 +185,11 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-10, the Caretaker forced in one `fated` seat, 20,000 campaigns each: a spent or discarded Golem going in the Rival's leftmost empty slot, against ours (its spender picks the slot). Bots reached the slot choice 3,530 times in 1,500 campaigns. `fated` won 1.775× a fair share instead of 1.777× (±0.021). Act I completion stayed at 19.9%. Bots were offered a Golem discard (`shed`) 13,839 times in those 1,500 campaigns and never took one, so that reading is unreached.
 - 2026-12-10: the cards settle three readings that sensitivity tests flagged. The Believer's Act II card says to count the city bonus. The Warden's card says "Lord" only in its Fief line, and HRF counts Seats by system control. Leder's card FAQ says Loyal Empaths' spends count for Spread Empathy, which rules out HRF's any-resource reading. The engine missed that FAQ case until 2026-12-10: it checked the resource in the slot, not what the player spent it as.
 
+## The Advocate
+
+- 2026-12-10, why the Advocate fails among `fated` bots: the Advocate forced in one seat at 3 and 4 players against other A Fates, 1,000 campaigns. It ended Act I 15.6 spaces short of 18. Its progress came from Guild Preludes (2.8 spaces a campaign) and almost never from Recover (0.01). Bots had Recover on offer 8.2 times a campaign and took it 6 times in all. In 28% of its Prelude decisions, Guild Overseers blocked its Guild cards: it was neither first nor second in a declared ambition. It held 1.9 Guild cards at Act I's end.
+- 2026-12-10, trial steps with the Advocate forced (20,000 campaigns each, `fated` in every other seat). Baseline: 0.1% complete, 15.0 spaces left, wins 36.2%. Recover whenever it could (`recover`): 7.1% complete, 10.5 left, wins 36.1%. Empty Guild discards whenever it could (`shed`): 0.1%, 14.3 left, 35.3%. Both: 9.6%, 9.7 left, 35.5%. People complete it 62% of the time.
+
 ## Engine fixes
 
 - 2026-12-10: the Hegemon's Act II setup recorded 4 scrapped ships even when the supply and the Flagship's system held fewer, so a ship appeared from nowhere. A random campaign found it once the empty Guild discards changed the random path (seed 190). It now records the ships it scrapped.
