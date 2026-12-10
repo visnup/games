@@ -161,7 +161,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
       6. The guides' plans as planners, last, and only for Fates that item 1 shows are worth completing and item 2 shows can be.
          Items 3, 4 and 5, built on 2026-12-09 (c99a679). The value model (`src/value.ts`, `scripts/values.ts`, `scripts/value.py`) fits 1.27 million rows from 40,000 campaigns: held-out log loss 0.549, against 0.595 for Power margin, Act and chapter alone. Its biggest inputs are the margin, the Fate, the player count and the spaces left. Hard with it as the leaf (`searchv16`) won 2.531× a fair share against `fated`, and Hard with today's leaf won 1.910× (±0.13, 480 campaigns each). It became the online Hard's leaf on 2026-12-09 (b05e644). Rerun per Fate (7eec4be, 240 campaigns each), Hard's A Fates won 83% to 89% instead of 66% to 76%, and it completed fewer objectives: the Advocate 7% instead of 49%. The every-seat table is rerunning with it (`dataset/hard-field-1209v.txt`).
          After the Admiral, as the Planet Breaker (70 campaigns each, ±10 points of wins): Hard with today's leaf won 79% and never completed. With the first planner it completed 36% and won 57%. With the learned leaf it won 86% and never completed. With the learned leaf and the full planner it completed 20% and won 76%. Its completers won 79% of their campaigns (14). Racing the planner as a plan (`searchvp16`) completed 1.5% and won 82%. So the learned leaf still prefers Power to the Planet Breaker, and racing the plan rarely commits.
-         `scripts/act.ts` (item 5) matches the full campaigns' completion: 10.9% against 11.2% for Medium's planner. Its win rates don't match yet: plain Medium as the Planet Breaker won 21.5% there, against 26.7% in full campaigns.
+         `scripts/act.ts` (item 5) matches the full campaigns' completion: 10.9% against 11.2% for Medium's planner. Its win rates didn't match: plain Medium as the Planet Breaker won 21.5% there, against 26.7% in full campaigns. On 2026-12-10 they matched: `fated` as the Planet Breaker after the Admiral, with `fated` in every seat, won 24.0% in `act.ts` (±1.3, 2,042 campaigns, 8 rollouts each) and 24.5% in full campaigns (9,942 held).
          Report three numbers for each trial: the holder's wins, how often it completed, and the field's wins. Confirm a winner on fresh seeds.
   - Rulings to check, from a comparison with haunt-roll-fail's engine on 2026-12-07:
     - The Guardian starts at 15 there and at 20, 18 and 16 here.
@@ -170,6 +170,9 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Rulings
 
 - 2026-12-09: HRF's reading of a declared ambition nobody qualifies for (undeclared, Conspiracies stay facedown) against ours (declared and scored), on the same seeds, 20,000 `fated` campaigns with each Fate forced in one seat. Redeemer 12.7% complete and 23.4% wins under ours, 13.2% and 23.9% under HRF's. Guardian 10.8% and 25.9%, against 11.0% and 26.0%. Naturalist 0.5% and 22.2%, against 0.5% and 22.4%. Conspirator 62.6% and 64.5%, against 62.7% and 64.6%. The user kept ours.
+- 2026-12-10, 40,000 `fated` campaigns against Medium on the same seeds: a Regent who needs a Loyal ship to battle with Imperial ships, against ours (Imperial ships alone may battle). `fated` won 1.791× instead of 1.807×. No Fate's wins or completion moved by more than about 2 points, for the test seat or the field.
+- 2026-12-10, the Pacifist forced in one `fated` seat, 20,000 campaigns each: HRF's Spread Empathy (any resource spent in the Prelude while Empath is declared) against ours (each Psionic, as the card says). Completion went from 13.5% to 30.8%, and Medium's from 0.1% to 3.9%. Wins stayed at 67.7% and 68.0%.
+- 2026-12-10: HRF scores Conspiracies as we do. A Conspiracy on an ambition nobody scored stays facedown and advances the Conspirator 1 at every chapter's end (`game-common.scala:2375`).
 
 ## Conspiracies
 
@@ -178,3 +181,12 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Fate picks
 
 - 2026-12-09: `WORTH` became the cloned pick table (`scripts/picks.ts`, 80,000 campaigns, `dataset/picks-1209.txt`). The old list ranked picker's wins from 40,000 campaigns of random picks. It put the Pacifist first among B Fates (1.19×) and the Hegemon fourth (1.12×). It also scored a kept A Fate by the A list. Cloned, the Hegemon gains +4.4 and the Pacifist +0.6. `fated` against Medium won 1.807× with the new table and 1.795× with the old (±0.015).
+
+## Campaign steps
+
+- 2026-12-10, each of `fated`'s general steps dropped, 40,000 campaigns against Medium (±0.015 each), against 1.807×: the setup step (`settle`) 1.680×, Flagship upgrades 1.748×, resolving edicts 1.770×, enforcing the Policy 1.772×. Leaving the Empire whenever we could (`leave` in `TRY`) won 1.765×. Without the Fate pick list (`fate`), 1.486×.
+- 2026-12-10, a Favor's worth (`scripts/favors.ts`, 29,843 campaigns with `fated` in every seat). At the start of a random chapter of Act I or II, one seat got a Favor from a Rival, gave the Rival a resource, or both, on the same dice as a copy with neither. A Favor gained +0.3 points of campaign wins (±0.4). A resource given cost 0.7 (±0.7), and so did the trade. No Fate's numbers stood out from the noise.
+
+## Speed
+
+- 2026-12-10, Hard's campaign search (`campaignSearch(fated(), 16)`) in one seat against `fated`: 17.8 s to 23.5 s a campaign on one core (`scripts/campbench.ts`). Playouts take 93%. The engine's options take 44%, the campaign's `actions` 34% and Medium's steps 23%. No function's own time passes 9%. A searched action decision races about 32 options on 16 deals each, so about 512 playouts. Only 2% of those options lead to the same state as another (3 campaigns), so merging them would save 2%. No exact fix promised 1.2×, so the pass stopped there.

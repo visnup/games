@@ -451,6 +451,10 @@ Object.assign(TRY, {
     const c = g as Campaign;
     return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
   },
+  /** Leave the Empire whenever we can. */
+  leave(g, d) {
+    return first(d, "leave");
+  },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],

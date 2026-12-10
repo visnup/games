@@ -279,6 +279,22 @@ An objective is a track. You advance along it, and you complete it when you reac
 - **Play to win the campaign, not to finish the objective.** Each space left costs a Power at the end of Acts I and II. Hard scores its playouts by its chance to win the campaign. It ends Act I with 3 to 10 spaces left, and wins 83% to 89% of campaigns (240 campaigns each). It completes the Advocate only 7% of the time. Completing an A Fate is worth little, as the next section shows. Medium ends Act I with 9 to 16 spaces left on most Fates.
 - **The other players' Fates don't matter until Act III.** In 40,000 campaigns with Medium in every seat, an A Fate's chances didn't depend on which Fates sat beside it. In Act III they did. Nearly all of that came from the Conspirator.
 
+### The campaign cheat sheet
+
+Medium plays these rules in campaigns, and so does Hard between its searches. With all of them, Medium wins 1.81 times a fair share at a table of Medium bots that play none of them. I measured each rule by dropping it alone, in 40,000 campaigns on 2026-12-10. **Worth** is how much of a fair share Medium loses without the rule. The noise on each is about ±0.02.
+
+| Rule                                                                                                          | worth |
+| ------------------------------------------------------------------------------------------------------------- | ----: |
+| Pick Fates by the list in "Which Fate to pick".                                                               |  0.32 |
+| In each Act's setup, place a city before a starport, on the planet whose resource you want most, in the cluster with the fewest buildings. |  0.13 |
+| Upgrade your Flagship whenever you can, with a city before a starport.                                        |  0.06 |
+| Stay in the Empire. Leaving whenever you can costs this much.                                                 |  0.04 |
+| When the Council resolves, resolve its edicts, not its crises.                                                |  0.04 |
+| When you govern, enforce the Policy in place. Don't change it.                                                |  0.04 |
+
+- **A Favor is worth little among bots.** I copied campaigns at the start of a chapter in Act I or II. In one copy a Rival gave a seat a Favor. Both copies played on with Medium in every seat. The Favor gained 0.3 points of campaign wins (±0.4, 29,843 campaigns). Giving a Rival a resource cost 0.7 points (±0.7). Trading a resource for a Favor cost the same. Bots rarely call Summits, so they seldom cash a Favor in. At a table of people, a Favor likely buys more (see the known gaps).
+- **Stay in the Empire even as the Founder.** Leaving completes the Founder's objective. It still loses campaigns (see the Founder below).
+
 ### What completing a Fate is worth
 
 Players who complete their objective win more often. But they were often ahead already, so that comparison overstates what completing is worth. Instead, I copied campaigns at the end of Act I or II. In one copy I completed one seat's objective. In the other I failed it, with its spaces left. Both copies played on to the campaign's end, with Medium in every seat. The difference in that seat's wins is what completing is worth. That's 40,000 campaigns at 2, 3 and 4 players in turn, on 2026-12-09.
