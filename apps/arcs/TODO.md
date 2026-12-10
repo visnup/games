@@ -19,7 +19,7 @@ The guide is done only when it argues it's near real play. The evidence is fixed
 - **Its advice.** A written guide's advice, where one exists, matches what Hard does, line by line.
 - **Its look.** In three recorded campaigns, its moves read as aimed at its objective, or at a better plan.
 
-The scorecard (plan step 1) prints each Fate's status. On 2026-12-10 eight Fates had no fate-wins with Hard in every seat: seven of the eight A Fates (all but the Partisan, at 0.1%), the Planet Breaker and the Peacekeeper. With `fated`, four: the Founder, the Magnate, the Partisan and the Planet Breaker. When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: every Fate's completion rate among Hard bots, with people's interval beside it.
+The scorecard (plan step 1) prints each Fate's status. On 2026-12-10 eight Fates had no fate-wins with Hard in every seat at 3 and 4 players: six of the seven A Fates it held (all but the Partisan, at 0.1%; it never held the Steward), the Planet Breaker and the Peacekeeper. With `fated`, four: the Founder, the Magnate, the Partisan and the Planet Breaker. When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: every Fate's completion rate among Hard bots, with people's interval beside it.
 
 The test, at 3 and 4 players only:The test, at 3 and 4 players only:
 
