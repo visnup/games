@@ -44,7 +44,7 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * the Founder parading and leaving the Empire (1.436× to 1.717×, though it completed 13.8% instead of
  * 0%), the Magnate exporting in every Summit (1.743× to 1.783×), the Advocate's Recover (1.644× to
  * 1.708×), the Admiral attacking with Imperial ships (1.568× to 1.641×), and the Caretaker hushing
- * (1.672× to 1.777×) or raiding Golems (1.749×, 2026-12-10). Bots never call a Summit.
+ * (1.672× to 1.777×) or raiding Golems (1.749×, 2026-12-10). The Caretaker smiting with the Warrior tied (1.782×). Bots never call a Summit.
  *
  * Tied or lost on 2026-12-08, 6,000 campaigns each (±0.04) with the Fate forced, chasing the
  * objectives nobody completed: the Magnate calling every Summit and exporting in each (1.775× to
