@@ -148,7 +148,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - The Protector Golem repairs every damaged Loyal ship. Its spender picks other owners' ships by owner: all of an owner's or none.
 - The Warrior Golem destroys every damaged ship in the system that its spender may harm. A Regent's Warrior spares Imperial ships, and Rival Regents' ships where Imperial ships are. Loyal ships return to the supply. It leaves Blight alone, since Blight aren't ships.
 - The spender picks which Rival gets a spent Golem. It goes there Sleeping.
-- Stone-Speakers takes every Golem from Rivals, since the engine reads "any" as all. On a declare before the turn begins, the turn never starts, Prelude included. On a declare mid-turn, the turn loses its pips and Prelude.
+- Stone-Speakers takes every Golem from Rivals, since the engine reads "any" as all. Taking one changed none of 20,000 Caretaker campaigns (2026-12-10). On a declare before the turn begins, the turn never starts, Prelude included. On a declare mid-turn, the turn loses its pips and Prelude.
 - Golem Beacon wakes the Golems it takes when its user is in first place alone for a declared ambition.
 - A Faithful card copies face down, so the engine offers one copy for it. A Faithful card scrapped by Teach leaves the game.
 - A Faithful 7 that Surpasses may still seize by discarding a second card.
@@ -185,7 +185,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Faithful cards print the any-ambition symbol, so they still declare any ambition after Pluralistic Faith goes. Doctrinal Faith covers every declare in a round where the player played a Faithful card, face down too.
 - The Set Doctrine edict asks whoever holds The Young Light as a Guild card.
 - Plot to Kidnap's When Secured shuffles the action discard pile.
-- The Believer's Act II advances by all the Power an untied first place gains, city bonus included.
+- The Believer's Act II advances by all the Power an untied first place gains, city bonus included. Without the bonus, `fated`'s kept Believers completed Act II 14.1% of the time instead of 27.2%, with wins at 72.8% and 74.3% (276 of 20,000 campaigns, 2026-12-10).
 - Political Intrigue: left is the next seat. A player with no agent gives no Favor. With 2 players the moon gives the one Rival 2 Favors.
 - Book of Liberation builds a Free building where the Founder could build a Loyal one, outside Empire-controlled systems. It takes the Free States out of the Founder's battles.
 - Commonwealth Membership: a Member taxes Free cities on planets, builds ships at Free starports, builds beside Free buildings, repairs them and Catapults from Free starports, wherever no fresh Imperial ship is. Those pieces are fresh.

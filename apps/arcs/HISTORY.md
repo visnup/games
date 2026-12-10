@@ -176,6 +176,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-10: HRF scores Conspiracies as we do. A Conspiracy on an ambition nobody scored stays facedown and advances the Conspirator 1 at every chapter's end (`game-common.scala:2375`).
 - 2026-12-10, 40,000 `fated` campaigns against Medium on the same seeds: a Regent who can't pay a Demand always becomes an Outlaw, against ours (the First Regent chooses). `fated` won 1.790× instead of 1.807×. Paired by campaign, that's -0.017 (±0.021), inside the noise.
 - 2026-12-10, the Admiral forced in one `fated` seat, 20,000 campaigns each: Use Imperial Foundries replacing a damaged Loyal ship with a fresh Imperial ship, against ours (a damaged one). Every campaign ended the same, so the case never decided one among bots.
+- 2026-12-10, the Believer forced in one `fated` seat, 20,000 campaigns each: Act II advancing by first place's Power without the city bonus, against ours (with it). Of the 276 Believers kept into Act II, 14.1% completed it instead of 27.2%, and 72.8% won instead of 74.3%. Over all campaigns, wins stayed at 64.1% and 64.2%.
+- 2026-12-10, the Caretaker forced in one `fated` seat, 20,000 campaigns each: Stone-Speakers taking one Golem from Rivals, against ours (every Golem). Every campaign ended the same.
 
 ## Conspiracies
 
