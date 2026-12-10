@@ -27,7 +27,7 @@ The second review found bots that never deny a Rival's objective, and a `value` 
 
 ## Plan for online play
 
-These run beside the guide's steps. steps 1 and 2 above serve both goals.
+These run beside the guide's steps. Steps 1 and 2 above serve both goals.
 
 1. **Time the bots where they run.** Log `Date.now()` around `replay` in `convex/games.ts`'s `bots`, per decision and per batch. Play one campaign against three Hard bots on production and read `convex logs`. The target: 95% of waits under 5 seconds. Locally, on one busy core, a wait had a median of 1.2 s and a maximum of 4.5 s. If Convex misses the target, save each bot's picks as it makes them: today one `record` saves the whole batch at its end.
 2. **A bot that throws must not stall the table.** `bots` saves nothing if `replay` throws. Check production logs for failed `bots` runs. Then catch the throw and fall back to `fated`'s pick. `search.ts` also swallows a playout's exception and scores it 0. Count those over 20 campaigns (`campbench.ts`).
