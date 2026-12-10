@@ -6,13 +6,16 @@ What's next, and what's still wrong. Finished work and its results go to `HISTOR
 
 Since 2026-12-08: a campaign strategy guide in `README.md` covering all 24 Fates. It says which Fates to pick, how to play each Act and each Fate, and what the Summit, the Council and the Flagship are worth. Hard's campaigns back each claim. Other work waits unless it shortens the way there.
 
+The second goal: bots that are challenging, interesting and fun for people online. Hard isn't only the guide's simulator.
+
 ## Plan, in order
 
 From a Fable review on 2026-12-09. Change every bot's play on `fated` first, which is cheap. Then run Hard once, with the bots frozen. Costs are rough core-hours.
 
 1. **One Hard pass, the bots frozen** (120). It also refreshes the README's Hard numbers, which predate the new `value`. The every-seat table at 3,000 campaigns. Then each rare B and C Fate forced to 100 held, and to 240 where it overlaps a neighbor. The Admiral, the Planet Breaker and the Survivalist are done (`HISTORY.md`, Hard in every seat).
 2. **Court card worths per Fate.** What each Court card is worth to each Fate: how a holder's completion and wins change, among Hard bots. Loyal Empaths for the Pacifist is the known case: it turns every resource into Spread Empathy progress. The guide's Fate advice would name the cards to secure.
-3. **After the guide.** The Summit proposer and the Magnate's Call to Order. The Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.
+3. **End-of-game analysis online.** A "How you played" report at a game's end, like fives', hilt's and monopoly-deal's `review.ts` and `Review.tsx`: play out the options at each of a person's decisions and show the costly ones. A campaign is long and Hard is slow, so start with base games and the action decisions Hard searches.
+4. **After the guide.** The Summit proposer and the Magnate's Call to Order. The Void Chroniclers' guides once the BGG token arrives ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). BGG's XML API needs the token. The browser pane doesn't work there. Wait 5 seconds between requests.
 
 ## Known deficiencies
 
