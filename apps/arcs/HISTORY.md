@@ -174,3 +174,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Conspiracies
 
 - 2026-12-09: Medium never foils (0 of 1,163 chances in 600 campaigns), so "bots guess at random" in the README was wrong. With the Conspirator forced in one `fated` seat, 20,000 campaigns each: Rivals never foiling, it won 64.5% and completed 62.6%. Foiling at random whenever offered, 72.4% and 71.1%. Foiling only right guesses (`oracle`), 46.1% and 42.5%. The other C Fates won 21% to 26% there, so its rank holds.
+
+## Fate picks
+
+- 2026-12-09: `WORTH` became the cloned pick table (`scripts/picks.ts`, 80,000 campaigns, `dataset/picks-1209.txt`). The old list ranked picker's wins from 40,000 campaigns of random picks. It put the Pacifist first among B Fates (1.19×) and the Hegemon fourth (1.12×). It also scored a kept A Fate by the A list. Cloned, the Hegemon gains +4.4 and the Pacifist +0.6. `fated` against Medium won 1.807× with the new table and 1.795× with the old (±0.015).

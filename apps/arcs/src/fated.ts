@@ -1,6 +1,7 @@
 import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
+import { B_FATES, C_FATES } from "./fates.ts";
 import { best, heuristic, NAMES, picking, type Step, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
@@ -271,46 +272,55 @@ const FATED: Record<string, Step> = {
   spawn(g, d) {
     return first(d, "spawn");
   },
-  /** Pick the Fate whose holders win most often. Without it, 1.056×. */
+  /** Pick the Fate with the most edge in `WORTH`. Without a pick list, 1.056×. */
   fate(g, d) {
-    const worth = d.options.map((c) => (c.kind === "fate" ? (WORTH[c.fate] ?? 1) : -1));
-    const top = Math.max(...worth);
-    return top < 0 ? undefined : worth.indexOf(top);
+    if (!d.options.every((c) => c.kind === "fate")) return;
+    const fates = d.options.map((c) => (c as { fate: string }).fate);
+    const act = Math.max(...fates.map((f) => (C_FATES.some((x) => x.id === f) ? 3 : B_FATES.some((x) => x.id === f) ? 2 : 1)));
+    const worth = fates.map((f) => WORTH[`${act}|${f}`] ?? 0);
+    return worth.indexOf(Math.max(...worth));
   },
 };
 
 /**
- * Each Fate's picker's wins as a multiple of a fair share, with `fated` picking Fates at random in
- * every seat (40,000 campaigns on 2026-12-08, with every step above, about 15,000
- * picks of each). On 2026-12-07, by player count, the order barely changed: the Conspirator leads at 2, 3 and 4
- * players (1.50×, 1.96× and 2.52×). The Overlord moved most (1.12×, 0.95× and 0.68×). A Fates
- * are picked at setup, B Fates after Act I, C Fates after Act II.
+ * What picking each Fate is worth, in points of campaign wins against the other Fate offered
+ * (`scripts/picks.ts`, 80,000 campaigns on 2026-12-09, ±0.8 a Fate). Each pick is cloned once per
+ * Fate offered and played out with `fated` in every seat. Keys are the Act the pick is for and the
+ * Fate. In Acts II and III a completed Fate may be kept. Rows with under 400 picks are left out.
  */
 const WORTH: Record<string, number> = {
-  F23: 2.113,
-  F14: 1.194,
-  F16: 1.168,
-  F3: 1.137,
-  F13: 1.133,
-  F10: 1.124,
-  F6: 1.062,
-  F8: 1.055,
-  F15: 1.053,
-  F4: 0.971,
-  F2: 0.971,
-  F5: 0.969,
-  F1: 0.953,
-  F24: 0.941,
-  F7: 0.916,
-  F20: 0.866,
-  F21: 0.828,
-  F17: 0.795,
-  F9: 0.794,
-  F19: 0.786,
-  F22: 0.782,
-  F12: 0.758,
-  F11: 0.739,
-  F18: 0.519,
+  "1|F3": 2.8, // Magnate
+  "1|F8": 0.9, // Believer
+  "1|F6": 0.6, // Partisan
+  "1|F4": 0.1, // Advocate
+  "1|F2": -0.5, // Founder
+  "1|F7": -0.6, // Admiral
+  "1|F5": -1.5, // Caretaker
+  "1|F1": -1.9, // Steward
+  "2|F10": 4.4, // Hegemon
+  "2|F5": 2.9, // keep Caretaker
+  "2|F16": 2.8, // Warden
+  "2|F13": 1.8, // Blight Speaker
+  "2|F1": 1.5, // keep Steward
+  "2|F14": 0.6, // Pacifist
+  "2|F6": 0.1, // keep Partisan
+  "2|F15": -0.3, // Peacekeeper
+  "2|F9": -2.6, // Pathfinder
+  "2|F11": -3.2, // Planet Breaker
+  "2|F12": -4.1, // Pirate
+  "3|F23": 13.0, // Conspirator
+  "3|F10": 10.7, // keep Hegemon
+  "3|F16": 7.9, // keep Warden
+  "3|F13": 5.3, // keep Blight Speaker
+  "3|F9": 3.0, // keep Pathfinder
+  "3|F24": -0.3, // Judge
+  "3|F14": -1.2, // keep Pacifist
+  "3|F20": -1.3, // Guardian
+  "3|F17": -2.2, // Overlord
+  "3|F21": -2.3, // Naturalist
+  "3|F22": -2.9, // Gate Wraith
+  "3|F19": -3.8, // Redeemer
+  "3|F18": -6.0, // Survivalist
 };
 
 const KINDS: Record<string, Choice["kind"][]> = {

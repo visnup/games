@@ -270,7 +270,7 @@ An objective is a track. You advance along it, and you complete it when you reac
 - I ran 240 campaigns for each Fate, at 2, 3 and 4 players in turn, on 2026-12-09. In each run, Hard picked that Fate whenever it was offered. Hard reaches a B or C Fate only after failing an objective. So it held a B or C Fate in only 38 to 67 of its run's campaigns. **Campaigns** is that count.
 - A fair share of wins is 36% here, averaged over the player counts.
 - **The noise.** With 240 campaigns, a done rate is within about 6 points. With 50, it's within about 14.
-- Medium's numbers come from 40,000 other campaigns with the online Medium in every seat, on 2026-12-09. Each Fate was held in 4,000 to 30,000 of them. Medium picks by the list below. It never held the Admiral, the Planet Breaker or the Survivalist.
+- Medium's numbers come from 40,000 other campaigns with the online Medium in every seat, on 2026-12-09. Each Fate was held in 4,000 to 30,000 of them. Medium picked by an older list. It never held the Admiral, the Planet Breaker or the Survivalist.
 - **People** are about 200 campaigns that real players finished at 3 and 4 players on [HRF](https://hrf.im/play/arcs-br), an online version of the campaign. Haunt Roll Fail made HRF. They counted those campaigns in May 2026 in the BoardGameGeek thread [Full Campaign on HRF](https://boardgamegeek.com/thread/3666431/article/47677264#47677264). There, **wins** is how often a player who picked the Fate won. A fair share is about 29%. Each Fate was picked in only a fraction of those campaigns, so these numbers are rough.
 
 ### What the campaign rewards
@@ -319,24 +319,33 @@ The tables below seat Hard against Medium. Strong players face strong Rivals, so
 - **The Conspirator still leads Act III among bots.** It won 53% of its campaigns. The next best C Fate won 36%. Bots never guess Conspiracies, so expect less at a table of people.
 - **Strong Rivals cut every other Fate's completion.** With the same Hard against Medium, the Blight Speaker completed 48% and the Warden 51%. Here they completed 22% and 42%. The Pathfinder fell from 29% to 23%. The Pacifist fell from 12% to 7%.
 - The Founder's 0% is the right play. The Founder advances only as an Outlaw. The online Hard never leaves the Empire. Leaving loses campaigns (see the Founder below).
-- Nobody held the Admiral, the Planet Breaker or the Survivalist. Hard picks by the list below. Each of those sits last in its Act.
+- Nobody held the Admiral, the Planet Breaker or the Survivalist. The Hard in this table picked by an older list, which put each of them last in its Act.
 
 ### Which Fate to pick
 
-You pick from 2 Fates three times: at the start, after Act I and after Act II. Pick the one higher on this list. Each number is how often the player who picked that Fate won the campaign, as a multiple of a fair share. It comes from 40,000 campaigns with Medium in every seat, about 15,000 picks of each Fate, on 2026-12-08. Medium and Hard both pick by this list.
+You pick from 2 Fates three times: at the start, after Act I and after Act II. Pick the one higher on this list. After Acts I and II you may also keep a Fate you completed. I copied campaigns at each pick, gave one copy each Fate offered, and played both on to the end with Medium in every seat. **Edge** is how many points of campaign wins a Fate gains over the average Fate offered beside it. That's 80,000 campaigns on 2026-12-09, about 6,000 picks of each Fate (±0.8 points). Medium and Hard both pick by this list.
 
-| A Fate    |  wins | B Fate         |  wins | C Fate      |  wins |
-| --------- | ----: | -------------- | ----: | ----------- | ----: |
-| Magnate   | 1.14× | Pacifist       | 1.19× | Conspirator | 2.11× |
-| Partisan  | 1.06× | Warden         | 1.17× | Judge       | 0.94× |
-| Believer  | 1.06× | Blight Speaker | 1.13× | Guardian    | 0.87× |
-| Advocate  | 0.97× | Hegemon        | 1.12× | Naturalist  | 0.83× |
-| Founder   | 0.97× | Peacekeeper    | 1.05× | Overlord    | 0.80× |
-| Caretaker | 0.97× | Pathfinder     | 0.79× | Redeemer    | 0.79× |
-| Steward   | 0.95× | Pirate         | 0.76× | Gate Wraith | 0.78× |
-| Admiral   | 0.92× | Planet Breaker | 0.74× | Survivalist | 0.52× |
+| A Fate    | edge | B Fate         | edge | C Fate              |  edge |
+| --------- | ---: | -------------- | ---: | ------------------- | ----: |
+| Magnate   | +2.8 | Hegemon        | +4.4 | Conspirator         | +13.0 |
+| Believer  | +0.9 | keep Caretaker | +2.9 | keep Hegemon        | +10.7 |
+| Partisan  | +0.6 | Warden         | +2.8 | keep Warden         |  +7.9 |
+| Advocate  | +0.1 | Blight Speaker | +1.8 | keep Blight Speaker |  +5.3 |
+| Founder   | −0.5 | keep Steward   | +1.5 | keep Pathfinder     |  +3.0 |
+| Admiral   | −0.6 | Pacifist       | +0.6 | Judge               |  −0.3 |
+| Caretaker | −1.5 | keep Partisan  | +0.1 | keep Pacifist       |  −1.2 |
+| Steward   | −1.9 | Peacekeeper    | −0.3 | Guardian            |  −1.3 |
+|           |      | Pathfinder     | −2.6 | Overlord            |  −2.2 |
+|           |      | Planet Breaker | −3.2 | Naturalist          |  −2.3 |
+|           |      | Pirate         | −4.1 | Gate Wraith         |  −2.9 |
+|           |      |                |      | Redeemer            |  −3.8 |
+|           |      |                |      | Survivalist         |  −6.0 |
 
-The A Fates barely differ. Pick the one whose objective suits the map. The Magnate tops the list without ever advancing its objective. It loses its 10 spaces of Power at the end of Act I and still wins most often. Medium rarely completes an A Fate. This list mostly says which ones cost the least to fail. The C Fates differ most. Among bots, the Conspirator wins far more than any other. People won with it less often: 39% against a fair share of about 29% (see the Conspirator below). The Survivalist wins least for Medium, but Hard completed it as often as any C Fate but the Conspirator. Pick it only if you'll play for it. On 2026-12-07 the Conspirator's lead grew with the table: 1.50× at 2 players, 1.96× at 3 and 2.52× at 4.
+- **The A Fates barely differ.** Only the Magnate and the Steward stand out from the noise. Pick the one whose objective suits the map.
+- **Take the Hegemon after Act I.** It gains the most, and most after the Admiral (+6), the Steward, the Believer and the Caretaker (+5).
+- **After Act II, keep a completed Hegemon, Warden or Blight Speaker.** Keeping one beats every new C Fate but the Conspirator. Among bots, the Conspirator beats even those. Bots never hunt its Conspiracies (see the Conspirator below).
+- **The player count moves the C Fates most.** The Conspirator's edge is +9.3 at 2 players and +17.0 at 4. The Overlord's is +0.5 at 2 players and −4.4 at 4.
+- **The Survivalist gains least.** It does worst after the Hegemon (−16) and the Pathfinder (−13). The Survivalist wins least for Medium, but Hard completed it as often as any C Fate but the Conspirator. Pick it only if you'll play for it.
 
 ### Act I: the A Fates
 
