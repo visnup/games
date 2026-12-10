@@ -10,7 +10,7 @@ The advice is only as good as the simulation. The simulation follows Buried Gian
 
 Known gaps, each of which could change the advice once it's closed:
 
-- **Summits.** Bots barely negotiate. They answer proposals, but they rarely call a Summit or propose one. So Favors, trades and the Fates that run on them, the Magnate first, look weaker here than at a table of people. A bot that calls every Summit and proposes the trade both seats' playouts favor won no more than one that never does (6,000 campaigns each, ±0.04 of a fair share). The model that scores those playouts doesn't see Favors or which resources a seat holds. So it can't yet tell a good trade from a bad one.
+- **Summits.** Bots barely negotiate. They answer proposals, but they rarely call a Summit or propose one. So Favors, trades and the Fates that run on them, the Magnate first, look weaker here than at a table of people. A bot that calls every Summit and proposes the trade both seats' playouts favor won no more than one that never does (6,000 campaigns each, ±0.04 of a fair share). Its playouts end with the next chapter, and Medium plays them out. A trade pays off over a whole Act, through Favors and resources that Medium seldom uses well.
 - **Conspiracies.** Bots guess a Conspiracy's color at random, so the Conspirator looks stronger than it is.
 - **The base game's league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
 - **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. Bots never held the Admiral, the Planet Breaker or the Survivalist at a table of Hard.
