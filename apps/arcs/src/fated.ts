@@ -855,6 +855,25 @@ Object.assign(TRY, {
     });
   },
   /**
+   * A kept Admiral in Act II places Requisition's ships beside the most planets with no fresh Imperial
+   * ship. With `crown`, under the Fate-player: 17.9% complete to 20.2%, wins 28.9% to 31.0% (1,000 campaigns).
+   */
+  staging(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0) return;
+    return best(d, "requisition", (o) => c.adj[o.system].filter((s) => s < SYSTEMS && !isGate(s) && !c.fresh[s][c.E]).length);
+  },
+  /**
+   * A kept Admiral in Act II, outside Escalation and not First Regent, secures the Council, or else
+   * influences it. Under the Fate-player with `levy`: 12.7% complete to 17.9%, wins 29.4% to 28.9% (1,000 campaigns).
+   */
+  crown(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0 || !c.regent[d.seat] || c.first === d.seat || c.govern[0] === "escalation") return;
+    const council = (o: { card: number }) => c.court[o.card]?.card.kind === "council";
+    return first(d, "secure", council) ?? first(d, "influence", council);
+  },
+  /**
    * A kept Admiral in Act II moves fresh Imperial ships toward the nearest planet without them, leaving
    * one behind on a planet. With `escalate` in Act II too, under Medium: 4.3% complete to 8.0%, wins
    * 37.5% to 33.3% (400 campaigns). The Fate-player: 12% to 16%, wins 25.0% to 26.6% (100).
@@ -888,6 +907,8 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   patrol: ["move"],
   occupy: ["move"],
   levy: ["tax"],
+  crown: ["secure", "influence"],
+  staging: ["requisition"],
   shards: ["fragment"],
   forge: ["prepare"],
   smash: ["breakWorld"],
@@ -1062,7 +1083,7 @@ for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice[
  * with every seat calling and proposing: the Magnate 0.3% complete to 78% (people 40%, 200
  * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "crown", "staging", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
 
 let bot: Policy | undefined;
 
