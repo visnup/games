@@ -382,6 +382,27 @@ const FATED: Record<string, Step> = {
     return i < 0 ? undefined : i;
   },
   /**
+   * Take what these cards give, which the default's `stop` refused: loot the Imperial Trust, stash the
+   * Hoard, Feast Day, Guildmasters, Merchant League's resources. A Fate takes its own: the Advocate's
+   * Demand, the Steward's Imperial Sponsor and Council Insiders, the Founder's Armistice. Kept Fates'
+   * Act II (1,000 campaigns): the Advocate 18.6% complete to 34.7%, wins 42.9% to 45.4%; the Founder 33.9%
+   * to 37.1%, wins flat. Against a field without it, 1.004× (40,000 campaigns).
+   */
+  boon(g, d) {
+    const c = g as Campaign;
+    const t = c.stack.at(-1)?.t;
+    const fate = c.fate[d.seat];
+    if (t === "loot") return best(d, "loot", (o) => want(g, o.resource));
+    if (t === "stash") return best(d, "stash", (o) => want(g, o.r));
+    if (t === "league") return best(d, "gain", (o) => want(g, o.resource));
+    if (t === "feast") return first(d, "feast");
+    if (t === "guildmaster") return first(d, "take");
+    if (t === "summon" && fate === "F4") return first(d, "summon");
+    if (t === "endow" && fate === "F1" && c.first === d.seat) return best(d, "endow", (o) => -want(g, o.resource));
+    if (t === "insiders" && fate === "F1") return first(d, "insiders");
+    if (t === "armistice" && fate === "F2") return first(d, "armistice");
+  },
+  /**
    * Take what a card gives for nothing: place the Commonwealth's marker, deliver Pilgrims, take Banners as
    * Trophies, release Captives, scrap others' ships at the Portal, place Sycophants and the Overlord's
    * ships, repair the Flagship, and send Rivals on a Pilgrimage of the suit they hold most of. The
@@ -556,6 +577,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   lore: ["secure"],
   spores: ["scrapShip"],
   captives: ["captive"],
+  boon: ["loot", "stash", "gain", "feast", "take", "summon", "endow", "insiders", "armistice"],
   free: ["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
   shed: ["prelude"],
