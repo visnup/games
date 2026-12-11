@@ -94,10 +94,10 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 /**
  * `base` in a campaign, but at action decisions it races `candidates`, and at card decisions every
  * option, on up to `deals` redeals to the end of the chapter. Everyone plays `base` in the playouts.
- * It scores a playout's end by `value`, the seat's chance of winning the campaign, and keeps
- * `base`'s pick unless the race drops it.
+ * It scores a playout's end by `score`, by default `value`, the seat's chance of winning the
+ * campaign. It keeps `base`'s pick unless the race drops it.
  */
-export function campaignSearch(base: Policy, deals: number): Policy {
+export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
@@ -117,7 +117,7 @@ export function campaignSearch(base: Policy, deals: number): Policy {
         } catch {
           return 0;
         }
-        return c.winner !== null ? 100 * +(c.winner === d.seat) : value(c, d.seat);
+        return c.winner !== null ? 100 * +(c.winner === d.seat) : score(c, d.seat, g as Campaign);
       };
       let live = which.map((i) => ({ i, v: [] as number[] }));
       for (let j = 0; j < deals && live.length > 1; j += 8) {
@@ -137,6 +137,12 @@ export function campaignSearch(base: Policy, deals: number): Policy {
     },
   };
 }
+
+/**
+ * The ceiling test's score: the fewest spaces of objective left, then `value`. A playout that crosses
+ * into the next Act counts a kept Fate as 0 left, and a lost one as the spaces left at the decision.
+ */
+export const spaces = (c: Campaign, seat: number, from: Campaign) => value(c, seat) - 1000 * (c.era === from.era ? c.objective[seat] : c.fate[seat] === from.fate[seat] ? 0 : from.objective[seat]);
 
 /**
  * Online Hard in a campaign. On 480 campaigns on 2026-12-09 it won 2.531× a fair share against

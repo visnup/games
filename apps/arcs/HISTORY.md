@@ -238,3 +238,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Speed
 
 - 2026-12-10, Hard's campaign search (`campaignSearch(fated(), 16)`) in one seat against `fated`: 17.8 s to 23.5 s a campaign on one core (`scripts/campbench.ts`). Playouts take 93%. The engine's options take 44%, the campaign's `actions` 34% and Medium's steps 23%. No function's own time passes 9%. A searched action decision races about 32 options on 16 deals each, so about 512 playouts. Only 2% of those options lead to the same state as another (3 campaigns), so merging them would save 2%. No exact fix promised 1.2×, so the pass stopped there.
+
+## The Pathfinder and the Warden
+
+- 2026-12-10, stage tallies with each Fate taken whenever it's offered in one `fated` seat. The Pathfinder could Clue at 1.5 of its own turns in Act II. At half its turns its Flagship sat on a fresh planet holding only that cluster's resource types, which can't pay for a Clue. Routing its Flagship to the nearest planet the Clues allow where a resource it held could pay (`route`, 60,000 campaigns): 20.2% complete to 42.4%, 5.9 spaces left to 3.7, wins 26.5% to 23.9%. People complete it 48% and win 24%. It joined the Fate-player (`PLAYER`). Hard with and without `route`, 2,000 campaigns each, timed out at 40 minutes with no result.
+- The Warden (206 holders) started Act II at 22 and ended it 8.25 short. Over its three chapter ends it scored 12.7 for cities in its Fiefs and 1.0 Seats (2 each). It Claimed every Fief it was offered, 1.22 times a campaign. Claims come with an Administration pip. Leading its Administration card with the most pips whenever Medium wouldn't declare (40,000 campaigns): 12.5% complete to 11.9%, wins 41.2% to 41.0%. Deleted.

@@ -477,13 +477,6 @@ const KINDS: Record<string, Choice["kind"][]> = {
 };
 /** Steps on trial, which `fated` takes only when named. */
 const TRY: Record<string, Step> = {
-  /** The Warden in Act II, when Medium wouldn't declare, leads its Administration card with the most pips, to Claim Fiefs. */
-  levy(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F16" || c.objective[d.seat] <= 0) return;
-    if (STEPS.declare(g, d) !== undefined) return;
-    return best(d, "lead", (o) => (o.declare || o.card.suit !== "administration" ? null : o.card.pips));
-  },
   /** The Pathfinder moves its Flagship toward the nearest planet the Clues allow where a resource it holds can pay for a Clue. */
   route(g, d) {
     const c = g as Campaign;
@@ -600,7 +593,6 @@ Object.assign(TRY, {
   },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
-  levy: ["lead"],
   route: ["move"],
   oracle: ["foil"],
   summon: ["summit"],
