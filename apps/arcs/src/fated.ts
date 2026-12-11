@@ -784,9 +784,10 @@ Object.assign(TRY, {
     const c = g as Campaign;
     return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
   },
-  /** Leave the Empire whenever we can. */
+  /** Leave the Empire whenever we can, unless our Fate scores as a Regent: the Steward and the Admiral. */
   leave(g, d) {
-    return first(d, "leave");
+    const f = (g as Campaign).fate[d.seat];
+    return f === "F1" || f === "F7" ? undefined : first(d, "leave");
   },
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
   guard: (g, d) => guard(g as Campaign, d, 2),

@@ -293,3 +293,11 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-11, a Rival of the Judge raiding under Vow of Fairness takes back its own Trophies and Captives first: 1.006× (±0.014, 40,000 campaigns). Not adopted.
 - 2026-12-11, the Steward bargaining with Dealmakers when the Rival has 2 or more agents on the card: 0.993× (±0.014, 40,000 campaigns). Not adopted.
 - 2026-12-11, the Fate-player in every seat after Song of Freedom, the Hegemon's Calls, Happy Hosts, Blight Reapers, Blight Society and the Edenguard fix (ba70fe2, 600 campaigns): 17 of 42 numbers past 2 standard errors, against 19 at 26a48e8. Win gaps: 3 of 21 flagged, mean 6.6 points. Fate-wins now reach every held Fate but the Admiral. The Planet Breaker's wins match people's at 7%. The Redeemer's rose from 4% to 22%, and the Guardian's are 19%. The Naturalist still wins 4%, against people's 19%.
+- 2026-12-11, the Fate-player's `leave` made every Fate leave the Empire whenever it could, the Steward and the Admiral too. Both score only as Regents. Kept Admirals were still Regents at 78%, 59% and 40% of Act II's chapter ends. They held about 6 planets each time, with about 5 Imperial ships in the supply. With `leave` sparing those two Fates (1,000 campaigns each, `act.ts --test player`):
+
+  | Fate, Act | done before → after | wins before → after |
+  | --- | --- | --- |
+  | Admiral, kept Act II | 4.0% → 9.1% | 23.1% → 31.3% |
+  | Steward, kept Act II | 2.4% → 9.8% | 14.6% → 32.8% |
+  | Steward, Act I | 1.2% → 14.2% | 33.9% → 30.1% |
+  | Admiral, Act I | 0.4% → 0.0% | 28.0% → 32.0% |
