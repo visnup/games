@@ -1,16 +1,18 @@
 /**
- * Rows for the campaign value model: every seat's `features` at every chapter's end, labeled by
- * whether that seat won the campaign. Every seat plays `fated` with the Planet Breaker's trial
+ * Rows for the campaign value models: every seat's `features` at every chapter's end, labeled by
+ * whether that seat won the campaign, then by whether it won still holding the Fate it held then (a
+ * fate-win). Every seat plays `fated` with the Planet Breaker's trial
  * steps, each dealt a random A Fate. In a quarter of the campaigns one seat takes the Planet
- * Breaker whenever it's offered, and in each campaign one seat picks at random 5% of the time.
- * `node scripts/values.ts --n 20000` writes `dataset/values.csv`: campaign, the features, then won.
+ * Breaker whenever it's offered, and in each campaign one seat picks at random 5% of the time. Half
+ * the seats add the Fate-player's steps (`PLAYER`), so the Fates they finish have fate-wins to learn.
+ * `node scripts/values.ts --n 20000` writes `dataset/values.csv`: campaign, the features, won, then fate-won.
  */
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
-import { fated } from "../src/fated.ts";
+import { fated, PLAYER } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { features } from "../src/value.ts";
 
@@ -18,35 +20,36 @@ export const PLAN = ["raid", "suit", "shards", "forge", "smash", "siege", "ore",
 
 export function rows(seed: number, n: number): number[][] {
   const rng = mulberry32(seed);
-  const bot = fated(undefined, PLAN);
+  const bots = [fated(undefined, PLAN), fated(undefined, [...PLAN, ...PLAYER])];
   const out: number[][] = [];
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const [breaker, noisy] = [i % 4 === 0 ? Math.floor(rng() * players) : -1, Math.floor(rng() * players)];
+    const own = Array.from({ length: players }, () => bots[rng() < 0.5 ? 0 : 1]);
     const policies = Array.from({ length: players }, (_, s): Policy => ({
       choose(g, d) {
         if (s === breaker) {
           const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === "F11");
           if (k >= 0) return k;
         }
-        return s === noisy && rng() < 0.05 ? Math.floor(rng() * d.options.length) : bot.choose(g, d);
+        return s === noisy && rng() < 0.05 ? Math.floor(rng() * d.options.length) : own[s].choose(g, d);
       },
     }));
     const g = new Campaign({ players, rng, fates: shuffle(READY.slice(), rng).slice(0, players), policies });
-    const seen: number[][] = [];
+    const seen: [number, number, string | null, number[]][] = [];
     try {
       let at = `${g.era}|${g.chapter}`;
       for (let d = g.decision(); d; d = g.decision()) {
         if (`${g.era}|${g.chapter}` !== at) {
           at = `${g.era}|${g.chapter}`;
-          for (let s = 0; s < players; s++) seen.push([i, s, ...features(g, s)]);
+          for (let s = 0; s < players; s++) seen.push([i, s, g.fate[s], features(g, s)]);
         }
         g.apply(d.options[g.policies[d.seat].choose(g, d)]);
       }
     } catch {
       continue;
     }
-    for (const r of seen) out.push([r[0], ...r.slice(2), +(g.winner === r[1])]);
+    for (const r of seen) out.push([r[0], ...r[3], +(g.winner === r[1]), +(g.winner === r[1] && g.fate[r[1]] === r[2])]);
   }
   return out;
 }
