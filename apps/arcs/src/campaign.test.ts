@@ -841,6 +841,8 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
   p.guild.push(f.courtDeck[f.courtDeck.length - 3]);
   const warlord = f.count("warlord", p);
   assert.equal(warlord, f.supply.weapon);
+  // a player has the resources on Cartel cards (card FAQ, Keeper's Trust)
+  assert.equal(f.owned(0, "weapon"), p.slots.filter((r) => r === "weapon").length + f.supply.weapon);
   f.players[1].slots[0] = "weapon";
   f.supply.weapon--;
   f.turn!.prelude = true;

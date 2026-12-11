@@ -1,7 +1,7 @@
 import { type Action, AMBITIONS, type Ambition, type Card, deck, FAITHFUL } from "./cards.ts";
 import type { Court } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_COURT, COUNCIL, DEMAND, FATE_CARDS, FAITH, FATES, GOVERN, type Govern, GRAND, LIAISONS, LORE_COURT, REFUGEES, RESOLUTION, RESOLUTION2, UNSTABLE } from "./fates.ts";
-import { AGENT, CITY, type Choice, copying, DICE, face, Game, MARKERS, type Of, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
+import { AGENT, CARTELS as BASE_CARTELS, CITY, type Choice, copying, DICE, face, Game, MARKERS, type Of, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -967,11 +967,12 @@ export class Campaign extends Game {
   boards(seat: number, s: number, def: number) {
     return this.has(this.players[seat], "F1203") && def < this.n && !this.aboard(s, def) && !this.buildings[s].some((b) => b?.owner === def);
   }
-  /** Resources of type `r` in `seat`'s play area, "including on cards and on tiles": their board, Merchant League, the Imperial Trust, the supply on their Monopoly, the Hoard, Green Vault, the Arsenal and the Well. */
+  /** Resources of type `r` in `seat`'s play area, "including on cards and on tiles": their board, Merchant League, the Imperial Trust, the supply on their Monopoly or Cartel, the Hoard, Green Vault, the Arsenal and the Well. */
   owned(seat: number, r: Resource) {
     const p = this.players[seat];
     const of = (x: readonly (Resource | null)[]) => x.filter((y) => y === r).length;
-    let k = of(p.slots) + (this.has(p, "F302") ? of(this.league) : 0) + (this.first === seat ? of(this.trust) : 0) + (this.monopolies[RESOURCES.indexOf(r)] === seat ? this.supply[r] : 0);
+    const held = this.monopolies[RESOURCES.indexOf(r)] === seat || p.guild.some((c) => (CARTELS[c.id] ?? BASE_CARTELS[c.id]) === r);
+    let k = of(p.slots) + (this.has(p, "F302") ? of(this.league) : 0) + (this.first === seat ? of(this.trust) : 0) + (held ? this.supply[r] : 0);
     if (p.lore.includes("F1202")) k += of(this.hoard);
     if (p.lore.includes("F2002")) k += of(this.vault);
     if (r === "weapon" && this.has(p, "F1503")) k += this.arsenal;

@@ -56,7 +56,7 @@ export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 /** Guild cards by id, grouped by what they do. */
 const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
-const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel" };
+export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel" };
 const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
 /** "Prelude: You may discard this to place 3 ships in a system you control." */
 const MUSTER = ["BC12", "BC13", "BC14", "BC15"];

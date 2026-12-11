@@ -231,7 +231,8 @@ The user confirmed these campaign readings on 2026-12-11:
 
 - Song of Freedom's Crisis frees any Loyal city of the player with the most Power, controlled or not. The card FAQ's "you must control it" covers the When Secured. HRF reads it the same way.
 - Spore Guides: the Naturalist picks each agent that returns from the Court (`spores`, one `recall` at a time).
-- A Flagship's starport Upgrades and Armor are Loyal starports in its system for Use Imperial Foundries and Escalation's fallback (rule 20.6.1, `starports`).
+- A Flagship's starport Upgrades and Armor are Loyal starports in its system for Use Imperial Foundries and Escalation's fallback (rule 20.6.1, `starports`). Imperial Quorum's counts already include them (`built`).
+- A player has the resources on their Cartel cards (card FAQ, Keeper's Trust), so `owned` counts a held Cartel's supply. Cartels and Monopolies never share a campaign: only a failed Magnate adds the Cartels, and only a kept one brings the Monopolies.
 
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
