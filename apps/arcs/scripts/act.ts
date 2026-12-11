@@ -1,7 +1,7 @@
 /**
  * A cheaper test of a player in one Act. Each campaign plays with `fated` in every seat to the
  * start of Act `--act`, with the test seat picking `--fate` whenever it's offered. The test player
- * then plays that seat through the Act. From the next Act's start, `--rollouts` redealt playouts
+ * then plays that seat through the Act, and `--field` (`fated` by default) the other seats. From the next Act's start, `--rollouts` redealt playouts
  * with `fated` in every seat give the test seat's chance of winning the campaign. Every test player
  * sees the same campaigns, so their chances pair up. `--fate F7,F11` deals the test seat the Admiral first.
  * Each run saves an `ActRow` per campaign to `dataset/runs/<time>-act-<test>-<fate>-<act>/`.
@@ -25,9 +25,10 @@ type Tally = Record<string, number>;
  */
 export type ActRow = Pick<Row, "i" | "players" | "me" | "power" | "chapters"> & { fates: (string | null)[]; done: number; p: number };
 
-export function act(test: string, fates: string, era: number, rollouts: number, dir: string, seed: number, n: number): Tally {
+export function act(test: string, field: string, fates: string, era: number, rollouts: number, dir: string, seed: number, n: number): Tally {
   const bot = fated();
   const me = player(test);
+  const them = player(field);
   const [first, fate] = fates.includes(",") ? fates.split(",") : [null, fates];
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
@@ -58,7 +59,7 @@ export function act(test: string, fates: string, era: number, rollouts: number, 
         g.apply(d.options[g.policies[d.seat].choose(g, d)]);
       }
       if (!d || g.fate[seat] !== fate) continue;
-      g.policies[seat] = me;
+      g.policies = g.policies.map((_, s) => (s === seat ? me : them));
       const held = g.fate.slice();
       let done = 0;
       for (; d && g.era === era; d = g.decision()) {
@@ -92,14 +93,15 @@ if (import.meta.main) {
   const { values: args } = parseArgs({
     options: {
       test: { type: "string", default: "fated" },
+      field: { type: "string", default: "fated" },
       fate: { type: "string", default: "F11" },
       act: { type: "string", default: "2" },
       rollouts: { type: "string", default: "32" },
       n: { type: "string", default: "480" },
     },
   });
-  const dir = runs("act.ts", `act-${args.test}-${args.fate}-${args.act}`, args);
-  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.fate, Number(args.act), Number(args.rollouts), dir], Number(args.n), (a, b) => ({
+  const dir = runs("act.ts", `act-${args.test}-${args.field}-${args.fate}-${args.act}`, args);
+  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.field, args.fate, Number(args.act), Number(args.rollouts), dir], Number(args.n), (a, b) => ({
     ...a,
     ...Object.fromEntries(Object.entries(b).map(([k, v]) => [k, (a[k] ?? 0) + v])),
   }));
