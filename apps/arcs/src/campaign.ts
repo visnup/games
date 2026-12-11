@@ -5929,7 +5929,7 @@ export class Campaign extends Game {
     if (fate === "F12") {
       // the Pirate Haven, its 2 True and 2 False Rumors each on a different planet, and 2 Rumors Spread
       const pick = (planets: number[]) => planets[Math.floor(this.rng() * planets.length)];
-      const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s]);
+      const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] && !this.blocked[s]);
       const haven = (this.haven = pick(planets));
       const free = (s: number) => !this.rumors.some((r) => r.system === s);
       const place = (says: Rumor["says"], on: (s: number) => boolean) => this.rumors.push({ system: pick(planets.filter((s) => free(s) && on(s))), says, up: false, agents: Array<number>(this.n).fill(0) });

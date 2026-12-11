@@ -36,7 +36,7 @@ export function redeal(g: Game, seat: number, seed: number) {
   // only the Pirate knows its Haven, and the Rumors a seat has seen narrow it
   if (k.haven != null && k.fate![seat] !== "F12") {
     const looked = k.rumors!.filter((r) => r.up || r.agents[seat]);
-    const fits = (s: number) => !!TYPE[s] && looked.every((r) => (r.says === "cluster" ? cluster(s) === cluster(r.system) : r.says === "symbol" ? s % 4 === r.system % 4 : true));
+    const fits = (s: number) => !!TYPE[s] && !c.blocked[s] && looked.every((r) => (r.says === "cluster" ? cluster(s) === cluster(r.system) : r.says === "symbol" ? s % 4 === r.system % 4 : true));
     const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter(fits);
     if (planets.length) k.haven = planets[Math.floor(c.rng() * planets.length)];
   }
