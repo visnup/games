@@ -456,6 +456,16 @@ const FATED: Record<string, Step> = {
     if (c.stack.at(-1)?.t !== "society") return;
     return c.fresh.some((row, s) => s < SYSTEMS && row[c.B] && c.controls(s, d.seat)) ? first(d, "society") : undefined;
   },
+  /**
+   * A kept Admiral in Act II uses every Foundry, damaged ships first. It has a Loyal starport at about 1
+   * Edict in 10. Kept Admiral: 9.1% complete either way under the Fate-player, 3.2% under Medium, wins
+   * flat (1,000 campaigns).
+   */
+  foundry(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F7" || !c.regent[d.seat]) return;
+    return first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry");
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -658,6 +668,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  foundry: ["foundry"],
   harvest: ["harvest"],
   society: ["society"],
   pacify: ["pacify"],

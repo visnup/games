@@ -301,3 +301,4 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   | Steward, kept Act II | 2.4% → 9.8% | 14.6% → 32.8% |
   | Steward, Act I | 1.2% → 14.2% | 33.9% → 30.1% |
   | Admiral, Act I | 0.4% → 0.0% | 28.0% → 32.0% |
+- 2026-12-11, the kept Admiral's Act II after the `leave` fix: it's a Regent at 96% of chapter ends and holds about 6 planets each time. The Empire has 8.7 fresh ships on the map (6.2 on separate planets, 1.0 on gates, 1.5 stacked) and 5.5 in the supply. Escalation is the policy at 56% of chapter ends, and there the Admiral holds 6.5 planets with 3.8 ships in the supply. It finishes about 9 spaces short. Captures add about 1.9 spaces a campaign. Using every Foundry changed nothing, since the Admiral has a Loyal starport at about 1 Edict in 10.
