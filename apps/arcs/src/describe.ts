@@ -350,6 +350,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return "Seed the Blight";
     case "seeded":
       return `Seed the Blight at ${at(c.system)}`;
+    case "recall":
+      return `Return your agent from ${g.court[c.card].card.name}`;
     case "passage":
       return `Open the Twisted Passage at ${at(c.system)}`;
     case "bunker":

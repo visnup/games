@@ -3170,15 +3170,22 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   const n = third("F21");
   assert.ok(n.has(n.players[0], "F2103"));
   n.court[1].agents[0] = 1;
-  n.players[0].agents--;
+  n.court[2].agents[0] = 1;
+  n.players[0].agents -= 2;
   const seed = { t: "seed" as const, seat: 0, rolled: 0 };
   n.stack = [seed];
   for (const s of [1, 5, 9]) ((n.blight += n.fresh[s][n.B] + n.damaged[s][n.B]), (n.fresh[s][n.B] = n.damaged[s][n.B] = 0));
   const open = n.options(seed)!.flatMap((c) => (c.kind === "seeded" ? [c.system] : []));
-  assert.ok(open.every((s) => [0, 1, 5].includes(cluster(s)) && !n.fresh[s][n.B] && !n.damaged[s][n.B]));
+  assert.ok(open.every((s) => [0, 1, 2, 4, 5].includes(cluster(s)) && !n.fresh[s][n.B] && !n.damaged[s][n.B]));
   const at = open.find((s) => cluster(s) === 1)!;
   n.apply({ kind: "seeded", system: at });
-  assert.deepEqual([n.damaged[at][n.B], n.court[1].agents[0]], [1, 0]);
+  // the Naturalist picks which agent returns
+  assert.deepEqual(n.options(n.stack.at(-1)!), [
+    { kind: "recall", card: 1 },
+    { kind: "recall", card: 2 },
+  ]);
+  n.apply({ kind: "recall", card: 2 });
+  assert.deepEqual([n.damaged[at][n.B], n.court[1].agents[0], n.court[2].agents[0]], [1, 1, 0]);
   census(n);
   // Live in the Garden
   for (let o = 0; o <= n.E; o++) (n.restore(o, SHIP, n.fresh[at][o] + n.damaged[at][o]), (n.fresh[at][o] = n.damaged[at][o] = 0));
@@ -3441,4 +3448,15 @@ test("describe words every option, and say every log line, of random campaign ga
       g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
     }
   }
+});
+
+test("A Flagship's starports count as Loyal starports in its system for Foundries and Escalation (rule 20.6.1)", () => {
+  const [g, f, home] = embark(0);
+  g.buildings.forEach((bs) => bs.forEach((b, i) => b?.owner === 0 && b.kind === "starport" && (bs[i] = null)));
+  for (let s = 0; s < SYSTEMS; s++) ((g.imperial += g.fresh[s][g.E]), (g.fresh[s][g.E] = 0));
+  assert.deepEqual(g.options({ t: "requisition", seat: 0 }), null);
+  f.upgrades[0] = port();
+  f.armor[1] = port();
+  assert.equal(g.starports(home, 0), 2);
+  assert.deepEqual(g.options({ t: "requisition", seat: 0 }), [{ kind: "requisition", system: home }]);
 });

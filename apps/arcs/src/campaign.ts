@@ -99,6 +99,7 @@ export type CampaignChoice =
   | { kind: "alt" }
   | { kind: "seed" }
   | { kind: "seeded"; system: number }
+  | { kind: "recall"; card: number }
   | { kind: "passage"; system: number }
   | { kind: "bunker"; system: number; rival: number | null }
   | { kind: "release"; system: number }
@@ -213,6 +214,7 @@ export type CampaignTask =
   | { t: "agenda"; seat: number }
   | { t: "alt"; seat: number; marker: number }
   | { t: "seed"; seat: number; rolled: number }
+  | { t: "spores"; seat: number; k: number; system: number }
   | { t: "passage"; seat: number }
   | { t: "storm"; seat: number }
   | { t: "release"; seat: number }
@@ -823,6 +825,11 @@ export class Campaign extends Game {
   /** `seat`'s fresh ships in `s` other than their Flagship, which nothing removes. */
   loose(s: number, seat: number) {
     return this.fresh[s][seat] - (this.aboard(s, seat) ? 1 : 0);
+  }
+  /** `seat`'s Loyal starports in `s`, the Flagship's Upgrades and Armor included (rule 20.6.1). */
+  starports(s: number, seat: number) {
+    const f = this.aboard(s, seat);
+    return this.buildings[s].filter((b) => b?.owner === seat && b.kind === "starport").length + (f ? [...f.upgrades, ...f.armor].filter((x) => x?.kind === "starport").length : 0);
   }
   /** Fresh starports on a Flagship board: the dice the Flagship collects. */
   ports(f: Flagship) {
@@ -2598,6 +2605,8 @@ export class Campaign extends Game {
         }
         return out.length ? out : null;
       }
+      case "spores":
+        return this.court.flatMap(({ agents }, card): Choice[] => (agents[t.seat] ? [{ kind: "recall", card }] : []));
       case "release": {
         // Captive Release: a Bunker the Rival controls
         const survivalist = this.fate.indexOf("F18");
@@ -2747,7 +2756,7 @@ export class Campaign extends Game {
         const out: Choice[] = [{ kind: "stop" }];
         if (this.imperial)
           for (let s = 0; s < SYSTEMS; s++) {
-            const ports = this.buildings[s].filter((b) => b?.owner === t.seat && b.kind === "starport").length;
+            const ports = this.starports(s, t.seat);
             if (ports <= t.used.filter((x) => x === s).length) continue;
             if (this.loose(s, t.seat) > 0) out.push({ kind: "foundry", system: s, piece: "fresh" });
             if (this.damaged[s][t.seat]) out.push({ kind: "foundry", system: s, piece: "damaged" });
@@ -2771,7 +2780,7 @@ export class Campaign extends Game {
         if (!this.imperial) return null;
         const out: Choice[] = [];
         for (let s = 0; s < SYSTEMS; s++) if (this.fresh[s][this.E]) out.push({ kind: "requisition", system: s });
-        if (!out.length) for (let s = 0; s < SYSTEMS; s++) if (this.buildings[s].some((b) => b?.owner === t.seat && b.kind === "starport")) out.push({ kind: "requisition", system: s });
+        if (!out.length) for (let s = 0; s < SYSTEMS; s++) if (this.starports(s, t.seat)) out.push({ kind: "requisition", system: s });
         return out.length ? out : null;
       }
     }
@@ -3852,14 +3861,17 @@ export class Campaign extends Game {
       case "seeded": {
         const { seat, rolled } = t as Extract<Task, { t: "seed" }>;
         this.stack.pop();
-        let k = Math.min((cluster(c.system) - rolled + 6) % 6, (rolled - cluster(c.system) + 6) % 6);
-        for (const { agents } of this.court) {
-          const back = Math.min(k, agents[seat]);
-          agents[seat] -= back;
-          this.players[seat].agents += back;
-          k -= back;
-        }
+        const k = Math.min((cluster(c.system) - rolled + 6) % 6, (rolled - cluster(c.system) + 6) % 6);
+        if (k) return void this.stack.push({ t: "spores", seat, k, system: c.system });
         return this.infest(c.system, 1, true);
+      }
+      case "recall": {
+        const t = this.stack.at(-1) as Extract<Task, { t: "spores" }>;
+        this.court[c.card].agents[t.seat]--;
+        this.players[t.seat].agents++;
+        if (--t.k) return;
+        this.stack.pop();
+        return this.infest(t.system, 1, true);
       }
       case "release": {
         const { seat } = t as Extract<Task, { t: "release" }>;

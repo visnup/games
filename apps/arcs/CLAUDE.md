@@ -227,6 +227,12 @@ The user confirmed this campaign reading on 2026-12-10:
 
 - A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Rule 8.1.3 doesn't say the effect must happen, and the FAQ on rule 9.1 allows the same for resources. Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each. The engine offers these discards last among the Prelude's options, in campaigns only.
 
+The user confirmed these campaign readings on 2026-12-11:
+
+- Song of Freedom's Crisis frees any Loyal city of the player with the most Power, controlled or not. The card FAQ's "you must control it" covers the When Secured. HRF reads it the same way.
+- Spore Guides: the Naturalist picks each agent that returns from the Court (`spores`, one `recall` at a time).
+- A Flagship's starport Upgrades and Armor are Loyal starports in its system for Use Imperial Foundries and Escalation's fallback (rule 20.6.1, `starports`).
+
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.

@@ -466,6 +466,14 @@ const FATED: Record<string, Step> = {
     if (c.era !== 2 || c.fate[d.seat] !== "F7" || !c.regent[d.seat]) return;
     return first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry");
   },
+  /** Spore Guides returns agents from the cards where the Naturalist's lead is weakest. */
+  recall(g, d) {
+    const c = g as Campaign;
+    return best(d, "recall", (o) => {
+      const a = c.court[o.card].agents;
+      return -(a[d.seat] - Math.max(...a.filter((_, s) => s !== d.seat)));
+    });
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -668,6 +676,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  recall: ["recall"],
   foundry: ["foundry"],
   harvest: ["harvest"],
   society: ["society"],
