@@ -1276,7 +1276,7 @@ test("Pathfinder: the Flagship starts with a Slipstream Drive and a Hull; a Clue
   const f = g.flagship[0]!;
   assert.deepEqual([g.objective[0], g.knows(0, "F902"), f.upgrades.map((x) => x?.kind ?? null)], [8, true, ["starport", null, null, null, null, "city"]]);
   // the player to the right hides the Portal on a planet
-  assert.deepEqual([g.stack.at(-1), g.options(g.stack.at(-1)!)!.length], [{ t: "hide", seat: g.n - 1 }, 18]);
+  assert.deepEqual([g.stack.at(-1), g.options(g.stack.at(-1)!)!.length], [{ t: "hide", seat: g.n - 1 }, 3 * g.blocked.filter((b, s) => !b && s % 4 === 0).length]);
   g.apply({ kind: "portal", system: 7 });
   assert.equal(g.portal, 7);
   census(g);

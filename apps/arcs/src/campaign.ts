@@ -2746,8 +2746,11 @@ export class Campaign extends Game {
           }
         return out.length > 1 ? out : null;
       }
-      case "hide":
-        return Array.from({ length: SYSTEMS }, (_, s): Choice => ({ kind: "portal", system: s })).filter((c) => !isGate((c as { system: number }).system));
+      case "hide": {
+        const out: Choice[] = [];
+        for (let s = 0; s < SYSTEMS; s++) if (!isGate(s) && !this.blocked[s]) out.push({ kind: "portal", system: s });
+        return out;
+      }
       case "requisition": {
         if (!this.imperial) return null;
         const out: Choice[] = [];

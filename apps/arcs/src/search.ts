@@ -24,7 +24,7 @@ export function redeal(g: Game, seat: number, seed: number) {
   const k = c as Partial<Campaign>;
   if (k.portal != null && !k.opened) {
     const clues = k.clues!;
-    const fits = (s: number) => !isGate(s) && !clues.some((x) => x.system === s) && clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+    const fits = (s: number) => !isGate(s) && !c.blocked[s] && !clues.some((x) => x.system === s) && clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
     const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter(fits);
     if (planets.length) k.portal = planets[Math.floor(c.rng() * planets.length)];
   }
