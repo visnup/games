@@ -387,6 +387,21 @@ const FATED: Record<string, Step> = {
     const j = d.options.findIndex((o) => o.kind === "influence" && c.court[o.card]?.card.kind === "lore");
     return j < 0 ? undefined : j;
   },
+  /**
+   * A kept Advocate in Act II secures a Guild card of a suit it lacks, or influences one. Under Medium,
+   * 34.7% complete to 48.2%, wins 45.4% to 42.8% (1,000 campaigns). People's Advocate wins 23%. Against
+   * a field without it, 0.994× (40,000 campaigns).
+   */
+  suits(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0) return;
+    const mine = new Set(c.players[d.seat].guild.map((x) => x.suit));
+    const fresh = (k: number) => c.court[k]?.card.kind === "guild" && !mine.has(c.court[k].card.suit!);
+    const i = d.options.findIndex((o) => o.kind === "secure" && fresh(o.card));
+    if (i >= 0) return i;
+    const j = d.options.findIndex((o) => o.kind === "influence" && fresh(o.card));
+    return j < 0 ? undefined : j;
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -589,6 +604,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  suits: ["secure", "influence"],
   boon: ["loot", "stash", "gain", "feast", "take", "summon", "endow", "insiders", "armistice"],
   free: ["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
