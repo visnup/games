@@ -39,13 +39,13 @@ Ordered by how much of the gap a step closes for its core-hours. Costs are rough
    - Skill: people's tables mix skills and bots' don't. Report Medium in every seat and Hard in every seat as the bracket. Add one mixed table (Hard in one seat, Medium in the rest) only if a Fate sits outside both.
    - Survivorship: HRF counted finished campaigns. Say so in the guide. Nothing here can correct it.
 3. **Play the objectives** (2). This is the completion gap, A Fates first, one at a time. For each: a stage tally of where its progress comes from and what blocks it, then trial steps in `TRY` at 20,000 campaigns with the Fate forced, then a planner, then `scripts/reality.ts`. Report completion, the holder's wins and the field's wins. A step that moves completion toward people's interval joins `fated` if it costs at most a small number of points of the holder's campaign wins: 2 for now, a budget the user isn't settled on. Record the cost in `HISTORY.md` with the step. A bigger loss gets tested against Hard, which punishes shortcuts better than `fated`, before the guide says completing costs wins. Between plays of equal strength, take the one closer to people. The order, with people's completion against `fated`'s:
-   1. The Advocate (62% against 0%), started: a planner that declares an ambition it leads, secures Guild cards and Recovers (Known gaps, Act I).
-   2. The Partisan (48% against 8%), the Caretaker (43% against 8%) and the Steward (42% against 3%): tallies first.
-   3. The Believer (24% against 2%).
-   4. The Founder (37% against 0%). Leaving the Empire completes it 15% and costs 0.12× of a fair share.
-   5. The Admiral (27%). `fated` never picks it, so it needs forced runs.
-   6. The Magnate (40% against 0%), last: it needs Summits.
-   7. Then kept A Fates in Act II (people 48% to 100%, bots 2% to 40%), the B Fates (the Pathfinder first, 48% against 18%), and C completion (39% pooled against 17%).
+   1. Started on every A Fate on 2026-12-10 (`HISTORY.md`, The Advocate and the sections after it). With each Fate forced, `fated` now completes the Advocate 12% (people 62%), the Steward 15% (42%), the Caretaker 14% (43%), the Partisan 7% (48%), the Believer 2% (24%), and the Founder, the Admiral and the Magnate 0% (37%, 27% and 40%). Each still needs a planner. The tallies point at these:
+      - The Advocate: Recover is offered only 3.4 times a campaign, and Guild Overseers still blocks 29% of its Preludes. Declaring an ambition it places in didn't help.
+      - The Believer: Teach needs an unattached Guild card of a city's planet type, which the Court has 0.17 times a decision. Building cities toward those types didn't help.
+      - The Admiral: Imperial attacks and hunting Blight got it to 8.4 spaces left for 4 points of wins. It needs a planner that picks its battles.
+      - The Founder: leaving the Empire completes it 15% and costs 0.12× of a fair share.
+      - The Magnate: it needs Summits.
+   2. Then kept A Fates in Act II (people 48% to 100%, bots 2% to 40%), the B Fates (the Pathfinder first, 48% against 18%), and C completion (39% pooled against 17%).
 4. **`foil`** (1). Medium's Conspirator wins 61% at 3 and 4 players, and people's won 39%. Tally whom each Conspiracy names against the ambition's standings at scoring, from 20,000 `fated` campaigns. A rule that guesses right more than half the time becomes `foil`. Without one, the guide keeps `oracle` (46%) as the bound. Hard's Conspirator already sits near people's (33%).
 5. **Realism that needs no new data** (2). Three checks, each a table in `HISTORY.md` and a line in the guide.
    - What the rules reward: for each Fate, the share of its progress by source, and which of its own cards the holder never uses (`campaign.ts`'s `kind|` tallies). A Fate card no bot ever plays is a gap to name. The Magnate's Summits and the Admiral's Foundries are known ones.
@@ -92,7 +92,7 @@ Two claims agree with people, and the guide can say so. The B list's bottom two 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
 - **Act I: bots almost never complete an A Fate. This is the biggest gap.** Every seat plays an A Fate, and Act I decides who keeps it and who falls to the B Fates. People complete the A Fates 24% to 62% of the time. `fated` completes them 0% to 8%, and Hard 0% to 10%. Kept A Fates complete Act II 13% to 40% among `fated` bots, against people's 48% to 100%. The rest of the completion gap is smaller per seat: B Fates 0% to 18% against 14% to 48%, and C Fates 17% pooled against 39%. Plan step 3, A Fates first.
-  - The Advocate (`HISTORY.md`, The Advocate). Taking Recover and empty Guild discards whenever offered gets it from 0.1% complete to 9.6%, without losing wins. Three causes remain, each a hypothesis: Guild Overseers blocks its Guild cards in 28% of its Preludes, since bots don't play to stay first or second in a declared ambition. Recover needs a Guild card in the Court discard pile and a move pip. It holds only 1.9 Guild cards to discard. Next: a planner that declares an ambition it leads, secures Guild cards, and spends move pips on Recover, measured as the trials were.
+  - Plan step 3 lists where each A Fate stands and what blocks it.
 - **People's numbers are thin.** About 200 campaigns, 25 to 60 a Fate, on HRF's rules, finished campaigns only, with Fates people chose. No C Fate has a completion number. Plan steps 1 and 2 are the whole remedy.
 - **`raze` may overshoot.** Among `fated` bots at 3 and 4 players the Hegemon now completes 11% (people 31%) and wins 28% (people 31%). Check it under Hard in plan step 7. Don't tune a step to hit people's number: a step joins `fated` when it wins for the bots that play it.
 - **Conspiracies.** Rivals never foil. Plan step 4. With a kept Hegemon at the table, Hard's Conspirator won 27%, and 43% without one. Quote both.

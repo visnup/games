@@ -301,6 +301,16 @@ const FATED: Record<string, Step> = {
     );
   },
   /**
+   * The Partisan in Act I follows with the lowest card that beats the round's best surpass, so it takes
+   * the initiative. With the Partisan forced (20,000 campaigns): 6.0% complete to 6.9%, 5.0 spaces left
+   * to 4.9, wins 38.2% to 38.5%. Seizing whenever it could lost: 4.8% complete, wins 33.9%.
+   */
+  surpass(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F6" || c.objective[d.seat] <= 0 || c.initiative === d.seat || c.seized !== null) return;
+    return best(d, "play", (o) => (o.mode === "surpass" && (!c.surpass || o.card.number > c.surpass[1]) ? -o.card.number : null));
+  },
+  /**
    * The Steward in Act I secures the Imperial Council whenever it can, and influences it while a Rival
    * has as many agents there. A Regent who secures the Council becomes First Regent, and the Steward
    * advances only for ambitions won as First Regent. With the Steward forced (20,000 campaigns): 6.3%
@@ -432,6 +442,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fief: ["fief"],
   spawn: ["spawn"],
   raze: ["hit", "battle", "move"],
+  surpass: ["play"],
   throne: ["secure", "influence"],
   recover: ["recover"],
   shed: ["prelude"],
