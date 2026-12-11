@@ -392,6 +392,10 @@ const FATED: Record<string, Step> = {
     if (i >= 0) return i;
     return best(d, "pilgrimage", (o) => c.players.reduce((k, p, s) => k + (s === d.seat ? 0 : p.guild.filter((x) => x.suit === o.suit).length), 0));
   },
+  /** Having spent the pip on Pressgang or Execute, use its Captives: Pressgang for the resource wanted most. */
+  captives(g, d) {
+    return best(d, "captive", (o) => (o.resource ? want(g, o.resource) : (g.stack.at(-1) as { as?: string }).as === "execute" ? 0 : null));
+  },
   /** The Blight Speaker's and Hegemon's Act II setups scrap ships from the supply first, keeping the ones on the map. */
   spores(g, d) {
     return first(d, "scrapShip", (o) => o.system < 0);
@@ -547,6 +551,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   hero: ["calm"],
   lore: ["secure"],
   spores: ["scrapShip"],
+  captives: ["captive"],
   free: ["deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
   shed: ["prelude"],
