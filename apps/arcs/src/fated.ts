@@ -381,6 +381,11 @@ const FATED: Record<string, Step> = {
     const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
     return i < 0 ? undefined : i;
   },
+  /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
+  sleuth(g, d) {
+    const c = g as Campaign;
+    return first(d, "guess", (o) => c.hideout(o.system, d.seat));
+  },
   /**
    * Take what these cards give, which the default's `stop` refused: loot the Imperial Trust, stash the
    * Hoard, Feast Day, Guildmasters, Merchant League's resources. A Fate takes its own: the Advocate's
@@ -577,6 +582,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   lore: ["secure"],
   spores: ["scrapShip"],
   captives: ["captive"],
+  sleuth: ["guess"],
   boon: ["loot", "stash", "gain", "feast", "take", "summon", "endow", "insiders", "armistice"],
   free: ["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],

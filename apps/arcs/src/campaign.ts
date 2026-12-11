@@ -1159,6 +1159,10 @@ export class Campaign extends Game {
     this.courtDeck.unshift(FATE_CARDS[SEEKS[3 - this.seeks--]]);
     this.issued++;
   }
+  /** Whether `s` could be the Pirate's Haven, by the Rumors `seat` has seen. */
+  hideout(s: number, seat: number) {
+    return !!TYPE[s] && !this.blocked[s] && this.rumors.every((r) => !(r.up || r.agents[seat]) || (r.says === "cluster" ? cluster(s) === cluster(r.system) : r.says === "symbol" ? s % 4 === r.system % 4 : true));
+  }
   /** Scraps a ship of `owner`'s in `s`, a damaged one first and never a Flagship. */
   scuttle(s: number, owner: number) {
     if (this.damaged[s][owner]) this.damaged[s][owner]--;
