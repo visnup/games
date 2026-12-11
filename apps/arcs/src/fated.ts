@@ -301,6 +301,17 @@ const FATED: Record<string, Step> = {
     );
   },
   /**
+   * The Magnate in Act I calls every Summit it can and exports in each, the 3 resources it wants least.
+   * With the Magnate forced (20,000 campaigns): 10.0 spaces left to 8.3, 0% complete to 0.2%, wins
+   * 40.8% to 39.9%. Calling Summits alone changed nothing: no bot proposes in them.
+   */
+  ship(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0) return;
+    const p = c.players[d.seat];
+    return first(d, "summit") ?? best(d, "export", (o) => -o.slots.reduce((x, i) => x + want(g, p.slots[i]!), 0));
+  },
+  /**
    * The Partisan in Act I follows with the lowest card that beats the round's best surpass, so it takes
    * the initiative. With the Partisan forced (20,000 campaigns): 6.0% complete to 6.9%, 5.0 spaces left
    * to 4.9, wins 38.2% to 38.5%. Seizing whenever it could lost: 4.8% complete, wins 33.9%.
@@ -442,6 +453,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fief: ["fief"],
   spawn: ["spawn"],
   raze: ["hit", "battle", "move"],
+  ship: ["summit", "export"],
   surpass: ["play"],
   throne: ["secure", "influence"],
   recover: ["recover"],
