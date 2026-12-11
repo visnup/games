@@ -375,14 +375,34 @@ const FATED: Record<string, Step> = {
     return best(d, "play", (o) => (o.mode === "surpass" && (!c.surpass || o.card.number > c.surpass[1]) ? -o.card.number : null));
   },
   /**
-   * The Steward in Act I secures the Imperial Council whenever it can, and influences it while a Rival
+   * Take what a card gives for nothing: deliver Pilgrims, take Banners as Trophies, release Captives, scrap
+   * others' ships at the Portal, place Sycophants and the Overlord's ships, repair the Flagship, and send
+   * Rivals on a Pilgrimage of the suit they hold most of. The default's `stop` took all of these. Against
+   * a field without it, 1.006× (40,000 campaigns).
+   */
+  free(g, d) {
+    const c = g as Campaign;
+    const i = d.options.findIndex((o) => o.kind === "deliver" || o.kind === "colors" || o.kind === "release" || o.kind === "fawn" || o.kind === "dread" || o.kind === "refit" || (o.kind === "seek" && o.owner !== d.seat));
+    if (i >= 0) return i;
+    return best(d, "pilgrimage", (o) => c.players.reduce((k, p, s) => k + (s === d.seat ? 0 : p.guild.filter((x) => x.suit === o.suit).length), 0));
+  },
+  /**
+   * The Partisan clears Outrage with People's Hero whenever it can. The default's `stop` had taken every
+   * chance. A kept Partisan's Act II: 0.4% complete to 3.5%, wins 35.8% to 37.2% (1,000 campaigns).
+   */
+  hero(g, d) {
+    return first(d, "calm");
+  },
+  /**
+   * The Steward in Acts I and II secures the Imperial Council whenever it can, and influences it while a Rival
    * has as many agents there. A Regent who secures the Council becomes First Regent, and the Steward
    * advances only for ambitions won as First Regent. With the Steward forced (20,000 campaigns): 6.3%
-   * complete to 14.9%, 13.0 spaces left to 8.9, wins 31.2% to 31.5%.
+   * complete to 14.9%, 13.0 spaces left to 8.9, wins 31.2% to 31.5%. A kept Steward's Act II advances
+   * for the Empire's clusters only as First Regent: 3.3% complete to 8.8%, wins 37.3% to 36.8% (400).
    */
   throne(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F1" || c.objective[d.seat] <= 0) return;
+    if (c.era > 2 || c.fate[d.seat] !== "F1" || c.objective[d.seat] <= 0) return;
     const at = c.court.findIndex((x) => x.card.kind === "council");
     if (at < 0) return;
     const i = d.options.findIndex((o) => o.kind === "secure" && o.card === at);
@@ -514,6 +534,8 @@ const KINDS: Record<string, Choice["kind"][]> = {
   yield: ["lead"],
   surpass: ["play"],
   throne: ["secure", "influence"],
+  hero: ["calm"],
+  free: ["deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
   shed: ["prelude"],
   guilds: ["secure"],
@@ -667,6 +689,13 @@ Object.assign(TRY, {
     const prey = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B] > 0 || c.buildings[s].some((b) => b?.owner === c.F);
     return toward(c, d, prey, (o) => !!o.imperial?.[0]);
   },
+  /** A kept Caretaker in Act II secures a lore card whenever it can: 10.9% complete to 15.2%, wins 37.9% to 38.4% (1,000 campaigns). */
+  lore(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F5" || c.objective[d.seat] <= 0) return;
+    const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
+    return i < 0 ? undefined : i;
+  },
   /** The Admiral in Act I sets the Escalation policy, whose Imperial ships it advances for. */
   escalate(g, d) {
     const c = g as Campaign;
@@ -684,6 +713,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   guard4: ["answer"],
   navy: ["battle"],
   patrol: ["move"],
+  lore: ["secure"],
   shards: ["fragment"],
   forge: ["prepare"],
   smash: ["breakWorld"],
