@@ -290,8 +290,8 @@ const EMPATHS = (id: string) =>
     "**Crisis:** The player with the least Power gains Psionic up to their number of empty resource slots. Discard this card.\n \n**When Secured:** Gain Psionic up to your number of empty resource slots. Discard this card.",
   );
 /**
- * The cards a Fate's Act II Resolution adds to the Court deck. Only the cards the engine plays are
- * here: `TODO.md` lists the rest. The Magnate's Cartels and the Caretaker's Unstable cards depend on the game.
+ * The cards a Fate's Act II Resolution adds to the Court deck. The Magnate's Cartels and the
+ * Caretaker's Unstable cards depend on the game.
  */
 export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
   F1: {

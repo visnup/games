@@ -5985,14 +5985,22 @@ export class Campaign extends Game {
     this.era++;
     this.chapter = 1;
     this.objective.fill(0);
+    const dealt = new Set(this.courtDeck);
     for (const seat of this.order()) {
       if (this.era === 2) this.secondSetup(seat);
       else this.thirdSetup(seat);
     }
-    for (const g of this.golems) g.awake = true;
+    // the Caretaker's setups flip the Sleeping Golems
+    if (this.fate.includes("F5")) for (const g of this.golems) g.awake = true;
     this.markers = MARKERS.map(([first, second, high, low], i) => (i > 3 - this.era ? { first: high, second: low, flipped: true, box: null } : { first, second, flipped: false, box: null }));
-    this.courtDeck = shuffle(this.courtDeck, this.rng);
+    // the Court is dealt before the setups shuffle their cards in (Command Chaos, Rumors Spread)
+    const added = this.courtDeck.filter((c) => !dealt.has(c));
+    this.courtDeck = shuffle(
+      this.courtDeck.filter((c) => dealt.has(c)),
+      this.rng,
+    );
     for (let i = 0; i < (n === 2 ? 3 : 4); i++) this.refill(this.court.length);
+    if (added.length) this.courtDeck = shuffle([...this.courtDeck, ...added], this.rng);
     // the Pathfinder's first Seek the Portal
     if (this.seeks === 3) this.untuck();
     // the Redeemer's Relic Fence
@@ -6017,8 +6025,9 @@ export class Campaign extends Game {
       for (let i = 0; i < 2; i++) {
         const c = 4 * Math.floor(this.rng() * 6);
         for (const r of [TYPE[c + 1]!, TYPE[c + 2]!, TYPE[c + 3]!]) {
-          // the Peacekeeper returns the Warlord box's Weapons to the supply
+          // the Peacekeeper returns the Warlord box's Weapons to the supply, the Redeemer the Keeper box's Relics, and the Guardian the Tycoon box's
           if (!this.supply[r] || (r === "weapon" && this.fate.includes("F15"))) continue;
+          if (this.era === 3 && ((r === "relic" && this.fate.includes("F19")) || ((r === "material" || r === "fuel") && this.fate.includes("F20")))) continue;
           this.supply[r]--;
           this.neutral[box(r)]++;
           this.boxed.push(r);

@@ -151,7 +151,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - A player may discard a Golem in place of a resource only when a Rival has an empty slot or holds the Hearth. Otherwise they'd keep it. Bots never discard a Golem (none of 13,839 chances, 2026-12-10).
 - A Golem in a slot that closes moves to an open slot, and the resource there joins the ones to discard.
 - Dealmakers' Bargain: the Rival needs more agents on the card than each other player, the Steward included. The Rival resolves the card's When Secured. The Bargain's influences and secure are the plain actions. The Steward takes them if they can, and the influences stop when their agents run out.
-- All 4 Golems flip to Awake in Act II setup, those on the map too. Among bots no Golem is on the map by then (1,500 campaigns, 2026-12-10).
+- All 4 Golems flip to Awake in a Caretaker's Act II and Act III setup, those on the map too. Without a Caretaker they stay as they are. Among bots no Golem is on the map by then (1,500 campaigns, 2026-12-10).
 - The Protector Golem repairs every damaged Loyal ship. Its spender picks other owners' ships by owner: all of an owner's or none.
 - The Warrior Golem destroys every damaged ship in the system that its spender may harm. A Regent's Warrior spares Imperial ships, and Rival Regents' ships where Imperial ships are. Loyal ships return to the supply. It leaves Blight alone, since Blight aren't ships. Sparing nobody moved a smiting Caretaker by +0.008 (±0.021, 2026-12-10). Medium never smites.
 - The spender picks which Rival gets a spent Golem. It goes there Sleeping.
