@@ -380,15 +380,18 @@ const FATED: Record<string, Step> = {
     if (c.era !== 2 || c.fate[d.seat] !== "F5" || c.objective[d.seat] <= 0) return;
     const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
     return i < 0 ? undefined : i;
-  } /**
-   * Take what a card gives for nothing: deliver Pilgrims, take Banners as Trophies, release Captives, scrap
-   * others' ships at the Portal, place Sycophants and the Overlord's ships, repair the Flagship, and send
-   * Rivals on a Pilgrimage of the suit they hold most of. The default's `stop` took all of these. Against
-   * a field without it, 1.006× (40,000 campaigns).
-   */,
+  },
+  /**
+   * Take what a card gives for nothing: place the Commonwealth's marker, deliver Pilgrims, take Banners as
+   * Trophies, release Captives, scrap others' ships at the Portal, place Sycophants and the Overlord's
+   * ships, repair the Flagship, and send Rivals on a Pilgrimage of the suit they hold most of. The
+   * default's `stop` took all of these. Against a field without it, 1.007× (40,000 campaigns). The
+   * Commonwealth's marker took a kept Founder's Act II from 2.0% complete to 33.9%, wins 30.9% to 30.0%
+   * (1,000 campaigns).
+   */
   free(g, d) {
     const c = g as Campaign;
-    const i = d.options.findIndex((o) => o.kind === "deliver" || o.kind === "colors" || o.kind === "release" || o.kind === "fawn" || o.kind === "dread" || o.kind === "refit" || (o.kind === "seek" && o.owner !== d.seat));
+    const i = d.options.findIndex((o) => FREE.has(o.kind) || (o.kind === "seek" && o.owner !== d.seat));
     if (i >= 0) return i;
     return best(d, "pilgrimage", (o) => c.players.reduce((k, p, s) => k + (s === d.seat ? 0 : p.guild.filter((x) => x.suit === o.suit).length), 0));
   },
@@ -511,6 +514,7 @@ const WORTH: Record<string, number> = {
   "3|F18": -6.5, // Survivalist
 };
 
+const FREE = new Set<Choice["kind"]>(["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit"]);
 const KINDS: Record<string, Choice["kind"][]> = {
   flip: ["flip"],
   empath: ["declare"],
@@ -552,7 +556,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   lore: ["secure"],
   spores: ["scrapShip"],
   captives: ["captive"],
-  free: ["deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
+  free: ["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
   shed: ["prelude"],
   guilds: ["secure"],
