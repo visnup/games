@@ -477,6 +477,27 @@ const KINDS: Record<string, Choice["kind"][]> = {
 };
 /** Steps on trial, which `fated` takes only when named. */
 const TRY: Record<string, Step> = {
+  /** The Warden in Act II, when Medium wouldn't declare, leads its Administration card with the most pips, to Claim Fiefs. */
+  levy(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F16" || c.objective[d.seat] <= 0) return;
+    if (STEPS.declare(g, d) !== undefined) return;
+    return best(d, "lead", (o) => (o.declare || o.card.suit !== "administration" ? null : o.card.pips));
+  },
+  /** The Pathfinder moves its Flagship toward the nearest planet the Clues allow where a resource it holds can pay for a Clue. */
+  route(g, d) {
+    const c = g as Campaign;
+    const f = c.flagship[d.seat];
+    if (c.era !== 2 || c.fate[d.seat] !== "F9" || !f || c.opened) return;
+    const held = c.players[d.seat].slots.filter((r) => r !== null);
+    const pays = (s: number) => {
+      const gate = s - (s % 4);
+      return held.some((r) => r !== TYPE[gate + 1] && r !== TYPE[gate + 2] && r !== TYPE[gate + 3]);
+    };
+    const fits = (s: number) => !!TYPE[s] && s < SYSTEMS && pays(s) && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+    if (fits(f.system)) return;
+    return toward(c, d, fits, (o) => !!o.flagship);
+  },
   /** The Planet Breaker takes every Fragment it can. */
   shards(g, d) {
     return (g as Campaign).fate[d.seat] === "F11" ? first(d, "fragment") : undefined;
@@ -579,6 +600,8 @@ Object.assign(TRY, {
   },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
+  levy: ["lead"],
+  route: ["move"],
   oracle: ["foil"],
   summon: ["summit"],
   propose: ["offer", "ask"],
@@ -719,6 +742,15 @@ function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: 
 
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice["kind"]], TRY[name]);
+
+/**
+ * The Fate-player's trial steps: plays that move a Fate's completion toward people's and keep the
+ * holder's wins inside people's interval, though they cost `fated` wins. `fated(undefined, PLAYER)` is
+ * the Fate-player. Online Hard stays on `fated`. With each Fate forced against `fated`: the Pathfinder's
+ * `route`, 20.2% complete to 42.4%, wins 26.5% to 23.9% (people 48% and 24%, 60,000 campaigns). The
+ * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000).
+ */
+export const PLAYER = ["route", "leave"];
 
 let bot: Policy | undefined;
 

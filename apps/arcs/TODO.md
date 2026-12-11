@@ -21,7 +21,7 @@ The guide is done only when it argues it's near real play. The evidence is fixed
 
 The scorecard (plan step 1) prints each Fate's status. On 2026-12-10 eight Fates had no fate-wins with Hard in every seat at 3 and 4 players: six of the seven A Fates it held (all but the Partisan, at 0.1%; it never held the Steward), the Planet Breaker and the Peacekeeper. With `fated`, four: the Founder, the Magnate, the Partisan and the Planet Breaker. When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: every Fate's completion rate among Hard bots, with people's interval beside it.
 
-The test, at 3 and 4 players only:The test, at 3 and 4 players only:
+The test, at 3 and 4 players only:
 
 - **Each Fate.** Its completion and wins among bots sit inside people's interval, or the guide says why not.
 - **The whole table.** Bots that matched people exactly would still miss. With 25 to 60 people a Fate, they'd rank-correlate about 0.7 to 0.85 with people's numbers, with a mean gap of 4 to 6 points for wins and 5 to 7 for completion. That's the pass line.
@@ -38,14 +38,23 @@ Ordered by how much of the gap a step closes for its core-hours. Costs are rough
    - Selection: people choose a Fate and bots take a list's. Bracket it. Score each Fate once as the list picks it and once forced in one seat. People's number should sit at or above the forced one.
    - Skill: people's tables mix skills and bots' don't. Report Medium in every seat and Hard in every seat as the bracket. Add one mixed table (Hard in one seat, Medium in the rest) only if a Fate sits outside both.
    - Survivorship: HRF counted finished campaigns. Say so in the guide. Nothing here can correct it.
-3. **Play the objectives** (2). This is the completion gap, A Fates first, one at a time. For each: a stage tally of where its progress comes from and what blocks it, then trial steps in `TRY` at 20,000 campaigns with the Fate forced, then a planner, then `scripts/reality.ts`. Report completion, the holder's wins and the field's wins. A step that moves completion toward people's interval joins `fated` if it costs at most a small number of points of the holder's campaign wins: 2 for now, a budget the user isn't settled on. Record the cost in `HISTORY.md` with the step. A bigger loss gets tested against Hard, which punishes shortcuts better than `fated`, before the guide says completing costs wins. Between plays of equal strength, take the one closer to people. The order, with people's completion against `fated`'s:
+3. **Play the objectives** (2). This is the completion gap, A Fates first. The user adopted this plan on 2026-12-10, from a Fable review.
+   - **Two players.** Hard stays the win-maximizer for online play. Completing an A Fate is worth +1.0 (±4.3) points to Hard (`HISTORY.md`), so Hard is right to skip objectives. A Fate-player plays its Fate the way people do: people pay wins for completion (the Advocate completes 62% and wins 23%). The guide's completion chart comes from the Fate-player, with its cost in wins beside each bar.
+   - **The adoption rule.** A step joins `fated` when it moves the holder's completion toward people's, and the holder's wins stay inside people's interval for that Fate. Record its cost in wins in `HISTORY.md`. Fate-wins can't be the rule: HRF gives them only for the C Fates, pooled. Above 0 for every Fate stays a check.
+   - **The ceiling test, first.** `campaignSearch` scored by spaces left, in the forced seat only, 100 campaigns a stuck Fate. It's the most a chapter-deep search over `fated`'s options completes. It races only card and action decisions, so check what else each Fate needs.
+   - **If the ceiling is near people's:** a fate-win label in `scripts/values.ts` (won while still holding the Fate held at that row), with `TRY` steps randomized per seat in the rows so every Fate has positive labels. A second fit, and the Fate-player's search scored by it. Mine its picks into `fated` steps.
+   - **If the ceiling is low:** the engine limits what's offered. Diff the eight A Fates against HRF's `fate-*.scala` (the Admiral's Act I advances match). Then Summit proposals, which online plan step 4 wants anyway.
+   - For each Fate: a stage tally of where its progress comes from and what blocks it, trial steps in `TRY` at 20,000 campaigns with the Fate forced, then `scripts/reality.ts`. The guide says "bots can't play this, and here's why" for a Fate past the ceiling.
+
+   Where each Fate stands, with people's completion against `fated`'s:
    1. Started on every A Fate on 2026-12-10 (`HISTORY.md`, The Advocate and the sections after it). With each Fate forced, `fated` now completes the Advocate 12% (people 62%), the Steward 15% (42%), the Caretaker 14% (43%), the Partisan 7% (48%), the Believer 2% (24%), the Magnate 0.2% (40%), and the Founder and the Admiral 0% (37% and 27%). Each still needs a planner. The tallies point at these:
       - The Advocate: Recover is offered only 3.4 times a campaign, and Guild Overseers still blocks 29% of its Preludes. Declaring an ambition it places in didn't help.
       - The Believer: Teach needs an unattached Guild card of a city's planet type, which the Court has 0.17 times a decision. Building cities toward those types didn't help.
       - The Admiral: Imperial attacks and hunting Blight got it to 8.4 spaces left for 4 points of wins. It needs a planner that picks its battles.
-      - The Founder: leaving the Empire completes it 15% and costs 0.12× of a fair share.
+      - The Founder: leaving the Empire whenever it can completes it 7.4% and wins 31.5%, against people's 33%. That passes the new rule.
       - The Magnate: it now calls Summits and exports, which leaves 8.3 spaces. The rest needs Rivals who give it Favors and resources, and no bot proposes trades.
-   2. Then kept A Fates in Act II (people 48% to 100%, bots 2% to 40%), the B Fates (the Pathfinder first, 48% against 18%), and C completion (39% pooled against 17%).
+   2. Then kept A Fates in Act II (people 48% to 100%, bots 2% to 40%), the B Fates, and C completion (39% pooled against 17%). The Pathfinder routing to planets where it can pay for a Clue completes 42% (people 48%) and wins 23.9% (people 24%).
+
 4. **`foil`** (1). Medium's Conspirator wins 61% at 3 and 4 players, and people's won 39%. Tally whom each Conspiracy names against the ambition's standings at scoring, from 20,000 `fated` campaigns. A rule that guesses right more than half the time becomes `foil`. Without one, the guide keeps `oracle` (46%) as the bound. Hard's Conspirator already sits near people's (33%).
 5. **Realism that needs no new data** (2). Three checks, each a table in `HISTORY.md` and a line in the guide.
    - What the rules reward: for each Fate, the share of its progress by source, and which of its own cards the holder never uses (`campaign.ts`'s `kind|` tallies). A Fate card no bot ever plays is a gap to name. The Magnate's Summits and the Admiral's Foundries are known ones.

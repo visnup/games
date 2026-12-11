@@ -5,7 +5,7 @@
  * and the field, and the objective spaces left at the Act's end. An Act III objective counts as
  * complete only for the winner.
  * `--test` is `medium`, `fated`, `fated-<step>` without one of its steps, its own or Medium's, or
- * `fated+<step>+…` with trial steps. `search16` is the online Hard on 16 redeals, and `search16+<step>`
+ * `fated+<step>+…` with trial steps. `player` is the Fate-player: `fated` with `PLAYER`'s steps. `player+<step>+…` adds trial steps to it. `search16` is the online Hard on 16 redeals, and `search16+<step>`
  * searches over `fated` with those trial steps.
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
@@ -23,7 +23,7 @@ import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
-import { fated } from "../src/fated.ts";
+import { fated, PLAYER } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
 import { campaignSearch } from "../src/search.ts";
@@ -96,6 +96,7 @@ export function player(name: string): Policy {
   if (name === "fated") return fated();
   if (name.startsWith("fated-")) return fated(name.slice(6));
   if (name.startsWith("fated+")) return fated(undefined, name.slice(6).split("+"));
+  if (name === "player" || name.startsWith("player+")) return fated(undefined, [...PLAYER, ...name.split("+").slice(1)]);
   if (name.startsWith("search")) {
     const [deals, ...add] = name.replace(/^searchv?/, "").split("+");
     return campaignSearch(fated(undefined, add), Number(deals) || 64);
