@@ -430,6 +430,17 @@ const FATED: Record<string, Step> = {
     const i = best(d, "spirits", (o) => want(g, TYPE[o.system]!));
     return i ?? first(d, "bodies");
   },
+  /**
+   * Happy Hosts pacifies when it captures 2 or more ships. Medium never had. Against a field without it,
+   * 1.005× (±0.014, 40,000 campaigns). A kept Hegemon in Act III won 69.8% against the field's 64.2%.
+   */
+  pacify(g, d) {
+    const c = g as Campaign;
+    if (!d.options.some((o) => o.kind === "pacify")) return;
+    let k = 0;
+    c.damaged.forEach((row, s) => c.controls(s, d.seat) && row.forEach((n, o) => o !== d.seat && o !== c.B && (k += n)));
+    return k >= 2 ? first(d, "pacify") : undefined;
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -632,6 +643,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  pacify: ["pacify"],
   call: ["spirits", "bodies"],
   song: ["liberate"],
   suits: ["secure", "influence"],
