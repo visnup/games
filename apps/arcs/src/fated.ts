@@ -842,6 +842,19 @@ Object.assign(TRY, {
   },
 
   /**
+   * A kept Admiral in Act II taxes a Rival Regent's city, capturing their agent for 2. Under the
+   * Fate-player: 9.1% complete to 12.7%, wins 30.5% to 29.4% (1,000 campaigns). Attacking Outlaws with
+   * Imperial ships changed no pick. Repairing damaged Imperial ships first: 11.9% (noise).
+   */
+  levy(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0 || !c.regent[d.seat]) return;
+    return first(d, "tax", (o) => {
+      const b = c.buildings[o.system][o.slot];
+      return !!b && b.owner !== d.seat && b.owner < c.n && c.regent[b.owner] && c.players[b.owner].agents > 0;
+    });
+  },
+  /**
    * A kept Admiral in Act II moves fresh Imperial ships toward the nearest planet without them, leaving
    * one behind on a planet. With `escalate` in Act II too, under Medium: 4.3% complete to 8.0%, wins
    * 37.5% to 33.3% (400 campaigns). The Fate-player: 12% to 16%, wins 25.0% to 26.6% (100).
@@ -874,6 +887,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   navy: ["battle"],
   patrol: ["move"],
   occupy: ["move"],
+  levy: ["tax"],
   shards: ["fragment"],
   forge: ["prepare"],
   smash: ["breakWorld"],
@@ -1048,7 +1062,7 @@ for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice[
  * with every seat calling and proposing: the Magnate 0.3% complete to 78% (people 40%, 200
  * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
 
 let bot: Policy | undefined;
 
