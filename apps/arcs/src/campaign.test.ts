@@ -2455,9 +2455,20 @@ test("Pirate's Act III: Rumors point at the Haven, Rumors Spread flips a cluster
   assert.ok(g.has(p, "F1205"));
   g.era = 3;
   g.thirdSetup(0);
+  g.stack.push({ t: "rumors", seat: 0 });
+  const top = () => g.stack.at(-1)!;
+  assert.deepEqual([g.haven, g.options(top())!.length], [null, g.blocked.filter((b, s) => !b && s % 4).length]);
+  g.apply({ kind: "haven", system: 6 });
+  assert.deepEqual(new Set(g.options(top())!.map((c) => c.kind === "spread" && Math.floor(c.system / 4))), new Set([1]));
+  g.apply({ kind: "spread", system: 5, says: "cluster" });
+  assert.deepEqual(new Set(g.options(top())!.map((c) => c.kind === "spread" && c.system % 4)), new Set([2]));
+  g.apply({ kind: "spread", system: 10, says: "symbol" });
+  g.apply({ kind: "spread", system: 13, says: "false" });
+  g.apply({ kind: "spread", system: 21, says: "false" });
+  assert.notEqual(top().t, "rumors");
   const haven = g.haven!;
+  assert.deepEqual([haven, new Set(g.rumors.map((r) => r.system)).size], [6, 4]);
   const [a, b] = g.rumors;
-  assert.deepEqual([Math.floor(a.system / 4), b.system % 4, new Set(g.rumors.map((r) => r.system)).size], [Math.floor(haven / 4), haven % 4, 4]);
   // the objective
   for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) g.fresh[s][o] = g.damaged[s][o] = 0;
   g.buildings[haven] = g.buildings[haven].map(() => null);
@@ -2471,10 +2482,9 @@ test("Pirate's Act III: Rumors point at the Haven, Rumors Spread flips a cluster
   g.stack = [];
   g.secured(1, card, 1);
   const task = g.stack.at(-1)!;
-  const on = g.rumors.findIndex((r) => r.system === haven);
   assert.deepEqual(
     g.options(task)!.filter((c) => c.kind === "rumor"),
-    on < 0 ? [] : [{ kind: "rumor", token: on }],
+    g.rumors.flatMap((r, token) => (g.present(r.system, 1) ? [{ kind: "rumor", token }] : [])),
   );
   a.agents[1] = 1;
   g.players[1].agents--;

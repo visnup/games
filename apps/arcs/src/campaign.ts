@@ -142,6 +142,8 @@ export type CampaignChoice =
   | { kind: "tag"; k: number }
   | { kind: "clue"; slot: number }
   | { kind: "portal"; system: number }
+  | { kind: "haven"; system: number }
+  | { kind: "spread"; system: number; says: "cluster" | "symbol" | "false" }
   | { kind: "banner" }
   | { kind: "spirits"; system: number }
   | { kind: "bodies"; system: number }
@@ -236,6 +238,7 @@ export type CampaignTask =
   | { t: "next" }
   | { t: "flagship"; seat: number }
   | { t: "hide"; seat: number }
+  | { t: "rumors"; seat: number }
   | { t: "collect"; seat: number; from: number; resource: Resource }
   | { t: "quorum"; seat: number; step: "action" | "policy" }
   | { t: "hero"; seat: number }
@@ -2746,6 +2749,14 @@ export class Campaign extends Game {
           }
         return out.length > 1 ? out : null;
       }
+      case "rumors": {
+        const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] && !this.blocked[s]);
+        const haven = this.haven;
+        if (haven === null) return planets.map((system): Choice => ({ kind: "haven", system }));
+        const says = (["cluster", "symbol", "false", "false"] as const)[this.rumors.length];
+        const on = (s: number) => !this.rumors.some((r) => r.system === s) && (says === "cluster" ? cluster(s) === cluster(haven) : says === "symbol" ? s % 4 === haven % 4 : true);
+        return planets.filter(on).map((system): Choice => ({ kind: "spread", system, says }));
+      }
       case "hide": {
         const out: Choice[] = [];
         for (let s = 0; s < SYSTEMS; s++) if (!isGate(s) && !this.blocked[s]) out.push({ kind: "portal", system: s });
@@ -3600,6 +3611,13 @@ export class Campaign extends Game {
       case "portal":
         this.stack.pop();
         this.portal = c.system;
+        return;
+      case "haven":
+        this.haven = c.system;
+        return;
+      case "spread":
+        this.rumors.push({ system: c.system, says: c.says, up: false, agents: Array<number>(this.n).fill(0) });
+        if (this.rumors.length === 4) this.stack.pop();
         return;
       case "foundry": {
         const f = t as Extract<Task, { t: "foundries" }>;
@@ -5927,17 +5945,9 @@ export class Campaign extends Game {
       this.issued++;
     }
     if (fate === "F12") {
-      // the Pirate Haven, its 2 True and 2 False Rumors each on a different planet, and 2 Rumors Spread
-      const pick = (planets: number[]) => planets[Math.floor(this.rng() * planets.length)];
-      const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] && !this.blocked[s]);
-      const haven = (this.haven = pick(planets));
-      const free = (s: number) => !this.rumors.some((r) => r.system === s);
-      const place = (says: Rumor["says"], on: (s: number) => boolean) => this.rumors.push({ system: pick(planets.filter((s) => free(s) && on(s))), says, up: false, agents: Array<number>(this.n).fill(0) });
+      // the Pirate places the Haven's 2 True and 2 False Rumors (`rumors`), and 2 Rumors Spread
+      this.haven = null;
       this.rumors = [];
-      place("cluster", (s) => cluster(s) === cluster(haven));
-      place("symbol", (s) => s % 4 === haven % 4);
-      place("false", () => true);
-      place("false", () => true);
       this.courtDeck.push(FATE_CARDS.F1209, FATE_CARDS.F1210);
       this.issued += 2;
       this.laws.push("F1211", "F1212");
@@ -6039,6 +6049,7 @@ export class Campaign extends Game {
       ...order.map((seat): Task => ({ t: "arrange", seat })),
       ...order.filter((seat) => FLAGSHIPS.includes(this.fate[seat]!) && !this.flagship[seat]).map((seat): Task => ({ t: "flagship", seat })),
       ...order.filter((seat) => this.era === 2 && ["F13", "F14", "F15", "F16"].includes(this.fate[seat]!)).map((seat): Task => ({ t: "replenish", seat, to: 8, placed: [] })),
+      ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F12").map((seat): Task => ({ t: "rumors", seat })),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F22").map((seat): Task => ({ t: "passage", seat })),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F17" && !this.players[seat].outrage.length).map((seat): Task => ({ t: "dread", seat })),
       ...order.filter((seat) => this.era === 3 && this.flagship[seat] && C_FATES.some((f) => f.id === this.fate[seat])).map((seat): Task => ({ t: "resettle", seat })),

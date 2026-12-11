@@ -432,6 +432,10 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Scatter the agents on ${court(c.card)}`;
     case "tag":
       return c.k ? `Bring ${c.k} Witness${c.k > 1 ? "es" : ""} along` : "Leave the Witnesses";
+    case "haven":
+      return `Hide the Pirate Haven at ${at(c.system)}`;
+    case "spread":
+      return `Place a ${c.says === "false" ? "False" : "True"} Rumor at ${at(c.system)}`;
     case "portal":
       return `Hide the Portal at ${at(c.system)}`;
     case "clue":

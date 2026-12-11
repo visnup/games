@@ -233,13 +233,34 @@ const FATED: Record<string, Step> = {
       for (let s = c.system & ~3; s < (c.system & ~3) + 4; s++) built += g.buildings[s].filter((b) => b).length;
       return (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
     }),
-  /** Hide the Portal on the planet farthest from the Pathfinder's Flagship. */
+  /**
+   * Hide the Portal where the Pathfinder's Flagship has the longest way to go: a hop costs 1, and 1
+   * more into a system with Blight or one a Rival controls. A planet in a cluster where the
+   * Pathfinder can't pay for a Clue with what it holds counts 3 more.
+   */
   hide(g, d) {
     const c = g as Campaign;
-    const f = c.flagship[(d.seat + 1) % c.n];
+    const seat = (d.seat + 1) % c.n;
+    const f = c.flagship[seat];
     if (!f) return;
-    const dist = hops(c, (s) => s === f.system);
-    return best(d, "portal", (o) => dist[o.system]);
+    const dist = reach(c, [f.system], (s) => 1 + +(c.fresh[s][c.B] + c.damaged[s][c.B] > 0) + +rival(c, s, seat));
+    const held = c.players[seat].slots.filter((r) => r !== null);
+    const pays = (s: number) => held.some((r) => ![1, 2, 3].some((k) => TYPE[s - (s % 4) + k] === r));
+    return best(d, "portal", (o) => dist[o.system] + (pays(o.system) ? 0 : 3));
+  },
+  /** The Pirate Haven goes on the planet farthest from Rivals' ships, 2 hops more if the Pirate controls it. */
+  haven(g, d) {
+    const c = g as Campaign;
+    const dist = reach(c, ships(c, d.seat), () => 1);
+    return best(d, "haven", (o) => dist[o.system] + (c.controller(o.system) === d.seat ? 2 : 0));
+  },
+  /** Each Rumor adds a cluster and a symbol the others don't show, so the pairs point at as many planets as can be. Then farthest from Rivals' ships. */
+  spread(g, d) {
+    const c = g as Campaign;
+    const dist = reach(c, ships(c, d.seat), () => 1);
+    const new_ = (s: number) =>
+      +!c.rumors.some((r) => cluster(r.system) === cluster(s)) + +!c.rumors.some((r) => r.system % 4 === s % 4) + (c.haven !== null && s % 4 !== c.haven % 4 && cluster(s) !== cluster(c.haven) ? 1 : 0);
+    return best(d, "spread", (o) => 100 * new_(o.system) + Math.min(dist[o.system], 99));
   },
   /**
    * The Imperial Council: enforce the Policy we have. Without it, 1.481×. Always changing to War,
@@ -467,6 +488,8 @@ const KINDS: Record<string, Choice["kind"][]> = {
   settle: ["settle"],
   enforce: ["enforce"],
   hide: ["portal"],
+  haven: ["haven"],
+  spread: ["spread"],
   edicts: ["resolve"],
   upgrade: ["upgrade"],
   scheme: ["scheme"],
@@ -763,6 +786,32 @@ function plan(c0: Campaign, d: Decision): number | undefined {
 const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(c.players[seat], "F403");
 
 /** Each system's distance to the nearest one `goal` accepts. */
+/** Each system's cheapest way from any of `from`, paying `cost(t)` to enter `t`. */
+function reach(c: Campaign, from: number[], cost: (s: number) => number): number[] {
+  const dist: number[] = Array(c.adj.length).fill(Infinity);
+  const done: boolean[] = Array(c.adj.length).fill(false);
+  for (const s of from) dist[s] = 0;
+  for (;;) {
+    let u = -1;
+    for (let s = 0; s < dist.length; s++) if (!done[s] && dist[s] < Infinity && (u < 0 || dist[s] < dist[u])) u = s;
+    if (u < 0) return dist;
+    done[u] = true;
+    for (const t of c.adj[u]) dist[t] = Math.min(dist[t], dist[u] + cost(t));
+  }
+}
+
+function rival(c: Campaign, s: number, seat: number) {
+  const k = c.controller(s);
+  return k !== null && k !== seat && k < c.n;
+}
+
+/** The systems with a Rival's fresh or damaged ships. */
+function ships(c: Campaign, seat: number): number[] {
+  const out: number[] = [];
+  for (let s = 0; s < c.fresh.length; s++) for (let p = 0; p < c.n; p++) if (p !== seat && c.fresh[s][p] + c.damaged[s][p] > 0) (out.push(s), (p = c.n));
+  return out;
+}
+
 function hops(c: Campaign, goal: (s: number) => boolean): number[] {
   const dist = Array(c.adj.length).fill(Infinity);
   const queue: number[] = [];
