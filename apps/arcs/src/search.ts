@@ -6,7 +6,7 @@ import type { Campaign } from "./campaign.ts";
 import { fated } from "./fated.ts";
 import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
-import { cluster, isGate, SYSTEMS } from "./map.ts";
+import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
 
 /**
  * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
@@ -27,6 +27,18 @@ export function redeal(g: Game, seat: number, seed: number) {
     const fits = (s: number) => !isGate(s) && !clues.some((x) => x.system === s) && clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
     const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter(fits);
     if (planets.length) k.portal = planets[Math.floor(c.rng() * planets.length)];
+  }
+  // only the Conspirator sees its Conspiracies: any of 4 colors, each at most twice
+  if (k.plots?.length && k.fate![seat] !== "F23") {
+    const colors = shuffle([0, 0, 1, 1, 2, 2, 3, 3], c.rng);
+    k.plots = k.plots.map((x, i) => ({ ...x, of: colors[i] }));
+  }
+  // only the Pirate knows its Haven, and the Rumors a seat has seen narrow it
+  if (k.haven != null && k.fate![seat] !== "F12") {
+    const looked = k.rumors!.filter((r) => r.up || r.agents[seat]);
+    const fits = (s: number) => !!TYPE[s] && looked.every((r) => (r.says === "cluster" ? cluster(s) === cluster(r.system) : r.says === "symbol" ? s % 4 === r.system % 4 : true));
+    const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter(fits);
+    if (planets.length) k.haven = planets[Math.floor(c.rng() * planets.length)];
   }
   return c;
 }
