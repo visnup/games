@@ -402,6 +402,25 @@ const FATED: Record<string, Step> = {
     const j = d.options.findIndex((o) => o.kind === "influence" && fresh(o.card));
     return j < 0 ? undefined : j;
   },
+  /**
+   * Song of Freedom frees the Power leader's city. A Founder in Act II frees any Rival's city, where no
+   * fresh Imperial ship is first, and its own in chapters 1 and 2. Medium had always declined. Kept
+   * Founder: 36.7% complete to 35.6%, wins 31.2% to 33.3% (1,000 campaigns). Against a field without
+   * it, 1.009× (40,000 campaigns).
+   */
+  song(g, d) {
+    const c = g as Campaign;
+    if (c.stack.at(-1)?.t !== "song") return;
+    const founder = c.fate[d.seat] === "F2" && c.era === 2;
+    const lead = Math.max(...c.players.map((p, s) => (s === d.seat ? -1 : p.power)));
+    return best(d, "liberate", (o) => {
+      const owner = c.buildings[o.system][o.slot]!.owner;
+      if (owner === d.seat) return founder && c.chapter <= 2 ? 0 : null;
+      const p = c.players[owner].power;
+      if (!founder && p < lead) return null;
+      return p + (founder && !c.fresh[o.system][c.E] ? 100 : 0);
+    });
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -604,6 +623,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  song: ["liberate"],
   suits: ["secure", "influence"],
   boon: ["loot", "stash", "gain", "feast", "take", "summon", "endow", "insiders", "armistice"],
   free: ["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
