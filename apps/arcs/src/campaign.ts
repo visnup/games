@@ -141,6 +141,7 @@ export type CampaignChoice =
   | { kind: "scatter"; card: number }
   | { kind: "tag"; k: number }
   | { kind: "clue"; slot: number }
+  | { kind: "portal"; system: number }
   | { kind: "banner" }
   | { kind: "spirits"; system: number }
   | { kind: "bodies"; system: number }
@@ -234,6 +235,7 @@ export type CampaignTask =
   | { t: "bargain"; seat: number; n: number }
   | { t: "next" }
   | { t: "flagship"; seat: number }
+  | { t: "hide"; seat: number }
   | { t: "collect"; seat: number; from: number; resource: Resource }
   | { t: "quorum"; seat: number; step: "action" | "policy" }
   | { t: "hero"; seat: number }
@@ -2744,6 +2746,8 @@ export class Campaign extends Game {
           }
         return out.length > 1 ? out : null;
       }
+      case "hide":
+        return Array.from({ length: SYSTEMS }, (_, s): Choice => ({ kind: "portal", system: s })).filter((c) => !isGate((c as { system: number }).system));
       case "requisition": {
         if (!this.imperial) return null;
         const out: Choice[] = [];
@@ -3590,6 +3594,10 @@ export class Campaign extends Game {
         for (const i of c.slots) [this.supply[p.slots[i]!], p.slots[i]] = [this.supply[p.slots[i]!] + 1, null];
         return this.advance(seat, 2);
       }
+      case "portal":
+        this.stack.pop();
+        this.portal = c.system;
+        return;
       case "foundry": {
         const f = t as Extract<Task, { t: "foundries" }>;
         const row = c.piece === "fresh" ? this.fresh[c.system] : this.damaged[c.system];
@@ -5688,6 +5696,8 @@ export class Campaign extends Game {
       p.starports--;
       p.cities--;
       this.fit(seat);
+      // the player to the right writes down a planet
+      this.stack.push({ t: "hide", seat: (seat + this.n - 1) % this.n });
     }
     if (this.fate[seat] === "F11") {
       f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
@@ -5726,8 +5736,6 @@ export class Campaign extends Game {
       const p = this.players[seat];
       p.lore = [...p.lore, "F902"];
       this.issued++;
-      const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !isGate(s));
-      this.portal = planets[Math.floor(this.rng() * planets.length)];
     }
     if (fate === "F16") {
       // Claims of Nobility

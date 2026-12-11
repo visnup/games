@@ -233,6 +233,14 @@ const FATED: Record<string, Step> = {
       for (let s = c.system & ~3; s < (c.system & ~3) + 4; s++) built += g.buildings[s].filter((b) => b).length;
       return (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
     }),
+  /** Hide the Portal on the planet farthest from the Pathfinder's Flagship. */
+  hide(g, d) {
+    const c = g as Campaign;
+    const f = c.flagship[(d.seat + 1) % c.n];
+    if (!f) return;
+    const dist = hops(c, (s) => s === f.system);
+    return best(d, "portal", (o) => dist[o.system]);
+  },
   /**
    * The Imperial Council: enforce the Policy we have. Without it, 1.481×. Always changing to War,
    * Peace or Escalation gave 1.467× to 1.470×.
@@ -458,6 +466,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   answer: ["answer"],
   settle: ["settle"],
   enforce: ["enforce"],
+  hide: ["portal"],
   edicts: ["resolve"],
   upgrade: ["upgrade"],
   scheme: ["scheme"],

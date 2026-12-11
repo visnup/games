@@ -432,6 +432,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Scatter the agents on ${court(c.card)}`;
     case "tag":
       return c.k ? `Bring ${c.k} Witness${c.k > 1 ? "es" : ""} along` : "Leave the Witnesses";
+    case "portal":
+      return `Hide the Portal at ${at(c.system)}`;
     case "clue":
       return `Uncover a clue with ${g.players[seat].slots[c.slot]}`;
     case "banner":
