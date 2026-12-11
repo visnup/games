@@ -1,3 +1,4 @@
+import type { Ambition } from "./cards.ts";
 import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
@@ -28,7 +29,8 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * offered, at 1.718×: the Judge setting the agenda, declaring, purging, exiling, parading, placing
  * agents, swapping with Farseers, uprooting, hushing, or leaving the Empire. At 1.730×, securing
  * the Imperial Council, a vox card or a lore card first. The Conspirator plotting on its own color,
- * or on a color nobody plays. Ending a turn whenever no step picks anything. Placing the Flagship, or
+ * or on a color nobody plays. `conspire` (the leader) moved a forced Conspirator's wins from 78.9% to
+ * 80.4% (20,000 campaigns), within the noise, and a good player plots that way. Ending a turn whenever no step picks anything. Placing the Flagship, or
  * Escalation's Imperial ship, with our most fresh ships. With each Fate forced in our seat (20,000
  * campaigns each, ±0.022), taking these whenever offered: the Caretaker's Golem Beacon and Golem
  * spends (1.601× to 1.614×), the Believer's Teach (1.780× to 1.765×), the Hegemon's Banners (1.662× to
@@ -233,6 +235,16 @@ const FATED: Record<string, Step> = {
       for (let s = c.system & ~3; s < (c.system & ~3) + 4; s++) built += g.buildings[s].filter((b) => b).length;
       return (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
     }),
+  /** Conspire on the player in or tied for first in the box's ambition now. With nobody there, on the player with the most Power. */
+  conspire(g, d) {
+    const c = g as Campaign;
+    const t = c.stack.at(-1) as { t: string; box: Ambition };
+    if (t.t !== "plot") return;
+    const place = c.places(t.box);
+    const top = place.some((x, i) => x === 1 && i < c.n) ? 1 : 2;
+    const power = Math.max(...c.players.map((p) => p.power));
+    return first(d, "plot", (o) => o.of < c.n && place[o.of] === top) ?? first(d, "plot", (o) => o.of < c.n && c.players[o.of].power === power);
+  },
   /**
    * Hide the Portal where the Pathfinder's Flagship has the longest way to go: a hop costs 1, and 1
    * more into a system with Blight or one a Rival controls. A planet in a cluster where the
@@ -488,6 +500,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   settle: ["settle"],
   enforce: ["enforce"],
   hide: ["portal"],
+  conspire: ["plot"],
   haven: ["haven"],
   spread: ["spread"],
   edicts: ["resolve"],
