@@ -421,6 +421,15 @@ const FATED: Record<string, Step> = {
       return p + (founder && !c.fresh[o.system][c.E] ? 100 : 0);
     });
   },
+  /**
+   * The Hegemon Calls Spirits whenever it can, for the resource it wants most, and Calls Bodies whenever it
+   * can. Medium had taken them at random. Against a field without it, 1.053× (±0.014, 40,000 campaigns).
+   * The Hegemon in Act II won 47.3% and completed 29.6%, against 32.8% and 17.4% for the field's.
+   */
+  call(g, d) {
+    const i = best(d, "spirits", (o) => want(g, TYPE[o.system]!));
+    return i ?? first(d, "bodies");
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -623,6 +632,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  call: ["spirits", "bodies"],
   song: ["liberate"],
   suits: ["secure", "influence"],
   boon: ["loot", "stash", "gain", "feast", "take", "summon", "endow", "insiders", "armistice"],
