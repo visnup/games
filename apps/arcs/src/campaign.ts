@@ -974,7 +974,7 @@ export class Campaign extends Game {
   /** Gain Monopolies: a player with more than half of a type's resources in play takes its Monopoly. */
   monopolize() {
     RESOURCES.forEach((r, i) => {
-      const total = 5 - this.boxed.filter((x) => x === r).length;
+      const total = 5 - this.boxed.filter((x) => x === r).length + (r === "psionic" ? this.minted : 0);
       const seat = this.order().find((s) => 2 * this.owned(s, r) > total);
       if (seat === undefined || this.monopolies[i] === seat || this.retired.includes(i)) return;
       if (this.monopolies[i] === null && this.fate[seat] === "F3") this.advance(seat, 1, 2);
@@ -6318,7 +6318,7 @@ export class Campaign extends Game {
     const pacifist = of("F14");
     if (pacifist >= 0) {
       const p = this.players[pacifist];
-      this.advance(pacifist, (p.trophies.some((x) => x.some(Boolean)) ? 0 : 2) + (p.captives.some(Boolean) ? 0 : 1), 2);
+      this.advance(pacifist, (p.trophies.some((x) => x.some(Boolean)) || this.spoils[pacifist] || this.wrecks[pacifist] ? 0 : 2) + (p.captives.some(Boolean) ? 0 : 1), 2);
     }
     const pirate = of("F12");
     if (pirate >= 0) {
