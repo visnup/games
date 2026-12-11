@@ -689,7 +689,7 @@ export class Campaign extends Game {
     // Oath of Peace
     if (a === "warlord" && this.knows(seat, "F1502")) return true;
     // Ire of the Keepers, Ire of the Tycoons and Vow of Survival
-    if ((a === "keeper" && this.knows(seat, "F1902")) || (a === "tycoon" && this.knows(seat, "F2003")) || (a === "tyrant" && this.knows(seat, "F1802"))) return true;
+    if ((a === "keeper" && this.knows(seat, "F1902")) || (a === "tycoon" && this.knows(seat, "F2003") && !this.laws.includes("F2004")) || (a === "tyrant" && this.knows(seat, "F1802"))) return true;
     const ideal = this.ideals[AMBITIONS.indexOf(a)];
     // Repressed Faith: a Faithful card declares no ambition without an Ideal
     if (faithful && !ideal && this.laws.includes("F828")) return true;
@@ -2571,7 +2571,8 @@ export class Campaign extends Game {
         return out.length > 1 ? out : null;
       }
       case "alt":
-        return [{ kind: "stop" }, { kind: "alt" }];
+        // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
+        return this.knows(t.seat, "F2003") && this.markers[t.marker].box === "tycoon" ? [{ kind: "alt" }] : [{ kind: "stop" }, { kind: "alt" }];
       case "passage": {
         const out: Choice[] = [];
         for (let s = 0; s < SYSTEMS; s += 4) if (!this.blocked[s]) out.push({ kind: "passage", system: s });

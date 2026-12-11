@@ -3138,7 +3138,7 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   };
   const g = third("F20");
   const p = g.players[0];
-  assert.deepEqual([p.outrage.slice().sort(), g.barred(0, "tycoon", false), g.objective[0]], [["fuel", "material"], true, 18]);
+  assert.deepEqual([p.outrage.slice().sort(), g.barred(0, "tycoon", false), g.objective[0]], [["fuel", "material"], false, 18]);
   census(g);
   g.stack = [];
   g.gain(0, "fuel");
@@ -3149,9 +3149,11 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   census(g);
   // Edenguard
   g.stack = [];
-  g.declare(1, "tycoon");
+  g.declare(0, "tycoon");
   const task = g.stack.find((t) => t.t === "alt")!;
   g.stack = [task];
+  // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
+  assert.deepEqual(g.options(task), [{ kind: "alt" }]);
   g.apply({ kind: "alt" });
   for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
   const land = TYPE.flatMap((r, s) => (r === "material" || r === "fuel" ? [s] : []));

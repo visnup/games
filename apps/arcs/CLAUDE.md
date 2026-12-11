@@ -121,6 +121,7 @@ In the engine:
 - Feudal Courts: a ransack is a secure, so the ransacker must be the Fief's Lord or a Vassal. A Seat that returns takes its Court token (card errata).
 - The attacker picks which building takes each hit, the Bunker included. A destroyed Bunker is a Trophy (`wrecks`), and it counts for Warlord.
 - The forced Forgive needs no empty slot. The Rival discards if full (card errata).
+- Ire of the Tycoons bars the Guardian from Tycoon, but the Guardian may declare Tycoon as Edenguard (card FAQ). Its Tycoon declare is always Edenguard.
 - The Twisted Passage: "Rival" means another player, so players may battle Imperial ships and Free buildings there. It's a gate, so Gate Stations and Gate Ports build there, and its cities are Psionic.
 - Passage Storms hits each piece there once. Blight is Tough, so one hit does nothing. A Flagship takes its hit on its rightmost Armor, then Upgrade (rules, Flagships in Events). Nobody takes Trophies.
 - The Believer's Act II advances by all the Power an untied first place gains, city bonus included. The card says to count it, with an example of 5 and 5 advancing 10.
