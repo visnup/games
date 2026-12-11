@@ -20,8 +20,9 @@ export function redeal(g: Game, seat: number, seed: number) {
   for (const p of c.players) if (p.seat !== seat) p.hand = pool.splice(0, p.hand.length);
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
   c.courtDeck = shuffle(c.courtDeck, c.rng);
-  // nobody knows the Pathfinder's Portal, only what the Clues say
   const k = c as Partial<Campaign>;
+  if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck, c.rng);
+  // nobody knows the Pathfinder's Portal, only what the Clues say
   if (k.portal != null && !k.opened) {
     const clues = k.clues!;
     const fits = (s: number) => !isGate(s) && !c.blocked[s] && !clues.some((x) => x.system === s) && clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
