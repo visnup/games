@@ -784,10 +784,10 @@ for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice[
  * `route`, 20.2% complete to 42.4%, wins 26.5% to 23.9% (people 48% and 24%, 60,000 campaigns). The
  * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000). The Admiral's
  * `escalate`, `navy` and `patrol`, 12.4 spaces left to 8.1, wins 33.8% to 28.8% (people 28%). Summits
- * with every seat calling, proposing and answering by `guard4`: the Magnate 0.3% complete to 46%
- * (people 40%, 200 campaigns of Act I). The Planet Breaker's planner, from `values.ts`'s `PLAN`.
+ * with every seat calling and proposing: the Magnate 0.3% complete to 78% (people 40%, 200
+ * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "summon", "propose", "guard4", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
 
 let bot: Policy | undefined;
 

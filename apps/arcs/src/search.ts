@@ -6,6 +6,7 @@ import type { Campaign } from "./campaign.ts";
 import { fated } from "./fated.ts";
 import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
+import { cluster, isGate, SYSTEMS } from "./map.ts";
 
 /**
  * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
@@ -19,6 +20,14 @@ export function redeal(g: Game, seat: number, seed: number) {
   for (const p of c.players) if (p.seat !== seat) p.hand = pool.splice(0, p.hand.length);
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
   c.courtDeck = shuffle(c.courtDeck, c.rng);
+  // nobody knows the Pathfinder's Portal, only what the Clues say
+  const k = c as Partial<Campaign>;
+  if (k.portal != null && !k.opened) {
+    const clues = k.clues!;
+    const fits = (s: number) => !isGate(s) && !clues.some((x) => x.system === s) && clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+    const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter(fits);
+    if (planets.length) k.portal = planets[Math.floor(c.rng() * planets.length)];
+  }
   return c;
 }
 
