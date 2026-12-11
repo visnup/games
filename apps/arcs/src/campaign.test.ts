@@ -1320,6 +1320,7 @@ test("Hegemon: the fleet refills to 6 and scraps 4; a Banner goes where only Loy
   const home = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
   g.stack.push({ t: "flagship", seat: 0 });
   g.apply({ kind: "flagship", system: home });
+  for (let k = 0; k < 4; k++) g.apply({ kind: "scrapShip", system: -1 });
   const f = g.flagship[0]!;
   const loyal = g.fresh.reduce((x, r, s) => x + r[0] + g.damaged[s][0], 0);
   assert.deepEqual([g.objective[0], f.upgrades.map((x) => x?.kind ?? null), loyal >= 7, g.scuttled[0]], [14, ["starport", null, null, "starport", null, null], true, 4]);
@@ -1508,8 +1509,19 @@ test("Pirate: a ship goes to each cluster without one; stolen resources go to th
 test("Blight Speaker: 2 ships are scrapped and the fleet refills to 8, a ship a system; Spawn damages a Blight to place another and advances; a won ambition advances by the Blight beside Loyal ships; Blight doesn't end a Catapult", () => {
   const g = fated("F13");
   const p = g.players[0];
-  assert.deepEqual([g.objective[0], g.has(p, "F1302"), g.scuttled[0]], [16, true, 2]);
+  assert.deepEqual([g.objective[0], g.has(p, "F1302")], [16, true]);
   const loyal = () => g.fresh.reduce((x, r, s) => x + r[0] + g.damaged[s][0], 0);
+  const [supply, map] = [p.ships, loyal()];
+  g.stack = [
+    { t: "scrapShip", seat: 0, supply: true },
+    { t: "scrapShip", seat: 0, supply: true },
+  ];
+  let d = g.decision()!;
+  assert.ok(d.options.some((o) => o.kind === "scrapShip" && o.system < 0) && d.options.some((o) => o.kind === "scrapShip" && o.system >= 0));
+  g.apply(d.options.find((o) => o.kind === "scrapShip" && o.system < 0)!);
+  d = g.decision()!;
+  g.apply(d.options.find((o) => o.kind === "scrapShip" && o.system >= 0)!);
+  assert.deepEqual([p.ships, loyal(), g.scuttled[0]], [supply - 1, map - 1, 2]);
   g.stack = [{ t: "replenish", seat: 0, to: 8, placed: [] }];
   const before = loyal();
   const seen = new Set<number>();

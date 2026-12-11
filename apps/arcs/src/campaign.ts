@@ -253,7 +253,7 @@ export type CampaignTask =
   | { t: "guildmaster"; seat: number; suit: Resource }
   | { t: "withdraw"; seat: number; discard?: true }
   | { t: "pilgrimage"; seat: number; card: Court }
-  | { t: "scrapShip"; seat: number }
+  | { t: "scrapShip"; seat: number; supply?: true }
   | { t: "rumor"; seat: number; anywhere?: true }
   | { t: "seek"; seat: number; card: Court }
   | { t: "sponsor"; seat: number }
@@ -2638,7 +2638,7 @@ export class Campaign extends Game {
         return out.length > 1 ? out : null;
       }
       case "scrapShip": {
-        const out: Choice[] = [];
+        const out: Choice[] = t.supply && this.players[t.seat].ships ? [{ kind: "scrapShip", system: -1 }] : [];
         for (let s = 0; s < SYSTEMS; s++) if (this.loose(s, t.seat) + this.damaged[s][t.seat] > 0) out.push({ kind: "scrapShip", system: s });
         return out.length ? out : null;
       }
@@ -3911,9 +3911,14 @@ export class Campaign extends Game {
         this.players[seat].agents--;
         return;
       }
-      case "scrapShip":
+      case "scrapShip": {
         this.stack.pop();
-        return this.scuttle(c.system, (t as Extract<Task, { t: "scrapShip" }>).seat);
+        const { seat } = t as Extract<Task, { t: "scrapShip" }>;
+        if (c.system >= 0) return this.scuttle(c.system, seat);
+        this.players[seat].ships--;
+        this.scuttled[seat] = (this.scuttled[seat] ?? 0) + 1;
+        return;
+      }
       case "seek":
         this.scuttle(this.portal!, c.owner);
         this.players[(t as Extract<Task, { t: "seek" }>).seat].power += 2;
@@ -5735,15 +5740,11 @@ export class Campaign extends Game {
       f.upgrades[SLIPSTREAM] = { kind: "starport", damaged: false };
       f.upgrades[DEFENSE] = { kind: "starport", damaged: false };
       p.starports -= 2;
-      // Replenish to 6 Loyal ships beside the Flagship, then scrap 4: from the supply first
+      // Replenish to 6 Loyal ships beside the Flagship, then scrap any 4
       let loyal = -1;
       for (let s = 0; s < SYSTEMS; s++) loyal += this.fresh[s][seat] + this.damaged[s][seat];
       this.place(seat, f.system, Math.max(0, Math.min(6 - loyal, p.ships)));
-      const supply = Math.min(4, p.ships);
-      p.ships -= supply;
-      const map = Math.min(4 - supply, this.fresh[f.system][seat] - 1);
-      this.fresh[f.system][seat] -= map;
-      this.scuttled[seat] = supply + map;
+      for (let k = 0; k < 4; k++) this.stack.push({ t: "scrapShip", seat, supply: true });
     }
   }
 
@@ -5782,17 +5783,9 @@ export class Campaign extends Game {
       for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === "weapon") this.witnesses.push(s);
     }
     if (fate === "F13") {
-      // Spore Ships. 2 Loyal ships are scrapped, from the supply first, and the fleet refills to 8.
-      const p = this.players[seat];
-      p.guild.push(FATE_CARDS.F1302);
+      // Spore Ships. `next()` scraps 2 Loyal ships from the supply or the map and refills the fleet to 8.
+      this.players[seat].guild.push(FATE_CARDS.F1302);
       this.issued++;
-      for (let k = 0; k < 2; k++) {
-        const s = this.fresh.findIndex((r) => r[seat]);
-        if (p.ships) p.ships--;
-        else if (s >= 0) this.fresh[s][seat]--;
-        else continue;
-        this.scuttled[seat] = (this.scuttled[seat] ?? 0) + 1;
-      }
     }
     if (fate === "F12") {
       // Pirate Hoard and Pirate Fleet
@@ -6049,6 +6042,12 @@ export class Campaign extends Game {
       ...order.map((seat): Task => ({ t: "arrange", seat })),
       ...order.filter((seat) => FLAGSHIPS.includes(this.fate[seat]!) && !this.flagship[seat]).map((seat): Task => ({ t: "flagship", seat })),
       ...order.filter((seat) => this.era === 2 && ["F13", "F14", "F15", "F16"].includes(this.fate[seat]!)).map((seat): Task => ({ t: "replenish", seat, to: 8, placed: [] })),
+      ...order
+        .filter((seat) => this.era === 2 && this.fate[seat] === "F13")
+        .flatMap((seat): Task[] => [
+          { t: "scrapShip", seat, supply: true },
+          { t: "scrapShip", seat, supply: true },
+        ]),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F12").map((seat): Task => ({ t: "rumors", seat })),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F22").map((seat): Task => ({ t: "passage", seat })),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F17" && !this.players[seat].outrage.length).map((seat): Task => ({ t: "dread", seat })),

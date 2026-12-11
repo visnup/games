@@ -311,7 +311,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "pilgrimage":
       return `Go on pilgrimage with a ${c.suit} card`;
     case "scrapShip":
-      return `Scrap a ship at ${at(c.system)}`;
+      return c.system < 0 ? "Scrap a ship from your supply" : `Scrap a ship at ${at(c.system)}`;
     case "seek":
       return `Scrap a ship of ${who(c.owner)}'s at the Portal`;
     case "pilgrim":

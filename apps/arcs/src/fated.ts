@@ -392,6 +392,10 @@ const FATED: Record<string, Step> = {
     if (i >= 0) return i;
     return best(d, "pilgrimage", (o) => c.players.reduce((k, p, s) => k + (s === d.seat ? 0 : p.guild.filter((x) => x.suit === o.suit).length), 0));
   },
+  /** The Blight Speaker's and Hegemon's Act II setups scrap ships from the supply first, keeping the ones on the map. */
+  spores(g, d) {
+    return first(d, "scrapShip", (o) => o.system < 0);
+  },
   /**
    * The Partisan clears Outrage with People's Hero whenever it can. The default's `stop` had taken every
    * chance. A kept Partisan's Act II: 0.4% complete to 3.5%, wins 35.8% to 37.2% (1,000 campaigns).
@@ -542,6 +546,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   throne: ["secure", "influence"],
   hero: ["calm"],
   lore: ["secure"],
+  spores: ["scrapShip"],
   free: ["deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
   shed: ["prelude"],
