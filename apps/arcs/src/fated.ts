@@ -441,6 +441,21 @@ const FATED: Record<string, Step> = {
     c.damaged.forEach((row, s) => c.controls(s, d.seat) && row.forEach((n, o) => o !== d.seat && o !== c.B && (k += n)));
     return k >= 2 ? first(d, "pacify") : undefined;
   },
+  /**
+   * Blight Reapers harvests on a tax pip with no tax to take, for the resource it wants most. Blight Society
+   * spares the Crisis when the holder controls a system with fresh Blight. Medium had never taken either.
+   * Together against a field without them, 0.993× (±0.014, 40,000 campaigns). The Naturalist won 18.7%
+   * against the field's 16.0%, and the Blight Speaker in Act III 49.4% against 43.3%.
+   */
+  harvest(g, d) {
+    if (d.options.some((o) => o.kind === "tax")) return;
+    return best(d, "harvest", (o) => want(g, o.as));
+  },
+  society(g, d) {
+    const c = g as Campaign;
+    if (c.stack.at(-1)?.t !== "society") return;
+    return c.fresh.some((row, s) => s < SYSTEMS && row[c.B] && c.controls(s, d.seat)) ? first(d, "society") : undefined;
+  },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
     const c = g as Campaign;
@@ -643,6 +658,8 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
+  harvest: ["harvest"],
+  society: ["society"],
   pacify: ["pacify"],
   call: ["spirits", "bodies"],
   song: ["liberate"],
