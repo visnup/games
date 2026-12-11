@@ -374,12 +374,18 @@ const FATED: Record<string, Step> = {
     if (c.era !== 1 || c.fate[d.seat] !== "F6" || c.objective[d.seat] <= 0 || c.initiative === d.seat || c.seized !== null) return;
     return best(d, "play", (o) => (o.mode === "surpass" && (!c.surpass || o.card.number > c.surpass[1]) ? -o.card.number : null));
   },
-  /** A kept Caretaker in Act II secures a lore card whenever it can: 10.9% complete to 13.6%, wins 37.9% to 37.9% (1,000 campaigns). Against a field without it, 0.991×. */
+  /**
+   * A kept Caretaker in Act II secures a lore card whenever it can, and influences one when it can't.
+   * Securing alone: 10.9% complete to 13.6%, wins flat. Influencing too: 33.4%, wins 36.7% to 44.5%
+   * (1,000 campaigns). Against a field without it, 1.012× (40,000 campaigns).
+   */
   lore(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.fate[d.seat] !== "F5" || c.objective[d.seat] <= 0) return;
     const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
-    return i < 0 ? undefined : i;
+    if (i >= 0) return i;
+    const j = d.options.findIndex((o) => o.kind === "influence" && c.court[o.card]?.card.kind === "lore");
+    return j < 0 ? undefined : j;
   },
   /** A Rival of the Pirate guesses a planet that the Rumors it has seen allow. */
   sleuth(g, d) {
@@ -579,7 +585,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   surpass: ["play"],
   throne: ["secure", "influence"],
   hero: ["calm"],
-  lore: ["secure"],
+  lore: ["secure", "influence"],
   spores: ["scrapShip"],
   captives: ["captive"],
   sleuth: ["guess"],
