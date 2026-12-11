@@ -592,19 +592,23 @@ Object.assign(TRY, {
     return first(d, "leave");
   },
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
-  guard(g, d) {
-    const no = first(d, "answer", (c) => !c.accept);
-    const yes = first(d, "answer", (c) => c.accept);
-    if (no === undefined || yes === undefined) return no;
-    const c0 = g as Campaign;
-    const t = c0.stack.at(-1) as { from: number; get?: unknown };
-    let gain = 0;
-    for (let seed = 1; seed <= 16; seed++) {
-      const [a, b] = [outlook(c0, yes, seed, [d.seat, t.from], true), outlook(c0, no, seed, [d.seat, t.from], true)];
-      gain += a[0] - b[0] + 2 * (a[1] - b[1]);
-    }
-    return gain > 0 || (gain === 0 && !t.get) ? yes : no;
-  },
+  guard: (g, d) => guard(g as Campaign, d, 2),
+  /** `guard` at 4 Power a space. */
+  guard4: (g, d) => guard(g as Campaign, d, 4),
+} satisfies Record<string, Step>);
+function guard(c0: Campaign, d: Decision, power: number) {
+  const no = first(d, "answer", (c) => !c.accept);
+  const yes = first(d, "answer", (c) => c.accept);
+  if (no === undefined || yes === undefined) return no;
+  const t = c0.stack.at(-1) as { from: number; get?: unknown };
+  let gain = 0;
+  for (let seed = 1; seed <= 16; seed++) {
+    const [a, b] = [outlook(c0, yes, seed, [d.seat, t.from], true), outlook(c0, no, seed, [d.seat, t.from], true)];
+    gain += a[0] - b[0] + power * (a[1] - b[1]);
+  }
+  return gain > 0 || (gain === 0 && !t.get) ? yes : no;
+}
+Object.assign(TRY, {
   /** The Admiral in Act I attacks with Imperial ships whenever it can, at the most assault dice. */
   navy(g, d) {
     const c = g as Campaign;
@@ -632,6 +636,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
   guard: ["answer"],
+  guard4: ["answer"],
   navy: ["battle"],
   patrol: ["move"],
   shards: ["fragment"],
@@ -777,9 +782,12 @@ for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice[
  * holder's wins inside people's interval, though they cost `fated` wins. `fated(undefined, PLAYER)` is
  * the Fate-player. Online Hard stays on `fated`. With each Fate forced against `fated`: the Pathfinder's
  * `route`, 20.2% complete to 42.4%, wins 26.5% to 23.9% (people 48% and 24%, 60,000 campaigns). The
- * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000).
+ * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000). The Admiral's
+ * `escalate`, `navy` and `patrol`, 12.4 spaces left to 8.1, wins 33.8% to 28.8% (people 28%). Summits
+ * with every seat calling, proposing and answering by `guard4`: the Magnate 0.3% complete to 46%
+ * (people 40%, 200 campaigns of Act I). The Planet Breaker's planner, from `values.ts`'s `PLAN`.
  */
-export const PLAYER = ["route", "leave"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "summon", "propose", "guard4", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
 
 let bot: Policy | undefined;
 
