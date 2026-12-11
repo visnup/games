@@ -2,7 +2,7 @@ import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
-import { best, heuristic, NAMES, picking, type Step, want } from "./players.ts";
+import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
 function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) => boolean = () => true): number | undefined {
@@ -312,6 +312,18 @@ const FATED: Record<string, Step> = {
     return first(d, "summit") ?? best(d, "export", (o) => -o.slots.reduce((x, i) => x + want(g, p.slots[i]!), 0));
   },
   /**
+   * The Partisan in Act I, when Medium wouldn't declare, leads its lowest card, so a Rival surpasses
+   * and it can take the initiative back. Keeping the initiative advances nothing. With the Partisan
+   * forced and `surpass` on (20,000 campaigns): 7.0% complete to 7.5%, wins 37.9% to 37.8%. Leading
+   * low even when Medium would declare: 0.6% complete.
+   */
+  yield(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F6" || c.objective[d.seat] <= 0) return;
+    if (STEPS.declare(g, d) !== undefined) return;
+    return best(d, "lead", (o) => (o.declare ? null : -10 * o.card.number - o.card.pips));
+  },
+  /**
    * The Partisan in Act I follows with the lowest card that beats the round's best surpass, so it takes
    * the initiative. With the Partisan forced (20,000 campaigns): 6.0% complete to 6.9%, 5.0 spaces left
    * to 4.9, wins 38.2% to 38.5%. Seizing whenever it could lost: 4.8% complete, wins 33.9%.
@@ -454,6 +466,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spawn: ["spawn"],
   raze: ["hit", "battle", "move"],
   ship: ["summit", "export"],
+  yield: ["lead"],
   surpass: ["play"],
   throne: ["secure", "influence"],
   recover: ["recover"],
