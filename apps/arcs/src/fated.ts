@@ -591,12 +591,49 @@ Object.assign(TRY, {
   leave(g, d) {
     return first(d, "leave");
   },
+  /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
+  guard(g, d) {
+    const no = first(d, "answer", (c) => !c.accept);
+    const yes = first(d, "answer", (c) => c.accept);
+    if (no === undefined || yes === undefined) return no;
+    const c0 = g as Campaign;
+    const t = c0.stack.at(-1) as { from: number; get?: unknown };
+    let gain = 0;
+    for (let seed = 1; seed <= 16; seed++) {
+      const [a, b] = [outlook(c0, yes, seed, [d.seat, t.from], true), outlook(c0, no, seed, [d.seat, t.from], true)];
+      gain += a[0] - b[0] + 2 * (a[1] - b[1]);
+    }
+    return gain > 0 || (gain === 0 && !t.get) ? yes : no;
+  },
+  /** The Admiral in Act I attacks with Imperial ships whenever it can, at the most assault dice. */
+  navy(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F7" || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    return best(d, "battle", (o) => (o.imperial ? 10 * o.assault + o.skirmish : null));
+  },
+  /** The Admiral in Act I moves Imperial ships toward the nearest Blight or Free building. */
+  patrol(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F7" || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    const prey = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B] > 0 || c.buildings[s].some((b) => b?.owner === c.F);
+    return toward(c, d, prey, (o) => !!o.imperial?.[0]);
+  },
+  /** The Admiral in Act I sets the Escalation policy, whose Imperial ships it advances for. */
+  escalate(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F7" || !c.objective[d.seat]) return;
+    return c.govern[0] === "escalation" ? first(d, "enforce") : first(d, "policy", (o) => o.policy === "escalation");
+  },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   route: ["move"],
   oracle: ["foil"],
   summon: ["summit"],
   propose: ["offer", "ask"],
+  escalate: ["enforce", "policy"],
+  guard: ["answer"],
+  navy: ["battle"],
+  patrol: ["move"],
   shards: ["fragment"],
   forge: ["prepare"],
   smash: ["breakWorld"],
@@ -611,7 +648,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
  * Each of `seats`' Power margin less twice its objective left, after taking option `i` (if any) on a
  * copy of `c0` and playing on with `fated` to the end of the next chapter.
  */
-function outlook(c0: Campaign, i: number | null, seed: number, seats: number[]): number[] {
+function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], spaces = false): number[] {
   const c = c0.clone() as Campaign;
   c.rng = mulberry32(seed);
   const me = (bot ??= fated());
@@ -623,7 +660,7 @@ function outlook(c0: Campaign, i: number | null, seed: number, seats: number[]):
   } catch {
     return seats.map(() => -30);
   }
-  return seats.map((s) => c.margin(s) - 2 * c.objective[s]);
+  return seats.map((s, k) => (spaces && k ? c.objective[s] : c.margin(s) - 2 * c.objective[s]));
 }
 
 /** The Negotiation actions a bot trades: resources by type, Favors, Captives, Trophies and the Empire. */

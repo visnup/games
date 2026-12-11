@@ -98,7 +98,7 @@ export const isAction = (d: Decision) => d.options.length > 1 && !isCards(d) && 
  * The options the action model weighs: `pick`, and the rest but for moves of some ships (all
  * fresh, all but one fresh, or everything stay) and battles that mix assault dice in.
  */
-export function candidates(g: Game, d: Decision, pick: number): number[] {
+export function candidates(g: Game, d: Decision, pick: number, assault = false): number[] {
   const out: number[] = [];
   d.options.forEach((c, i) => {
     if (i !== pick) {
@@ -108,7 +108,7 @@ export function candidates(g: Game, d: Decision, pick: number): number[] {
         const everything = c.fresh === f && c.damaged === g.ships(c.from, d.seat) - f;
         if (!everything && (c.damaged || !c.fresh || (c.fresh !== f && c.fresh !== f - 1))) return;
       }
-      if (c.kind === "battle" && (c.assault || (c.raid && c.skirmish))) return;
+      if (c.kind === "battle" && !assault && (c.assault || (c.raid && c.skirmish))) return;
     }
     out.push(i);
   });

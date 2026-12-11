@@ -97,13 +97,13 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  * It scores a playout's end by `score`, by default `value`, the seat's chance of winning the
  * campaign. It keeps `base`'s pick unless the race drops it.
  */
-export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value): Policy {
+export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value, assault = false): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
       const card = d.options.length > 1 && isCards(d);
       if (!card && !isAction(d)) return pick;
-      const which = card ? d.options.map((_, i) => i) : candidates(g, d, pick);
+      const which = card ? d.options.map((_, i) => i) : candidates(g, d, pick, assault);
       if (which.length < 2) return pick;
       const seed = Math.floor(g.rng() * 2 ** 31);
       const era = (g as Game & { era: number }).era;
