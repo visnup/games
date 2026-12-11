@@ -300,6 +300,58 @@ const FATED: Record<string, Step> = {
       )
     );
   },
+  /**
+   * The Steward in Act I secures the Imperial Council whenever it can, and influences it while a Rival
+   * has as many agents there. A Regent who secures the Council becomes First Regent, and the Steward
+   * advances only for ambitions won as First Regent. With the Steward forced (20,000 campaigns): 6.3%
+   * complete to 14.9%, 13.0 spaces left to 8.9, wins 31.2% to 31.5%.
+   */
+  throne(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F1" || c.objective[d.seat] <= 0) return;
+    const at = c.court.findIndex((x) => x.card.kind === "council");
+    if (at < 0) return;
+    const i = d.options.findIndex((o) => o.kind === "secure" && o.card === at);
+    if (i >= 0) return i;
+    const mine = c.court[at].agents[d.seat] ?? 0;
+    if (!c.court[at].agents.some((k, s) => s !== d.seat && s < c.n && k >= mine)) return;
+    const j = d.options.findIndex((o) => o.kind === "influence" && o.card === at);
+    return j < 0 ? undefined : j;
+  },
+  /**
+   * The Advocate in Act I: Recover, discard a Guild card with no effect, secure Guild cards and use their
+   * Preludes whenever it can. With the Advocate forced (20,000 campaigns), its completion went from
+   * 0.1% to 12.0% and its spaces left from 15.0 to 9.1, wins 36.2% to 35.8%. Declaring an ambition
+   * it places in, to keep Guild Overseers open, changed nothing (9.5% complete).
+   */
+  recover(g, d) {
+    const c = g as Campaign;
+    return c.era === 1 && c.fate[d.seat] === "F4" && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
+  },
+  /** The Advocate holding Guild Overseers discards a Guild card with no effect whenever it can in Act I. */
+  shed: Object.assign(
+    (g: Game, d: Decision) => {
+      const c = g as Campaign;
+      if (c.era !== 1 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+      const i = d.options.findIndex((o) => o.kind === "prelude" && o.empty);
+      return i < 0 ? undefined : i;
+    },
+    { empty: true },
+  ),
+  /** The Advocate secures a Guild card whenever it can in Act I. */
+  guilds(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0) return;
+    const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "guild");
+    return i < 0 ? undefined : i;
+  },
+  /** The Advocate holding Guild Overseers uses a Guild card's Prelude whenever it can in Act I. */
+  use(g, d) {
+    const c = g as Campaign;
+    if (!advocating(c, d.seat)) return;
+    const i = d.options.findIndex((o) => o.kind === "prelude" && !o.empty);
+    return i < 0 ? undefined : i;
+  },
   /** Pick the Fate with the most edge in `WORTH`. Without a pick list, 1.056×. */
   fate(g, d) {
     if (!d.options.every((c) => c.kind === "fate")) return;
@@ -379,25 +431,15 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fief: ["fief"],
   spawn: ["spawn"],
   raze: ["hit", "battle", "move"],
+  throne: ["secure", "influence"],
+  recover: ["recover"],
+  shed: ["prelude"],
+  guilds: ["secure"],
+  use: ["prelude"],
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */
 const TRY: Record<string, Step> = {
-  /** The Advocate holding Guild Overseers Recovers whenever it can in Act I. */
-  recover(g, d) {
-    const c = g as Campaign;
-    return c.era === 1 && c.fate[d.seat] === "F4" && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
-  },
-  /** The Advocate holding Guild Overseers discards a Guild card with no effect whenever it can in Act I. */
-  shed: Object.assign(
-    (g: Game, d: Decision) => {
-      const c = g as Campaign;
-      if (c.era !== 1 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
-      const i = d.options.findIndex((o) => o.kind === "prelude" && o.empty);
-      return i < 0 ? undefined : i;
-    },
-    { empty: true },
-  ),
   /** The Planet Breaker takes every Fragment it can. */
   shards(g, d) {
     return (g as Campaign).fate[d.seat] === "F11" ? first(d, "fragment") : undefined;
@@ -500,8 +542,6 @@ Object.assign(TRY, {
   },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
-  recover: ["recover"],
-  shed: ["prelude"],
   oracle: ["foil"],
   summon: ["summit"],
   propose: ["offer", "ask"],
@@ -615,6 +655,9 @@ function plan(c0: Campaign, d: Decision): number | undefined {
   plans.set(planKey(c0, me, pick.to, pick.give, made(c0) + 1), pick.get);
   return pick.i;
 }
+
+/** The Advocate holding Guild Overseers in Act I, its objective not done. */
+const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(c.players[seat], "F403");
 
 /** Each system's distance to the nearest one `goal` accepts. */
 function hops(c: Campaign, goal: (s: number) => boolean): number[] {
