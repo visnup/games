@@ -374,12 +374,18 @@ const FATED: Record<string, Step> = {
     if (c.era !== 1 || c.fate[d.seat] !== "F6" || c.objective[d.seat] <= 0 || c.initiative === d.seat || c.seized !== null) return;
     return best(d, "play", (o) => (o.mode === "surpass" && (!c.surpass || o.card.number > c.surpass[1]) ? -o.card.number : null));
   },
-  /**
+  /** A kept Caretaker in Act II secures a lore card whenever it can: 10.9% complete to 13.6%, wins 37.9% to 37.9% (1,000 campaigns). Against a field without it, 0.991×. */
+  lore(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F5" || c.objective[d.seat] <= 0) return;
+    const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
+    return i < 0 ? undefined : i;
+  } /**
    * Take what a card gives for nothing: deliver Pilgrims, take Banners as Trophies, release Captives, scrap
    * others' ships at the Portal, place Sycophants and the Overlord's ships, repair the Flagship, and send
    * Rivals on a Pilgrimage of the suit they hold most of. The default's `stop` took all of these. Against
    * a field without it, 1.006× (40,000 campaigns).
-   */
+   */,
   free(g, d) {
     const c = g as Campaign;
     const i = d.options.findIndex((o) => o.kind === "deliver" || o.kind === "colors" || o.kind === "release" || o.kind === "fawn" || o.kind === "dread" || o.kind === "refit" || (o.kind === "seek" && o.owner !== d.seat));
@@ -535,6 +541,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   surpass: ["play"],
   throne: ["secure", "influence"],
   hero: ["calm"],
+  lore: ["secure"],
   free: ["deliver", "colors", "release", "fawn", "dread", "refit", "seek", "pilgrimage"],
   recover: ["recover"],
   shed: ["prelude"],
@@ -689,17 +696,26 @@ Object.assign(TRY, {
     const prey = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B] > 0 || c.buildings[s].some((b) => b?.owner === c.F);
     return toward(c, d, prey, (o) => !!o.imperial?.[0]);
   },
-  /** A kept Caretaker in Act II secures a lore card whenever it can: 10.9% complete to 15.2%, wins 37.9% to 38.4% (1,000 campaigns). */
-  lore(g, d) {
+
+  /**
+   * A kept Admiral in Act II moves fresh Imperial ships toward the nearest planet without them, leaving
+   * one behind on a planet. With `escalate` in Act II too, under Medium: 4.3% complete to 8.0%, wins
+   * 37.5% to 33.3% (400 campaigns). The Fate-player: 12% to 16%, wins 25.0% to 26.6% (100).
+   */
+  occupy(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F5" || c.objective[d.seat] <= 0) return;
-    const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
-    return i < 0 ? undefined : i;
+    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0 || !c.regent[d.seat]) return;
+    return toward(
+      c,
+      d,
+      (s) => !isGate(s) && !c.fresh[s][c.E],
+      (o) => !!o.imperial?.[0] && (isGate(o.from) || c.fresh[o.from][c.E] > o.imperial[0]),
+    );
   },
-  /** The Admiral in Act I sets the Escalation policy, whose Imperial ships it advances for. */
+  /** The Admiral in Acts I and II sets the Escalation policy, whose Imperial ships it advances for. */
   escalate(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F7" || !c.objective[d.seat]) return;
+    if (c.era > 2 || c.fate[d.seat] !== "F7" || !c.objective[d.seat]) return;
     return c.govern[0] === "escalation" ? first(d, "enforce") : first(d, "policy", (o) => o.policy === "escalation");
   },
 } satisfies Record<string, Step>);
@@ -713,7 +729,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   guard4: ["answer"],
   navy: ["battle"],
   patrol: ["move"],
-  lore: ["secure"],
+  occupy: ["move"],
   shards: ["fragment"],
   forge: ["prepare"],
   smash: ["breakWorld"],
@@ -888,7 +904,7 @@ for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice[
  * with every seat calling and proposing: the Magnate 0.3% complete to 78% (people 40%, 200
  * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
 
 let bot: Policy | undefined;
 
