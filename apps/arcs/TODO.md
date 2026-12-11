@@ -59,7 +59,7 @@ Ordered by how much of the gap a step closes for its core-hours. Costs are rough
       - The Admiral: `escalate`, `navy` and `patrol` leave 8.1 spaces under Medium and 5.7 under the search. They're in `PLAYER`.
       - The Founder: leaving the Empire whenever it can completes it 7.4% and wins 31.5%, against people's 33%. That passes the new rule.
       - The Magnate: Summits with every seat proposing and guarding complete it 46%. `summon`, `propose` and `guard4` are in `PLAYER`. They cost Medium 40 times its time, so they're not in `fated`.
-   2. Then kept A Fates in Act II (people 48% to 100%, bots 2% to 40%), the B Fates, and C completion (39% pooled against 17%). The Pathfinder routing to planets where it can pay for a Clue completes 42% (people 48%) and wins 23.9% (people 24%).
+   2. Then kept A Fates in Act II. People complete them 48% to 100%. With `act.ts --act 2 --kept`, the Fate-player completes 6% to 55% and `fated` 0% to 10%. The Steward, Magnate, Partisan and Admiral sit lowest. Then the B Fates, and C completion (39% pooled against 17%). The Pathfinder routing to planets where it can pay for a Clue completes 42% (people 48%) and wins 23.9% (people 24%).
 
 4. **`foil`** (1). Medium's Conspirator wins 61% at 3 and 4 players, and people's won 39%. Tally whom each Conspiracy names against the ambition's standings at scoring, from 20,000 `fated` campaigns. A rule that guesses right more than half the time becomes `foil`. Without one, the guide keeps `oracle` (46%) as the bound. Hard's Conspirator already sits near people's (33%).
 5. **Realism that needs no new data** (2). Three checks, each a table in `HISTORY.md` and a line in the guide.
