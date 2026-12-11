@@ -6,8 +6,10 @@
  * Breaker whenever it's offered, and in each campaign one seat picks at random 5% of the time. Half
  * the seats add the Fate-player's steps (`PLAYER`), so the Fates they finish have fate-wins to learn.
  * `node scripts/values.ts --n 20000` writes `dataset/values.csv`: campaign, the features, won, then fate-won.
+ * `--runs <dir>,…` adds the same rows from `campaign.ts` runs, such as the Fate-player's.
  */
-import { writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
@@ -15,6 +17,7 @@ import { Campaign, READY } from "../src/campaign.ts";
 import { fated, PLAYER } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { features } from "../src/value.ts";
+import type { Row } from "./campaign.ts";
 
 export const PLAN = ["raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
 
@@ -54,9 +57,25 @@ export function rows(seed: number, n: number): number[][] {
   return out;
 }
 
+/** The same rows from a `campaign.ts` run's saved campaigns, with campaign numbers spread over `n`. */
+function saved(dir: string, n: number): number[][] {
+  const out: number[][] = [];
+  for (const file of readdirSync(dir).filter((x) => x.endsWith(".jsonl.gz")))
+    for (const line of gunzipSync(readFileSync(`${dir}/${file}`))
+      .toString()
+      .split("\n")
+      .filter(Boolean)) {
+      const r = JSON.parse(line) as Row;
+      const end = r.acts.at(-1)!.fate;
+      for (const ch of r.chapters) ch.seats.forEach(({ f }, s) => out.push([(r.i * 7919) % n, ...f, +(r.winner === s), +(r.winner === s && end[s] === `F${f[9]}`)]));
+    }
+  return out;
+}
+
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" } } });
+  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, runs: { type: "string", default: "" } } });
   const all = await parallel<number[][]>(import.meta.url, "rows", [], Number(args.n), (a, b) => a.concat(b));
+  for (const dir of args.runs.split(",").filter(Boolean)) all.push(...saved(dir, Number(args.n)));
   writeFileSync(new URL("../dataset/values.csv", import.meta.url), all.map((r) => r.join(",")).join("\n") + "\n");
   console.log(`${all.length} rows`);
 }
