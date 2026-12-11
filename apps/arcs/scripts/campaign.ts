@@ -5,7 +5,7 @@
  * and the field, and the objective spaces left at the Act's end. An Act III objective counts as
  * complete only for the winner.
  * `--test` is `medium`, `fated`, `fated-<step>` without one of its steps, its own or Medium's, or
- * `fated+<step>+…` with trial steps. `player` is the Fate-player: `fated` with `PLAYER`'s steps. `player+<step>+…` adds trial steps to it. `spaces16` is that search scored by spaces left, the ceiling test. `search16` is the online Hard on 16 redeals, and `search16+<step>`
+ * `fated+<step>+…` with trial steps. `player` is the Fate-player: `fated` with `PLAYER`'s steps. `player+<step>+…` adds trial steps to it. `spaces16` is that search scored by spaces left, the ceiling test. `spaces16x10` scores a space at 10 points of win chance instead of 1,000. `search16` is the online Hard on 16 redeals, and `search16+<step>`
  * searches over `fated` with those trial steps.
  * `--field` plays the other seats the same way as `--test` does, `medium` by default.
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
@@ -98,9 +98,10 @@ export function player(name: string): Policy {
   if (name.startsWith("fated+")) return fated(undefined, name.slice(6).split("+"));
   if (name === "player" || name.startsWith("player+")) return fated(undefined, [...PLAYER, ...name.split("+").slice(1)]);
   if (name.startsWith("spaces")) {
-    const [deals, ...add] = name.slice(6).split("+");
+    const [knobs, ...add] = name.slice(6).split("+");
+    const [deals, weight] = knobs.split("x").map(Number);
     const base = fated(undefined, add);
-    const search = campaignSearch(base, Number(deals) || 64, spaces);
+    const search = campaignSearch(base, deals || 64, spaces(weight || 1000));
     return { choose: (g, d) => ((g as Campaign).era < 3 ? search : base).choose(g, d) };
   }
   if (name.startsWith("search")) {

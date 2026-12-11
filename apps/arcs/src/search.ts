@@ -139,10 +139,14 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
 }
 
 /**
- * The ceiling test's score: the fewest spaces of objective left, then `value`. A playout that crosses
+ * The Fate-player's score: `value` less `weight` points of win chance a space of objective left.
+ * At 1,000, the ceiling test's, the fewest spaces left come first. A playout that crosses
  * into the next Act counts a kept Fate as 0 left, and a lost one as the spaces left at the decision.
  */
-export const spaces = (c: Campaign, seat: number, from: Campaign) => value(c, seat) - 1000 * (c.era === from.era ? c.objective[seat] : c.fate[seat] === from.fate[seat] ? 0 : from.objective[seat]);
+export const spaces =
+  (weight = 1000) =>
+  (c: Campaign, seat: number, from: Campaign) =>
+    value(c, seat) - weight * (c.era === from.era ? c.objective[seat] : c.fate[seat] === from.fate[seat] ? 0 : from.objective[seat]);
 
 /**
  * Online Hard in a campaign. On 480 campaigns on 2026-12-09 it won 2.531× a fair share against
