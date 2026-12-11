@@ -90,6 +90,9 @@ export function save(dir: string, seed: number, rows: object[]) {
   writeFileSync(`${dir}/${seed}.jsonl.gz`, gzipSync(rows.map((r) => JSON.stringify(r) + "\n").join("")));
 }
 
+/** Summit steps too slow for a search's playouts, which play without them. */
+const SLOW = ["summon", "propose", "guard", "guard4"];
+
 /** A player by its name on the command line. */
 export function player(name: string): Policy {
   if (name === "medium") return defaultPolicy;
@@ -100,11 +103,13 @@ export function player(name: string): Policy {
   if (name.startsWith("spaces")) {
     const [knobs, ...add] = name.slice(6).split("+");
     const [deals, weight] = knobs.replace(/a$/, "").split("x").map(Number);
-    const base = fated(
+    const steps = add.flatMap((x) => (x === "player" ? PLAYER : [x]));
+    const base = fated(undefined, steps);
+    const rollout = fated(
       undefined,
-      add.flatMap((x) => (x === "player" ? PLAYER : [x])),
+      steps.filter((x) => !SLOW.includes(x)),
     );
-    const search = campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"));
+    const search = campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"), rollout);
     return { choose: (g, d) => ((g as Campaign).era < 3 ? search : base).choose(g, d) };
   }
   if (name.startsWith("search")) {
