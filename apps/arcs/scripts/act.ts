@@ -4,6 +4,7 @@
  * then plays that seat through the Act, and `--field` (`fated` by default) the other seats. From the next Act's start, `--rollouts` redealt playouts
  * with `fated` in every seat give the test seat's chance of winning the campaign. Every test player
  * sees the same campaigns, so their chances pair up. `--fate F7,F11` deals the test seat the Admiral first.
+ * `--kept` completes the test seat's objective in the Act before, so `--fate F3,F3 --act 2 --kept` plays a kept Magnate's Act II.
  * Each run saves an `ActRow` per campaign to `dataset/runs/<time>-act-<test>-<fate>-<act>/`.
  * `node scripts/act.ts --test searchv16 --fate F11 --n 480`
  */
@@ -25,7 +26,7 @@ type Tally = Record<string, number>;
  */
 export type ActRow = Pick<Row, "i" | "players" | "me" | "power" | "chapters"> & { fates: (string | null)[]; done: number; p: number };
 
-export function act(test: string, field: string, fates: string, era: number, rollouts: number, dir: string, seed: number, n: number): Tally {
+export function act(test: string, field: string, fates: string, era: number, rollouts: number, kept: boolean, dir: string, seed: number, n: number): Tally {
   const bot = fated();
   const me = player(test);
   const them = player(field);
@@ -56,6 +57,7 @@ export function act(test: string, field: string, fates: string, era: number, rol
       let d = g.decision();
       for (; d && g.era < era; d = g.decision()) {
         ch.see();
+        if (kept && g.era === era - 1 && g.fate[seat] === fate) g.objective[seat] = 0;
         g.apply(d.options[g.policies[d.seat].choose(g, d)]);
       }
       if (!d || g.fate[seat] !== fate) continue;
@@ -98,10 +100,11 @@ if (import.meta.main) {
       act: { type: "string", default: "2" },
       rollouts: { type: "string", default: "32" },
       n: { type: "string", default: "480" },
+      kept: { type: "boolean", default: false },
     },
   });
   const dir = runs("act.ts", `act-${args.test}-${args.field}-${args.fate}-${args.act}`, args);
-  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.field, args.fate, Number(args.act), Number(args.rollouts), dir], Number(args.n), (a, b) => ({
+  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.field, args.fate, Number(args.act), Number(args.rollouts), args.kept, dir], Number(args.n), (a, b) => ({
     ...a,
     ...Object.fromEntries(Object.entries(b).map(([k, v]) => [k, (a[k] ?? 0) + v])),
   }));
