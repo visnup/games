@@ -291,3 +291,4 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-11, Escalation's Requisition under Medium: an Admiral places next to the most planets with no fresh Imperial ship, and others where they have the most ships. Against a field that places at random, 0.999× (±0.014, 40,000 campaigns). Not adopted. Medium's Admiral completes Act I in none of 1,453 seats either way.
 - 2026-12-11, Song of Freedom's Crisis under Medium freeing the city in the system where its ships are weakest against Rivals': 1.001× (±0.014, 40,000 campaigns) against a random pick. Not adopted.
 - 2026-12-11, a Rival of the Judge raiding under Vow of Fairness takes back its own Trophies and Captives first: 1.006× (±0.014, 40,000 campaigns). Not adopted.
+- 2026-12-11, the Steward bargaining with Dealmakers when the Rival has 2 or more agents on the card: 0.993× (±0.014, 40,000 campaigns). Not adopted.
