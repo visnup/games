@@ -216,6 +216,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 ## Conspiracies
 
 - 2026-12-09: Medium never foils (0 of 1,163 chances in 600 campaigns), so "bots guess at random" in the README was wrong. With the Conspirator forced in one `fated` seat, 20,000 campaigns each: Rivals never foiling, it won 64.5% and completed 62.6%. Foiling at random whenever offered, 72.4% and 71.1%. Foiling only right guesses (`oracle`), 46.1% and 42.5%. The other C Fates won 21% to 26% there, so its rank holds.
+- 2026-12-11: `unmask` went into Medium. A Rival foils a Conspiracy that names the sole leader of its box's ambition, the player `conspire` names. It guessed right 61% of the time (1,705 of 2,776 guesses, 2,000 campaigns). One seat foiling won 1.027× (±0.014) against `fated`. With every seat foiling, the Conspirator won 60.7% instead of 66.2%, and 45.8% against `oracle` (40,000 campaigns each). People's won 39%.
+- 2026-12-11: `heuristic`'s kind masks were two 32-bit words, and Choice has 178 kinds. A step whose kinds were all numbered past 64 got an empty mask and ran on every decision. A kind past 64 also set another kind's bit. So a first try at `unmask` answered every decision with a "stop" option and scored 0.688×. I widened the masks to 8 words, and `bit()` throws past 256 kinds. `fated` in every seat replayed all 40,000 campaigns row for row, with 2% less CPU. The Fate-player's picks changed: 1.503× to 1.496× (±0.049, 4,000 campaigns). The kept Admiral went from 20.5% done and 31.1% wins to 20.5% and 31.6%. The kept Magnate didn't change.
 
 ## Fate picks
 

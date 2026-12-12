@@ -67,9 +67,8 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
  * spaces left to 12.0 (20,000 campaigns). The Judge's Arbiter giving the piece that adds a tie for
  * first: 0.941× to 0.942×, but the Judge's own wins fell from 24.0% to 22.1% (20,000 campaigns). Giving
  * pieces that also close the gap to first, with `agenda`: 5.1% complete instead of 0.2%, and 21.4% wins.
- * Medium never foils: 0 of 1,163 chances in 600 campaigns. With the Conspirator forced in our seat and
- * Rivals foiling (20,000 campaigns each), its wins went from 64.5% to 72.4% when they guessed at
- * random whenever they could, and to 46.1% when they guessed only right (`oracle` in `TRY`).
+ * Rivals foil with `unmask`. With every seat guessing only right (`oracle` in `TRY`), the Conspirator
+ * wins 45.8% instead of `unmask`'s 60.7% (40,000 campaigns each).
  * Calling every Summit and proposing a trade (`summon` and `propose` in `TRY`), against `fated` in
  * every other seat: 1.015× to 1.003× (6,000 campaigns each, ±0.037). The Magnate ended Act I with 8.3
  * spaces left instead of 10.0 and won 39.0% instead of 39.5%. It took 455 s against 11 s. With every
@@ -236,6 +235,15 @@ const FATED: Record<string, Step> = {
       return (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
     }),
   /** Conspire on the player in or tied for first in the box's ambition now. With nobody there, on the player with the most Power. */
+  /**
+   * A Rival foils a Conspiracy that names the sole leader of its box's ambition, which `conspire` names.
+   * It's right 61% of the time. One seat doing it wins 1.027× (±0.014) against `fated`, and with every
+   * seat doing it the Conspirator wins 60.7% instead of 66.2% (40,000 campaigns each, people 39%).
+   */
+  unmask(g, d) {
+    const c = g as Campaign;
+    return first(d, "foil", (o) => o.of < c.n && c.places(c.plots[o.plot].box)[o.of] === 1) ?? first(d, "stop");
+  },
   conspire(g, d) {
     const c = g as Campaign;
     const t = c.stack.at(-1) as { t: string; box: Ambition };
@@ -657,6 +665,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   settle: ["settle"],
   enforce: ["enforce"],
   hide: ["portal"],
+  unmask: ["foil"],
   conspire: ["plot"],
   haven: ["haven"],
   spread: ["spread"],

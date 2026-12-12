@@ -442,9 +442,14 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   stop: ["stop"],
   rest: ["prune"],
 };
-/** Each kind a step picks, numbered. Masks of them take two 32-bit words. */
+/** Each kind a step picks, numbered. Masks of them take `WORDS` 32-bit words. */
 const BIT: Partial<Record<Choice["kind"], number>> = {};
-const bit = (k: Choice["kind"]) => (BIT[k] ??= Object.keys(BIT).length);
+const WORDS = 8;
+const bit = (k: Choice["kind"]) => {
+  const b = (BIT[k] ??= Object.keys(BIT).length);
+  if (b >= 32 * WORDS) throw new Error(`more than ${32 * WORDS} kinds`);
+  return b;
+};
 for (const k of Object.values(PICKS).flat()) bit(k);
 
 /** A step that runs only when the decision has an option of one of `kinds`. */
@@ -454,15 +459,16 @@ export const picking = (kinds: Choice["kind"][], step: Step): Step => Object.ass
 export function heuristic(...steps: (StepName | Step)[]): Policy {
   const fs = steps.map((s) => (typeof s === "string" ? STEPS[s] : s));
   const masks = steps.map((s) => {
-    const m = [0, 0];
-    for (const k of typeof s === "string" ? PICKS[s] : ((s as { picks?: Choice["kind"][] }).picks ?? [])) m[bit(k) >> 5] |= 1 << (bit(k) & 31);
+    const kinds = typeof s === "string" ? PICKS[s] : ((s as { picks?: Choice["kind"][] }).picks ?? []);
+    if (!kinds.length) return null;
+    const m = new Int32Array(WORDS);
+    for (const k of kinds) m[bit(k) >> 5] |= 1 << (bit(k) & 31);
     return m;
   });
   const raw = fs.filter((f) => (f as { empty?: boolean }).empty);
   return {
     choose(g, d) {
-      let lo = 0;
-      let hi = 0;
+      const seen = new Int32Array(WORDS);
       for (const c of d.options) {
         // no step takes an empty Guild discard yet
         if (c.kind === "prelude" && c.empty) {
@@ -475,12 +481,15 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
         }
         const b = BIT[c.kind];
         if (b === undefined) continue;
-        if (b < 32) lo |= 1 << b;
-        else hi |= 1 << (b - 32);
+        seen[b >> 5] |= 1 << (b & 31);
       }
       for (let j = 0; j < fs.length; j++) {
-        const [mlo, mhi] = masks[j];
-        if ((mlo || mhi) && !(mlo & lo) && !(mhi & hi)) continue;
+        const m = masks[j];
+        if (m) {
+          let hit = 0;
+          for (let w = 0; w < WORDS; w++) hit |= m[w] & seen[w];
+          if (!hit) continue;
+        }
         const i = fs[j](g, d);
         if (i !== undefined) return i;
       }
