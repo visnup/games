@@ -4,7 +4,7 @@
  * `--search` picks too, on a clone. Tallies the decisions where the two differ, by the kinds each
  * picked. `--moves` labels each move by the systems it adds to the seat's control. `--from` offsets the
  * seeds, so shards can run side by side. `--detail` labels influences, secures, seizes, plays and taxes
- * by what they act on.
+ * by what they act on. `--kept` completes the Fate's objective in the Act before, so the seat keeps it.
  * `node scripts/differ.ts --fate F2 --act 1 --test player --search spaces16+player --n 20`
  */
 import { parseArgs } from "node:util";
@@ -25,6 +25,7 @@ const { values: args } = parseArgs({
     from: { type: "string", default: "0" },
     moves: { type: "boolean" },
     detail: { type: "boolean" },
+    kept: { type: "boolean" },
   },
 });
 const fate = args.fate!;
@@ -44,7 +45,9 @@ const label = (c: Campaign, o: Choice) => {
     const after = c.clone();
     after.apply(o);
     const mine = (x: Campaign) => Array.from({ length: SYSTEMS }, (_, s) => x.controller(s)).filter((w) => w === me).length;
-    return `move ${mine(after) - mine(c)} control, to ${ctl(m.to) === null ? "none" : ctl(m.to) === me ? "mine" : ctl(m.to)! >= c.n ? "npc" : "rival"}`;
+    const prey = c.fresh[m.to][c.B] + c.damaged[m.to][c.B] > 0 || c.buildings[m.to].some((b) => b?.owner === c.F);
+    const imp = (o as { imperial?: number[] }).imperial?.[0] ? " imperial" : "";
+    return `move${imp} ${mine(after) - mine(c)} control, to ${ctl(m.to) === null ? "none" : ctl(m.to) === me ? "mine" : ctl(m.to)! >= c.n ? "npc" : "rival"}${prey ? " prey" : ""}`;
   }
   if (o.kind === "lead") return `lead${x.declare ? " declaring" : ""}`;
   if (args.detail && (o.kind === "influence" || o.kind === "secure")) {
@@ -87,7 +90,10 @@ for (let i = Number(args.from); runs < n; i++) {
   dealt[seat] = fate;
   const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   let d = g.decision();
-  for (; d && g.era < era; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+  for (; d && g.era < era; d = g.decision()) {
+    if (args.kept && g.era === era - 1 && g.fate[seat] === fate) g.objective[seat] = 0;
+    g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+  }
   for (; d && g.fate[seat] !== fate; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
   if (!d || g.fate[seat] !== fate) continue;
   runs++;
