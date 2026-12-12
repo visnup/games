@@ -1203,7 +1203,30 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * complete to 15.1%, wins 32.2% to 36.0% (people 62% and 23%, 6,000 campaigns). Under Medium it tied, 1.872×
  * against 1.880× (±0.015).
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "crown", "staging", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt", "armory", "nest", "investigate"];
+export const PLAYER = [
+  "route",
+  "leave",
+  "escalate",
+  "navy",
+  "patrol",
+  "occupy",
+  "levy",
+  "crown",
+  "staging",
+  "summon",
+  "propose",
+  "raid",
+  "suit",
+  "shards",
+  "forge",
+  "smash",
+  "siege",
+  "ore",
+  "hunt",
+  "armory",
+  "nest",
+  "investigate",
+];
 
 let bot: Policy | undefined;
 
