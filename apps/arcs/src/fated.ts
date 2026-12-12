@@ -316,6 +316,20 @@ const FATED: Record<string, Step> = {
     return first(d, "fief");
   },
   /**
+   * A Warden in Act II secures the Court card holding Claims of Nobility, or influences it. Under Medium,
+   * 13.5% complete to 54.4%, wins 41.0% to 44.3% (2,061 campaigns). Securing without influencing: 12.0%.
+   * Against a field without it, 1.030× (±0.014, 40,000 campaigns). People's Warden completes 33%.
+   */
+  reclaim(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F16" || c.objective[d.seat] <= 0) return;
+    const claims = (k: number) => c.attachments.some((x) => x.card.id === "F1602" && x.under === c.court[k]?.card);
+    const i = d.options.findIndex((o) => o.kind === "secure" && claims(o.card));
+    if (i >= 0) return i;
+    const j = d.options.findIndex((o) => o.kind === "influence" && claims(o.card));
+    return j < 0 ? undefined : j;
+  },
+  /**
    * The Blight Speaker: spawn Blight with Spore Ships whenever we can. Without it, 1.724×. With the
    * Blight Speaker forced, 1.690× to 1.725×.
    */
@@ -674,6 +688,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   scheme: ["scheme"],
   plunder: ["plunder"],
   fief: ["fief"],
+  reclaim: ["secure", "influence"],
   spawn: ["spawn"],
   raze: ["hit", "battle", "move"],
   ship: ["summit", "export"],
@@ -822,23 +837,6 @@ Object.assign(TRY, {
   leave(g, d) {
     return (g as Campaign).fate[d.seat] === "F2" ? first(d, "leave") : undefined;
   },
-  expose(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 3 || !c.plots.length || c.fate[d.seat] === "F23") return;
-    return best(d, "declare", (o) => {
-      const k = c.plots.filter((x) => x.box === o.ambition).length;
-      return k && c.places(o.ambition)[d.seat] === 1 ? k : null;
-    });
-  },
-  reclaim(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F16" || c.objective[d.seat] <= 0) return;
-    const claims = (k: number) => c.attachments.some((x) => x.card.id === "F1602" && x.under === c.court[k]?.card);
-    const i = d.options.findIndex((o) => o.kind === "secure" && claims(o.card));
-    if (i >= 0) return i;
-    const j = d.options.findIndex((o) => o.kind === "influence" && claims(o.card));
-    return j < 0 ? undefined : j;
-  },
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
   guard: (g, d) => guard(g as Campaign, d, 2),
   /** `guard` at 4 Power a space. */
@@ -928,8 +926,6 @@ Object.assign(TRY, {
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   route: ["move"],
   oracle: ["foil"],
-  reclaim: ["secure", "influence"],
-  expose: ["declare"],
   summon: ["summit"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
