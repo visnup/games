@@ -836,6 +836,14 @@ Object.assign(TRY, {
       (o) => !blight(o.from) || mine(o.from) > o.fresh + (o.damaged ?? 0),
     );
   },
+  /** The Partisan seizes in Act I by Provoking Outrage of a resource it holds none of and has no place in its ambition for. */
+  sedition(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || c.stack.at(-1)?.t !== "seize") return;
+    const p = c.players[d.seat];
+    const ambition: Record<Resource, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
+    return first(d, "outrage", (o) => !p.slots.includes(o.resource) && !c.places(ambition[o.resource])[d.seat]);
+  },
   /** The Advocate in Act I secures a Court card with a Guild card attached, or else influences one where a Rival has as many agents. */
   investigate(g, d) {
     const c = g as Campaign;
@@ -961,6 +969,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
   investigate: ["secure", "influence"],
+  sedition: ["outrage"],
   summon: ["summit"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
@@ -1167,6 +1176,7 @@ const TRY_OWN: Record<string, string> = {
   leave: "F2",
   armory: "F15",
   investigate: "F4",
+  sedition: "F6",
   shards: "F11",
   forge: "F11",
   smash: "F11",
@@ -1201,7 +1211,9 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * where it has none: 12.7% complete to 33.7%, wins 36.6% to 37.4% (people 26% and 24%, 1,915). The Advocate's
  * `investigate`, securing or else influencing Court cards with a Guild card attached, in Act I: 10.7%
  * complete to 15.1%, wins 32.2% to 36.0% (people 62% and 23%, 6,000 campaigns). Under Medium it tied, 1.872×
- * against 1.880× (±0.015).
+ * against 1.880× (±0.015). The Partisan's `sedition`, seizing by Outrage of a resource it holds none of
+ * and has no place in its ambition for, in Act I: 7.7% complete to 11.6%, wins 36.8% to 36.1% (people 48% and 28%, 6,000
+ * campaigns). Medium tied, 1.870×.
  */
 export const PLAYER = [
   "route",
