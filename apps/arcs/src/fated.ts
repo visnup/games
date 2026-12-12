@@ -813,10 +813,31 @@ Object.assign(TRY, {
     const c = g as Campaign;
     return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
   },
-  /** Leave the Empire whenever we can, unless our Fate scores as a Regent: the Steward and the Admiral. */
+  /**
+   * The Founder leaves the Empire whenever it can. Every Fate leaving but the Steward and the Admiral, in
+   * Act II against `fated`: the Warden completed 4.6% instead of 14.9% and won 30.4% instead of 40.6%.
+   * Founder-only won more for 12 of the 16 A and B Fates. The Planet Breaker and the Pirate lost 3 to 5
+   * points of wins (2,000 to 4,000 campaigns each).
+   */
   leave(g, d) {
-    const f = (g as Campaign).fate[d.seat];
-    return f === "F1" || f === "F7" ? undefined : first(d, "leave");
+    return (g as Campaign).fate[d.seat] === "F2" ? first(d, "leave") : undefined;
+  },
+  expose(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 3 || !c.plots.length || c.fate[d.seat] === "F23") return;
+    return best(d, "declare", (o) => {
+      const k = c.plots.filter((x) => x.box === o.ambition).length;
+      return k && c.places(o.ambition)[d.seat] === 1 ? k : null;
+    });
+  },
+  reclaim(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F16" || c.objective[d.seat] <= 0) return;
+    const claims = (k: number) => c.attachments.some((x) => x.card.id === "F1602" && x.under === c.court[k]?.card);
+    const i = d.options.findIndex((o) => o.kind === "secure" && claims(o.card));
+    if (i >= 0) return i;
+    const j = d.options.findIndex((o) => o.kind === "influence" && claims(o.card));
+    return j < 0 ? undefined : j;
   },
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
   guard: (g, d) => guard(g as Campaign, d, 2),
@@ -907,6 +928,8 @@ Object.assign(TRY, {
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   route: ["move"],
   oracle: ["foil"],
+  reclaim: ["secure", "influence"],
+  expose: ["declare"],
   summon: ["summit"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
