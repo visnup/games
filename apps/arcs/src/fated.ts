@@ -1,7 +1,7 @@
 import { AMBITIONS, type Ambition } from "./cards.ts";
 import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
-import { cluster, isGate, type Resource, SYSTEMS, TYPE } from "./map.ts";
+import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
 import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
@@ -829,6 +829,13 @@ Object.assign(TRY, {
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     return best(d, "lead", (o) => (o.card.faithful && o.declare && !c.ideals[AMBITIONS.indexOf(o.declare)] && c.places(o.declare)[d.seat] === 1 ? o.card.pips : null));
   },
+  /** A kept Magnate in Act II taxes and gains the type with no Monopoly yet that it has the most of, short of more than half. */
+  corner(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    const short = (r: Resource | null) => (!r || c.monopolies[RESOURCES.indexOf(r)] !== null || 2 * c.owned(d.seat, r) > 5 ? null : 1 + c.owned(d.seat, r));
+    return best(d, "tax", (o) => short(o.as ?? (TYPE[o.system] as Resource))) ?? best(d, "gain", (o) => short(o.resource));
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -941,6 +948,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  corner: ["tax", "gain"],
   ideal: ["lead"],
   liberty: ["battle"],
   investigate: ["secure", "influence"],
@@ -1148,6 +1156,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  corner: "F3",
   ideal: "F8",
   liberty: "F2",
   investigate: "F4",
@@ -1190,7 +1199,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * and has no place in its ambition for, in Act I: 7.7% complete to 11.6%, wins 36.8% to 36.1% (people 48% and 28%, 6,000
  * campaigns). Medium tied, 1.870×. A kept Founder's `liberty`, battling Imperial ships where a Free
  * city is: 38.8% complete to 43.2%, wins 25.1% to 23.7% (people 100% and 33%, 3,000 campaigns). A kept
- * Believer's `ideal`: 15.4% complete to 24.8%, wins 38.0% to 38.5% (people 82% and 30%, 3,000 campaigns).
+ * Believer's `ideal`: 15.4% complete to 24.8%, wins 38.0% to 38.5% (people 82% and 30%, 3,000 campaigns). A kept
+ * Magnate's `corner`: 6.2% complete to 9.2%, wins 36.9% to 36.6% (people 48% and 27%, 3,000 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1218,6 +1228,7 @@ export const PLAYER = [
   "sedition",
   "liberty",
   "ideal",
+  "corner",
 ];
 
 let bot: Policy | undefined;
