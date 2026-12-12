@@ -859,6 +859,17 @@ Object.assign(TRY, {
     if (c.era !== 1 || c.objective[d.seat] <= 0 || c.passes > 0 || c.players[d.seat].hand.length < 5) return;
     return first(d, "pass");
   },
+  /** The Advocate in Act I influences a Guild card in place of a tax, where its agents are closest to a Rival's most. */
+  lobby(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || !d.options.some((o) => o.kind === "tax")) return;
+    return best(d, "influence", (o) => {
+      const k = c.court[o.card];
+      if (!k || k.card.kind !== "guild") return null;
+      const rival = Math.max(...k.agents.filter((_, s) => s !== d.seat));
+      return 10 - Math.abs(rival - k.agents[d.seat]);
+    });
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -971,6 +982,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  lobby: ["influence"],
   waive: ["pass"],
   expand: ["move"],
   corner: ["tax", "gain"],
@@ -1181,6 +1193,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  lobby: "F4",
   waive: "F6",
   expand: "F2",
   corner: "F3",
@@ -1230,7 +1243,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * Magnate's `corner`: 6.2% complete to 9.2%, wins 36.9% to 36.6% (people 48% and 27%, 3,000 campaigns). The
  * Founder's `expand`, found where `spaces16` parted from the Fate-player: 11.9% complete to 28.9%, wins 32.6% to 30.6%
  * (people 37% and 33%, 4,000 campaigns). The Partisan's `waive`, from the same tally: 11.6% complete to
- * 20.5%, wins 36.1% to 35.1% (people 48% and 28%, 6,000 campaigns).
+ * 20.5%, wins 36.1% to 35.1% (people 48% and 28%, 6,000 campaigns). The Advocate's `lobby`, from the same tally: 15.1%
+ * complete to 24.0%, wins 36.4% to 38.8% (people 62% and 23%, 4,000 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1261,6 +1275,7 @@ export const PLAYER = [
   "corner",
   "expand",
   "waive",
+  "lobby",
 ];
 
 let bot: Policy | undefined;
