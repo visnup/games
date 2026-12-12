@@ -3,7 +3,8 @@
  * `--fate` whenever offered. That seat then plays `--test` through the Act. At each of its decisions,
  * `--search` picks too, on a clone. Tallies the decisions where the two differ, by the kinds each
  * picked. `--moves` labels each move by the systems it adds to the seat's control. `--from` offsets the
- * seeds, so shards can run side by side.
+ * seeds, so shards can run side by side. `--detail` labels influences, secures, seizes, plays and taxes
+ * by what they act on.
  * `node scripts/differ.ts --fate F2 --act 1 --test player --search spaces16+player --n 20`
  */
 import { parseArgs } from "node:util";
@@ -23,6 +24,7 @@ const { values: args } = parseArgs({
     n: { type: "string", default: "20" },
     from: { type: "string", default: "0" },
     moves: { type: "boolean" },
+    detail: { type: "boolean" },
   },
 });
 const fate = args.fate!;
@@ -45,6 +47,19 @@ const label = (c: Campaign, o: Choice) => {
     return `move ${mine(after) - mine(c)} control, to ${ctl(m.to) === null ? "none" : ctl(m.to) === me ? "mine" : ctl(m.to)! >= c.n ? "npc" : "rival"}`;
   }
   if (o.kind === "lead") return `lead${x.declare ? " declaring" : ""}`;
+  if (args.detail && (o.kind === "influence" || o.kind === "secure")) {
+    const k = c.court[x.card as number];
+    const attached = k && c.attachments.some((a) => a.under === k.card) ? "+attached" : "";
+    return `${o.kind} ${k?.card.kind ?? "?"}${attached}`;
+  }
+  if (args.detail && (o.kind === "seize" || o.kind === "play")) {
+    const card = x.card as { suit?: string; number?: number; faithful?: true } | undefined;
+    return `${o.kind} ${(o as { mode?: string }).mode ?? ""} ${card?.suit ?? ""}${card?.faithful ? " faithful" : ""}`.replace(/ +/g, " ").trim();
+  }
+  if (args.detail && o.kind === "tax") {
+    const b = c.buildings[x.system!][(o as { slot: number }).slot];
+    return `tax ${b?.owner === me ? "own" : b && b.owner < c.n ? "rival" : "free"} city`;
+  }
   return o.kind;
 };
 
