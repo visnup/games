@@ -1230,7 +1230,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * against 1.880× (±0.015). The Partisan's `sedition`, seizing by Outrage of a resource it holds none of
  * and has no place in its ambition for, in Act I: 7.7% complete to 11.6%, wins 36.8% to 36.1% (people 48% and 28%, 6,000
  * campaigns). Medium tied, 1.870×. A kept Founder's `liberty`, battling Imperial ships where a Free
- * city is: 38.8% complete to 43.2%, wins 25.1% to 23.7% (people 100% and 33%, 3,000 campaigns).
+ * city is: 38.8% complete to 43.2%, wins 25.1% to 23.7% (people 100% and 33%, 3,000 campaigns). A kept
+ * Believer's `ideal`: 15.4% complete to 24.8%, wins 38.0% to 38.5% (people 82% and 30%, 3,000 campaigns).
  */
 export const PLAYER = [
   "route",
