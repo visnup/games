@@ -12,7 +12,7 @@ import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { player } from "./campaign.ts";
 
-const { values: args } = parseArgs({ options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "player" }, n: { type: "string", default: "400" } } });
+const { values: args } = parseArgs({ options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "player" }, n: { type: "string", default: "400" }, kept: { type: "boolean" } } });
 const fate = args.fate!;
 const era = Number(args.act);
 const n = Number(args.n);
@@ -42,12 +42,15 @@ for (let i = 0; i < n * 4 && runs < n; i++) {
   const seat = Math.floor(i / 2) % players;
   const pick: Policy = { choose: (g, d) => { const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate); return k >= 0 ? k : bot.choose(g, d); } };
   const rng = mulberry32(i);
-  const dealt = era === 1 ? shuffle(READY.filter((f) => f !== fate), rng).slice(0, players) : shuffle(READY.slice(), rng).slice(0, players);
-  if (era === 1) dealt[seat] = fate;
+  const dealt = READY.includes(fate) ? shuffle(READY.filter((f) => f !== fate), rng).slice(0, players) : shuffle(READY.slice(), rng).slice(0, players);
+  if (READY.includes(fate)) dealt[seat] = fate;
   const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   try {
     let d = g.decision();
-    for (; d && g.era < era; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+    for (; d && g.era < era; d = g.decision()) {
+      if (args.kept && g.era === era - 1 && g.fate[seat] === fate) g.objective[seat] = 0;
+      g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+    }
     if (era === 1) for (; d && g.fate[seat] !== fate; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
     if (!d || g.fate[seat] !== fate) continue;
     g.policies = g.policies.map((_, s) => (s === seat ? test : bot));
