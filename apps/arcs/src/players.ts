@@ -491,12 +491,20 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
           if (!hit) continue;
         }
         const i = fs[j](g, d);
-        if (i !== undefined) return i;
+        if (i !== undefined) {
+          if (ledger.on && (fs[j] === STEPS.stop || fs[j] === STEPS.rest)) ledger.on(g, d, i, fs[j] === STEPS.stop ? "stop" : "rest");
+          return i;
+        }
       }
-      return randomPolicy.choose(g, d);
+      const i = randomPolicy.choose(g, d);
+      ledger.on?.(g, d, i, "random");
+      return i;
     },
   };
 }
+
+/** Set `on` to hear each decision a catch-all answers: `stop`, `rest` or the random fallback. `scripts/ledger.ts` tallies them. */
+export const ledger: { on: ((g: Game, d: Decision, i: number, by: string) => void) | null } = { on: null };
 
 /** The steps in the order the default tries them. */
 export const NAMES = Object.keys(STEPS) as StepName[];

@@ -163,6 +163,15 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
  * At 1,000, the ceiling test's, the fewest spaces left come first. A playout that crosses
  * into the next Act counts a kept Fate as 0 left, and a lost one as the spaces left at the decision.
  */
+/** Hard's score with denial: `value` plus `weight` points for each space the Rival nearest completing its objective still has left, in the decision's Act. */
+export const deny =
+  (weight = 2) =>
+  (c: Campaign, seat: number, from: Campaign) => {
+    let left = Infinity;
+    if (c.era === from.era) for (let r = 0; r < c.n; r++) if (r !== seat && from.objective[r] > 0) left = Math.min(left, c.objective[r]);
+    return value(c, seat) + (left === Infinity ? 0 : weight * left);
+  };
+
 export const spaces =
   (weight = 1000) =>
   (c: Campaign, seat: number, from: Campaign) =>

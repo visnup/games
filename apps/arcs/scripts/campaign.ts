@@ -26,7 +26,7 @@ import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated, PLAYER } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { campaignSearch, spaces } from "../src/search.ts";
+import { campaignSearch, deny, spaces } from "../src/search.ts";
 import { AMBITIONS } from "../src/cards.ts";
 import { RESOURCES } from "../src/map.ts";
 import { features } from "../src/value.ts";
@@ -115,6 +115,11 @@ export function player(name: string): Policy {
   if (name.startsWith("search")) {
     const [deals, ...add] = name.replace(/^searchv?/, "").split("+");
     return campaignSearch(fated(undefined, add), Number(deals) || 64);
+  }
+  if (name.startsWith("deny")) {
+    const [knobs, ...add] = name.slice(4).split("+");
+    const [deals, weight] = knobs.split("x").map(Number);
+    return campaignSearch(fated(undefined, add), deals || 16, deny(weight || 2));
   }
   if (name === "passive") return passive(fated());
   throw new Error(`no player ${name}`);
