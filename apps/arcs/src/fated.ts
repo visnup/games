@@ -853,6 +853,12 @@ Object.assign(TRY, {
       return k > 0 ? k : null;
     });
   },
+  /** The Partisan in Act I passes its first leads of a chapter, with 5 cards or more and nobody passed yet, so it can retake the initiative. */
+  waive(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || c.passes > 0 || c.players[d.seat].hand.length < 5) return;
+    return first(d, "pass");
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -965,6 +971,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  waive: ["pass"],
   expand: ["move"],
   corner: ["tax", "gain"],
   ideal: ["lead"],
@@ -1174,6 +1181,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  waive: "F6",
   expand: "F2",
   corner: "F3",
   ideal: "F8",
@@ -1221,7 +1229,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * Believer's `ideal`: 15.4% complete to 24.8%, wins 38.0% to 38.5% (people 82% and 30%, 3,000 campaigns). A kept
  * Magnate's `corner`: 6.2% complete to 9.2%, wins 36.9% to 36.6% (people 48% and 27%, 3,000 campaigns). The
  * Founder's `expand`, found where `spaces16` parted from the Fate-player: 11.9% complete to 28.9%, wins 32.6% to 30.6%
- * (people 37% and 33%, 4,000 campaigns).
+ * (people 37% and 33%, 4,000 campaigns). The Partisan's `waive`, from the same tally: 11.6% complete to
+ * 20.5%, wins 36.1% to 35.1% (people 48% and 28%, 6,000 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1251,6 +1260,7 @@ export const PLAYER = [
   "ideal",
   "corner",
   "expand",
+  "waive",
 ];
 
 let bot: Policy | undefined;
