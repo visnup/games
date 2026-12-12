@@ -2,7 +2,7 @@
  * Where a Fate's objective spaces come from. Medium plays every seat to Act `--act`, with one seat
  * taking `--fate` whenever offered. That seat then plays `--test` through the Act. Tallies each
  * advance by the `campaign.ts` line that made it, and the spaces left at each chapter's end.
- * `node scripts/sources.ts --fate F7 --act 1 --test player --n 400`
+ * `node scripts/sources.ts --fate F7 --act 1 --n 400`
  */
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { player } from "./campaign.ts";
 
-const { values: args } = parseArgs({ options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "player" }, n: { type: "string", default: "400" }, kept: { type: "boolean" } } });
+const { values: args } = parseArgs({ options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "fated" }, n: { type: "string", default: "400" }, kept: { type: "boolean" } } });
 const fate = args.fate!;
 const era = Number(args.act);
 const n = Number(args.n);

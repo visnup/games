@@ -1016,7 +1016,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
 function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], spaces = false, ahead = 1): number[] {
   const c = c0.clone() as Campaign;
   c.rng = mulberry32(seed);
-  const me = (bot ??= fated());
+  const me = (bot ??= fated(PLAYER));
   c.policies = c.policies.map(() => me);
   try {
     const d = c.decision();
@@ -1225,10 +1225,11 @@ for (const [name, fate] of Object.entries(OWN)) Object.assign(FATED[name], { fat
 for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { fate });
 
 /**
- * The Fate-player's trial steps: plays that move a Fate's completion toward people's, though they cost
- * `fated` wins. Wins above people's are fine when the bot plays better. Wins from uncontested Rivals
- * are a gap in the Rivals' play. `fated(undefined, PLAYER)` is
- * the Fate-player. Online Hard stays on `fated`. With each Fate forced against `fated`: the Pathfinder's
+ * The Fate-player's steps, which `fated` plays first. `fated(PLAYER)` is the bot without them, which
+ * `outlook`'s playouts play. In one seat against that bot (4,000 campaigns each way, 2026-12-12), they
+ * tied on wins: 0.982× a fair share (±0.045), and the bot without them 1.025× against them. Wins above
+ * people's are fine when the bot plays better. Wins from uncontested Rivals are a gap in the Rivals'
+ * play. With each Fate forced against the bot without them: the Pathfinder's
  * `route`, 20.2% complete to 42.4%, wins 26.5% to 23.9% (people 48% and 24%, 60,000 campaigns). The
  * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000). The Admiral's
  * `escalate`, `navy` and `patrol`, 12.4 spaces left to 8.1, wins 33.8% to 28.8% (people 28%). Summits
@@ -1286,10 +1287,15 @@ export const PLAYER = [
 
 let bot: Policy | undefined;
 
-/** Medium, with `FATED`'s steps first. `drop` leaves one out, of `FATED`'s or Medium's. */
-export const fated = (drop?: string, add: string[] = []): Policy => {
-  const steps = [...add.map((name) => TRY[name]), ...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step]))];
-  const rest = NAMES.filter((name) => name !== drop);
+/** Summit steps too slow for a search's playouts, which play without them. */
+export const SLOW = ["summon", "propose", "guard", "guard4"];
+
+/** Medium, with `PLAYER`'s, `add`'s and `FATED`'s steps first. `drop` leaves steps out, of any of those or Medium's. */
+export const fated = (drop: string | string[] = [], add: string[] = []): Policy => {
+  const drops = [drop].flat();
+  const names = [...new Set([...PLAYER, ...add])].filter((name) => !drops.includes(name));
+  const steps = [...names.map((name) => TRY[name]), ...Object.entries(FATED).flatMap(([name, step]) => (drops.includes(name) ? [] : [step]))];
+  const rest = NAMES.filter((name) => !drops.includes(name));
   const by = new Map<string | null, Policy>();
   const of = (fate: string | null) => {
     let p = by.get(fate);

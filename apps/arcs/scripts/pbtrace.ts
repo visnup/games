@@ -6,7 +6,7 @@ import { mulberry32, type Policy } from "../src/game.ts";
 import { player } from "../scripts/campaign.ts";
 
 const n = Number(process.argv[2] ?? 300);
-const test = player(process.argv[3] ?? "player");
+const test = player(process.argv[3] ?? "fated");
 const bot = fated();
 const t: Record<string, number> = {};
 const tally = (k: string, v = 1) => (t[k] = (t[k] ?? 0) + v);

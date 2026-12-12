@@ -23,7 +23,7 @@ export const PLAN = ["raid", "suit", "shards", "forge", "smash", "siege", "ore",
 
 export function rows(seed: number, n: number): number[][] {
   const rng = mulberry32(seed);
-  const bots = [fated(undefined, PLAN), fated(undefined, [...PLAN, ...PLAYER])];
+  const bots = [fated(PLAYER, PLAN), fated(undefined, PLAN)];
   const out: number[][] = [];
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);

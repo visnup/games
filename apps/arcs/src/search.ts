@@ -3,7 +3,7 @@ import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
 import type { Campaign } from "./campaign.ts";
-import { fated } from "./fated.ts";
+import { fated, SLOW } from "./fated.ts";
 import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
 import { cluster, isGate, SYSTEMS } from "./map.ts";
@@ -193,7 +193,7 @@ export const spaces =
  * 2.404×, and it saved little time. Racing the Fate decisions too (`fates`) tied on 960 campaigns:
  * 2.509× (±0.081) to its 2.570× (±0.080).
  */
-export const campaignExpert = campaignSearch(fated(), 16);
+export const campaignExpert = campaignSearch(fated(), 16, value, false, fated(SLOW));
 
 /**
  * Online Hard: Hard, racing its top 8 actions on up to 64 redeals to the end of the chapter, and

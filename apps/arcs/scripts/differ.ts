@@ -5,7 +5,7 @@
  * picked. `--moves` labels each move by the systems it adds to the seat's control. `--from` offsets the
  * seeds, so shards can run side by side. `--detail` labels influences, secures, seizes, plays and taxes
  * by what they act on. `--kept` completes the Fate's objective in the Act before, so the seat keeps it.
- * `node scripts/differ.ts --fate F2 --act 1 --test player --search spaces16+player --n 20`
+ * `node scripts/differ.ts --fate F2 --act 1 --search spaces16 --n 20`
  */
 import { parseArgs } from "node:util";
 import { shuffle } from "kit/rng.ts";
@@ -19,8 +19,8 @@ const { values: args } = parseArgs({
   options: {
     fate: { type: "string" },
     act: { type: "string", default: "1" },
-    test: { type: "string", default: "player" },
-    search: { type: "string", default: "spaces16+player" },
+    test: { type: "string", default: "fated" },
+    search: { type: "string", default: "spaces16" },
     n: { type: "string", default: "20" },
     from: { type: "string", default: "0" },
     moves: { type: "boolean" },
