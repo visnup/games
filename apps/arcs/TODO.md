@@ -120,6 +120,7 @@ Each needs a follow-up. Most are also known gaps in `README.md`.
 
 - **Act I: bots almost never complete an A Fate. This is the biggest gap.** Every seat plays an A Fate, and Act I decides who keeps it and who falls to the B Fates. People complete the A Fates 24% to 62% of the time. `fated` completes them 0% to 8%, and Hard 0% to 10%. Kept A Fates complete Act II 13% to 40% among `fated` bots, against people's 48% to 100%. The rest of the completion gap is smaller per seat: B Fates 0% to 18% against 14% to 48%, and C Fates 17% pooled against 39%. Plan step 4, A Fates first.
   - Plan step 4 lists where each A Fate stands and what blocks it.
+  - People's kept A Fate numbers may not be on the printed Act II objectives: public HRF never sets them up (`HISTORY.md`, 2026-12-12). Treat them as a loose guide until someone can check HRF's live build.
 - **People's numbers are thin.** About 200 campaigns, 25 to 60 a Fate, on HRF's rules, finished campaigns only, with Fates people chose. No C Fate has a completion number. Plan steps 1 and 2 are the whole remedy.
 - **`raze` may overshoot.** Among `fated` bots at 3 and 4 players the Hegemon now completes 11% (people 31%) and wins 28% (people 31%). Check it under Hard in plan step 8. Don't tune a step to hit people's number: a step joins `fated` when it wins for the bots that play it.
 - **Conspiracies.** Rivals never foil. Plan step 5. With a kept Hegemon at the table, Hard's Conspirator won 27%, and 43% without one. Quote both.
