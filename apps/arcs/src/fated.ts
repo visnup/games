@@ -1238,6 +1238,7 @@ export const PLAYER = [
   "armory",
   "nest",
   "investigate",
+  "sedition",
 ];
 
 let bot: Policy | undefined;
