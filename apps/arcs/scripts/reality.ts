@@ -12,7 +12,8 @@ import type { Row } from "./campaign.ts";
  * Haunt Roll Fail's count of about 200 finished HRF campaigns, half at 3 players and half at 4, without
  * bots (BoardGameGeek, "Full Campaign on HRF", 2026-05-13). `pick` is how often a player picked the Fate in
  * a game, `win` how often a player who picked it won, `done` its Act I (A) or Act II (B) completion, and
- * `kept` an A Fate's Act II completion. C Fates completed with Power 39% of the time, pooled.
+ * `kept` an A Fate's Act II completion. C Fates completed with Power 39% of the time, pooled. That's likely
+ * a share of campaigns: a seat can't complete more often than it wins, and no C Fate's people won over 39%.
  */
 export const PEOPLE: Record<string, { pick: number; win: number; done?: number; kept?: number }> = {
   Steward: { pick: 13, win: 36, done: 42, kept: 51 },
@@ -124,7 +125,9 @@ for (const [id, fate] of name) {
   console.log(`${fate.padEnd(16)} ${String(n).padStart(8)}    ${cell("win", p.win)} ${cell("done", p.done)} ${cell("kept", p.kept)} ${((100 * f.k) / f.n).toFixed(1).padStart(5)}`);
 }
 const cdone = C_FATES.reduce((s, f) => ({ n: s.n + (t[`done|${f.id}`]?.n ?? 0), k: s.k + (t[`done|${f.id}`]?.k ?? 0) }), { n: 0, k: 0 });
-console.log(`C Fates pooled, done: people ${C_DONE}, bots ${((100 * cdone.k) / cdone.n).toFixed(0)} (${cdone.n} seats)`);
+const cend = rows.filter((r) => r.acts.length > 2 && r.acts[2].done.some((x, seat) => x && C_FATES.some((f) => f.id === r.acts[2].fate[seat]))).length;
+const third = rows.filter((r) => r.acts.length > 2).length;
+console.log(`C Fates pooled, done: people ${C_DONE}, bots ${((100 * cdone.k) / cdone.n).toFixed(0)} a seat (${cdone.n} seats), ${((100 * cend) / third).toFixed(0)} a campaign`);
 for (const key of ["win", "done", "kept"] as const) {
   const c = cells[key];
   const gap = c.reduce((s, x) => s + Math.abs(x[0] - x[1]), 0) / c.length;
