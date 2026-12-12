@@ -201,16 +201,7 @@ const FATED: Record<string, Step> = {
    * comes here, and the playouts never do. Against random proposals it accepted 37% of trades, 2 of
    * 5 gifts and 3 of 19 asks, in 42 ms an answer.
    */
-  answer(g, d) {
-    const no = first(d, "answer", (c) => !c.accept);
-    const yes = first(d, "answer", (c) => c.accept);
-    if (no === undefined || yes === undefined) return no;
-    const c0 = g as Campaign;
-    let gain = 0;
-    for (let seed = 1; seed <= 16; seed++) gain += outlook(c0, yes, seed, [d.seat])[0] - outlook(c0, no, seed, [d.seat])[0];
-    const asked = (c0.stack.at(-1) as { get?: unknown }).get;
-    return gain > 0 || (gain === 0 && !asked) ? yes : no;
-  },
+  answer: (g, d) => judge(g as Campaign, d, 1),
   /**
    * An Act's setup: a city before a starport, on the planet whose resource we want most, in the
    * cluster with the fewest buildings. Before `enforce`, `edicts` and `upgrade`, it took `fated` from
@@ -1060,7 +1051,8 @@ const made = (c: Campaign) => (c.stack.findLast((t) => t.t === "talks") as { mad
  * A Summit proposal: every trade of `tradable` actions with each Rival, played out to the chapter's end
  * on 4 deals for both sides. Playing to the next chapter's end, as `answer` does, took 3.1× as long
  * and moved no scorecard number past the noise but the Magnate's Act I, 80% complete to 95% (600 campaigns). The 3 that gain us most among those that gain the Rival too play out again the way the
- * Rival will judge them: its own `answer`, and our gain on 16 deals. The best one it would accept.
+ * Rival will judge them: its own `answer` to the chapter's end (to the next one's took 13% longer and
+ * moved nothing past the noise), and our gain on 16 deals. The best one it would accept.
  */
 function plan(c0: Campaign, d: Decision): number | undefined {
   const me = d.seat;
@@ -1109,7 +1101,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
     if (!e || e.seat !== s.to) continue;
     const yes = first(e, "answer", (o) => o.accept)!;
     const no = first(e, "answer", (o) => !o.accept)!;
-    if (FATED.answer(c, e) !== yes) continue;
+    if (judge(c, e, 0) !== yes) continue;
     let gain = 0;
     for (let seed = 1; seed <= 16; seed++) gain += outlook(c, yes, seed, [me], false, 0)[0] - outlook(c, no, seed, [me], false, 0)[0];
     if (gain > 0 && (!pick || gain > pick.gain)) pick = { i, gain, ...s };
@@ -1315,3 +1307,14 @@ export const fated = (drop?: string, add: string[] = []): Policy => {
   };
   return { choose: (g, d) => of((g as Campaign).fate[d.seat] ?? null).choose(g, d) };
 };
+
+/** `answer`, playing out to the end of the chapter `ahead` chapters on. */
+function judge(c0: Campaign, d: Decision, ahead: number): number | undefined {
+  const no = first(d, "answer", (c) => !c.accept);
+  const yes = first(d, "answer", (c) => c.accept);
+  if (no === undefined || yes === undefined) return no;
+  let gain = 0;
+  for (let seed = 1; seed <= 16; seed++) gain += outlook(c0, yes, seed, [d.seat], false, ahead)[0] - outlook(c0, no, seed, [d.seat], false, ahead)[0];
+  const asked = (c0.stack.at(-1) as { get?: unknown }).get;
+  return gain > 0 || (gain === 0 && !asked) ? yes : no;
+}
