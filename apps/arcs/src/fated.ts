@@ -836,6 +836,16 @@ Object.assign(TRY, {
       (o) => !blight(o.from) || mine(o.from) > o.fresh + (o.damaged ?? 0),
     );
   },
+  /** The Advocate in Act I secures a Court card with a Guild card attached, or else influences one where a Rival has as many agents. */
+  investigate(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0) return;
+    const held = (k: number) => !!c.court[k] && c.attachments.some((x) => x.under === c.court[k].card && x.card.kind === "guild");
+    const i = d.options.findIndex((o) => o.kind === "secure" && held(o.card));
+    if (i >= 0) return i;
+    const j = d.options.findIndex((o) => o.kind === "influence" && held(o.card) && Math.max(...c.court[o.card].agents.filter((_, s) => s !== d.seat)) >= c.court[o.card].agents[d.seat]);
+    return j < 0 ? undefined : j;
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -950,6 +960,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  investigate: ["secure", "influence"],
   summon: ["summit"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
@@ -1155,6 +1166,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  investigate: "F4",
   shards: "F11",
   forge: "F11",
   smash: "F11",
@@ -1186,9 +1198,12 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
  * The Peacekeeper's `armory`, in Act II under the Fate-player: 1.7% complete to 8.8%, wins 25.0% to
  * 23.9% (people 14% and 14%, 1,855 campaigns). The Blight Speaker's `nest`, moving ships to Blight
- * where it has none: 12.7% complete to 33.7%, wins 36.6% to 37.4% (people 26% and 24%, 1,915).
+ * where it has none: 12.7% complete to 33.7%, wins 36.6% to 37.4% (people 26% and 24%, 1,915). The Advocate's
+ * `investigate`, securing or else influencing Court cards with a Guild card attached, in Act I: 10.7%
+ * complete to 15.1%, wins 32.2% to 36.0% (people 62% and 23%, 6,000 campaigns). Under Medium it tied, 1.872×
+ * against 1.880× (±0.015).
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "crown", "staging", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt", "armory", "nest"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "crown", "staging", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt", "armory", "nest", "investigate"];
 
 let bot: Policy | undefined;
 
