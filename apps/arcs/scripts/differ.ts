@@ -1,0 +1,89 @@
+/**
+ * Where a search parts from a player. Medium plays every seat to Act `--act`, with one seat taking
+ * `--fate` whenever offered. That seat then plays `--test` through the Act. At each of its decisions,
+ * `--search` picks too, on a clone. Tallies the decisions where the two differ, by the kinds each
+ * picked. `--moves` labels each move by the systems it adds to the seat's control. `--from` offsets the
+ * seeds, so shards can run side by side.
+ * `node scripts/differ.ts --fate F2 --act 1 --test player --search spaces16+player --n 20`
+ */
+import { parseArgs } from "node:util";
+import { shuffle } from "kit/rng.ts";
+import { Campaign, READY } from "../src/campaign.ts";
+import { SYSTEMS } from "../src/map.ts";
+import { fated } from "../src/fated.ts";
+import { mulberry32, type Choice, type Policy } from "../src/game.ts";
+import { player } from "./campaign.ts";
+
+const { values: args } = parseArgs({
+  options: {
+    fate: { type: "string" },
+    act: { type: "string", default: "1" },
+    test: { type: "string", default: "player" },
+    search: { type: "string", default: "spaces16+player" },
+    n: { type: "string", default: "20" },
+    from: { type: "string", default: "0" },
+    moves: { type: "boolean" },
+  },
+});
+const fate = args.fate!;
+const era = Number(args.act);
+const n = Number(args.n);
+const bot = fated();
+const test = player(args.test);
+const search = player(args.search);
+const t: Record<string, number> = {};
+const add = (k: string) => (t[k] = (t[k] ?? 0) + 1);
+const label = (c: Campaign, o: Choice) => {
+  const x = o as Choice & { system?: number; defender?: number; declare?: string | null; card?: unknown; imperial?: unknown };
+  if (o.kind === "battle") return `battle vs ${x.defender === c.B ? "Blight" : x.defender === c.F ? "Free" : x.defender === c.E ? "Empire" : "player"}${x.imperial ? " imperial" : ""}`;
+  if (o.kind === "move" && args.moves) {
+    const m = o as Choice & { from: number; to: number; fresh: number };
+    const ctl = (s: number) => c.controller(s);
+    const after = c.clone();
+    after.apply(o);
+    const mine = (x: Campaign) => Array.from({ length: SYSTEMS }, (_, s) => x.controller(s)).filter((w) => w === me).length;
+    return `move ${mine(after) - mine(c)} control, to ${ctl(m.to) === null ? "none" : ctl(m.to) === me ? "mine" : ctl(m.to)! >= c.n ? "npc" : "rival"}`;
+  }
+  if (o.kind === "lead") return `lead${x.declare ? " declaring" : ""}`;
+  return o.kind;
+};
+
+let me = -1;
+let runs = 0;
+for (let i = Number(args.from); runs < n; i++) {
+  const players = 3 + (i % 2);
+  const seat = Math.floor(i / 2) % players;
+  const pick: Policy = {
+    choose: (g, d) => {
+      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
+      return k >= 0 ? k : bot.choose(g, d);
+    },
+  };
+  const rng = mulberry32(i);
+  const dealt = shuffle(
+    READY.filter((f) => f !== fate),
+    rng,
+  ).slice(0, players);
+  dealt[seat] = fate;
+  const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
+  let d = g.decision();
+  for (; d && g.era < era; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+  for (; d && g.fate[seat] !== fate; d = g.decision()) g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+  if (!d || g.fate[seat] !== fate) continue;
+  runs++;
+  me = seat;
+  for (; d && g.era === era; d = g.decision()) {
+    if (d.seat !== seat) {
+      g.apply(d.options[bot.choose(g, d)]);
+      continue;
+    }
+    const mine = test.choose(g, d);
+    if (d.options.length > 1 && g.objective[seat] > 0) {
+      const theirs = search.choose(g.clone(), d);
+      add("decisions");
+      if (theirs !== mine) add(`${label(g, d.options[mine])} -> ${label(g, d.options[theirs])}`);
+    }
+    g.apply(d.options[mine]);
+  }
+}
+console.log(JSON.stringify(t));

@@ -836,6 +836,23 @@ Object.assign(TRY, {
     const short = (r: Resource | null) => (!r || c.monopolies[RESOURCES.indexOf(r)] !== null || 2 * c.owned(d.seat, r) > 5 ? null : 1 + c.owned(d.seat, r));
     return best(d, "tax", (o) => short(o.as ?? (TYPE[o.system] as Resource))) ?? best(d, "gain", (o) => short(o.resource));
   },
+  /** An Outlaw Founder in Act I makes the move that adds the most systems it controls, judged on a clone. */
+  expand(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || c.regent[d.seat]) return;
+    const held = (x: Campaign) => {
+      let k = 0;
+      for (let s = 0; s < SYSTEMS; s++) if (x.controller(s) === d.seat) k++;
+      return k;
+    };
+    const now = held(c);
+    return best(d, "move", (o) => {
+      const after = c.clone();
+      after.apply(o);
+      const k = held(after) - now;
+      return k > 0 ? k : null;
+    });
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -948,6 +965,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  expand: ["move"],
   corner: ["tax", "gain"],
   ideal: ["lead"],
   liberty: ["battle"],
@@ -1156,6 +1174,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  expand: "F2",
   corner: "F3",
   ideal: "F8",
   liberty: "F2",
@@ -1200,7 +1219,9 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * campaigns). Medium tied, 1.870×. A kept Founder's `liberty`, battling Imperial ships where a Free
  * city is: 38.8% complete to 43.2%, wins 25.1% to 23.7% (people 100% and 33%, 3,000 campaigns). A kept
  * Believer's `ideal`: 15.4% complete to 24.8%, wins 38.0% to 38.5% (people 82% and 30%, 3,000 campaigns). A kept
- * Magnate's `corner`: 6.2% complete to 9.2%, wins 36.9% to 36.6% (people 48% and 27%, 3,000 campaigns).
+ * Magnate's `corner`: 6.2% complete to 9.2%, wins 36.9% to 36.6% (people 48% and 27%, 3,000 campaigns). The
+ * Founder's `expand`, found where `spaces16` parted from the Fate-player: 11.9% complete to 28.9%, wins 32.6% to 30.6%
+ * (people 37% and 33%, 4,000 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1229,6 +1250,7 @@ export const PLAYER = [
   "liberty",
   "ideal",
   "corner",
+  "expand",
 ];
 
 let bot: Policy | undefined;
