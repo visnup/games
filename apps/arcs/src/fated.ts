@@ -82,22 +82,21 @@ const FATED: Record<string, Step> = {
    * the Pacifist from 0% complete to 14.0% and 8.3 spaces left to 5.0. Without moving, 4.1% and 7.1.
    */
   flip(g, d) {
-    return (g as Campaign).fate[d.seat] === "F14" ? first(d, "flip") : undefined;
+    return first(d, "flip");
   },
   empath(g, d) {
-    return (g as Campaign).fate[d.seat] === "F14" ? first(d, "declare", (o) => o.ambition === "empath") : undefined;
+    return first(d, "declare", (o) => o.ambition === "empath");
   },
   /** The Pacifist moves a Witness one step closer to the nearest Psionic planet. */
   escort(g, d) {
     const c = g as Campaign;
-    if (c.fate[d.seat] !== "F14") return;
     const dist = hops(c, (s) => TYPE[s] === "psionic");
     return best(d, "witness", (o) => (dist[o.to] < dist[o.from] ? -dist[o.to] : null));
   },
   /** The Pacifist moves ships toward a Psionic planet with a Witness that it doesn't control. */
   guard(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F14") return;
+    if (c.era !== 2) return;
     const goal = (s: number) => TYPE[s] === "psionic" && c.witnesses.includes(s) && !c.controls(s, d.seat);
     if (!c.witnesses.some(goal)) return;
     return toward(c, d, goal, (o) => o.fresh > 0);
@@ -105,7 +104,7 @@ const FATED: Record<string, Step> = {
   /** The Pacifist spends Psionic while Empath is declared. */
   well(g, d) {
     const c = g as Campaign;
-    if (c.fate[d.seat] !== "F14" || !c.markers.some((m) => m.box === "empath")) return;
+    if (!c.markers.some((m) => m.box === "empath")) return;
     return first(d, "spend", (o) => o.as === "psionic");
   },
   /**
@@ -114,13 +113,13 @@ const FATED: Record<string, Step> = {
    * (6,000 campaigns). Clues alone, 5.2% and 1.696×.
    */
   clue(g, d) {
-    return (g as Campaign).fate[d.seat] === "F9" ? first(d, "clue") : undefined;
+    return first(d, "clue");
   },
   /** The Pathfinder moves its Flagship toward the nearest planet the Clues on the map still allow, with no Clue on it. */
   path(g, d) {
     const c = g as Campaign;
     const f = c.flagship[d.seat];
-    if (c.era !== 2 || c.fate[d.seat] !== "F9" || !f || c.opened) return;
+    if (c.era !== 2 || !f || c.opened) return;
     const fits = (s: number) => !!TYPE[s] && s < SYSTEMS && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
     if (fits(f.system)) return;
     return toward(c, d, fits, (o) => !!o.flagship);
@@ -131,15 +130,15 @@ const FATED: Record<string, Step> = {
    * 1.549×, and with Awaken 1.650×.
    */
   awaken(g, d) {
-    return (g as Campaign).fate[d.seat] === "F5" ? first(d, "awaken") : undefined;
+    return first(d, "awaken");
   },
   golem(g, d) {
-    return (g as Campaign).fate[d.seat] === "F5" ? first(d, "golem") : undefined;
+    return first(d, "golem");
   },
   /** The Caretaker moves its most fresh ships toward the nearest Golem on the map it doesn't control. */
   seek(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F5") return;
+    if (c.era !== 1) return;
     const goal = (s: number) => c.golems.some((x) => x.system === s) && !c.controls(s, d.seat);
     if (!c.golems.some((x) => x.system !== null && goal(x.system))) return;
     return toward(c, d, goal, (o) => o.fresh > 0);
@@ -152,7 +151,7 @@ const FATED: Record<string, Step> = {
    */
   teach(g, d) {
     const c = g as Campaign;
-    return c.era === 1 && c.fate[d.seat] === "F8" ? first(d, "teach") : undefined;
+    return c.era === 1 ? first(d, "teach") : undefined;
   },
   /** The Hegemon plants a Banner whenever it can. With `plant`, 1.683× to 1.809× and 13.9 spaces left to 1.5 (6,000 campaigns). Alone, 1.662×. */
   banner(g, d) {
@@ -162,7 +161,7 @@ const FATED: Record<string, Step> = {
   plant(g, d) {
     const c = g as Campaign;
     const f = c.flagship[d.seat];
-    if (c.era !== 2 || c.fate[d.seat] !== "F10" || !f) return;
+    if (c.era !== 2 || !f) return;
     const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
     if (open(f.system)) return;
     return toward(c, d, open, (o) => !!o.flagship);
@@ -322,7 +321,7 @@ const FATED: Record<string, Step> = {
    */
   reclaim(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F16" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     const claims = (k: number) => c.attachments.some((x) => x.card.id === "F1602" && x.under === c.court[k]?.card);
     const i = d.options.findIndex((o) => o.kind === "secure" && claims(o.card));
     if (i >= 0) return i;
@@ -370,7 +369,7 @@ const FATED: Record<string, Step> = {
    */
   ship(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 1 || c.objective[d.seat] <= 0) return;
     const p = c.players[d.seat];
     return first(d, "summit") ?? best(d, "export", (o) => -o.slots.reduce((x, i) => x + want(g, p.slots[i]!), 0));
   },
@@ -382,7 +381,7 @@ const FATED: Record<string, Step> = {
    */
   yield(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F6" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 1 || c.objective[d.seat] <= 0) return;
     if (STEPS.declare(g, d) !== undefined) return;
     return best(d, "lead", (o) => (o.declare ? null : -10 * o.card.number - o.card.pips));
   },
@@ -393,7 +392,7 @@ const FATED: Record<string, Step> = {
    */
   surpass(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F6" || c.objective[d.seat] <= 0 || c.initiative === d.seat || c.seized !== null) return;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || c.initiative === d.seat || c.seized !== null) return;
     return best(d, "play", (o) => (o.mode === "surpass" && (!c.surpass || o.card.number > c.surpass[1]) ? -o.card.number : null));
   },
   /**
@@ -403,7 +402,7 @@ const FATED: Record<string, Step> = {
    */
   lore(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F5" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
     if (i >= 0) return i;
     const j = d.options.findIndex((o) => o.kind === "influence" && c.court[o.card]?.card.kind === "lore");
@@ -416,7 +415,7 @@ const FATED: Record<string, Step> = {
    */
   suits(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     const mine = new Set(c.players[d.seat].guild.map((x) => x.suit));
     const fresh = (k: number) => c.court[k]?.card.kind === "guild" && !mine.has(c.court[k].card.suit!);
     const i = d.options.findIndex((o) => o.kind === "secure" && fresh(o.card));
@@ -485,7 +484,7 @@ const FATED: Record<string, Step> = {
    */
   foundry(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F7" || !c.regent[d.seat]) return;
+    if (c.era !== 2 || !c.regent[d.seat]) return;
     return first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry");
   },
   /** Spore Guides returns agents from the cards where the Naturalist's lead is weakest. */
@@ -560,7 +559,7 @@ const FATED: Record<string, Step> = {
    */
   throne(g, d) {
     const c = g as Campaign;
-    if (c.era > 2 || c.fate[d.seat] !== "F1" || c.objective[d.seat] <= 0) return;
+    if (c.era > 2 || c.objective[d.seat] <= 0) return;
     const at = c.court.findIndex((x) => x.card.kind === "council");
     if (at < 0) return;
     const i = d.options.findIndex((o) => o.kind === "secure" && o.card === at);
@@ -578,13 +577,13 @@ const FATED: Record<string, Step> = {
    */
   recover(g, d) {
     const c = g as Campaign;
-    return c.era === 1 && c.fate[d.seat] === "F4" && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
+    return c.era === 1 && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
   },
   /** The Advocate holding Guild Overseers discards a Guild card with no effect whenever it can in Act I. */
   shed: Object.assign(
     (g: Game, d: Decision) => {
       const c = g as Campaign;
-      if (c.era !== 1 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+      if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
       const i = d.options.findIndex((o) => o.kind === "prelude" && o.empty);
       return i < 0 ? undefined : i;
     },
@@ -593,7 +592,7 @@ const FATED: Record<string, Step> = {
   /** The Advocate secures a Guild card whenever it can in Act I. */
   guilds(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F4" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 1 || c.objective[d.seat] <= 0) return;
     const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "guild");
     return i < 0 ? undefined : i;
   },
@@ -722,7 +721,7 @@ const TRY: Record<string, Step> = {
   route(g, d) {
     const c = g as Campaign;
     const f = c.flagship[d.seat];
-    if (c.era !== 2 || c.fate[d.seat] !== "F9" || !f || c.opened) return;
+    if (c.era !== 2 || !f || c.opened) return;
     const held = c.players[d.seat].slots.filter((r) => r !== null);
     const pays = (s: number) => {
       const gate = s - (s % 4);
@@ -734,12 +733,12 @@ const TRY: Record<string, Step> = {
   },
   /** The Planet Breaker takes every Fragment it can. */
   shards(g, d) {
-    return (g as Campaign).fate[d.seat] === "F11" ? first(d, "fragment") : undefined;
+    return first(d, "fragment");
   },
   /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's. */
   forge(g, d) {
     const c = g as Campaign;
-    if (c.fate[d.seat] !== "F11" || c.hammer !== null) return;
+    if (c.hammer !== null) return;
     const edge = (s: number) => 2 * c.fresh[s][d.seat] - c.fresh[s].reduce((x, k) => x + k, 0);
     let best: number | undefined;
     d.options.forEach((o, i) => {
@@ -749,18 +748,18 @@ const TRY: Record<string, Step> = {
   },
   /** It breaks the world as soon as it can. */
   smash(g, d) {
-    return (g as Campaign).fate[d.seat] === "F11" ? first(d, "breakWorld") : undefined;
+    return first(d, "breakWorld");
   },
   /** It battles at a Fragment planet it doesn't control. */
   siege(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F11") return;
+    if (c.era !== 2) return;
     return first(d, "battle", (o) => c.fragments.includes(o.system) && !c.controls(o.system, d.seat) && o.defender < c.n);
   },
   /** It plays the suit its plan needs next: Construction on a Fragment it controls or to Prepare, Aggression to Break, Mobilization otherwise. */
   suit(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F11") return;
+    if (c.era !== 2) return;
     const ours = (s: number) => c.controller(s) === d.seat || (c.fresh[s][c.E] > 0 && c.commands(d.seat, s));
     const want = c.hammer !== null ? "aggression" : c.hammers >= 6 || c.fragments.some(ours) ? "construction" : "mobilization";
     const acts = (o: Choice) => (o.kind === "lead" ? o.card.suit : o.kind === "play" ? (o.mode === "copy" ? c.lead?.suit : o.card.suit) : undefined);
@@ -777,7 +776,7 @@ const TRY: Record<string, Step> = {
   /** Raiding parties: it moves the fewest fresh ships that would control the nearest Fragment planet it doesn't, toward it. */
   raid(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F11" || c.hammers >= 6) return;
+    if (c.era !== 2 || c.hammers >= 6) return;
     const goal = (s: number) => c.fragments.includes(s) && !c.controls(s, d.seat);
     if (!c.fragments.some(goal)) return;
     const dist = hops(c, goal);
@@ -795,13 +794,13 @@ const TRY: Record<string, Step> = {
   /** It spends Material for Repair Hammer when it controls a Fragment. */
   ore(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F11" || !c.fragments.some((s) => c.controls(s, d.seat))) return;
+    if (c.era !== 2 || !c.fragments.some((s) => c.controls(s, d.seat))) return;
     return first(d, "spend", (o) => o.as === "material");
   },
   /** It moves toward the nearest Fragment planet it doesn't control, Flagship first. */
   hunt(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F11" || c.hammers >= 6) return;
+    if (c.era !== 2 || c.hammers >= 6) return;
     const goal = (s: number) => c.fragments.includes(s) && !c.controls(s, d.seat);
     if (!c.fragments.some(goal)) return;
     return toward(c, d, goal, (o) => !!o.flagship) ?? toward(c, d, goal, (o) => o.fresh > 0);
@@ -830,11 +829,16 @@ Object.assign(TRY, {
     if (c.era !== 2 || c.fate[me] !== "F13" || c.objective[me] <= 0) return;
     const blight = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B];
     const mine = (s: number) => c.fresh[s][me] + c.damaged[s][me];
-    return toward(c, d, (s) => blight(s) > 0 && !mine(s), (o) => !blight(o.from) || mine(o.from) > o.fresh + (o.damaged ?? 0));
+    return toward(
+      c,
+      d,
+      (s) => blight(s) > 0 && !mine(s),
+      (o) => !blight(o.from) || mine(o.from) > o.fresh + (o.damaged ?? 0),
+    );
   },
   armory(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F15" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     for (let i = 0; i < d.options.length; i++) {
       const o = d.options[i] as { kind: string; system?: number; resource?: Resource };
       if (o.kind === "tax" && TYPE[o.system!] === "weapon") return i;
@@ -853,7 +857,7 @@ Object.assign(TRY, {
    * points of wins (2,000 to 4,000 campaigns each).
    */
   leave(g, d) {
-    return (g as Campaign).fate[d.seat] === "F2" ? first(d, "leave") : undefined;
+    return first(d, "leave");
   },
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
   guard: (g, d) => guard(g as Campaign, d, 2),
@@ -876,13 +880,13 @@ Object.assign(TRY, {
   /** The Admiral in Act I attacks with Imperial ships whenever it can, at the most assault dice. */
   navy(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F7" || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
     return best(d, "battle", (o) => (o.imperial ? 10 * o.assault + o.skirmish : null));
   },
   /** The Admiral in Act I moves Imperial ships toward the nearest Blight or Free building. */
   patrol(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F7" || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
     const prey = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B] > 0 || c.buildings[s].some((b) => b?.owner === c.F);
     return toward(c, d, prey, (o) => !!o.imperial?.[0]);
   },
@@ -894,7 +898,7 @@ Object.assign(TRY, {
    */
   levy(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0 || !c.regent[d.seat]) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0 || !c.regent[d.seat]) return;
     return first(d, "tax", (o) => {
       const b = c.buildings[o.system][o.slot];
       return !!b && b.owner !== d.seat && b.owner < c.n && c.regent[b.owner] && c.players[b.owner].agents > 0;
@@ -906,7 +910,7 @@ Object.assign(TRY, {
    */
   staging(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     return best(d, "requisition", (o) => c.adj[o.system].filter((s) => s < SYSTEMS && !isGate(s) && !c.fresh[s][c.E]).length);
   },
   /**
@@ -915,7 +919,7 @@ Object.assign(TRY, {
    */
   crown(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0 || !c.regent[d.seat] || c.first === d.seat || c.govern[0] === "escalation") return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0 || !c.regent[d.seat] || c.first === d.seat || c.govern[0] === "escalation") return;
     const council = (o: { card: number }) => c.court[o.card]?.card.kind === "council";
     return first(d, "secure", council) ?? first(d, "influence", council);
   },
@@ -926,7 +930,7 @@ Object.assign(TRY, {
    */
   occupy(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F7" || c.objective[d.seat] <= 0 || !c.regent[d.seat]) return;
+    if (c.era !== 2 || c.objective[d.seat] <= 0 || !c.regent[d.seat]) return;
     return toward(
       c,
       d,
@@ -937,7 +941,7 @@ Object.assign(TRY, {
   /** The Admiral in Acts I and II sets the Escalation policy, whose Imperial ships it advances for. */
   escalate(g, d) {
     const c = g as Campaign;
-    if (c.era > 2 || c.fate[d.seat] !== "F7" || !c.objective[d.seat]) return;
+    if (c.era > 2 || !c.objective[d.seat]) return;
     return c.govern[0] === "escalation" ? first(d, "enforce") : first(d, "policy", (o) => o.policy === "escalation");
   },
 } satisfies Record<string, Step>);
@@ -1121,6 +1125,55 @@ function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: 
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice["kind"]], TRY[name]);
 
+/** The Fate a step plays for. `fated()` runs it only for a seat holding that Fate. */
+const OWN: Record<string, string> = {
+  flip: "F14",
+  empath: "F14",
+  escort: "F14",
+  guard: "F14",
+  well: "F14",
+  clue: "F9",
+  path: "F9",
+  awaken: "F5",
+  golem: "F5",
+  seek: "F5",
+  lore: "F5",
+  teach: "F8",
+  plant: "F10",
+  reclaim: "F16",
+  ship: "F3",
+  yield: "F6",
+  surpass: "F6",
+  suits: "F4",
+  recover: "F4",
+  shed: "F4",
+  guilds: "F4",
+  foundry: "F7",
+  throne: "F1",
+};
+const TRY_OWN: Record<string, string> = {
+  route: "F9",
+  leave: "F2",
+  armory: "F15",
+  shards: "F11",
+  forge: "F11",
+  smash: "F11",
+  siege: "F11",
+  suit: "F11",
+  raid: "F11",
+  ore: "F11",
+  hunt: "F11",
+  navy: "F7",
+  patrol: "F7",
+  levy: "F7",
+  staging: "F7",
+  crown: "F7",
+  occupy: "F7",
+  escalate: "F7",
+};
+for (const [name, fate] of Object.entries(OWN)) Object.assign(FATED[name], { fate });
+for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { fate });
+
 /**
  * The Fate-player's trial steps: plays that move a Fate's completion toward people's, though they cost
  * `fated` wins. Wins above people's are fine when the bot plays better. Wins from uncontested Rivals
@@ -1140,5 +1193,24 @@ export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy",
 let bot: Policy | undefined;
 
 /** Medium, with `FATED`'s steps first. `drop` leaves one out, of `FATED`'s or Medium's. */
-export const fated = (drop?: string, add: string[] = []): Policy =>
-  heuristic(...add.map((name) => TRY[name]), ...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step])), ...NAMES.filter((name) => name !== drop));
+export const fated = (drop?: string, add: string[] = []): Policy => {
+  const steps = [...add.map((name) => TRY[name]), ...Object.entries(FATED).flatMap(([name, step]) => (name === drop ? [] : [step]))];
+  const rest = NAMES.filter((name) => name !== drop);
+  const by = new Map<string | null, Policy>();
+  const of = (fate: string | null) => {
+    let p = by.get(fate);
+    if (!p)
+      by.set(
+        fate,
+        (p = heuristic(
+          ...steps.filter((s) => {
+            const f = (s as { fate?: string }).fate;
+            return !f || f === fate;
+          }),
+          ...rest,
+        )),
+      );
+    return p;
+  };
+  return { choose: (g, d) => of((g as Campaign).fate[d.seat] ?? null).choose(g, d) };
+};
