@@ -1122,8 +1122,9 @@ for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice["kind"]], TRY[name]);
 
 /**
- * The Fate-player's trial steps: plays that move a Fate's completion toward people's and keep the
- * holder's wins inside people's interval, though they cost `fated` wins. `fated(undefined, PLAYER)` is
+ * The Fate-player's trial steps: plays that move a Fate's completion toward people's, though they cost
+ * `fated` wins. Wins above people's are fine when the bot plays better. Wins from uncontested Rivals
+ * are a gap in the Rivals' play. `fated(undefined, PLAYER)` is
  * the Fate-player. Online Hard stays on `fated`. With each Fate forced against `fated`: the Pathfinder's
  * `route`, 20.2% complete to 42.4%, wins 26.5% to 23.9% (people 48% and 24%, 60,000 campaigns). The
  * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000). The Admiral's
