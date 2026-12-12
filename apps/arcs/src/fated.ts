@@ -870,6 +870,14 @@ Object.assign(TRY, {
       return 10 - Math.abs(rival - k.agents[d.seat]);
     });
   },
+  /** The Planet Breaker in Act II moves its Flagship by Slipstream toward the nearest Fragment it doesn't control, which `hunt`'s moves never do. */
+  drift(g, d) {
+    const c = g as Campaign;
+    const f = c.flagship[d.seat];
+    if (c.era !== 2 || c.hammers >= 6 || !f) return;
+    const dist = hops(c, (s) => c.fragments.includes(s) && !c.controls(s, d.seat));
+    return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -982,6 +990,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  drift: ["slipstream"],
   lobby: ["influence"],
   waive: ["pass"],
   expand: ["move"],
@@ -1193,6 +1202,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  drift: "F11",
   lobby: "F4",
   waive: "F6",
   expand: "F2",
@@ -1244,7 +1254,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * Founder's `expand`, found where `spaces16` parted from the Fate-player: 11.9% complete to 28.9%, wins 32.6% to 30.6%
  * (people 37% and 33%, 4,000 campaigns). The Partisan's `waive`, from the same tally: 11.6% complete to
  * 20.5%, wins 36.1% to 35.1% (people 48% and 28%, 6,000 campaigns). The Advocate's `lobby`, from the same tally: 15.1%
- * complete to 24.0%, wins 36.4% to 38.8% (people 62% and 23%, 4,000 campaigns).
+ * complete to 24.0%, wins 36.4% to 38.8% (people 62% and 23%, 4,000 campaigns). The Planet Breaker's
+ * `drift`: 7.6% complete to 21.4%, wins 17.4% to 21.5% (people 28% and 7%, 1,630 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1276,6 +1287,7 @@ export const PLAYER = [
   "expand",
   "waive",
   "lobby",
+  "drift",
 ];
 
 let bot: Policy | undefined;

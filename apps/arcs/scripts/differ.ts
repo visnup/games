@@ -87,7 +87,7 @@ for (let i = Number(args.from); runs < n; i++) {
     READY.filter((f) => f !== fate),
     rng,
   ).slice(0, players);
-  dealt[seat] = fate;
+  if (READY.includes(fate)) dealt[seat] = fate;
   const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   let d = g.decision();
   for (; d && g.era < era; d = g.decision()) {
