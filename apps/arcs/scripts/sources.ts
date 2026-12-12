@@ -66,7 +66,8 @@ for (let i = 0; i < n * 4 && runs < n; i++) {
     }
     on = null;
     done += +(g.objective[seat] <= 0 || (g.era > era && g.fate[seat] === fate && era < 3));
-  } catch {
+  } catch (e) {
+    if (process.env.DEBUG) console.error(e);
     on = null;
     add(" errors");
   }
