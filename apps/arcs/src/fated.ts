@@ -1,4 +1,4 @@
-import type { Ambition } from "./cards.ts";
+import { AMBITIONS, type Ambition } from "./cards.ts";
 import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, type Resource, SYSTEMS, TYPE } from "./map.ts";
@@ -860,6 +860,12 @@ Object.assign(TRY, {
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     return best(d, "battle", (o) => (o.defender === c.E && c.fresh[o.system][c.E] > 0 && c.buildings[o.system].some((b) => b?.owner === c.F && b.kind === "city") ? 10 * o.assault + o.skirmish : null));
   },
+  /** A kept Believer in Act II leads a Faithful card to declare an ambition with no Ideal that it leads alone, highest pips first. */
+  ideal(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    return best(d, "lead", (o) => (o.card.faithful && o.declare && !c.ideals[AMBITIONS.indexOf(o.declare)] && c.places(o.declare)[d.seat] === 1 ? o.card.pips : null));
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -974,6 +980,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  ideal: ["lead"],
   liberty: ["battle"],
   investigate: ["secure", "influence"],
   sedition: ["outrage"],
@@ -1182,6 +1189,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  ideal: "F8",
   liberty: "F2",
   investigate: "F4",
   sedition: "F6",
@@ -1249,6 +1257,7 @@ export const PLAYER = [
   "investigate",
   "sedition",
   "liberty",
+  "ideal",
 ];
 
 let bot: Policy | undefined;
