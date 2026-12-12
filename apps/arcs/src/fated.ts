@@ -11,6 +11,9 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
   return i < 0 ? undefined : i;
 }
 
+/** A step that takes the first option of `kind`. */
+const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d, kind));
+
 /**
  * Steps for the campaign and its Fates, tried before Medium's, in order. Each one's worth is how much
  * worse `fated` does without it, in one seat against Medium (`scripts/campaign.ts`, 40,000
@@ -81,9 +84,7 @@ const FATED: Record<string, Step> = {
    * and ships to the Psionic planets. Together they tied, 1.733× to 1.720× (40,000 campaigns), and took
    * the Pacifist from 0% complete to 14.0% and 8.3 spaces left to 5.0. Without moving, 4.1% and 7.1.
    */
-  flip(g, d) {
-    return first(d, "flip");
-  },
+  flip: take("flip"),
   empath(g, d) {
     return first(d, "declare", (o) => o.ambition === "empath");
   },
@@ -112,9 +113,7 @@ const FATED: Record<string, Step> = {
    * tied, 1.713× to 1.685×, and took it from 0.8% complete to 23.5% and 7.9 spaces left to 5.6
    * (6,000 campaigns). Clues alone, 5.2% and 1.696×.
    */
-  clue(g, d) {
-    return first(d, "clue");
-  },
+  clue: take("clue"),
   /** The Pathfinder moves its Flagship toward the nearest planet the Clues on the map still allow, with no Clue on it. */
   path(g, d) {
     const c = g as Campaign;
@@ -129,12 +128,8 @@ const FATED: Record<string, Step> = {
    * 0% complete to 19.6%, and 18.0 spaces left to 7.1 (6,000 campaigns). Seeking alone gave
    * 1.549×, and with Awaken 1.650×.
    */
-  awaken(g, d) {
-    return first(d, "awaken");
-  },
-  golem(g, d) {
-    return first(d, "golem");
-  },
+  awaken: take("awaken"),
+  golem: take("golem"),
   /** The Caretaker moves its most fresh ships toward the nearest Golem on the map it doesn't control. */
   seek(g, d) {
     const c = g as Campaign;
@@ -154,9 +149,7 @@ const FATED: Record<string, Step> = {
     return c.era === 1 ? first(d, "teach") : undefined;
   },
   /** The Hegemon plants a Banner whenever it can. With `plant`, 1.683× to 1.809× and 13.9 spaces left to 1.5 (6,000 campaigns). Alone, 1.662×. */
-  banner(g, d) {
-    return first(d, "banner");
-  },
+  banner: take("banner"),
   /** The Hegemon moves its Flagship toward the nearest planet where it could plant a Banner. */
   plant(g, d) {
     const c = g as Campaign;
@@ -191,9 +184,7 @@ const FATED: Record<string, Step> = {
     return pick ?? first(d, "stop");
   },
   /** The Guardian's Green Vault: always freeze. Without it, 1.009×. */
-  freeze(g, d) {
-    return first(d, "freeze");
-  },
+  freeze: take("freeze"),
   /** The Redeemer's Shatter the Relics: scrap every Relic. Without it, 1.024×. */
   relics(g, d) {
     const ks = d.options.flatMap((c) => (c.kind === "relics" ? [c.k] : []));
@@ -285,9 +276,7 @@ const FATED: Record<string, Step> = {
    * The Imperial Council: enforce the Policy we have. Without it, 1.481×. Always changing to War,
    * Peace or Escalation gave 1.467× to 1.470×.
    */
-  enforce(g, d) {
-    return first(d, "enforce");
-  },
+  enforce: take("enforce"),
   /** Resolve edicts. Without it, 1.495×. Always resolving crises gave 1.473×. */
   edicts(g, d) {
     return first(d, "resolve", (c) => c.what === "edicts");
@@ -303,17 +292,11 @@ const FATED: Record<string, Step> = {
    * The Conspirator: refill the Court with a Guild card of ours to place a Conspiracy whenever we
    * can. Without it, 1.588×.
    */
-  scheme(g, d) {
-    return first(d, "scheme");
-  },
+  scheme: take("scheme"),
   /** Take a resource from every Free city we raid. Without it, 1.676×. */
-  plunder(g, d) {
-    return first(d, "plunder");
-  },
+  plunder: take("plunder"),
   /** The Warden: claim a Fief whenever we can. Without it, 1.717×. With the Warden forced, 1.680× to 1.724×. */
-  fief(g, d) {
-    return first(d, "fief");
-  },
+  fief: take("fief"),
   /**
    * A Warden in Act II secures the Court card holding Claims of Nobility, or influences it. Under Medium,
    * 13.5% complete to 54.4%, wins 41.0% to 44.3% (2,061 campaigns). Securing without influencing: 12.0%.
@@ -332,9 +315,7 @@ const FATED: Record<string, Step> = {
    * The Blight Speaker: spawn Blight with Spore Ships whenever we can. Without it, 1.724×. With the
    * Blight Speaker forced, 1.690× to 1.725×.
    */
-  spawn(g, d) {
-    return first(d, "spawn");
-  },
+  spawn: take("spawn"),
   /**
    * A Rival of the Hegemon hits its Banners first, battles where a Banner is, and moves fresh ships
    * toward one. Against Medium it tied: 1.804× against 1.807× (40,000 campaigns). With the Hegemon
@@ -547,9 +528,7 @@ const FATED: Record<string, Step> = {
    * The Partisan clears Outrage with People's Hero whenever it can. The default's `stop` had taken every
    * chance. A kept Partisan's Act II: 0.4% complete to 3.5%, wins 35.8% to 37.2% (1,000 campaigns).
    */
-  hero(g, d) {
-    return first(d, "calm");
-  },
+  hero: take("calm"),
   /**
    * The Steward in Acts I and II secures the Imperial Council whenever it can, and influences it while a Rival
    * has as many agents there. A Regent who secures the Council becomes First Regent, and the Steward
@@ -656,27 +635,20 @@ const WORTH: Record<string, number> = {
 
 const FREE = new Set<Choice["kind"]>(["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit"]);
 const KINDS: Record<string, Choice["kind"][]> = {
-  flip: ["flip"],
   empath: ["declare"],
   well: ["spend"],
   escort: ["witness"],
   guard: ["move"],
-  clue: ["clue"],
   path: ["move"],
-  awaken: ["awaken"],
-  golem: ["golem"],
   seek: ["move"],
   teach: ["teach"],
-  banner: ["banner"],
   plant: ["move"],
   breach: ["move"],
   agenda: ["agenda"],
-  freeze: ["freeze"],
   relics: ["relics"],
   bunker: ["bunker"],
   answer: ["answer"],
   settle: ["settle"],
-  enforce: ["enforce"],
   hide: ["portal"],
   unmask: ["foil"],
   conspire: ["plot"],
@@ -684,17 +656,12 @@ const KINDS: Record<string, Choice["kind"][]> = {
   spread: ["spread"],
   edicts: ["resolve"],
   upgrade: ["upgrade"],
-  scheme: ["scheme"],
-  plunder: ["plunder"],
-  fief: ["fief"],
   reclaim: ["secure", "influence"],
-  spawn: ["spawn"],
   raze: ["hit", "battle", "move"],
   ship: ["summit", "export"],
   yield: ["lead"],
   surpass: ["play"],
   throne: ["secure", "influence"],
-  hero: ["calm"],
   lore: ["secure", "influence"],
   spores: ["scrapShip"],
   captives: ["captive"],
@@ -732,9 +699,7 @@ const TRY: Record<string, Step> = {
     return toward(c, d, fits, (o) => !!o.flagship);
   },
   /** The Planet Breaker takes every Fragment it can. */
-  shards(g, d) {
-    return first(d, "fragment");
-  },
+  shards: take("fragment"),
   /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's. */
   forge(g, d) {
     const c = g as Campaign;
@@ -808,9 +773,7 @@ const TRY: Record<string, Step> = {
 };
 Object.assign(TRY, {
   /** Call a Summit whenever we can. */
-  summon(g, d) {
-    return first(d, "summit");
-  },
+  summon: take("summit"),
   /** Propose the trade `plan` finds, then ask for its other half. */
   propose(g, d) {
     const c = g as Campaign;
@@ -886,9 +849,7 @@ Object.assign(TRY, {
    * Founder-only won more for 12 of the 16 A and B Fates. The Planet Breaker and the Pirate lost 3 to 5
    * points of wins (2,000 to 4,000 campaigns each).
    */
-  leave(g, d) {
-    return first(d, "leave");
-  },
+  leave: take("leave"),
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
   guard: (g, d) => guard(g as Campaign, d, 2),
   /** `guard` at 4 Power a space. */
@@ -984,7 +945,6 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   liberty: ["battle"],
   investigate: ["secure", "influence"],
   sedition: ["outrage"],
-  summon: ["summit"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
   guard: ["answer"],
@@ -995,7 +955,6 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   levy: ["tax"],
   crown: ["secure", "influence"],
   staging: ["requisition"],
-  shards: ["fragment"],
   forge: ["prepare"],
   smash: ["breakWorld"],
   siege: ["battle"],
@@ -1157,7 +1116,7 @@ function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: 
 }
 
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
-for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice["kind"]], TRY[name]);
+for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);
 
 /** The Fate a step plays for. `fated()` runs it only for a seat holding that Fate. */
 const OWN: Record<string, string> = {
