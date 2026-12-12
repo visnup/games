@@ -135,7 +135,7 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
           c.apply(d.options[i]);
           for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[rollout.choose(c, e)]);
         } catch {
-          return 0;
+          return -Infinity;
         }
         return c.winner !== null ? 100 * +(c.winner === d.seat) : score(c, d.seat, g as Campaign);
       };
