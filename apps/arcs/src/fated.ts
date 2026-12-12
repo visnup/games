@@ -1050,9 +1050,10 @@ const made = (c: Campaign) => (c.stack.findLast((t) => t.t === "talks") as { mad
 /**
  * A Summit proposal: every trade of `tradable` actions with each Rival, played out to the chapter's end
  * on 4 deals for both sides. Playing to the next chapter's end, as `answer` does, took 3.1× as long
- * and moved no scorecard number past the noise but the Magnate's Act I, 80% complete to 95% (600 campaigns). The 3 that gain us most among those that gain the Rival too play out again the way the
- * Rival will judge them: its own `answer` to the chapter's end (to the next one's took 13% longer and
- * moved nothing past the noise), and our gain on 16 deals. The best one it would accept.
+ * and moved no scorecard number past the noise but the Magnate's Act I, 80% complete to 95% (600
+ * campaigns). The 3 that gain us most among those that gain the Rival too play out again: the Rival's
+ * `answer` cut short at the chapter's end, and our gain on 16 deals. The full `answer` took 13% longer
+ * and moved nothing past the noise. The best one the Rival would accept wins.
  */
 function plan(c0: Campaign, d: Decision): number | undefined {
   const me = d.seat;
