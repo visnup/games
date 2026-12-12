@@ -1,7 +1,7 @@
 import type { Ambition } from "./cards.ts";
 import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
-import { cluster, isGate, SYSTEMS, TYPE } from "./map.ts";
+import { cluster, isGate, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
 import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
@@ -824,6 +824,24 @@ Object.assign(TRY, {
     return first(d, "ask", (o) => JSON.stringify(o.deal) === get);
   },
   /** Foil a Conspiracy only when the guess is right, seeing the facedown token: the bound people can't beat. */
+  nest(g, d) {
+    const c = g as Campaign;
+    const me = d.seat;
+    if (c.era !== 2 || c.fate[me] !== "F13" || c.objective[me] <= 0) return;
+    const blight = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B];
+    const mine = (s: number) => c.fresh[s][me] + c.damaged[s][me];
+    return toward(c, d, (s) => blight(s) > 0 && !mine(s), (o) => !blight(o.from) || mine(o.from) > o.fresh + (o.damaged ?? 0));
+  },
+  armory(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F15" || c.objective[d.seat] <= 0) return;
+    for (let i = 0; i < d.options.length; i++) {
+      const o = d.options[i] as { kind: string; system?: number; resource?: Resource };
+      if (o.kind === "tax" && TYPE[o.system!] === "weapon") return i;
+      if ((o.kind === "gain" || o.kind === "loot" || o.kind === "endow") && o.resource === "weapon") return i;
+    }
+    if (d.options.some((o) => o.kind === "discard")) return best(d, "discard", (o) => (o.resource === "weapon" ? null : 1));
+  },
   oracle(g, d) {
     const c = g as Campaign;
     return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
@@ -926,6 +944,8 @@ Object.assign(TRY, {
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   route: ["move"],
   oracle: ["foil"],
+  armory: ["tax", "gain", "loot", "endow", "discard"],
+  nest: ["move"],
   summon: ["summit"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
@@ -1110,8 +1130,11 @@ for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? [name as Choice[
  * `escalate`, `navy` and `patrol`, 12.4 spaces left to 8.1, wins 33.8% to 28.8% (people 28%). Summits
  * with every seat calling and proposing: the Magnate 0.3% complete to 78% (people 40%, 200
  * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
+ * The Peacekeeper's `armory`, in Act II under the Fate-player: 1.7% complete to 8.8%, wins 25.0% to
+ * 23.9% (people 14% and 14%, 1,855 campaigns). The Blight Speaker's `nest`, moving ships to Blight
+ * where it has none: 12.7% complete to 33.7%, wins 36.6% to 37.4% (people 26% and 24%, 1,915).
  */
-export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "crown", "staging", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
+export const PLAYER = ["route", "leave", "escalate", "navy", "patrol", "occupy", "levy", "crown", "staging", "summon", "propose", "raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt", "armory", "nest"];
 
 let bot: Policy | undefined;
 
