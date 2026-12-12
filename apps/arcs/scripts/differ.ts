@@ -56,6 +56,11 @@ const label = (c: Campaign, o: Choice) => {
     const card = x.card as { suit?: string; number?: number; faithful?: true } | undefined;
     return `${o.kind} ${(o as { mode?: string }).mode ?? ""} ${card?.suit ?? ""}${card?.faithful ? " faithful" : ""}`.replace(/ +/g, " ").trim();
   }
+  if (args.detail && o.kind === "lodge") {
+    const to = (o as { to: number }).to;
+    const rank = c.players.map((p) => p.power).filter((p) => p > c.players[to].power).length;
+    return `lodge to power rank ${rank}${to === c.hearth() ? " (hearth)" : ""}`;
+  }
   if (args.detail && o.kind === "tax") {
     const b = c.buildings[x.system!][(o as { slot: number }).slot];
     return `tax ${b?.owner === me ? "own" : b && b.owner < c.n ? "rival" : "free"} city`;
