@@ -854,6 +854,12 @@ Object.assign(TRY, {
     const j = d.options.findIndex((o) => o.kind === "influence" && held(o.card) && Math.max(...c.court[o.card].agents.filter((_, s) => s !== d.seat)) >= c.court[o.card].agents[d.seat]);
     return j < 0 ? undefined : j;
   },
+  /** A kept Founder in Act II battles Imperial ships in a system with a Free city, at the most assault dice. */
+  liberty(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    return best(d, "battle", (o) => (o.defender === c.E && c.fresh[o.system][c.E] > 0 && c.buildings[o.system].some((b) => b?.owner === c.F && b.kind === "city") ? 10 * o.assault + o.skirmish : null));
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -968,6 +974,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
+  liberty: ["battle"],
   investigate: ["secure", "influence"],
   sedition: ["outrage"],
   summon: ["summit"],
@@ -1175,6 +1182,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   leave: "F2",
   armory: "F15",
+  liberty: "F2",
   investigate: "F4",
   sedition: "F6",
   shards: "F11",
@@ -1213,7 +1221,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * complete to 15.1%, wins 32.2% to 36.0% (people 62% and 23%, 6,000 campaigns). Under Medium it tied, 1.872×
  * against 1.880× (±0.015). The Partisan's `sedition`, seizing by Outrage of a resource it holds none of
  * and has no place in its ambition for, in Act I: 7.7% complete to 11.6%, wins 36.8% to 36.1% (people 48% and 28%, 6,000
- * campaigns). Medium tied, 1.870×.
+ * campaigns). Medium tied, 1.870×. A kept Founder's `liberty`, battling Imperial ships where a Free
+ * city is: 38.8% complete to 43.2%, wins 25.1% to 23.7% (people 100% and 33%, 3,000 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1239,6 +1248,7 @@ export const PLAYER = [
   "nest",
   "investigate",
   "sedition",
+  "liberty",
 ];
 
 let bot: Policy | undefined;
