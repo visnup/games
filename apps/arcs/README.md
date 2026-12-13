@@ -362,6 +362,7 @@ You pick from 2 Fates three times: at the start, after Act I and after Act II. P
 
 - **The A Fates barely differ.** Only the Magnate and the Steward stand out from the noise. Pick the one whose objective suits the map.
 - **Take the Hegemon after Act I.** It gains the most, and most after the Admiral (+6), the Steward, the Believer and the Caretaker (+5).
+- **After Act I, keep a completed A Fate over the Planet Breaker, the Pirate or the Pathfinder. Switch to the Hegemon.** That held for every A Fate the bots complete often. Keeping lost 15 to 32 points of wins against the Hegemon. It gained 8 to 22 points against the other three. The Founder is the exception: keeping it lost to every B Fate but the Pathfinder, by 12.5 points on average. These come from forking each completed Fate's pick on the same dice, keep or switch (300 to 1,600 forks a Fate).
 - **After Act II, keep a completed Hegemon, Warden or Blight Speaker.** Keeping one beats every new C Fate but the Conspirator. Among bots, the Conspirator beats even those. Bots guess its Conspiracies only by the ambition's leader when each went down (see the Conspirator below).
 - **The player count moves the C Fates most.** The Conspirator's edge is +9.3 at 2 players and +17.0 at 4. The Overlord's is +0.5 at 2 players and −4.4 at 4.
 - **The Survivalist gains least.** It does worst after the Hegemon (−16) and the Pathfinder (−13). The Survivalist wins least for Medium, but Hard completed it as often as any C Fate but the Conspirator. Pick it only if you'll play for it.
