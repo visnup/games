@@ -674,7 +674,7 @@ const KINDS: Record<string, Choice["kind"][]> = {
   fate: ["fate"],
 };
 /** Steps on trial, which `fated` takes only when named. */
-const TRY: Record<string, Step> = {
+export const TRY: Record<string, Step> = {
   /** The Pathfinder moves its Flagship toward the nearest planet the Clues allow where a resource it holds can pay for a Clue. */
   route(g, d) {
     const c = g as Campaign;
