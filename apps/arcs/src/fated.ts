@@ -884,12 +884,17 @@ Object.assign(TRY, {
     return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
   },
   /**
-   * The Founder leaves the Empire whenever it can. Every Fate leaving but the Steward and the Admiral, in
-   * Act II against `fated`: the Warden completed 4.6% instead of 14.9% and won 30.4% instead of 40.6%.
-   * Founder-only won more for 12 of the 16 A and B Fates. The Planet Breaker and the Pirate lost 3 to 5
-   * points of wins (2,000 to 4,000 campaigns each).
+   * The Founder leaves the Empire in Act I's first chapter at 3 or more players, and in Act II whenever
+   * it can. Paired forks (`scripts/when.ts`, 4,437) found leaving completes Act I only from chapter 1,
+   * and costs about 10 points of wins at 2 players. Against `fated` (2,000 campaigns each, ±0.06):
+   * this 0.988× a fair share and 15% complete, leaving whenever it can 0.929× and 31%, never 1.022×
+   * and 0%. Against Medium: 1.615×, 1.405× and 1.834×. Every Fate leaving lost wins for 12 of the
+   * 16 A and B Fates (2,000 to 4,000 campaigns each), so only the Founder leaves.
    */
-  leave: take("leave"),
+  leave: picking(["leave"], (g, d) => {
+    const c = g as Campaign;
+    if (c.era > 1 || (c.chapter === 1 && c.n >= 3)) return first(d, "leave");
+  }),
   /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
   guard: (g, d) => guard(g as Campaign, d, 2),
   /** `guard` at 4 Power a space. */

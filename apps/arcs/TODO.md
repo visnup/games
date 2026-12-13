@@ -116,7 +116,7 @@ Goal 3, rung by rung. On 2026-12-12 I rated the base game's Hard about 6 of 10: 
    A Fable review on 2026-12-12 reordered these steps so that the cheapest tests that could kill the idea come first.
 
    1. **Option descriptors.** Afterstates alone carry nothing: 89% of options leave all 39 of `value`'s features unchanged (`HISTORY.md`). Each option needs its own descriptors: the card's suit, number and pips (`learned.ts`'s `board` and `option`), the systems controlled before and after, ships beside the objective's sources, the declared ambitions, the initiative, and `fated`'s rank of the option. Add the absolute 39 and the Fate.
-   2. **Pilot: the `leave` gate.** `scripts/when.ts` forks the Founder's Act I leave decisions (10,000 campaigns). The leave arm plays `expand` and `liberty` after, since both are in `fated`. One win bit a fork is too thin to find a trigger: a group of 20% of the forks has about ±4.7 points. So label the forks by Act-end `value` and spaces left too, or play each fork on 8 to 16 dice. Check on held-out forks that the gate's "leave" group really gains wins. Fit only the 3- and 4-player rows for the scorecard.
+   2. **Pilot: the `leave` gate.** Done 2026-12-12 as a hand-written trigger from the forks (`HISTORY.md`): leave in Act I's chapter 1, at 3 or more players. The forks split on chapter and player count alone, so no model was needed. The chapter-1 gate rests on the forks alone: at 3 and 4 players, the trigger and leaving whenever it can completed the same share. Act II's `leave` is untested. A fit gate still needs Act-end labels or several dice a fork.
    3. **Kill test: cards.** Log each option's mean and standard error from 200 `campaignExpert` campaigns. That covers actions and cards, 717 of the 993 decisions. Fit cards first: they have the best features and the most rows. Stop the rung if the card fit can't beat `fated`'s pick on held-out campaigns.
    4. **Two labels.** `value` scores Power. It left 3 to 10 spaces where the old leaf left 2 to 5, and the fate-win fit predicted about 0 in Act I. A policy fit to `value` alone becomes a cheaper Hard that ignores objectives. So each row carries `value` and spaces left, the fits learn them separately, and wins decide the mix, as `spaces16xW` did.
    5. **Fate decisions.** Their payoff comes through a plan, so they need the take-and-keep arm (`fork.ts`'s `keep`) played to the Act's end against passing, with playouts that can follow up (rung 2). New labeler code goes here only. `campaignSearch`'s logs cover actions and cards. Act-end playouts cost 3 to 6 times chapter-end ones. Force Fates, and sample rare kinds at 100%: 3,000 campaigns give only about 1,100 Fate decisions across all Fates. Check that `fated(SLOW)` drops every step that runs playouts, `judge` included.
@@ -131,7 +131,7 @@ Goal 3, rung by rung. On 2026-12-12 I rated the base game's Hard about 6 of 10: 
 Until a step above backs one, the guide says "among bots" beside it.
 
 - **"Completing an A Fate is worth little."** Bots almost never complete one, and the forked test hands a seat its objective without the board. People complete A Fates 24% to 62% of the time. Nothing in people's numbers says what that won them.
-- **"Stay in the Empire, even as the Founder."** People completed the Founder 37% of the time and won 33%, above a fair share. Both sit inside their noise.
+- **"As the Founder at 2 players, stay in the Empire."** Among bots, leaving there completed it 48% of the time and cut wins from 51% to 44%. People's numbers have no 2-player campaigns.
 - **The order of the A Fates.** The list runs from +2.0 to −1.7 points. People's eight don't differ beyond noise either. The guide can say "the A Fates don't differ" and drop the order.
 - **"A Favor is worth 0.3 points", and the Magnate.** Bots don't negotiate.
 - **The Planet Breaker, the Overlord and the Guardian.** Bots win with them by ignoring them. People won 7%, 13% and 13%.
@@ -144,6 +144,7 @@ Two claims agree with people, and the guide can say so. The B list's bottom two 
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
+- **The Founder completes Act I 27% at 3 players and 18% at 4, against people's 37%.** When it leaves doesn't explain the gap: leaving whenever it can completed the same. Next: `sources.ts` on the early Outlaw, to see which of ambitions and systems falls short.
 - **Act I: bots almost never complete an A Fate. This is the biggest gap.** Every seat plays an A Fate, and Act I decides who keeps it and who falls to the B Fates. People complete the A Fates 24% to 62% of the time. `fated` completes them 0% to 8%, and Hard 0% to 10%. Kept A Fates complete Act II 13% to 40% among `fated` bots, against people's 48% to 100%. The rest of the completion gap is smaller per seat: B Fates 0% to 18% against 14% to 48%, and C Fates 17% pooled against 39%. Plan step 4, A Fates first.
   - Plan step 4 lists where each A Fate stands and what blocks it.
   - People's kept A Fate numbers may not be on the printed Act II objectives: public HRF never sets them up (`HISTORY.md`, 2026-12-12). Treat them as a loose guide until someone can check HRF's live build.
