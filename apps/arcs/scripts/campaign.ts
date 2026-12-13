@@ -107,6 +107,7 @@ export function player(name: string): Policy {
     const search = campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"), fated(SLOW, add));
     return { choose: (g, d) => ((g as Campaign).era < 3 ? search : base).choose(g, d) };
   }
+  if (name === "oldhard") return campaignSearch(fated(PLAYER), 16);
   if (name.startsWith("search")) {
     const [deals, ...add] = name.replace(/^searchv?/, "").split("+");
     return campaignSearch(fated(undefined, add), Number(deals) || 64, undefined, false, fated(SLOW, add));

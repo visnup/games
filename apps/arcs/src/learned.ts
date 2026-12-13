@@ -145,7 +145,7 @@ function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
     c.kind === "move" ? +(c.fresh === g.fresh[from][seat]) : -1,
     from >= 0 ? g.buildings[from].filter((b) => b?.owner === seat).length : -1,
     from >= 0 ? g.players.reduce((x, q) => x + (q.seat === seat ? 0 : g.ships(from, q.seat)), 0) : -1,
-    c.kind === "battle" ? g.players[c.defender].power - p.power : 0,
+    c.kind === "battle" ? (g.players[c.defender]?.power ?? 0) - p.power : 0, // the Empire, Blight and Free States have no Power
     c.kind === "battle" ? g.ships(c.system, c.defender) : -1,
     c.kind === "battle" ? c.skirmish : -1,
     c.kind === "battle" ? c.raid : -1,

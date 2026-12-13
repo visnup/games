@@ -117,7 +117,10 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  * It scores a playout's end by `score`, by default `value`, the seat's chance of winning the
  * campaign. It keeps `base`'s pick unless the race drops it.
  */
-export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value, assault = false, rollout = base): Policy {
+/** What `campaignSearch` reports of a race: each option raced, its playouts' mean score and spaces left at their end. */
+export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; m: number; n: number; left: number }[]) => void;
+
+export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value, assault = false, rollout = base, race?: Race): Policy {
   return {
     choose(g: Game, d: Decision) {
       const pick = base.choose(g, d);
@@ -127,6 +130,7 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
       if (which.length < 2) return pick;
       const seed = Math.floor(g.rng() * 2 ** 31);
       const era = (g as Game & { era: number }).era;
+      const left = new Map<number, number>();
       const playout = (i: number, j: number) => {
         const c = redeal(g, d.seat, seed + j) as Campaign;
         c.policies = c.policies.map(() => rollout);
@@ -137,9 +141,11 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
         } catch {
           return -Infinity;
         }
+        if (race) left.set(i, (left.get(i) ?? 0) + (c.era === era ? c.objective[d.seat] : c.fate[d.seat] === (g as Campaign).fate[d.seat] ? 0 : (g as Campaign).objective[d.seat]));
         return c.winner !== null ? 100 * +(c.winner === d.seat) : score(c, d.seat, g as Campaign);
       };
-      let live = which.map((i) => ({ i, v: [] as number[] }));
+      const all = which.map((i) => ({ i, v: [] as number[] }));
+      let live = all;
       for (let j = 0; j < deals && live.length > 1; j += 8) {
         for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
         if (live[0].v.length < Math.min(16, deals)) continue;
@@ -152,6 +158,12 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
           return m < 2 * se;
         });
       }
+      race?.(
+        g,
+        d,
+        pick,
+        all.map((o) => ({ i: o.i, m: sum(o.v) / o.v.length, n: o.v.length, left: left.get(o.i)! / o.v.length })),
+      );
       if (live.some((o) => o.i === pick)) return pick;
       return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
     },
