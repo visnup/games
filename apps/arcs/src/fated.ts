@@ -872,6 +872,23 @@ Object.assign(TRY, {
     }
     return best(d, "lead", (o) => (o.declare ? 10 * +(c.places(o.declare)[d.seat] === 1) + o.card.pips : null));
   },
+  /**
+   * A kept Founder in Act II declares once a chapter, for the Commonwealth ambition, where the Members
+   * lead the non-Members most. Against `fated` (12,000 campaigns, about 640 kept): 58.7% complete to
+   * 73.3%, 2.48 spaces left to 1.28, 0.710× a fair share to 0.594× (±0.10). Declaring only where the
+   * Members lead: 73.6%, 0.606×.
+   */
+  charter(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F2" || !c.laws.includes("F214") || c.commonwealth) return;
+    return best(d, "lead", (o) => {
+      if (!o.declare) return null;
+      const a = o.declare;
+      const k = (member: boolean) => c.players.filter((_, s) => c.members[s] === member).map((q) => c.count(a, q));
+      const lead = k(true).reduce((x, y) => x + y, 0) - Math.max(0, c.neutral?.[a] ?? 0, ...k(false));
+      return 10 * lead + o.card.pips;
+    });
+  },
   /** An Outlaw Founder in Act I makes the move that adds the most systems it controls, judged on a clone. */
   expand(g, d) {
     const c = g as Campaign;
@@ -1038,6 +1055,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   scheme: ["lead"],
   sail: ["slipstream"],
   merchant: ["gain", "lead", "secure"],
+  charter: ["lead"],
   corner: ["tax", "gain"],
   ideal: ["lead"],
   liberty: ["battle"],
@@ -1338,6 +1356,7 @@ export const PLAYER = [
   "sail",
   "scheme",
   "merchant",
+  "charter",
   "waive",
   "lobby",
   "drift",
