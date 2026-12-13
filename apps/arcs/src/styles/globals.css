@@ -106,4 +106,14 @@
     background: rgb(255 255 255 / 0.15);
     color: white;
   }
+
+  button.zoom {
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    background: rgb(20 17 42 / 0.85);
+    border: 1px solid rgb(255 255 255 / 0.2);
+    color: white;
+    font-size: 1.2rem;
+  }
 }

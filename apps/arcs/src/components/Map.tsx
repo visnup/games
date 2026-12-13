@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
@@ -19,18 +19,18 @@ const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAI
 const [HOLE, GATES, RIM] = [92, 168, 312];
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
 const [GAP, CRACK] = [3, 9];
+/** The map's width and height, at one size everywhere: `Canvas` pans and zooms it. */
+export const MAP_SIZE = 2 * (RIM + 4);
 /** A building's size in pixels, as on a player board: 26 by 24 in its 224-wide view, 240px across. */
 const CITY = [26, 24].map((v) => (v * 240) / 224);
 
 /**
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its
  * gate is the slice's inner part, around the supply, and its planets split the outer part in three.
- * The ring stretches into an ellipse toward the shape of its area.
  */
-function layout(clusters: number[], aspect: number) {
+function layout(clusters: number[]) {
   const step = 360 / clusters.length;
-  const [sx, sy] = [Math.min(Math.max(aspect, 1), 1.6), Math.min(Math.max(1 / aspect, 1), 1.6)];
-  const point = (r: number, a: number) => [sx * r * Math.cos((a * Math.PI) / 180), sy * r * Math.sin((a * Math.PI) / 180)].map((v) => +v.toFixed(2));
+  const point = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)].map((v) => +v.toFixed(2));
   /** The system's angles and radii: from a0 to a1 degrees, from r0 to r1. */
   const span = (s: number) => {
     const k = s % 4;
@@ -44,7 +44,7 @@ function layout(clusters: number[], aspect: number) {
     const da = (r: number) => (GAP / 2 / r) * (180 / Math.PI);
     const large = a1 - a0 > 180 ? 1 : 0;
     const [o0, o1, n0, n1] = [point(i1, a0 + da(i1)), point(i1, a1 - da(i1)), point(i0, a1 - da(i0)), point(i0, a0 + da(i0))];
-    return `M${o0}A${sx * i1} ${sy * i1} 0 ${large} 1 ${o1}L${n0}A${sx * i0} ${sy * i0} 0 ${large} 0 ${n1}Z`;
+    return `M${o0}A${i1} ${i1} 0 ${large} 1 ${o1}L${n0}A${i0} ${i0} 0 ${large} 0 ${n1}Z`;
   };
   /** A point along the middle of the system, `f` of the way out from its inner edge. */
   const at = (s: number, f: number) => {
@@ -59,27 +59,16 @@ function layout(clusters: number[], aspect: number) {
     const e = (Math.abs(ux) * w + Math.abs(uy) * h) / 2 + 3;
     return [x - ux * e, y - uy * e];
   };
-  return { span, wedge, at, edge, point, sx, sy };
+  return { span, wedge, at, edge, point };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
 export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const [size, setSize] = useState([1, 1]);
-  useEffect(() => {
-    const el = ref.current!;
-    const observer = new ResizeObserver(() => el.clientHeight && setSize([el.clientWidth, el.clientHeight]));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
   const [all, setAll] = useState(false);
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, at, edge, point, sx, sy } = layout(clusters, size[0] / size[1]);
-  const [w, h] = [2 * (sx * RIM + 4), 2 * (sy * RIM + 4)];
-  const px = Math.min(size[0] / w, size[1] / h);
-  // ships about 14px across at most
-  const pieces = Math.min(Math.max(1 / px, 0.8), 1.5);
+  const { span, wedge, at, edge, point } = layout(clusters);
+  const [w, h] = [MAP_SIZE, MAP_SIZE];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
   const cracks = clusters.flatMap((c, j) => {
@@ -91,8 +80,8 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
     ].filter(([a, b]) => !game.adj[a].includes(b));
   });
   return (
-    <svg ref={ref} viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} className="map size-full" role="img" aria-label="The map">
-      <Supply game={game} scale={Math.min(Math.max(22 / (24 * px), 1), 1.3)} />
+    <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map" role="img" aria-label="The map">
+      <Supply game={game} />
       {shown.map((s) => {
         const control = game.controller(s);
         const gate = isGate(s);
@@ -116,7 +105,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
             ) : (
               <Resource r={TYPE[s]!} x={tx - 11} y={ty - 11} width={22} height={22} />
             )}
-            <g transform={`translate(${x} ${y}) scale(${1 / px})`}>
+            <g transform={`translate(${x} ${y})`}>
               {Array.from({ length: slots }, (_, i) => {
                 const b = game.buildings[s][i];
                 const bx = (i - (slots - 1) / 2) * (CITY[0] + 2) - CITY[0] / 2;
@@ -124,11 +113,11 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
                 return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
               })}
             </g>
-            <g transform={`translate(${x} ${y}) scale(${pieces})`}>
+            <g transform={`translate(${x} ${y})`}>
               <Ships game={game} s={s} y={slots ? 10 : 0} control={control} />
             </g>
             {tokens(game, s).length > 0 && (
-              <text transform={`translate(${at(s, gate ? 0.12 : 0.1).join(" ")}) scale(${pieces})`} textAnchor="middle" className="pointer-events-none fill-white/80 text-[8.5px] font-semibold">
+              <text transform={`translate(${at(s, gate ? 0.12 : 0.1).join(" ")})`} textAnchor="middle" className="pointer-events-none fill-white/80 text-[8.5px] font-semibold">
                 {tokens(game, s).join(" · ")}
               </text>
             )}
@@ -136,7 +125,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         );
       })}
       {game.fresh.length > TWISTED && (
-        <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4}) scale(${Math.min(1 / px, 1.4)})`} onClick={() => onPick(TWISTED)}>
+        <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4})`} onClick={() => onPick(TWISTED)}>
           <rect width={124} height={64} rx={10} fill="#241436" className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-white/60" : "stroke-white/20"} />
           <text x={62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
             Twisted Passage
@@ -152,7 +141,7 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0c0a1c" strokeWidth={CRACK} strokeLinecap="round" className="pointer-events-none" />;
       })}
       {game.setup.blocked.length > 0 && (
-        <text role="button" transform={`translate(${-w / 2 + 6} ${h / 2 - 6}) scale(${Math.min(1 / px, 1.4)})`} className="cursor-pointer fill-white/50 text-[11px] hover:fill-white/80" onClick={() => setAll(!all)}>
+        <text role="button" transform={`translate(${-w / 2 + 6} ${h / 2 - 6})`} className="cursor-pointer fill-white/50 text-[11px] hover:fill-white/80" onClick={() => setAll(!all)}>
           {all ? "Hide out-of-play systems" : "Show out-of-play systems"}
         </text>
       )}
@@ -178,10 +167,10 @@ function tokens(game: Game, s: number): string[] {
   ];
 }
 
-/** The supply's resources in a ring at the map's center, a count under each, scaled up by `scale` so a small map keeps them legible. */
-function Supply({ game, scale }: { game: Game; scale: number }) {
+/** The supply's resources in a ring at the map's center, a count under each. */
+function Supply({ game }: { game: Game }) {
   return (
-    <g aria-label="Supply" transform={`scale(${scale})`}>
+    <g aria-label="Supply">
       <text y={4} textAnchor="middle" className="label fill-white/35 text-[9px]">
         Supply
       </text>

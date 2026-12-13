@@ -11,7 +11,8 @@ import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { replay, setup, undoTo } from "../replay.ts";
-import { CAMPAIGN_NAMES, Map, SEAT_NAMES, SEATS, tint } from "./Map";
+import { Canvas } from "./Canvas";
+import { CAMPAIGN_NAMES, Map, MAP_SIZE, SEAT_NAMES, SEATS, tint } from "./Map";
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
 import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
@@ -107,9 +108,9 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             <Ambitions game={game} />
           </div>
         </div>
-        <div className="min-h-0 flex-1">
+        <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-[70dvh] min-h-0 min-[900px]:h-auto min-[900px]:flex-1">
           <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
-        </div>
+        </Canvas>
       </div>
       <section
         ref={boxRef}
