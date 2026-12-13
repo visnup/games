@@ -12,7 +12,7 @@ import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } fro
 import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
-import { CAMPAIGN_NAMES, Map, MAP_SIZE, SEAT_NAMES, SEATS, tint } from "./Map";
+import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
 import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
@@ -80,6 +80,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const mine = caught && decision && decision.seat === seat ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
+  const [all, setAll] = useState(false);
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = boxRef.current;
@@ -108,8 +109,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             <Ambitions game={game} />
           </div>
         </div>
-        <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-[70dvh] min-h-0 min-[900px]:h-auto min-[900px]:flex-1">
-          <Map game={game} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
+        <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-[70dvh] min-h-0 min-[900px]:h-auto min-[900px]:flex-1" controls={game.setup.blocked.length > 0 && <MapMenu all={all} setAll={setAll} />}>
+          <Map game={game} all={all} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </Canvas>
       </div>
       <section

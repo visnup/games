@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. It starts fit to its box, at the top. */
-export function Canvas({ width, height, children, className = "" }: { width: number; height: number; children: React.ReactNode; className?: string }) {
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, at the top. */
+export function Canvas({ width, height, children, controls, className = "" }: { width: number; height: number; children: React.ReactNode; controls?: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -112,6 +112,7 @@ export function Canvas({ width, height, children, className = "" }: { width: num
         <button className="zoom text-xs" onClick={fit} title="Fit to the window">
           ⤢
         </button>
+        {controls}
       </div>
     </div>
   );

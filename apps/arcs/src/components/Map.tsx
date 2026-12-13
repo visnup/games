@@ -62,9 +62,8 @@ function layout(clusters: number[]) {
   return { span, wedge, at, edge, point };
 }
 
-/** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. */
-export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void }) {
-  const [all, setAll] = useState(false);
+/** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
+export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
   const { span, wedge, at, edge, point } = layout(clusters);
@@ -140,11 +139,6 @@ export function Map({ game, lit, picked, onPick }: { game: Game; lit: Set<number
         const [[x1, y1], [x2, y2]] = [point(r0, a1), point(r1, a1)];
         return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0c0a1c" strokeWidth={CRACK} strokeLinecap="round" className="pointer-events-none" />;
       })}
-      {game.setup.blocked.length > 0 && (
-        <text role="button" transform={`translate(${-w / 2 + 6} ${h / 2 - 6})`} className="cursor-pointer fill-white/50 text-[11px] hover:fill-white/80" onClick={() => setAll(!all)}>
-          {all ? "Hide out-of-play systems" : "Show out-of-play systems"}
-        </text>
-      )}
     </svg>
   );
 }
@@ -232,5 +226,23 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
         </text>
       ))}
     </>
+  );
+}
+
+/** The map's menu, under its zoom buttons: whether to draw the out-of-play systems. */
+export function MapMenu({ all, setAll }: { all: boolean; setAll: (all: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button className="zoom" onClick={() => setOpen(!open)} title="Map options" aria-expanded={open}>
+        ⋯
+      </button>
+      {open && (
+        <label className="panel absolute top-0 right-full mr-2 flex items-center gap-2 p-2 text-sm whitespace-nowrap">
+          <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+          Show out-of-play systems
+        </label>
+      )}
+    </div>
   );
 }
