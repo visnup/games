@@ -35,7 +35,7 @@ Ordered by how much of the gap a step closes for its core-hours. Costs are rough
 
 1. **The scorecard is `scripts/reality.ts`.** Run it on every campaign run. It takes people's counts from the pick rates in HRF's post (`PEOPLE`), about 700 seats. On 2026-12-10, Hard in every seat (the baseline) had 20 of 39 numbers past 2 standard errors, and `fated` in every seat 22 of 40. Chance alone gives about 2. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs (step 2's selection bracket).
 2. **Make the comparison fair** (1). Each item moves numbers without changing a bot.
-   - HRF's rules: one switch for HRF's readings (any resource for Spread Empathy, the Guardian at 15, an unqualified ambition as undeclared, the Hegemon's second Banner count only for exactly one ambition won). Use it only for the scorecard. It should move the Pacifist most: `fated` completed it 31% under HRF's reading, and people 29%.
+   - HRF's rules: done on 2026-12-13 (`HRF=1`, `HISTORY.md`). Only the Pacifist moved inside people's numbers.
    - Selection: people choose a Fate and bots take a list's. Bracket it. Score each Fate once as the list picks it and once forced in one seat. People's number should sit at or above the forced one.
    - Skill: people's tables mix skills and bots' don't. Report Medium in every seat and Hard in every seat as the bracket. Add one mixed table (Hard in one seat, Medium in the rest) only if a Fate sits outside both.
    - Survivorship: HRF counted finished campaigns. Say so in the guide. Nothing here can correct it.

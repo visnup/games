@@ -14,6 +14,12 @@ const UPGRADE_AT: (Resource | null)[] = ["fuel", "relic", "psionic", "weapon", "
 const ARMOR_AT: (Resource | null)[] = ["relic", "weapon", "material", "psionic", "fuel", null];
 /** The B Fates whose Act II setup starts with a Flagship. */
 const FLAGSHIPS = ["F9", "F10", "F11", "F12"];
+/**
+ * HRF's readings, for comparing with people's numbers only (`HRF=1`): Spread Empathy counts any
+ * resource spent in the Prelude, the Guardian starts at 15, an ambition nobody qualifies for counts as
+ * undeclared, and the Hegemon's Banners count twice only for exactly one ambition won.
+ */
+const HRF = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.HRF;
 
 /** A Negotiation action in a Summit: what one player does for a Rival. */
 export type Deal =
@@ -3153,7 +3159,7 @@ export class Campaign extends Game {
         const turn = this.turn!;
         const r = c.slot < WELL ? this.players[turn.seat].slots[c.slot]! : c.slot === WELL ? "psionic" : this.hoard[c.slot - HOARD];
         // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared", Loyal Empaths' too (card FAQ)
-        if ((r === "psionic" || c.as === "psionic") && this.fate[turn.seat] === "F14" && this.markers.some((m) => m.box === "empath")) this.advance(turn.seat, 1, 2);
+        if ((HRF || r === "psionic" || c.as === "psionic") && this.fate[turn.seat] === "F14" && this.markers.some((m) => m.box === "empath")) this.advance(turn.seat, 1, 2);
         if (c.slot < WELL) break;
         if (c.slot === WELL) this.well--;
         else this.hoard.splice(c.slot - HOARD, 1);
@@ -5209,7 +5215,7 @@ export class Campaign extends Game {
     this.kin = alt("empath", (seat) => planets(seat, (s) => this.fresh[s][this.B] > 0));
     this.alts = [];
     this.ties = AMBITIONS.filter((a) => this.markers.some((m) => m.box === a) && this.places(a).some(Boolean) && !this.places(a).includes(1)).length;
-    this.called = AMBITIONS.map((a) => this.markers.some((m) => m.box === a));
+    this.called = AMBITIONS.map((a) => this.markers.some((m) => m.box === a) && (!HRF || this.places(a).some(Boolean)));
     this.champions = AMBITIONS.map(() => null);
     // Scoring Conspiracies: 1 for each still facedown and each showing a player in or tied for first, less 1 for each other
     const conspirator = this.fate.indexOf("F23");
@@ -5870,7 +5876,7 @@ export class Campaign extends Game {
   /** A Fate's Act III setup card. Only a C Fate has an objective. */
   thirdSetup(seat: number) {
     const fate = this.fate[seat]!;
-    this.objective[seat] = C_FATES.find((f) => f.id === fate)?.third[this.n - 2] ?? 0;
+    this.objective[seat] = HRF && fate === "F20" ? 15 : (C_FATES.find((f) => f.id === fate)?.third[this.n - 2] ?? 0);
     // Imperial Sponsor, and Govern with Authority in place of Govern the Imperial Reach
     if (fate === "F1") this.laws.push("F123", "F124");
     // Closed & Open Economy
@@ -6345,7 +6351,7 @@ export class Campaign extends Game {
       this.advance(pirate, this.hoard.length + 2 * more.length, 2);
     }
     const hegemon = of("F10");
-    if (hegemon >= 0) this.advance(hegemon, this.banners.length * (this.victors[hegemon] ? 2 : 1), 2);
+    if (hegemon >= 0) this.advance(hegemon, this.banners.length * ((HRF ? this.champions.filter((x) => x === hegemon).length === 1 : this.victors[hegemon]) ? 2 : 1), 2);
     const founder = of("F2");
     if (founder >= 0) {
       let cities = 0;
