@@ -1130,7 +1130,8 @@ const made = (c: Campaign) => (c.stack.findLast((t) => t.t === "talks") as { mad
 
 /**
  * A Summit proposal: every trade of `tradable` actions with each Rival, played out to the chapter's end
- * on 4 deals for both sides. Playing to the next chapter's end, as `answer` does, took 3.1× as long
+ * on 2 deals for both sides. 4 deals took 1.46× as long and moved no scorecard number past the noise
+ * (2,000 campaigns). Playing to the next chapter's end, as `answer` does, took 3.1× as long
  * and moved no scorecard number past the noise but the Magnate's Act I, 80% complete to 95% (600
  * campaigns). The 3 that gain us most among those that gain the Rival too play out again: the Rival's
  * `answer` cut short at the chapter's end, and our gain on 16 deals. The full `answer` took 13% longer
@@ -1145,7 +1146,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
   for (let to = 0; to < c0.n; to++) {
     if (to === me) continue;
     const at = (seed: number) => outlook(c0, null, seed, [me, to], false, 0);
-    base.set(to, [1, 2, 3, 4].map(at));
+    base.set(to, [1, 2].map(at));
     for (const give of tradable(c0, me, to)) {
       if (!offers.has(`${to} ${JSON.stringify(give)}`)) continue;
       for (const get of tradable(c0, to, me)) {
@@ -1160,7 +1161,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
         }
         c.talking = false;
         let [mine, theirs] = [0, 0];
-        for (let seed = 1; seed <= 4; seed++) {
+        for (let seed = 1; seed <= 2; seed++) {
           const [a, b] = outlook(c, null, seed, [me, to], false, 0);
           mine += a - base.get(to)![seed - 1][0];
           theirs += b - base.get(to)![seed - 1][1];
