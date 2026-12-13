@@ -206,7 +206,7 @@ export function serve({ port, counts: COUNTS, minutes: MINUTES, progress, colors
       head: `<h1>Round ${run.round}: ${state}</h1>`,
       body: `${html.join("\n")}
 <p><small>${rate > 0 ? `Labeling ${(100 * rate).toFixed(1)}% a minute over the last ${Math.round((now - from.t) / 60e3)} min. ` : ""}Updates every 15 s.</small></p>
-<pre style="opacity:.7;white-space:pre-wrap">${log.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</pre>`,
+<pre style="opacity:.7;overflow-x:auto">${log.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</pre>`,
       usage: usage.filter((u) => u.t >= run.start),
       events: stages.flatMap((s) => (s.state === "done" ? [{ t: s.t1!, name: s.name }] : [])),
       ahead: failed ? [] : ahead,
@@ -232,7 +232,7 @@ export function serve({ port, counts: COUNTS, minutes: MINUTES, progress, colors
   // against three times the core count (dashed), and the CPU's temperature.
   const page = (s: ReturnType<typeof status>) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${s.title}</title>
-<style>body{font:15px system-ui;background:${background};color:${ink};max-width:36em;margin:2em auto;padding:0 1em}.row{display:flex;justify-content:space-between;align-items:baseline}.track{display:flex;gap:3px;margin:.3em 0 1.2em}.seg{min-width:0;font-size:12px;line-height:1.3}.seg small{display:block}.bar{background:${bar};border-radius:3px;height:10px;margin-bottom:.35em;overflow:hidden}.bar div{background:${accent};height:100%;border-radius:6px}h1{font-size:1.4em}small{opacity:.7}#chart{margin-bottom:1.2em}#chart svg{display:block}</style>
+<style>body{font:15px system-ui;background:${background};color:${ink};max-width:36em;margin:2em auto;padding:0 1em}.row{display:flex;justify-content:space-between;align-items:baseline}.track{display:flex;gap:3px;margin:.3em 0 1.2em}.seg{min-width:0;font-size:12px;line-height:1.3}.seg small{display:block}.bar{background:${bar};border-radius:3px;height:10px;margin-bottom:.35em;overflow:hidden}.bar div{background:${accent};height:100%;border-radius:6px}h1{font-size:1.4em}small{opacity:.7}#chart{margin-bottom:1.2em}#chart svg{display:block}@media (max-width:500px){body{margin:1em auto}pre{font-size:11px}}</style>
 <header>${s.head}</header>
 <div id="chart"></div>
 <main>${s.body}</main>
@@ -251,7 +251,7 @@ const draw = (s) => {
   const x = { domain: [time(s.start ?? now - 2 * 3600e3), time(end)], label: null, tickFormat: (d) => d.toLocaleTimeString([], { timeZone: s.zone, hour: "numeric", minute: "2-digit" }) };
   const label = { text: "name", frameAnchor: "top", textAnchor: "start", dx: 3, rotate: 90, fontSize: 10 };
   // room on the right for the last point's label once the round is done
-  const shared = { width: 576, marginLeft: 40, marginRight: 96, style: { background: "transparent", color: "${ink}" }, x };
+  const shared = { width: Math.min(576, document.querySelector("#chart").clientWidth), marginLeft: 40, marginRight: 96, style: { background: "transparent", color: "${ink}" }, x };
   const stages = [
     Plot.ruleX(s.events, { x: (e) => time(e.t), stroke: "${ink}44" }),
     Plot.ruleX(s.ahead, { x: (a) => time(a.t), stroke: accent, strokeOpacity: 0.6, strokeDasharray: "3 3" }),
