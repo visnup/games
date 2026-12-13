@@ -2938,7 +2938,7 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   assert.ok(schemes.some((c) => c.kind === "scheme" && c.box === "tycoon") && !schemes.some((c) => c.kind === "scheme" && g.markers.some((m) => m.box === c.box)));
   g.apply({ kind: "scheme", card: 0, box: "tycoon" });
   g.apply({ kind: "plot", of: 3 });
-  assert.deepEqual([g.court[at].card, g.players[0].guild.includes(card), g.plots.at(-1)], [card, false, { box: "tycoon", of: 3 }]);
+  assert.deepEqual([g.court[at].card, g.players[0].guild.includes(card), { ...g.plots.at(-1), seen: undefined }], [card, false, { box: "tycoon", of: 3, seen: undefined }]);
   census(g);
 
   const j = third("F24");

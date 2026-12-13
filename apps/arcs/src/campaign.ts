@@ -503,7 +503,7 @@ export class Campaign extends Game {
   /** Hits each Bunker has taken: 2 damage it, and 4 destroy it. */
   worn: number[] = [];
   /** The Conspirator's facedown Conspiracy tokens: the ambition box each is in and the player color it shows. */
-  plots: { box: Ambition; of: number }[] = [];
+  plots: { box: Ambition; of: number; seen?: { places: number[]; power: number[] } }[] = [];
   /** This chapter's scoring, by ambition: whether it was declared, and who won it outright. */
   called: boolean[] = [];
   champions: (number | null)[] = [];
@@ -3898,7 +3898,7 @@ export class Campaign extends Game {
       case "plot": {
         const { box } = t as Extract<Task, { t: "plot" }>;
         this.stack.pop();
-        this.plots.push({ box, of: c.of });
+        this.plots.push({ box, of: c.of, seen: { places: this.places(box), power: this.players.map((p) => p.power) } });
         return;
       }
       case "foil":

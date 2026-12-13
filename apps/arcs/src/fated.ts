@@ -217,13 +217,23 @@ const FATED: Record<string, Step> = {
     }),
   /** Conspire on the player in or tied for first in the box's ambition now. With nobody there, on the player with the most Power. */
   /**
-   * A Rival foils a Conspiracy that names the sole leader of its box's ambition, which `conspire` names.
-   * It's right 61% of the time. One seat doing it wins 1.027× (±0.014) against `fated`, and with every
-   * seat doing it the Conspirator wins 60.7% instead of 66.2% (40,000 campaigns each, people 39%).
+   * A Rival foils a Conspiracy that names whom `conspire` named when the Conspirator placed it: the sole
+   * leader of its box's ambition then, which the table saw. With every seat doing it the Conspirator wins
+   * 66.0% instead of 75.2% (8,000 campaigns each, people 39%). One seat doing it wins 1.038× (±0.020)
+   * against `fated` with the old guess, the box's leader at the foil (20,000 campaigns). That guess won
+   * 1.027× (±0.014) against never foiling.
    */
   unmask(g, d) {
     const c = g as Campaign;
-    return first(d, "foil", (o) => o.of < c.n && c.places(c.plots[o.plot].box)[o.of] === 1) ?? first(d, "stop");
+    const named = (plot: number) => {
+      const { places, power } = c.plots[plot].seen!;
+      const top = places.some((x, i) => x === 1 && i < c.n) ? 1 : 2;
+      const k = places.flatMap((x, i) => (i < c.n && x === top ? [i] : []));
+      if (k.length) return k;
+      const most = Math.max(...power);
+      return power.flatMap((x, i) => (x === most ? [i] : []));
+    };
+    return first(d, "foil", (o) => o.of < c.n && !!c.plots[o.plot].seen && named(o.plot).length === 1 && named(o.plot)[0] === o.of) ?? first(d, "stop");
   },
   conspire(g, d) {
     const c = g as Campaign;
