@@ -3,7 +3,7 @@
  * `fated` the rest. At each card and action decision Hard races, it writes a row to
  * `dataset/campdata/`: the campaign, the decision's kind, the raced options' numbers (`rows` or
  * `actionRows`, then `value`'s features and the Fate), and each option's playouts' mean `value`,
- * count and spaces left. `fated`'s pick is the option whose numbers end in 1.
+ * count and spaces left, and its mean less the pick's on each half of the deals. `fated`'s pick is the option whose numbers end in 1.
  * `node scripts/campdata.ts --n 600`
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -30,12 +30,18 @@ export function campdata(seed: number, n: number): number {
     const which = raced.map((o) => o.i);
     const xs = card ? rows(g, d, pick).filter((_, i) => which.includes(i)) : actionRows(g, d, pick, which);
     const extra = [...features(c, d.seat), c.era];
+    const base = raced.find((o) => o.i === pick)!;
     out.push(
       JSON.stringify({
         campaign,
         kind: card ? "card" : "action",
         fate: c.fate[d.seat],
-        options: raced.map((o, k) => ({ x: [...xs[k], ...extra].map((v) => Math.round(v * 1000) / 1000), m: o.m, n: o.n, left: o.left })),
+        options: raced.map((o, k) => {
+          // paired against the pick on the same deals, split in halves for a ceiling no fit can pass
+          const diff = o.v.map((v, t) => v - base.v[t]);
+          const half = (from: number) => diff.slice(from, from + 8).reduce((x, y) => x + y, 0) / 8;
+          return { x: [...xs[k], ...extra].map((v) => Math.round(v * 1000) / 1000), m: o.m, n: o.n, left: o.left, h1: half(0), h2: half(8) };
+        }),
       }),
     );
   });

@@ -117,8 +117,8 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  * It scores a playout's end by `score`, by default `value`, the seat's chance of winning the
  * campaign. It keeps `base`'s pick unless the race drops it.
  */
-/** What `campaignSearch` reports of a race: each option raced, its playouts' mean score and spaces left at their end. */
-export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; m: number; n: number; left: number }[]) => void;
+/** What `campaignSearch` reports of a race: each option raced, its playouts' scores by deal, their mean and the spaces left at their end. */
+export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; v: number[]; m: number; n: number; left: number }[]) => void;
 
 export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value, assault = false, rollout = base, race?: Race): Policy {
   return {
@@ -162,7 +162,7 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
         g,
         d,
         pick,
-        all.map((o) => ({ i: o.i, m: sum(o.v) / o.v.length, n: o.v.length, left: left.get(o.i)! / o.v.length })),
+        all.map((o) => ({ i: o.i, v: o.v, m: sum(o.v) / o.v.length, n: o.v.length, left: left.get(o.i)! / o.v.length })),
       );
       if (live.some((o) => o.i === pick)) return pick;
       return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
