@@ -86,6 +86,7 @@ export function Canvas({ width, height, children, controls, className = "" }: { 
     }
     ps.set(e.pointerId, now);
   };
+  // no onPointerLeave: iOS Safari fires one when the drag takes pointer capture from the touched element
   const up = (e: React.PointerEvent) => pointers.current.delete(e.pointerId);
 
   return (
@@ -96,7 +97,6 @@ export function Canvas({ width, height, children, controls, className = "" }: { 
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
-      onPointerLeave={up}
       onClickCapture={(e) => {
         if (!dragged.current) return;
         e.stopPropagation();
