@@ -442,14 +442,9 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   stop: ["stop"],
   rest: ["prune"],
 };
-/** Each kind a step picks, numbered. Masks of them take `WORDS` 32-bit words. */
+/** Each kind a step picks, numbered. */
 const BIT: Partial<Record<Choice["kind"], number>> = {};
-const WORDS = 8;
-const bit = (k: Choice["kind"]) => {
-  const b = (BIT[k] ??= Object.keys(BIT).length);
-  if (b >= 32 * WORDS) throw new Error(`more than ${32 * WORDS} kinds`);
-  return b;
-};
+const bit = (k: Choice["kind"]) => (BIT[k] ??= Object.keys(BIT).length);
 for (const k of Object.values(PICKS).flat()) bit(k);
 
 /** A step that runs only when the decision has an option of one of `kinds`. */
@@ -458,17 +453,21 @@ export const picking = (kinds: Choice["kind"][], step: Step): Step => Object.ass
 /** A player from steps tried in order, then a random choice. A step runs only when the decision has an option it can pick, if it says which. */
 export function heuristic(...steps: (StepName | Step)[]): Policy {
   const fs = steps.map((s) => (typeof s === "string" ? STEPS[s] : s));
-  const masks = steps.map((s) => {
+  // each kind's steps, and the steps for any kind, in step order
+  const any: number[] = [];
+  const by: number[][] = [];
+  steps.forEach((s, j) => {
     const kinds = typeof s === "string" ? PICKS[s] : ((s as { picks?: Choice["kind"][] }).picks ?? []);
-    if (!kinds.length) return null;
-    const m = new Int32Array(WORDS);
-    for (const k of kinds) m[bit(k) >> 5] |= 1 << (bit(k) & 31);
-    return m;
+    if (!kinds.length) any.push(j);
+    for (const k of kinds) {
+      const l = (by[bit(k)] ??= []);
+      if (l.at(-1) !== j) l.push(j);
+    }
   });
   const raw = fs.filter((f) => (f as { empty?: boolean }).empty);
   return {
     choose(g, d) {
-      const seen = new Int32Array(WORDS);
+      const lists = [any];
       for (const c of d.options) {
         // no step takes an empty Guild discard yet
         if (c.kind === "prelude" && c.empty) {
@@ -480,16 +479,15 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
           return keep[this.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
         }
         const b = BIT[c.kind];
-        if (b === undefined) continue;
-        seen[b >> 5] |= 1 << (b & 31);
+        const l = b === undefined ? undefined : by[b];
+        if (l && !lists.includes(l)) lists.push(l);
       }
-      for (let j = 0; j < fs.length; j++) {
-        const m = masks[j];
-        if (m) {
-          let hit = 0;
-          for (let w = 0; w < WORDS; w++) hit |= m[w] & seen[w];
-          if (!hit) continue;
-        }
+      const at = lists.map(() => 0);
+      for (;;) {
+        let j = Infinity;
+        for (let k = 0; k < lists.length; k++) if (at[k] < lists[k].length && lists[k][at[k]] < j) j = lists[k][at[k]];
+        if (j === Infinity) break;
+        for (let k = 0; k < lists.length; k++) if (lists[k][at[k]] === j) at[k]++;
         const i = fs[j](g, d);
         if (i !== undefined) {
           if (ledger.on && (fs[j] === STEPS.stop || fs[j] === STEPS.rest)) ledger.on(g, d, i, fs[j] === STEPS.stop ? "stop" : "rest");

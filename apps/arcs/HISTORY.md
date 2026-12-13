@@ -239,6 +239,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 ## Speed
 
+- 2026-12-13, `fated` in every seat took 2.2 s a campaign on one core. 93% was Summit planning: `plan`'s playouts 84% and `judge`'s 18%, overlapping. Each proposal plays out about 61 trades on 4 deals, 244 of its roughly 280 playouts. `heuristic`'s step loop was 12.7% of the time on its own, most of it checking every step's 6-word kind mask. Per-kind lists of steps, merged in step order, replayed 100 campaigns row for row: 190 s to 175 s on one core (8%).
 - 2026-12-10, Hard's campaign search (`campaignSearch(fated(), 16)`) in one seat against `fated`: 17.8 s to 23.5 s a campaign on one core (`scripts/campbench.ts`). Playouts take 93%. The engine's options take 44%, the campaign's `actions` 34% and Medium's steps 23%. No function's own time passes 9%. A searched action decision races about 32 options on 16 deals each, so about 512 playouts. Only 2% of those options lead to the same state as another (3 campaigns), so merging them would save 2%. No exact fix promised 1.2×, so the pass stopped there.
 
 ## The Pathfinder and the Warden
