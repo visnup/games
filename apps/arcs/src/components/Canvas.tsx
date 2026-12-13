@@ -49,10 +49,14 @@ export function Canvas({ width, height, children, controls, className = "" }: { 
       else zoom(g.scale / scale, g.clientX - r.left, g.clientY - r.top);
       scale = g.scale;
     };
+    // iOS Safari scrolls a scrollable page under a drag despite touch-action: none, and cancels the drag's pointer
+    const touch = (e: TouchEvent) => e.preventDefault();
+    el.addEventListener("touchmove", touch, { passive: false });
     el.addEventListener("wheel", wheel, { passive: false });
     for (const t of ["gesturestart", "gesturechange"]) el.addEventListener(t, gesture);
     return () => {
       el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchmove", touch);
       for (const t of ["gesturestart", "gesturechange"]) el.removeEventListener(t, gesture);
     };
   }, [zoom]);
