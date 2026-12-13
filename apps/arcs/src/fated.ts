@@ -855,6 +855,23 @@ Object.assign(TRY, {
     const dist = hops(c, open);
     return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
+  /**
+   * A kept Magnate in Act II declares at every lead for Merchant League's 2 resources, and takes them of the type without its Monopoly that it has most of. It secures the Council when it holds more than half of such a type, so the Edict gives it the Monopoly.
+   * The Void Chroniclers' plan, Fable's step 2 (3,000 campaigns against `fated`, about 600 kept): 3.0%
+   * complete to 7.3%, 7.45 spaces left to 6.92, 1.022× a fair share to 1.073× (±0.12). The declares and
+   * gains alone: 6.1%, 7.00 left.
+   */
+  merchant(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F302")) return;
+    if (c.stack.at(-1)?.t === "league") return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? null : c.owned(d.seat, o.resource)));
+    const ready = RESOURCES.some((r, i) => c.monopolies[i] !== d.seat && !c.retired.includes(i) && 2 * c.owned(d.seat, r) > 5 - c.boxed.filter((x) => x === r).length);
+    if (ready) {
+      const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "council");
+      if (i >= 0) return i;
+    }
+    return best(d, "lead", (o) => (o.declare ? 10 * +(c.places(o.declare)[d.seat] === 1) + o.card.pips : null));
+  },
   /** An Outlaw Founder in Act I makes the move that adds the most systems it controls, judged on a clone. */
   expand(g, d) {
     const c = g as Campaign;
@@ -1020,6 +1037,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   expand: ["move"],
   scheme: ["lead"],
   sail: ["slipstream"],
+  merchant: ["gain", "lead", "secure"],
   corner: ["tax", "gain"],
   ideal: ["lead"],
   liberty: ["battle"],
@@ -1319,6 +1337,7 @@ export const PLAYER = [
   "expand",
   "sail",
   "scheme",
+  "merchant",
   "waive",
   "lobby",
   "drift",
