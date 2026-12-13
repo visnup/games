@@ -105,7 +105,7 @@ export function player(name: string): Policy {
     const [deals, weight] = knobs.replace(/a$/, "").split("x").map(Number);
     const base = fated(undefined, add);
     const search = campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"), fated(SLOW, add));
-    return { choose: (g, d) => ((g as Campaign).era < 3 ? search : base).choose(g, d) };
+    return search;
   }
   if (name === "oldhard") return campaignSearch(fated(PLAYER), 16);
   if (name.startsWith("search")) {

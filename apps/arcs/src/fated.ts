@@ -827,6 +827,34 @@ Object.assign(TRY, {
     const short = (r: Resource | null) => (!r || c.monopolies[RESOURCES.indexOf(r)] !== null || 2 * c.owned(d.seat, r) > 5 ? null : 1 + c.owned(d.seat, r));
     return best(d, "tax", (o) => short(o.as ?? (TYPE[o.system] as Resource))) ?? best(d, "gain", (o) => short(o.resource));
   },
+  /**
+   * The Conspirator in Act III leads declaring whenever it has a Conspiracy left: each one scores 1
+   * every chapter until someone declares its ambition. The lowest card first. `differ.ts` found the
+   * search declaring there (1.7% of decisions). Forced, against `fated` (3,000 campaigns each): 59.9%
+   * complete to 79.7%, 1.840× a fair share to 2.397× (±0.12). Among bots: they guess Conspiracies only
+   * by the ambition's leader.
+   */
+  scheme(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 3 || c.fate[d.seat] !== "F23") return;
+    const open = c.boxes(d.seat);
+    return best(d, "lead", (o) => (o.declare && open.includes(o.declare) ? -10 * o.card.number - o.card.pips : null));
+  },
+  /**
+   * The Hegemon slipstreams its Flagship toward the nearest planet where it could plant a Banner, the
+   * most fresh ships along. `differ.ts` found the search slipstreaming in place of moves, Spirits and
+   * upgrades (6% of decisions). Forced, against `fated` (3,000 campaigns each): 37.2% complete to
+   * 88.0%, 1.195× a fair share to 1.569× (±0.12). People complete 31%.
+   */
+  sail(g, d) {
+    const c = g as Campaign;
+    const f = c.flagship[d.seat];
+    if (c.era !== 2 || c.fate[d.seat] !== "F10" || !f) return;
+    const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
+    if (open(f.system)) return;
+    const dist = hops(c, open);
+    return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
+  },
   /** An Outlaw Founder in Act I makes the move that adds the most systems it controls, judged on a clone. */
   expand(g, d) {
     const c = g as Campaign;
@@ -990,6 +1018,8 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   lobby: ["influence"],
   waive: ["pass"],
   expand: ["move"],
+  scheme: ["lead"],
+  sail: ["slipstream"],
   corner: ["tax", "gain"],
   ideal: ["lead"],
   liberty: ["battle"],
@@ -1205,6 +1235,8 @@ const TRY_OWN: Record<string, string> = {
   lobby: "F4",
   waive: "F6",
   expand: "F2",
+  scheme: "F23",
+  sail: "F10",
   corner: "F3",
   ideal: "F8",
   liberty: "F2",
@@ -1285,6 +1317,8 @@ export const PLAYER = [
   "ideal",
   "corner",
   "expand",
+  "sail",
+  "scheme",
   "waive",
   "lobby",
   "drift",

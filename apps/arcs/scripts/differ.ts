@@ -10,7 +10,7 @@
 import { parseArgs } from "node:util";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
-import { SYSTEMS } from "../src/map.ts";
+import { isGate, SYSTEMS } from "../src/map.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32, type Choice, type Policy } from "../src/game.ts";
 import { player } from "./campaign.ts";
@@ -63,6 +63,19 @@ const label = (c: Campaign, o: Choice) => {
     const to = (o as { to: number }).to;
     const rank = c.players.map((p) => p.power).filter((p) => p > c.players[to].power).length;
     return `lodge to power rank ${rank}${to === c.hearth() ? " (hearth)" : ""}`;
+  }
+  if (args.detail && o.kind === "station") {
+    const s = (o as { system: number }).system;
+    const w = c.controller(s);
+    const near = c.adj[s].some((t) => c.controller(t) === me);
+    const blight = c.fresh[s][c.B] + c.damaged[s][c.B] > 0;
+    const city = c.buildings[s].some((b) => b?.owner === me);
+    return `station ${w === null ? "none" : w === me ? "mine" : w >= c.n ? "npc" : "rival"}${city ? " city" : ""}${blight ? " blight" : ""}${near ? " near" : ""}${isGate(s) ? " gate" : ""}`;
+  }
+  if (args.detail && o.kind === "anoint") return `anoint power rank ${c.players.filter((p) => p.power > c.players[(o as { seat: number }).seat].power).length}`;
+  if (args.detail && o.kind === "slipstream") {
+    const to = (o as { to: number }).to;
+    return `slipstream to ${c.controller(to) === null ? "none" : c.controller(to) === me ? "mine" : "other"}`;
   }
   if (args.detail && o.kind === "tax") {
     const b = c.buildings[x.system!][(o as { slot: number }).slot];
