@@ -4,7 +4,7 @@
  * forks on the same dice: one copy takes the bot's pick, the other the step's. Both play on without the
  * step. `--p` is the chance to fork at each such decision. `--kind` instead proposes the first option of that kind, for a step whose own trigger is
  * under test. Each fork writes a row to `dataset/gate/<step>/`: `value`'s features at the decision,
- * then the seat's win, the Act's completion and spaces left at the Act's end, each way.
+ * then the seat's `value` at the chapter's end, its win, the Act's completion and spaces left at the Act's end, each way.
  * `node scripts/gate.ts --step claim --fate F2 --n 20000`
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { fated, SLOW, TRY } from "../src/fated.ts";
 import { type Choice, mulberry32 } from "../src/game.ts";
-import { features } from "../src/value.ts";
+import { features, value } from "../src/value.ts";
 
 export function gate(step: string, kind: string, fate: string, act: number, p: number, fast: boolean, seed: number, n: number): number {
   const rng = mulberry32(seed);
@@ -47,11 +47,13 @@ export function gate(step: string, kind: string, fate: string, act: number, p: n
         c.rng = mulberry32(dice);
         c.apply(d.options[k]);
         let left = c.objective[me];
+        let v = -1;
         for (let e = c.decision(); e; e = c.decision()) {
+          if (v < 0 && (c.chapter !== g.chapter || c.era !== act)) v = c.winner !== null ? 100 * +(c.winner === me) : value(c, me);
           c.apply(e.options[c.policies[e.seat].choose(c, e)]);
           if (c.era === act) left = c.objective[me];
         }
-        return { won: +(c.winner === me), done: +(left <= 0), left: Math.max(0, left) };
+        return { won: +(c.winner === me), done: +(left <= 0), left: Math.max(0, left), value: v < 0 ? 100 * +(c.winner === me) : v };
       });
       rows.push(JSON.stringify({ players, chapter: g.chapter, x: [...features(g, me), g.chapter, players], pick: bots, take: step_ }));
     } catch {
