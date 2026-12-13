@@ -597,7 +597,8 @@ const FATED: Record<string, Step> = {
  * What picking each Fate is worth, in points of campaign wins against the other Fate offered
  * (`scripts/picks.ts`, 80,000 campaigns on 2026-12-10 with `raze` and the Advocate's and the Steward's steps, ±0.8 a Fate). Each pick is cloned once per
  * Fate offered and played out with `fated` in every seat. Keys are the Act the pick is for and the
- * Fate. In Acts II and III a completed Fate may be kept. Rows with under 400 picks are left out.
+ * Fate. In Acts II and III a completed Fate may be kept. Rows with under 400 picks are left out, but the
+ * Founder's: `gate.ts --kind fate` forked each completed Fate's keep or switch on the same dice (2026-12-13).
  */
 const WORTH: Record<string, number> = {
   "1|F3": 2.3, // Magnate
@@ -620,6 +621,7 @@ const WORTH: Record<string, number> = {
   "2|F9": -3.1, // Pathfinder
   "2|F11": -3.1, // Planet Breaker
   "2|F12": -4.1, // Pirate
+  "2|F2": -4.5, // keep Founder, from `gate.ts --kind fate`: keeping lost to every B Fate but the Pathfinder
   "3|F10": 11.4, // keep Hegemon
   "3|F23": 11.4, // Conspirator
   "3|F16": 6.6, // keep Warden

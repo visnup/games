@@ -3,7 +3,7 @@
  * random decision in Act `--act` where the step would play something else than the bot, the campaign
  * forks on the same dice: one copy takes the bot's pick, the other the step's. Both play on without the
  * step. With `--keep`, the step's copy keeps taking the step, or the kind, for the rest of the Act. `--p` is the chance to try a fork at each of the seat's decisions. `--kind` instead proposes the first option of that kind, for a step whose own trigger is
- * under test, and `--kind all` the first option of a kind the bot didn't pick, at random. Each fork writes a row to `dataset/gate/<step>-<fate>/`: `value`'s features at the decision,
+ * under test, and `--kind all` the first option of a kind the bot didn't pick, at random. `--kind fate` forks a completed Fate's pick after the Act: keep it or switch. Each fork writes a row to `dataset/gate/<step>-<fate>/`: `value`'s features at the decision,
  * then the seat's win, the Act's completion and spaces left at the Act's end, each way, averaged over `--deals` redeals of what the seat can't see.
  * `node scripts/gate.ts --step claim --fate F2 --n 20000`
  */
@@ -22,6 +22,7 @@ export function gate(step: string, kind: string, fate: string, act: number, p: n
   const bot = fated(fast ? [step, ...SLOW] : step);
   let forked = kind;
   const propose = (g: Campaign, d: Decision, pick: number) => {
+    if (kind === "fate") return g.objective[d.seat] > 0 ? -1 : d.options.findIndex((o, i) => i !== pick && o.kind === "fate");
     if (kind !== "all") return kind ? d.options.findIndex((o: Choice) => o.kind === kind) : (TRY[step](g, d) ?? -1);
     const kinds = [...new Set(d.options.map((o) => o.kind))].filter((k) => k !== d.options[pick].kind);
     if (!kinds.length) return -1;
@@ -77,7 +78,17 @@ export function gate(step: string, kind: string, fate: string, act: number, p: n
         }
         return out;
       });
-      rows.push(JSON.stringify({ players, chapter: g.chapter, kind: forked, x: [...features(g, me), g.chapter, players], pick: bots, take: step_ }));
+      rows.push(
+        JSON.stringify({
+          players,
+          chapter: g.chapter,
+          kind: forked,
+          x: [...features(g, me), g.chapter, players],
+          pick: bots,
+          take: step_,
+          ...(kind === "fate" && { fates: d.options.map((o) => (o as { fate: string }).fate), kept: take === 0 }),
+        }),
+      );
     } catch (e) {
       if (process.env.DEBUG) console.error(e);
       continue;
