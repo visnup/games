@@ -247,8 +247,12 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Propose to ${who(c.to)}, giving ${c.deal ? deal(g, seat, c.deal, who, at) : "nothing"}`;
     case "ask":
       return `Ask for ${c.deal ? deal(g, t?.to ?? seat, c.deal, who, at) : "nothing"} in return`;
-    case "answer":
-      return c.accept ? "Accept" : "Refuse";
+    case "answer": {
+      const a = g.stack.at(-1) as { t: string; from: number; to?: number; give: Deal | null; get: Deal | null };
+      const give = a.give ? deal(g, a.from, a.give, who, at) : "nothing";
+      const get = a.get ? deal(g, a.to ?? seat, a.get, who, at) : "nothing";
+      return `${c.accept ? "Accept" : "Refuse"}: ${who(a.from)} gives ${give}${a.t === "consent" ? ` to ${who(a.to!)}` : ""} and gets ${get}`;
+    }
     case "enforce":
       return "Enforce the policy";
     case "policy":
@@ -494,6 +498,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
 /** An engine log line in the site's words, or null for one a pick already says. */
 export function say(line: string, who: (seat: number) => string): string | null {
   if (/^\d (leads|surpass|copy|pivot|taxes|builds|declares|secures) /.test(line) || /^\d (copy|surpass|pivot)$/.test(line)) return null;
+  // a deal's halves, which the accepted answer or the forced deal already says
+  if (/^\d to \d: \{/.test(line)) return null;
   const battle = line.match(/^(\d) battles (\d) at ([\d.]+): (\{.*\})$/);
   if (battle) {
     const r = JSON.parse(battle[4]) as Record<string, number>;
