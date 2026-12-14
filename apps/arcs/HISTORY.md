@@ -452,7 +452,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - The Pathfinder, 29.9% to 91.2%: the Flagship at the Portal plus one of each resource. It holds a resource that pays for a Clue at 54% of its turns.
   - The Planet Breaker, 22% to 76.5%: the Hammer from the first turn. It holds the Hammer at 7% of its turns.
   - The Peacekeeper, 14.4% to 53.4%: every Weapon on Arsenal Keepers.
-  - The Warden, 37.6% to 63.8%: a Seat in every cluster with its city. The number of Fiefs limits it.
+  - The Warden, 37.6% to 63.8%: a Seat in every cluster with its city. The number of Fiefs limits it. On 2026-12-14, with each line credited on its own (123 campaigns, 37.4% complete): cities in its Fiefs gave 11.5 spaces of a capacity of 13.9, and Seats 4.4 of 7.8. Controlling a Seat's system held at 66%.
   - The Hegemon, 80.6% to 87.6%: a Banner on the first turn. It wins a declared ambition to double its Banners at 44% of chapter ends.
   - The Guardian, 20% to 32.9%: 3 ships on each Material and Fuel planet.
   - The Blight Speaker, 18.7% to 30.1%: 3 fresh Blight in systems it controls.

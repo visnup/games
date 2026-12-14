@@ -33,15 +33,17 @@ const manned: Link = {
 export default {
   "F15|2": [
     {
-      name: "Restrict the Weapons Supply: 1 a Weapon held (spaces include the Weapons planets below)",
+      name: "Restrict the Weapons Supply: 1 a Weapon held",
       at: "secondEnd",
+      part: "held",
       trigger: { task: "endChapter" },
       links: [{ name: "holds Arsenal Keepers", holds: (g, seat) => g.players[seat].guild.some((c) => c.id === "F1503") }, armed],
       per: (g, seat) => weapons(g, seat) + g.supply.weapon,
     },
     {
-      name: "Control the Arms Manufacturers: 1 a Weapons planet controlled (spaces counted above)",
+      name: "Control the Arms Manufacturers: 1 a Weapons planet controlled",
       at: "secondEnd",
+      part: "controlled",
       trigger: { task: "endChapter" },
       links: [{ name: "has a fresh ship on a Weapons planet", holds: (g, seat) => WEAPONS.some((s) => g.fresh[s][seat] > 0) }, manned],
       per: () => WEAPONS.length,

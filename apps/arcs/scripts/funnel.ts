@@ -46,7 +46,7 @@ Object.assign(Campaign.prototype, {
       const at = method(line);
       const via = context.at(-1) ?? "";
       const k2 = Math.min(k, this.objective[seat]);
-      const s = SHEETS[`${this.fate[seat]}|${era}`]?.find((s) => s.at === at && (!s.via || s.via.includes(via)));
+      const s = SHEETS[`${this.fate[seat]}|${era}`]?.find((s) => s.at === at && (!s.via || s.via.includes(via)) && (!s.part || s.part === rest[1]));
       add(s ? `spaces|${s.name}` : `other|${line} ${at} via ${via || "-"}`, k2);
     }
     return advance.call(this, seat, k, ...rest);
@@ -181,7 +181,7 @@ if (import.meta.main) {
   const fate = args.fate!;
   const act = Number(args.act);
   const grants = args.grant ? args.grant.split(",") : [];
-  const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants, args.players.split(",").map(Number)],Number(args.n), (a, b) => {
+  const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants, args.players.split(",").map(Number)], Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });

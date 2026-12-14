@@ -1432,7 +1432,9 @@ export class Campaign extends Game {
     }
   }
   /** Advances `seat`'s objective marker `k` spaces, for an objective of Act `act`. */
-  advance(seat: number, k: number, act = 1) {
+  // `part` names the objective's line for `scripts/funnel.ts`, where one method advances two
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  advance(seat: number, k: number, act = 1, part?: string) {
     if (act !== this.era || k <= 0 || !this.objective[seat]) return;
     this.objective[seat] = Math.max(0, this.objective[seat] - k);
     this.log?.(`${seat} advances ${k}, to ${this.objective[seat]}`);
@@ -6278,9 +6280,8 @@ export class Campaign extends Game {
     const overlord = of("F17");
     if (overlord >= 0) {
       const p = this.players[overlord];
-      let k = p.outrage.filter((r) => p.slots.includes(r)).length;
-      for (const r of p.outrage) if (TYPE.some((t, s) => t === r && this.holds(s, overlord))) k += 2;
-      this.advance(overlord, k, 3);
+      this.advance(overlord, p.outrage.filter((r) => p.slots.includes(r)).length, 3, "held");
+      this.advance(overlord, 2 * p.outrage.filter((r) => TYPE.some((t, s) => t === r && this.holds(s, overlord))).length, 3, "controlled");
     }
     const free = (seat: number, a: Ambition) => !this.called[AMBITIONS.indexOf(a)] || this.champions[AMBITIONS.indexOf(a)] === seat;
     const guardian = of("F20");
@@ -6337,19 +6338,21 @@ export class Campaign extends Game {
     }
     const peacekeeper = of("F15");
     if (peacekeeper >= 0) {
-      let k = (this.has(this.players[peacekeeper], "F1503") ? this.arsenal : 0) + this.players[peacekeeper].slots.filter((r) => r === "weapon").length;
+      this.advance(peacekeeper, (this.has(this.players[peacekeeper], "F1503") ? this.arsenal : 0) + this.players[peacekeeper].slots.filter((r) => r === "weapon").length, 2, "held");
+      let k = 0;
       for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === "weapon" && this.holds(s, peacekeeper)) k++;
-      this.advance(peacekeeper, k, 2);
+      this.advance(peacekeeper, k, 2, "controlled");
     }
     const warden = of("F16");
     if (warden >= 0) {
-      let k = 0;
+      let [seats, cities] = [0, 0];
       this.seats.forEach((x, c) => {
         if (!x) return;
-        if (this.holds(x[0], warden)) k += 2;
-        if (this.lord(c) === warden) for (let s = 4 * c; s < 4 * c + 4; s++) k += this.buildings[s].filter((b) => b?.kind === "city").length;
+        if (this.holds(x[0], warden)) seats += 2;
+        if (this.lord(c) === warden) for (let s = 4 * c; s < 4 * c + 4; s++) cities += this.buildings[s].filter((b) => b?.kind === "city").length;
       });
-      this.advance(warden, k, 2);
+      this.advance(warden, seats, 2, "seats");
+      this.advance(warden, cities, 2, "cities");
     }
     const pacifist = of("F14");
     if (pacifist >= 0) {

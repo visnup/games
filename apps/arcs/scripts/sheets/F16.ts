@@ -38,15 +38,17 @@ const seated: Link = {
 export default {
   "F16|2": [
     {
-      name: "Control the Fiefs' Seats: 2 a Seat controlled (spaces include the Fiefs' cities below)",
+      name: "Control the Fiefs' Seats: 2 a Seat controlled",
       at: "secondEnd",
+      part: "seats",
       trigger: { task: "endChapter" },
       links: [{ name: "a Seat is on the map", holds: (g) => placed(g).length > 0 }, lord, seated],
       per: (g) => 2 * placed(g).length,
     },
     {
-      name: "Lord Over the Fiefs: 1 a city in its Fiefs (spaces counted above)",
+      name: "Lord Over the Fiefs: 1 a city in its Fiefs",
       at: "secondEnd",
+      part: "cities",
       trigger: { task: "endChapter" },
       links: [lord],
       per: (g) => g.seats.reduce((k, x, c) => k + (x ? cities(g, c) : 0), 0),

@@ -6,7 +6,8 @@ import type { Choice } from "../../src/game.ts";
 export type Link = { name: string; holds: (g: Campaign, seat: number) => boolean; grant?: (g: Campaign, seat: number) => void };
 /** `turn` fires at the start of each of the seat's turns. `chapter` fires at each chapter's end, after scoring. */
 export type Trigger = { task: string } | { turn: true } | { offered: Choice["kind"]; ok?: (o: Choice, g: Campaign) => boolean } | { chapter: true };
-export type Source = { name: string; at: string; via?: string[]; trigger: Trigger; links: Link[]; per: (g: Campaign, seat: number) => number };
+/** `part` matches the line an `advance` call names, where one method advances two lines. */
+export type Source = { name: string; at: string; via?: string[]; part?: string; trigger: Trigger; links: Link[]; per: (g: Campaign, seat: number) => number };
 export type Sheets = Record<string, Source[]>;
 
 /** First alone in an ambition, declared or not: whether being ahead is the gap, or declaring it. */

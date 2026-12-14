@@ -46,15 +46,17 @@ const ruling: Link = {
 export default {
   "F17|3": [
     {
-      name: "Rule by Fear Alone: 1 a resource type held matching Outrage (one advance pays both lines: spaces include Control below)",
+      name: "Rule by Fear Alone: 1 a resource type held matching Outrage",
       at: "thirdEnd",
+      part: "held",
       trigger: { task: "endChapter" },
       links: [outraged, stocked],
       per: (g, seat) => outrage(g, seat).length,
     },
     {
-      name: "Control by Fear Alone: 2 a planet type controlled matching Outrage (spaces counted above)",
+      name: "Control by Fear Alone: 2 a planet type controlled matching Outrage",
       at: "thirdEnd",
+      part: "controlled",
       trigger: { task: "endChapter" },
       links: [outraged, ruling],
       per: (g, seat) => 2 * outrage(g, seat).length,
