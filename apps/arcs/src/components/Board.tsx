@@ -695,22 +695,26 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
 function Card({ card, declared }: { card: CardType; declared?: boolean }) {
   return (
     <div className={`card relative flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
-      {declared && (
-        <span className="absolute inset-x-0 top-0 z-10 flex h-[2.1em] items-center gap-[0.25em] bg-[#231f20] px-[0.35em] text-white" data-tip="0 Ambition Declared: this card counts as a 0">
-          <span className="font-numbers text-[1.6em] leading-none font-bold">0</span>
-          <span className="font-display flex-1 text-center text-[0.42em] leading-tight font-bold uppercase">
-            Ambition
-            <br />
-            Declared
-          </span>
-        </span>
-      )}
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col justify-between p-[0.4em]">
+      <span className="flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pr-[0.4em] pl-[0.3em]">
         <span className="flex flex-col items-start">
-          <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
+          {declared ? (
+            <span
+              className="relative z-10 -mt-[0.2em] -mr-[0.4em] -mb-[0.1em] -ml-[0.3em] flex items-center self-stretch bg-[#17142f] pt-[0.2em] pb-[0.1em] pl-[0.3em] text-white"
+              data-tip="0 Ambition Declared: this card counts as a 0"
+            >
+              <span className="font-numbers text-[2em] leading-none font-bold">0</span>
+              <span className="font-display min-w-0 flex-1 text-center text-[0.3em] leading-tight font-bold uppercase">
+                Ambition
+                <br />
+                Declared
+              </span>
+            </span>
+          ) : (
+            <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
+          )}
           <span className="relative mt-[0.3em] ml-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
               <span key={i} className="absolute size-[0.6em] rounded-full bg-current" style={{ left: `${(i % 2) * 0.5}em`, top: `${i * 0.45}em` }} />
