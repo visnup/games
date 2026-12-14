@@ -1086,6 +1086,19 @@ Object.assign(TRY, {
     const council = (o: { card: number }) => c.court[o.card]?.card.kind === "council";
     return first(d, "secure", council) ?? first(d, "influence", council);
   },
+  /**
+   * `recover` under a Guild card whose Prelude discards it first, then any Guild card, so one secure takes two. Found by
+   * the funnel (`scripts/sheets/F4.ts`). The Advocate forced against Medium, 4,000 campaigns a side: 23.1% complete to
+   * 29.6%, 6.5 spaces left to 6.0, wins 67.5% to 67.8%.
+   */
+  recover2(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+    return best(d, "recover", (o) => {
+      const card = c.court[o.card].card;
+      return card.kind !== "guild" ? 0 : /Prelude:\**\s*You may discard this/.test(card.text) ? 2 : 1;
+    });
+  },
   /** The Admiral in Acts I and II sets the Escalation policy, whose Imperial ships it advances for. */
   escalate(g, d) {
     const c = g as Campaign;
@@ -1113,6 +1126,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   sedition: ["outrage"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
+  recover2: ["recover"],
   docks: ["settle"],
   yard: ["build"],
   forges: ["foundry"],
@@ -1350,6 +1364,7 @@ const TRY_OWN: Record<string, string> = {
   crown: "F7",
   occupy: "F7",
   escalate: "F7",
+  recover2: "F4",
   docks: "F7",
   yard: "F7",
   forges: "F7",
@@ -1384,7 +1399,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * (people 37% and 33%, 4,000 campaigns). The Partisan's `waive`, from the same tally: 11.6% complete to
  * 20.5%, wins 36.1% to 35.1% (people 48% and 28%, 6,000 campaigns). The Advocate's `lobby`, from the same tally: 15.1%
  * complete to 24.0%, wins 36.4% to 38.8% (people 62% and 23%, 4,000 campaigns). The Planet Breaker's
- * `drift`: 7.6% complete to 21.4%, wins 17.4% to 21.5% (people 28% and 7%, 1,630 campaigns).
+ * `drift`: 7.6% complete to 21.4%, wins 17.4% to 21.5% (people 28% and 7%, 1,630 campaigns). The Advocate's
+ * `recover2`, from the funnel: 23.1% complete to 29.6%, wins 67.5% to 67.8% (people 62% and 23%, 4,000 campaigns).
  */
 export const PLAYER = [
   "route",
@@ -1421,6 +1437,7 @@ export const PLAYER = [
   "waive",
   "lobby",
   "drift",
+  "recover2",
 ];
 
 let bot: Policy | undefined;

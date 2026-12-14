@@ -16,8 +16,30 @@ const moves = (g: Campaign, seat: number) => {
   return (t?.seat === seat && t.suit && ACTIONS[t.suit].includes("move") ? t.pips : 0) + g.holding(p, "fuel");
 };
 
+/** A Court card with one attached, by its index in the row. */
+const waiting = (g: Campaign) => g.court.flatMap(({ card }, i) => (g.attachments.some((x) => x.under === card && x.card.kind === "guild" && DISCARDS.test(x.card.text)) ? [i] : []));
+
 export default {
   "F4|1": [
+    {
+      name: "Where a recovered card waits (no spaces of its own)",
+      at: "-",
+      trigger: { turn: true },
+      links: [
+        overseers,
+        { name: "one is attached under a Court card", holds: (g) => waiting(g).length > 0 },
+        { name: "we have an agent on that card", holds: (g, seat) => waiting(g).some((i) => g.court[i].agents[seat] > 0) },
+        { name: "we have the most agents there", holds: (g, seat) => waiting(g).some((i) => g.court[i].agents.every((k, s) => s === seat || k < g.court[i].agents[seat])) },
+      ],
+      per: () => 0,
+    },
+    {
+      name: "Influence offered on a card where a recovered card waits (no spaces of its own)",
+      at: "-",
+      trigger: { offered: "influence", ok: (o, g) => o.kind === "influence" && waiting(g).includes(o.card) },
+      links: [],
+      per: () => 0,
+    },
     {
       name: "Guild Preludes that discard their card: 3 each",
       at: "prelude",
