@@ -131,6 +131,51 @@ const BETWEEN: Record<number, number> = (() => {
   );
 })();
 
+/** Waves along `t`, a turn for each of `waves`' counts: each wave's strength falls with its count, and `seed` sets their phases. */
+const waves = (seed: number, counts: number[], t: number) => counts.reduce((sum, k, i) => sum + Math.sin(2 * Math.PI * (k * t + ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1))) / Math.sqrt(k), 0);
+/**
+ * The center's hole is torn, as on the printed map: its edge wobbles out and in, and slides along
+ * itself further than a wave is long, so it overhangs.
+ */
+const TORN = { out: 9, along: 16, counts: [6, 13, 19, 31, 47] };
+const ringAt = (r: number, a: number) => {
+  const t = (((((a + 90) % 360) + 360) % 360) / 360) as number;
+  // a hand-drawn wobble
+  if (r !== HOLE) return [0, 1].map((j) => (r + 1.2 * waves(r, [9, 19, 37], t)) * (j ? Math.sin : Math.cos)((a * Math.PI) / 180));
+  const th = ((a + (TORN.along * waves(r + 1, TORN.counts, t) * 180) / Math.PI / r) * Math.PI) / 180;
+  const rr = r + TORN.out * waves(r, TORN.counts, t);
+  return [rr * Math.cos(th), rr * Math.sin(th)];
+};
+/** Points along ring `r` from `a0` to `a1` degrees, either way round. */
+const ring = (r: number, a0: number, a1: number) => {
+  const n = Math.max(2, Math.ceil((Math.abs(a1 - a0) * Math.PI * r) / 180 / 2.5));
+  return Array.from({ length: n + 1 }, (_, i) =>
+    ringAt(r, a0 + ((a1 - a0) * i) / n)
+      .map((v) => +v.toFixed(1))
+      .join(","),
+  );
+};
+/**
+ * Points along the border at `a` degrees from ring `from` to ring `to`: a hand-drawn wobble, or for a
+ * crack `jag`ged, and `shift` sideways by `u` of the way out. Both systems beside it draw the same points.
+ */
+const radial = (a: number, from: number, to: number, jag = 1, shift: (u: number) => number = () => 0) => {
+  const [r0, r1] = [Math.min(from, to), Math.max(from, to)];
+  const [p, q] = [ringAt(r0, a), ringAt(r1, a)];
+  const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+  const len = Math.hypot(dx, dy);
+  const n = Math.ceil(len / 2.5);
+  const seed = Math.round(a * 10) + r0;
+  const pts = Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n;
+    const fade = Math.sin(Math.PI * u);
+    const side = jag * fade * waves(seed, [2, 5, 9], (u * len) / 150) + shift(u);
+    const along = (jag / 2) * fade * waves(seed + 1, [3, 7], (u * len) / 150);
+    return [p[0] + dx * u + (-dy / len) * side + (dx / len) * along, p[1] + dy * u + (dx / len) * side + (dy / len) * along].map((v) => +v.toFixed(1)).join(",");
+  });
+  return from < to ? pts : pts.reverse();
+};
+
 /**
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its
  * gate is the slice's inner part, around the center, and its planets split the outer part in three.
@@ -144,21 +189,15 @@ function layout(clusters: number[]) {
     const a = -90 - step / 2 + clusters.indexOf(cluster(s)) * step;
     return k ? { a0: a + ((k - 1) * step) / 3, a1: a + (k * step) / 3, r0: GATES, r1: RIM } : { a0: a, a1: a + step, r0: HOLE, r1: GATES };
   };
-  /** The system's outline, a gap's width inside its span. */
+  /** The system's outline, along the wavy edges it shares with its neighbors. */
   const wedge = (s: number) => {
     const { a0, a1, r0, r1 } = span(s);
-    const [i0, i1] = [r0 + GAP / 2, r1 - GAP / 2];
-    const da = (r: number) => (GAP / 2 / r) * (180 / Math.PI);
-    const large = a1 - a0 > 180 ? 1 : 0;
-    const [o0, o1, n0, n1] = [point(i1, a0 + da(i1)), point(i1, a1 - da(i1)), point(i0, a1 - da(i0)), point(i0, a0 + da(i0))];
-    return `M${o0}A${i1} ${i1} 0 ${large} 1 ${o1}L${n0}A${i0} ${i0} 0 ${large} 0 ${n1}Z`;
+    return `M${[...ring(r1, a0, a1), ...radial(a1, r1, r0), ...ring(r0, a1, a0), ...radial(a0, r0, r1)].join("L")}Z`;
   };
   /** The system's inner edge, toward the center: a planet's border with its gate, or a gate's with the center's hole. */
   const inner = (s: number) => {
     const { a0, a1, r0 } = span(s);
-    const r = r0 + GAP / 2;
-    const da = (GAP / 2 / r) * (180 / Math.PI);
-    return `M${point(r, a0 + da)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${point(r, a1 - da)}`;
+    return `M${ring(r0, a0, a1).join("L")}`;
   };
   /** A point along the middle of the system, `f` of the way out from its inner edge. */
   const at = (s: number, f: number) => {
@@ -212,14 +251,14 @@ function layout(clusters: number[]) {
     const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
     return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r] };
   };
-  return { span, wedge, inner, at, edge, point, printed };
+  return { span, wedge, inner, at, edge, point, printed, radial };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, inner, at, edge, point, printed } = layout(clusters);
+  const { span, wedge, inner, at, edge, printed, radial } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -242,6 +281,16 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       [c * 4, next * 4],
     ].filter(([a, b]) => !game.adj[a].includes(b));
   });
+  // where neighboring clusters' planets touch, a planet and the next cluster's gate meet only at a corner
+  const corners = clusters.flatMap((c, j) => {
+    const next = clusters[(j + 1) % clusters.length];
+    return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
+  });
+  /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, and each side's width varying by `tear`. */
+  const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5) => {
+    const side = (k: number, sign: number) => (u: number) => sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u)) * (1 + tear * waves(a * 10 + k, [3, 7], u));
+    return `M${[...radial(a, r0, r1, jag, side(7, -1)), ...radial(a, r1, r0, jag, side(9, 1))].join("L")}Z`;
+  };
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map" role="img" aria-label="The map">
       {shown.map((s) => {
@@ -254,7 +303,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
-            <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
+            <path d={wedge(s)} stroke="var(--table)" strokeWidth={GAP} strokeLinejoin="round" style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
@@ -299,9 +348,11 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       )}
       {cracks.map(([a, b]) => {
         const { a1, r0, r1 } = span(a);
-        const [[x1, y1], [x2, y2]] = [point(r0, a1), point(r1, a1)];
-        return <line key={`${a}-${b}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0c0a1c" strokeWidth={CRACK} strokeLinecap="round" className="pointer-events-none" />;
+        return <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} fill="#0c0a1c" className="pointer-events-none" />;
       })}
+      {corners.map((s) => (
+        <path key={s} d={rift(span(s).a1, GATES - 32, GATES + 32, 0.3, 0.05, 0.12)} fill="#0c0a1c" className="pointer-events-none" />
+      ))}
     </svg>
   );
 }
