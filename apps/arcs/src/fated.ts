@@ -1120,6 +1120,12 @@ Object.assign(TRY, {
     const fits = (i: number) => c.court[i]?.card.kind === "guild" && suits.includes(c.court[i].card.suit as Resource);
     return first(d, "secure", (o) => fits(o.card)) ?? first(d, "influence", (o) => fits(o.card));
   },
+  /** The Redeemer taxes and gains Relics first. */
+  relic(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 3 || c.fate[d.seat] !== "F19" || c.objective[d.seat] <= 0) return;
+    return best(d, "tax", (o) => ((o.as ?? TYPE[o.system]) === "relic" ? 1 : null)) ?? first(d, "gain", (o) => o.resource === "relic");
+  },
   /** The Judge with The Arbiter gives the piece that ties the most declared ambitions for first, tried on a copy, or nothing. */
   balance(g, d) {
     const c = g as Campaign;
@@ -1160,6 +1166,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   pledge: ["lead"],
   tribute: ["enforce", "policy"],
   rally: ["secure", "influence"],
+  relic: ["tax", "gain"],
   psi: ["tax", "gain"],
   route: ["move"],
   oracle: ["foil"],
@@ -1392,6 +1399,7 @@ const TRY_OWN: Record<string, string> = {
   pledge: "F14",
   tribute: "F1",
   rally: "F6",
+  relic: "F19",
   psi: "F14",
   route: "F9",
   leave: "F2",
@@ -1466,6 +1474,7 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * `psi` after: 15.6% to 24.1%, wins 63.3% to 62.5% (8,000 more). The Steward's `tribute`, from its Act II sheet: a kept
  * Steward's Act II 5.4% complete to 10.1%, wins 71.7% to 71.2% (8,000 campaigns a side, about 600 kept). The
  * Partisan's `rally`, from its Act II sheet: a kept Partisan's Act II 10.3% to 15.2%, wins 59.9% to 58.6% (about 780 kept).
+ * The Redeemer's `relic`, from the funnel: 20.0% complete to 25.2%, wins 47.3% to 48.3% (8,000 campaigns a side).
  */
 export const PLAYER = [
   "route",
@@ -1508,6 +1517,7 @@ export const PLAYER = [
   "psi",
   "tribute",
   "rally",
+  "relic",
 ];
 
 let bot: Policy | undefined;
