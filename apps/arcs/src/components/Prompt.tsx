@@ -116,7 +116,7 @@ export function Prompt({
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
-              <li key={name} className="flex flex-wrap items-center gap-1">
+              <li key={name} className="flex flex-wrap items-center justify-end gap-1">
                 <span className="mr-auto pl-2 text-sm">{name}</span>
                 {plays.map(({ c, i }) => (
                   <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
