@@ -4,7 +4,8 @@
  * Fate's sheet (`sheets.ts`) it prints the spaces the source gave, the triggers it had, how many
  * triggers passed each link in order, and its capacity: the spaces it would give if every link held.
  * `--grant <link>` makes the links whose names contain it true from the seat's first turn.
- * `node scripts/funnel.ts --fate F7 --act 1 --n 400 [--grant winning]`
+ * `--picks` also prints how many of the seat's decisions offered each kind of choice, and how often it took one.
+ * `node scripts/funnel.ts --fate F7 --act 1 --n 400 [--grant winning] [--picks]`
  */
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
@@ -133,9 +134,14 @@ export function run(fate: string, act: number, test: string, grants: string[], s
             granted = true;
             fire(g, (tr) => "turn" in tr);
           }
-          if (d.seat === seat) fire(g, (tr) => "offered" in tr && d!.options.some((o) => o.kind === tr.offered && (!tr.ok || tr.ok(o, g))));
+          if (d.seat === seat) {
+            fire(g, (tr) => "offered" in tr && d!.options.some((o) => o.kind === tr.offered && (!tr.ok || tr.ok(o, g))));
+            for (const k of new Set(d.options.map((o) => o.kind))) add(`offered|${k}`);
+          }
         }
-        g.apply(d.options[g.policies[d.seat].choose(g, d)]);
+        const c = d.options[g.policies[d.seat].choose(g, d)];
+        if (on === g && d.seat === seat) add(`picked|${c.kind}`);
+        g.apply(c);
       }
       on = null;
       if (g.era === act) left = g.objective[seat];
@@ -152,7 +158,14 @@ export function run(fate: string, act: number, test: string, grants: string[], s
 
 if (import.meta.main) {
   const { values: args } = parseArgs({
-    options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "fated" }, n: { type: "string", default: "400" }, grant: { type: "string", default: "" } },
+    options: {
+      fate: { type: "string" },
+      act: { type: "string", default: "1" },
+      test: { type: "string", default: "fated" },
+      n: { type: "string", default: "400" },
+      grant: { type: "string", default: "" },
+      picks: { type: "boolean" },
+    },
   });
   const fate = args.fate!;
   const act = Number(args.act);
@@ -179,6 +192,13 @@ if (import.meta.main) {
     });
     const passed = r[`link|${s.name}|${s.links.length - 1}`] ?? 0;
     if (passed) console.log(`${((r[`spaces|${s.name}`] ?? 0) / passed).toFixed(2).padStart(6)}  spaces a trigger that passed every link: near 0, the bot declines the play`);
+  }
+  if (args.picks) {
+    console.log("\nEach kind of choice: decisions offering it, and times picked, a campaign");
+    for (const [k, v] of Object.entries(r)
+      .filter(([k]) => k.startsWith("offered|"))
+      .sort((a, b) => b[1] - a[1]))
+      console.log(`${(v / runs).toFixed(1).padStart(6)} ${per(`picked|${k.slice(8)}`)}  ${k.slice(8)}`);
   }
   const other = Object.entries(r).filter(([k]) => k.startsWith("other|"));
   if (other.length) {
