@@ -506,7 +506,22 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
-        <div className="relative">{x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}</div>
+        <div className="relative" style={{ marginTop: `${1.4 * game.unions.filter((u) => u.target === game.played.indexOf(x)).length}em` }}>
+          {game.unions
+            .filter((u) => u.target === game.played.indexOf(x))
+            .map((u, i) => (
+              <img
+                key={u.card.id}
+                src={cardImage(u.card)}
+                alt={`${u.card.name}. ${u.card.text}`}
+                className="card absolute left-0 object-cover"
+                style={{ top: `${-1.4 * (i + 1)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
+                data-tip={`${who(u.seat)}’s ${u.card.name}, waiting to take this card`}
+                data-card={cardImage(u.card)}
+              />
+            ))}
+          <div className="relative">{x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}</div>
+        </div>
       </div>
       <span className={`max-w-16 truncate ${extra.length ? "mt-1 pl-2" : ""}`} style={{ color: SEATS[x.seat] }}>
         {who(x.seat)}
