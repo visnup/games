@@ -25,6 +25,13 @@ export default {
       links: [
         overseers,
         {
+          name: "one is in reach: the Court discard pile's top Guild card, or one in the Court row or attached there",
+          holds: (g) =>
+            DISCARDS.test(g.courtDiscard.findLast((c) => c.kind === "guild")?.text ?? "") ||
+            g.court.some((c) => c.card.kind === "guild" && DISCARDS.test(c.card.text)) ||
+            g.attachments.some((x) => x.card.kind === "guild" && DISCARDS.test(x.card.text)),
+        },
+        {
           name: "has a Guild card whose Prelude discards it",
           holds: (g, seat) => discarding(g, seat) > 0,
           grant: (g, seat) => {

@@ -35,7 +35,7 @@ The goal through 2026-12-14 8 am: a repeatable method that finds a Fate's engine
 1. **`scripts/funnel.ts` and `scripts/sheets.ts`.** A sheet lists each way a Fate's objective advances, from the card text, with the links that must hold at each trigger. The funnel counts triggers and links and computes each source's capacity. `--grant` makes a link true. Acceptance: the Admiral's Foundries starport link shows as dead. It passed.
 2. **Prove it on the Admiral.** A grant or a fix that the funnel points at must raise forced completion.
 3. **The A Fates' engines, from the funnel (`HISTORY.md`).** Write each as grouped steps, A/B at 4,000 campaigns a side, biggest grant first:
-   - The Advocate: Recover a Guild card whose Prelude discards it under a card it can secure, secure it, discard it, Recover again.
+   - The Advocate: one of those Guild cards is in reach at 93% of its turns, and it holds one at 17%. Spend influence on them first: secure them from the Court row and from under cards, Recover them under a card it can secure, discard, Recover again.
    - The Believer: Teach 4 times early. Build cities on the planet types of the Court's unattached Guild cards.
    - The Admiral: be winning an ambition when an Edict comes. It leads one at only 32% of Edicts.
    - The Caretaker: take Golems early and hold them through chapter ends.
