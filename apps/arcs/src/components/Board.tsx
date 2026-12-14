@@ -116,7 +116,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   return (
-    <div className="grid gap-4 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:gap-4 min-[900px]:p-3">
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-6rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 xl:h-[calc(100dvh-1.5rem)] xl:overflow-y-auto">
@@ -132,7 +132,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <section
         ref={boxRef}
         data-decision={mine ? n : undefined}
-        className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
+        className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <button className="absolute top-[1.2rem] right-3 z-10 bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
@@ -541,7 +541,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   );
   const slot = (label: string, children: ReactNode, className = "") => (
     <div className={`flex flex-col justify-between ${className}`}>
-      <div className="flex min-h-[8rem] items-end gap-1">{(Array.isArray(children) ? children.length : children) ? children : <div className="card mb-[1.2rem] border border-dashed border-white/20" />}</div>
+      <div className="flex min-h-[8rem] items-end gap-1">{(Array.isArray(children) ? children.length : children) ? children : <div className="card mb-5 border border-dashed border-white/20" />}</div>
       <span className="text-center text-[0.6rem] tracking-wide uppercase opacity-60">{label}</span>
     </div>
   );
@@ -560,6 +560,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
           <div className="card back flex items-center justify-center">
             <span className="text-lg font-bold">{game.discard.length}</span>
           </div>
+          <span className="h-4" />
         </div>,
       )}
     </section>
@@ -767,7 +768,7 @@ function Card({ card, declared }: { card: CardType; declared?: boolean }) {
         {card.suit}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pr-[0.4em] pl-[0.3em]">
-        <span className="flex flex-col items-start">
+        <span className={`flex flex-col ${declared ? "items-start" : "items-center self-start"}`}>
           {declared ? (
             <span
               className="relative z-10 -mt-[0.2em] -mr-[0.4em] -mb-[0.1em] -ml-[0.3em] flex items-center self-stretch bg-[#17142f] pt-[0.2em] pb-[0.1em] pl-[0.3em] text-white"
@@ -783,7 +784,7 @@ function Card({ card, declared }: { card: CardType; declared?: boolean }) {
           ) : (
             <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
           )}
-          <span className="relative mt-[0.3em] ml-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
+          <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
               <svg key={i} viewBox="28 60 168 168" className="absolute size-[0.6em] fill-current" style={{ left: `${(i % 2) * 0.5}em`, top: `${i * 0.45}em` }}>
                 <path d="M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z" />

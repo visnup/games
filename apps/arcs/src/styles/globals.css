@@ -18,6 +18,10 @@
     color-scheme: dark;
   }
 
+  html {
+    background: var(--table);
+  }
+
   body {
     font-weight: 500;
     background: radial-gradient(circle at 50% 30%, #241e4a, var(--table) 70%) fixed;
