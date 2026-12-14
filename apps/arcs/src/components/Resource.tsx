@@ -10,7 +10,7 @@ export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fu
 const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
-// cube, jar-label, rocket, sparkle, eye, crown, city, airplane-takeoff, person, hand-fist, question-mark, and the planet ID symbols triangle, moon and hexagon. Each is its tint at 20%, then its outline.
+// cube, jar-label, rocket, sparkle, eye, crown, city, person, hand-fist, question-mark, and the planet ID symbols triangle, moon and hexagon. Each is its tint at 20%, then its outline.
 const ICONS: Record<string, [string, string]> = {
   material: [
     "M128,129.09V232a8,8,0,0,1-3.84-1l-88-48.16a8,8,0,0,1-4.16-7V80.2a8,8,0,0,1,.7-3.27Z",
@@ -39,10 +39,6 @@ const ICONS: Record<string, [string, string]> = {
   city: [
     "M32,40H96V216H32ZM160,88V216h64V88Z",
     "M240,208h-8V88a8,8,0,0,0-8-8H160a8,8,0,0,0-8,8v40H104V40a8,8,0,0,0-8-8H32a8,8,0,0,0-8,8V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM168,96h48V208H168Zm-16,48v64H104V144ZM40,48H88V208H40ZM72,72V88a8,8,0,0,1-16,0V72a8,8,0,0,1,16,0Zm0,48v16a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm0,48v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Zm48,16V168a8,8,0,0,1,16,0v16a8,8,0,0,1-16,0Zm64,0V168a8,8,0,0,1,16,0v16a8,8,0,0,1-16,0Zm0-48V120a8,8,0,0,1,16,0v16a8,8,0,0,1-16,0Z",
-  ],
-  starport: [
-    "M240,91.64l-147.41,88a32,32,0,0,1-38-4.32L18.53,140a8,8,0,0,1,2.32-13.19L24,125.27,55.79,136,88,116.51,58.65,88a8,8,0,0,1,2.2-13.3L68,72l57.53,21.17,54.84-32.75a32,32,0,0,1,41,7.32Z",
-    "M176,216a8,8,0,0,1-8,8H24a8,8,0,0,1,0-16H168A8,8,0,0,1,176,216ZM247.86,93.15a8,8,0,0,1-3.76,5.39l-147.41,88a40.18,40.18,0,0,1-20.26,5.52,39.78,39.78,0,0,1-27.28-10.87l-.12-.12L13,145.8a16,16,0,0,1,4.49-26.21l3-1.47a8,8,0,0,1,6.08-.4l28.26,9.54L75,115.06,53.17,93.87A16,16,0,0,1,57.7,67.4l.32-.13,7.15-2.71a8,8,0,0,1,5.59,0L124.7,84.38,176.27,53.6a39.82,39.82,0,0,1,51.28,9.12l.12.15,18.64,23.89A8,8,0,0,1,247.86,93.15Zm-19.74-3.7-13-16.67a23.88,23.88,0,0,0-30.68-5.42l-54.8,32.72a8.06,8.06,0,0,1-6.87.64L68,80.58l-4,1.53.21.2L93.57,110.8a8,8,0,0,1-1.43,12.58L59.93,142.87a8,8,0,0,1-6.7.73l-28.67-9.67-.19.1-.37.17a.71.71,0,0,1,.13.12l36,35.26a23.85,23.85,0,0,0,28.42,3.18Z",
   ],
   agent: [
     "M104,40a24,24,0,1,1,24,24A24,24,0,0,1,104,40Zm108.49,99.51L167.17,88.13a24,24,0,0,0-18-8.13H106.83a24,24,0,0,0-18,8.13L43.51,139.51a12,12,0,0,0,17,17L96,128,73.13,214.93a12,12,0,0,0,21.75,10.14L128,168l33.12,57.07a12,12,0,0,0,21.75-10.14L160,128l35.51,28.49a12,12,0,0,0,17-17Z",
@@ -79,6 +75,7 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
         <title>{name}</title>
         {/* the broken ship is two-tone, like Phosphor's */}
         <path d={shape.d} transform={shape.transform} {...(name === "broken" && { fillOpacity: 0.2, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })} />
+        {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
       </svg>
     );
   const [tint, outline] = ICONS[name];
@@ -178,17 +175,11 @@ function rounded(d: number) {
  * apart from a city. Without a color, the empty space for one, pointing up.
  */
 export function Building({ kind, color, outline: stroke = "rgb(255 255 255 / 0.4)", ...props }: { kind: "city" | "starport"; color?: string; outline?: string } & SVGProps<SVGSVGElement>) {
-  const [tint, outline] = ICONS[kind];
   return (
     <svg viewBox="0 0 100 92" role="img" aria-label={kind} {...props}>
       <title>{kind}</title>
       {color ? <path d={rounded(7)} fill={color} transform={kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined} /> : <path d={rounded(4.5)} fill="none" stroke={stroke} strokeWidth={5} />}
-      {color && (
-        <svg x={29} y={kind === "starport" ? 12 : 38} width={42} height={42} viewBox="0 0 256 256" fill="#000">
-          <path d={tint} opacity={0.2} />
-          <path d={outline} />
-        </svg>
-      )}
+      {color && <Icon name={kind} color="#000" x={kind === "starport" ? 26 : 29} y={kind === "starport" ? 8 : 38} width={kind === "starport" ? 48 : 42} height={kind === "starport" ? 48 : 42} />}
     </svg>
   );
 }
