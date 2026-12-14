@@ -573,7 +573,20 @@ function Ambitions({ game }: { game: Game }) {
           ))}
         </div>
       </div>
-      <h2 className="label m-0 mb-2">Ambitions</h2>
+      <div className="mb-2 flex items-baseline gap-3">
+        <h2 className="label m-0">Ambitions</h2>
+        <span className="text-xs opacity-80" data-tip="The markers left to declare, the next one first">
+          {game.markers
+            .filter((m) => !m.box)
+            .sort((a, b) => b.first - a.first)
+            .map((m, i) => (
+              <span key={i}>
+                {i > 0 && " · "}
+                <span className={UNDERLINES[1]}>{m.first}</span>/<span className={UNDERLINES[2]}>{m.second}</span>
+              </span>
+            ))}
+        </span>
+      </div>
       <table className="w-full text-sm">
         <tbody>
           {AMBITIONS.map((a) => {
