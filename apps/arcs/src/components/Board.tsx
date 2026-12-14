@@ -94,7 +94,10 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
-  const mine = caught && decision && decision.seat === seat ? decision : null;
+  // a turn that ran out of actions, until its player confirms it
+  const held = caught ? saved.held : undefined;
+  const confirm = useMutation(api.games.confirm);
+  const mine = caught && held === undefined && decision && decision.seat === seat ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
@@ -112,7 +115,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="glass pointer-events-auto relative z-10 flex flex-col gap-3 xl:h-[calc(100dvh-1rem)] xl:overflow-y-auto">
-          <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} decision={mine} choose={choose} />
+          <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} />
           <div className="hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
             <Ambitions game={game} />
           </div>
@@ -165,20 +168,29 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : !open ? (
           <button
             className="label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 pr-14 text-left text-inherit"
-            style={mine && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
+            style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
             onClick={() => setOpen(true)}
           >
-            {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
+            {game.over ? "Game over" : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${held !== undefined ? who(held) : decision ? who(decision.seat) : "…"}`}
           </button>
         ) : game.over ? (
           <>
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
             {seat >= 0 && !saved.campaign && <Review setup={setup(saved)} log={saved.log} seat={seat} names={saved.seats.map((_, s) => who(s))} show={(k) => setViewing(Math.max(0, k - 1))} />}
           </>
+        ) : held === seat ? (
+          <>
+            <h2 className="label m-0 mb-2 flex min-h-[1.9rem] items-center pr-14" style={{ color: SEATS[seat], opacity: 1 }}>
+              Out of actions
+            </h2>
+            <button className="primary w-full py-1.5" onClick={() => confirm({ game: saved._id, player: me! })}>
+              End my turn
+            </button>
+          </>
         ) : mine ? (
           <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
-          <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {decision ? who(decision.seat) : "…"}</h2>
+          <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {held !== undefined ? who(held) : decision ? who(decision.seat) : "…"}</h2>
         )}
         {open && viewing === null && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
@@ -327,7 +339,7 @@ function Seats({
           {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
           <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
             <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand`}>
-              <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-white/70" />
+              <CardBack />
               {p.hand.length}
             </span>
             {(["ship", "starport", "agent"] as const).map((kind) => (
@@ -803,6 +815,25 @@ function OnCard({ children }: { children: ReactNode }) {
           document.body,
         )}
     </span>
+  );
+}
+
+/** The action cards' back, simplified to read at icon size. */
+function CardBack() {
+  return (
+    <svg viewBox="0 0 12 17" className="h-3.5 w-auto">
+      <rect width="12" height="17" rx="1.8" fill="#d9d3c4" />
+      <rect x="1" y="1" width="10" height="15" rx="1" fill="#1b1a22" />
+      {[
+        [5, 4.9],
+        [7, 12.1],
+      ].map(([x, y]) => (
+        <circle key={y} cx={x} cy={y} r="3.2" fill="#3f6e78" stroke="#d9d3c4" strokeWidth="0.8" />
+      ))}
+      {[2.2, 9.8].map((x) => (
+        <circle key={x} cx={x} cy="8.5" r="1" fill="#e0752d" />
+      ))}
+    </svg>
   );
 }
 

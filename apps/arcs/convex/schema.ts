@@ -14,6 +14,8 @@ export default defineSchema({
     leaders: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),
     winner: v.optional(v.union(v.number(), v.null())),
+    /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */
+    held: v.optional(v.number()),
   }).index("byTable", ["table"]),
   decisions: defineTable({
     game: v.id("games"),

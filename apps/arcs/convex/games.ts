@@ -12,11 +12,12 @@ import { bot } from "./schema.js";
  * Checks `made`, picks by people or bots, by replaying with them, then saves them. When a bot is up
  * next, `bots` picks for it in an action, which has the time to search that a mutation lacks.
  */
-async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, log: number[], made: number[], bot = false) {
+async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, log: number[], made: number[], bot = false, held = game.held) {
   const { game: g, decision } = replay({ ...setup(game), bots: [] }, [...log, ...made]);
   for (const [i, choice] of made.entries()) await db.insert("decisions", { game: game._id, n: log.length + i, choice, bot });
   if (g.over) await db.patch("games", game._id, { winner: g.winner });
-  if (decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.games.bots, { game: game._id, n: log.length + made.length });
+  if (held !== game.held) await db.patch("games", game._id, { held });
+  if (held === undefined && decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.games.bots, { game: game._id, n: log.length + made.length });
 }
 
 export const state = internalQuery({
@@ -76,10 +77,29 @@ export const decide = mutation({
     if (game.winner !== undefined) throw new Error("the game is over");
     const past = await log(db, id);
     if (n !== past.length) throw new Error("that decision has been made");
-    const { decision } = replay(setup(game), past);
+    if (game.held !== undefined) throw new Error("the last turn isn't confirmed");
+    const { game: g, decision } = replay(setup(game), past);
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (!decision || decision.seat !== seat) throw new Error("not your decision");
-    await play(ctx, game, past, [choice]);
+    // a turn that ran out of actions waits for its player, unless they chose to end it
+    let held: number | undefined;
+    if (g.turn?.seat === seat && decision.options[choice]?.kind !== "done") {
+      const next = replay({ ...setup(game), bots: [] }, [...past, choice]);
+      if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
+    }
+    await play(ctx, game, past, [choice], false, held);
+  },
+});
+
+/** Ends `player`'s held turn. */
+export const confirm = mutation({
+  args: { game: v.id("games"), player: v.id("players") },
+  handler: async (ctx, { game: id, player }) => {
+    const game = (await ctx.db.get("games", id))!;
+    const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
+    if (game.held === undefined || game.held !== seat) return;
+    await ctx.db.patch("games", id, { held: undefined });
+    await play(ctx, { ...game, held: undefined }, await log(ctx.db, id), []);
   },
 });
 
@@ -97,6 +117,7 @@ export const undo = mutation({
       .withIndex("byGame", (q) => q.eq("game", id).gte("n", to))
       .collect();
     for (const pick of picks) await db.delete("decisions", pick._id);
+    if (game.held !== undefined) await db.patch("games", id, { held: undefined });
   },
 });
 
@@ -118,7 +139,8 @@ export const replaceGone = mutation({
     // the last person at the table keeps their seat, gone or not
     if (!seats.some((s) => "player" in s)) seats = game.seats;
     if (seats.some((s, i) => s !== game.seats[i])) await db.patch("games", id, { seats });
-    await play(ctx, { ...game, seats }, await log(db, id), []);
+    const gone = game.held !== undefined && !("player" in seats[game.held]);
+    await play(ctx, { ...game, seats }, await log(db, id), [], false, gone ? undefined : game.held);
   },
 });
 
