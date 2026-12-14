@@ -17,6 +17,8 @@ const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAI
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
 const [HOLE, GATES, RIM] = [92, 168, 312];
+/** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
+const FAR = 3 * RIM;
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
 const [GAP, CRACK] = [3, 9];
 /** The map's width and height, at one size everywhere: `Canvas` pans and zooms it. */
@@ -97,6 +99,12 @@ const PRINTED: Record<number, { slots: [number, number][]; icon: [number, number
   },
   23: { slots: [[17.4, 19.9]], icon: [15.9, 21.8] },
 };
+/** A planet's vignette: how much of its color, from its middle out. */
+const VIGNETTE = [
+  [0, 46],
+  [0.5, 30],
+  [1, 12],
+] as const;
 /** Pixels to the printed map's unit, within a planet, so its slots and symbol keep their arrangement without overlapping. */
 const UNIT = 11;
 /** Each cluster's gate on the printed map, in degrees clockwise from the top. */
@@ -190,9 +198,15 @@ function layout(clusters: number[]) {
     return k ? { a0: a + ((k - 1) * step) / 3, a1: a + (k * step) / 3, r0: GATES, r1: RIM } : { a0: a, a1: a + step, r0: HOLE, r1: GATES };
   };
   /** The system's outline, along the wavy edges it shares with its neighbors. */
-  const wedge = (s: number) => {
-    const { a0, a1, r0, r1 } = span(s);
+  const wedge = (s: number, out?: number) => {
+    const { a0, a1, r0 } = span(s);
+    const r1 = out ?? span(s).r1;
     return `M${[...ring(r1, a0, a1), ...radial(a1, r1, r0), ...ring(r0, a1, a0), ...radial(a0, r0, r1)].join("L")}Z`;
+  };
+  /** The system's outline but for the map's rim, which has no border: a planet's sides run on out to `out`. */
+  const sides = (s: number, out = RIM) => {
+    const { a0, a1, r0, r1 } = span(s);
+    return r1 === RIM ? `M${[...radial(a1, out, r0), ...ring(r0, a1, a0), ...radial(a0, r0, out)].join("L")}` : wedge(s);
   };
   /** The system's inner edge, toward the center: a planet's border with its gate, or a gate's with the center's hole. */
   const inner = (s: number) => {
@@ -249,16 +263,27 @@ function layout(clusters: number[]) {
     // 45% of the way out, or else the same on the far side of the planet and onward to the rim
     const tries = [0.45, 1.55, 1.8, 2.1].map((f) => Math.min(GATES + f * (rm - GATES), RIM - 20));
     const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
-    return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r] };
+    return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r], middle: [0, 1].map((j) => at.slice(0, slots.length).reduce((t, p) => t + p[j], 0) / slots.length) };
   };
-  return { span, wedge, inner, at, edge, point, printed, radial };
+  /** A planet's smudges of shadow, as on the printed map: blurred blots along its sides and at its inner end, each `[x, y, r]`. */
+  const smudges = (s: number) => {
+    const { a0, a1 } = span(s);
+    return Array.from({ length: 5 }, (_, i) => {
+      const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 91.7 + i * 47.3 + k * 13.1) * 43758.5453) % 1) + 1) % 1);
+      // the first at the inner end, then along alternate sides
+      const r = i ? GATES + 40 + v * (RIM + 60 - GATES) : GATES + 10;
+      const f = i ? (i % 2 ? 0.08 : 0.92) + (u - 0.5) * 0.1 : u;
+      return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
+    });
+  };
+  return { span, wedge, sides, smudges, inner, at, edge, point, printed, radial };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, inner, at, edge, printed, radial } = layout(clusters);
+  const { span, wedge, sides, smudges, inner, at, edge, printed, radial } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -286,13 +311,18 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
     const next = clusters[(j + 1) % clusters.length];
     return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
   });
-  /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, and each side's width varying by `tear`. */
-  const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5) => {
-    const side = (k: number, sign: number) => (u: number) => sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u)) * (1 + tear * waves(a * 10 + k, [3, 7], u));
+  /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
+  const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5, grow = 0) => {
+    const side = (k: number, sign: number) => (u: number) => sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u));
     return `M${[...radial(a, r0, r1, jag, side(7, -1)), ...radial(a, r1, r0, jag, side(9, 1))].join("L")}Z`;
   };
   return (
-    <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map" role="img" aria-label="The map">
+    <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map overflow-visible" role="img" aria-label="The map">
+      <defs>
+        <filter id="smudge" filterUnits="userSpaceOnUse" x={-FAR} y={-FAR} width={2 * FAR} height={2 * FAR}>
+          <feGaussianBlur stdDeviation={16} />
+        </filter>
+      </defs>
       {shown.map((s) => {
         const control = game.controller(s);
         const gate = isGate(s);
@@ -303,9 +333,28 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
-            <path d={wedge(s)} stroke="var(--table)" strokeWidth={GAP} strokeLinejoin="round" style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
+            {planet && (
+              // a vignette: the planet's color brightest around it, darkening toward the system's edges
+              <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={150}>
+                {VIGNETTE.map(([at, mix]) => (
+                  <stop key={at} offset={at} style={{ stopColor: `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} ${mix}%, #14112a)` }} />
+                ))}
+              </radialGradient>
+            )}
+            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "#17142f"}>
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
+            {planet && (
+              <g clipPath={`url(#clip-${s})`} filter="url(#smudge)" className="pointer-events-none">
+                <clipPath id={`clip-${s}`}>
+                  <path d={wedge(s, FAR)} />
+                </clipPath>
+                {smudges(s).map(([cx, cy, r], i) => (
+                  <circle key={i} cx={cx} cy={cy} r={r} fill="#0c0a1c" opacity={0.55} />
+                ))}
+              </g>
+            )}
+            <path d={sides(s, FAR)} fill="none" stroke="var(--table)" strokeWidth={GAP} strokeLinejoin="round" className="pointer-events-none" />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
             {gate ? (
@@ -348,7 +397,11 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       )}
       {cracks.map(([a, b]) => {
         const { a1, r0, r1 } = span(a);
-        return <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} fill="#0c0a1c" className="pointer-events-none" />;
+        return r1 === RIM ? (
+          <path key={`${a}-${b}`} d={rift(a1, r0, FAR, 10, 0.3, 0.5, 6)} fill="#0c0a1c" className="pointer-events-none" />
+        ) : (
+          <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} fill="#0c0a1c" className="pointer-events-none" />
+        );
       })}
       {corners.map((s) => (
         <path key={s} d={rift(span(s).a1, GATES - 32, GATES + 32, 0.3, 0.05, 0.12)} fill="#0c0a1c" className="pointer-events-none" />
