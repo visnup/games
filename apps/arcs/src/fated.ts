@@ -993,6 +993,13 @@ Object.assign(TRY, {
     if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
     return best(d, "battle", (o) => (o.imperial ? 10 * o.assault + o.skirmish : null));
   },
+  /** `navy`, sparing Free cities on Weapon planets: destroying one Provokes Weapons Outrage, which discards Imperial Officers. */
+  navy2(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    const outrage = (s: number) => TYPE[s] === "weapon" && c.buildings[s].some((b) => b?.owner === c.F && b.kind === "city");
+    return best(d, "battle", (o) => (o.imperial && !(o.defender === c.F && outrage(o.system)) ? 10 * o.assault + o.skirmish : null));
+  },
   /** The Admiral in Act I moves Imperial ships toward the nearest Blight or Free building. */
   patrol(g, d) {
     const c = g as Campaign;
@@ -1048,6 +1055,37 @@ Object.assign(TRY, {
       (o) => !!o.imperial?.[0] && (isGate(o.from) || c.fresh[o.from][c.E] > o.imperial[0]),
     );
   },
+  /** The Admiral in Act I sets up starports, on the planet whose resource we want most (the Void Chroniclers' double-starport start). */
+  docks(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.fate[d.seat] !== "F7") return;
+    return best(d, "settle", (o) => (o.piece === "starport" ? 10 : 0) + want(g, TYPE[o.system]!));
+  },
+  /** The Admiral in Act I builds a starport where it has a ship, up to 3, and a ship at a starport with no fresh Loyal ship for the Foundries. */
+  yard(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    let ports = 0;
+    for (let s = 0; s < SYSTEMS; s++) ports += c.starports(s, d.seat);
+    return first(d, "build", (o) => o.piece === "ship" && c.starports(o.system, d.seat) > 0 && !c.loose(o.system, d.seat)) ?? (ports < 3 ? first(d, "build", (o) => o.piece === "starport") : undefined);
+  },
+  /** The Admiral in Act I uses the Foundries only while winning an ambition, when they advance it. */
+  forges(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || !c.objective[d.seat]) return;
+    return c.regent[d.seat] && c.winning(d.seat) ? (first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry")) : first(d, "stop");
+  },
+  /** The Admiral in Act I, winning an ambition with a starport ready for the Foundries, secures the Council to call the Edicts, or else influences it. */
+  timing(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
+    if (d.options.some((o) => o.kind === "resolve")) return c.winning(d.seat) ? first(d, "resolve", (o) => o.what === "edicts") : undefined;
+    let ready = false;
+    for (let s = 0; s < SYSTEMS; s++) if (c.starports(s, d.seat) && c.loose(s, d.seat)) ready = true;
+    if (!ready || !c.winning(d.seat)) return;
+    const council = (o: { card: number }) => c.court[o.card]?.card.kind === "council";
+    return first(d, "secure", council) ?? first(d, "influence", council);
+  },
   /** The Admiral in Acts I and II sets the Escalation policy, whose Imperial ships it advances for. */
   escalate(g, d) {
     const c = g as Campaign;
@@ -1075,9 +1113,14 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   sedition: ["outrage"],
   propose: ["offer", "ask"],
   escalate: ["enforce", "policy"],
+  docks: ["settle"],
+  yard: ["build"],
+  forges: ["foundry"],
+  timing: ["secure", "influence", "resolve"],
   guard: ["answer"],
   guard4: ["answer"],
   navy: ["battle"],
+  navy2: ["battle"],
   patrol: ["move"],
   occupy: ["move"],
   levy: ["tax"],
@@ -1300,12 +1343,17 @@ const TRY_OWN: Record<string, string> = {
   ore: "F11",
   hunt: "F11",
   navy: "F7",
+  navy2: "F7",
   patrol: "F7",
   levy: "F7",
   staging: "F7",
   crown: "F7",
   occupy: "F7",
   escalate: "F7",
+  docks: "F7",
+  yard: "F7",
+  forges: "F7",
+  timing: "F7",
 };
 for (const [name, fate] of Object.entries(OWN)) Object.assign(FATED[name], { fate });
 for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { fate });

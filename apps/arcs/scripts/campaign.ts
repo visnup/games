@@ -102,7 +102,10 @@ export function player(name: string): Policy {
   if (name === "medium") return defaultPolicy;
   if (name === "fated") return fated();
   if (name === "bare") return fated(PLAYER);
-  if (name.startsWith("fated-")) return fated(name.slice(6));
+  if (name.startsWith("fated-")) {
+    const [drop, ...add] = name.slice(6).split("+");
+    return fated(drop.split(","), add);
+  }
   if (name.startsWith("fated+")) return fated(undefined, name.slice(6).split("+"));
   if (name.startsWith("spaces")) {
     const [knobs, ...add] = name.slice(6).split("+");
