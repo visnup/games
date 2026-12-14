@@ -10,7 +10,7 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
-import { RESOURCES } from "../map.ts";
+import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
@@ -31,6 +31,16 @@ type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 type Pick = { seat: number; choice: Choice; text: string; lines: string[]; act: number; chapter: number; hand: number };
 
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
+/** No line under a count in no place, a solid one in first and a dotted one in second. */
+const UNDERLINES = ["", "underline decoration-1 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4"];
+/** The Empire's purple, for the 2-player game's out-of-play resources. */
+const EMPIRE = "#a58cf0";
+const AMBITION_OF: Record<ResourceType, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
+/** 2 players: the out-of-play planets' resources, which sit on the ambition boxes. */
+const removed = (game: Game) =>
+  Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? TYPE[s] : null))
+    .filter((r) => r !== null)
+    .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
@@ -571,10 +581,10 @@ function Ambitions({ game }: { game: Game }) {
             const place = markers.length ? game.places(a) : [];
             return (
               <tr key={a}>
-                <td className="py-0.5 capitalize">
+                <td className="w-1/3 py-0.5 whitespace-nowrap capitalize">
                   <AmbitionIcon a={a} className="size-4" /> {a}
                 </td>
-                <td className="text-xs opacity-80">
+                <td className="w-1/2 pl-3 text-xs opacity-80">
                   {markers.map((m) => `${m.first}/${m.second}`).join(" + ")}
                   {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
                     <span className="ml-1" data-tip="Facedown Conspiracies">
@@ -582,11 +592,25 @@ function Ambitions({ game }: { game: Game }) {
                     </span>
                   )}
                 </td>
+                {game.neutral && (
+                  <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
+                    {game.neutral[a] > 0 && (
+                      <>
+                        {removed(game)
+                          .filter((r) => AMBITION_OF[r] === a)
+                          .map((r, i) => (
+                            <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-80" />
+                          ))}{" "}
+                        <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
+                      </>
+                    )}
+                  </td>
+                )}
                 {game.players
                   .toSorted((p, q) => game.count(a, q) - game.count(a, p))
                   .map((p) => (
-                    <td key={p.seat} className="font-numbers text-right" style={{ color: SEATS[p.seat] }}>
-                      <span className={["", "underline decoration-1 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4"][place[p.seat]]}>{game.count(a, p) || ""}</span>
+                    <td key={p.seat} className="font-numbers pl-4 text-right last:pr-2" style={{ color: SEATS[p.seat] }}>
+                      <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p) || ""}</span>
                     </td>
                   ))}
               </tr>
