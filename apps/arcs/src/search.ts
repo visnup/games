@@ -17,6 +17,12 @@ import { cluster, isGate, SYSTEMS } from "./map.ts";
 const byCard = (a: Card, b: Card) => byHand(a, b) || a.pips - b.pips || +!!a.event - +!!b.event;
 const byId = (a: Court, b: Court) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
+/** Every order of `xs`, sorted first so the result doesn't depend on their order. */
+const permutations = <T>(xs: T[]): T[][] => {
+  const sorted = xs.slice().sort();
+  return sorted.length <= 1 ? [sorted] : sorted.flatMap((x, i) => permutations([...sorted.slice(0, i), ...sorted.slice(i + 1)]).map((rest) => [x, ...rest]));
+};
+
 export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
   c.rng = mulberry32(seed);
@@ -46,10 +52,19 @@ export function redeal(g: Game, seat: number, seed: number) {
     const kinds = shuffle(sleeping.map((x) => x.kind).sort(), c.rng);
     sleeping.forEach((x, i) => (x.kind = kinds[i]));
   }
-  // only the Pirate knows its Haven, and the Rumors a seat has seen narrow it
+  // only the Pirate knows its Haven, and the Rumors a seat has seen narrow it. The unseen Rumors' truth is drawn with it.
   if (k.haven != null && k.fate![seat] !== "F12") {
-    const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => (c as Campaign).hideout(s, seat));
-    if (planets.length) k.haven = planets[Math.floor(c.rng() * planets.length)];
+    const unseen = k.rumors!.filter((r) => !r.up && !r.agents[seat]);
+    const orders = permutations(unseen.map((r) => r.says));
+    const fits = (h: number, says: string[]) => unseen.every((r, i) => (says[i] === "cluster" ? cluster(r.system) === cluster(h) : says[i] === "symbol" ? r.system % 4 === h % 4 : true));
+    const deals = Array.from({ length: SYSTEMS }, (_, s) => s)
+      .filter((s) => (c as Campaign).hideout(s, seat))
+      .flatMap((h) => orders.filter((says) => fits(h, says)).map((says) => ({ h, says })));
+    if (deals.length) {
+      const { h, says } = deals[Math.floor(c.rng() * deals.length)];
+      k.haven = h;
+      unseen.forEach((r, i) => (r.says = says[i] as typeof r.says));
+    }
   }
   return c;
 }

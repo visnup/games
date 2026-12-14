@@ -2491,6 +2491,35 @@ test("Planet Breaker's Act III: a failed Planet Breaker leaves Planet-Eater Loos
   assert.deepEqual([g.court.length, g.court.at(-1)!.agents], [before + 1, [1, 0, 0]]);
 });
 
+test("Pirate's Act III: a search's redeals draw the unseen Rumors' truth with the Haven, and keep a seen Rumor's", async () => {
+  const { redeal } = await import("./search.ts");
+  const g = fated("F12");
+  g.objective[0] = 0;
+  g.conclude(0);
+  g.era = 3;
+  g.thirdSetup(0);
+  g.stack.push({ t: "rumors", seat: 0 });
+  g.apply({ kind: "haven", system: 6 });
+  g.apply({ kind: "spread", system: 5, says: "cluster" });
+  g.apply({ kind: "spread", system: 10, says: "symbol" });
+  g.apply({ kind: "spread", system: 13, says: "false" });
+  g.apply({ kind: "spread", system: 21, says: "false" });
+  g.rumors[2].agents[1] = 1;
+  const truths = new Set<string>();
+  for (let seed = 0; seed < 40; seed++) {
+    const c = redeal(g, 1, seed) as typeof g;
+    assert.deepEqual(c.rumors.map((r) => r.says).sort(), ["cluster", "false", "false", "symbol"]);
+    assert.equal(c.rumors[2].says, "false");
+    for (const r of c.rumors) assert.ok(r.says === "cluster" ? Math.floor(r.system / 4) === Math.floor(c.haven! / 4) : r.says === "symbol" ? r.system % 4 === c.haven! % 4 : true);
+    truths.add(c.rumors.map((r) => r.says).join());
+  }
+  assert.ok(truths.size > 1);
+  assert.deepEqual(
+    (redeal(g, 0, 1) as typeof g).rumors.map((r) => r.says),
+    ["cluster", "symbol", "false", "false"],
+  );
+});
+
 test("Pirate's Act III: Rumors point at the Haven, Rumors Spread flips a cluster's, a Rival who sees both True Rumors and controls the Haven takes 10 Power, and Smugglers tax without a Captive", () => {
   const g = fated("F12");
   g.objective[0] = 0;
