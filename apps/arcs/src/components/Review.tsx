@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Setup } from "../replay.ts";
-import { DEALS, type Reviewed } from "../review.ts";
+import { DEALS, decisions, type Reviewed } from "../review.ts";
 
 type Option = Reviewed["options"][number];
 type Scored = Reviewed & { best: Option; mine: Option; top: Option; lost: number; beat: number };
@@ -14,14 +14,17 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`
  * play had more, a blue dot where you beat Hard's pick, chapters along the bottom and 0 dashed.
  * Clicking a play shows the board then.
  */
-function Margins({ rows, show }: { rows: Scored[]; show: (n: number) => void }) {
+function Margins({ all, rows, show }: { all: { n: number; chapter: number; margin: number }[]; rows: Scored[]; show: (n: number) => void }) {
   const [w, h, left, top, bottom] = [352, 150, 28, 8, 18];
-  const ys = rows.flatMap((r) => [r.mine.margin, r.best.margin]);
+  const ys = [...all.map((a) => a.margin), ...rows.flatMap((r) => [r.mine.margin, r.best.margin])];
   const [lo, hi] = [Math.min(-2, ...ys), Math.max(2, ...ys)];
-  const x = (i: number) => left + ((i + 0.5) * (w - left)) / rows.length;
+  const at = new Map(all.map((a, i) => [a.n, i]));
+  const step = (w - left) / all.length;
+  const x = (i: number) => left + (at.get(rows[i].n)! + 0.5) * step;
+  const px = (j: number) => left + (j + 0.5) * step;
   const y = (v: number) => top + ((hi - v) * (h - top - bottom)) / (hi - lo);
   const [hover, setHover] = useState<number | null>(null);
-  const firsts = rows.flatMap((r, i) => (!i || rows[i - 1].chapter !== r.chapter ? [i] : []));
+  const firsts = all.flatMap((a, j) => (!j || all[j - 1].chapter !== a.chapter ? [j] : []));
   const r = hover === null ? null : rows[hover];
   return (
     <div className="my-[0.6em]">
@@ -34,9 +37,9 @@ function Margins({ rows, show }: { rows: Scored[]; show: (n: number) => void }) 
             </text>
           </g>
         ))}
-        {firsts.map((i) => (
-          <text key={i} x={x(i)} y={h - 4} textAnchor="middle" className="fill-white/60 text-[9px]">
-            {rows[i].chapter}
+        {firsts.map((j) => (
+          <text key={j} x={px(j)} y={h - 4} textAnchor="middle" className="fill-white/60 text-[9px]">
+            {all[j].chapter}
           </text>
         ))}
         {rows.map((r, i) => r.lost >= POWER && <line key={i} x1={x(i)} x2={x(i)} y1={y(r.best.margin)} y2={y(r.mine.margin)} stroke="#ff8a8a" strokeWidth={2} />)}
@@ -45,17 +48,7 @@ function Margins({ rows, show }: { rows: Scored[]; show: (n: number) => void }) 
           <circle key={i} cx={x(i)} cy={y(r.mine.margin)} r={r.lost >= 3 || r.beat >= 3 ? 3.5 : 2.2} fill={r.lost >= POWER ? "#ff8a8a" : r.beat >= POWER ? "#7fb3ff" : "white"} />
         ))}
         {rows.map((r, i) => (
-          <rect
-            key={i}
-            x={x(i) - (w - left) / rows.length / 2}
-            y={0}
-            width={(w - left) / rows.length}
-            height={h}
-            fill="transparent"
-            className="cursor-pointer"
-            onMouseEnter={() => setHover(i)}
-            onClick={() => show(r.n)}
-          />
+          <rect key={i} x={x(i) - step / 2} y={0} width={step} height={h} fill="transparent" className="cursor-pointer" onMouseEnter={() => setHover(i)} onClick={() => show(r.n)} />
         ))}
         {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
       </svg>
@@ -78,6 +71,8 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
   const [finished, setFinished] = useState(0);
   const k = Math.max(1, globalThis.navigator?.hardwareConcurrency || 4);
   const done = finished >= k;
+  // a replay of the log, about 15 ms, so the chart's axis is whole before the playouts start
+  const all = useMemo(() => decisions(setup, log, seat).map(({ n, chapter, margin }) => ({ n, chapter, margin })), [setup.seed, log.length, seat]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // a worker per core, each taking every kth play
     const workers = Array.from({ length: k }, (_, i) => {
@@ -110,13 +105,13 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
   return (
     <section className="mt-3 text-sm">
       <h2 className="label m-0">How you played</h2>
-      {!done && <p className="my-[0.4em] opacity-70">Playing out your decisions… {rows.length} so far</p>}
+      {!done && <p className="my-[0.4em] opacity-70">Playing out your decisions… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
       {done && scored.length > 0 && (
         <p className="my-[0.4em]">
           You played Hard&apos;s pick {scored.filter((r) => r.chose === r.hard).length} of {scored.length} times, and Medium&apos;s {scored.filter((r) => r.chose === r.hint).length}.
         </p>
       )}
-      {scored.length > 0 && <Margins rows={scored} show={show} />}
+      <Margins all={all} rows={scored} show={show} />
       {costly.length > 0 && (
         <>
           <h3 className="mt-[0.8em] mb-[0.2em] font-semibold">What cost you most</h3>

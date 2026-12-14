@@ -19,6 +19,28 @@ const WIN = 20;
 export const DEALS = 96;
 
 /**
+ * The card and action decisions `seat` made in `log` where there was a choice, by pick, with each
+ * game then when `clone` is set. `margin` is the real game's score at the end of the decision's
+ * chapter, as a playout's: `seat`'s Power margin, or `WIN` or `-WIN` if the game ended.
+ */
+export function decisions(setup: Setup, log: number[], seat: number, clone = false) {
+  const people = { ...setup, bots: setup.bots.map(() => false as const) };
+  const at: { n: number; chapter: number; margin: number; g?: Game; d: Decision }[] = [];
+  let n = 0;
+  let open = 0;
+  const close = (margin: number) => {
+    for (; open < at.length; open++) at[open].margin = margin;
+  };
+  const { game } = replay(people, log, {}, (g, d) => {
+    if (open < at.length && at[open].chapter !== g.chapter) close(g.margin(seat));
+    if (d.seat === seat && (isCards(d) ? d.options.length > 1 : isAction(d))) at.push({ n, chapter: g.chapter, margin: 0, g: clone ? g.clone() : undefined, d });
+    n++;
+  });
+  close(game.over ? (game.winner === seat ? WIN : -WIN) : game.margin(seat));
+  return at as { n: number; chapter: number; margin: number; g: Game; d: Decision }[];
+}
+
+/**
  * Every card and action decision `seat` made in `log` where there was a choice. Each option, as
  * many as Hard's search weighs, plays out on `deals` redeals of what `seat` couldn't see, the same
  * redeals for every option, to the end of the chapter, with Hard's models in `seat` and Medium in
@@ -34,15 +56,7 @@ export function* review(
   seat: number,
   { deals = DEALS, part = [0, 1] as [number, number], who }: { deals?: number; part?: [number, number]; who?: (s: number) => string } = {},
 ): Generator<Reviewed> {
-  const people = { ...setup, bots: setup.bots.map(() => false as const) };
-  const at: { n: number; g: Game; d: Decision }[] = [];
-  let n = 0;
-  let mine = 0;
-  replay(people, log, {}, (g, d) => {
-    if (d.seat === seat && (isCards(d) ? d.options.length > 1 : isAction(d)) && mine++ % part[1] === part[0]) at.push({ n, g: g.clone(), d });
-    n++;
-  });
-  for (const { n, g, d } of at) {
+  for (const { n, g, d } of decisions(setup, log, seat, true).filter((_, j) => j % part[1] === part[0])) {
     const chose = log[n];
     const hint = defaultPolicy.choose(g.clone(), d);
     const which = isCards(d) ? d.options.map((_, i) => i) : candidates(g, d, hint);
