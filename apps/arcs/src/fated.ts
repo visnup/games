@@ -1135,12 +1135,6 @@ Object.assign(TRY, {
     if (c.era !== 1 || c.objective[d.seat] <= 0) return;
     return best(d, "parade", (o) => (c.controls(o.system, d.seat) ? 0 : 1));
   },
-  /** The Naturalist drifts 1 fresh Blight from a system it controls with 2 or more into one it controls with none. */
-  tend(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 3 || c.fate[d.seat] !== "F21" || c.objective[d.seat] <= 0) return;
-    return first(d, "drift", (o) => o.fresh === 1 && !o.damaged && c.fresh[o.from][c.B] >= 2 && !c.fresh[o.to][c.B] && c.controls(o.to, d.seat));
-  },
   /** The Redeemer taxes and gains Relics first. */
   relic(g, d) {
     const c = g as Campaign;
@@ -1190,7 +1184,6 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   relic: ["tax", "gain"],
   bargain: ["bargain"],
   parade: ["parade"],
-  tend: ["drift"],
   psi: ["tax", "gain"],
   route: ["move"],
   oracle: ["foil"],
@@ -1426,7 +1419,6 @@ const TRY_OWN: Record<string, string> = {
   relic: "F19",
   bargain: "F1",
   parade: "F2",
-  tend: "F21",
   psi: "F14",
   route: "F9",
   leave: "F2",
