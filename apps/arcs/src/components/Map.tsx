@@ -168,6 +168,16 @@ const ring = (r: number, a0: number, a1: number) => {
       .join(","),
   );
 };
+/** The point halfway along a line through `pts`. */
+const halfway = (pts: number[][]) => {
+  const lengths = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  let left = lengths.reduce((a, b) => a + b, 0) / 2;
+  for (const [i, d] of lengths.entries()) {
+    if (left <= d) return [0, 1].map((j) => pts[i][j] + ((pts[i + 1][j] - pts[i][j]) * left) / d);
+    left -= d;
+  }
+  return pts.at(-1)!;
+};
 /**
  * Points along the border at `a` degrees from ring `from` to ring `to`: a hand-drawn wobble, or for a
  * crack `jag`ged, and `shift` sideways by `u` of the way out. Both systems beside it draw the same points.
@@ -359,8 +369,8 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const control = game.controller(s);
         const gate = isGate(s);
         const planet = gate ? null : printed(s);
-        // a gate's number sits on the torn edge of the center's hole
-        const [tx, ty] = planet ? planet.icon : ringAt(HOLE, (span(s).a0 + span(s).a1) / 2);
+        // a gate's number sits halfway along its stretch of the torn edge of the center's hole
+        const [tx, ty] = planet ? planet.icon : halfway(ring(HOLE, span(s).a0, span(s).a1).map((p) => p.split(",").map(Number)));
         // Gate Ports, Gate Stations and Cloud Cities build past the slots
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         const buildings = spots(s, slots);
