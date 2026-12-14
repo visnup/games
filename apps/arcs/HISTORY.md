@@ -63,6 +63,7 @@ These lost or tied:
 - 2026-12-05: the site was titled Arcs, and the Court began showing each card's name and text.
 - Fonts: Copperplate was too ugly for titles.
 - `CONVEX_DEPLOY_KEY`: a copy and paste twice turned its `|` into `%7C`.
+- 2026-12-13, the end-game review (`review.ts`): Hard's models in the reviewed seat cost 3.2× Medium there, with options racing in both. Cutting both models to 300 trees for the playouts saved 10% of the /bison review's time, and 200 trees saved 25%. Those cut models matched the full model's pick in 93 to 95% (300) and 90 to 92% (200) of the seat's decisions. They changed 6 of the review's 90 cost marks, and replaced the top cost. The review kept the full models.
 
 ## The guide
 
