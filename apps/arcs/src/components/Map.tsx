@@ -377,7 +377,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
-        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...ships.map((f) => ({ box: fleetBox(f), near })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
+        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...ships.map((f) => ({ box: fleetBox(f), near, group: true })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
@@ -547,11 +547,11 @@ type Fleet = { seat: number; parts: { kind: "ship" | "broken"; icon: string; siz
 
 /**
  * Each ship icon's side, so its drawing is the piece's size in arcs-ttpg: a ship is 3.0 by 1.2, drawn on
- * the diagonal, Imperial ships included. The Flagship is 2.7 by 3.8. Blight is a round
- * token 2.7 across, and its outline is half the token's height. Each divides by how much of its icon's
- * box the drawing fills.
+ * the diagonal, Imperial ships included. The Flagship is 2.7 by 3.8. Each divides by how
+ * much of its icon's box the drawing fills. Blight draws as its round token, 2.7 across: the shaded side
+ * is damaged.
  */
-const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, broken: 4.2 / Math.SQRT2 / 0.962, flagship: 3.8 / 0.966, blight: (2.7 * 0.5) / 0.796 };
+const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, broken: 4.2 / Math.SQRT2 / 0.962, flagship: 3.8 / 0.966, blight: 2.7 };
 
 /** Each seat's ships in `s`, fresh then damaged. */
 const fleets = (game: Game, s: number): Fleet[] =>
@@ -586,7 +586,13 @@ function FleetIcon({ game, fleet, control }: { game: Game; fleet: Fleet; control
   return fleet.parts.map(({ kind, icon, size, k }, i) => (
     <g key={kind} transform={`translate(${w.slice(0, i).reduce((a, b) => a + b + 4, 0)} 0)`}>
       {icon === "flagship" && <title>{`${seatName(game, seat)}'s Flagship`}</title>}
-      <Icon name={icon} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={0} y={-size / 2} width={size} height={size} />
+      {icon === "blight" ? (
+        <g transform={`translate(${size / 2} 0)`}>
+          <TokenImage token={{ title: kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: kind === "ship" }} />
+        </g>
+      ) : (
+        <Icon name={icon} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={0} y={-size / 2} width={size} height={size} />
+      )}
       <text x={size + 1} y={4} className="fill-white text-[11px] font-bold">
         {k}
       </text>
@@ -616,12 +622,13 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
 /**
  * Places each of `pieces` (a box around its anchor, and the point it would rather be near) in the
  * system spanning `a0` to `a1` degrees and `r0` to `r1` out. In turn, each takes the free spot nearest
- * its point, inside the system and clear of `fixed` and the pieces before it. With no free spot, it
- * takes the one it overlaps least. Returns each piece's anchor.
+ * its point, inside the system and clear of `fixed` and the pieces before it. A piece in a `group`
+ * takes the free spot nearest the group's pieces before it, so they stay together. With no free spot,
+ * it takes the one it overlaps least. Returns each piece's anchor.
  */
-function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; near: number[] }[]): number[][] {
-  // the torn hole's edge wobbles further than the rings' borders
-  const [lo, hi, side] = [r0 === HOLE ? HOLE + TORN.out + 4 : r0 + 4, r1 - 4, 6];
+function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; near: number[]; group?: boolean }[]): number[][] {
+  // the torn hole's edge wobbles further than the rings' borders, and pieces keep off the borders so it's clear which system they're in
+  const [lo, hi, side] = [r0 === HOLE ? HOLE + TORN.out + 4 : r0 + 4, r1 - 4, 14];
   const rad = (d: number) => (d * Math.PI) / 180;
   const inside = (x: number, y: number) => {
     const r = Math.hypot(x, y);
@@ -631,11 +638,18 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
   const spots: number[][] = [];
   for (let r = lo; r <= hi; r += 4) for (let a = a0, da = (4 / r) * (180 / Math.PI); a <= a1; a += da) spots.push([r * Math.cos(rad(a)), r * Math.sin(rad(a))]);
   const taken = fixed.map((b) => [b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]);
-  return pieces.map(({ box, near }) => {
+  const grouped: Box[] = [];
+  return pieces.map(({ box, near, group }) => {
     const at = (p: number[]) => [p[0] + box[0], p[1] + box[1], p[0] + box[2], p[1] + box[3]];
     const fits = (b: Box) => [b[0], (b[0] + b[2]) / 2, b[2]].every((x) => [b[1], (b[1] + b[3]) / 2, b[3]].every((y) => inside(x, y)));
+    const gap = (a: Box, b: Box) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+    const distance = (p: number[]) => {
+      const b = at(p);
+      const center = Math.hypot((b[0] + b[2]) / 2 - near[0], (b[1] + b[3]) / 2 - near[1]);
+      return group && grouped.length ? Math.min(...grouped.map((g) => gap(b, g))) + center / 4 : center;
+    };
     // nearest first, so the first free spot is the one
-    const order = spots.map((p) => ({ p, d: Math.hypot(p[0] - near[0], p[1] - near[1]) })).sort((a, b) => a.d - b.d);
+    const order = spots.map((p) => ({ p, d: distance(p) })).sort((a, b) => a.d - b.d);
     let best = order[0];
     let least = Infinity;
     for (const o of order) {
@@ -647,7 +661,9 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
       }
       if (cost < least) [best, least] = [o, cost];
     }
-    taken.push(at(best.p));
+    const b = at(best.p);
+    taken.push([b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3]);
+    if (group) grouped.push(at(best.p));
     return best.p;
   });
 }
