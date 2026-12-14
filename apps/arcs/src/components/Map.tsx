@@ -547,10 +547,11 @@ type Fleet = { seat: number; parts: { kind: "ship" | "broken"; icon: string; siz
 
 /**
  * Each ship icon's side, so its drawing is the piece's size in arcs-ttpg: a ship is 3.0 by 1.2 and an
- * Imperial ship 3.5 by 1.5, both drawn on the diagonal. The Flagship is 2.7 by 3.8, and Blight a round
- * token 2.7 across. Each divides by how much of its icon's box the drawing fills.
+ * Imperial ship 3.5 by 1.5, both drawn on the diagonal. The Flagship is 2.7 by 3.8. Blight is a round
+ * token 2.7 across, and its outline is half the token's height. Each divides by how much of its icon's
+ * box the drawing fills.
  */
-const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, broken: 4.2 / Math.SQRT2 / 0.962, imperial: 5 / Math.SQRT2 / 0.998, flagship: 3.8 / 0.966, blight: 2.7 / 0.796 };
+const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, broken: 4.2 / Math.SQRT2 / 0.962, imperial: 5 / Math.SQRT2 / 0.998, flagship: 3.8 / 0.966, blight: (2.7 * 0.5) / 0.796 };
 
 /** Each seat's ships in `s`, fresh then damaged. */
 const fleets = (game: Game, s: number): Fleet[] =>
