@@ -87,7 +87,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
   const undo = useMutation(api.games.undo);
-  const back = caught ? undoTo(replayed, seat, setup(saved).bots) : [];
+  const back = at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots) : [];
   const undoBack = (to: number) => undo({ game: saved._id, player: me!, n, to });
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
@@ -105,9 +105,9 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   const frame = useRef<HTMLDivElement>(null);
-  const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} undo={undoBack} viewing={viewing} view={(k) => setViewing(k === at - 1 || k === viewing ? null : k)} />;
+  const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
       <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="glass pointer-events-auto relative z-10 flex flex-col gap-3 xl:h-[calc(100dvh-1rem)] xl:overflow-y-auto">
@@ -135,21 +135,35 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
-        <button className="absolute top-[1.2rem] right-3 z-10 bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
-          <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 6l5 5 5-5" />
-          </svg>
-        </button>
+        <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
+          {viewing === null && back.length > 0 && (
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setViewing(back[0])} title="Take back your last pick">
+              <svg viewBox="0 0 16 16" className="block size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
+              </svg>
+            </button>
+          )}
+          <button className="bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+            <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 6l5 5 5-5" />
+            </svg>
+          </button>
+        </div>
         {viewing !== null ? (
-          <div className="flex items-center gap-2 pr-6">
-            <span className="flex-1">Showing the game after {who(picks[viewing].seat)}’s pick</span>
+          <div className="flex flex-wrap items-center gap-2 pr-6">
+            <span className="flex-1">After {who(picks[viewing].seat)}’s pick</span>
+            {back.includes(viewing) && (
+              <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
+                Take it back
+              </button>
+            )}
             <button className="primary px-2 py-0.5 text-sm" onClick={() => setViewing(null)}>
               Back to now
             </button>
           </div>
         ) : !open ? (
           <button
-            className="label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left text-inherit"
+            className="label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 pr-14 text-left text-inherit"
             style={mine && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
             onClick={() => setOpen(true)}
           >
@@ -165,11 +179,6 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : (
           <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {decision ? who(decision.seat) : "…"}</h2>
         )}
-        {open && back.length > 0 && (
-          <button className="quiet mt-2 text-sm" onClick={() => undoBack(back[0])}>
-            Undo
-          </button>
-        )}
         {open && viewing === null && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
             Skip ahead
@@ -177,7 +186,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         )}
       </section>
       <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto xl:h-auto xl:max-h-[calc(100dvh-1rem)] xl:self-start">
-        <Round game={game} who={who} />
+        <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="xl:hidden">
           <Ambitions game={game} />
@@ -206,7 +215,7 @@ function Named({ text, game, who }: { text: string; game: Game; who: (s: number)
 }
 
 /** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
-function Log({ game, picks, who, back, undo, viewing, view }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; undo: (to: number) => void; viewing: number | null; view: (k: number) => void }) {
+function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
@@ -240,16 +249,18 @@ function Log({ game, picks, who, back, undo, viewing, view }: { game: Game; pick
                     onClick={() => view(k)}
                   >
                     {back.includes(k) && (
-                      <button
-                        className="quiet float-right px-1 py-0 text-xs"
-                        title="Take back this pick and everything after it"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          undo(k);
-                        }}
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="float-right mt-1 size-3 opacity-40"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-label="You can take this pick back"
                       >
-                        Undo to here
-                      </button>
+                        <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
+                      </svg>
                     )}
                     <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
                     {p.lines
@@ -443,7 +454,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
         </text>
       ))}
       {["+2", "+3"].map((b, i) => (
-        <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-accent text-[9px]">
+        <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-[#f2b134] text-[9px]">
           <title>{`Building this city adds ${b} Power to each ambition won`}</title>
           {b}
         </text>
@@ -455,7 +466,15 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
             {spend
               .filter((o) => o.slot === i)
               .map((o) => (
-                <circle key={o.i} role="button" cx={col(i) + 12} cy={26} r={11.5} className="animate-pulse cursor-pointer fill-white/10 stroke-white" onClick={() => choose(o.i)}>
+                <circle
+                  key={o.i}
+                  role="button"
+                  cx={col(i) + 12}
+                  cy={26}
+                  r={11.5}
+                  className="animate-pulse cursor-pointer fill-accent/15 stroke-accent stroke-2 drop-shadow-[0_0_4px_var(--accent)]"
+                  onClick={() => choose(o.i)}
+                >
                   <title>{`Spend this ${r}`}</title>
                 </circle>
               ))}
@@ -504,7 +523,7 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
 }
 
 /** The round's cards in the board's slots: the lead, the rest, and the discard pile. */
-function Round({ game, who }: { game: Game; who: (s: number) => string }) {
+function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => string; pass: number; choose: (i: number) => void }) {
   const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
   const rest = game.lead ? game.played.slice(1) : game.played;
   // a seizer's extra face-down card follows its played card
@@ -514,7 +533,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
     if (last?.[0].seat === x.seat) last.push(x);
     else turns.push([x]);
   }
-  const played = ([x, ...extra]: typeof rest, lead = false) => (
+  const played = ([x, ...extra]: typeof rest, lead = false, passing = false) => (
     <div key={`${x.seat}-${cardName(x.card)}`} className="flex flex-col items-center gap-1 text-xs">
       <span className="h-4">{x.seat === next && <Initiative className="size-4" />}</span>
       <div className="relative">
@@ -535,7 +554,14 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
                 data-card={cardImage(u.card)}
               />
             ))}
-          <div className="relative">{x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}</div>
+          <div className="relative">
+            {x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}
+            {passing && (
+              <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
+                Don’t seize
+              </button>
+            )}
+          </div>
         </div>
       </div>
       <span className={`max-w-16 truncate ${extra.length ? "mt-1 pl-2" : ""}`} style={{ color: SEATS[x.seat] }}>
@@ -552,11 +578,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <section className="flex gap-1">
       {slot("Lead", game.lead && played([game.played[0]], true))}
-      {slot(
-        "Surpass, copy or pivot",
-        turns.map((t) => played(t)),
-        "mx-3 flex-1",
-      )}
+      {slot("Surpass, copy or pivot", [...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-3 flex-1")}
       {slot(
         "Discard",
         <div className="flex flex-col items-center gap-1 text-xs">
@@ -727,6 +749,7 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
     (decision?.options ?? []).flatMap((c, i) => (played(c) ? [{ c, i }] : [])),
     ({ c }) => cardName(played(c)!),
   );
+  const seizing = decision?.options.some((c) => c.kind === "seize" && !c.card) ?? false;
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section aria-label="Your hand">
@@ -735,14 +758,32 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
         {sorted.length ? (
           sorted.map((c) => {
             const name = cardName(c);
+            const mine = plays[name];
             return (
               <div
                 key={name}
-                role={plays[name] ? "button" : undefined}
-                className={`min-w-0 shrink-1 grow-0 basis-[4.35rem] transition-transform last:shrink-0 last:basis-auto ${plays[name] ? "cursor-pointer hover:-translate-y-1" : ""} ${open === name ? "-translate-y-2!" : ""}`}
-                onClick={() => plays[name] && setOpen(open === name ? null : name)}
+                role={mine && !seizing ? "button" : undefined}
+                className={`relative min-w-0 shrink-1 grow-0 basis-[4.35rem] transition-transform last:shrink-0 last:basis-auto ${mine && !seizing ? "cursor-pointer hover:-translate-y-1" : ""} ${open === name ? "z-10 -translate-y-2!" : ""}`}
+                onClick={() => mine && !seizing && setOpen(open === name ? null : name)}
               >
-                <Card card={c} />
+                <div className="relative w-max">
+                  <Card card={c} />
+                  {/* a card's plays sit on it, so choosing one moves nothing else */}
+                  {open === name && mine && !seizing && (
+                    <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1">
+                      {mine.map(({ c, i }) => (
+                        <button key={i} className="primary px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={(e) => (e.stopPropagation(), choose(i))}>
+                          {how(c)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {seizing && mine && (
+                    <button className="primary absolute inset-x-1 bottom-1 px-0 py-0.5 text-xs shadow-lg" onClick={() => choose(mine[0].i)}>
+                      Seize
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })
@@ -750,16 +791,6 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
           <p className="m-0 text-sm opacity-60">Your hand is empty.</p>
         )}
       </div>
-      {open && plays[open] && (
-        <div className="mt-1 flex flex-wrap items-center gap-1">
-          <span className="mr-auto text-sm">{open}</span>
-          {plays[open].map(({ c, i }) => (
-            <button key={i} className="primary px-2 py-0.5 text-xs" onClick={() => choose(i)}>
-              {how(c)}
-            </button>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

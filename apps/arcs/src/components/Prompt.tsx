@@ -84,7 +84,7 @@ export function Prompt({
     );
     return (
       <>
-        <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-6">
+        <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
           <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
             Your decision
             {turn && ` · ${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}

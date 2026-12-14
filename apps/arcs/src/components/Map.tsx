@@ -382,7 +382,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
               className="pointer-events-none"
             />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
-            {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
+            {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />}
             {gate ? (
               <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
                 <rect x={-10} y={-8} width={20} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
@@ -412,7 +412,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       })}
       {game.fresh.length > TWISTED && (
         <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4})`} onClick={() => onPick(TWISTED)}>
-          <rect width={124} height={64} rx={10} fill="#241436" className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-white/60" : "stroke-white/20"} />
+          <rect width={124} height={64} rx={10} fill="#241436" className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-accent" : "stroke-white/20"} />
           <text x={62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
             Twisted Passage
           </text>
