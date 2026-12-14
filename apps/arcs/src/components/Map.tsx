@@ -325,11 +325,31 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
     return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
   });
   /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
-  const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5, grow = 0) => {
+  const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5, grow = 0, mid: (u: number) => number = () => 0) => {
     // each side tears on its own, around a centerline that only wanders a little
     const side = (k: number, sign: number) => (u: number) =>
-      sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u)) + 0.8 * jag * Math.sin(Math.PI * u) * waves(a * 10 + k + 100, [3, 7, 13, 23], (u * (r1 - r0)) / 150);
+      mid(u) +
+      sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u)) +
+      0.8 * jag * Math.sin(Math.PI * u) * waves(a * 10 + k + 100, [3, 7, 13, 23], (u * (r1 - r0)) / 150);
     return `M${[...radial(a, r0, r1, jag / 3, side(7, -1)), ...radial(a, r1, r0, jag / 3, side(9, 1))].join("L")}Z`;
+  };
+  /** How far sideways the border at `a` degrees from ring `r0` to `r1` has wandered where it's `r` out. */
+  const wander = (a: number, r0: number, r1: number, r: number) => {
+    const [x, y] = radial(a, r0, r1)
+      .map((p) => p.split(",").map(Number))
+      .reduce((best, p) => (Math.abs(Math.hypot(p[0], p[1]) - r) < Math.abs(Math.hypot(best[0], best[1]) - r) ? p : best));
+    return y * Math.cos((a * Math.PI) / 180) - x * Math.sin((a * Math.PI) / 180);
+  };
+  /** A small rift where a planet and the next cluster's gate meet, its two tips on the borders it splits. */
+  const nick = (a: number) => {
+    const [from, to] = [wander(a, HOLE, GATES, GATES - 32), wander(a, GATES, FAR, GATES + 32)];
+    return rift(a, GATES - 32, GATES + 32, 0.3, 0.05, 0.12, 0, (u) => from + (to - from) * u);
+  };
+  /** The rift between two clusters' planets. It reaches into their gates, so they don't seem to touch at a corner. */
+  const cleft = (a: number) => {
+    const r0 = GATES - 14;
+    const from = wander(a, HOLE, GATES, r0);
+    return rift(a, r0, FAR, 10, 0.3, 0.5, 6, (u) => from * Math.max(0, 1 - 10 * u));
   };
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map overflow-visible" role="img" aria-label="The map">
@@ -370,7 +390,23 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
               </g>
             )}
             {gate &&
-              stars(s).map(([sx, sy, size], i) => <path key={i} d={STAR} transform={`translate(${sx} ${sy}) scale(${size / 176}) translate(-112 -144)`} fill="white" opacity={0.5} className="pointer-events-none" />)}
+              stars(s).map(([sx, sy, size], i) => {
+                // every third is only an outline
+                const hollow = i % 3 === 0;
+                return (
+                  <path
+                    key={i}
+                    d={STAR}
+                    transform={`translate(${sx} ${sy}) scale(${size / 176}) translate(-112 -144)`}
+                    fill={hollow ? "none" : "white"}
+                    stroke={hollow ? "white" : undefined}
+                    strokeWidth={0.8}
+                    vectorEffect="non-scaling-stroke"
+                    opacity={0.5}
+                    className="pointer-events-none"
+                  />
+                );
+              })}
             {/* pale borders, tinted by the planet */}
             <path
               d={sides(s, FAR)}
@@ -423,10 +459,10 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       )}
       {cracks.map(([a, b]) => {
         const { a1, r0, r1 } = span(a);
-        return r1 === RIM ? <path key={`${a}-${b}`} d={rift(a1, r0, FAR, 10, 0.3, 0.5, 6)} {...RIFT} /> : <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} {...RIFT} />;
+        return r1 === RIM ? <path key={`${a}-${b}`} d={cleft(a1)} {...RIFT} /> : <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} {...RIFT} />;
       })}
       {corners.map((s) => (
-        <path key={s} d={rift(span(s).a1, GATES - 32, GATES + 32, 0.3, 0.05, 0.12)} {...RIFT} />
+        <path key={s} d={nick(span(s).a1)} {...RIFT} />
       ))}
     </svg>
   );
