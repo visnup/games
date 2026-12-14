@@ -73,8 +73,13 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
     return (
       <svg viewBox={shape.box} fill={color} role="img" aria-label={name} {...props}>
         <title>{name}</title>
-        {/* the broken ship is two-tone, like Phosphor's */}
-        <path d={shape.d} transform={shape.transform} {...(name === "broken" && { fillOpacity: 0.2, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })} />
+        {/* damaged pieces are two-tone, like Phosphor's */}
+        <path
+          d={shape.d}
+          transform={shape.transform}
+          {...(name === "broken" && { fillOpacity: 0.2, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })}
+          {...(name === "blight" && { fillOpacity: field === "none" ? 0.2 : 1, fillRule: "evenodd", stroke: color, strokeWidth: 16, strokeLinejoin: "round" })}
+        />
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
       </svg>
     );

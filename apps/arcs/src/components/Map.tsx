@@ -508,13 +508,13 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
         const x = ((i % 2) - (inRow - 1) / 2) * 26;
         return (
           <g key={`${seat}${kind}`} transform={`translate(${x} ${y + row * 14 - (items.length > 2 ? 4 : 0)})`}>
-            <Icon name={kind} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={-17} y={-7} width={20} height={14} />
+            <Icon name={seat === game.n + 1 ? "blight" : kind} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={-17} y={-7} width={20} height={14} />
             <text x={3} y={4} className="fill-white text-[11px] font-bold">
               {k}
             </text>
             {kind === "ship" && seat === control && <rect x={-12} y={8} width={24} height={3} rx={1.5} fill={tint(game, seat)} />}
             {kind === "ship" && camp?.flagship[seat]?.system === s && (
-              <circle cx={-5} cy={0} r={9.5} fill="none" stroke={tint(game, seat)} strokeWidth={1.5}>
+              <circle cx={-7} cy={0} r={9.5} fill="none" stroke={tint(game, seat)} strokeWidth={1.5}>
                 <title>{`${seatName(game, seat)}'s Flagship`}</title>
               </circle>
             )}
