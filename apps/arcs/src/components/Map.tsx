@@ -8,7 +8,7 @@ import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
 /** The campaign's Imperial ships, Blight and Free buildings, seated past the players. */
-const CAMPAIGN_SEATS = ["#a58cf0", "#7fbf5a", "#8fa3b8"];
+const CAMPAIGN_SEATS = ["#a58cf0", "#8ea65c", "#8fa3b8"];
 export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
 
 /** A seat's color, a campaign's Imperial, Blight and Free seats included. */
@@ -488,8 +488,8 @@ function tokens(game: Game, s: number): string[] {
 
 /**
  * Each seat's ships in `s`, a count beside each icon: filled for fresh, a broken link for damaged.
- * Two to a row. The controller's fresh ships are underlined. A campaign's Flagship is a ring around
- * its seat's fresh ships, and each Golem a G.
+ * Two to a row. The controller's fresh ships are underlined. A campaign's Flagship replaces the icon
+ * of its seat's fresh ships, and each Golem is a G.
  */
 function Ships({ game, s, y, control }: { game: Game; s: number; y: number; control: number | null }) {
   const camp = game instanceof Campaign ? game : null;
@@ -506,18 +506,23 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
         const row = Math.floor(i / 2);
         const inRow = Math.min(2, items.length - row * 2);
         const x = ((i % 2) - (inRow - 1) / 2) * 26;
+        const flagship = kind === "ship" && camp?.flagship[seat]?.system === s;
         return (
           <g key={`${seat}${kind}`} transform={`translate(${x} ${y + row * 14 - (items.length > 2 ? 4 : 0)})`}>
-            <Icon name={seat === game.n + 1 ? "blight" : kind} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={-17} y={-7} width={20} height={14} />
+            {flagship && <title>{`${seatName(game, seat)}'s Flagship`}</title>}
+            <Icon
+              name={flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind}
+              color={tint(game, seat)}
+              field={kind === "ship" ? tint(game, seat) : "none"}
+              x={-17}
+              y={flagship ? -10 : -7}
+              width={20}
+              height={flagship ? 18 : 14}
+            />
             <text x={3} y={4} className="fill-white text-[11px] font-bold">
               {k}
             </text>
-            {kind === "ship" && seat === control && <rect x={-12} y={8} width={24} height={3} rx={1.5} fill={tint(game, seat)} />}
-            {kind === "ship" && camp?.flagship[seat]?.system === s && (
-              <circle cx={-7} cy={0} r={9.5} fill="none" stroke={tint(game, seat)} strokeWidth={1.5}>
-                <title>{`${seatName(game, seat)}'s Flagship`}</title>
-              </circle>
-            )}
+            {kind === "ship" && seat === control && <rect x={-12} y={8} width={24} height={3} rx={1.5} fill={tint(game, seat)} />}{" "}
           </g>
         );
       })}

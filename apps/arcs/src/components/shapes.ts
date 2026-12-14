@@ -1,6 +1,7 @@
 // arcs-ttpg art turned 45° to fill a square: the ship is wip/ship.svg, and the broken ship is traced
 // from the Trophies mark on player/board.jpg. The starport is traced from player/starport.jpg.
 // The Blight is a Phosphor-style drawing of the creature on its token in campaign/set.jpg.
+// The Flagship is the white silhouette on campaign/flagship-board.jpg.
 export const SHAPES: Record<string, { box: string; transform: string; d: string; light?: string }> = {
   ship: {
     box: "-74 38 257 257",
@@ -23,5 +24,10 @@ export const SHAPES: Record<string, { box: string; transform: string; d: string;
     box: "0 0 256 256",
     transform: "",
     d: "M40,76C34,48 58,36 88,40L180,28C214,26 234,52 220,78C212,96 196,102 172,104L132,106L164,124L136,136L168,152L204,140C196,160 188,176 190,188L208,222L172,210L150,232L130,208L100,230L92,202L56,214C72,190 80,160 76,116C58,108 44,96 40,76ZM160,46a20,20 0 1,0 0.1,0Z",
+  },
+  flagship: {
+    box: "-2 4 66 66",
+    transform: "",
+    d: "M18.1,5.3L18.8,5.4L22.8,12.5L23.3,17.6L26,23L31.6,25.9L37.5,25.6L36.9,20.1L37.6,18.9L42.6,24.8L44,33.3L42.8,34.4L43,40.5L40.5,41.1L40.1,41.9L41,42.9L43.6,43L44,47.4L41.4,48.4L41.4,49L42.3,50L44.9,50.3L45.4,55.8L46.8,55.3L47.4,52.5L48.8,52.4L50.1,57.6L50.9,58.4L52.1,64.4L52.9,65.4L53.3,68.5L52.6,69L43.5,69L42.6,67.1L41.3,67L35.4,67.1L34.5,69L27.4,69L26.6,67.4L25.3,67L19.5,67L18.4,67.6L18,68.6L16.8,69L7.9,68.6L8.1,65.4L12.1,50.3L13.5,50.4L14.1,52L15.6,53L16.6,47.6L19,46.5L18.5,44.3L16.8,44.3L15.9,43.6L16.3,33.8L17.3,33L20,32.6L20,31.4L18.4,30.9L18,30L18,25.4L18.6,24.5L18.9,20.3L18.6,19.8L16,19.5L17.1,6.4L18,5.3Z",
   },
 };
