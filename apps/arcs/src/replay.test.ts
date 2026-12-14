@@ -24,6 +24,20 @@ test("a replay stops at a person's decision", () => {
   assert.equal(made.length, n);
 });
 
+test("a bot that throws plays as Medium", (t) => {
+  t.mock.method(console, "error", () => {});
+  const setup = { players: 3, seed: 1, bots: Array(3).fill("hard") };
+  const thrown = replay(setup, [], {
+    hard: {
+      choose: () => {
+        throw new Error("boom");
+      },
+    },
+  });
+  const medium = replay({ ...setup, bots: Array(3).fill("default") }, []);
+  assert.deepEqual(thrown.made, medium.made);
+});
+
 test("a pick can be taken back only while it draws nothing hidden", () => {
   const setup = { players: 3, seed: 5, bots: [false, false, false] as false[] };
   const { made } = replay({ ...setup, bots: Array(3).fill("default") }, []);

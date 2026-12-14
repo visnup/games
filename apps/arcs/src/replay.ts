@@ -48,9 +48,15 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       const kind = setup.bots[d.seat];
       if (!kind) break;
       // on a copy with its own dice, so a bot's random picks don't change the game's
-      const copy = game.clone();
-      copy.rng = mulberry32(setup.seed + n);
-      i = (setup.campaign ? (bots[`campaign ${kind}`] ?? campaignBot) : (bots[kind] ?? defaultPolicy)).choose(copy, d);
+      const copy = () => Object.assign(game.clone(), { rng: mulberry32(setup.seed + n) });
+      const fallback = setup.campaign ? campaignBot : defaultPolicy;
+      try {
+        i = (setup.campaign ? (bots[`campaign ${kind}`] ?? campaignBot) : (bots[kind] ?? defaultPolicy)).choose(copy(), d);
+      } catch (e) {
+        // a bot that throws mustn't stall the table: Medium picks instead
+        console.error(`decision ${n}: the ${kind} bot threw`, e);
+        i = fallback.choose(copy(), d);
+      }
       made.push(i);
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);
