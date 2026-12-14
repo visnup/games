@@ -474,7 +474,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
-        <div className="relative">{x.up ? <Card card={x.card} number={lead ? game.leadNumber : undefined} /> : <div className="card back" />}</div>
+        <div className="relative">{x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}</div>
       </div>
       <span className={`max-w-16 truncate ${extra.length ? "mt-1 pl-2" : ""}`} style={{ color: SEATS[x.seat] }}>
         {who(x.seat)}
@@ -669,25 +669,26 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
   );
 }
 
-/** An action card. `number` is what it counts as, when that isn't its own, as under the zero marker. */
-function Card({ card, number }: { card: CardType; number?: number }) {
+/** An action card, under the "0 Ambition Declared" tile when `declared`. */
+function Card({ card, declared }: { card: CardType; declared?: boolean }) {
   return (
-    <div className={`card flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+    <div className={`card relative flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+      {declared && (
+        <span className="absolute inset-x-0 top-0 z-10 flex h-[2.1em] items-center gap-[0.25em] bg-[#231f20] px-[0.35em] text-white" data-tip="0 Ambition Declared: this card counts as a 0">
+          <span className="font-numbers text-[1.6em] leading-none font-bold">0</span>
+          <span className="font-display flex-1 text-center text-[0.42em] leading-tight font-bold uppercase">
+            Ambition
+            <br />
+            Declared
+          </span>
+        </span>
+      )}
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between p-[0.4em]">
         <span className="flex flex-col items-start">
-          <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">
-            {number !== undefined && number !== card.number ? (
-              <>
-                {number}
-                <s className="ml-[0.15em] text-[0.6em] decoration-2">{card.number}</s>
-              </>
-            ) : (
-              card.number
-            )}
-          </span>
+          <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
           <span className="relative mt-[0.3em] ml-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
               <span key={i} className="absolute size-[0.6em] rounded-full bg-current" style={{ left: `${(i % 2) * 0.5}em`, top: `${i * 0.45}em` }} />
