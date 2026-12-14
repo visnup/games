@@ -1405,13 +1405,17 @@ export const fated = (drop: string | string[] = [], add: string[] = []): Policy 
   return { choose: (g, d) => of((g as Campaign).fate[d.seat] ?? null).choose(g, d) };
 };
 
-/** `answer`, playing out to the end of the chapter `ahead` chapters on. */
+/**
+ * `answer`, playing out to the end of the chapter `ahead` chapters on. It accepts only a gain past 2 standard
+ * errors over the 16 deals. Accepting any gain above 0 took about half the deals worth nothing.
+ */
 function judge(c0: Campaign, d: Decision, ahead: number): number | undefined {
   const no = first(d, "answer", (c) => !c.accept);
   const yes = first(d, "answer", (c) => c.accept);
   if (no === undefined || yes === undefined) return no;
-  let gain = 0;
-  for (let seed = 1; seed <= 16; seed++) gain += outlook(c0, yes, seed, [d.seat], false, ahead)[0] - outlook(c0, no, seed, [d.seat], false, ahead)[0];
+  const gains = Array.from({ length: 16 }, (_, i) => outlook(c0, yes, i + 1, [d.seat], false, ahead)[0] - outlook(c0, no, i + 1, [d.seat], false, ahead)[0]);
+  const mean = gains.reduce((a, b) => a + b) / 16;
+  const se = Math.sqrt(gains.reduce((a, b) => a + (b - mean) ** 2, 0) / 15 / 16);
   const asked = (c0.stack.at(-1) as { get?: unknown }).get;
-  return gain > 0 || (gain === 0 && !asked) ? yes : no;
+  return mean > 2 * se || (mean === 0 && se === 0 && !asked) ? yes : no;
 }
