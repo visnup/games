@@ -104,25 +104,34 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     return () => clearTimeout(timeout);
   }, [decision, mine, replaceGone, saved._id]);
 
+  const frame = useRef<HTMLDivElement>(null);
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} undo={undoBack} viewing={viewing} view={(k) => setViewing(k === at - 1 || k === viewing ? null : k)} />;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:gap-4 min-[900px]:p-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
       <Tip />
-      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 xl:h-[calc(100dvh-1.5rem)] xl:overflow-y-auto">
+      <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+        <div className="glass pointer-events-auto relative z-10 flex flex-col gap-3 xl:h-[calc(100dvh-1rem)] xl:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={decision?.seat ?? null} view={view} decision={mine} choose={choose} />
           <div className="hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
             <Ambitions game={game} />
           </div>
           <div className="hidden min-h-0 flex-1 flex-col pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:flex">{log}</div>
         </div>
-        <Canvas width={MAP_SIZE} height={MAP_SIZE} clear={280} className="h-[70dvh] min-h-0 min-[900px]:h-auto min-[900px]:flex-1" controls={game.setup.blocked.length > 0 && <MapMenu all={all} setAll={setAll} />}>
+        <div ref={frame} className="hidden min-h-0 flex-1 min-[900px]:block" />
+        <Canvas
+          width={MAP_SIZE}
+          height={MAP_SIZE}
+          clear={280}
+          frame={frame}
+          className="pointer-events-auto h-[70dvh] min-h-0 min-[900px]:fixed! min-[900px]:inset-0 min-[900px]:h-auto"
+          controls={game.setup.blocked.length > 0 && <MapMenu all={all} setAll={setAll} />}
+        >
           <Map game={game} all={all} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </Canvas>
       </div>
       <section
         data-decision={mine ? n : undefined}
-        className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
+        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <button className="absolute top-[1.2rem] right-3 z-10 bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
@@ -166,7 +175,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           </button>
         )}
       </section>
-      <div className="flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:overflow-y-auto">
+      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="xl:hidden">

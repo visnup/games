@@ -2,18 +2,38 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. */
-export function Canvas({ width, height, children, controls, clear = 0, className = "" }: { width: number; height: number; children: React.ReactNode; controls?: React.ReactNode; clear?: number; className?: string }) {
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. */
+export function Canvas({
+  width,
+  height,
+  children,
+  controls,
+  clear = 0,
+  frame,
+  className = "",
+}: {
+  width: number;
+  height: number;
+  children: React.ReactNode;
+  controls?: React.ReactNode;
+  clear?: number;
+  frame?: React.RefObject<HTMLElement | null>;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0 });
+  const [corner, setCorner] = useState({ top: 0, right: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
 
   const fit = useCallback(() => {
     const r = ref.current!.getBoundingClientRect();
-    const s = Math.min(r.width / width, r.height / height, 1.5);
-    setView({ s, x: (r.width - width * s) / 2, y: Math.min(0, (r.height - clear - height * s) / 2) });
-  }, [width, height, clear]);
+    const box = frame?.current?.getBoundingClientRect();
+    const f = box?.width ? box : r;
+    const s = Math.min(f.width / width, f.height / height, 1.5);
+    setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + Math.min(0, (f.height - clear - height * s) / 2) });
+    setCorner({ top: f.top - r.top, right: r.right - f.right });
+  }, [width, height, clear, frame]);
   useLayoutEffect(fit, [fit]);
 
   const zoom = useCallback((f: number, cx?: number, cy?: number) => {
@@ -102,7 +122,7 @@ export function Canvas({ width, height, children, controls, clear = 0, className
       <div className="absolute top-0 left-0 origin-top-left" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, visibility: view.s ? undefined : "hidden" }}>
         {children}
       </div>
-      <div className="absolute top-3 right-3 flex flex-col gap-1">
+      <div className="absolute flex flex-col gap-1" style={{ top: corner.top + 12, right: corner.right + 12 }}>
         <button className="zoom" onClick={() => zoom(1.25)} title="Zoom in">
           +
         </button>
