@@ -3,13 +3,14 @@ import type { Ambition } from "../cards.ts";
 import { COURT } from "../court.ts";
 import { CAMPAIGN_CARDS } from "../fates.ts";
 import { LEADERS, LORE } from "../leaders.ts";
+import { SHAPES } from "./shapes.ts";
 
 // Sampled from the game's resource tokens (arcs-ttpg's resources.jpg): each icon's color, then its field's.
 export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fuel: "#8c742c", weapon: "#cc5424", relic: "#9ccce4", psionic: "#e46c84" };
 const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
-// cube, jar-label, rocket, sparkle, eye, crown, city, airplane-takeoff, airplane-tilt, link-break, person, hand-fist, question-mark, and the planet ID symbols triangle, moon and hexagon. Each is its tint at 20%, then its outline.
+// cube, jar-label, rocket, sparkle, eye, crown, city, airplane-takeoff, person, hand-fist, question-mark, and the planet ID symbols triangle, moon and hexagon. Each is its tint at 20%, then its outline.
 const ICONS: Record<string, [string, string]> = {
   material: [
     "M128,129.09V232a8,8,0,0,1-3.84-1l-88-48.16a8,8,0,0,1-4.16-7V80.2a8,8,0,0,1,.7-3.27Z",
@@ -55,10 +56,6 @@ const ICONS: Record<string, [string, string]> = {
     "M216,40V216a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V40A16,16,0,0,1,56,24H200A16,16,0,0,1,216,40Z",
     "M192,96c0,28.51-24.47,52.11-56,55.56V160a8,8,0,0,1-16,0V144a8,8,0,0,1,8-8c26.47,0,48-17.94,48-40s-21.53-40-48-40S80,73.94,80,96a8,8,0,0,1-16,0c0-30.88,28.71-56,64-56S192,65.12,192,96Zm-64,96a16,16,0,1,0,16,16A16,16,0,0,0,128,192Z",
   ],
-  ship: [
-    "M209,81l-33,31,32,88-24,24-48-72-24,24v24L88,224,72,184,32,168l24-24H80l24-24L32,72,56,48l88,32,31-33A24,24,0,0,1,209,81Z",
-    "M185.33,114.21l29.14-27.43.17-.16a32,32,0,0,0-45.26-45.26l-.16.17L141.79,70.67l-83-30.2a8,8,0,0,0-8.39,1.86l-24,24a8,8,0,0,0,1.22,12.31l63.89,42.59L76.69,136H56a8,8,0,0,0-5.65,2.34l-24,24A8,8,0,0,0,29,175.42l36.82,14.73,14.7,36.75.06.16a8,8,0,0,0,13.18,2.47l23.87-23.88A8,8,0,0,0,120,200V179.31l14.76-14.76,42.59,63.89a8,8,0,0,0,12.31,1.22l24-24a8,8,0,0,0,1.86-8.39Zm-.07,97.23-42.59-63.89A8,8,0,0,0,136.8,144a7.09,7.09,0,0,0-.79,0,8,8,0,0,0-5.66,2.34l-24,24A8,8,0,0,0,104,176v20.69L90.93,209.76,79.43,181A8,8,0,0,0,75,176.57l-28.74-11.5L59.32,152H80a8,8,0,0,0,5.66-2.34l24-24a8,8,0,0,0-1.22-12.32L44.56,70.74l13.5-13.49,83.22,30.26a8,8,0,0,0,8.56-2l30.94-32.88A16,16,0,0,1,203.4,75.22l-32.87,30.94a8,8,0,0,0-2,8.56l30.26,83.22Z",
-  ],
   "▲": [
     "M215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22c6.3-11,22.52-11,28.82,0l87.46,151.87C236,202.79,228.08,216,215.46,216Z",
     "M236.8,188.09,149.35,36.22a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.34,24.34,0,0,0,40.55,224h174.9a24.34,24.34,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8Z",
@@ -71,14 +68,18 @@ const ICONS: Record<string, [string, string]> = {
     "M224,80.18v95.64a8,8,0,0,1-4.16,7l-88,48.18a8,8,0,0,1-7.68,0l-88-48.18a8,8,0,0,1-4.16-7V80.18a8,8,0,0,1,4.16-7l88-48.18a8,8,0,0,1,7.68,0l88,48.18A8,8,0,0,1,224,80.18Z",
     "M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM216,175.82,128,224,40,175.82V80.18L128,32h0l88,48.17Z",
   ],
-  broken: [
-    "M204.28,108.28l-96,96a40,40,0,0,1-56.56-56.56l96-96a40,40,0,0,1,56.56,56.56Z",
-    "M198.63,57.37a32,32,0,0,0-45.19-.06L141.79,69.52a8,8,0,0,1-11.58-11l11.72-12.29a1.59,1.59,0,0,1,.13-.13,48,48,0,0,1,67.88,67.88,1.59,1.59,0,0,1-.13.13l-12.29,11.72a8,8,0,0,1-11-11.58l12.21-11.65A32,32,0,0,0,198.63,57.37ZM114.21,186.48l-11.65,12.21a32,32,0,0,1-45.25-45.25l12.21-11.65a8,8,0,0,0-11-11.58L46.19,141.93a1.59,1.59,0,0,0-.13.13,48,48,0,0,0,67.88,67.88,1.59,1.59,0,0,0,.13-.13l11.72-12.29a8,8,0,1,0-11.58-11ZM216,152H192a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16ZM40,104H64a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm120,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V192A8,8,0,0,0,160,184ZM96,72a8,8,0,0,0,8-8V40a8,8,0,0,0-16,0V64A8,8,0,0,0,96,72Z",
-  ],
 };
 
-/** Phosphor icon `name` in `color`, its tint at 20% unless `field` colors it. */
+/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. */
 export function Icon({ name, color, field, ...props }: { name: string; color: string; field?: string } & SVGProps<SVGSVGElement>) {
+  const shape = SHAPES[name];
+  if (shape)
+    return (
+      <svg viewBox={shape.box} fill={color} role="img" aria-label={name} {...props}>
+        <title>{name}</title>
+        <path d={shape.d} transform={shape.transform} />
+      </svg>
+    );
   const [tint, outline] = ICONS[name];
   return (
     <svg viewBox="0 0 256 256" fill={color} role="img" aria-label={name} {...props}>
@@ -191,20 +192,14 @@ export function Building({ kind, color, outline: stroke = "rgb(255 255 255 / 0.4
   );
 }
 
-/** What each ambition counts: an outlined agent is a captive and an outlined broken link a trophy. */
+/** What each ambition counts: an outlined agent is a captive and a broken ship a trophy. */
 const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["broken"], keeper: ["relic"], empath: ["psionic"] };
 
 export function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
   return (
     <span className={`relative inline-block align-middle ${className}`} title={a}>
       {AMBITION_ICONS[a].map((r, i, all) => (
-        <Icon
-          key={r}
-          name={r}
-          color="currentColor"
-          field={r === "agent" || r === "broken" ? "none" : undefined}
-          className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`}
-        />
+        <Icon key={r} name={r} color="currentColor" field={r === "agent" ? "none" : undefined} className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`} />
       ))}
     </span>
   );

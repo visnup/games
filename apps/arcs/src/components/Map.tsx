@@ -508,7 +508,7 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
         const x = ((i % 2) - (inRow - 1) / 2) * 26;
         return (
           <g key={`${seat}${kind}`} transform={`translate(${x} ${y + row * 14 - (items.length > 2 ? 4 : 0)})`}>
-            <Icon name={kind} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={-12} y={-7} width={14} height={14} />
+            <Icon name={kind} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={-17} y={-7} width={20} height={14} />
             <text x={3} y={4} className="fill-white text-[11px] font-bold">
               {k}
             </text>
