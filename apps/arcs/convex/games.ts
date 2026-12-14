@@ -31,7 +31,9 @@ export const bots = internalAction({
   handler: async (ctx, { game: id, n }) => {
     const { game, log } = await ctx.runQuery(internal.games.state, { game: id });
     if (log.length !== n || game.winner !== undefined) return;
+    const start = Date.now();
     const { made } = replay(setup(game), log, { hard: expert, "campaign hard": campaignExpert });
+    console.log(`bots: ${made.length} picks in ${Date.now() - start} ms${game.campaign ? ", campaign" : ""}`);
     if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made });
   },
 });
