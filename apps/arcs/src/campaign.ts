@@ -344,6 +344,8 @@ const LIAISON: Record<string, [kind: string, gains: Resource, declares: Ambition
   F409: ["influence", "psionic", "empath"],
 };
 export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
+/** Whether a Golem token hides its kind: Sleeping, on the map. */
+export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
 /** Guild cards' new actions, which Guild Overseers limits. */
 const GUILD_ACTIONS = ["manufacture", "synthesize", "pressgang", "execute", "abduct", "trade", "bargain"];
 /** The resources an ambition counts, for the Partisan. */
@@ -413,8 +415,12 @@ export class Campaign extends Game {
   /** Faithful cards in the action deck, by number, and base action cards scrapped from it. */
   joined: number[] = [];
   burned: Card[] = [];
-  /** The Golems: Warrior, Protector, Seeker and Harvester. Each is in a system or with a seat. */
-  golems: { awake: boolean; system: number | null; seat: number | null; slot: number | null }[] = [];
+  /**
+   * The Golem tokens. Each is in a system or with a seat. Its `kind` indexes `GOLEMS`, which only its Awake side
+   * shows. A Sleeping Golem on the map hides its kind (`hidden`). A player's Golem is public (F505), and none
+   * returns to the map.
+   */
+  golems: { kind: number; awake: boolean; system: number | null; seat: number | null; slot: number | null }[] = [];
   /** 2 players: the resources on the ambition boxes. */
   boxed: Resource[] = [];
   /** Each seat's Flagship. Its piece is one of the seat's fresh ships in its system. */
@@ -2223,7 +2229,8 @@ export class Campaign extends Game {
         return out;
       }
       case "golemAct": {
-        if (t.golem === 1) {
+        const kind = this.golems[t.golem].kind;
+        if (kind === 1) {
           const f = this.flagship[t.seat];
           const out: Choice[] = [{ kind: "stop" }];
           for (let owner = 0; owner <= this.E; owner++) if (owner !== t.seat && this.damaged.some((row) => row[owner])) out.push({ kind: "salve", owner });
@@ -2231,16 +2238,16 @@ export class Campaign extends Game {
           f?.upgrades.forEach((x, slot) => x?.damaged && out.push({ kind: "refit", slot, armor: false }));
           return out.length > 1 ? out : null;
         }
-        if (t.golem === 0) {
+        if (kind === 0) {
           const out: Choice[] = [{ kind: "stop" }];
           for (let s = 0; s < SYSTEMS; s++) if (this.smites(t.seat, s).length) out.push({ kind: "smite", system: s });
           return out.length > 1 ? out : null;
         }
-        if (t.golem === 2) {
+        if (kind === 2) {
           const moves = this.actions(t.seat, ["move"]).filter((c) => c.kind === "move");
           return moves.length ? [{ kind: "stop" }, ...moves] : null;
         }
-        if (t.golem === 3) {
+        if (kind === 3) {
           const out: Choice[] = [{ kind: "stop" }];
           for (const resource of RESOURCES) if (this.supply[resource]) out.push({ kind: "gain", resource });
           return out.length > 1 ? out : null;
@@ -3242,11 +3249,11 @@ export class Campaign extends Game {
         const seat = this.turn!.seat;
         const g = this.golems[c.golem];
         g.awake = false;
-        this.log?.(`${seat} spends the ${GOLEMS[c.golem]}`);
+        this.log?.(`${seat} spends the ${GOLEMS[g.kind]}`);
         this.advance(this.fate.indexOf("F5"), 2);
         this.stack.push({ t: "lodge", seat, golem: c.golem });
         // Protector: repair any ships. Their own, always, and others' by owner as salve choices
-        if (c.golem === 1)
+        if (g.kind === 1)
           for (let s = 0; s < this.fresh.length; s++) {
             this.fresh[s][seat] += this.damaged[s][seat];
             this.damaged[s][seat] = 0;
@@ -4665,7 +4672,7 @@ export class Campaign extends Game {
   }
   /** An Unstable card's Crisis, on the player with its Golem. */
   unstable(golem: number) {
-    const seat = this.golems[golem]?.seat ?? null;
+    const seat = this.golems.find((g) => g.kind === golem)?.seat ?? null;
     if (seat === null) return;
     const p = this.players[seat];
     if (golem === 0)
@@ -4693,10 +4700,11 @@ export class Campaign extends Game {
   /** A campaign Vox card's When Secured. */
   secured(seat: number, card: Court, loyal: number) {
     const order = this.order();
-    const golem = UNSTABLE.findIndex((c) => c.id === card.id);
-    if (golem >= 0) {
+    const kind = UNSTABLE.findIndex((c) => c.id === card.id);
+    if (kind >= 0) {
+      const golem = this.golems.findIndex((g) => g.kind === kind);
       const g = this.golems[golem];
-      if (g.seat !== null || g.system !== null) {
+      if (g && (g.seat !== null || g.system !== null)) {
         if (g.seat !== seat) this.receive(seat, golem);
         g.awake = true;
       }
@@ -5693,7 +5701,7 @@ export class Campaign extends Game {
         }
         // a scrapped Golem is nowhere
         for (const g of map) g.system = null;
-        const cards = UNSTABLE.filter((_, k) => this.golems[k].seat !== null);
+        const cards = UNSTABLE.filter((_, k) => this.golems.some((g) => g.kind === k && g.seat !== null));
         this.courtDeck.push(...[this.pull("F504")].filter((c) => !!c), ...cards);
         this.issued += cards.length;
         return;
@@ -6109,8 +6117,7 @@ export class Campaign extends Game {
         gain("F504");
         const gates = [0, 1, 2, 3, 4, 5].filter((c) => !this.clusters.includes(c)).map((c) => c * 4);
         const kinds = shuffle([0, 1, 2, 3], this.rng);
-        this.golems = [];
-        gates.forEach((system, i) => (this.golems[kinds[i]] = { awake: false, system, seat: null, slot: null }));
+        this.golems = gates.map((system, i) => ({ kind: kinds[i], awake: false, system, seat: null, slot: null }));
         return;
       }
       case "F6":

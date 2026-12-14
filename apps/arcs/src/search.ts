@@ -40,6 +40,12 @@ export function redeal(g: Game, seat: number, seed: number) {
     const colors = shuffle([0, 0, 1, 1, 2, 2, 3, 3], c.rng);
     k.plots = k.plots.map((x, i) => ({ ...x, of: colors[i] }));
   }
+  // nobody knows a Sleeping Golem's kind on the map
+  const sleeping = k.golems?.filter((x) => !x.awake && x.system !== null) ?? [];
+  if (sleeping.length > 1) {
+    const kinds = shuffle(sleeping.map((x) => x.kind).sort(), c.rng);
+    sleeping.forEach((x, i) => (x.kind = kinds[i]));
+  }
   // only the Pirate knows its Haven, and the Rumors a seat has seen narrow it
   if (k.haven != null && k.fate![seat] !== "F12") {
     const planets = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => (c as Campaign).hideout(s, seat));

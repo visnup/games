@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign, TWISTED } from "./campaign.ts";
+import { Campaign, GOLEMS, TWISTED } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, say } from "./describe.ts";
@@ -479,14 +479,16 @@ test("Caretaker: Golem Beacon takes Golems from controlled systems; a spent Gole
     g.golems.map((x) => [x.awake, g.clusters.includes(cluster(x.system!)), x.system! % 4]),
     Array(4).fill([false, false, 0]),
   );
+  assert.deepEqual(g.golems.map((x) => x.kind).sort(), [0, 1, 2, 3]);
+  g.golems.forEach((x, i) => (x.kind = i));
   g.fresh[g.golems[0].system!][0] = 3;
   assert.ok(g.actions(0, ["influence"]).some((c) => c.kind === "awaken"));
   g.act(0, { kind: "awaken" });
-  assert.deepEqual(g.golems[0], { awake: false, system: null, seat: 0, slot: null });
+  assert.deepEqual(g.golems[0], { kind: 0, awake: false, system: null, seat: 0, slot: null });
   tycoon(g);
   g.fresh[g.golems[1].system!][0] = 3;
   g.act(0, { kind: "awaken" });
-  assert.deepEqual(g.golems[1], { awake: true, system: null, seat: 0, slot: null });
+  assert.deepEqual(g.golems[1], { kind: 1, awake: true, system: null, seat: 0, slot: null });
   g.won(0, "tycoon", 5);
   assert.equal(g.objective[0], 14);
   g.fateCrises();
@@ -505,7 +507,7 @@ test("Caretaker: Golem Beacon takes Golems from controlled systems; a spent Gole
   const slot = g.rooms(q)[0];
   assert.ok(g.options(g.stack.at(-1)!)!.some((c) => c.kind === "lodge" && c.to === 1 && c.slot === slot));
   g.apply({ kind: "lodge", to: 1, slot });
-  assert.deepEqual([g.golems[0], g.empty(q)], [{ awake: false, system: null, seat: 1, slot }, empty - 1]);
+  assert.deepEqual([g.golems[0], g.empty(q)], [{ kind: 0, awake: false, system: null, seat: 1, slot }, empty - 1]);
 
   g.battle = { attacker: 0, defender: 1, system: s, roll: face(""), razed: [], kept: [], fresh: true, assaults: 0, assault: null };
   g.fresh[s][0] = 1;
@@ -539,7 +541,7 @@ test("Caretaker: a Rival rearranges a Golem among their slots like a resource, a
   const q = g.players[1];
   q.cities = 2;
   q.slots = ["fuel", null, null, null, null, null];
-  g.golems[0] = { awake: true, system: null, seat: 1, slot: 5 };
+  g.golems[0] = { kind: 0, awake: true, system: null, seat: 1, slot: 5 };
   g.stack = [{ t: "arrange", seat: 1 }];
   const ways = g.options(g.stack[0])!.map((c) => (c.kind === "arrange" ? [c.golems![0], c.slots.indexOf("fuel")] : []));
   assert.deepEqual(ways, [
@@ -557,7 +559,24 @@ test("Caretaker: a Rival rearranges a Golem among their slots like a resource, a
   g.apply({ kind: "shed", golem: 0 });
   assert.deepEqual([q.slots[0], q.extra, g.stack.at(-1)], ["relic", [], { t: "lodge", seat: 1, golem: 0 }]);
   g.apply({ kind: "lodge", to: 0 });
-  assert.deepEqual(g.golems[0], { awake: false, system: null, seat: 0, slot: null });
+  assert.deepEqual(g.golems[0], { kind: 0, awake: false, system: null, seat: 0, slot: null });
+});
+
+test("Caretaker: a Sleeping Golem on the map hides its kind, in words and in a search's redeals; a player's Golem shows it", async () => {
+  const { redeal } = await import("./search.ts");
+  const g = start("F5");
+  const s = g.golems[1].system!;
+  g.golems[0] = { ...g.golems[0], awake: false, system: null, seat: 1, slot: null };
+  assert.match(describe(g, 0, { kind: "idol", golem: 1 }), /^Wake the sleeping Golem at /);
+  assert.match(describe(g, 0, { kind: "idol", golem: 0 }), new RegExp(`^Wake the ${GOLEMS[g.golems[0].kind]}$`));
+  const kinds = new Set<string>();
+  for (let seed = 1; seed <= 20; seed++) {
+    const c = redeal(g, 0, seed) as Campaign;
+    assert.equal(c.golems[0].kind, g.golems[0].kind);
+    assert.equal(c.golems[1].system, s);
+    kinds.add(c.golems.map((x) => x.kind).join());
+  }
+  assert.ok(kinds.size > 1);
 });
 
 test("Steward: Dealmakers' Bargain has a Rival secure a card without Captives, then influences once for each of their agents and secures", () => {
@@ -894,6 +913,7 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
 
 test("Caretaker's Resolution and Act II: a completed objective takes the map's Golems and adds lore and the Unstable cards; a failed one scraps the map's Golems and adds Stone-Speakers; Librarians attaches lore to the card that refills the Court; lore advances the objective", () => {
   const f = start("F5");
+  f.golems.forEach((x, i) => (x.kind = i));
   f.receive(0, 3);
   f.resolve(0);
   assert.deepEqual(
@@ -1763,7 +1783,7 @@ test("Warden: Claim Fief attaches Claims of Nobility and places a Seat; the Lord
 
 test("Caretaker: Stone-Speakers ends the turn on a declare, takes Rivals' Golems and rolls the event die", () => {
   const g = start("F5");
-  g.golems[3] = { awake: true, system: null, seat: 2, slot: 0 };
+  g.golems[3] = { kind: 3, awake: true, system: null, seat: 2, slot: 0 };
   g.declare(0, "keeper");
   assert.deepEqual(kinds(g.options(g.stack.at(-1)!)), ["stop", "hush"]);
   g.apply({ kind: "hush" });
@@ -2245,7 +2265,7 @@ test("Caretaker's Act III: Golem Worship returns a city of each Golem holder, or
   assert.ok(g.laws.includes("F521"));
   const p = g.players[1];
   // the Crisis
-  g.golems[0] = { awake: false, system: null, seat: 1, slot: 0 };
+  g.golems[0] = { kind: 0, awake: false, system: null, seat: 1, slot: 0 };
   const worship = g.courtDeck.pop()!;
   g.court.push({ card: worship, agents: [0, 0, 0] });
   g.stack = [];
@@ -2257,7 +2277,7 @@ test("Caretaker's Act III: Golem Worship returns a city of each Golem holder, or
   g.apply(g.options(task)![0]);
   assert.equal(p.cities, cities + 1);
   // When Secured
-  g.golems[1] = { awake: false, system: 5, seat: null, slot: null };
+  g.golems[1] = { kind: 1, awake: false, system: 5, seat: null, slot: null };
   g.stack = [{ t: "idol", seat: 0 }];
   g.apply({ kind: "idol", golem: 1 });
   assert.deepEqual([g.golems[1].seat, g.golems[1].system, g.golems[1].awake], [0, null, true]);

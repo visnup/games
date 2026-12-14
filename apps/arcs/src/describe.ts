@@ -1,4 +1,4 @@
-import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, hidden, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
@@ -180,6 +180,12 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
 export const FATE_NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
 const ordinal = (k: number) => `cluster ${k + 1}`;
 
+/** A Golem by its kind, or by where it is while its kind is hidden. */
+function golem(g: Campaign, k: number, at: (s: number) => string): string {
+  const x = g.golems[k];
+  return hidden(x) ? `the sleeping Golem at ${at(x.system!)}` : `the ${GOLEMS[x.kind]}`;
+}
+
 /** What `from` does for `to` in a Summit deal. */
 function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at: (s: number) => string): string {
   switch (d.a) {
@@ -204,7 +210,7 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
     case "lore":
       return named(g, d.id);
     case "golem":
-      return `the ${GOLEMS[d.golem]}`;
+      return golem(g, d.golem, at);
     case "guild":
       return g.players[from].guild[d.card].name;
     case "forgive":
@@ -285,17 +291,17 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "awaken":
       return "Awaken my Golems";
     case "golem":
-      return `Use the ${GOLEMS[c.golem]}`;
+      return `Use ${golem(g, c.golem, at)}`;
     case "smite":
       return `Destroy the damaged ships at ${at(c.system)}`;
     case "lodge":
       return `Put the Golem on ${c.to === seat ? "my" : `${who(c.to)}'s`} board${c.slot !== undefined ? ` at ${RAID[c.slot]} ${RAID[c.slot] === 1 ? "key" : "keys"}` : ""}`;
     case "shed":
-      return `Discard the ${GOLEMS[c.golem]}`;
+      return `Discard ${golem(g, c.golem, at)}`;
     case "bargain":
       return `Bargain with ${who(c.rival)} for ${court(c.card)}`;
     case "snatch":
-      return `Take the ${GOLEMS[c.golem]}${keys(g, g.ransom(c.golem))}`;
+      return `Take ${golem(g, c.golem, at)}${keys(g, g.ransom(c.golem))}`;
     case "hush":
       return "Hush the Stone-Speakers, ending the turn";
     case "recover":
@@ -381,7 +387,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "worship":
       return `Give up my city at ${at(c.system)}`;
     case "idol":
-      return `Wake the ${GOLEMS[c.golem]}`;
+      return `Wake ${golem(g, c.golem, at)}`;
     case "sate":
       return `Scrap ${guild(c.card)}`;
     case "sponsor":
