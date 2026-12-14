@@ -143,8 +143,9 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
       )}
       {done && scored.length > 0 && costly.length === 0 && <p className="my-[0.4em]">No play cost you a Power or more.</p>}
       <p className="mt-[0.8em] mb-0 text-xs opacity-60">
-        At each card and action decision, every option Hard&apos;s search weighs played out on {DEALS} deals of what you couldn&apos;t see, to the end of the chapter, with everyone playing Medium from there. Its number
-        is your Power less the strongest Rival&apos;s then, with 10 more for a win. Hard&apos;s pick is its models&apos;, before its search.
+        At each card and action decision, every option Hard&apos;s search weighs played out on up to {DEALS} deals of what you couldn&apos;t see, to the end of the chapter, with Hard&apos;s models playing your seat from
+        there and Medium the rest. An option clearly behind stops early. Its number is your Power less the strongest Rival&apos;s then. A game that ends there counts +20 for your win and −20 for a loss. Hard&apos;s pick
+        is its models&apos;, before its search.
       </p>
     </section>
   );

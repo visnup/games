@@ -168,6 +168,8 @@ Two claims agree with people, and the guide can say so. The B list's bottom two 
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
+- **The review judges a plan by how Medium would finish it.** In the 2-player game at /bison on 2026-12-13, its costliest plays were influencing and securing Loyal Keepers and Secret Order. The player used both at once: Loyal Keepers to secure with other resources, Secret Order to keep leading and declaring Empath. They won 42 to 18. Playouts with Medium in their seat preferred moving ships, by 13 to 21 points of win to the game's end. Follow-up: measure whether Medium uses those two cards' abilities, then flag costs whose better option skips a Court card the player then used.
+
 - **The Peacekeeper may keep counting Arsenal Keepers' Weapons after losing the card.** Weapons Outrage discards Weapon-suit Guild cards, Arsenal Keepers included (`game.ts:762`). `secondEnd` reads `arsenal` without checking that the Peacekeeper still holds it (read in the code, 2026-12-13, untested). Follow-up: a test, then return the Weapons with the card.
 - **The Overlord's Rule by Fear Alone may miss resources off the board.** It counts only `p.slots`. Counting (rule 13.3.1) also covers the Vault, the Trust, Merchant League and Cartels, which `owned()` adds (read in the code, 2026-12-13, untested). Follow-up: a test, then count `owned()`.
 - **The funnel counts 4.5 to 5 chapter-end triggers in Act III's 4 chapters.** The `endChapter` task runs twice while someone holds The Arbiter, so the funnel fires its triggers twice (read in the code, 2026-12-13). The F24 sheet works around it. Follow-up: fire a trigger once per chapter.

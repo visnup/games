@@ -13,14 +13,19 @@ import { redeal } from "./search.ts";
  */
 export type Reviewed = { n: number; chapter: number; chose: number; hint: number; hard: number; options: { i: number; margin: number; say: string }[] };
 
+/** A finished game's score: a win, or less a loss, however wide. */
+const WIN = 20;
 /** The redeals each option is played out on. */
 export const DEALS = 96;
 
 /**
  * Every card and action decision `seat` made in `log` where there was a choice. Each option, as
  * many as Hard's search weighs, plays out on `deals` redeals of what `seat` couldn't see, the same
- * redeals for every option, to the end of the chapter, everyone playing Medium after. An option
- * scores `seat`'s Power margin over the best Rival then, plus 10 for a win, as Hard's search does.
+ * redeals for every option, to the end of the chapter, with Hard's models in `seat` and Medium in
+ * the rest after. Options race 8 redeals at a time, and one 2 standard errors behind the leader
+ * after 16 drops out, but for `seat`'s pick, Medium's and Hard's. An option scores `seat`'s Power
+ * margin over the best Rival then, its mean over the redeals it played. A playout that ends the game scores
+ * `WIN` for a win and `-WIN` for a loss, so two ways to the same result cost nothing.
  * With `part: [i, k]`, only every `k`th decision from the `i`th, so `k` workers can share it.
  */
 export function* review(
@@ -48,23 +53,32 @@ export function* review(
     const seeds = Array.from({ length: deals }, () => Math.floor(rng() * 2 ** 31));
     const playout = (i: number, seed: number) => {
       const c = redeal(g, seat, seed);
-      c.policies = c.policies.map(() => defaultPolicy);
+      c.policies = c.policies.map((_, s) => (s === seat ? hard : defaultPolicy));
       try {
         c.decision();
         c.apply(d.options[i]);
-        for (let e = c.decision(); e && c.chapter === g.chapter; e = c.decision()) c.apply(e.options[defaultPolicy.choose(c, e)]);
+        for (let e = c.decision(); e && c.chapter === g.chapter; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
       } catch {
         return -30;
       }
-      return c.margin(seat) + (c.winner === seat ? 10 : 0);
+      return c.over ? (c.winner === seat ? WIN : -WIN) : c.margin(seat);
     };
-    yield {
-      n,
-      chapter: g.chapter,
-      chose,
-      hint,
-      hard: top,
-      options: which.map((i) => ({ i, margin: seeds.reduce((s, seed) => s + playout(i, seed), 0) / deals, say: describe(g, seat, d.options[i], who) })),
-    };
+    const all = which.map((i) => ({ i, v: [] as number[] }));
+    let live = all;
+    for (let j = 0; j < deals && live.length > 1; j += 8) {
+      for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, seeds[t]));
+      if (live[0].v.length < 16) continue;
+      const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
+      live = live.filter((o) => {
+        if (o === lead || o.i === chose || o.i === hint || o.i === top) return true;
+        const diff = o.v.map((x, t) => lead.v[t] - x);
+        const m = sum(diff) / diff.length;
+        const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
+        return m < 2 * se;
+      });
+    }
+    yield { n, chapter: g.chapter, chose, hint, hard: top, options: all.map((o) => ({ i: o.i, margin: sum(o.v) / o.v.length, say: describe(g, seat, d.options[o.i], who) })) };
   }
 }
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
