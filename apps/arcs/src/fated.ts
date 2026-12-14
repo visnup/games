@@ -1106,6 +1106,20 @@ Object.assign(TRY, {
     if (!c.well && !c.players[d.seat].slots.includes("psionic")) return;
     return best(d, "lead", (o) => (o.declare === "empath" ? -o.card.pips : null));
   },
+  /** The Pacifist taxes and gains Psionic first. */
+  psi(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    return best(d, "tax", (o) => ((o.as ?? TYPE[o.system]) === "psionic" ? 1 : null)) ?? first(d, "gain", (o) => o.resource === "psionic");
+  },
+  /** The Partisan with People's Hero secures, then influences, Guild cards of its Outrage suits. */
+  rally(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0 || !c.knows(d.seat, "F617")) return;
+    const suits = c.players[d.seat].outrage;
+    const fits = (i: number) => c.court[i]?.card.kind === "guild" && suits.includes(c.court[i].card.suit as Resource);
+    return first(d, "secure", (o) => fits(o.card)) ?? first(d, "influence", (o) => fits(o.card));
+  },
   /** The Judge with The Arbiter gives the piece that ties the most declared ambitions for first, tried on a copy, or nothing. */
   balance(g, d) {
     const c = g as Campaign;
@@ -1135,9 +1149,18 @@ Object.assign(TRY, {
     if (c.era > 2 || !c.objective[d.seat]) return;
     return c.govern[0] === "escalation" ? first(d, "enforce") : first(d, "policy", (o) => o.policy === "escalation");
   },
+  /** The Steward in Act II sets the Escalation policy, whose Demand fills the Imperial Trust with three types. */
+  tribute(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || !c.objective[d.seat]) return;
+    return c.govern[0] === "escalation" ? first(d, "enforce") : first(d, "policy", (o) => o.policy === "escalation");
+  },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   pledge: ["lead"],
+  tribute: ["enforce", "policy"],
+  rally: ["secure", "influence"],
+  psi: ["tax", "gain"],
   route: ["move"],
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
@@ -1367,6 +1390,9 @@ const OWN: Record<string, string> = {
 };
 const TRY_OWN: Record<string, string> = {
   pledge: "F14",
+  tribute: "F1",
+  rally: "F6",
+  psi: "F14",
   route: "F9",
   leave: "F2",
   armory: "F15",
@@ -1436,7 +1462,9 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * `drift`: 7.6% complete to 21.4%, wins 17.4% to 21.5% (people 28% and 7%, 1,630 campaigns). The Advocate's
  * `recover2`, from the funnel: 23.1% complete to 29.6%, wins 67.5% to 67.8% (people 62% and 23%, 4,000 campaigns). The
  * Judge's `balance`, from the funnel: 1.0% complete to 3.6%, wins 54.4% to 53.3% (12,000 campaigns a side). The
- * Pacifist's `pledge`, from the funnel: 12.6% complete to 17.1%, wins 66.7% to 66.2% (8,000 campaigns a side).
+ * Pacifist's `pledge`, from the funnel: 12.6% complete to 17.1%, wins 66.7% to 66.2% (8,000 campaigns a side). Its
+ * `psi` after: 15.6% to 24.1%, wins 63.3% to 62.5% (8,000 more). The Steward's `tribute`, from its Act II sheet: a kept
+ * Steward's Act II 5.4% complete to 10.1%, wins 71.7% to 71.2% (8,000 campaigns a side, about 600 kept).
  */
 export const PLAYER = [
   "route",
@@ -1476,6 +1504,8 @@ export const PLAYER = [
   "recover2",
   "balance",
   "pledge",
+  "psi",
+  "tribute",
 ];
 
 let bot: Policy | undefined;
