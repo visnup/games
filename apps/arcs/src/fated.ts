@@ -1464,7 +1464,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * Judge's `balance`, from the funnel: 1.0% complete to 3.6%, wins 54.4% to 53.3% (12,000 campaigns a side). The
  * Pacifist's `pledge`, from the funnel: 12.6% complete to 17.1%, wins 66.7% to 66.2% (8,000 campaigns a side). Its
  * `psi` after: 15.6% to 24.1%, wins 63.3% to 62.5% (8,000 more). The Steward's `tribute`, from its Act II sheet: a kept
- * Steward's Act II 5.4% complete to 10.1%, wins 71.7% to 71.2% (8,000 campaigns a side, about 600 kept).
+ * Steward's Act II 5.4% complete to 10.1%, wins 71.7% to 71.2% (8,000 campaigns a side, about 600 kept). The
+ * Partisan's `rally`, from its Act II sheet: a kept Partisan's Act II 10.3% to 15.2%, wins 59.9% to 58.6% (about 780 kept).
  */
 export const PLAYER = [
   "route",
@@ -1506,6 +1507,7 @@ export const PLAYER = [
   "pledge",
   "psi",
   "tribute",
+  "rally",
 ];
 
 let bot: Policy | undefined;
