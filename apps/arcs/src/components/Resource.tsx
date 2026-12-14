@@ -111,6 +111,18 @@ const PIECES = new RegExp(
 /** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none. */
 export const cardImage = (c: { id: string; print?: string }) => (c.id.startsWith("FAITH") ? undefined : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`);
 
+/** A Fate's card, `F1` to `F24`. */
+export const fateImage = (fate: string) => cardImage({ id: `FATE${fate.slice(1).padStart(2, "0")}` });
+
+/** Each Fate's Objective cards by number, ending with Act III's. */
+const OBJECTIVE_CARDS = [
+  [101, 112, 122], [201, 212, 225], [301, 312, 325], [401, 412, 423], [501, 512, 520], [601, 615, 624], [701, 712, 719], [801, 820, 829],
+  [901, 907], [1001, 1011], [1101, 1112], [1201, 1208], [1301, 1312], [1401, 1408], [1501, 1507], [1601, 1617],
+  [1701], [1801], [1901], [2001], [2101], [2201], [2301], [2401],
+]; // prettier-ignore
+
+export const objectiveImage = (fate: string, era: number) => cardImage({ id: `F${OBJECTIVE_CARDS[Number(fate.slice(1)) - 1].at(era - 4)}B` });
+
 /** A Court card's suit, or the Vox icon. */
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
 

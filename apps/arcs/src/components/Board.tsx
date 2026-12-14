@@ -18,7 +18,7 @@ import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from 
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
-import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -402,9 +402,15 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   ];
   return (
     <div className="mt-1 flex items-baseline gap-2 text-xs">
-      <span className="opacity-60">Act {game.era}</span>
+      <span className="opacity-60" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
+        Act {game.era}
+      </span>
       {name ? (
-        <b data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")} className="cursor-help underline decoration-dotted underline-offset-2">
+        <b
+          data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")}
+          data-card={objectiveImage(fate, game.era)}
+          className="cursor-help underline decoration-dotted underline-offset-2"
+        >
           {name}
         </b>
       ) : (

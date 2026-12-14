@@ -7,7 +7,7 @@ import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { SEATS } from "./Map";
-import { AmbitionIcon, WithIcons } from "./Resource";
+import { AmbitionIcon, fateImage, WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -70,7 +70,7 @@ export function Prompt({
     const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
     return (
       <li key={i}>
-        <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")}>
+        <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")} data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}>
           <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
           {objective && <span className="block text-xs opacity-70">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
         </button>
