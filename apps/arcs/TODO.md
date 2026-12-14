@@ -201,6 +201,7 @@ Each needs a follow-up. Most are also known gaps in `README.md`.
 - **Summits.** Bots call one only when a step takes it, and the proposer (`summon` and `propose` in `TRY`) tied. It scores each trade by Power margin less 2 a space of objective at the end of the next chapter, on 4 seeds. Online plan step 5, then score trades by `value`.
 - **README tables from mixed commits.** The Hard-against-Medium Fate tables ran on 2026-12-09, before the new `value`, the Loyal Empaths fix and `raze`. The pick advice shows the table before `raze`. Plan steps 8 and 9 replace them.
 - **Engine gaps.** The Judge's Chosen doesn't use the Judge's Flagship board or take hits on it. The Portal never opens in forced games, since a forced Pathfinder always completes. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `CLAUDE.md`'s "Not in the engine yet" lists the rules still missing. First step for each: count how often the case arises in 1,500 `fated` campaigns, and fix only what bots reach.
+- **Sleeping Golems are face down.** The map's hover hides which one sleeps. The engine doesn't: option labels name a sleeping Golem, and bots and search redeals see which is where. The boards don't draw a held Golem. First step: redeal sleeping Golems a seat hasn't seen.
 - **Random play rarely completes Act I.** The unit tests cover what random games don't.
 
 ## Later, after the guide

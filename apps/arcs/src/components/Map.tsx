@@ -528,15 +528,15 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
       })}
       {golems.map((g, j) => (
         <text key={g.i} x={(j - (golems.length - 1) / 2) * 12} y={y - 14} textAnchor="middle" className={`text-[10px] font-bold ${g.awake ? "fill-white" : "fill-white/50"}`}>
-          <title>{`The ${GOLEMS[g.i]} Golem, ${g.awake ? "awake" : "sleeping"}`}</title>G
+          <title>{g.awake ? `The ${GOLEMS[g.i]} Golem, awake` : "A sleeping Golem"}</title>G
         </text>
       ))}
     </>
   );
 }
 
-/** The map's menu, under its zoom buttons: whether to draw the out-of-play systems. */
-export function MapMenu({ all, setAll }: { all: boolean; setAll: (all: boolean) => void }) {
+/** The map's menu, under its zoom buttons. Without `setAll`, no systems are out of play. */
+export function MapMenu({ all, setAll, invert, setInvert }: { all: boolean; setAll?: (all: boolean) => void; invert: boolean; setInvert: (invert: boolean) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -544,10 +544,18 @@ export function MapMenu({ all, setAll }: { all: boolean; setAll: (all: boolean) 
         ⋯
       </button>
       {open && (
-        <label className="panel absolute top-0 right-full mr-2 flex items-center gap-2 p-2 text-sm whitespace-nowrap">
-          <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
-          Show out-of-play systems
-        </label>
+        <div className="panel absolute top-0 right-full mr-2 flex flex-col gap-1 p-2 text-sm whitespace-nowrap">
+          {setAll && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+              Show out-of-play systems
+            </label>
+          )}
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
+            Invert scroll zoom
+          </label>
+        </div>
       )}
     </div>
   );

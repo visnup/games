@@ -45,6 +45,17 @@ const removed = (game: Game) =>
     .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
+/** A preference this browser remembers, off until it's turned on. */
+function useStored(key: string) {
+  const [value, set] = useState(false);
+  useEffect(() => set(localStorage.getItem(key) === "true"), [key]);
+  const save = (v: boolean) => {
+    localStorage.setItem(key, String(v));
+    set(v);
+  };
+  return [value, save] as const;
+}
+
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
@@ -100,7 +111,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const mine = caught && held === undefined && decision && decision.seat === seat ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useStored("showOutOfPlay");
+  const [invert, setInvert] = useStored("invertZoom");
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -129,7 +141,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           clear={280}
           frame={frame}
           className="pointer-events-auto h-[70dvh] min-h-0 min-[900px]:fixed! min-[900px]:inset-0 min-[900px]:h-auto"
-          controls={game.setup.blocked.length > 0 && <MapMenu all={all} setAll={setAll} />}
+          invert={invert}
+          controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} />}
         >
           <Map game={game} all={all} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </Canvas>

@@ -11,6 +11,7 @@ export function Canvas({
   clear = 0,
   frame,
   className = "",
+  invert = false,
 }: {
   width: number;
   height: number;
@@ -19,6 +20,8 @@ export function Canvas({
   clear?: number;
   frame?: React.RefObject<HTMLElement | null>;
   className?: string;
+  /** Flips which way Shift-scrolling zooms. */
+  invert?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0 });
@@ -55,7 +58,7 @@ export function Canvas({
       const r = el.getBoundingClientRect();
       // a trackpad pinch is a wheel with ctrlKey; macOS turns Shift+scroll into deltaX
       if (e.ctrlKey) zoom(Math.exp(-e.deltaY / 100), e.clientX - r.left, e.clientY - r.top);
-      else if (e.shiftKey) zoom(Math.exp(-(e.deltaY || e.deltaX) / 300), e.clientX - r.left, e.clientY - r.top);
+      else if (e.shiftKey) zoom(Math.exp(((invert ? 1 : -1) * (e.deltaY || e.deltaX)) / 300), e.clientX - r.left, e.clientY - r.top);
       else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
     };
     // Safari's trackpad pinch; on iOS the pointers pinch instead
@@ -75,7 +78,7 @@ export function Canvas({
       el.removeEventListener("wheel", wheel);
       for (const t of ["gesturestart", "gesturechange"]) el.removeEventListener(t, gesture);
     };
-  }, [zoom]);
+  }, [zoom, invert]);
 
   const down = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
