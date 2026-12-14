@@ -85,6 +85,7 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
           c.apply(d.options[i]);
           for (let e = c.decision(); e && c.chapter <= end; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
         } catch {
+          swallowed.n++;
           return -30;
         }
         return c.margin(d.seat) + (c.winner === d.seat ? 10 : 0);
@@ -117,6 +118,9 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  * It scores a playout's end by `score`, by default `value`, the seat's chance of winning the
  * campaign. It keeps `base`'s pick unless the race drops it.
  */
+/** Playouts that threw, which the searches score as lost. */
+export const swallowed = { n: 0 };
+
 /** What `campaignSearch` reports of a race: each option raced, its playouts' scores by deal, their mean and the spaces left at their end. */
 export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; v: number[]; m: number; n: number; left: number }[]) => void;
 
@@ -139,6 +143,7 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
           c.apply(d.options[i]);
           for (let e = c.decision(); e && c.chapter === g.chapter && c.era === era; e = c.decision()) c.apply(e.options[rollout.choose(c, e)]);
         } catch {
+          swallowed.n++;
           return -Infinity;
         }
         if (race) left.set(i, (left.get(i) ?? 0) + (c.era === era ? c.objective[d.seat] : c.fate[d.seat] === (g as Campaign).fate[d.seat] ? 0 : (g as Campaign).objective[d.seat]));

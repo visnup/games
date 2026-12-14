@@ -29,7 +29,7 @@ import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated, PLAYER, SLOW } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { campaignSearch, deny, spaces } from "../src/search.ts";
+import { campaignSearch, deny, spaces, swallowed } from "../src/search.ts";
 import { AMBITIONS } from "../src/cards.ts";
 import { RESOURCES } from "../src/map.ts";
 import { features } from "../src/value.ts";
@@ -39,7 +39,7 @@ type Tally = Record<string, number>;
 /**
  * One campaign, as a line of `<seed>.jsonl.gz`. To replay campaign `i`, run `campaigns` at the
  * `meta.json` commit with its arguments and that file's seed, through campaign `i`. `acts[a]` holds each seat's Fate, whether it completed and the objective
- * spaces left. `chapters` holds a row at each chapter's end, the last one included: `declared` and `counts` (each seat's
+ * spaces left. `offered` holds each pick of Fates: what each seat was offered. `chapters` holds a row at each chapter's end, the last one included: `declared` and `counts` (each seat's
  * count for each of `AMBITIONS`) just before scoring. Then, per seat, `value.ts`'s `features`, the
  * resources in its slots for each of `RESOURCES`, and `favors[seat]` after scoring.
  */
@@ -50,6 +50,7 @@ export type Row = {
   winner: number | null;
   power: number[];
   acts: { fate: (string | null)[]; done: boolean[]; left: number[] }[];
+  offered: string[][][];
   chapters: { era: number; chapter: number; declared: string[]; counts: number[][]; seats: { f: number[]; res: number[]; favors: number[] }[] }[];
 };
 
@@ -171,9 +172,12 @@ export function campaigns(test: string, fate: string, field: string, dir: string
     // each Act's Fates and whether their objectives completed, read at its Intermission
     const acts: Row["acts"] = [];
     const ch = chapters(g);
+    const offered: Row["offered"] = [];
+    const failed = swallowed.n;
     try {
       for (let d = g.decision(); d; d = g.decision()) {
         ch.see();
+        if (d.options[0].kind === "fate" && JSON.stringify(offered.at(-1)) !== JSON.stringify(g.offered)) offered.push(g.offered.map((o) => o.slice()));
         if (g.era < 3 && g.chapter > 3 && !acts[g.era - 1]) {
           acts[g.era - 1] = { fate: g.fate.slice(), done: g.objective.map((o) => !o), left: g.objective.slice() };
           if (g.era === 2 && g.fate[me] === "F11") add(`hammer|${g.broken.length ? "broken" : g.hammer !== null ? "prepared" : g.hammers}`, 1);
@@ -193,6 +197,7 @@ export function campaigns(test: string, fate: string, field: string, dir: string
       continue;
     }
     add("games", 1);
+    add("swallowed", swallowed.n - failed);
     add("share", g.winner === me ? players : 0);
     add("share2", g.winner === me ? players ** 2 : 0);
     if (g.era === 3) acts[2] = { fate: g.fate.slice(), done: g.objective.map((o, seat) => g.winner === seat && !o), left: g.objective.slice() };
@@ -205,7 +210,7 @@ export function campaigns(test: string, fate: string, field: string, dir: string
         add(`${k}|left`, left[seat]);
       }),
     );
-    rows.push({ i, players, me, winner: g.winner, power: g.players.map((p) => p.power), acts, chapters: ch.rows });
+    rows.push({ i, players, me, winner: g.winner, power: g.players.map((p) => p.power), acts, offered, chapters: ch.rows });
   }
   save(dir, seed, rows);
   return t;
@@ -230,7 +235,7 @@ if (import.meta.main) {
   const games = get("games");
   const share = get("share") / games;
   const se = Math.sqrt((get("share2") / games - share ** 2) / games);
-  console.log(`${games} campaigns of 2 to 4, ${args.test} in one seat and ${args.field} in the rest${get("errors") ? `, ${get("errors")} errors` : ""}`);
+  console.log(`${games} campaigns of 2 to 4, ${args.test} in one seat and ${args.field} in the rest${get("errors") ? `, ${get("errors")} errors` : ""}${get("swallowed") ? `, ${get("swallowed")} playouts threw` : ""}`);
   console.log(`${args.test} wins ${share.toFixed(3)}× a fair share (±${(2 * se).toFixed(3)})`);
   const pct = (k: string, x: string) => ((100 * get(`${k}|${x}`)) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
   const left = (k: string) => (get(`${k}|left`) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
