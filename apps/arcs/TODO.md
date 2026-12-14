@@ -45,7 +45,7 @@ The goal through 2026-12-14 8 am: a repeatable method that finds a Fate's engine
 
    The A Fates:
    - The Advocate: one of those Guild cards is in reach at 93% of its turns, and it holds one at 17%. Spend influence on them first: secure them from the Court row and from under cards, Recover them under a card it can secure, discard, Recover again.
-   - The Believer: Teach 4 times early. Build cities on the planet types of the Court's unattached Guild cards.
+   - The Believer: Teach 4 times early. A matching Guild card is in the Court at 16% of its influences. It builds 1.5 times an Act I, so choosing where it builds (`pulpit`) changed nothing.
    - The Admiral: be winning an ambition when an Edict comes. It leads one at only 32% of Edicts.
    - The Caretaker: take Golems early and hold them through chapter ends.
    - The Magnate: hold 3 resources going into each Summit it calls.
