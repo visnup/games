@@ -326,8 +326,10 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
   });
   /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
   const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5, grow = 0) => {
-    const side = (k: number, sign: number) => (u: number) => sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u));
-    return `M${[...radial(a, r0, r1, jag, side(7, -1)), ...radial(a, r1, r0, jag, side(9, 1))].join("L")}Z`;
+    // each side tears on its own, around a centerline that only wanders a little
+    const side = (k: number, sign: number) => (u: number) =>
+      sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u)) + 0.8 * jag * Math.sin(Math.PI * u) * waves(a * 10 + k + 100, [3, 7, 13, 23], (u * (r1 - r0)) / 150);
+    return `M${[...radial(a, r0, r1, jag / 3, side(7, -1)), ...radial(a, r1, r0, jag / 3, side(9, 1))].join("L")}Z`;
   };
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map overflow-visible" role="img" aria-label="The map">
