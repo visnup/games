@@ -508,7 +508,7 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
         const x = ((i % 2) - (inRow - 1) / 2) * 26;
         const flagship = kind === "ship" && camp?.flagship[seat]?.system === s;
         return (
-          <g key={`${seat}${kind}`} transform={`translate(${x} ${y + row * 14 - (items.length > 2 ? 4 : 0)})`}>
+          <g key={`${seat}${kind}`} transform={`translate(${x} ${y + row * 19 - (items.length > 2 ? 7 : 0)})`}>
             {flagship && <title>{`${seatName(game, seat)}'s Flagship`}</title>}
             <Icon
               name={flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind}
