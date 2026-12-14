@@ -24,8 +24,8 @@ const STAR =
 const RIFT = { fill: "#0c0a1c", stroke: "#cfc8b8", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
 /** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
 const FAR = 3 * RIM;
-/** The space between systems, and a crack between touching systems that aren't adjacent. */
-const [GAP, CRACK] = [3, 9];
+/** A crack between touching systems that aren't adjacent. */
+const CRACK = 9;
 /** The map's width and height, at one size everywhere: `Canvas` pans and zooms it. */
 export const MAP_SIZE = 2 * (RIM + 4);
 /** A building's size in pixels, as on a player board: 26 by 24 in its 224-wide view, 240px across. */
@@ -223,14 +223,6 @@ function layout(clusters: number[]) {
     const { a0, a1, r0, r1 } = span(s);
     return point(r0 + f * (r1 - r0), (a0 + a1) / 2);
   };
-  /** Where a `w` by `h` box sits in the middle of the system, against its outer edge. */
-  const edge = (s: number, w: number, h: number) => {
-    const { a0, a1, r1 } = span(s);
-    const [x, y] = point(r1 - GAP, (a0 + a1) / 2);
-    const [ux, uy] = [x / Math.hypot(x, y), y / Math.hypot(x, y)];
-    const e = (Math.abs(ux) * w + Math.abs(uy) * h) / 2 + 3;
-    return [x - ux * e, y - uy * e];
-  };
   /**
    * A planet's slots and symbol as printed, around their middle at `UNIT` pixels to a unit. The middle
    * keeps its place between its neighbors (`BETWEEN`) and its share of the way out (`outward`). The
@@ -289,14 +281,14 @@ function layout(clusters: number[]) {
       return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
     });
   };
-  return { span, wedge, sides, smudges, stars, inner, at, edge, point, printed, radial };
+  return { span, wedge, sides, smudges, stars, inner, at, point, printed, radial };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, sides, smudges, stars, inner, at, edge, printed, radial } = layout(clusters);
+  const { span, wedge, sides, smudges, stars, inner, at, printed, radial } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -367,7 +359,8 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const control = game.controller(s);
         const gate = isGate(s);
         const planet = gate ? null : printed(s);
-        const [tx, ty] = planet ? planet.icon : edge(s, 24, 19);
+        // a gate's number sits on the torn edge of the center's hole
+        const [tx, ty] = planet ? planet.icon : ringAt(HOLE, (span(s).a0 + span(s).a1) / 2);
         // Gate Ports, Gate Stations and Cloud Cities build past the slots
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         const buildings = spots(s, slots);
