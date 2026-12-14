@@ -296,7 +296,13 @@ function layout(clusters: number[]) {
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, sides, smudges, stars, inner, at, edge, printed, radial } = layout(clusters);
+  const { span, wedge, sides, smudges, stars, inner, at, edge, point, printed, radial } = layout(clusters);
+  /** Where a system's tokens go: a planet's toward its gate, and a gate's in the empty side by its first planet. */
+  const anchor = (s: number) => {
+    if (!isGate(s)) return at(s, 0.1);
+    const { a0, a1, r0, r1 } = span(s);
+    return point((r0 + r1) / 2, a0 + (a1 - a0) / 5);
+  };
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -443,7 +449,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
             <g transform={`translate(${x} ${y})`}>
               <Ships game={game} s={s} y={gate && slots ? 10 : 0} control={control} />
             </g>
-            <g transform={`translate(${at(s, gate ? 0.12 : 0.1).join(" ")})`}>
+            <g transform={`translate(${anchor(s).join(" ")})`}>
               <TokenRow list={tokens(game, s)} />
             </g>
           </g>
@@ -486,6 +492,7 @@ function tokens(game: Game, s: number): Token[] {
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
   return [
+    ...game.golems.filter((g) => g.system === s).map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, cell: 3 + g.kind } : { title: "A sleeping Golem", cell: 3, back: true })),
     ...(game.passages.includes(s) ? [{ title: "Passage", src: "/tokens/passage.png" }] : []),
     ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", cell: 8, back: c.check })),
     ...(game.opened && game.portal === s ? [{ title: "Portal", cell: 10 }] : []),
@@ -526,7 +533,7 @@ function TokenRow({ list }: { list: Token[] }) {
 /**
  * Each seat's ships in `s`, a count beside each icon: filled for fresh, a broken link for damaged.
  * Two to a row. The controller's fresh ships are underlined. A campaign's Flagship replaces the icon
- * of its seat's fresh ships, and each Golem shows its token.
+ * of its seat's fresh ships.
  */
 function Ships({ game, s, y, control }: { game: Game; s: number; y: number; control: number | null }) {
   const camp = game instanceof Campaign ? game : null;
@@ -536,7 +543,6 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
       ["broken", game.damaged[s][seat]],
     ].flatMap(([kind, k]) => (k ? [{ seat, kind: kind as string, k: k as number }] : [])),
   );
-  const golems = camp?.golems.filter((g) => g.system === s) ?? [];
   return (
     <>
       {items.map(({ seat, kind, k }, i) => {
@@ -563,9 +569,6 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
           </g>
         );
       })}
-      <g transform={`translate(0 ${y - 11 - ROUND / 2})`}>
-        <TokenRow list={golems.map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, cell: 3 + g.kind } : { title: "A sleeping Golem", cell: 3, back: true }))} />
-      </g>
     </>
   );
 }
