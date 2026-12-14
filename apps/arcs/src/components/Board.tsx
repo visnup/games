@@ -26,7 +26,7 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };
 
-const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b" };
+const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b", zeal: "#c22530", wisdom: "#3d4483" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
@@ -807,29 +807,24 @@ function OnCard({ children }: { children: ReactNode }) {
 }
 
 /** An action card, under the "0 Ambition Declared" tile when `declared`. */
-function Card({ card, declared }: { card: CardType; declared?: boolean }) {
+export function Card({ card, declared }: { card: CardType; declared?: boolean }) {
   return (
-    <div className={`card relative flex overflow-hidden bg-white`} style={{ color: SUIT_COLORS[card.suit] }} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
-      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
-        {card.suit}
-      </span>
-      <span className="relative flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pr-[0.4em] pl-[0.3em]">
-        {declared && (
-          // the 0 sits exactly over the card's number, which still shows under the marker
-          <span className="absolute inset-x-0 top-0 z-10 flex items-center bg-[#17142f] pt-[0.4em] pb-[0.05em] pl-[0.3em] text-white" data-tip="0 Ambition Declared: this card counts as a 0">
-            <span className="flex flex-col items-center">
-              <span className="font-numbers text-[2em] leading-none font-bold">0</span>
-              <span className="w-[1.1em]" />
-            </span>
-            <span className="font-display min-w-0 flex-1 text-center text-[0.3em] leading-tight font-bold uppercase">
-              Ambition
-              <br />
-              Declared
-            </span>
-          </span>
-        )}
+    // the card paints the suit stripe itself: a child's color over white leaves a white fringe on the card's edges
+    <div
+      className="card relative flex overflow-hidden"
+      style={{ color: SUIT_COLORS[card.suit], background: `linear-gradient(to right, ${SUIT_COLORS[card.suit]} 1.32em, white 1.32em)` }}
+      data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}
+    >
+      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
+      <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
-          <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
+          {declared ? (
+            <span className="font-numbers relative text-[2em] leading-none font-bold">
+              0<s className="absolute bottom-[0.1em] left-full ml-[0.1em] text-[0.45em] opacity-60">{card.number}</s>
+            </span>
+          ) : (
+            <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
+          )}
           <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
               <svg key={i} viewBox="28 60 168 168" className="absolute size-[0.6em] fill-current" style={{ left: `${card.pips === 1 ? 0.25 : (i % 2) * 0.5}em`, top: `${i * 0.45}em` }}>
@@ -844,6 +839,14 @@ function Card({ card, declared }: { card: CardType; declared?: boolean }) {
           card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />
         )}
       </span>
+      {declared && (
+        <span
+          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-[#17142f] px-[0.72em] py-[0.4em] text-[0.5em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]"
+          data-tip="0 Ambition Declared: this card counts as a 0"
+        >
+          Ambition declared
+        </span>
+      )}
     </div>
   );
 }
