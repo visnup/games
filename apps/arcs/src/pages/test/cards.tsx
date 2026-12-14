@@ -1,5 +1,5 @@
-import { DECK, FAITHFUL } from "../cards.ts";
-import { Card } from "../components/Board";
+import { DECK, FAITHFUL } from "../../cards.ts";
+import { Card } from "../../components/Board";
 
 /** Every action card, plain and as a lead that declared an ambition, to check the card's layout. */
 export default function Cards() {

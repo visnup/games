@@ -77,7 +77,8 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
     return (
       <svg viewBox={shape.box} fill={color} role="img" aria-label={name} {...props}>
         <title>{name}</title>
-        <path d={shape.d} transform={shape.transform} />
+        {/* the broken ship is two-tone, like Phosphor's */}
+        <path d={shape.d} transform={shape.transform} {...(name === "broken" && { fillOpacity: 0.2, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })} />
       </svg>
     );
   const [tint, outline] = ICONS[name];
@@ -192,14 +193,14 @@ export function Building({ kind, color, outline: stroke = "rgb(255 255 255 / 0.4
   );
 }
 
-/** What each ambition counts: an outlined agent is a captive and a broken ship a trophy. */
+/** What each ambition counts: an agent is a captive and a broken ship a trophy. */
 const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["broken"], keeper: ["relic"], empath: ["psionic"] };
 
 export function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
   return (
     <span className={`relative inline-block align-middle ${className}`} title={a}>
       {AMBITION_ICONS[a].map((r, i, all) => (
-        <Icon key={r} name={r} color="currentColor" field={r === "agent" ? "none" : undefined} className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`} />
+        <Icon key={r} name={r} color="currentColor" className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`} />
       ))}
     </span>
   );
