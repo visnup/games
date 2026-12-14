@@ -25,6 +25,111 @@ export const MAP_SIZE = 2 * (RIM + 4);
 const CITY = [26, 24].map((v) => (v * 240) / 224);
 
 /**
+ * Each planet's building slots and resource symbol on the printed map, by system: degrees clockwise
+ * from its cluster's gate, and distance from the map's center in arcs-ttpg's units. The slots are
+ * `map.json`'s snap points, and the symbols are measured off `map.jpg`.
+ */
+const PRINTED: Record<number, { slots: [number, number][]; icon: [number, number] }> = {
+  1: {
+    slots: [
+      [-27.9, 15.9],
+      [-18, 16.5],
+    ],
+    icon: [-26.6, 18],
+  },
+  2: { slots: [[3.8, 15.9]], icon: [3.2, 18.2] },
+  3: {
+    slots: [
+      [22.3, 20.2],
+      [30.7, 20.1],
+    ],
+    icon: [27, 22.4],
+  },
+  5: { slots: [[-15.7, 19.9]], icon: [-15.5, 22.3] },
+  6: { slots: [[0.6, 24.4]], icon: [-0.2, 27.2] },
+  7: {
+    slots: [
+      [14.4, 19.4],
+      [17.9, 21.8],
+    ],
+    icon: [14.8, 23.4],
+  },
+  9: { slots: [[-18.5, 21.6]], icon: [-17.8, 24.4] },
+  10: { slots: [[-1.5, 15.5]], icon: [-1.8, 18.7] },
+  11: {
+    slots: [
+      [11.1, 21],
+      [18.8, 20.7],
+    ],
+    icon: [15.7, 23.9],
+  },
+  13: {
+    slots: [
+      [-33, 16.5],
+      [-27.2, 14.2],
+    ],
+    icon: [-24.8, 17.5],
+  },
+  14: {
+    slots: [
+      [-3.9, 17.4],
+      [4.7, 16.2],
+    ],
+    icon: [3.9, 18.6],
+  },
+  15: { slots: [[27, 17.6]], icon: [29.1, 20.2] },
+  17: { slots: [[-13.7, 26]], icon: [-13.9, 28.6] },
+  18: { slots: [[1.6, 19.1]], icon: [1.5, 21.8] },
+  19: {
+    slots: [
+      [12.9, 25.6],
+      [16.7, 23.3],
+    ],
+    icon: [15.9, 27],
+  },
+  21: { slots: [[-17.3, 19.2]], icon: [-17.2, 21.8] },
+  22: {
+    slots: [
+      [-3.8, 24.5],
+      [2.5, 23.4],
+    ],
+    icon: [-1.3, 26.4],
+  },
+  23: { slots: [[17.4, 19.9]], icon: [15.9, 21.8] },
+};
+/** Pixels to the printed map's unit, within a planet, so its slots and symbol keep their arrangement without overlapping. */
+const UNIT = 11;
+/** Each cluster's gate on the printed map, in degrees clockwise from the top. */
+const PRINTED_GATES = [10.8, 74.6, 122.5, 191.1, 254.3, 301.6];
+/**
+ * How far out a planet sits on the printed map, from the gates' ring (11.1 units) to the map's edge:
+ * an ellipse 30 units across and 21 up from the center.
+ */
+const outward = (c: number, a: number, r: number) => {
+  const t = ((PRINTED_GATES[c] + a) * Math.PI) / 180;
+  return (r - 11.1) / (1 / Math.hypot(Math.sin(t) / 30, Math.cos(t) / 21) - 11.1);
+};
+/** A planet's middle on the printed map: the mean angle from its gate and distance of its slots and symbol. */
+const middle = (s: number) => {
+  const all = [...PRINTED[s].slots, PRINTED[s].icon];
+  return [0, 1].map((j) => all.reduce((t, p) => t + p[j], 0) / all.length);
+};
+/** How far each planet's middle sits from the printed planet before it to the one after it, clockwise. */
+const BETWEEN: Record<number, number> = (() => {
+  const angles = Object.keys(PRINTED)
+    .map(Number)
+    .map((s) => [s, PRINTED_GATES[cluster(s)] + middle(s)[0]])
+    .sort((a, b) => a[1] - b[1]);
+  return Object.fromEntries(
+    angles.map(([s, t], i) => {
+      const prev = angles.at(i - 1)![1] - (i ? 0 : 360);
+      const next = angles[(i + 1) % angles.length][1] + (i + 1 < angles.length ? 0 : 360);
+      return [s, (t - prev) / (next - prev)];
+    }),
+  );
+})();
+
+/**
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its
  * gate is the slice's inner part, around the center, and its planets split the outer part in three.
  */
@@ -59,14 +164,61 @@ function layout(clusters: number[]) {
     const e = (Math.abs(ux) * w + Math.abs(uy) * h) / 2 + 3;
     return [x - ux * e, y - uy * e];
   };
-  return { span, wedge, at, edge, point };
+  /**
+   * A planet's slots and symbol as printed, around their middle at `UNIT` pixels to a unit. The middle
+   * keeps its place between its neighbors (`BETWEEN`) and its share of the way out (`outward`). The
+   * symbol moves off any slot it would cover, and the whole group shifts to stay inside the wedge.
+   * Ships go 45% of the way from the gates' ring out to the planet's middle, as in arcs-ttpg's setup.
+   */
+  const printed = (s: number) => {
+    const { slots, icon } = PRINTED[s];
+    const [ac, rc] = middle(s);
+    const { a0, a1 } = span(s);
+    const am = a0 + BETWEEN[s] * (a1 - a0);
+    const rad = (d: number) => (d * Math.PI) / 180;
+    // each point's offset from the middle, tangential (clockwise) and radial, in pixels
+    const local = [...slots, icon].map(([a, r]) => [r * Math.sin(rad(a - ac)) * UNIT, (r * Math.cos(rad(a - ac)) - rc) * UNIT]);
+    const clear = (CITY[0] + 22) / 2 + 4;
+    for (const [t, u] of local.slice(0, slots.length)) {
+      const [it, iu] = local[slots.length];
+      const d = Math.hypot(it - t, iu - u);
+      if (d < clear) local[slots.length] = [t + ((it - t) * clear) / d, u + ((iu - u) * clear) / d];
+    }
+    // half a piece's diagonal, since pieces don't turn with the wedge
+    const half = (i: number) => (i < slots.length ? Math.hypot(...CITY) / 2 : 22 * Math.SQRT1_2) + CRACK / 2;
+    const rm = Math.min(Math.max(GATES + outward(cluster(s), ac, rc) * (RIM - GATES), GATES + Math.max(...local.map(([, u], i) => half(i) - u))), RIM - Math.max(...local.map(([, u], i) => half(i) + u)));
+    // keep the group inside the wedge's sides
+    const lo = Math.max(...local.map(([t, u], i) => (-t + half(i)) / (rm + u)));
+    const hi = Math.max(...local.map(([t, u], i) => (t + half(i)) / (rm + u)));
+    const a = Math.min(Math.max(rad(am), rad(a0) + lo), rad(a1) - hi);
+    const [ux, uy, tx, ty] = [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a)];
+    const at = local.map(([t, u]) => [ux * (rm + u) + tx * t, uy * (rm + u) + ty * t]);
+    // a row of ships is about 52 by 24
+    const room = (r: number) => Math.min(...at.flatMap(([px, py]) => [-20, 0, 20].map((dx) => Math.hypot(ux * r + dx - px, uy * r - py))));
+    // 45% of the way out, or else the same on the far side of the planet and onward to the rim
+    const tries = [0.45, 1.55, 1.8, 2.1].map((f) => Math.min(GATES + f * (rm - GATES), RIM - 20));
+    const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
+    return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r] };
+  };
+  return { span, wedge, at, edge, point, printed };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, at, edge, point } = layout(clusters);
+  const { span, wedge, at, edge, point, printed } = layout(clusters);
+  /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
+  const spots = (s: number, n: number) => {
+    const step = CITY[0] + 2;
+    if (!PRINTED[s]) {
+      const [x, y] = at(s, 0.3);
+      return Array.from({ length: n }, (_, i) => [x + (i - (n - 1) / 2) * step, y - CITY[1] / 2]);
+    }
+    const out = printed(s).slots;
+    while (out.length < n) out.push([out.at(-1)![0] + step, out.at(-1)![1]]);
+    return out;
+  };
   const [w, h] = [MAP_SIZE, MAP_SIZE];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
@@ -83,8 +235,9 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       {shown.map((s) => {
         const control = game.controller(s);
         const gate = isGate(s);
-        const [x, y] = at(s, gate ? 0.3 : 0.45);
-        const [tx, ty] = gate ? edge(s, 24, 19) : edge(s, 22, 22);
+        const planet = gate ? null : printed(s);
+        const [x, y] = planet ? planet.ships : at(s, 0.3);
+        const [tx, ty] = planet ? planet.icon : edge(s, 24, 19);
         // Gate Ports, Gate Stations and Cloud Cities build past the slots
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         return (
@@ -103,16 +256,14 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
             ) : (
               <Resource r={TYPE[s]!} x={tx - 11} y={ty - 11} width={22} height={22} />
             )}
+            {spots(s, slots).map(([bx, by], i) => {
+              const b = game.buildings[s][i];
+              const [x0, y0] = [bx - CITY[0] / 2, by - CITY[1] / 2];
+              if (!b) return <Building key={i} kind="city" outline={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : undefined} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
+              return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
+            })}
             <g transform={`translate(${x} ${y})`}>
-              {Array.from({ length: slots }, (_, i) => {
-                const b = game.buildings[s][i];
-                const bx = (i - (slots - 1) / 2) * (CITY[0] + 2) - CITY[0] / 2;
-                if (!b) return <Building key={i} kind="city" x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
-                return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={bx} y={-CITY[1]} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
-              })}
-            </g>
-            <g transform={`translate(${x} ${y})`}>
-              <Ships game={game} s={s} y={slots ? 10 : 0} control={control} />
+              <Ships game={game} s={s} y={gate && slots ? 10 : 0} control={control} />
             </g>
             {tokens(game, s).length > 0 && (
               <text transform={`translate(${at(s, gate ? 0.12 : 0.1).join(" ")})`} textAnchor="middle" className="pointer-events-none fill-white/80 text-[8.5px] font-semibold">
