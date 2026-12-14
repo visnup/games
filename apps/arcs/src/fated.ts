@@ -1099,6 +1099,13 @@ Object.assign(TRY, {
       return card.kind !== "guild" ? 0 : /Prelude:\**\s*You may discard this/.test(card.text) ? 2 : 1;
     });
   },
+  /** The Pacifist holding Psionic leads a card that declares Empath while it's undeclared, the fewest pips first. */
+  pledge(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0 || c.markers.some((m) => m.box === "empath")) return;
+    if (!c.well && !c.players[d.seat].slots.includes("psionic")) return;
+    return best(d, "lead", (o) => (o.declare === "empath" ? -o.card.pips : null));
+  },
   /** The Judge with The Arbiter gives the piece that ties the most declared ambitions for first, tried on a copy, or nothing. */
   balance(g, d) {
     const c = g as Campaign;
@@ -1130,6 +1137,7 @@ Object.assign(TRY, {
   },
 } satisfies Record<string, Step>);
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
+  pledge: ["lead"],
   route: ["move"],
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
@@ -1358,6 +1366,7 @@ const OWN: Record<string, string> = {
   throne: "F1",
 };
 const TRY_OWN: Record<string, string> = {
+  pledge: "F14",
   route: "F9",
   leave: "F2",
   armory: "F15",
@@ -1426,7 +1435,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * complete to 24.0%, wins 36.4% to 38.8% (people 62% and 23%, 4,000 campaigns). The Planet Breaker's
  * `drift`: 7.6% complete to 21.4%, wins 17.4% to 21.5% (people 28% and 7%, 1,630 campaigns). The Advocate's
  * `recover2`, from the funnel: 23.1% complete to 29.6%, wins 67.5% to 67.8% (people 62% and 23%, 4,000 campaigns). The
- * Judge's `balance`, from the funnel: 1.0% complete to 3.6%, wins 54.4% to 53.3% (12,000 campaigns a side).
+ * Judge's `balance`, from the funnel: 1.0% complete to 3.6%, wins 54.4% to 53.3% (12,000 campaigns a side). The
+ * Pacifist's `pledge`, from the funnel: 12.6% complete to 17.1%, wins 66.7% to 66.2% (8,000 campaigns a side).
  */
 export const PLAYER = [
   "route",
@@ -1465,6 +1475,7 @@ export const PLAYER = [
   "drift",
   "recover2",
   "balance",
+  "pledge",
 ];
 
 let bot: Policy | undefined;
