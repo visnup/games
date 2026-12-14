@@ -357,6 +357,11 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         <filter id="smudge" filterUnits="userSpaceOnUse" x={-FAR} y={-FAR} width={2 * FAR} height={2 * FAR}>
           <feGaussianBlur stdDeviation={16} />
         </filter>
+        {Array.from({ length: 36 }, (_, i) => (
+          <clipPath key={i} id={`token${i}`}>
+            <circle cx={(i % 6) * CELL + CELL / 2} cy={Math.floor(i / 6) * CELL + CELL / 2} r={CELL / 2 - 1} />
+          </clipPath>
+        ))}
       </defs>
       {shown.map((s) => {
         const control = game.controller(s);
@@ -438,11 +443,9 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
             <g transform={`translate(${x} ${y})`}>
               <Ships game={game} s={s} y={gate && slots ? 10 : 0} control={control} />
             </g>
-            {tokens(game, s).length > 0 && (
-              <text transform={`translate(${at(s, gate ? 0.12 : 0.1).join(" ")})`} textAnchor="middle" className="pointer-events-none fill-white/80 text-[8.5px] font-semibold">
-                {tokens(game, s).join(" · ")}
-              </text>
-            )}
+            <g transform={`translate(${at(s, gate ? 0.12 : 0.1).join(" ")})`}>
+              <TokenRow list={tokens(game, s)} />
+            </g>
           </g>
         );
       })}
@@ -468,28 +471,62 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
   );
 }
 
-/** A campaign's tokens in `s`: Passages, Clues, the opened Portal, Banners, Bunkers, Witnesses and Seats. */
-function tokens(game: Game, s: number): string[] {
+/** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, and whether it shows its back (`set-back.jpg`), or an image of its own. */
+type Token = { title: string; cell?: number; back?: boolean; src?: string };
+const SHEET = 822;
+const CELL = SHEET / 6;
+/** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
+const TTPG = CITY[0] / 2.50541;
+const ROUND = 2.7 * TTPG;
+const PASSAGE = [4.5 * TTPG, 2.5 * TTPG];
+
+/** A campaign's tokens in `s`. Face-down Rumors and Sleeping Golems show their backs. */
+function tokens(game: Game, s: number): Token[] {
   if (!(game instanceof Campaign)) return [];
-  const count = (list: number[], one: string, many = `${one}s`) => {
-    const k = list.filter((x) => x === s).length;
-    return k ? [k > 1 ? `${k} ${many}` : one] : [];
-  };
+  const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
+  const says = { false: 13, symbol: 14, cluster: 15 };
   return [
-    ...(game.passages.includes(s) ? ["Passage"] : []),
-    ...game.clues.filter((c) => c.system === s).map((c) => (c.check ? "Clue ✓" : "Clue ✗")),
-    ...(game.opened && game.portal === s ? ["Portal"] : []),
-    ...count(game.banners, "Banner"),
-    ...count(game.bunkers, "Bunker"),
-    ...count(game.witnesses, "Witness", "Witnesses"),
-    ...(game.seats.some((x) => x?.[0] === s) ? ["Seat"] : []),
+    ...(game.passages.includes(s) ? [{ title: "Passage", src: "/tokens/passage.png" }] : []),
+    ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", cell: 8, back: c.check })),
+    ...(game.opened && game.portal === s ? [{ title: "Portal", cell: 10 }] : []),
+    ...each(game.pilgrims, { title: "Pilgrim", cell: 9 }),
+    ...each(game.banners, { title: "Banner", cell: 11 }),
+    ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
+    ...each(game.broken, { title: "Broken World", cell: 12 }),
+    ...game.rumors.filter((r) => r.system === s).map((r) => (r.up ? { title: r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`, cell: says[r.says] } : { title: "A Rumor", cell: 13, back: true })),
+    ...each(game.bunkers, { title: "Bunker", cell: 30 }),
+    ...each(game.witnesses, { title: "Witness", cell: 16 }),
+    ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, cell: 18 + k }] : [])),
   ];
+}
+
+/** `list` in a row of tokens at their table sizes, centered on 0. */
+function TokenRow({ list }: { list: Token[] }) {
+  const widths = list.map((t) => (t.src ? PASSAGE[0] : ROUND));
+  let x = -(widths.reduce((a, b) => a + b + 1, -1) / 2);
+  return list.map((t, j) => {
+    const left = x;
+    x += widths[j] + 1;
+    if (t.src)
+      return (
+        <image key={j} href={t.src} x={left} y={-PASSAGE[1] / 2} width={PASSAGE[0]} height={PASSAGE[1]}>
+          <title>{t.title}</title>
+        </image>
+      );
+    const cell = t.cell!;
+    return (
+      <svg key={j} x={left} y={-ROUND / 2} width={ROUND} height={ROUND} viewBox={`${(cell % 6) * CELL} ${Math.floor(cell / 6) * CELL} ${CELL} ${CELL}`}>
+        <title>{t.title}</title>
+        <image href={`/tokens/${t.back ? "set-back" : "set"}.jpg`} width={SHEET} height={SHEET} clipPath={`url(#token${cell})`} />
+      </svg>
+    );
+  });
 }
 
 /**
  * Each seat's ships in `s`, a count beside each icon: filled for fresh, a broken link for damaged.
  * Two to a row. The controller's fresh ships are underlined. A campaign's Flagship replaces the icon
- * of its seat's fresh ships, and each Golem is a G.
+ * of its seat's fresh ships, and each Golem shows its token.
  */
 function Ships({ game, s, y, control }: { game: Game; s: number; y: number; control: number | null }) {
   const camp = game instanceof Campaign ? game : null;
@@ -499,7 +536,7 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
       ["broken", game.damaged[s][seat]],
     ].flatMap(([kind, k]) => (k ? [{ seat, kind: kind as string, k: k as number }] : [])),
   );
-  const golems = camp?.golems.flatMap((g, i) => (g.system === s ? [{ ...g, i }] : [])) ?? [];
+  const golems = camp?.golems.filter((g) => g.system === s) ?? [];
   return (
     <>
       {items.map(({ seat, kind, k }, i) => {
@@ -526,11 +563,9 @@ function Ships({ game, s, y, control }: { game: Game; s: number; y: number; cont
           </g>
         );
       })}
-      {golems.map((g, j) => (
-        <text key={g.i} x={(j - (golems.length - 1) / 2) * 12} y={y - 14} textAnchor="middle" className={`text-[10px] font-bold ${g.awake ? "fill-white" : "fill-white/50"}`}>
-          <title>{g.awake ? `The ${GOLEMS[g.kind]} Golem, awake` : "A sleeping Golem"}</title>G
-        </text>
-      ))}
+      <g transform={`translate(0 ${y - 11 - ROUND / 2})`}>
+        <TokenRow list={golems.map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, cell: 3 + g.kind } : { title: "A sleeping Golem", cell: 3, back: true }))} />
+      </g>
     </>
   );
 }
