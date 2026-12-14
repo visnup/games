@@ -78,7 +78,7 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
           d={shape.d}
           transform={shape.transform}
           {...(name === "broken" && { fillOpacity: 0.2, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })}
-          {...(name === "blight" && { fillOpacity: field === "none" ? 0.2 : 1, fillRule: "evenodd", stroke: color, strokeWidth: 16, strokeLinejoin: "round" })}
+          {...(name === "blight" && { fillOpacity: field === "none" ? 0.2 : 1, stroke: color, strokeWidth: 16, strokeLinejoin: "round" })}
         />
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
         {shape.line && <path d={shape.line} fill="none" stroke={color} strokeWidth={6} strokeLinejoin="round" />}
