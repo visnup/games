@@ -153,6 +153,13 @@ function layout(clusters: number[]) {
     const [o0, o1, n0, n1] = [point(i1, a0 + da(i1)), point(i1, a1 - da(i1)), point(i0, a1 - da(i0)), point(i0, a0 + da(i0))];
     return `M${o0}A${i1} ${i1} 0 ${large} 1 ${o1}L${n0}A${i0} ${i0} 0 ${large} 0 ${n1}Z`;
   };
+  /** The system's inner edge, toward the center: a planet's border with its gate, or a gate's with the center's hole. */
+  const inner = (s: number) => {
+    const { a0, a1, r0 } = span(s);
+    const r = r0 + GAP / 2;
+    const da = (GAP / 2 / r) * (180 / Math.PI);
+    return `M${point(r, a0 + da)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${point(r, a1 - da)}`;
+  };
   /** A point along the middle of the system, `f` of the way out from its inner edge. */
   const at = (s: number, f: number) => {
     const { a0, a1, r0, r1 } = span(s);
@@ -205,14 +212,14 @@ function layout(clusters: number[]) {
     const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
     return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r] };
   };
-  return { span, wedge, at, edge, point, printed };
+  return { span, wedge, inner, at, edge, point, printed };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, at, edge, point, printed } = layout(clusters);
+  const { span, wedge, inner, at, edge, point, printed } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -250,6 +257,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
             <path d={wedge(s)} style={{ fill: TYPE[s] ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 22%, #1f1a3d)` : "#17142f" }}>
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
+            {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
             {gate ? (
               <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
