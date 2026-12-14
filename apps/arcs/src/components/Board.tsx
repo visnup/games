@@ -505,9 +505,9 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
 }
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
-const Pieces = ({ color, k, kind }: { color: string; k: number; kind: (typeof TROPHIES)[number] }) => (
-  <span className="font-numbers inline-flex items-center gap-1" title={`${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`}>
-    <Icon name={kind} color={color} field="none" className="size-3.5" />
+const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number]; leads?: boolean }) => (
+  <span className="font-numbers inline-flex items-center gap-1" style={leads ? { boxShadow: `0 2px ${color}` } : undefined} title={`${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`}>
+    <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
     {k}
   </span>
 );
@@ -718,7 +718,13 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                     </span>
                   ))}
               <div className="flex min-h-6 flex-wrap items-center gap-1">
-                {agents.map((k, seat) => (k ? <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" /> : null))}
+                {agents
+                  .map((k, seat) => ({ k, seat }))
+                  .filter((a) => a.k)
+                  .sort((a, b) => b.k - a.k)
+                  .map(({ k, seat }) => (
+                    <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" leads={agents.every((other, o) => o === seat || other < k)} />
+                  ))}
                 <span className="ml-auto flex gap-1">
                   {picks
                     .filter((p) => p.card === i)
