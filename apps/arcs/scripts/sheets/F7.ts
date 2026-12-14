@@ -1,5 +1,6 @@
 /** The Admiral. */
 import type { Campaign } from "../../src/campaign.ts";
+import { AMBITIONS } from "../../src/cards.ts";
 import { SLOTS, SYSTEMS } from "../../src/map.ts";
 import { regent, winning, type Sheets } from "./links.ts";
 
@@ -38,6 +39,7 @@ export default {
             }
           },
         },
+        { name: "leads an ambition, declared or not", holds: (g, seat) => AMBITIONS.some((a) => g.places(a)[seat] === 1) },
         winning,
         { name: "Imperial ships are in supply", holds: (g) => g.imperial > 0 },
       ],
