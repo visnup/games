@@ -117,6 +117,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           </div>
           <div className="hidden min-h-0 flex-1 flex-col pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:flex">{log}</div>
         </div>
+        <div className="glass pointer-events-auto fixed bottom-2 left-2 z-10 hidden h-64 w-60 flex-col px-3! min-[900px]:flex xl:hidden">{log}</div>
         <div ref={frame} className="hidden min-h-0 flex-1 min-[900px]:block" />
         <Canvas
           width={MAP_SIZE}
@@ -182,7 +183,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           <Ambitions game={game} />
         </div>
         <Court game={game} decision={mine} choose={choose} />
-        <div className="contents xl:hidden">{log}</div>
+        <div className="contents min-[900px]:hidden">{log}</div>
       </div>
     </div>
   );
@@ -220,46 +221,50 @@ function Log({ game, picks, who, back, undo, viewing, view }: { game: Game; pick
   return (
     <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
       <h2 className="label m-0 mb-1">Log</h2>
-      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
-        {hands.map(({ act, chapter, hand, picks: some }) => (
-          <div key={`${act}.${chapter}.${hand}`}>
-            <h3 className="label sticky top-0 z-1 m-0 bg-(--table) py-1 text-white/45 opacity-100">
-              {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
-              {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
-              {hand > 0 && ` · Hand ${hand}`}
-            </h3>
-            <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {some.map(([p, k]) => (
-                <li
-                  key={k}
-                  className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${k === (viewing ?? picks.length - 1) ? "font-semibold" : "opacity-70"} ${k === viewing ? "bg-white/10" : ""}`}
-                  onClick={() => view(k)}
-                >
-                  {back.includes(k) && (
-                    <button
-                      className="quiet float-right px-1 py-0 text-xs"
-                      title="Take back this pick and everything after it"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        undo(k);
-                      }}
-                    >
-                      Undo to here
-                    </button>
-                  )}
-                  <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
-                  {p.lines
-                    .flatMap((l) => say(l, who) ?? [])
-                    .map((l, j) => (
-                      <div key={j} className="pl-3 text-xs font-normal opacity-80">
-                        <Named text={l} game={game} who={who} />
-                      </div>
-                    ))}
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* blurs entries scrolling under the sticky headers */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table)/60 to-transparent backdrop-blur-md [mask-image:linear-gradient(black_55%,transparent)]" />
+        <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
+          {hands.map(({ act, chapter, hand, picks: some }) => (
+            <div key={`${act}.${chapter}.${hand}`}>
+              <h3 className="label sticky top-0 z-2 m-0 py-1 text-white/45 opacity-100">
+                {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
+                {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
+                {hand > 0 && ` · Hand ${hand}`}
+              </h3>
+              <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {some.map(([p, k]) => (
+                  <li
+                    key={k}
+                    className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${k === (viewing ?? picks.length - 1) ? "font-semibold" : "opacity-70"} ${k === viewing ? "bg-white/10" : ""}`}
+                    onClick={() => view(k)}
+                  >
+                    {back.includes(k) && (
+                      <button
+                        className="quiet float-right px-1 py-0 text-xs"
+                        title="Take back this pick and everything after it"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          undo(k);
+                        }}
+                      >
+                        Undo to here
+                      </button>
+                    )}
+                    <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
+                    {p.lines
+                      .flatMap((l) => say(l, who) ?? [])
+                      .map((l, j) => (
+                        <div key={j} className="pl-3 text-xs font-normal opacity-80">
+                          <Named text={l} game={game} who={who} />
+                        </div>
+                      ))}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
