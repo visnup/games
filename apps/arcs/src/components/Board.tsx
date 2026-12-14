@@ -65,9 +65,13 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     return () => clearTimeout(timeout);
   }, [at, saved.log.length, picks, step, seat]);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
-  const { game, decision, n } = replayed;
-  const caught = at === saved.log.length;
-  const last = at ? picks[at - 1] : null;
+  // the pick whose state the board shows, from a click in the log
+  const [viewing, setViewing] = useState<number | null>(null);
+  const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
+  const { decision, n } = replayed;
+  const game = past ?? replayed.game;
+  const caught = at === saved.log.length && viewing === null;
+  const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
   const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
   const replaceGone = useMutation(api.games.replaceGone);
@@ -122,7 +126,14 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
           {open ? "▾" : "▴"}
         </button>
-        {!open ? (
+        {viewing !== null ? (
+          <div className="flex items-center gap-2 pr-6">
+            <span className="flex-1">Showing the game after {who(picks[viewing].seat)}’s pick</span>
+            <button className="primary px-2 py-0.5 text-sm" onClick={() => setViewing(null)}>
+              Back to now
+            </button>
+          </div>
+        ) : !open ? (
           <button className="label m-0 block w-full bg-transparent p-0 text-left text-inherit" onClick={() => setOpen(true)}>
             {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
           </button>
@@ -138,7 +149,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             Undo
           </button>
         )}
-        {open && !caught && (
+        {open && viewing === null && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
             Skip ahead
           </button>
@@ -151,7 +162,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           <Ambitions game={game} />
         </div>
         <Court game={game} decision={mine} choose={choose} />
-        <Log game={game} picks={picks.slice(0, at)} who={who} back={back} undo={undoBack} />
+        <Log game={game} picks={picks.slice(0, at)} who={who} back={back} undo={undoBack} viewing={viewing} view={(k) => setViewing(k === at - 1 || k === viewing ? null : k)} />
       </div>
     </div>
   );
@@ -173,8 +184,8 @@ function Named({ text, game, who }: { text: string; game: Game; who: (s: number)
   });
 }
 
-/** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. */
-function Log({ game, picks, who, back, undo }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; undo: (to: number) => void }) {
+/** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
+function Log({ game, picks, who, back, undo, viewing, view }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; undo: (to: number) => void; viewing: number | null; view: (k: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
@@ -199,9 +210,20 @@ function Log({ game, picks, who, back, undo }: { game: Game; picks: Pick[]; who:
             </h3>
             <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
               {some.map(([p, k]) => (
-                <li key={k} className={k === picks.length - 1 ? "font-semibold" : "opacity-70"}>
+                <li
+                  key={k}
+                  className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${k === (viewing ?? picks.length - 1) ? "font-semibold" : "opacity-70"} ${k === viewing ? "bg-white/10" : ""}`}
+                  onClick={() => view(k)}
+                >
                   {back.includes(k) && (
-                    <button className="quiet float-right px-1 py-0 text-xs" title="Take back this pick and everything after it" onClick={() => undo(k)}>
+                    <button
+                      className="quiet float-right px-1 py-0 text-xs"
+                      title="Take back this pick and everything after it"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        undo(k);
+                      }}
+                    >
                       Undo to here
                     </button>
                   )}
