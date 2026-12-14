@@ -92,15 +92,15 @@ function fire(g: Campaign, match: (tr: (typeof SHEETS)[string][number]["trigger"
   }
 }
 
-export function run(fate: string, act: number, test: string, grants: string[], seed: number, n: number): Tally {
+export function run(fate: string, act: number, test: string, grants: string[], counts: number[], seed: number, n: number): Tally {
   era = act;
   t = {};
   const bot = fated();
   const tested = player(test);
   const sheet = SHEETS[`${fate}|${act}`] ?? [];
   for (let i = 0, runs = 0; i < n * 4 && runs < n; i++) {
-    const players = 3 + (i % 2);
-    const seat = Math.floor(i / 2) % players;
+    const players = counts[i % counts.length];
+    const seat = Math.floor(i / counts.length) % players;
     const pick: Policy = {
       choose: (g, d) => {
         const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
@@ -175,12 +175,13 @@ if (import.meta.main) {
       n: { type: "string", default: "400" },
       grant: { type: "string", default: "" },
       picks: { type: "boolean" },
+      players: { type: "string", default: "3,4" },
     },
   });
   const fate = args.fate!;
   const act = Number(args.act);
   const grants = args.grant ? args.grant.split(",") : [];
-  const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants], Number(args.n), (a, b) => {
+  const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants, args.players.split(",").map(Number)],Number(args.n), (a, b) => {
     for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
     return a;
   });
