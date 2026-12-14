@@ -17,6 +17,11 @@ const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAI
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
 const [HOLE, GATES, RIM] = [92, 168, 312];
+/** The relic's 4-point star, centered on (112, 144) and 176 across. */
+const STAR =
+  "M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z";
+/** A rift: dark, with pale torn edges. */
+const RIFT = { fill: "#0c0a1c", stroke: "#cfc8b8", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
 /** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
 const FAR = 3 * RIM;
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
@@ -265,6 +270,14 @@ function layout(clusters: number[]) {
     const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
     return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r], middle: [0, 1].map((j) => at.slice(0, slots.length).reduce((t, p) => t + p[j], 0) / slots.length) };
   };
+  /** A gate's scattered stars, each `[x, y, size]`, clear of the torn hole's edge. */
+  const stars = (s: number) => {
+    const { a0, a1 } = span(s);
+    return Array.from({ length: 10 }, (_, i) => {
+      const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 37.1 + i * 59.9 + k * 17.3) * 43758.5453) % 1) + 1) % 1);
+      return [...point(HOLE + 22 + v * (GATES - HOLE - 32), a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
+    });
+  };
   /** A planet's smudges of shadow, as on the printed map: blurred blots along its sides and at its inner end, each `[x, y, r]`. */
   const smudges = (s: number) => {
     const { a0, a1 } = span(s);
@@ -276,14 +289,14 @@ function layout(clusters: number[]) {
       return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
     });
   };
-  return { span, wedge, sides, smudges, inner, at, edge, point, printed, radial };
+  return { span, wedge, sides, smudges, stars, inner, at, edge, point, printed, radial };
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, sides, smudges, inner, at, edge, printed, radial } = layout(clusters);
+  const { span, wedge, sides, smudges, stars, inner, at, edge, printed, radial } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -341,7 +354,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
                 ))}
               </radialGradient>
             )}
-            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "#17142f"}>
+            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "#26232f"}>
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
             {planet && (
@@ -354,7 +367,18 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
                 ))}
               </g>
             )}
-            <path d={sides(s, FAR)} fill="none" stroke="var(--table)" strokeWidth={GAP} strokeLinejoin="round" className="pointer-events-none" />
+            {gate &&
+              stars(s).map(([sx, sy, size], i) => <path key={i} d={STAR} transform={`translate(${sx} ${sy}) scale(${size / 176}) translate(-112 -144)`} fill="white" opacity={0.5} className="pointer-events-none" />)}
+            {/* pale borders, tinted by the planet */}
+            <path
+              d={sides(s, FAR)}
+              fill="none"
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+              style={{ stroke: planet ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 55%, #e8e2d4)` : "#bdb8c6" }}
+              strokeOpacity={0.6}
+              className="pointer-events-none"
+            />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-white/15"}`} />}
             {gate ? (
@@ -397,14 +421,10 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
       )}
       {cracks.map(([a, b]) => {
         const { a1, r0, r1 } = span(a);
-        return r1 === RIM ? (
-          <path key={`${a}-${b}`} d={rift(a1, r0, FAR, 10, 0.3, 0.5, 6)} fill="#0c0a1c" className="pointer-events-none" />
-        ) : (
-          <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} fill="#0c0a1c" className="pointer-events-none" />
-        );
+        return r1 === RIM ? <path key={`${a}-${b}`} d={rift(a1, r0, FAR, 10, 0.3, 0.5, 6)} {...RIFT} /> : <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} {...RIFT} />;
       })}
       {corners.map((s) => (
-        <path key={s} d={rift(span(s).a1, GATES - 32, GATES + 32, 0.3, 0.05, 0.12)} fill="#0c0a1c" className="pointer-events-none" />
+        <path key={s} d={rift(span(s).a1, GATES - 32, GATES + 32, 0.3, 0.05, 0.12)} {...RIFT} />
       ))}
     </svg>
   );
