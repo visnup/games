@@ -382,7 +382,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
               className="pointer-events-none"
             />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
-            {(lit.has(s) || picked.includes(s)) && <path d={wedge(s)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />}
+            {(lit.has(s) || picked.includes(s)) && <path d={wedge(s, planet ? 2 * RIM : undefined)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />}
             {gate ? (
               <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
                 <rect x={-10} y={-8} width={20} height={16} rx={8} fill="#14112a" className="stroke-white/15" />

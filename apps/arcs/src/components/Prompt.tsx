@@ -70,7 +70,7 @@ export function Prompt({
     const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
     return (
       <li key={i}>
-        <button className="option w-full text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")}>
+        <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")}>
           <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
           {objective && <span className="block text-xs opacity-70">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
         </button>
@@ -94,12 +94,17 @@ export function Prompt({
         <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
           <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
             Your decision
-            {turn && ` · ${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
+            {turn && (
+              <>
+                <br />
+                {`${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
+              </>
+            )}
           </h2>
           {decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
         </div>
         {(moves.length > 0 || battles.length > 0) && (
-          <p className="hint mt-0 mb-1">
+          <p className="hint -mx-2 mt-0 mb-1 px-2">
             {[moves.length && "move ships", battles.length && "battle"]
               .filter(Boolean)
               .join(" or ")
@@ -107,12 +112,12 @@ export function Prompt({
             : click a lit system on the map.
           </p>
         )}
-        <ul className="m-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
+        <ul className="-mx-2 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
               <li key={name} className="flex flex-wrap items-center gap-1">
-                <span className="mr-auto text-sm">{name}</span>
+                <span className="mr-auto pl-2 text-sm">{name}</span>
                 {plays.map(({ c, i }) => (
                   <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
                     {how(c)}
@@ -122,7 +127,7 @@ export function Prompt({
             ))}
           {[...settles].map(([system, places]) => (
             <li key={`settle-${system}`} className="flex flex-wrap items-center gap-1">
-              <span className="mr-auto text-sm">
+              <span className="mr-auto pl-2 text-sm">
                 <WithIcons text={place(system)} color={SEATS[seat]} />
               </span>
               {places.map(({ c, i }) => (
@@ -134,7 +139,7 @@ export function Prompt({
           ))}
           {[...slips.keys()].map((to) => (
             <li key={`slip-${to}`}>
-              <button className="option w-full text-left" onClick={() => setSlip(to)}>
+              <button className="option w-full px-2 text-left" onClick={() => setSlip(to)}>
                 <WithIcons text={`Slipstream to ${place(to)}…`} color={SEATS[seat]} />
               </button>
             </li>
@@ -161,14 +166,14 @@ export function Prompt({
         <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} cancel={() => setPicking({ at, to: null })} />
       ) : (
         <div className="flex flex-col gap-3">
-          {from.length > 0 && <p className="hint m-0">Move ships from here: click a lit neighbor.</p>}
+          {from.length > 0 && <p className="hint -mx-2 my-0 px-2">Move ships from here: click a lit neighbor.</p>}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
-          {rest.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
+          {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
           {sources.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
               {sources.map((s) => (
                 <li key={s}>
-                  <button className="option w-full text-left" onClick={() => setPicking({ at: s, to: at })}>
+                  <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: s, to: at })}>
                     Move ships in from {place(s)}
                   </button>
                 </li>
