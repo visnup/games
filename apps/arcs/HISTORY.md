@@ -443,4 +443,20 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - The Magnate, 49.5% to 60%: 3 resources held at each Summit it calls. Its Summits already work: `summon` and `propose` are in `PLAYER`.
   - The Founder, 24% to 28.5%: an Outlaw from the first turn. Its spaces come from systems controlled at chapter ends, about 2.9 a chapter.
   - The Steward, 18%, and the Partisan, 20%: no dead link. The Steward advances by Power per ambition won as First Regent, and it wins a declared ambition at 57% of chapter ends.
+- 2026-12-13, the funnel on every B Fate's Act II and every C Fate's Act III. Subagents wrote the sheets. Few seats get these Fates, so each run found 85 to 141 campaigns: completion is good to about ±8 points. Completion now, then with the grant that moved it most:
+  - The Pirate, 2.5% to 87.7%: 5 resources on the Hoard. The Hoard holds 3 of a type at 19% of chapter ends.
+  - The Pathfinder, 29.9% to 91.2%: the Flagship at the Portal plus one of each resource. It holds a resource that pays for a Clue at 54% of its turns.
+  - The Planet Breaker, 22% to 76.5%: the Hammer from the first turn. It holds the Hammer at 7% of its turns.
+  - The Peacekeeper, 14.4% to 53.4%: every Weapon on Arsenal Keepers.
+  - The Warden, 37.6% to 63.8%: a Seat in every cluster with its city. The number of Fiefs limits it.
+  - The Hegemon, 80.6% to 87.6%: a Banner on the first turn. It wins a declared ambition to double its Banners at 44% of chapter ends.
+  - The Guardian, 20% to 32.9%: 3 ships on each Material and Fuel planet.
+  - The Blight Speaker, 18.7% to 30.1%: 3 fresh Blight in systems it controls.
+  - The Pacifist, 10.7% to 26.7%: 2 Psionic in the Well, and Empath declared.
+  - The Redeemer, 18.4% to 25.3%: the supply's Relics. Winning a declared ambition then held at only 28%.
+  - The Survivalist, 16% to 22.3%: 3 Bunkers.
+  - The Overlord, 5.4% to 12.9%: a planet and a resource of each Outrage type.
+  - The Gate Wraith, 0% to 6.2%: 3 Passages and 3 ships in the Twisted Passage.
+  - The Naturalist, 1.1% to 2.3%: 2 fresh ships in each of 4 Blight systems. That doubled its spaces without completing it.
+  - The Conspirator, 49.4%, has no dead link. The Judge, 0%, has a declared ambition tied for first at 51% of scorings. Nobody found a cheap grant for ties.
 

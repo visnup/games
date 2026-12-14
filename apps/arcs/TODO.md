@@ -34,13 +34,22 @@ The goal through 2026-12-14 8 am: a repeatable method that finds a Fate's engine
 
 1. **`scripts/funnel.ts` and `scripts/sheets.ts`.** A sheet lists each way a Fate's objective advances, from the card text, with the links that must hold at each trigger. The funnel counts triggers and links and computes each source's capacity. `--grant` makes a link true. Acceptance: the Admiral's Foundries starport link shows as dead. It passed.
 2. **Prove it on the Admiral.** A grant or a fix that the funnel points at must raise forced completion.
-3. **The A Fates' engines, from the funnel (`HISTORY.md`).** Write each as grouped steps, A/B at 4,000 campaigns a side, biggest grant first:
+3. **Each Fate's engine, from the funnel (`HISTORY.md`).** Write each as grouped steps, A/B at 4,000 campaigns a side, biggest grant first. The B and C Fates with the largest grants:
+   - The Pirate, Act II: steal and never spend from the Hoard. 5 resources on the Hoard took it from 2.5% to 87.7%.
+   - The Planet Breaker, Act II: take the Fragments early to get the Hammer sooner. The Hammer from the first turn took it from 22% to 76.5%.
+   - The Pathfinder, Act II: keep resources that pay for Clues where it's heading, and route to the planets the Clues allow. Both grants took it from 29.9% to 91.2%.
+   - The Peacekeeper, Act II: take Weapons from the start. Weapons on Arsenal Keepers took it from 14.4% to 53.4%.
+   - The Warden, Act II: claim a Fief every chapter. A Seat in every cluster with its city took it from 37.6% to 63.8%.
+   - The Guardian, Act III: hold Material and Fuel planets. Ships on them took it from 20% to 32.9%.
+   - The Naturalist, the Gate Wraith and the Judge stay under 7% with every grant tried. Their sheets need sub-links first.
+
+   The A Fates:
    - The Advocate: one of those Guild cards is in reach at 93% of its turns, and it holds one at 17%. Spend influence on them first: secure them from the Court row and from under cards, Recover them under a card it can secure, discard, Recover again.
    - The Believer: Teach 4 times early. Build cities on the planet types of the Court's unattached Guild cards.
    - The Admiral: be winning an ambition when an Edict comes. It leads one at only 32% of Edicts.
    - The Caretaker: take Golems early and hold them through chapter ends.
    - The Magnate: hold 3 resources going into each Summit it calls.
-4. **Then fan out.** Subagents write each remaining Fate's sheet from its cards and run its funnel and grants, one Fate each. Run the funnels one at a time with `WORKERS=10`. I check each flagged link, then write its plan as grouped steps.
+4. **The A Fates' Act II sheets are still to write,** the same way.
 
 ## Plan, in order
 
