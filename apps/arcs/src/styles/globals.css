@@ -96,7 +96,7 @@
   }
 
   .card.back {
-    background: repeating-linear-gradient(45deg, #3a3170, #3a3170 6px, #2b2456 6px, #2b2456 12px);
+    background: url(/action-back.jpg) center / cover;
   }
 
   button.option {
