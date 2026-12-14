@@ -476,6 +476,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - The Blight Speaker controls a system with fresh Blight at 47% of its turns, and holds a Construction card at 39% of those (278 campaigns). Moving toward fresh Blight while it controls none (`commune`) took the first link to 53% and completion from 22.3% to 20.1%. I dropped it.
   - The Guardian building on Material and Fuel planets first (`splendor`) changed no link: it builds 2.4 times a campaign. I dropped it.
   - The Redeemer holds a Relic at 29% of chapter ends (270 campaigns). Taxing and gaining Relics first (`relic`) took that to 37%. Against Medium: 20.0% complete to 25.2%, wins 47.3% to 48.3% (8,000 campaigns a side). I adopted it.
+  - The Survivalist building Bunkers on Blighted planets, one cluster each (`shelter`), changed no link. Its gap is winning a declared ambition, at 42% of the times it has Bunkers and Captives. I dropped it.
+  - The Believer is offered Teach 2.8 times a campaign and takes each. At its 21 influences offered a campaign, the Court has an unattached Guild card at 83%. One's suit matches a planet with its Loyal city at 17% of those (300 campaigns). Securing taught cards to turn the Court over (`harvest`) changed nothing: it secures 3 times a campaign. I dropped it.
   - Spore Ships' Spawn advanced whoever held the card. I made it advance only the Blight Speaker.
   - The Steward wins a declared ambition at 1.46 of its 3 chapter ends as First Regent. It needs about 2.7 at 5.9 spaces each.
   - The Conspirator, 49.4%, has no dead link. The Judge, 0%, has a declared ambition tied for first at 51% of scorings. Nobody found a cheap grant for ties.

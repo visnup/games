@@ -2,14 +2,29 @@
 import type { Campaign } from "../../src/campaign.ts";
 import { AMBITIONS, FAITHFUL } from "../../src/cards.ts";
 import { FAITH } from "../../src/fates.ts";
+import { TYPE } from "../../src/map.ts";
 import { winning, type Sheets, leads } from "./links.ts";
 
 const pips = (g: Campaign) => (g.faith.length ? FAITHFUL[g.faith.at(-1)! - 1].pips : 10);
 const declared = (g: Campaign) => AMBITIONS.filter((a) => g.markers.some((m) => m.box === a)).length;
 const ideal = (g: Campaign) => AMBITIONS.filter((a, i) => g.ideals[i] && g.markers.some((m) => m.box === a));
 
+const cityTypes = (g: Campaign, seat: number) => new Set(g.buildings.flatMap((bs, s) => (bs.some((b) => b?.owner === seat && b.kind === "city") ? [TYPE[s]] : [])));
+const unattached = (g: Campaign) => g.court.filter(({ card }) => card.kind === "guild" && !g.attachments.some((x) => x.under === card));
+
 export default {
   "F8|1": [
+    {
+      name: "Where Teach waits, at each influence offered (no spaces of its own)",
+      at: "-",
+      trigger: { offered: "influence" },
+      links: [
+        { name: "the Faithful stack has a card", holds: (g) => g.faith.length > 0 },
+        { name: "the Court has an unattached Guild card", holds: (g) => unattached(g).length > 0 },
+        { name: "one's suit matches a planet with its Loyal city", holds: (g, seat) => unattached(g).some(({ card }) => cityTypes(g, seat).has(card.suit!)) },
+      ],
+      per: () => 0,
+    },
     {
       name: "Ambitions won: 1 per pip on the top Faithful card, or 10 with the stack empty",
       at: "won",
