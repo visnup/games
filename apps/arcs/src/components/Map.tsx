@@ -68,7 +68,7 @@ const PRINTED: Record<number, { slots: [number, number][]; icon: [number, number
       [-33, 16.5],
       [-27.2, 14.2],
     ],
-    icon: [-24.8, 17.5],
+    icon: [-19, 16.8],
   },
   14: {
     slots: [
@@ -109,6 +109,8 @@ const outward = (c: number, a: number, r: number) => {
   const t = ((PRINTED_GATES[c] + a) * Math.PI) / 180;
   return (r - 11.1) / (1 / Math.hypot(Math.sin(t) / 30, Math.cos(t) / 21) - 11.1);
 };
+/** Pixels to pull a planet in toward the gates: 2.3, 5.2 and 6.1 sit too far out. */
+const INWARD: Record<number, number> = { 7: 24, 18: 24, 21: 24 };
 /** A planet's middle on the printed map: the mean angle from its gate and distance of its slots and symbol. */
 const middle = (s: number) => {
   const all = [...PRINTED[s].slots, PRINTED[s].icon];
@@ -186,7 +188,10 @@ function layout(clusters: number[]) {
     }
     // half a piece's diagonal, since pieces don't turn with the wedge
     const half = (i: number) => (i < slots.length ? Math.hypot(...CITY) / 2 : 22 * Math.SQRT1_2) + CRACK / 2;
-    const rm = Math.min(Math.max(GATES + outward(cluster(s), ac, rc) * (RIM - GATES), GATES + Math.max(...local.map(([, u], i) => half(i) - u))), RIM - Math.max(...local.map(([, u], i) => half(i) + u)));
+    const rm = Math.min(
+      Math.max(GATES + outward(cluster(s), ac, rc) * (RIM - GATES) - (INWARD[s] ?? 0), GATES + Math.max(...local.map(([, u], i) => half(i) - u))),
+      RIM - Math.max(...local.map(([, u], i) => half(i) + u)),
+    );
     // keep the group inside the wedge's sides
     const lo = Math.max(...local.map(([t, u], i) => (-t + half(i)) / (rm + u)));
     const hi = Math.max(...local.map(([t, u], i) => (t + half(i)) / (rm + u)));
