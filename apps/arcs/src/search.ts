@@ -3,6 +3,8 @@ import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
 import type { Campaign } from "./campaign.ts";
+import { byHand, type Card } from "./cards.ts";
+import type { Court } from "./court.ts";
 import { fated, SLOW } from "./fated.ts";
 import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
@@ -12,16 +14,20 @@ import { cluster, isGate, SYSTEMS } from "./map.ts";
  * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
  * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
  */
+const byCard = (a: Card, b: Card) => byHand(a, b) || a.pips - b.pips || +!!a.event - +!!b.event;
+const byId = (a: Court, b: Court) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
   c.rng = mulberry32(seed);
   const seen = new Set(c.seen);
-  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand)), ...c.discard.filter((x) => !seen.has(x))], c.rng);
+  // sorted first, so a redeal depends on what's hidden, not where
+  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand)), ...c.discard.filter((x) => !seen.has(x))].sort(byCard), c.rng);
   for (const p of c.players) if (p.seat !== seat) p.hand = pool.splice(0, p.hand.length);
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
-  c.courtDeck = shuffle(c.courtDeck, c.rng);
+  c.courtDeck = shuffle(c.courtDeck.slice().sort(byId), c.rng);
   const k = c as Partial<Campaign>;
-  if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck, c.rng);
+  if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck.slice().sort(byId), c.rng);
   // nobody knows the Pathfinder's Portal, only what the Clues say
   if (k.portal != null && !k.opened) {
     const clues = k.clues!;

@@ -146,6 +146,7 @@ Two claims agree with people, and the guide can say so. The B list's bottom two 
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
+- **`redeal` keeps the Pirate's Rumors true to the real Haven.** It redraws the Haven, so a playout that turns a Rumor up learns about the real one. Follow-up: redraw the face-down Rumors' truth to fit the redrawn Haven, 2 true and 2 false. The Pirate is held about 1 seat in 200, so it waits.
 - **The Founder completes Act I 27% at 3 players and 18% at 4, against people's 37%.** When it leaves doesn't explain the gap: leaving whenever it can completed the same. Under `fated` (`sources.ts`, 300 campaigns, 8% complete with 2 players among them), the Founder ends Act I 6.3 of 15 spaces short. It gets 5.7 spaces from systems held at chapter ends, about 2 a chapter, and 3.0 from ambitions won as an Outlaw, about 1 win in the Act. Next: more ambitions won as an Outlaw, since each is worth 3.
 - **Act I: bots almost never complete an A Fate. This is the biggest gap.** Every seat plays an A Fate, and Act I decides who keeps it and who falls to the B Fates. People complete the A Fates 24% to 62% of the time. `fated` completes them 0% to 8%, and Hard 0% to 10%. Kept A Fates complete Act II 13% to 40% among `fated` bots, against people's 48% to 100%. The rest of the completion gap is smaller per seat: B Fates 0% to 18% against 14% to 48%, and C Fates 17% pooled against 39%. Plan step 4, A Fates first.
   - Plan step 4 lists where each A Fate stands and what blocks it.
