@@ -1129,6 +1129,18 @@ Object.assign(TRY, {
       return k >= 2 && c.court[o.card].card.kind !== "council" ? k : null;
     });
   },
+  /** The Founder takes Parade Fleets' 2 ships, at a Free city where it doesn't control the system first. */
+  parade(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0) return;
+    return best(d, "parade", (o) => (c.controls(o.system, d.seat) ? 0 : 1));
+  },
+  /** The Naturalist drifts 1 fresh Blight from a system it controls with 2 or more into one it controls with none. */
+  tend(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 3 || c.fate[d.seat] !== "F21" || c.objective[d.seat] <= 0) return;
+    return first(d, "drift", (o) => o.fresh === 1 && !o.damaged && c.fresh[o.from][c.B] >= 2 && !c.fresh[o.to][c.B] && c.controls(o.to, d.seat));
+  },
   /** The Redeemer taxes and gains Relics first. */
   relic(g, d) {
     const c = g as Campaign;
@@ -1177,6 +1189,8 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   rally: ["secure", "influence"],
   relic: ["tax", "gain"],
   bargain: ["bargain"],
+  parade: ["parade"],
+  tend: ["drift"],
   psi: ["tax", "gain"],
   route: ["move"],
   oracle: ["foil"],
@@ -1411,6 +1425,8 @@ const TRY_OWN: Record<string, string> = {
   rally: "F6",
   relic: "F19",
   bargain: "F1",
+  parade: "F2",
+  tend: "F21",
   psi: "F14",
   route: "F9",
   leave: "F2",
@@ -1487,6 +1503,7 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * Partisan's `rally`, from its Act II sheet: a kept Partisan's Act II 10.3% to 15.2%, wins 59.9% to 58.6% (about 780 kept).
  * The Redeemer's `relic`, from the funnel: 20.0% complete to 25.2%, wins 47.3% to 48.3% (8,000 campaigns a side).
  * The Steward's `bargain`, from `--picks`: Act I 20.6% complete to 25.0%, wins 62.6% to 63.5% (8,000 campaigns a side).
+ * The Founder's `parade`, from `--picks`: Act I 9.5% complete to 20.2%, wins 59.5% to 60.0% (8,000 campaigns a side).
  */
 export const PLAYER = [
   "route",
@@ -1531,6 +1548,7 @@ export const PLAYER = [
   "rally",
   "relic",
   "bargain",
+  "parade",
 ];
 
 let bot: Policy | undefined;
