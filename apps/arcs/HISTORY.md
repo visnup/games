@@ -485,6 +485,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - A kept Partisan declines Partisan Seizing's Outrage 10.4 times a campaign. Seizing with a type it holds at most 1 resource and no Guild card of (`usurp`) applied 0.5 times a campaign: 14.1% complete to 18.0% (206 campaigns), within the noise. I dropped it.
   - `bargain` in a kept Steward's Act II (`bargain2`): 10.8% complete to 11.4%, wins 69.9% both (8,000 campaigns a side, about 735 kept). I dropped it.
   - The Believer's Teach waits on a Court Guild card whose suit matches a planet with its city: 16% of influences. Building cities first on planets of those types (`pulpit`) changed nothing (300 campaigns): the Believer builds 1.5 times an Act I.
+  - The Caretaker's Golems spent in a Prelude wait on an Awake Golem: 18% of its turns holding one. Awakening only while winning a declared ambition took the Awake link to 63%, but its holding link fell from 78% to 22%, and completion from 9.3% to 5.7% (300 campaigns). I reverted it.
   - Spore Ships' Spawn advanced whoever held the card. I made it advance only the Blight Speaker.
   - The Steward wins a declared ambition at 1.46 of its 3 chapter ends as First Regent. It needs about 2.7 at 5.9 spaces each.
   - The Conspirator, 49.4%, has no dead link. The Judge, 0%, has a declared ambition tied for first at 51% of scorings. Nobody found a cheap grant for ties.
