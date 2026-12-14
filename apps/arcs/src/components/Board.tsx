@@ -2,6 +2,7 @@ import { useMutation } from "convex/react";
 import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
@@ -17,7 +18,7 @@ import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from 
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
-import { Building, cardImage, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -593,25 +594,6 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   );
 }
 
-/** What each ambition counts: an outlined agent is a captive and an outlined broken link a trophy. */
-const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["broken"], keeper: ["relic"], empath: ["psionic"] };
-
-function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
-  return (
-    <span className={`relative inline-block align-middle ${className}`} title={a}>
-      {AMBITION_ICONS[a].map((r, i, all) => (
-        <Icon
-          key={r}
-          name={r}
-          color="currentColor"
-          field={r === "agent" || r === "broken" ? "none" : undefined}
-          className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`}
-        />
-      ))}
-    </span>
-  );
-}
-
 function Ambitions({ game }: { game: Game }) {
   return (
     <section>
@@ -770,13 +752,13 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
                   <Card card={c} />
                   {/* a card's plays sit on it, so choosing one moves nothing else */}
                   {open === name && mine && !seizing && (
-                    <div className="absolute bottom-1 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1">
+                    <OnCard>
                       {mine.map(({ c, i }) => (
                         <button key={i} className="primary px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={(e) => (e.stopPropagation(), choose(i))}>
                           {how(c)}
                         </button>
                       ))}
-                    </div>
+                    </OnCard>
                   )}
                   {seizing && mine && (
                     <button className="primary absolute inset-x-1 bottom-1 px-0 py-0.5 text-xs shadow-lg" onClick={() => choose(mine[0].i)}>
@@ -795,6 +777,35 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
   );
 }
 
+/** Buttons centered at the bottom of the card they're in, drawn on the body so the right column's scroll doesn't clip them. */
+function OnCard({ children }: { children: ReactNode }) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number; accent: string } | null>(null);
+  useEffect(() => {
+    // follows the card as it lifts, scrolls and resizes
+    let frame = 0;
+    const follow = () => {
+      const r = anchor.current?.parentElement?.getBoundingClientRect();
+      // the portal leaves the board, so it takes the seat's color along
+      if (r) setAt((a) => (a?.x === r.left + r.width / 2 && a.y === r.bottom ? a : { x: r.left + r.width / 2, y: r.bottom, accent: getComputedStyle(anchor.current!).getPropertyValue("--accent") }));
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <span ref={anchor}>
+      {at &&
+        createPortal(
+          <div className="fixed z-30 flex -translate-x-1/2 -translate-y-full flex-col items-center gap-1" style={{ left: at.x, top: at.y - 4, ["--accent" as string]: at.accent }}>
+            {children}
+          </div>,
+          document.body,
+        )}
+    </span>
+  );
+}
+
 /** An action card, under the "0 Ambition Declared" tile when `declared`. */
 function Card({ card, declared }: { card: CardType; declared?: boolean }) {
   return (
@@ -802,23 +813,23 @@ function Card({ card, declared }: { card: CardType; declared?: boolean }) {
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]" style={{ background: SUIT_COLORS[card.suit] }}>
         {card.suit}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pr-[0.4em] pl-[0.3em]">
-        <span className={`flex flex-col ${declared ? "items-start" : "items-center self-start"}`}>
-          {declared ? (
-            <span
-              className="relative z-10 -mt-[0.2em] -mr-[0.4em] -mb-[0.1em] -ml-[0.3em] flex items-center self-stretch bg-[#17142f] pt-[0.2em] pb-[0.1em] pl-[0.3em] text-white"
-              data-tip="0 Ambition Declared: this card counts as a 0"
-            >
+      <span className="relative flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pr-[0.4em] pl-[0.3em]">
+        {declared && (
+          // the 0 sits exactly over the card's number, which still shows under the marker
+          <span className="absolute inset-x-0 top-0 z-10 flex items-center bg-[#17142f] pt-[0.4em] pb-[0.05em] pl-[0.3em] text-white" data-tip="0 Ambition Declared: this card counts as a 0">
+            <span className="flex flex-col items-center">
               <span className="font-numbers text-[2em] leading-none font-bold">0</span>
-              <span className="font-display min-w-0 flex-1 text-center text-[0.3em] leading-tight font-bold uppercase">
-                Ambition
-                <br />
-                Declared
-              </span>
+              <span className="w-[1.1em]" />
             </span>
-          ) : (
-            <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
-          )}
+            <span className="font-display min-w-0 flex-1 text-center text-[0.3em] leading-tight font-bold uppercase">
+              Ambition
+              <br />
+              Declared
+            </span>
+          </span>
+        )}
+        <span className="flex flex-col items-center self-start">
+          <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
           <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
               <svg key={i} viewBox="28 60 168 168" className="absolute size-[0.6em] fill-current" style={{ left: `${card.pips === 1 ? 0.25 : (i % 2) * 0.5}em`, top: `${i * 0.45}em` }}>

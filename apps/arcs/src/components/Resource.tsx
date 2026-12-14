@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import type { Ambition } from "../cards.ts";
 import { COURT } from "../court.ts";
 import { CAMPAIGN_CARDS } from "../fates.ts";
 import { LEADERS, LORE } from "../leaders.ts";
@@ -187,5 +188,24 @@ export function Building({ kind, color, outline: stroke = "rgb(255 255 255 / 0.4
         </svg>
       )}
     </svg>
+  );
+}
+
+/** What each ambition counts: an outlined agent is a captive and an outlined broken link a trophy. */
+const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["broken"], keeper: ["relic"], empath: ["psionic"] };
+
+export function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
+  return (
+    <span className={`relative inline-block align-middle ${className}`} title={a}>
+      {AMBITION_ICONS[a].map((r, i, all) => (
+        <Icon
+          key={r}
+          name={r}
+          color="currentColor"
+          field={r === "agent" || r === "broken" ? "none" : undefined}
+          className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`}
+        />
+      ))}
+    </span>
   );
 }

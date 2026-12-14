@@ -7,7 +7,7 @@ import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { SEATS } from "./Map";
-import { WithIcons } from "./Resource";
+import { AmbitionIcon, WithIcons } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -17,7 +17,14 @@ export const played = (c: Choice) => (c.kind === "lead" || c.kind === "play" || 
 
 /** What a card's option does with it, in a word or two. */
 export function how(c: Choice) {
-  if (c.kind === "lead") return c.declare ? `Lead, declaring ${c.declare}` : "Lead";
+  if (c.kind === "lead")
+    return c.declare ? (
+      <>
+        …declare <AmbitionIcon a={c.declare} className="size-4" />
+      </>
+    ) : (
+      "Lead"
+    );
   if (c.kind === "play") return `${c.mode[0].toUpperCase()}${c.mode.slice(1)}`;
   return "Seize";
 }
