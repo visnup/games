@@ -182,7 +182,7 @@ const halfway = (pts: number[][]) => {
  * Points along the border at `a` degrees from ring `from` to ring `to`: a hand-drawn wobble, or for a
  * crack `jag`ged, and `shift` sideways by `u` of the way out. Both systems beside it draw the same points.
  */
-const radial = (a: number, from: number, to: number, jag = 1, shift: (u: number) => number = () => 0) => {
+const radial = (a: number, from: number, to: number, jag = 1, shift: (u: number) => number = () => 0, slide: (u: number) => number = () => 0) => {
   const [r0, r1] = [Math.min(from, to), Math.max(from, to)];
   const [p, q] = [ringAt(r0, a), ringAt(r1, a)];
   const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
@@ -193,7 +193,7 @@ const radial = (a: number, from: number, to: number, jag = 1, shift: (u: number)
     const u = i / n;
     const fade = Math.sin(Math.PI * u);
     const side = jag * fade * waves(seed, [2, 5, 9], (u * len) / 150) + shift(u);
-    const along = (jag / 2) * fade * waves(seed + 1, [3, 7], (u * len) / 150);
+    const along = (jag / 2) * fade * waves(seed + 1, [3, 7], (u * len) / 150) + slide(u);
     return [p[0] + dx * u + (-dy / len) * side + (dx / len) * along, p[1] + dy * u + (dx / len) * side + (dy / len) * along].map((v) => +v.toFixed(1)).join(",");
   });
   return from < to ? pts : pts.reverse();
@@ -329,11 +329,13 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
   /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
   const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5, grow = 0, mid: (u: number) => number = () => 0) => {
     // each side tears on its own, around a centerline that only wanders a little
+    const half = (k: number, u: number) => (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u));
+    // and torn like the center's hole, at its scale: wobbling out and in, and sliding along so it overhangs, as far as the rift is wide
+    const torn = (u: number) => (u * (r1 - r0)) / (2 * Math.PI * HOLE);
     const side = (k: number, sign: number) => (u: number) =>
-      mid(u) +
-      sign * (CRACK / 2) * (ends + Math.sin(Math.PI * u) + grow * u) * (1 + tear * waves(a * 10 + k, [3, 7], u)) +
-      0.8 * jag * Math.sin(Math.PI * u) * waves(a * 10 + k + 100, [3, 7, 13, 23], (u * (r1 - r0)) / 150);
-    return `M${[...radial(a, r0, r1, jag / 3, side(7, -1)), ...radial(a, r1, r0, jag / 3, side(9, 1))].join("L")}Z`;
+      mid(u) + sign * half(k, u) * (1 + 0.5 * waves(a * 10 + k + 200, TORN.counts, torn(u))) + 0.8 * jag * Math.sin(Math.PI * u) * waves(a * 10 + k + 100, [3, 7, 13, 23], (u * (r1 - r0)) / 150);
+    const slide = (k: number) => (u: number) => TORN.along * Math.min(1, half(k, u) / TORN.out) * waves(a * 10 + k + 300, TORN.counts, torn(u));
+    return `M${[...radial(a, r0, r1, jag / 3, side(7, -1), slide(7)), ...radial(a, r1, r0, jag / 3, side(9, 1), slide(9))].join("L")}Z`;
   };
   /** How far sideways the border at `a` degrees from ring `r0` to `r1` has wandered where it's `r` out. */
   const wander = (a: number, r0: number, r1: number, r: number) => {
