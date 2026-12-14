@@ -1708,6 +1708,16 @@ test("Peacekeeper: Weapon Outrage, Oath of Peace and Arsenal Keepers; Weapons go
   assert.equal(g.objective[0], 16 - 2);
 });
 
+test("Peacekeeper: Arsenal Keepers' Weapons return to the supply with the card", () => {
+  const g = fated("F15");
+  g.gain(0, "weapon");
+  const supply = g.supply.weapon;
+  g.outrage(0, "weapon", null);
+  assert.ok(!g.has(g.players[0], "F1503"));
+  g.decision();
+  assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
+});
+
 test("Warden: Claim Fief attaches Claims of Nobility and places a Seat; the Lord taxes any city in the Fief; Feudal Law's Outrage; a Crisis makes the holder claim; a razed city returns its Seat; Seats and Fief cities advance", () => {
   const g = fated("F16");
   const p = g.players[0];

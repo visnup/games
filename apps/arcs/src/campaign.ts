@@ -3098,6 +3098,12 @@ export class Campaign extends Game {
     super.auto(t);
   }
 
+  decision() {
+    // Arsenal Keepers' Weapons return to the supply once nobody holds the card: Weapons Outrage, Ransacking
+    if (this.arsenal && !this.players.some((p) => this.has(p, "F1503"))) [this.supply.weapon, this.arsenal] = [this.supply.weapon + this.arsenal, 0];
+    return super.decision();
+  }
+
   apply(c: Choice) {
     const t = this.stack[this.stack.length - 1];
     const n = this.n;
@@ -6331,7 +6337,7 @@ export class Campaign extends Game {
     }
     const peacekeeper = of("F15");
     if (peacekeeper >= 0) {
-      let k = this.arsenal + this.players[peacekeeper].slots.filter((r) => r === "weapon").length;
+      let k = (this.has(this.players[peacekeeper], "F1503") ? this.arsenal : 0) + this.players[peacekeeper].slots.filter((r) => r === "weapon").length;
       for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === "weapon" && this.holds(s, peacekeeper)) k++;
       this.advance(peacekeeper, k, 2);
     }
