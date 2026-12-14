@@ -2,7 +2,7 @@
 import type { Campaign } from "../../src/campaign.ts";
 import { AMBITIONS, FAITHFUL } from "../../src/cards.ts";
 import { FAITH } from "../../src/fates.ts";
-import { winning, type Sheets } from "./links.ts";
+import { winning, type Sheets, leads } from "./links.ts";
 
 const pips = (g: Campaign) => (g.faith.length ? FAITHFUL[g.faith.at(-1)! - 1].pips : 10);
 const declared = (g: Campaign) => AMBITIONS.filter((a) => g.markers.some((m) => m.box === a)).length;
@@ -30,6 +30,7 @@ export default {
           },
         },
         { name: "an ambition is declared", holds: (g) => declared(g) > 0 },
+        leads,
         winning,
       ],
       per: (g) => declared(g) * Math.max(3, pips(g)),

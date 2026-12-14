@@ -1,5 +1,6 @@
 /** Types and links that more than one Fate's sheet uses. */
 import type { Campaign } from "../../src/campaign.ts";
+import { AMBITIONS } from "../../src/cards.ts";
 import type { Choice } from "../../src/game.ts";
 
 export type Link = { name: string; holds: (g: Campaign, seat: number) => boolean; grant?: (g: Campaign, seat: number) => void };
@@ -8,6 +9,8 @@ export type Trigger = { task: string } | { turn: true } | { offered: Choice["kin
 export type Source = { name: string; at: string; via?: string[]; trigger: Trigger; links: Link[]; per: (g: Campaign, seat: number) => number };
 export type Sheets = Record<string, Source[]>;
 
+/** First alone in an ambition, declared or not: whether being ahead is the gap, or declaring it. */
+export const leads: Link = { name: "leads an ambition alone, declared or not", holds: (g, seat) => AMBITIONS.some((a) => g.places(a)[seat] === 1) };
 export const regent: Link = { name: "is a Regent", holds: (g, seat) => g.regent[seat] };
 /** Makes `placing` true for `seat` in this campaign only. */
 export const placing: Link = {

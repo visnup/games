@@ -2,7 +2,7 @@
 import type { Campaign } from "../../src/campaign.ts";
 import { AMBITIONS } from "../../src/cards.ts";
 import { SYSTEMS } from "../../src/map.ts";
-import { winning, type Sheets } from "./links.ts";
+import { winning, type Sheets, leads } from "./links.ts";
 
 const near = (g: Campaign, seat: number) => {
   let k = 0;
@@ -36,6 +36,7 @@ export default {
         },
         { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) },
         { name: "leads an ambition, declared or not", holds: (g, seat) => AMBITIONS.some((a) => g.places(a)[seat] === 1) },
+        leads,
         winning,
       ],
       per: (g, seat) => near(g, seat) * new Set(g.markers.flatMap((m) => (m.box ? [m.box] : []))).size,

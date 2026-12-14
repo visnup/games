@@ -78,7 +78,17 @@ function fire(g: Campaign, match: (tr: (typeof SHEETS)[string][number]["trigger"
     if (!match(s.trigger)) continue;
     add(`triggers|${s.name}`);
     add(`capacity|${s.name}`, s.per(g, me));
-    for (let i = 0; i < s.links.length && s.links[i].holds(g, me); i++) add(`link|${s.name}|${i}`);
+    let all = true;
+    s.links.forEach((l, i) => {
+      let ok = false;
+      try {
+        ok = l.holds(g, me);
+      } catch {
+        // a link may read what an earlier one checked
+      }
+      if (ok) add(`alone|${s.name}|${i}`);
+      if ((all &&= ok)) add(`link|${s.name}|${i}`);
+    });
   }
 }
 
@@ -188,7 +198,7 @@ if (import.meta.main) {
       const prev = i ? (r[`link|${s.name}|${i - 1}`] ?? 0) : tr;
       const dead = !flagged && prev > 0 && k / prev < 0.3;
       if (dead) flagged = true;
-      console.log(`${per(`link|${s.name}|${i}`)}  ${l.name}${prev ? ` (${Math.round((100 * k) / prev)}%)` : ""}${dead ? "  ◀ dead link" : ""}`);
+      console.log(`${per(`link|${s.name}|${i}`)}  ${l.name}${prev ? ` (${Math.round((100 * k) / prev)}%, ${Math.round((100 * (r[`alone|${s.name}|${i}`] ?? 0)) / tr)}% alone)` : ""}${dead ? "  ◀ dead link" : ""}`);
     });
     const passed = r[`link|${s.name}|${s.links.length - 1}`] ?? 0;
     if (passed) console.log(`${((r[`spaces|${s.name}`] ?? 0) / passed).toFixed(2).padStart(6)}  spaces a trigger that passed every link: near 0, the bot declines the play`);

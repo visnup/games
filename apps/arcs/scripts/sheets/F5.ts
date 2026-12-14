@@ -1,6 +1,6 @@
 /** The Caretaker. */
 import type { Campaign } from "../../src/campaign.ts";
-import { winning, type Link, type Sheets } from "./links.ts";
+import { winning, type Link, type Sheets, leads } from "./links.ts";
 
 const golems = (g: Campaign, seat: number) => g.golems.filter((x) => x.seat === seat);
 /** Takes every Golem on the map onto the Hearth, as Awaken would. */
@@ -16,7 +16,7 @@ export default {
       name: "Find the Golems: 2 a Golem held, each ambition won",
       at: "won",
       trigger: { task: "endChapter" },
-      links: [holding, { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) }, winning],
+      links: [holding, { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) }, leads, winning],
       per: (g, seat) => 2 * Math.max(1, golems(g, seat).length) * g.markers.filter((m) => m.box).length,
     },
     {

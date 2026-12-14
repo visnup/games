@@ -1,7 +1,7 @@
 /** The Partisan. */
 import type { Campaign } from "../../src/campaign.ts";
 import { AMBITIONS } from "../../src/cards.ts";
-import { COUNTS, winning, type Sheets } from "./links.ts";
+import { COUNTS, winning, type Sheets, leads } from "./links.ts";
 
 const boxes = (g: Campaign) => AMBITIONS.filter((a) => g.markers.some((m) => m.box === a));
 /** Declared ambitions `seat` is winning without Outrage for what they count. */
@@ -23,7 +23,7 @@ export default {
       name: "Ambitions won without Outrage for them: 2 each",
       at: "won",
       trigger: { task: "endChapter" },
-      links: [{ name: "an ambition is declared", holds: (g) => boxes(g).length > 0 }, winning, { name: "is winning one without Outrage for it", holds: (g, seat) => clean(g, seat) > 0 }],
+      links: [{ name: "an ambition is declared", holds: (g) => boxes(g).length > 0 }, leads, winning, { name: "is winning one without Outrage for it", holds: (g, seat) => clean(g, seat) > 0 }],
       per: (g) => 2 * boxes(g).length,
     },
   ],

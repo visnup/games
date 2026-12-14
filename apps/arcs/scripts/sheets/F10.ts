@@ -1,6 +1,6 @@
 /** The Hegemon. */
 import { TYPE } from "../../src/map.ts";
-import { winning, type Sheets } from "./links.ts";
+import { winning, type Sheets, leads } from "./links.ts";
 
 export default {
   "F10|2": [
@@ -20,6 +20,7 @@ export default {
           },
         },
         { name: "3 or more Banners are on the map", holds: (g) => g.banners.length >= 3 },
+        leads,
         winning,
       ],
       per: (g) => 2 * g.banners.length,

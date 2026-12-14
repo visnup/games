@@ -1,8 +1,7 @@
 /** The Admiral. */
 import type { Campaign } from "../../src/campaign.ts";
-import { AMBITIONS } from "../../src/cards.ts";
 import { SLOTS, SYSTEMS } from "../../src/map.ts";
-import { regent, winning, type Sheets } from "./links.ts";
+import { regent, winning, type Sheets, leads } from "./links.ts";
 
 const ports = (g: Campaign, seat: number) => {
   let k = 0;
@@ -39,7 +38,7 @@ export default {
             }
           },
         },
-        { name: "leads an ambition, declared or not", holds: (g, seat) => AMBITIONS.some((a) => g.places(a)[seat] === 1) },
+        leads,
         winning,
         { name: "Imperial ships are in supply", holds: (g) => g.imperial > 0 },
       ],
@@ -50,7 +49,7 @@ export default {
       at: "placed",
       via: ["requisition", "prelude"],
       trigger: { offered: "requisition" },
-      links: [regent, winning],
+      links: [regent, leads, winning],
       per: (g) => Math.min(4, g.imperial),
     },
     {

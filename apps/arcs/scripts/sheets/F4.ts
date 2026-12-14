@@ -1,7 +1,7 @@
 /** The Advocate. */
 import type { Campaign } from "../../src/campaign.ts";
 import { ACTIONS } from "../../src/cards.ts";
-import { placing, type Link, type Sheets } from "./links.ts";
+import { placing, type Link, type Sheets, leads } from "./links.ts";
 
 const overseers: Link = { name: "has Guild Overseers", holds: (g, seat) => g.players[seat].guild.some((c) => c.id === "F403") };
 const DISCARDS = /Prelude:\**\s*You may discard this/;
@@ -63,6 +63,7 @@ export default {
             }
           },
         },
+        leads,
         placing,
       ],
       per: (g, seat) => 3 * Math.max(1, discarding(g, seat)),
@@ -84,6 +85,7 @@ export default {
           },
         },
         { name: "a Court card has no agents and nothing attached", holds: (g) => open(g) > 0 },
+        leads,
         placing,
         { name: "has a Move action this turn", holds: (g, seat) => moves(g, seat) > 0 },
       ],
