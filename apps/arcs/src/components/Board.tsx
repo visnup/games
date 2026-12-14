@@ -815,15 +815,15 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
       style={{ color: SUIT_COLORS[card.suit], background: `linear-gradient(to right, ${SUIT_COLORS[card.suit]} 1.32em, white 1.32em)` }}
       data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}
     >
-      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
+      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
           {declared ? (
-            <span className="font-numbers relative text-[2em] leading-none font-bold">
+            <span className="font-display relative text-[2em] leading-none font-bold">
               0<s className="absolute bottom-[0.1em] left-full ml-[0.1em] text-[0.45em] opacity-60">{card.number}</s>
             </span>
           ) : (
-            <span className="font-numbers text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
+            <span className="font-display text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
           )}
           <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
