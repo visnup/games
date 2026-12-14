@@ -10,6 +10,7 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { RESOURCES } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
@@ -529,6 +530,17 @@ function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
 function Ambitions({ game }: { game: Game }) {
   return (
     <section>
+      <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
+        <h2 className="label m-0">Supply</h2>
+        <div className="flex gap-3">
+          {RESOURCES.map((r) => (
+            <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} data-tip={`${game.supply[r]} ${r} in the supply`}>
+              <Resource r={r} className="size-4" />
+              {game.supply[r]}
+            </span>
+          ))}
+        </div>
+      </div>
       <h2 className="label m-0 mb-2">Ambitions</h2>
       <table className="w-full text-sm">
         <tbody>

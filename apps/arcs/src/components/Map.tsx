@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
-import { cluster, isGate, name, RESOURCES, SLOTS, SYSTEMS, TYPE } from "../map.ts";
+import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
@@ -15,7 +15,7 @@ export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
 export const tint = (game: Game, s: number) => (s < game.n ? SEATS[s] : CAMPAIGN_SEATS[s - game.n]);
 const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);
 
-/** The radii of the supply's hole, the gates' ring and the planets' ring. */
+/** The radii of the center's hole, the gates' ring and the planets' ring. */
 const [HOLE, GATES, RIM] = [92, 168, 312];
 /** The space between systems, and a crack between touching systems that aren't adjacent. */
 const [GAP, CRACK] = [3, 9];
@@ -26,7 +26,7 @@ const CITY = [26, 24].map((v) => (v * 240) / 224);
 
 /**
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its
- * gate is the slice's inner part, around the supply, and its planets split the outer part in three.
+ * gate is the slice's inner part, around the center, and its planets split the outer part in three.
  */
 function layout(clusters: number[]) {
   const step = 360 / clusters.length;
@@ -80,7 +80,6 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
   });
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map" role="img" aria-label="The map">
-      <Supply game={game} />
       {shown.map((s) => {
         const control = game.controller(s);
         const gate = isGate(s);
@@ -159,30 +158,6 @@ function tokens(game: Game, s: number): string[] {
     ...count(game.witnesses, "Witness", "Witnesses"),
     ...(game.seats.some((x) => x?.[0] === s) ? ["Seat"] : []),
   ];
-}
-
-/** The supply's resources in a ring at the map's center, a count under each. */
-function Supply({ game }: { game: Game }) {
-  return (
-    <g aria-label="Supply">
-      <text y={4} textAnchor="middle" className="label fill-white/35 text-[9px]">
-        Supply
-      </text>
-      {RESOURCES.map((r, i) => {
-        const a = ((-90 + i * 72) * Math.PI) / 180;
-        const [x, y] = [50 * Math.cos(a), 50 * Math.sin(a)];
-        const k = game.supply[r];
-        return (
-          <g key={r} transform={`translate(${x} ${y})`} opacity={k ? 1 : 0.35} data-tip={`${k} ${r} in the supply`}>
-            <Resource r={r} x={-12} y={-17} width={24} height={24} />
-            <text y={18} textAnchor="middle" className="fill-white text-[12px] font-bold">
-              {k}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
 }
 
 /**
