@@ -33,6 +33,7 @@ export default {
         { name: "has a Flagship", holds: (g, seat) => !!g.flagship[seat] },
         { name: "its Flagship is at a planet", holds: (g, seat) => !!TYPE[at(g, seat)] },
         { name: "the planet has no Clue", holds: (g, seat) => !g.clues.some((x) => x.system === at(g, seat)) },
+        { name: "holds any resource", holds: (g, seat) => g.players[seat].slots.some((r) => r) },
         resources,
         {
           name: "the planet is a Check or the Portal",
