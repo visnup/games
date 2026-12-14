@@ -126,6 +126,7 @@ These run beside the guide's steps. Steps 3 and 4 above serve both goals: a bot 
 4. **Summits with a person, done on 2026-12-13 (`HISTORY.md`).** Next: one Hard bot asked me for a resource for nothing. Watch whether people take bots' deals, and tune `judge`'s guess of a person's answer if they don't.
 5. **Levels.** The lobby offers Medium and Hard, and seats two Hard bots by default. Hard wins 2.9× a fair share against Medium in campaigns. Count finished online games by who won (a Convex query). If people rarely beat Hard, default to Medium, and add a level between: `fated` with the search on a share of its decisions, measured against both.
 6. **Legibility.** Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Hard leaves objectives unfinished, and to a person that reads as ignoring its Fate. First step: watch three recorded campaigns online and list each move that looks random. Then pick Fates in proportion to their edge, and check the cost with `campaign.ts`.
+7. **Auto-zoom the map to the decision.** When your decision lights systems (a move, a battle, a build), pan and zoom the map to fit them. When it lights none, fit the whole map. The map also doesn't refit when the window changes size: narrowing it leaves the map zoomed in on one corner until you press the fit button.
 
 ## Plan for sophisticated bots
 

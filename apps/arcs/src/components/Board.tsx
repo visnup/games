@@ -132,10 +132,13 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <section
         ref={boxRef}
         data-decision={mine ? n : undefined}
-        className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-4 shadow-2xl ${!open && mine ? "animate-pulse ring-2 ring-white/60" : ""}`}
+        className={`panel fixed bottom-3 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
+        style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
-        <button className="quiet absolute top-2 right-2 z-10 px-2 text-lg leading-none" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
-          {open ? "▾" : "▴"}
+        <button className="absolute top-[1.2rem] right-3 z-10 bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+          <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6l5 5 5-5" />
+          </svg>
         </button>
         {viewing !== null ? (
           <div className="flex items-center gap-2 pr-6">
@@ -145,7 +148,11 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             </button>
           </div>
         ) : !open ? (
-          <button className="label m-0 block w-full bg-transparent p-0 text-left text-inherit" onClick={() => setOpen(true)}>
+          <button
+            className="label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left text-inherit"
+            style={mine && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
+            onClick={() => setOpen(true)}
+          >
             {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
           </button>
         ) : game.over ? (
@@ -156,7 +163,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : mine ? (
           <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
-          <p className="m-0 animate-pulse">Waiting for {decision ? who(decision.seat) : "…"}</p>
+          <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {decision ? who(decision.seat) : "…"}</h2>
         )}
         {open && back.length > 0 && (
           <button className="quiet mt-2 text-sm" onClick={() => undoBack(back[0])}>
@@ -534,7 +541,7 @@ function Round({ game, who }: { game: Game; who: (s: number) => string }) {
   );
   const slot = (label: string, children: ReactNode, className = "") => (
     <div className={`flex flex-col justify-between ${className}`}>
-      <div className="flex min-h-[8rem] gap-1">{children}</div>
+      <div className="flex min-h-[8rem] items-end gap-1">{(Array.isArray(children) ? children.length : children) ? children : <div className="card mb-[1.2rem] border border-dashed border-white/20" />}</div>
       <span className="text-center text-[0.6rem] tracking-wide uppercase opacity-60">{label}</span>
     </div>
   );
