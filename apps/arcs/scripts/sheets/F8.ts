@@ -6,6 +6,7 @@ import { winning, type Sheets, leads } from "./links.ts";
 
 const pips = (g: Campaign) => (g.faith.length ? FAITHFUL[g.faith.at(-1)! - 1].pips : 10);
 const declared = (g: Campaign) => AMBITIONS.filter((a) => g.markers.some((m) => m.box === a)).length;
+const ideal = (g: Campaign) => AMBITIONS.filter((a, i) => g.ideals[i] && g.markers.some((m) => m.box === a));
 
 export default {
   "F8|1": [
@@ -34,6 +35,24 @@ export default {
         winning,
       ],
       per: (g) => declared(g) * Math.max(3, pips(g)),
+    },
+  ],
+  "F8|2": [
+    {
+      name: "Develop the Ideals of your Faith: 1 a Power from an Ideal ambition won",
+      at: "won",
+      trigger: { task: "endChapter" },
+      links: [
+        { name: "an ambition is declared", holds: (g) => declared(g) > 0 },
+        {
+          name: "a declared ambition has an Ideal",
+          holds: (g) => ideal(g).length > 0,
+          /** An Ideal on every ambition, as a Faithful card played each declare would. */
+          grant: (g) => void (g.ideals = AMBITIONS.map((_, i) => g.ideals[i] ?? g.doctrine ?? "zeal")),
+        },
+        { name: "is first alone in an Ideal ambition", holds: (g, seat) => ideal(g).some((a) => g.places(a)[seat] === 1) },
+      ],
+      per: (g, seat) => ideal(g).reduce((x, a) => x + g.markers.filter((m) => m.box === a).reduce((y, m) => y + m.first, 0) + g.bonus(g.players[seat]), 0),
     },
   ],
 } satisfies Sheets;

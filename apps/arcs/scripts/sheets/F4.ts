@@ -9,6 +9,8 @@ const discarding = (g: Campaign, seat: number) => g.players[seat].guild.filter((
 /** Court cards Recover can attach to: no agents and nothing attached. */
 const open = (g: Campaign) => g.court.filter(({ card, agents }) => !agents.some(Boolean) && !g.attachments.some((x) => x.under === card)).length;
 const guilds = (g: Campaign) => g.courtDiscard.filter((c) => c.kind === "guild").length;
+const suits = (g: Campaign, seat: number) => new Set(g.players[seat].guild.map((c) => c.suit)).size;
+const fewer = (g: Campaign, seat: number) => g.players.filter((p) => p.guild.length < g.players[seat].guild.length).length;
 /** Move actions the turn's card and Fuel could pay for. */
 const moves = (g: Campaign, seat: number) => {
   const t = g.turn;
@@ -90,6 +92,37 @@ export default {
         { name: "has a Move action this turn", holds: (g, seat) => moves(g, seat) > 0 },
       ],
       per: (g, seat) => 2 * Math.max(1, Math.min(moves(g, seat), guilds(g), open(g))),
+    },
+  ],
+  /** Both advance in `secondEnd` in one call, so the funnel puts all their spaces on the first. */
+  "F4|2": [
+    {
+      name: "Connect with the Guilds, at a chapter's end: 1 a suit of Guild card held (spaces of both sources)",
+      at: "secondEnd",
+      trigger: { task: "endChapter" },
+      links: [
+        { name: "has a Guild card", holds: (g, seat) => suits(g, seat) > 0 },
+        {
+          name: "has Guild cards of 3 suits",
+          holds: (g, seat) => suits(g, seat) >= 3,
+          /** A Guild card of each missing suit from the Court deck, once. */
+          grant: (g, seat) => {
+            const p = g.players[seat];
+            for (let i = g.courtDeck.length - 1; i >= 0; i--) {
+              const c = g.courtDeck[i];
+              if (c.kind === "guild" && !p.guild.some((x) => x.suit === c.suit)) p.guild.push(g.courtDeck.splice(i, 1)[0] as never);
+            }
+          },
+        },
+      ],
+      per: suits,
+    },
+    {
+      name: "Improve Your Standing, at a chapter's end: 1 a Rival with fewer Guild cards (counted above)",
+      at: "secondEnd",
+      trigger: { task: "endChapter" },
+      links: [{ name: "has more Guild cards than a Rival", holds: (g, seat) => fewer(g, seat) > 0 }],
+      per: fewer,
     },
   ],
 } satisfies Sheets;

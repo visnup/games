@@ -4221,7 +4221,7 @@ export class Campaign extends Game {
       this.fresh[c.system][this.B]--;
       this.damaged[c.system][this.B]++;
       this.infest(c.system, 1, true);
-      this.advance(seat, this.damaged[c.system][this.B] - before - 1, 2);
+      if (this.fate[seat] === "F13") this.advance(seat, this.damaged[c.system][this.B] - before - 1, 2);
       return;
     }
     if (c.kind === "fragment") {

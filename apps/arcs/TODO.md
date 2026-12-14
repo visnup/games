@@ -49,7 +49,10 @@ The goal through 2026-12-14 8 am: a repeatable method that finds a Fate's engine
    - The Admiral: be winning an ambition when an Edict comes. It leads one at only 32% of Edicts.
    - The Caretaker: take Golems early and hold them through chapter ends.
    - The Magnate: hold 3 resources going into each Summit it calls.
-4. **The A Fates' Act II sheets are still to write,** the same way.
+4. **The A Fates' Act II, from their sheets:**
+   - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% complete to 68.4%.
+   - The Steward: fill the Imperial Trust. The War policy's Demand takes nothing. A resource of each type there took it from 5.6% to 53.3%.
+   - The Magnate's two sources hold about half its start spaces. Its sheet is missing a source, or it needs every link to hold.
 
 ## Plan, in order
 
