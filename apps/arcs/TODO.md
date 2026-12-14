@@ -172,6 +172,7 @@ Two claims agree with people, and the guide can say so. The B list's bottom two 
 
 Each needs a follow-up. Most are also known gaps in `README.md`.
 
+- **The funnel plays only 3 and 4 players.** At 2 players the forced Founder completes 0% of Act I and the Magnate 10% (2,000-campaign brackets, 2026-12-14). The Founder starts 18 spaces from the end there, against 14 at 4 players. Follow-up: a `--players 2` funnel run for the A Fates before the guide's 2-player tables.
 - **The review judges a plan by how Medium would finish it.** In the 2-player game at /bison on 2026-12-13, its costliest plays were influencing and securing Loyal Keepers and Secret Order. The player used both at once: Loyal Keepers to secure with other resources, Secret Order to keep leading and declaring Empath. They won 42 to 18. Playouts with Medium in their seat preferred moving ships, by 13 to 21 points of win to the game's end. Follow-up: measure whether Medium uses those two cards' abilities, then flag costs whose better option skips a Court card the player then used.
 
 - **The Peacekeeper may keep counting Arsenal Keepers' Weapons after losing the card.** Weapons Outrage discards Weapon-suit Guild cards, Arsenal Keepers included (`game.ts:762`). `secondEnd` reads `arsenal` without checking that the Peacekeeper still holds it (read in the code, 2026-12-13, untested). Follow-up: a test, then return the Weapons with the card.
