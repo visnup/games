@@ -778,7 +778,9 @@ function Card({ card, declared }: { card: CardType; declared?: boolean }) {
           )}
           <span className="relative mt-[0.3em] ml-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
-              <span key={i} className="absolute size-[0.6em] rounded-full bg-current" style={{ left: `${(i % 2) * 0.5}em`, top: `${i * 0.45}em` }} />
+              <svg key={i} viewBox="28 60 168 168" className="absolute size-[0.6em] fill-current" style={{ left: `${(i % 2) * 0.5}em`, top: `${i * 0.45}em` }}>
+                <path d="M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z" />
+              </svg>
             ))}
           </span>
         </span>
