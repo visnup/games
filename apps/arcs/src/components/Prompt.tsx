@@ -144,7 +144,7 @@ export function Prompt({
   const sources = [...new Set(into.map((o) => o.c.from))];
   return (
     <>
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2 pr-14">
         <h2 className="label m-0">{place(at)}</h2>
         <button className="quiet text-sm" onClick={() => setPicking({ at: null, to: null })}>
           Back
