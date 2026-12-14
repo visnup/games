@@ -585,7 +585,12 @@ function Ambitions({ game }: { game: Game }) {
                   <AmbitionIcon a={a} className="size-4" /> {a}
                 </td>
                 <td className="w-1/2 pl-3 text-xs opacity-80">
-                  {markers.map((m) => `${m.first}/${m.second}`).join(" + ")}
+                  {markers.map((m, i) => (
+                    <span key={i}>
+                      {i > 0 && " + "}
+                      <span className={UNDERLINES[1]}>{m.first}</span>/<span className={UNDERLINES[2]}>{m.second}</span>
+                    </span>
+                  ))}
                   {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
                     <span className="ml-1" data-tip="Facedown Conspiracies">
                       {game.plots.filter((x) => x.box === a).length} ⧉
