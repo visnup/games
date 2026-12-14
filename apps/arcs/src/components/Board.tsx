@@ -15,6 +15,7 @@ import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
+import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { Building, cardImage, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
@@ -148,7 +149,10 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             {game.over ? "Game over" : mine ? "Your decision" : `Waiting for ${decision ? who(decision.seat) : "…"}`}
           </button>
         ) : game.over ? (
-          <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
+          <>
+            <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
+            {seat >= 0 && !saved.campaign && <Review setup={setup(saved)} log={saved.log} seat={seat} names={saved.seats.map((_, s) => who(s))} show={(k) => setViewing(Math.max(0, k - 1))} />}
+          </>
         ) : mine ? (
           <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
