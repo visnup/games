@@ -91,7 +91,7 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
 /** `r`'s icon in its color, as an SVG that nests in the map's SVG too. */
 export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} field={FIELDS[r]} {...props} />;
 
-const BY_NAME = new Map<string, { text: string; suit?: string; court?: boolean }>([
+const BY_NAME = new Map<string, { id: string; print?: string; text: string; suit?: string; court?: boolean }>([
   ...[...COURT, ...[...CAMPAIGN_CARDS.values()].filter((c) => c.kind !== "lore")].map((c) => [c.name, { ...c, court: true }] as const),
   ...[...LEADERS, ...LORE].map((c) => [c.name, c] as const),
 ]);
@@ -102,6 +102,9 @@ const PIECES = new RegExp(
     .join("|")})|\\b(material|fuel|weapon|relic|psionic)s?\\b|(?<=^Build )a (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
+/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none. */
+export const cardImage = (c: { id: string; print?: string }) => (c.id.startsWith("FAITH") ? undefined : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`);
+
 /** A Court card's suit, or the Vox icon. */
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
 
@@ -110,7 +113,7 @@ export function CourtName({ name }: { name: string }) {
   const c = BY_NAME.get(name);
   if (!c) return <span className="whitespace-nowrap">{name}</span>;
   return (
-    <span data-tip={c.text.replace(/\*/g, "")} className="cursor-help whitespace-nowrap">
+    <span data-tip={c.text.replace(/\*/g, "")} data-card={cardImage(c)} className="cursor-help whitespace-nowrap">
       {c.court && <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />}
       <span className="underline decoration-dotted underline-offset-2">{name}</span>
     </span>

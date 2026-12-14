@@ -15,7 +15,7 @@ import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Tip } from "./Tip";
-import { Building, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
+import { Building, cardImage, CourtName, CourtSuit, Icon, Initiative, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -569,34 +569,44 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   return (
     <section>
       <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {game.court.map(({ card, agents }, i) => (
-          <li key={i} className="border-t border-white/10 pt-2 text-sm first:border-0 first:pt-0">
-            <div className="flex items-center gap-2">
-              <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
-              <b className="flex-1">
-                {card.name}
-                {game instanceof Campaign &&
-                  game.courts
-                    .filter((x) => x.card.id === card.id)
-                    .map((x) => (
-                      <span key={x.fief} className="ml-2 text-xs font-normal opacity-75">
-                        Court token, cluster {x.fief + 1}
-                      </span>
-                    ))}
-              </b>
-              {agents.map((k, seat) => (k ? <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" /> : null))}
-              {picks
-                .filter((p) => p.card === i)
-                .map((p) => (
-                  <button key={p.kind} className="primary px-2 py-0.5 text-xs" onClick={() => choose(p.i)}>
-                    {p.kind === "influence" ? "Influence" : "Secure"}
-                  </button>
-                ))}
-            </div>
-            <CardText text={card.text} />
-          </li>
-        ))}
+      <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
+        {game.court.map(({ card, agents }, i) => {
+          const image = cardImage(card);
+          const text = card.text.replace(/\*/g, "");
+          return (
+            <li key={i} className={`flex flex-col gap-1 text-sm ${image ? "" : "col-span-2"}`}>
+              {image ? (
+                <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-lg" />
+              ) : (
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
+                    <b>{card.name}</b>
+                  </div>
+                  <CardText text={card.text} />
+                </div>
+              )}
+              {game instanceof Campaign &&
+                game.courts
+                  .filter((x) => x.card.id === card.id)
+                  .map((x) => (
+                    <span key={x.fief} className="text-xs opacity-75">
+                      Court token, cluster {x.fief + 1}
+                    </span>
+                  ))}
+              <div className="flex flex-wrap items-center gap-1">
+                {agents.map((k, seat) => (k ? <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" /> : null))}
+                {picks
+                  .filter((p) => p.card === i)
+                  .map((p) => (
+                    <button key={p.kind} className="primary px-2 py-0.5 text-xs" onClick={() => choose(p.i)}>
+                      {p.kind === "influence" ? "Influence" : "Secure"}
+                    </button>
+                  ))}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
