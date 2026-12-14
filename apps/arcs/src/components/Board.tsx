@@ -176,7 +176,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           </button>
         )}
       </section>
-      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
+      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto xl:h-auto xl:max-h-[calc(100dvh-1rem)] xl:self-start">
         <Round game={game} who={who} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="xl:hidden">
