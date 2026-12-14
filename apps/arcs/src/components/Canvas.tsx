@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, at the top. */
-export function Canvas({ width, height, children, controls, className = "" }: { width: number; height: number; children: React.ReactNode; controls?: React.ReactNode; className?: string }) {
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. */
+export function Canvas({ width, height, children, controls, clear = 0, className = "" }: { width: number; height: number; children: React.ReactNode; controls?: React.ReactNode; clear?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -12,8 +12,8 @@ export function Canvas({ width, height, children, controls, className = "" }: { 
   const fit = useCallback(() => {
     const r = ref.current!.getBoundingClientRect();
     const s = Math.min(r.width / width, r.height / height, 1.5);
-    setView({ s, x: (r.width - width * s) / 2, y: 0 });
-  }, [width, height]);
+    setView({ s, x: (r.width - width * s) / 2, y: Math.min(0, (r.height - clear - height * s) / 2) });
+  }, [width, height, clear]);
   useLayoutEffect(fit, [fit]);
 
   const zoom = useCallback((f: number, cx?: number, cy?: number) => {
