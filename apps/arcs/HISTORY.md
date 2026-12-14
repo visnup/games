@@ -436,3 +436,11 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - With starports, it was winning an ambition at 14% to 30% of Edicts. It led any ambition, declared or not, at 32%.
   - Medium also declined the Foundries in Act I: the `foundry` step plays only in Act II. `forges` uses them while winning.
   - Grants size each link. Granting starports and winning, with `forges`, took completion from 2.8% to 31.3%. Granting starports alone gave 9.8%. Winning alone gave 8.8%. The real steps without grants (`navy2`, `docks`, `yard`, `forges`, `timing`) completed 0% to 3%: winning at the Edict stays the dead link.
+- 2026-12-13, the funnel on every A Fate's Act I, forced in one `fated` seat, 200 campaigns a run (subagents wrote the sheets from the cards). Completion now, then with the funnel's weakest link granted:
+  - The Advocate, 31% to 76%: holding a Guild card whose Prelude discards it held at 18% of its turns. Granting 3 Guild cards in the Court discard pile gave 57.5%, and first or second place 42%. All three gave 97.5%. A step securing such cards from the Court row (`spent`) gave 34.0% (400 campaigns): the row rarely holds them.
+  - The Believer, 4.5% to 37%: it had Taught 4 times at 15% of chapter ends.
+  - The Caretaker, 11% to 32%: all 4 Golems on the Hearth from the first turn. Waking them moved spaces from holding to spending, without adding any.
+  - The Magnate, 49.5% to 60%: 3 resources held at each Summit it calls. Its Summits already work: `summon` and `propose` are in `PLAYER`.
+  - The Founder, 24% to 28.5%: an Outlaw from the first turn. Its spaces come from systems controlled at chapter ends, about 2.9 a chapter.
+  - The Steward, 18%, and the Partisan, 20%: no dead link. The Steward advances by Power per ambition won as First Regent, and it wins a declared ambition at 57% of chapter ends.
+
