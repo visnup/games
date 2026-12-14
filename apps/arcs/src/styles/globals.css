@@ -24,8 +24,14 @@
 
   body {
     font-weight: 500;
-    background: radial-gradient(circle at 50% 30%, #241e4a, var(--table) 70%) fixed;
     color: white;
+  }
+
+  /* a phone's Safari strip paints flat theme-color beside the page, so the vignette is only for wider screens */
+  @media (min-width: 900px) {
+    body {
+      background: radial-gradient(circle at 50% 30%, #241e4a, var(--table) 70%) fixed;
+    }
   }
 
   button {
