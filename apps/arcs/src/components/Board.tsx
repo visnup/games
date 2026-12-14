@@ -606,15 +606,17 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                       Court token, cluster {x.fief + 1}
                     </span>
                   ))}
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex min-h-6 flex-wrap items-center gap-1">
                 {agents.map((k, seat) => (k ? <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" /> : null))}
-                {picks
-                  .filter((p) => p.card === i)
-                  .map((p) => (
-                    <button key={p.kind} className="primary px-2 py-0.5 text-xs" onClick={() => choose(p.i)}>
-                      {p.kind === "influence" ? "Influence" : "Secure"}
-                    </button>
-                  ))}
+                <span className="ml-auto flex gap-1">
+                  {picks
+                    .filter((p) => p.card === i)
+                    .map((p) => (
+                      <button key={p.kind} className="primary px-2 py-0.5 text-xs" onClick={() => choose(p.i)}>
+                        {p.kind === "influence" ? "Influence" : "Secure"}
+                      </button>
+                    ))}
+                </span>
               </div>
             </li>
           );
