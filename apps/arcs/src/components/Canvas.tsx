@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner, or at `corner`'s when that shows. */
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner, or at `corner`'s top right when that shows. */
 export function Canvas({
   width,
   height,

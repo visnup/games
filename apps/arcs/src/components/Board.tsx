@@ -400,7 +400,7 @@ function Seats({
           )}
         </section>
       ))}
-      {game.players.length % 2 === 1 && <div ref={corner} className="min-[900px]:hidden" />}
+      <div ref={corner} className={`min-[900px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />
     </div>
   );
 }
