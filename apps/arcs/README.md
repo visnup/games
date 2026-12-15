@@ -466,14 +466,16 @@ Fates the kit changes:
 | Peacekeeper | II  |        8.3% |      8.3% |       24.3% |     27.8% |
 | Pacifist    | II  |       23.6% |     24.5% |       27.6% |     28.2% |
 | Judge       | III |        4.8% |      6.5% |       14.7% |     14.8% |
+| Steward     | I   |       25.2% |     75.1% |       35.2% |     35.5% |
+| Steward     | II  |        8.0% |     15.4% |       32.2% |     31.7% |
 
 - **Admiral.** The kit's new Act I objective is 20 spaces. The Fate-player never completes it, and it ends Act I with 15.9 spaces left. Ambitions give 2.6 spaces: it wins about 1 ambition as a Regent, with the Empire in 2.4 clusters. Trophies give 4.0. Placing Imperial ships gives almost nothing. Requisition Ships and the kit's Escalation both place them at Regents' starports, and bots build 0.05 starports a campaign. Building starports to place at didn't move the spaces left.
 - **Magnate.** It gains the most: 9 points of Act I completion, with wins unchanged.
 - **Pathfinder.** The kit makes Uncover an Influence action. Today's card makes it a free Prelude action. So the Pathfinder finds the Portal less often: on 1.67 spaces a campaign against 2.20. With its Flagship where it can uncover, the kit's Fate-player leads or follows for an Influence pip. That's worth about 4 points of completion. The Pathfinder still completes 7 points less often than on today's cards.
 - **Hegemon.** Down 3.6 points, near the noise.
-- **Peacekeeper.** Completion is the same. Its wins rose 3.5 points, probably from the gate ships the kit has it place at Peace. That cause is unchecked.
+- **Peacekeeper.** Completion is the same: its Weapons held and Weapons planets controlled give the same spaces on both rule sets (1,600 campaigns each). Its wins rose 3.5 points, probably from the gate ships the kit has it place at Peace. That cause is unchecked.
 - **Believer, Caretaker, Pacifist and Judge.** Within the noise, or close to it.
-- **Steward.** Not measured. The Fate-player never picks it, since it ranks lowest in its list.
+- **Steward.** The kit's Steward starts as First Regent. Its objective advances by the chapter's number each time it resolves Govern the Imperial Reach, and by the Power it scores as First Regent. It completes Act I three times as often, with the same wins. The Fate-player never picks the Steward on its own, since it ranks lowest in its list, so its rows come from 8,000 campaigns that dealt it to one seat.
 - **Pirate.** The kit changes only its Act III, which the Fate-player reaches too rarely to measure.
 
 Fates with no tweak, which the kit's core changes moved:
@@ -489,7 +491,7 @@ Fates with no tweak, which the kit's core changes moved:
 
 - **Founder.** Under the kit, a Regent becomes an Outlaw only by declaring an ambition and placing an Outlaw title on the card. So leave in Act I's second chapter as well as the first. Leaving only in the first, the Founder completes 23.9% of the time. Leaving in both, it completes 35.2%, more than on today's cards, with the same wins.
 - **Advocate.** Guild Envoys Convene now buries unagented Guild cards at every Council, at every player count. That costs the Advocate most of its 7 points. With the burying turned off, it completed 37.4% (3,000 campaigns). Guarding those Guild cards with agents didn't help.
-- **Warden.** It gains 4 to 5 points in Acts II and III. The cause is unchecked.
+- **Warden.** It gains 4 to 5 points in Acts II and III. Its Seats and Fiefs give the same spaces on both rule sets (1,600 campaigns each), so the cause is still unknown.
 - **Conspirator.** It loses 4 points. Its Conspiracies land and survive at the same rates on both rule sets, so the cause is still unknown.
 - **Partisan.** It loses 4 points of wins in Act II, on about 400 seats, near the noise.
 
