@@ -25,6 +25,13 @@ export default function Ships() {
   g.fresh[e][g.n + 1] = 2;
   g.damaged[e][g.n + 1] = 1;
   g.fresh[f][1] = 8;
+  // 3.1, 5.3 and 6.1 sit by 3 and 9 o'clock, with 2.3
+  g.fresh[9][0] = 3;
+  g.fresh[9][2] = 2;
+  g.fresh[19][1] = 4;
+  g.damaged[19][1] = 1;
+  g.fresh[21][2] = 5;
+  g.fresh[21][0] = 1;
   const gates = shown.filter((s) => s % 4 === 0);
   [
     [[0, 2]],
