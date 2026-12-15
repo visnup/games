@@ -1,11 +1,19 @@
 import { Campaign } from "../../campaign.ts";
 import { Canvas } from "../../components/Canvas";
 import { Map, MAP_SIZE } from "../../components/Map";
+import { useRouter } from "next/router";
 import { mulberry32 } from "../../game.ts";
 
-/** A campaign map with fleets of every size and mix, to check how ships draw. */
+/** A campaign map with fleets of every size and mix, to check how ships draw. `?out=2,5` takes those clusters out of play, counting from 1. */
 export default function Ships() {
+  const { query } = useRouter();
   const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: ["F5", "F2", "F3"] });
+  const out = String(query.out ?? "")
+    .split(",")
+    .filter(Boolean)
+    .map((c) => Number(c) - 1);
+  g.setup = { ...g.setup, blocked: out };
+  g.blocked = g.blocked.map((_, s) => out.includes(Math.floor(s / 4)));
   for (let d = g.decision(); d && g.era === 1 && g.chapter === 1 && d.options.some((o) => o.kind === "fate"); d = g.decision()) g.apply(d.options[0]);
   const shown = Array.from({ length: 24 }, (_, s) => s).filter((s) => !g.blocked[s]);
   const planets = shown.filter((s) => s % 4);
@@ -55,9 +63,8 @@ export default function Ships() {
       [2, 1],
       [g.n + 1, 2],
     ],
-  ].forEach((fleet, i) => fleet.forEach(([seat, n]) => (g.fresh[gates[i]][seat] = n)));
-  g.damaged[gates[1]][1] = 2;
-  g.damaged[gates[2]][0] = 1;
+  ].forEach((fleet, i) => fleet.forEach(([seat, n]) => gates[i] !== undefined && (g.fresh[gates[i]][seat] = n)));
+  if (gates.length > 2) ((g.damaged[gates[1]][1] = 2), (g.damaged[gates[2]][0] = 1));
   return (
     <main className="h-dvh">
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">

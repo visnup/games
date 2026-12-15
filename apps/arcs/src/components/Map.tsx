@@ -399,9 +399,9 @@ export function Map({
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
         // each seat's ships pack apart, so its color reads on its own, the smallest fleet nearest the planet
         const fleets = (Object.values(Object.groupBy(swimmers(game, s, counts), (f) => f.seat)) as Swimmer[][]).toSorted((a, b) => a.length - b.length);
-        // across the wedge, but along it near 3 and 9 o'clock, where across would fall straight down or up
+        // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up
         const middle = (span(s).a0 + span(s).a1) / 2;
-        const heading = Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
+        const heading = !gate && Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
