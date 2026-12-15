@@ -352,7 +352,7 @@ function Seats({
                 ))}
               </span>
             )}
-            <span className="font-numbers ml-auto text-lg" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
+            <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
               {p.power}
             </span>
           </div>
