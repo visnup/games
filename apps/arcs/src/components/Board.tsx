@@ -18,7 +18,7 @@ import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from 
 import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
-import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Resource, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -576,8 +576,8 @@ const faceup = (cards: CardType[]) =>
     .map(
       ([suit, cs]) =>
         `${suit}: ${cs!
-          .map((c) => (c.mandate ? "M" : c.number))
-          .toSorted((a, b) => Number(a) - Number(b))
+          .toSorted((a, b) => a.number - b.number)
+          .map((c) => `${c.mandate ? "M" : c.number}${"✦".repeat(c.pips)}`)
           .join(" ")}`,
     )
     .join("\n");
@@ -944,9 +944,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
           )}
           <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
-              <svg key={i} viewBox="28 60 168 168" className="absolute size-[0.6em] fill-current" style={{ left: `${card.pips === 1 ? 0.25 : (i % 2) * 0.5}em`, top: `${i * 0.45}em` }}>
-                <path d="M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z" />
-              </svg>
+              <Pip key={i} className="absolute size-[0.6em]" style={{ left: `${card.pips === 1 ? 0.25 : (i % 2) * 0.5}em`, top: `${i * 0.45}em` }} />
             ))}
           </span>
         </span>

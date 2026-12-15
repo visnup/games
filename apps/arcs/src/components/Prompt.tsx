@@ -7,7 +7,7 @@ import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { SEATS } from "./Map";
-import { AmbitionIcon, fateImage, WithIcons } from "./Resource";
+import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -117,7 +117,9 @@ export function Prompt({
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
               <li key={name} className="flex flex-wrap items-center justify-end gap-1">
-                <span className="mr-auto pl-2 text-sm">{name}</span>
+                <span className="mr-auto pl-2 text-sm">
+                  <WithPips text={name} />
+                </span>
                 {plays.map(({ c, i }) => (
                   <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
                     {how(c)}

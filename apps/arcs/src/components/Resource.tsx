@@ -141,6 +141,27 @@ export function CourtName({ name }: { name: string }) {
 }
 
 /** `text` with each Court card's name hovering its text, each resource's name as its icon, and a built piece as its icon in `color`. */
+/** An action card's pip, a four-pointed star. */
+export const Pip = (props: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="28 60 168 168" fill="currentColor" {...props}>
+    <path d="M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z" />
+  </svg>
+);
+
+/** `text` with each run of ✦ drawn as that many pips. */
+export const WithPips = ({ text }: { text: string }) =>
+  text.split(/(✦+)/).map((run, i) =>
+    i % 2 ? (
+      <span key={i} className="inline-flex align-[-0.05em]" aria-label={`${run.length} pip${run.length === 1 ? "" : "s"}`}>
+        {Array.from(run, (_, k) => (
+          <Pip key={k} className="size-[0.7em]" />
+        ))}
+      </span>
+    ) : (
+      run
+    ),
+  );
+
 export function WithIcons({ text, color }: { text: string; color?: string }) {
   const icon = "inline size-[1.1em] align-[-0.2em]";
   return text
@@ -159,7 +180,7 @@ export function WithIcons({ text, color }: { text: string; color?: string }) {
           <Building key={i} kind={run as "city" | "starport"} color={color ?? "#ddd"} className={icon} />
         )
       ) : (
-        run
+        <WithPips key={i} text={run} />
       ),
     );
 }
