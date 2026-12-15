@@ -27,7 +27,7 @@ export function Canvas({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0 });
-  const [corner, setCorner] = useState({ top: 12, right: 12 });
+  const [corner, setCorner] = useState({ top: 0, right: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
 
@@ -39,8 +39,7 @@ export function Canvas({
     setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + (f.height - clear - height * s) / 2 });
     const c = at?.current?.getBoundingClientRect();
     const k = c?.width ? c : f;
-    const pad = c?.width ? 0 : 12;
-    setCorner({ top: k.top - r.top + pad, right: r.right - k.right + pad });
+    setCorner({ top: k.top - r.top, right: r.right - k.right });
   }, [width, height, clear, frame, at]);
   useLayoutEffect(fit, [fit]);
   useEffect(() => {
