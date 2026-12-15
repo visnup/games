@@ -221,6 +221,7 @@ The user confirmed this campaign reading on 2026-12-14:
 
 The user confirmed this campaign reading on 2026-12-15:
 
+- A card's type is the word printed at its bottom: a Guild card says Guild, a Vox card Vox, a lore card Lore. The cards repo's tags record it. Every card printed Guild or Vox there is a `guild` or `vox` card in the engine (checked 2026-12-15).
 - A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
 
 Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
