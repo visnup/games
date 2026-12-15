@@ -397,8 +397,8 @@ export function Map({
         const buildings = spots(s, slots);
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
-        // each seat's ships pack apart, so its color reads on its own
-        const fleets = Object.values(Object.groupBy(swimmers(game, s, counts), (f) => f.seat)) as Swimmer[][];
+        // each seat's ships pack apart, so its color reads on its own, the smallest fleet nearest the planet
+        const fleets = (Object.values(Object.groupBy(swimmers(game, s, counts), (f) => f.seat)) as Swimmer[][]).toSorted((a, b) => a.length - b.length);
         // across the wedge
         const heading = (span(s).a0 + span(s).a1) / 2 + 90;
         const marks = tokens(game, s);
