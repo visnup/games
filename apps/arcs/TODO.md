@@ -45,7 +45,7 @@ The gut check against people, at 3 and 4 players only:
 1. **Each Fate's engine, from the funnel (`HISTORY.md`).** Write each as grouped steps, A/B at 4,000 campaigns a side, biggest grant first. The B and C Fates with the largest grants:
    - The Pirate, Act II: steal and never spend from the Hoard. 5 resources on the Hoard took it from 2.5% to 87.7%.
    - The Planet Breaker, Act II: take the Fragments early to get the Hammer sooner. The Hammer from the first turn took it from 22% to 76.5%.
-   - The Pathfinder, Act II: keep resources that pay for Clues where it's heading, and route to the planets the Clues allow. Both grants took it from 29.9% to 91.2%.
+   - The Pathfinder, Act II: keep resources that pay for Clues where it's heading. Both grants took it from 29.9% to 91.2%. `lean` routes now, at 35.9% complete. Keeping resources is untried.
    - The Peacekeeper, Act II: take Weapons from the start. Weapons on Arsenal Keepers took it from 14.4% to 53.4%.
    - The Warden, Act II: claim a Fief every chapter. A Seat in every cluster with its city took it from 37.6% to 63.8%.
    - The Guardian, Act III: hold Material and Fuel planets. Ships on them took it from 20% to 32.9%.

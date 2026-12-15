@@ -701,6 +701,17 @@ export const TRY: Record<string, Step> = {
     if (fits(f.system)) return;
     return toward(c, d, fits, (o) => !!o.flagship);
   },
+  /** `route`, taking along the fewest fresh ships, so the rest hold what they control. */
+  lean(g, d) {
+    const k = TRY.route(g, d);
+    if (k === undefined) return;
+    const o = d.options[k] as Of<"move">;
+    let best = k;
+    d.options.forEach((x, i) => {
+      if (x.kind === "move" && x.flagship && x.from === o.from && x.to === o.to && x.fresh < (d.options[best] as Of<"move">).fresh) best = i;
+    });
+    return best;
+  },
   /** The Planet Breaker takes every Fragment it can. */
   shards: take("fragment"),
   /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's. */
@@ -1186,6 +1197,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   parade: ["parade"],
   psi: ["tax", "gain"],
   route: ["move"],
+  lean: ["move"],
   oracle: ["foil"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
@@ -1421,6 +1433,7 @@ const TRY_OWN: Record<string, string> = {
   parade: "F2",
   psi: "F14",
   route: "F9",
+  lean: "F9",
   leave: "F2",
   armory: "F15",
   drift: "F11",
@@ -1496,9 +1509,11 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * The Redeemer's `relic`, from the funnel: 20.0% complete to 25.2%, wins 47.3% to 48.3% (8,000 campaigns a side).
  * The Steward's `bargain`, from `--picks`: Act I 20.6% complete to 25.0%, wins 62.6% to 63.5% (8,000 campaigns a side).
  * The Founder's `parade`, from `--picks`: Act I 9.5% complete to 20.2%, wins 59.5% to 60.0% (8,000 campaigns a side).
+ * The Pathfinder's `lean` in place of `route`, from the funnel: Act II 31.5% complete to 35.9%, wins 25.6% to 24.3%
+ * (`act.ts --force`, 4,000 campaigns a side).
  */
 export const PLAYER = [
-  "route",
+  "lean",
   "leave",
   "escalate",
   "navy",
