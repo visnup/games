@@ -83,7 +83,7 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
           d={shape.d}
           transform={shape.transform}
           {...(name === "broken" && { fillOpacity: 0.2, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })}
-          {...((name === "ship" || name === "flagship") && { style: { stroke: `color-mix(in oklab, ${color} 75%, black)` }, strokeWidth: name === "ship" ? 6 : 1.5, strokeLinejoin: "round" })}
+          {...((name === "ship" || name === "flagship") && { style: { stroke: `color-mix(in oklab, ${color} 85%, black)` }, strokeWidth: name === "ship" ? 6 : 1.5, strokeLinejoin: "round" })}
           {...(name === "blight" && { fillOpacity: field === "none" ? 0.2 : 1, stroke: color, strokeWidth: 16, strokeLinejoin: "round" })}
         />
         {name === "ship" && print !== undefined && print < PRINTS && (
@@ -91,7 +91,7 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
             <clipPath id="ship-print">
               <path d={shape.d} />
             </clipPath>
-            <image href={`/prints/${print}.png`} {...PRINT_BOX} transform={shape.transform} clipPath="url(#ship-print)" preserveAspectRatio="none" />
+            <image href={`/prints/${print}.png`} {...PRINT_BOX} transform={shape.transform} clipPath="url(#ship-print)" opacity={0.55} preserveAspectRatio="none" />
           </>
         )}
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
