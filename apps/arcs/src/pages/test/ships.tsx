@@ -25,6 +25,32 @@ export default function Ships() {
   g.fresh[e][g.n + 1] = 2;
   g.damaged[e][g.n + 1] = 1;
   g.fresh[f][1] = 8;
+  const gates = shown.filter((s) => s % 4 === 0);
+  [
+    [[0, 2]],
+    [
+      [1, 4],
+      [2, 1],
+    ],
+    [
+      [0, 3],
+      [1, 2],
+      [2, 3],
+    ],
+    [[2, 6]],
+    [
+      [0, 1],
+      [g.n, 2],
+    ],
+    [
+      [1, 3],
+      [0, 2],
+      [2, 1],
+      [g.n + 1, 2],
+    ],
+  ].forEach((fleet, i) => fleet.forEach(([seat, n]) => (g.fresh[gates[i]][seat] = n)));
+  g.damaged[gates[1]][1] = 2;
+  g.damaged[gates[2]][0] = 1;
   return (
     <main className="h-dvh">
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
