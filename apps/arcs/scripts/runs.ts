@@ -53,7 +53,7 @@ function load(name: string) {
 function fates(run: Run) {
   const out: Record<string, [number, number, number]> = {};
   for (const r of run.rows)
-    r.acts.forEach((a, act) =>
+    r.acts?.forEach((a, act) =>
       run.seats(r).forEach((seat) => {
         const f = a.fate[seat];
         if (!f) return;
@@ -182,7 +182,7 @@ function spaces(run: Run, fate: string) {
   for (const r of run.rows)
     for (const ch of r.chapters)
       for (const seat of run.seats(r)) {
-        if (r.acts[ch.era - 1]?.fate[seat] !== fate) continue;
+        if (r.acts?.[ch.era - 1]?.fate[seat] !== fate) continue;
         const k = 3 * (ch.era - 1) + ch.chapter;
         const e = sum.get(k) ?? [0, 0];
         sum.set(k, [e[0] + ch.seats[seat].f[8], e[1] + 1]);
@@ -237,7 +237,7 @@ function section(run: Run, vs: Run | undefined, fate: string | undefined) {
 <p>${meta.test} against ${meta.field}${meta.fate ? `, ${meta.fate}` : ""} · ${String(meta.commit).slice(0, 7)}${meta.dirty ? " dirty" : ""}</p>
 <div class="bar"><div style="width:${(100 * files.length) / chunks}%"></div></div>
 <p>${files.length} of ${chunks} chunks · ${rows.length} of ${meta.n} campaigns · ${time(elapsed)} in${eta > 0 ? ` · about ${time(eta)} left` : files.length === chunks ? " · done" : ""}</p>
-${rows.length ? `<p>${meta.test} wins ${share(rows).m.toFixed(2)}× a fair share so far${run.every ? " (every seat plays it)" : ""}</p>` : ""}
+${rows[0]?.acts ? `<p>${meta.test} wins ${share(rows).m.toFixed(2)}× a fair share so far${run.every ? " (every seat plays it)" : ""}</p>` : ""}
 ${progress(run, vs)}${scatter(run, vs, focus)}${f ? chapters(run, f, vs) : ""}
 ${table && `<details><summary>Table</summary><table><tr><th>act</th><th>Fate</th><th>held</th><th>won</th><th>done</th></tr>${table}</table></details>`}</section>`;
 }
