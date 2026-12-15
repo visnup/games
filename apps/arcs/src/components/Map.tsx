@@ -381,7 +381,8 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
         const ships = swimmers(game, s);
-        const heading = (span(s).a0 + span(s).a1) / 2;
+        // across the wedge
+        const heading = (span(s).a0 + span(s).a1) / 2 + 90;
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
