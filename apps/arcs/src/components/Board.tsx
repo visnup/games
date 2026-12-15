@@ -132,24 +132,26 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   }, [decision, mine, replaceGone, saved._id]);
 
   const frame = useRef<HTMLDivElement>(null);
+  const corner = useRef<HTMLDivElement>(null);
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
-      <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
-        <div className="pointer-events-auto relative z-10 flex flex-col gap-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
-          <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} />
-          <div className="glass mt-auto hidden min-[900px]:block">
+      <div className="relative flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
+        <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
+          <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} corner={corner} />
+          <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
             <Ambitions game={game} />
           </div>
         </div>
-        <div ref={frame} className="hidden min-h-0 flex-1 min-[900px]:block" />
+        <div ref={frame} className="h-[70dvh] min-h-0 min-[900px]:h-auto min-[900px]:flex-1" />
         <Canvas
           width={MAP_SIZE}
           height={MAP_SIZE}
           clear={280}
           frame={frame}
-          className="pointer-events-auto h-[70dvh] min-h-0 min-[900px]:fixed! min-[900px]:inset-0 min-[900px]:h-auto"
+          corner={corner}
+          className="pointer-events-auto absolute! inset-0 min-[900px]:fixed!"
           invert={invert}
           controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} />}
         >
@@ -324,6 +326,7 @@ function Seats({
   view,
   decision,
   choose,
+  corner,
 }: {
   game: Game;
   who: (s: number) => string;
@@ -332,11 +335,12 @@ function Seats({
   view: number;
   decision: Decision | null;
   choose: (i: number) => void;
+  corner: React.RefObject<HTMLDivElement | null>;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-1 min-[900px]:content-start">
       {game.players.map((p) => (
-        <section key={p.seat} className={`seat text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
+        <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
           <div className="flex items-baseline gap-2">
             <b className="truncate">
               <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
@@ -396,6 +400,7 @@ function Seats({
           )}
         </section>
       ))}
+      {game.players.length % 2 === 1 && <div ref={corner} className="min-[900px]:hidden" />}
     </div>
   );
 }

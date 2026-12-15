@@ -58,7 +58,8 @@
 
   .seat {
     border-radius: 0.75rem;
-    background: var(--seat);
+    background: linear-gradient(var(--seat), var(--seat)), rgb(20 17 42 / 0.55);
+    backdrop-filter: blur(16px);
     border-right: 4px solid transparent;
     padding: 0.5rem;
   }
@@ -68,11 +69,6 @@
       border-radius: 0.75rem;
       padding: 0.5rem;
       background: rgb(20 17 42 / 0.55);
-      backdrop-filter: blur(16px);
-    }
-
-    .seat {
-      background: linear-gradient(var(--seat), var(--seat)), rgb(20 17 42 / 0.55);
       backdrop-filter: blur(16px);
     }
   }

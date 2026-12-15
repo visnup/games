@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. */
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner, or at `corner`'s when that shows. */
 export function Canvas({
   width,
   height,
@@ -10,6 +10,7 @@ export function Canvas({
   controls,
   clear = 0,
   frame,
+  corner: at,
   className = "",
   invert = false,
 }: {
@@ -19,6 +20,7 @@ export function Canvas({
   controls?: React.ReactNode;
   clear?: number;
   frame?: React.RefObject<HTMLElement | null>;
+  corner?: React.RefObject<HTMLElement | null>;
   className?: string;
   /** Flips which way Shift-scrolling zooms. */
   invert?: boolean;
@@ -35,8 +37,10 @@ export function Canvas({
     const f = box?.width ? box : r;
     const s = Math.min(f.width / width, f.height / height, 1.5);
     setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + Math.min(0, (f.height - clear - height * s) / 2) });
-    setCorner({ top: f.top - r.top, right: r.right - f.right });
-  }, [width, height, clear, frame]);
+    const c = at?.current?.getBoundingClientRect();
+    const k = c?.width ? c : f;
+    setCorner({ top: k.top - r.top, right: r.right - k.right });
+  }, [width, height, clear, frame, at]);
   useLayoutEffect(fit, [fit]);
 
   const zoom = useCallback((f: number, cx?: number, cy?: number) => {
