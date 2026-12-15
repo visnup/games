@@ -27,7 +27,7 @@ export function Canvas({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, s: 0 });
-  const [corner, setCorner] = useState({ top: 0, right: 0 });
+  const [corner, setCorner] = useState({ top: 12, right: 12 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
 
@@ -39,7 +39,8 @@ export function Canvas({
     setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + Math.min(0, (f.height - clear - height * s) / 2) });
     const c = at?.current?.getBoundingClientRect();
     const k = c?.width ? c : f;
-    setCorner({ top: k.top - r.top, right: r.right - k.right });
+    const pad = c?.width ? 0 : 12;
+    setCorner({ top: k.top - r.top + pad, right: r.right - k.right + pad });
   }, [width, height, clear, frame, at]);
   useLayoutEffect(fit, [fit]);
 
@@ -129,7 +130,7 @@ export function Canvas({
       <div className="absolute top-0 left-0 origin-top-left" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, visibility: view.s ? undefined : "hidden" }}>
         {children}
       </div>
-      <div className="absolute flex flex-col gap-1" style={{ top: corner.top + 12, right: corner.right + 12 }}>
+      <div className="absolute flex flex-col gap-1" style={corner}>
         <button className="zoom" onClick={() => zoom(1.25)} title="Zoom in">
           +
         </button>
