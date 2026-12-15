@@ -588,7 +588,7 @@ const faceup = (cards: CardType[]) =>
       ([suit, cs]) =>
         `${suit}: ${cs!
           .toSorted((a, b) => a.number - b.number)
-          .map((c) => `${c.mandate ? "M" : c.number}${"✦".repeat(c.pips)}`)
+          .map((c) => (c.mandate ? "M" : c.number))
           .join(" ")}`,
     )
     .join("\n");
