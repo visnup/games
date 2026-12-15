@@ -607,7 +607,7 @@ const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
 /** A seat's fresh or damaged ships in a system. */
 type Group = { seat: number; ships: Swimmer[] };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
-const [ABREAST, ACROSS, ROW, APART] = [4, 19, 42, 4];
+const [ABREAST, ACROSS, ROW, APART] = [4, 23, 42, 4];
 /** How far a count sits off its ship's top. */
 const LABEL = 8;
 /** How far a count sits toward its ship's bow. */
