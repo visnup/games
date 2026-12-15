@@ -8,7 +8,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { Campaign, UPGRADES } from "../campaign.ts";
 import OBJECTIVES from "../objectives.json";
-import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType } from "../cards.ts";
+import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
 import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
@@ -581,17 +581,22 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
 }
 
 /** The face-up discard pile by suit, each suit's numbers in order. */
-const faceup = (cards: CardType[]) =>
-  Object.entries(Object.groupBy(cards, (c) => (c.mandate ? "mandate" : c.suit)))
-    .toSorted(([a], [b]) => a.localeCompare(b))
+/** The face-up discard pile by suit, every base suit listed even when it has none. */
+const faceup = (cards: CardType[]) => {
+  const bySuit: Partial<Record<string, CardType[]>> = Object.groupBy(cards, (c) => (c.mandate ? "mandate" : c.suit));
+  return [...new Set([...SUITS, ...Object.keys(bySuit)])]
+    .toSorted((a, b) => a.localeCompare(b))
     .map(
-      ([suit, cs]) =>
-        `${suit}: ${cs!
-          .toSorted((a, b) => a.number - b.number)
-          .map((c) => (c.mandate ? "M" : c.number))
-          .join(" ")}`,
+      (suit) =>
+        `${suit}: ${
+          (bySuit[suit] ?? [])
+            .toSorted((a, b) => a.number - b.number)
+            .map((c) => (c.mandate ? "M" : c.number))
+            .join(" ") || "–"
+        }`,
     )
     .join("\n");
+};
 
 /** The round's cards in the board's slots: the lead, the rest, and the discard pile. */
 function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => string; pass: number; choose: (i: number) => void }) {
@@ -664,7 +669,13 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
           <div className="card back flex items-center justify-center">
             <span className="rounded-full bg-[#17142f]/85 px-2 text-lg font-bold">{game.discard.length}</span>
           </div>
-          <span className="h-4">{game.split && game.faceup.length > 0 && <span data-tip={faceup(game.faceup)}>{game.faceup.length} face up</span>}</span>
+          <span className="h-4">
+            {game.split && game.faceup.length > 0 && (
+              <span data-tip={faceup(game.faceup)} data-nowrap>
+                {game.faceup.length} face up
+              </span>
+            )}
+          </span>
         </div>,
       )}
     </section>
