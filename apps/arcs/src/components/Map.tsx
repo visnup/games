@@ -109,8 +109,9 @@ const PRINTED: Record<number, { slots: [number, number][]; icon: [number, number
 /** A planet's vignette: how much of its color, from its middle out. */
 const VIGNETTE = [
   [0, 46],
-  [0.5, 30],
-  [1, 12],
+  [0.25, 30],
+  [0.5, 12],
+  [1, 6],
 ] as const;
 /** Pixels to the printed map's unit, within a planet, so its slots and symbol keep their arrangement without overlapping. */
 const UNIT = 11;
@@ -285,10 +286,10 @@ function layout(clusters: number[]) {
   /** A planet's smudges of shadow, as on the printed map: blurred blots along its sides and at its inner end, each `[x, y, r]`. */
   const smudges = (s: number) => {
     const { a0, a1 } = span(s);
-    return Array.from({ length: 5 }, (_, i) => {
+    return Array.from({ length: 9 }, (_, i) => {
       const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 91.7 + i * 47.3 + k * 13.1) * 43758.5453) % 1) + 1) % 1);
       // the first at the inner end, then along alternate sides
-      const r = i ? GATES + 40 + v * (RIM + 60 - GATES) : GATES + 10;
+      const r = i ? GATES + 40 + v * (2 * RIM - GATES) : GATES + 10;
       const f = i ? (i % 2 ? 0.08 : 0.92) + (u - 0.5) * 0.1 : u;
       return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
     });
@@ -445,7 +446,7 @@ export function Map({
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
               // a vignette: the planet's color brightest around it, darkening toward the system's edges
-              <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={150}>
+              <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={300}>
                 {VIGNETTE.map(([at, mix]) => (
                   <stop key={at} offset={at} style={{ stopColor: `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} ${mix}%, #14112a)` }} />
                 ))}
