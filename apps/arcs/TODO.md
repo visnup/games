@@ -227,6 +227,16 @@ Each needs a follow-up. Most are also known gaps in `README.md`.
 - **Summits.** Bots call one only when a step takes it, and the proposer (`summon` and `propose` in `TRY`) tied. It scores each trade by Power margin less 2 a space of objective at the end of the next chapter, on 4 seeds. Online plan step 4, then score trades by `value`.
 - **README tables from mixed commits.** The Hard-against-Medium Fate tables ran on 2026-12-09, before the new `value`, the Loyal Empaths fix and `raze`. The pick advice shows the table before `raze`. Plan steps 8 and 9 replace them.
 - **Engine gaps.** The Judge's Chosen doesn't use the Judge's Flagship board or take hits on it. The Portal never opens in forced games, since a forced Pathfinder always completes. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `CLAUDE.md`'s "Not in the engine yet" lists the rules still missing. First step for each: count how often the case arises in 1,500 `fated` campaigns, and fix only what bots reach.
+- **Campaign Kit One readings to settle.** Fable's review (2026-12-14) left these unsure. Each needs the user's ruling or a closer read of the text.
+  - Petition Council costs the caller one of the First Regent's Favors. A First Regent can't consent for free, since bots never propose a Petition. Nobody else can Petition in a Summit, and with no First Regent it's free.
+  - Free States Revolt gains as many resources as fit. The card says "any number".
+  - An Outlaw who takes the First Regent title becomes a Regent. With no Regents, that Outlaw also skips the steal.
+  - The Fate sets' copies of Council Intrigue, Diplomatic Fiasco and Blight Looms share the Vox cards' ids, so they take the kit's text too. Guilds Decry Terror attaches the kit's Diplomatic Fiasco.
+  - The Monopolies Crisis returns the held Monopoly with the fewest resources. A literal read counts the supply's Monopolies too.
+  - The Judge's Chosen takes first place on a tie everywhere `places()` is read, `winning()` included.
+  - Well of Empathy lets an attacking Pacifist keep its Trophies.
+  - At a round's end, a Regent's Outlaw title flips before the Council resolves.
+  - Outlaws can't secure the Council with a Ransack, since ransacks take only Guild cards. Nothing offers a Favor for consent mid-Summit.
 - **Sleeping Golems are face down.** The map's hover hides which one sleeps. The engine doesn't: option labels name a sleeping Golem, and bots and search redeals see which is where. The boards don't draw a held Golem. First step: redeal sleeping Golems a seat hasn't seen.
 
 ## Later, after the guide
