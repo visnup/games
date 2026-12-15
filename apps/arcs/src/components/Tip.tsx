@@ -26,7 +26,7 @@ export function Tip() {
     return (
       <div className="pointer-events-none fixed z-50 flex w-72 flex-col gap-1" style={style}>
         <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
-        {tip.caption && <div className="rounded-md bg-neutral-950 px-2 py-1 text-xs text-white shadow-lg">{tip.caption}</div>}
+        {tip.caption && <div className="self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg">{tip.caption}</div>}
       </div>
     );
   return (
