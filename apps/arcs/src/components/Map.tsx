@@ -380,13 +380,14 @@ export function Map({ game, lit, picked, onPick, all, counts = false }: { game: 
         const buildings = spots(s, slots);
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
-        const ships = swimmers(game, s, counts);
+        // each seat's ships pack apart, so its color reads on its own
+        const fleets = Object.values(Object.groupBy(swimmers(game, s, counts), (f) => f.seat)) as Swimmer[][];
         // across the wedge
         const heading = (span(s).a0 + span(s).a1) / 2 + 90;
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
-        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...(ships.length ? [{ box: fleetBox(ships, heading), near }] : []), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
+        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...fleets.map((f) => ({ box: fleetBox(f, heading), near, group: true })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
@@ -456,13 +457,13 @@ export function Map({ game, lit, picked, onPick, all, counts = false }: { game: 
               if (!b) return <Building key={i} kind="city" outline={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : undefined} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
               return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
             })}
-            {ships.length > 0 && (
-              <g transform={`translate(${where[0].join(" ")})`}>
-                <Fleets game={game} ships={ships} angle={heading} />
+            {fleets.map((f, i) => (
+              <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
+                <Fleets game={game} ships={f} angle={heading} />
               </g>
-            )}
+            ))}
             {marks.map((t, i) => (
-              <g key={`token${i}`} transform={`translate(${where[(ships.length ? 1 : 0) + i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
+              <g key={`token${i}`} transform={`translate(${where[fleets.length + i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
               </g>
             ))}
