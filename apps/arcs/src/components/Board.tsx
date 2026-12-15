@@ -139,12 +139,13 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] xl:grid xl:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="glass pointer-events-auto relative z-10 flex flex-col gap-3 xl:h-[calc(100dvh-1rem)] xl:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} />
-          <div className="hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
+          <div className="mt-auto hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
             <Ambitions game={game} />
           </div>
-          <div className="hidden min-h-0 flex-1 flex-col pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:flex">{log}</div>
         </div>
-        <div className="glass pointer-events-auto fixed bottom-2 left-2 z-10 hidden h-64 w-60 flex-col px-3! min-[900px]:flex xl:hidden">{log}</div>
+        <div className="glass pointer-events-auto fixed bottom-2 left-2 z-10 hidden w-[17.5rem] flex-col px-3! min-[900px]:flex xl:hidden">
+          <Ambitions game={game} />
+        </div>
         <div ref={frame} className="hidden min-h-0 flex-1 min-[900px]:block" />
         <Canvas
           width={MAP_SIZE}
@@ -222,14 +223,14 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           </button>
         )}
       </section>
-      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto xl:h-auto xl:max-h-[calc(100dvh-1rem)] xl:self-start">
+      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
-        <div className="xl:hidden">
+        <div className="min-[900px]:hidden">
           <Ambitions game={game} />
         </div>
         <Court game={game} decision={mine} choose={choose} />
-        <div className="contents min-[900px]:hidden">{log}</div>
+        {log}
       </div>
     </div>
   );
