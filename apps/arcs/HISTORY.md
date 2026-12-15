@@ -533,6 +533,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
   Each Fate held 500 to 3,700 seats a side, so a completion rate's noise is 1 to 2.5 points. The kit's Admiral has a new Act I objective, and `fated` never completed it. The Founder and the Warden have no kit tweaks, so the core rules moved them. `fated` never picks the Steward, the lowest in `WORTH`, so this pass doesn't measure its tweaks.
 - The 8 errors: Free States Revolt offered gains forever while overflow returned them to the supply (6), and Poach asked about a Rival with nothing left to take (2). Revolt now gains at most the supply it started with, and Poach skips such a Rival. A rerun of the kit's 5,000 campaigns had no errors, and no Fate moved past the noise.
+- The Pathfinder's funnel with the kit on: its triggers and links held, but it found the Portal on 1.67 spaces a campaign against 2.20 with the kit off. It took Influence 3.88 times a campaign against 5.15. The kit makes Uncover an Influence action, and the base card makes it a free Prelude action. The step `survey` leads or follows with an Influence pip when the Flagship sits where Uncover works. With `KIT=1`, `act.ts --force` at 4,000 campaigns a side moved Act II from 27.3% complete to 29.8%, and wins from 23.6% to 23.3% (±0.9). I adopted it.
 
 ## Sampling
 

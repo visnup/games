@@ -1,4 +1,4 @@
-import { AMBITIONS, type Ambition } from "./cards.ts";
+import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
 import { type Campaign, type Deal, KIT } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
@@ -954,6 +954,22 @@ Object.assign(TRY, {
     const dist = hops(c, (s) => c.fragments.includes(s) && !c.controls(s, d.seat));
     return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
+  /** Campaign Kit One's Pathfinder, whose Uncover is an Influence action: with its Flagship where it can uncover, it leads or follows for an Influence pip. */
+  survey(g, d) {
+    const c = g as Campaign;
+    if (!KIT || c.era !== 2 || c.opened) return;
+    const can: Choice[] = [];
+    c.uncoverable(d.seat, can);
+    if (!can.length) return;
+    const influences = (suit: string) => (ACTIONS as Record<string, readonly string[]>)[suit]?.includes("influence");
+    const i = d.options.findIndex((o) => {
+      if (o.kind === "lead") return !o.declare && influences(o.card.suit);
+      if (o.kind !== "play") return false;
+      if (o.mode === "copy") return influences(c.lead!.suit);
+      return influences(o.card.mandate ? c.lead!.suit : o.card.suit);
+    });
+    return i < 0 ? undefined : i;
+  },
   /** The Pirate in Act II raids the Free States with every raid die it can: a raid there plunders the planet's resource onto the Hoard. */
   maraud(g, d) {
     const c = g as Campaign;
@@ -1215,6 +1231,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
   drift: ["slipstream"],
+  survey: ["lead", "play"],
   maraud: ["battle"],
   prowl: ["move"],
   lobby: ["influence"],
@@ -1486,6 +1503,7 @@ const TRY_OWN: Record<string, string> = {
   leave: "F2",
   armory: "F15",
   drift: "F11",
+  survey: "F9",
   maraud: "F12",
   prowl: "F12",
   lobby: "F4",
@@ -1564,6 +1582,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * (`act.ts --force`, 4,000 campaigns a side).
  * The Pirate's `maraud` and `prowl`, raiding Free buildings for the Hoard: Act II 2.6% complete to 29.9%, wins 24.9% to
  * 29.5% (`act.ts --force`, 4,000 campaigns a side).
+ * The Pathfinder's `survey`, which plays for an Influence pip where the kit's Uncover works: with `KIT=1`, Act II 27.3%
+ * complete to 29.8%, wins 23.6% to 23.3% (`act.ts --force`, 4,000 campaigns a side). Without the kit it never plays.
  */
 export const PLAYER = [
   "lean",
@@ -1611,6 +1631,7 @@ export const PLAYER = [
   "parade",
   "maraud",
   "prowl",
+  "survey",
 ];
 
 let bot: Policy | undefined;
