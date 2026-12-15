@@ -206,7 +206,7 @@ const radial = (a: number, from: number, to: number, jag = 1, shift: (u: number)
  * Where each system sits: each cluster in play is a slice of the ring, clockwise from the top. Its
  * gate is the slice's inner part, around the center, and its planets split the outer part in three.
  */
-function layout(clusters: number[]) {
+const layout = remember((clusters: number[]) => {
   const step = 360 / clusters.length;
   const point = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)].map((v) => +v.toFixed(2));
   /** The system's angles and radii: from a0 to a1 degrees, from r0 to r1. */
@@ -294,58 +294,6 @@ function layout(clusters: number[]) {
       return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
     });
   };
-  return { span, wedge, sides, smudges, stars, inner, at, point, printed, radial };
-}
-
-/** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
-export function Map({
-  game,
-  lit,
-  picked,
-  onPick,
-  all,
-  counts = false,
-  boxes = false,
-}: {
-  game: Game;
-  lit: Set<number>;
-  picked: (number | null)[];
-  onPick: (s: number) => void;
-  all: boolean;
-  counts?: boolean;
-  /** Outlines each fleet's block, and dots the spot its system's fleets would rather be near. */
-  boxes?: boolean;
-}) {
-  const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
-  const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, sides, smudges, stars, inner, at, printed, radial } = layout(clusters);
-  /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
-  const spots = (s: number, n: number) => {
-    const step = CITY[0] + 2;
-    if (!PRINTED[s]) {
-      const [x, y] = at(s, 0.3);
-      return Array.from({ length: n }, (_, i) => [x + (i - (n - 1) / 2) * step, y - CITY[1] / 2]);
-    }
-    const out = printed(s).slots;
-    while (out.length < n) out.push([out.at(-1)![0] + step, out.at(-1)![1]]);
-    return out;
-  };
-  const [w, h] = [MAP_SIZE, MAP_SIZE];
-  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
-  // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
-  const cracks = clusters.flatMap((c, j) => {
-    const next = clusters[(j + 1) % clusters.length];
-    if (next === c) return [];
-    return [
-      [c * 4 + 3, next * 4 + 1],
-      [c * 4, next * 4],
-    ].filter(([a, b]) => !game.adj[a].includes(b));
-  });
-  // where neighboring clusters' planets touch, a planet and the next cluster's gate meet only at a corner
-  const corners = clusters.flatMap((c, j) => {
-    const next = clusters[(j + 1) % clusters.length];
-    return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
-  });
   /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
   const rift = (a: number, r0: number, r1: number, jag: number, ends: number, tear = 0.5, grow = 0, mid: (u: number) => number = () => 0) => {
     // each side tears on its own, around a centerline that only wanders a little
@@ -375,6 +323,86 @@ export function Map({
     const from = wander(a, HOLE, GATES, r0);
     return rift(a, r0, FAR, 10, 0.3, 0.5, 6, (u) => from * Math.max(0, 1 - 10 * u));
   };
+  return {
+    span,
+    wedge: remember(wedge),
+    sides: remember(sides),
+    smudges: remember(smudges),
+    stars: remember(stars),
+    inner: remember(inner),
+    at,
+    point,
+    printed: remember(printed),
+    radial,
+    cleft: remember(cleft),
+    nick: remember(nick),
+    crack: remember((a: number, r0: number, r1: number) => rift(a, r0, r1, 4, 0.3)),
+  };
+});
+
+/** `f`, remembering its answers by its arguments. The map draws the same borders, rifts and packings on every render. */
+function remember<A extends unknown[], R>(f: (...args: A) => R) {
+  const seen = new globalThis.Map<string, R>();
+  return (...args: A) => {
+    const key = JSON.stringify(args);
+    let r = seen.get(key);
+    if (r === undefined) {
+      if (seen.size > 5000) seen.clear();
+      seen.set(key, (r = f(...args)));
+    }
+    return r;
+  };
+}
+
+/** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
+export function Map({
+  game,
+  lit,
+  picked,
+  onPick,
+  all,
+  counts = false,
+  boxes = false,
+}: {
+  game: Game;
+  lit: Set<number>;
+  picked: (number | null)[];
+  onPick: (s: number) => void;
+  all: boolean;
+  counts?: boolean;
+  /** Outlines each fleet's block, and dots the spot its system's fleets would rather be near. */
+  boxes?: boolean;
+}) {
+  const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
+  const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
+  const { span, wedge, sides, smudges, stars, inner, at, printed, cleft, nick, crack } = layout(clusters);
+  /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
+  const spots = (s: number, n: number) => {
+    const step = CITY[0] + 2;
+    if (!PRINTED[s]) {
+      const [x, y] = at(s, 0.3);
+      return Array.from({ length: n }, (_, i) => [x + (i - (n - 1) / 2) * step, y - CITY[1] / 2]);
+    }
+    const out = printed(s).slots.slice();
+    while (out.length < n) out.push([out.at(-1)![0] + step, out.at(-1)![1]]);
+    return out;
+  };
+  const [w, h] = [MAP_SIZE, MAP_SIZE];
+  const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
+  // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
+  const cracks = clusters.flatMap((c, j) => {
+    const next = clusters[(j + 1) % clusters.length];
+    if (next === c) return [];
+    return [
+      [c * 4 + 3, next * 4 + 1],
+      [c * 4, next * 4],
+    ].filter(([a, b]) => !game.adj[a].includes(b));
+  });
+  // where neighboring clusters' planets touch, a planet and the next cluster's gate meet only at a corner
+  const corners = clusters.flatMap((c, j) => {
+    const next = clusters[(j + 1) % clusters.length];
+    return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
+  });
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map overflow-visible" role="img" aria-label="The map">
       <defs>
@@ -544,7 +572,7 @@ export function Map({
       )}
       {cracks.map(([a, b]) => {
         const { a1, r0, r1 } = span(a);
-        return r1 === RIM ? <path key={`${a}-${b}`} d={cleft(a1)} {...RIFT} /> : <path key={`${a}-${b}`} d={rift(a1, r0, r1, 4, 0.3)} {...RIFT} />;
+        return r1 === RIM ? <path key={`${a}-${b}`} d={cleft(a1)} {...RIFT} /> : <path key={`${a}-${b}`} d={crack(a1, r0, r1)} {...RIFT} />;
       })}
       {corners.map((s) => (
         <path key={s} d={nick(span(s).a1)} {...RIFT} />
@@ -774,7 +802,11 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
  * takes the free spot nearest the group's pieces before it, so they stay together. With no free spot,
  * it takes the one it overlaps least. Returns each piece's anchor, and whether every piece found a free spot.
  */
-function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[]): number[][] & { clear: boolean } {
+const pack = remember(function pack(
+  { a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number },
+  fixed: Box[],
+  pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[],
+): number[][] & { clear: boolean } {
   // pieces keep off the borders so it's clear which system they're in
   const [lo, hi, side] = [r0 + 4, r1 - 4, 10];
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -823,7 +855,7 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
     return best.p;
   });
   return Object.assign(placed, { clear });
-}
+});
 
 /** The map's menu, under its zoom buttons. Without `setAll`, no systems are out of play. */
 export function MapMenu({
