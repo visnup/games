@@ -1,9 +1,13 @@
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
+import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import { snapshot, subscribe, visits } from "../tables.ts";
 
 export default function Home() {
   const router = useRouter();
+  const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
   return (
     <main className="grid min-h-dvh place-items-center p-4">
       <section className="panel w-full max-w-sm px-6 pt-10 pb-6 text-center">
@@ -13,6 +17,19 @@ export default function Home() {
         <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
+        {tables.length > 0 && (
+          <>
+            <h2 className="label mt-6 mb-2">Your tables</h2>
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-left text-sm">
+              {tables.map(({ table, at }) => (
+                <li key={table} className="flex justify-between gap-2">
+                  <Link href={`/${table}`}>{table}</Link>
+                  <span className="opacity-60">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
     </main>
   );
