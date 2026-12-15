@@ -155,6 +155,29 @@ Where the rungs stand, from a Fable review on 2026-12-12: learned gates add noth
 
 6. **AlphaZero proper.** A neural network over the whole state, with a policy head that scores each option and a value head per seat. Tree search runs over redeals and dice, guided by the network, with no rollouts. It trains on millions of self-play campaigns. A campaign averages 993 decisions at 3 and 4 players, with 25 options each. 126 of those decisions have more than 50 options, and the most is 2,279 (60 `bare` campaigns, 2026-12-12). At 64 simulations a decision, a campaign takes about 64,000 network evaluations. On this M1 Ultra, batched evaluation at maybe 50,000 a second gives about 1.3 s a campaign, if the engine's clones keep up. Strong play in small games has taken 100,000 to 1M self-play games. With 24 Fates sharing the experience, this likely needs 1M to 10M campaigns. That's 2 weeks to 5 months of the whole machine, which blocks every other app's rounds. All of these numbers are estimates, untested. The engineering is weeks of work: a state encoding that covers every Fate's pieces, option encodings for moves and battles, chance nodes for dice, a bridge from Node's engine to the GPU, and a Node runtime for the network online. The result can't explain its play, so the guide would need gates distilled from it. Hidden cards make plain tree search over redeals unsound in places (strategy fusion). Sound methods, like ReBeL or Student of Games, cost more again. Not planned. Rung 5 gets most of the benefit for a small part of the cost.
 
+## Plan for Beyond the Reach
+
+Buried Giant's Kickstarter print-and-play kits are in `rules/` as zips (untracked, 128 MB). `Arcs Beyond the Reach.zip` is April 2026's four kits: the Scavengers & Scouts Court deck, Lost Vaults, 12 Fated Leaders and the fifth player. `Arcs Print and Play (Kit Three).zip` is September's rework of all of it for the base game. `Arcs Beyond the Reach (Campaign Kit One).zip` is November's: changes to the Blighted Reach core, tweaks to about 12 Fates and 7 new Fates. July's Kit Two isn't here: Kit Three replaces it (update #11's Dropbox folder). A second campaign kit is coming, with the rest of the 12 new Fates. Every PDF has a text layer that `pdftotext -raw` reads. The TTS JSONs hold only layout. Neither Buried Giant repo has any of it yet.
+
+1. **Rulings first** (small).
+   - Target Kit Three, since the April kits disagree with it almost everywhere.
+   - Decide whether Campaign Kit One's core changes replace today's Blighted Reach rules or sit beside them behind a flag. They change the starting Vox cards, Summits (Favor returns, a Petition Council action, no separate Call to Order), Imperial Policies, the Council's timing, the titles (Senior Regent, Regent Probate) and Guild Envoys Convene.
+   - Conflicts the kits leave open: the new Pirate setup has 5 Rumors (2 True, 3 False), and the engine has 4. The Radical is `RA` in the PDF and `F2` on the TTS sheet, and so is the Boss. The Edenlord's box reads as Tycoon or Tyrant.
+2. **Extract the cards** (medium). A script turns `pdftotext -raw` into YAML with ids, names and text. Kit Three's `BC GUILD 01` ids collide with today's `BC` ids. No CDN has the card images, so the site needs them from the PDFs or the TTS sheets.
+3. **Campaign Kit One's core cards and Fate tweaks** (large). They shift every Fate's numbers, so rerun the scorecard and refit `value` after. People's HRF numbers are on the old cards.
+4. **Kit Three's base-game content**, each with a test per card:
+   - The alternate Court deck (medium).
+   - 10 leaders drafted two to a player, the Family Heirloom artifacts and the "Search the Archives" lore draft (medium to large).
+   - 6 Reach Politics cards, which swap Court suits (medium).
+   - 4 Reach Features: the Current, Lost Vaults, Psionic Storm and the Void (large). They change the map.
+5. **5 players** (large). It needs a 5th color, Mandate cards, the 6/4/2 ambition markers with a third place, the 5-player setup cards in `map.ts`, a 5-card deal and a lobby seat.
+6. **Seven new Fates, one at a time** (large each). The A Fates are the Councilor and the Radical. The B Fates are the Socialite, the Boss and the Spymaster. The C Fates are the Herald and the Machine. Each needs a funnel sheet. All seven cards carry placeholder text ("Some stuff and things."), so wait for the second campaign kit.
+7. **Bots** (large).
+   - Medium needs `WORTH` values for the new leaders and artifacts, and `fated` steps for each new Fate.
+   - Hard's `redeal` needs the new hidden state: Spies, Dance Partners and tucked cards.
+   - The packed models and `value` need refits. 5 players needs its own training data.
+8. **Online** (medium). It needs lobby options, `describe.ts` words, map tokens (Cadres, Vaults, the Void, the Current) and card images.
+
 ## Claims that are the bots' alone
 
 Until a step above backs one, the guide says "among bots" beside it.
