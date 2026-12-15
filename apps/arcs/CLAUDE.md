@@ -67,6 +67,7 @@ Five players follow the Beyond the Reach print-and-play's fifth-player kit: all 
 - A Mandate that leads gets 1 pip. A Mandate that pivots gets as many pips as the lead card.
 - A Mandate may copy and may be discarded to seize. Its back names its owner, so it returns to them each chapter. Hard's redeals leave every Mandate where it is.
 - The fifth color is pink.
+- 5 Player Mix Up 2 prints a second "5C" on planet 6.2. It's 5B. Both the April kit and Kit Two print the typo.
 
 Five-player readings not yet confirmed by the user:
 
@@ -74,7 +75,6 @@ Five-player readings not yet confirmed by the user:
 - Any card may Surpass a Mandate lead. Among Surpassers the highest number takes the initiative, and a tie goes to the tied player nearest the leader clockwise. A following Mandate never Surpasses. Its copy gets 1 pip of the lead suit.
 - Players tied for a place each take the next place down, and nobody else takes it. Players tied for third get nothing.
 - The Court row stays at 4 cards.
-- 5 Player Mix Up 2 prints a second "5C" on planet 6.2. The engine reads it as 5B, since every other card gives each seat an A, a B and a C. Both the April kit and Kit Two print it.
 
 Leaders & Lore follows Leder's FAQ and errata, in `../../../cards/content/{faq,errata}/arcs/en-US.yml` (read at its 2026-11-16 commit):
 
