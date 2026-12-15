@@ -582,12 +582,12 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   }
   const played = ([x, ...extra]: typeof rest, lead = false, passing = false) => (
     <div key={`${x.seat}-${cardName(x.card)}`} className="flex flex-col items-center gap-1 text-xs">
-      <span className="h-4">{x.seat === next && <Initiative className="size-4" />}</span>
+      <span className="relative z-10 h-4">{x.seat === next && <Initiative className="size-4" />}</span>
       <div className="relative">
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
-        <div className="relative" style={{ marginTop: `${1.4 * game.unions.filter((u) => u.target === game.played.indexOf(x)).length}em` }}>
+        <div className="relative">
           {game.unions
             .filter((u) => u.target === game.played.indexOf(x))
             .map((u, i) => (
