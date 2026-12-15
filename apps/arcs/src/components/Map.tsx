@@ -625,8 +625,8 @@ const groups = (ships: Swimmer[]): Group[] =>
   }, []);
 /** A group's width across the block, and room for its count. */
 const wide = (g: Group) => (abreast(g) - 1) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
-/** A group's columns: its ships in rows, `ABREAST` side by side. */
-const columns = (g: Group) => Math.ceil(g.ships.length / ABREAST);
+/** A group's columns, as square as it goes: 2 ships are one behind the other, 4 are 2 by 2, and never more than `ABREAST` side by side. */
+const columns = (g: Group) => Math.max(Math.ceil(Math.sqrt(g.ships.length)), Math.ceil(g.ships.length / ABREAST));
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
 const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
