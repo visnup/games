@@ -223,6 +223,7 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 
 - The kit's Vox cards replace every copy with their id, the Fate sets' copies included.
 - Free States Revolt's securer picks how many resources to gain.
+- Free States Revolt frees only a Loyal or Rival city. Replacing a Free city with a Free city isn't a replace.
 
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
