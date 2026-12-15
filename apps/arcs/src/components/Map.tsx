@@ -587,7 +587,7 @@ const swimmers = (game: Game, s: number): Swimmer[] =>
 /** A seat's fresh or damaged ships in a system. */
 type Group = { seat: number; ships: Swimmer[] };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
-const [ABREAST, ACROSS, ROW, APART] = [3, 13, 30, 4];
+const [ABREAST, ACROSS, ROW, APART] = [4, 13, 30, 4];
 
 /** A system's groups, a seat at a time, fresh then damaged. */
 const groups = (ships: Swimmer[]): Group[] =>
