@@ -24,6 +24,12 @@ test("a replay stops at a person's decision", () => {
   assert.equal(made.length, n);
 });
 
+test("a campaign the bots played replays from its log", () => {
+  const setup = { players: 3, seed: 3, bots: Array(3).fill("default"), campaign: true };
+  const { made } = replay(setup, []);
+  assert.equal(replay({ ...setup, bots: [false, false, false] }, made).n, made.length);
+});
+
 test("a bot that throws plays as Medium", (t) => {
   t.mock.method(console, "error", () => {});
   const setup = { players: 3, seed: 1, bots: Array(3).fill("hard") };

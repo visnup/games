@@ -4130,7 +4130,8 @@ export class Campaign extends Game {
       case "offer": {
         const talks = t as Extract<Task, { t: "talks" }>;
         const seat = talks.seat;
-        talks.made[seat]++;
+        // a clone shares its tasks' arrays
+        talks.made = talks.made.with(seat, talks.made[seat] + 1);
         talks.passes = 0;
         talks.seat = (seat + 1) % n;
         this.stack.push({ t: "ask", seat, to: c.to, give: c.deal });
