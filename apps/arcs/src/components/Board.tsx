@@ -56,8 +56,8 @@ const removed = (game: Game) =>
     .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
-/** A preference this browser remembers, off until it's turned on. */
-function useStored(key: string) {
+/** A preference this browser remembers, `initial` until it's changed. */
+function useStored(key: string, initial = false) {
   const value = useSyncExternalStore(
     (changed) => {
       stored.add(changed);
@@ -67,8 +67,8 @@ function useStored(key: string) {
         removeEventListener("storage", changed);
       };
     },
-    () => localStorage.getItem(key) === "true",
-    () => false,
+    () => (localStorage.getItem(key) ?? String(initial)) === "true",
+    () => initial,
   );
   const save = (v: boolean) => {
     localStorage.setItem(key, String(v));
@@ -135,7 +135,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const [open, setOpen] = useState(true);
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
-  const [counts, setCounts] = useStored("countShips");
+  const [counts, setCounts] = useStored("countShips", true);
 
   useEffect(() => {
     if (!decision || mine) return;
