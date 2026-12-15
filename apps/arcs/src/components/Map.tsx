@@ -589,6 +589,8 @@ const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
 type Group = { seat: number; ships: Swimmer[] };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
 const [ABREAST, ACROSS, ROW, APART] = [4, 13, 30, 4];
+/** How far a count sits off its ship's top. */
+const LABEL = 12;
 
 /** A system's groups, a seat at a time, fresh then damaged. */
 const groups = (ships: Swimmer[]): Group[] =>
@@ -598,12 +600,14 @@ const groups = (ships: Swimmer[]): Group[] =>
     else out.push({ seat: f.seat, ships: [f] });
     return out;
   }, []);
+/** A group's width across the block, and room for its count. */
+const wide = (g: Group) => Math.min(ABREAST, g.ships.length) * ACROSS + APART + (g.ships[0].k === undefined ? 0 : LABEL);
 /** A group's columns: its ships in rows, `ABREAST` side by side. */
 const columns = (g: Group) => Math.ceil(g.ships.length / ABREAST);
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
 const block = (ships: Swimmer[]) => {
   const gs = groups(ships);
-  return [Math.max(...gs.map(columns)) * ROW, gs.reduce((t, g) => t + Math.min(ABREAST, g.ships.length) * ACROSS + APART, -APART)];
+  return [Math.max(...gs.map(columns)) * ROW, gs.reduce((t, g) => t + wide(g), -APART)];
 };
 /** The box around a system's ships, turned to `angle`. */
 const fleetBox = (ships: Swimmer[], angle: number) => {
@@ -620,14 +624,15 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
   // the ship's art is right side up heading left, so heading right it mirrors
   const right = Math.cos((angle * Math.PI) / 180) > 1e-9;
   const gs = groups(ships);
-  const tops = gs.map((_, k) => gs.slice(0, k).reduce((t, g) => t + Math.min(ABREAST, g.ships.length) * ACROSS + APART, -w / 2));
+  const tops = gs.map((_, k) => gs.slice(0, k).reduce((t, g) => t + wide(g), -w / 2));
   return (
     <g transform={`rotate(${angle})`}>
       {gs.map((g, k) => {
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / ABREAST), i % ABREAST];
-          const at = `translate(${d / 2 - (col + 0.5) * ROW} ${top + (row + 0.5) * ACROSS})`;
+          const [x, y] = [d / 2 - (col + 0.5) * ROW, top + (f.k !== undefined && right ? LABEL : 0) + (row + 0.5) * ACROSS];
+          const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
               <g transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}>
@@ -649,7 +654,8 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
               </g>
               {f.k !== undefined && (
                 <text
-                  transform={`${at} rotate(${-angle})`}
+                  // the ship's top faces +y heading left and -y heading right, where it mirrors
+                  transform={`translate(${x} ${y + (right ? -LABEL : LABEL)}) rotate(${-angle})`}
                   y={4}
                   textAnchor="middle"
                   paintOrder="stroke"
