@@ -784,7 +784,7 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section aria-label="Your hand">
-      <div className="flex">
+      <div className="flex justify-center">
         {/* each card takes its width and a gap, or less once the row is full, so the next one overlaps it */}
         {sorted.length ? (
           sorted.map((c) => {
