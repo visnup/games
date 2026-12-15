@@ -404,7 +404,24 @@ export function Map({
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
-        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
+        const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
+        const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
+        let where: number[][] = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
+        // placed one at a time, a fleet can take the room the others needed, so lay them out together end to end, or else side by side
+        if (!(where as ReturnType<typeof pack>).clear && fleets.length > 1)
+          for (const axis of [0, 1]) {
+            const boxes = fleets.map(fleetBox);
+            const sizes = boxes.map((b) => b[axis + 2] - b[axis]);
+            const total = sizes.reduce((t, x) => t + x, 3 * (fleets.length - 1));
+            const offsets = sizes.map((_, i) => -total / 2 + sizes.slice(0, i).reduce((t, x) => t + x + 3, 0) - boxes[i][axis]);
+            const [lo, hi] = [Math.min(...boxes.map((b) => b[1 - axis])), Math.max(...boxes.map((b) => b[3 - axis]))];
+            const together = pack(area, fixed, [{ box: axis ? [lo, -total / 2, hi, total / 2] : [-total / 2, lo, total / 2, hi], turn: heading, near }, ...marked]);
+            if (!together.clear) continue;
+            const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
+            const [x, y] = together[0];
+            where = [...offsets.map((o) => (axis ? [x - sn * o, y + c * o] : [x + c * o, y + sn * o])), ...together.slice(1)];
+            break;
+          }
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
@@ -733,9 +750,9 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
  * system spanning `a0` to `a1` degrees and `r0` to `r1` out. In turn, each takes the free spot nearest
  * its point, inside the system and clear of `fixed` and the pieces before it. A piece in a `group`
  * takes the free spot nearest the group's pieces before it, so they stay together. With no free spot,
- * it takes the one it overlaps least. Returns each piece's anchor.
+ * it takes the one it overlaps least. Returns each piece's anchor, and whether every piece found a free spot.
  */
-function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[]): number[][] {
+function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[]): number[][] & { clear: boolean } {
   // the torn hole's edge wobbles further than the rings' borders, and pieces keep off the borders so it's clear which system they're in
   const [lo, hi, side] = [r0 === HOLE ? HOLE + TORN.out + 4 : r0 + 4, r1 - 4, 10];
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -748,7 +765,8 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
   for (let r = lo; r <= hi; r += 4) for (let a = a0, da = (4 / r) * (180 / Math.PI); a <= a1; a += da) spots.push([r * Math.cos(rad(a)), r * Math.sin(rad(a))]);
   const taken = fixed.map((b) => corners([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2], 0, [0, 0]));
   const grouped: Box[] = [];
-  return pieces.map(({ box, turn = 0, near, group }) => {
+  let clear = true;
+  const placed = pieces.map(({ box, turn = 0, near, group }) => {
     const [c, sn] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
     // the turned box's corners, edges' middles and center
     const points = [box[0], (box[0] + box[2]) / 2, box[2]].flatMap((x) => [box[1], (box[1] + box[3]) / 2, box[3]].map((y) => [c * x - sn * y, sn * x + c * y]));
@@ -767,19 +785,22 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
     const order = spots.map((p) => ({ p, d: distance(p) })).sort((a, b) => a.d - b.d);
     let best = order[0];
     let least = Infinity;
+    let free = false;
     for (const o of order) {
       const [b, q] = [at(o.p), shape(o.p)];
       const cost = (fits(o.p) ? 0 : 1e6) + taken.reduce((t, x) => t + (hits(q, x) ? overlap(b, bound(x)) || 1 : 0), 0);
       if (cost === 0) {
-        best = o;
+        [best, free] = [o, true];
         break;
       }
       if (cost < least) [best, least] = [o, cost];
     }
+    clear &&= free;
     taken.push(shape(best.p, 3));
     if (group) grouped.push(at(best.p));
     return best.p;
   });
+  return Object.assign(placed, { clear });
 }
 
 /** The map's menu, under its zoom buttons. Without `setAll`, no systems are out of play. */
