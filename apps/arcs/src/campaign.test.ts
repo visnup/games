@@ -826,7 +826,7 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   g.players[1].guild.push(rogue);
   assert.ok(g.ignores(1, "truce") && !g.ignores(0, "truce"));
   g.turn = { seat: 1, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
-  const muster = g.preludes(1).find((x) => x.kind === "prelude" && x.card === "F706")!;
+  const muster = g.preludes(1).find((x) => x.kind === "prelude" && x.card === "F706" && !x.empty)!;
   const before = g.imperial;
   g.prelude(1, muster as Of<"prelude">);
   assert.deepEqual([g.imperial, g.has(g.players[1], "F706")], [before - 3, false]);

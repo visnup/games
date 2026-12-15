@@ -351,9 +351,6 @@ const ROGUES = ["F706", "F707"];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 /** The A Fates whose Act II the engine plays. */
-const DISCARDS = new Map<string, boolean>();
-/** Whether a Guild card's Prelude discards it. */
-const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*You may discard this/.test(c.text)), DISCARDS.get(c.id)!);
 const SECOND = ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16"];
 const ARMISTICES = ["F216", "F217"];
 export const HOARD = 8;
@@ -2213,11 +2210,11 @@ export class Campaign extends Game {
       case "ransack": {
         // Feudal Courts: a ransack secures a card with a Court token only for a city destroyed in its Fief, by its Lord or a Vassal
         const s = this.battle?.system;
-        let out = super.options(t);
-        // Campaign Kit One's Council in Session: an Outlaw may secure it with Ransack, a Regent may not
+        const out = super.options(t);
+        // the Council only In Session, and Campaign Kit One's Council in Session says a Regent may not
         const council = this.court.findIndex((c) => c.card.kind === "council");
-        if (KIT && this.session && council >= 0 && !this.regent[t.seat] && this.court[council].agents[t.victim]) (out ??= []).push({ kind: "ransack", card: council });
-        const kept = out?.filter((c) => c.kind !== "ransack" || (this.peer(t.seat, this.court[c.card].card) && !this.courts.some((x) => x.card === this.court[c.card].card && (s === undefined || cluster(s) !== x.fief))));
+        const sits = this.session && !(KIT && this.regent[t.seat]);
+        const kept = out?.filter((c) => c.kind !== "ransack" || ((c.card !== council || sits) && this.peer(t.seat, this.court[c.card].card) && !this.courts.some((x) => x.card === this.court[c.card].card && (s === undefined || cluster(s) !== x.fief))));
         return kept?.length ? kept : null;
       }
       case "sow": {
@@ -4794,15 +4791,12 @@ export class Campaign extends Game {
       if (!KIT && ROGUES.includes(id) && this.imperial) for (let s = 0; s < SYSTEMS; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
     }
     // Guild Overseers
-    // HRF's "Discard Guild Cards with No Effect"
-    for (const c of p.guild) if (!this.turn!.secured.includes(c.id) && discards(c)) out.push({ kind: "prelude", card: c.id, empty: true });
     return this.has(p, "F403") && !this.placing(seat) ? out.filter((c) => c.kind !== "prelude") : out;
   }
   prelude(seat: number, c: Of<"prelude">) {
     if (c.empty) {
-      this.drop(seat, c.card);
       if (this.fate[seat] === "F4" && this.has(this.players[seat], "F403")) this.advance(seat, 3);
-      return;
+      return super.prelude(seat, c);
     }
     if (ROGUES.includes(c.card)) {
       this.drop(seat, c.card);

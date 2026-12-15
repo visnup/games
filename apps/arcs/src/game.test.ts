@@ -302,7 +302,7 @@ test("battle: self hits, then intercept for each fresh defender, then hits on sh
   assert.deepEqual(g.players[0].outrage, ["weapon"]);
 });
 
-test("destroying a city ransacks a Guild card in the Court: rival agents on it become trophies; Vox can't be ransacked", () => {
+test("destroying a city ransacks any Court card with the defender's agents: rival agents on it become trophies", () => {
   const g = blank();
   g.courtDeck = g.courtDeck.filter((c) => c.id !== "BC05" && c.id !== "BC26");
   g.court[0] = { card: court("BC05"), agents: [1, 2, 1] };
@@ -315,9 +315,13 @@ test("destroying a city ransacks a Guild card in the Court: rival agents on it b
   assert.deepEqual(g.players[0].slots.slice(0, 2), [null, "fuel"], "weapons discarded");
   assert.equal(g.players[0].agents, 9, "an agent on the Outrage slot");
   const card = g.court[0].card;
-  assert.equal(g.decision(), null, "one card to ransack, taken without asking");
+  assert.deepEqual(g.decision()?.options, [
+    { kind: "ransack", card: 0 },
+    { kind: "ransack", card: 1 },
+  ]);
+  g.apply({ kind: "ransack", card: 0 });
   assert.ok(g.players[0].guild.includes(card));
-  assert.equal(g.court[1].card.id, "BC26");
+  assert.ok(g.court.some((c) => c.card.id === "BC26"));
   assert.deepEqual(
     g.players[0].trophies.map((t) => t[AGENT]),
     [0, 2, 1],
@@ -653,7 +657,7 @@ test("Mining Interest: Manufacture is a build; its Prelude fills empty slots, st
   const d = g.decision()!;
   assert.ok(d.options.some((c) => c.kind === "manufacture"));
   assert.deepEqual(
-    d.options.filter((c) => c.kind === "prelude"),
+    d.options.filter((c) => c.kind === "prelude" && !c.empty),
     [1, 2, 3].map((count) => ({ kind: "prelude", card: "BC02", count })),
     "up to the 3 empty slots",
   );

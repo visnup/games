@@ -60,6 +60,9 @@ export const AGENT = 3;
 export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 
 /** Guild cards by id, grouped by what they do. */
+const DISCARDS = new Map<string, boolean>();
+/** Whether a Guild card's Prelude discards it. */
+const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*You may discard this/.test(c.text)), DISCARDS.get(c.id)!);
 const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel" };
@@ -975,6 +978,8 @@ export class Game {
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
       if (id === "BC24" && !turn.fenced && this.supply.relic) p.slots.forEach((r, slot) => r && r !== "relic" && p.slots.indexOf(r) === slot && out.push({ kind: "prelude", card, slot }));
     }
+    // a card that says you may discard it to do something can simply be discarded (card FAQ)
+    for (const c of p.guild) if (!turn.secured.includes(c.id) && discards(c)) out.push({ kind: "prelude", card: c.id, empty: true });
     return out;
   }
 
@@ -1145,7 +1150,7 @@ export class Game {
       }
       case "ransack": {
         const out: Choice[] = [];
-        this.court.forEach(({ card: c, agents }, card) => c.kind === "guild" && agents[t.victim] && out.push({ kind: "ransack", card }));
+        this.court.forEach(({ agents }, card) => agents[t.victim] && out.push({ kind: "ransack", card }));
         return out.length ? out : null;
       }
       case "eliminated": {
@@ -1606,6 +1611,7 @@ export class Game {
     const p = this.players[seat];
     const id = c.card;
     this.log?.(`${seat} uses ${id}`);
+    if (c.empty) return this.drop(seat, id);
     if (INTERESTS[id]) {
       const r = INTERESTS[id];
       const k = c.count!;

@@ -478,6 +478,7 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
             if (i !== undefined) return i;
           }
           const keep = d.options.flatMap((c, i) => (c.kind === "prelude" && c.empty ? [] : [i]));
+          if (keep.length === 1) return keep[0];
           return keep[this.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
         }
         const b = BIT[c.kind];

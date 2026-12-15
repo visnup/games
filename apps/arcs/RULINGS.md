@@ -15,7 +15,6 @@ These are the engine's readings where the rules or the components leave somethin
 The user confirmed all the Court card readings on 2026-12-04:
 
 - Populist Demands declares without the zero marker.
-- Ransacking takes only Guild cards. Nobody holds a Vox, so nobody can ransack one.
 - Skirmishers may reroll any skirmish dice, hits too.
 - Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade replaces a tax, so it uses up that city's tax for the turn.
 - A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
@@ -206,7 +205,7 @@ The user confirmed these campaign readings on 2026-12-09:
 
 The user confirmed this campaign reading on 2026-12-10:
 
-- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Rule 8.1.3 doesn't say the effect must happen, and the FAQ on rule 9.1 allows the same for resources. Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each. The engine offers these discards last among the Prelude's options, in campaigns only.
+- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each.
 
 The user confirmed these campaign readings on 2026-12-11:
 
@@ -234,8 +233,10 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 
 The user ruled on 2026-12-15:
 
+- Ransacking secures any Court card with the defender's agents, a Vox too, as rule 7.7.2's Step 2 says. A ransacked Vox resolves its When Secured. In a campaign the Imperial Council counts only In Session, when anyone could secure it. This replaces the 2026-12-04 reading that Ransack takes only Guild cards: the user had raiding in mind.
+- Any card that says you may discard it to do something can simply be discarded, in every game. The card FAQ says so on Farseers, Galactic Bards, Lattice Spies, Silver-Tongues, the Cartels and others. This widens the 2026-12-10 reading, which the engine offered in campaigns only.
 - The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
-- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says. Every other Ransack still takes only Guild cards.
+- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
 - Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
 
 Campaign Kit One readings from the card's words, not yet confirmed by the user:
