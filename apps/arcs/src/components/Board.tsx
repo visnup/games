@@ -723,26 +723,61 @@ function Ambitions({ game }: { game: Game }) {
 
 function Court({ game, decision, choose }: { game: Game; decision: Decision | null; choose: (i: number) => void }) {
   const picks = (decision?.options ?? []).flatMap((c, i) => (c.kind === "influence" || c.kind === "secure" ? [{ card: c.card, kind: c.kind, i }] : []));
+  const [discards, setDiscards] = useState(false);
   return (
     <section>
-      <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
+      <h2 className="label m-0 mb-2">
+        Court · {game.courtDeck.length} in the deck
+        {game.courtDiscard.length > 0 && (
+          <>
+            {" · "}
+            <button className="bg-transparent p-0 text-inherit uppercase underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
+              {game.courtDiscard.length} discarded
+            </button>
+          </>
+        )}
+      </h2>
+      {discards && (
+        <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none flex-wrap gap-1 p-0">
+          {game.courtDiscard.toReversed().map((card, i) => {
+            const image = cardImage(card);
+            const text = card.text.replace(/\*/g, "");
+            return (
+              <li key={i} className="w-16 text-[0.6rem]">
+                {image ? <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" /> : <span data-tip={text}>{card.name}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ul className="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0">
         {game.court.map(({ card, agents }, i) => {
           const image = cardImage(card);
           const text = card.text.replace(/\*/g, "");
           return (
             <li key={i} className="flex min-w-0 flex-col gap-1 text-xs">
-              {image ? (
-                <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
-              ) : (
-                <div>
-                  <div className="flex items-center gap-2">
-                    <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
-                    <b>{card.name}</b>
+              <div className="relative">
+                {image ? (
+                  <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
+                ) : (
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
+                      <b>{card.name}</b>
+                    </div>
+                    <CardText text={card.text} />
                   </div>
-                  <CardText text={card.text} />
-                </div>
-              )}
+                )}
+                <span className="absolute inset-x-1 bottom-1 flex flex-col gap-0.5">
+                  {picks
+                    .filter((p) => p.card === i)
+                    .map((p) => (
+                      <button key={p.kind} className="primary px-1 py-0.5 text-xs" onClick={() => choose(p.i)}>
+                        {p.kind === "influence" ? "Influence" : "Secure"}
+                      </button>
+                    ))}
+                </span>
+              </div>
               {game instanceof Campaign &&
                 game.courts
                   .filter((x) => x.card.id === card.id)
@@ -759,15 +794,6 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                   .map(({ k, seat }) => (
                     <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" leads={agents.every((other, o) => o === seat || other < k)} />
                   ))}
-                <span className="flex w-full flex-col gap-0.5">
-                  {picks
-                    .filter((p) => p.card === i)
-                    .map((p) => (
-                      <button key={p.kind} className="primary px-1 py-0.5 text-xs" onClick={() => choose(p.i)}>
-                        {p.kind === "influence" ? "Influence" : "Secure"}
-                      </button>
-                    ))}
-                </span>
               </div>
             </li>
           );
