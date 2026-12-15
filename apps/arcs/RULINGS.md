@@ -221,7 +221,7 @@ The user confirmed this campaign reading on 2026-12-14:
 
 The user confirmed this campaign reading on 2026-12-15:
 
-- Build the Largest Collection counts every card tagged Lore at [buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore): the base game's and Leaders & Lore's, and the 24 Fate cards tagged Lore, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
+- A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
 
 Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 
