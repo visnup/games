@@ -193,20 +193,29 @@ const campaignBot = fated();
 
 /** What Medium, or `fated` in a campaign, would pick here. */
 function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s: number) => string; decision: Decision }) {
-  const [hint, setHint] = useState<string | null>(null);
-  if (hint) return <p className="hint m-0 text-right text-sm">A bot would: {hint}</p>;
+  const [shown, setHint] = useState<{ decision: Decision; text: string } | null>(null);
+  const hint = shown?.decision === decision ? shown.text : null;
   return (
-    <button
-      className="quiet text-sm"
-      onClick={() => {
-        const copy = game.clone();
-        copy.rng = mulberry32(1);
-        const c = decision.options[(game instanceof Campaign ? campaignBot : defaultPolicy).choose(copy, decision)];
-        setHint(describe(game, seat, c, who));
-      }}
-    >
-      Hint
-    </button>
+    <span className="relative">
+      <button
+        className="quiet text-sm"
+        aria-expanded={hint !== null}
+        onClick={() => {
+          if (hint) return setHint(null);
+          const copy = game.clone();
+          copy.rng = mulberry32(1);
+          const c = decision.options[(game instanceof Campaign ? campaignBot : defaultPolicy).choose(copy, decision)];
+          setHint({ decision, text: describe(game, seat, c, who) });
+        }}
+      >
+        Hint
+      </button>
+      {hint && (
+        <span role="status" className="absolute top-full right-0 z-20 mt-1 w-max max-w-64 rounded-md bg-neutral-950 px-2 py-1 text-sm shadow-lg">
+          <WithIcons text={hint} />
+        </span>
+      )}
+    </span>
   );
 }
 
