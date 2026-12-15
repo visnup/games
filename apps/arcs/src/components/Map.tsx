@@ -301,6 +301,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
   const { span, wedge, sides, smudges, stars, inner, at, printed, radial } = layout(clusters);
+  const school = useSchool(game);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -380,11 +381,12 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const buildings = spots(s, slots);
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
-        const ships = fleets(game, s);
+        const ships = swimmers(game, s, school);
+        const R = reach(ships);
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
-        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...ships.map((f) => ({ box: fleetBox(f), near, group: true })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
+        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...(ships.length ? [{ box: [-R, -R, R, R], near }] : []), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
@@ -454,13 +456,13 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
               if (!b) return <Building key={i} kind="city" outline={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : undefined} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
               return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
             })}
-            {ships.map((f, i) => (
-              <g key={f.seat} transform={`translate(${where[i].join(" ")})`}>
-                <FleetIcon game={game} fleet={f} control={control} />
+            {ships.length > 0 && (
+              <g transform={`translate(${where[0].join(" ")})`}>
+                <Circling game={game} ships={ships} />
               </g>
-            ))}
+            )}
             {marks.map((t, i) => (
-              <g key={`token${i}`} transform={`translate(${where[ships.length + i].join(" ")})`}>
+              <g key={`token${i}`} transform={`translate(${where[(ships.length ? 1 : 0) + i].join(" ")})`}>
                 <TokenImage token={t} />
               </g>
             ))}
@@ -471,7 +473,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4})`} onClick={() => onPick(TWISTED)}>
           <rect
             width={124}
-            height={Math.max(64, 30 + fleets(game, TWISTED).reduce((t, f) => t + fleetBox(f)[3] - fleetBox(f)[1], 0))}
+            height={Math.max(64, 30 + 2 * reach(swimmers(game, TWISTED, school)))}
             rx={10}
             fill="#241436"
             className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-accent" : "stroke-white/20"}
@@ -479,8 +481,8 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
           <text x={62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
             Twisted Passage
           </text>
-          <g transform="translate(62 24)">
-            <Ships game={game} s={TWISTED} control={controller(game, TWISTED)} />
+          <g transform={`translate(62 ${24 + reach(swimmers(game, TWISTED, school))})`}>
+            <Circling game={game} ships={swimmers(game, TWISTED, school)} />
           </g>
         </g>
       )}
@@ -549,9 +551,6 @@ function TokenImage({ token: t }: { token: Token }) {
   );
 }
 
-/** A seat's fresh or damaged ships in a system. */
-type Fleet = { seat: number; parts: { kind: "ship" | "broken"; icon: string; size: number; k: number }[] };
-
 /**
  * Each ship icon's side, so its drawing is the piece's size in arcs-ttpg: a ship is 3.0 by 1.2, drawn on
  * the diagonal, Imperial ships included. The Flagship is 2.7 by 3.8. Each divides by how
@@ -559,64 +558,113 @@ type Fleet = { seat: number; parts: { kind: "ship" | "broken"; icon: string; siz
  * is damaged.
  */
 const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, broken: 4.2 / Math.SQRT2 / 0.962, flagship: 3.8 / 0.966, blight: 2.7 };
+/** Where each icon's nose points, in degrees clockwise from the right. */
+const NOSE: Record<string, number> = { ship: -135, broken: -135 };
+/** Pieces that stay upright: they never turn with their group. */
+const UPRIGHT = new Set(["flagship", "blight"]);
 
-/** Each seat's ships in `s`, fresh then damaged. */
-const fleets = (game: Game, s: number): Fleet[] =>
-  game.fresh[s].flatMap((_, seat) => {
-    const parts = (
-      [
-        ["ship", game.fresh[s][seat]],
-        ["broken", game.damaged[s][seat]],
-      ] as const
-    ).flatMap(([kind, k]) => {
-      if (!k) return [];
-      const flagship = kind === "ship" && game instanceof Campaign && game.flagship[seat]?.system === s;
-      const icon = flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind;
-      const size = (flagship ? SIZES.flagship : seat === game.n + 1 ? SIZES.blight : SIZES[kind]) * TTPG;
-      return [{ kind, icon, size, k }];
-    });
-    return parts.length ? [{ seat, parts }] : [];
-  });
+/** A ship that keeps its place in the school, and the way it circles, as it moves around the map. */
+type Fish = { id: number; cw: boolean };
+/** Each seat's ships in each system, keyed `system:seat`, and the counts they were made from. */
+type School = { counts: string; fish: Record<string, Fish[]>; next: number };
 
-/** Each part's width: its icon and count. */
-const widths = (f: Fleet) => f.parts.map(({ size, k }) => size + 2 + 7 * String(k).length);
-/** A fleet's box around its anchor: its parts side by side, and the controller's underline. */
-const fleetBox = (f: Fleet) => {
-  const half = Math.max(...f.parts.map((p) => p.size)) / 2;
-  return [0, -half, widths(f).reduce((a, b) => a + b + 4, -4), half + 4];
-};
-
-/** A seat's ships: a count beside each icon, filled for fresh, a broken link for damaged. The controller's fresh ships are underlined. A campaign's Flagship replaces the icon of its seat's fresh ships. */
-function FleetIcon({ game, fleet, control }: { game: Game; fleet: Fleet; control: number | null }) {
-  const { seat } = fleet;
-  const w = widths(fleet);
-  return fleet.parts.map(({ kind, icon, size, k }, i) => (
-    <g key={kind} transform={`translate(${w.slice(0, i).reduce((a, b) => a + b + 4, 0)} 0)`}>
-      {icon === "flagship" && <title>{`${seatName(game, seat)}'s Flagship`}</title>}
-      {icon === "blight" ? (
-        <g transform={`translate(${size / 2} 0)`}>
-          <TokenImage token={{ title: kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: kind === "ship" }} />
-        </g>
-      ) : (
-        <Icon name={icon} color={tint(game, seat)} field={kind === "ship" ? tint(game, seat) : "none"} x={0} y={-size / 2} width={size} height={size} />
-      )}
-      <text x={size + 1} y={4} className="fill-white text-[11px] font-bold">
-        {k}
-      </text>
-      {kind === "ship" && seat === control && <rect x={0} y={size / 2 + 1} width={size} height={3} rx={1.5} fill={tint(game, seat)} />}
-    </g>
-  ));
+/** Gives each ship an identity. A ship that leaves one system and arrives in another keeps its identity. */
+function useSchool(game: Game) {
+  const counts = game.fresh.map((row, s) => row.map((k, seat) => k + game.damaged[s][seat]).join(",")).join(";");
+  const [school, setSchool] = useState(() => regroup({ counts: "", fish: {}, next: 0 }, game, counts));
+  if (school.counts === counts) return school;
+  const next = regroup(school, game, counts);
+  setSchool(next);
+  return next;
 }
 
-/** The Twisted Passage's ships, a seat to a row from the top. */
-function Ships({ game, s, control }: { game: Game; s: number; control: number | null }) {
-  let y = 0;
-  return fleets(game, s).map((f) => {
-    const [x0, y0, x1, y1] = fleetBox(f);
-    y += y1 - y0;
+function regroup(was: School, game: Game, counts: string): School {
+  const fish: School["fish"] = {};
+  const loose: Fish[][] = game.fresh[0].map(() => []);
+  let next = was.next;
+  for (let s = 0; s < game.fresh.length; s++)
+    for (let seat = 0; seat < game.fresh[s].length; seat++) {
+      const k = game.fresh[s][seat] + game.damaged[s][seat];
+      const had = was.fish[`${s}:${seat}`] ?? [];
+      loose[seat].push(...had.slice(k));
+      if (k) fish[`${s}:${seat}`] = had.slice(0, k);
+    }
+  for (const [key, list] of Object.entries(fish)) {
+    const seat = Number(key.split(":")[1]);
+    const k = game.fresh[Number(key.split(":")[0])][seat] + game.damaged[Number(key.split(":")[0])][seat];
+    while (list.length < k) {
+      list.push(loose[seat].shift() ?? { id: next, cw: ((next * 2654435761) >>> 15) % 2 === 0 });
+      next++;
+    }
+  }
+  return { counts, fish, next };
+}
+
+/** A ship in a system: its fish, owner, and how it shows. */
+type Swimmer = Fish & { seat: number; kind: "ship" | "broken"; icon: string; size: number };
+
+/** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. */
+const swimmers = (game: Game, s: number, school: School): Swimmer[] =>
+  game.fresh[s].flatMap((fresh, seat) =>
+    (school.fish[`${s}:${seat}`] ?? []).map((f, i) => {
+      const kind = i < fresh ? "ship" : "broken";
+      const flagship = i === 0 && fresh > 0 && game instanceof Campaign && game.flagship[seat]?.system === s;
+      const icon = flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind;
+      return { ...f, seat, kind, icon, size: SIZES[flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind] * TTPG };
+    }),
+  );
+
+/** A seat's fresh or damaged ships in a system, in formation, all heading the way its first ship swims. */
+type Group = { seat: number; cw: boolean; ships: Swimmer[] };
+/** Ships abreast in a row, the gap between rows, and the gap between groups along the ring. */
+const [ABREAST, ACROSS, ROW, APART] = [3, 15, 30, 16];
+
+/** A system's groups, a seat at a time, fresh then damaged. */
+const groups = (ships: Swimmer[]): Group[] =>
+  ships.reduce<Group[]>((out, f) => {
+    const last = out.at(-1);
+    if (last && last.seat === f.seat && last.ships[0].kind === f.kind) last.ships.push(f);
+    else out.push({ seat: f.seat, cw: f.cw, ships: [f] });
+    return out;
+  }, []);
+const rows = (g: Group) => Math.ceil(g.ships.length / ABREAST);
+/** The ring's radius: long enough for every group's rows. One group sits at the center. */
+const radius = (gs: Group[]) => (gs.length > 1 ? Math.max(24, gs.reduce((t, g) => t + rows(g) * ROW + APART, 0) / (2 * Math.PI)) : 0);
+/** How far a system's ships reach from their center. */
+const reach = (ships: Swimmer[]) => (ships.length ? radius(groups(ships)) + Math.max(ROW, ((Math.min(ABREAST, ships.length) + 1) * ACROSS) / 2) + 4 : 0);
+
+/** A system's ships: each seat's fresh and damaged ships in groups around a ring, like fish swimming in a circle, each group clockwise or counter-clockwise. */
+function Circling({ game, ships }: { game: Game; ships: Swimmer[] }) {
+  const gs = groups(ships);
+  const r = radius(gs);
+  const lengths = gs.map((g) => rows(g) * ROW + APART);
+  const total = lengths.reduce((a, b) => a + b, 0);
+  let along = 0;
+  return gs.map((g, k) => {
+    const theta = r ? ((along + lengths[k] / 2) / total) * 360 : -90;
+    along += lengths[k];
+    const n = g.ships.length;
+    // heading left on screen, a ship mirrors rather than turning upside down
+    const left = Math.cos(((theta + (g.cw ? 90 : 270)) * Math.PI) / 180) < -1e-9;
     return (
-      <g key={f.seat} transform={`translate(${-(x0 + x1) / 2} ${y - y1})`}>
-        <FleetIcon game={game} fleet={f} control={control} />
+      <g key={g.ships[0].id} transform={`rotate(${theta}) translate(${r} 0) rotate(${g.cw ? 0 : 180})`}>
+        {g.ships.map((f, i) => {
+          const [row, col] = [Math.floor(i / ABREAST), i % ABREAST];
+          const across = (col - (Math.min(ABREAST, n - row * ABREAST) - 1) / 2) * ACROSS;
+          return (
+            <g
+              key={f.id}
+              transform={`translate(${across} ${((rows(g) - 1) / 2 - row) * ROW}) ${UPRIGHT.has(f.icon) ? `rotate(${-theta - (g.cw ? 0 : 180)})` : `${left ? "scale(-1 1) " : ""}rotate(${90 - NOSE[f.icon]})`}`}
+            >
+              {f.icon === "flagship" && <title>{`${seatName(game, f.seat)}'s Flagship`}</title>}
+              {f.icon === "blight" ? (
+                <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
+              ) : (
+                <Icon name={f.icon} color={tint(game, f.seat)} field={f.kind === "ship" ? tint(game, f.seat) : "none"} x={-f.size / 2} y={-f.size / 2} width={f.size} height={f.size} />
+              )}
+            </g>
+          );
+        })}
       </g>
     );
   });

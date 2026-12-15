@@ -1,0 +1,31 @@
+import { Campaign } from "../../campaign.ts";
+import { Map } from "../../components/Map";
+import { mulberry32 } from "../../game.ts";
+
+/** A campaign map with fleets of every size and mix, to check how ships draw. */
+export default function Ships() {
+  const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: ["F5", "F2", "F3"] });
+  for (let d = g.decision(); d && g.era === 1 && g.chapter === 1 && d.options.some((o) => o.kind === "fate"); d = g.decision()) g.apply(d.options[0]);
+  const shown = Array.from({ length: 24 }, (_, s) => s).filter((s) => !g.blocked[s]);
+  for (const s of shown) (g.fresh[s].fill(0), g.damaged[s].fill(0));
+  const [a, b, c, d, e, f] = shown;
+  g.fresh[a][0] = 1;
+  g.fresh[b][0] = 4;
+  g.damaged[b][0] = 2;
+  g.fresh[c][0] = 3;
+  g.fresh[c][1] = 2;
+  g.damaged[c][2] = 1;
+  g.fresh[d][0] = 2;
+  g.fresh[d][1] = 5;
+  g.fresh[d][2] = 3;
+  g.damaged[d][1] = 2;
+  g.fresh[e][g.n] = 3;
+  g.fresh[e][g.n + 1] = 2;
+  g.damaged[e][g.n + 1] = 1;
+  g.fresh[f][1] = 8;
+  return (
+    <main className="p-6">
+      <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} />
+    </main>
+  );
+}
