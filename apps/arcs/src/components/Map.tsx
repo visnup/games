@@ -737,7 +737,7 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
  */
 function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[]): number[][] {
   // the torn hole's edge wobbles further than the rings' borders, and pieces keep off the borders so it's clear which system they're in
-  const [lo, hi, side] = [r0 === HOLE ? HOLE + TORN.out + 4 : r0 + 4, r1 - 4, 14];
+  const [lo, hi, side] = [r0 === HOLE ? HOLE + TORN.out + 4 : r0 + 4, r1 - 4, 10];
   const rad = (d: number) => (d * Math.PI) / 180;
   const inside = (x: number, y: number) => {
     const r = Math.hypot(x, y);
