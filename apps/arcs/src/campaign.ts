@@ -1516,8 +1516,7 @@ export class Campaign extends Game {
   /** An Outlaw buries the cards that say so. */
   bury(seat: number) {
     const p = this.players[seat];
-    // Campaign Kit One's Rogue Admirals stay with Outlaws
-    const buried = (id: string) => BURIED.includes(id) && !(KIT && ROGUES.includes(id));
+    const buried = (id: string) => BURIED.includes(id);
     if (this.regent[seat] || !p.guild.some((c) => buried(c.id))) return;
     this.courtDeck.push(...p.guild.filter((c) => buried(c.id)));
     p.guild = p.guild.filter((c) => !buried(c.id));
@@ -2032,10 +2031,11 @@ export class Campaign extends Game {
         if (this.loose(s, from) > 0) out.push({ a: "cede", system: s, piece: "fresh" });
         if (this.damaged[s][from]) out.push({ a: "cede", system: s, piece: "damaged" });
       }
-      if (this.ships(s, from)) continue;
+      // Campaign Kit One: only the last ship is protected
+      if (!KIT && this.ships(s, from)) continue;
       const seen = new Set<Target>();
       for (const b of this.buildings[s]) {
-        if (b?.owner !== from || (b.kind === "city" ? cities < 2 || !q.cities : starports < 2 || !q.starports)) continue;
+        if (b?.owner !== from || (b.kind === "city" ? (!KIT && cities < 2) || !q.cities : (!KIT && starports < 2) || !q.starports)) continue;
         const piece: Target = b.damaged ? `damaged ${b.kind}` : b.kind;
         if (!seen.has(piece)) out.push({ a: "cede", system: s, piece });
         seen.add(piece);
@@ -2538,6 +2538,8 @@ export class Campaign extends Game {
               ceded.add(deal.system);
             }
             if (KIT && deal.a === "delegate" && this.players[t.seat].agents < this.court[deal.card].agents[from]) continue;
+            // Campaign Kit One: Promise Favor, a Favor you hold of any Rival included, can't be forced
+            if (KIT && deal.a === "owed") continue;
             if (deal.a !== "favor" && deal.a !== "lore" && this.price(from, deal) > 0 && this.price(from, deal) <= favors && !this.consents(from, t.seat, deal, null).length) out.push({ kind: "force", from, deal });
           }
         }
@@ -5602,8 +5604,7 @@ export class Campaign extends Game {
       if (k > 0) this.advance(conspirator, k, 3);
       else this.objective[conspirator] -= k;
     }
-    // Campaign Kit One's Happy Hosts keeps no Captives
-    const host = !KIT && this.markers.some((m) => m.box === "tyrant") ? this.players.findIndex((p) => this.has(p, "F1012")) : -1;
+    const host = this.markers.some((m) => m.box === "tyrant") ? this.players.findIndex((p) => this.has(p, "F1012")) : -1;
     const captives = host < 0 ? [] : this.players[host].captives.slice();
     if (this.markers.some((m) => m.box === "warlord")) [this.spoils, this.wrecks] = [[], []];
     const survivalist = this.bunkers.length && this.called[AMBITIONS.indexOf("tyrant")] ? this.players.findIndex((_, seat) => this.knows(seat, "F1802")) : -1;
@@ -5629,7 +5630,8 @@ export class Campaign extends Game {
     this.hunger = [];
     if (host >= 0) {
       // Happy Hosts keeps a Captive for each Banner its holder controls or nobody does: ships first
-      let keep = this.banners.filter((s) => this.holds(s, host) || (this.controller(s) === null && !this.fresh[s][this.E])).length;
+      // Campaign Kit One's Happy Hosts keeps no Captives
+      let keep = KIT ? 0 : this.banners.filter((s) => this.holds(s, host) || (this.controller(s) === null && !this.fresh[s][this.E])).length;
       this.hosts.forEach((k, o) => {
         const kept = Math.min(k ?? 0, keep);
         keep -= kept;
@@ -6523,7 +6525,7 @@ export class Campaign extends Game {
       else if (tied.length) out.push({ t: "unmonopoly", seat: this.initiative, tied });
     }
     // Campaign Kit One's Rogue Admirals: each holder buries a Guild card, in turn order
-    if (KIT) for (const seat of this.order()) if (this.players[seat].guild.some((c) => ROGUES.includes(c.id))) out.push({ t: "rogue", seat });
+    if (KIT) for (const seat of this.order()) for (const c of this.players[seat].guild) if (ROGUES.includes(c.id)) out.push({ t: "rogue", seat });
     // Claims of Nobility
     const claimant = this.players.findIndex((_, seat) => this.knows(seat, "F1602"));
     if (claimant >= 0) out.push({ t: "fief", seat: claimant });

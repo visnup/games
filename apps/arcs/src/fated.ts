@@ -1439,7 +1439,8 @@ const kit: Step = (g, d) => {
     case "demand":
       return first(d, "stop");
     case "throne":
-      return first(d, "enlist");
+      // the Founder advances as an Outlaw
+      return c.fate[d.seat] === "F2" ? first(d, "stop") : first(d, "enlist");
     case "poach":
       return first(d, "anoint") ?? 0;
     case "tiebreak":
@@ -1449,12 +1450,12 @@ const kit: Step = (g, d) => {
     case "looms":
       return best(d, "parade", (o) => {
         const blight = [0, 1, 2, 3].reduce((x, k) => x + c.fresh[cluster(o.system) * 4 + k][c.B] + c.damaged[cluster(o.system) * 4 + k][c.B], 0);
-        return 10 * blight + (c.controls(o.system, d.seat) ? 5 : 0) + (c.present(o.system, d.seat) ? 2 : 0);
+        return Math.min(10 * blight, 10 * c.players[d.seat].ships) - 30 * c.fresh[o.system][c.B] - 10 * c.damaged[o.system][c.B] + (c.controls(o.system, d.seat) ? 5 : 0) + (c.present(o.system, d.seat) ? 2 : 0);
       });
     case "ships":
       return t.regents[0] === d.seat ? (first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry")) : (first(d, "foundry", (o) => o.piece === "fresh") ?? first(d, "foundry"));
     case "rogue":
-      return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0) - (["F706", "F707"].includes(c.players[d.seat].guild[o.card].id) ? 10 : 0));
+      return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
 if (KIT) FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
