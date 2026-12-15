@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 type View = { x: number; y: number; s: number };
 
@@ -31,7 +31,7 @@ export function Canvas({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
 
-  const fit = useCallback(() => {
+  const fit = () => {
     const r = ref.current!.getBoundingClientRect();
     const box = frame?.current?.getBoundingClientRect();
     const f = box?.width ? box : r;
@@ -40,12 +40,14 @@ export function Canvas({
     const c = at?.current?.getBoundingClientRect();
     const k = c?.width ? c : f;
     setCorner({ top: k.top - r.top, right: r.right - k.right });
-  }, [width, height, clear, frame, at]);
-  useLayoutEffect(fit, [fit]);
+  };
+  const refit = useEffectEvent(fit);
+  useLayoutEffect(() => refit(), [width, height, clear]);
   useEffect(() => {
-    addEventListener("resize", fit);
-    return () => removeEventListener("resize", fit);
-  }, [fit]);
+    const resize = () => refit();
+    addEventListener("resize", resize);
+    return () => removeEventListener("resize", resize);
+  }, []);
 
   const zoom = useCallback((f: number, cx?: number, cy?: number) => {
     const r = ref.current!.getBoundingClientRect();

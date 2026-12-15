@@ -14,7 +14,12 @@ let runs = 0;
 for (let i = 0; i < n; i++) {
   const players = 3 + (i % 2);
   const seat = Math.floor(i / 2) % players;
-  const pick: Policy = { choose: (g, d) => { const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === "F11"); return k >= 0 ? k : bot.choose(g, d); } };
+  const pick: Policy = {
+    choose: (g, d) => {
+      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === "F11");
+      return k >= 0 ? k : bot.choose(g, d);
+    },
+  };
   const rng = mulberry32(i);
   const g = new Campaign({ players, rng, fates: shuffle(READY.slice(), rng).slice(0, players), policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   try {
@@ -31,16 +36,25 @@ for (let i = 0; i < n; i++) {
       tally(`ch${ch} hammer placed`, +(g.hammer !== null));
     };
     for (; d && g.era === 2; d = g.decision()) {
-      if (g.chapter !== ch) { end(); ch = g.chapter; }
+      if (g.chapter !== ch) {
+        end();
+        ch = g.chapter;
+      }
       const k = g.policies[d.seat].choose(g, d);
-      const o: any = d.options[k];
+      const o = d.options[k];
       if (d.seat === seat) {
-        for (const kind of ["fragment", "prepare", "breakWorld", "battle"]) if (d.options.some((x) => x.kind === kind)) { tally(`${kind} offered`); if (o.kind === kind) tally(`${kind} taken`); }
-        if (d.options.some((x: any) => x.kind === "move")) tally("move decisions");
+        for (const kind of ["fragment", "prepare", "breakWorld", "battle"])
+          if (d.options.some((x) => x.kind === kind)) {
+            tally(`${kind} offered`);
+            if (o.kind === kind) tally(`${kind} taken`);
+          }
+        if (d.options.some((x) => x.kind === "move")) tally("move decisions");
       }
       g.apply(o);
     }
     end();
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+  }
 }
 console.log(JSON.stringify({ runs, t }, null, 1));

@@ -12,7 +12,9 @@ import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { player } from "./campaign.ts";
 
-const { values: args } = parseArgs({ options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "fated" }, n: { type: "string", default: "400" }, kept: { type: "boolean" } } });
+const { values: args } = parseArgs({
+  options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "fated" }, n: { type: "string", default: "400" }, kept: { type: "boolean" } },
+});
 const fate = args.fate!;
 const era = Number(args.act);
 const n = Number(args.n);
@@ -40,9 +42,19 @@ let done = 0;
 for (let i = 0; i < n * 4 && runs < n; i++) {
   const players = 3 + (i % 2);
   const seat = Math.floor(i / 2) % players;
-  const pick: Policy = { choose: (g, d) => { const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate); return k >= 0 ? k : bot.choose(g, d); } };
+  const pick: Policy = {
+    choose: (g, d) => {
+      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
+      return k >= 0 ? k : bot.choose(g, d);
+    },
+  };
   const rng = mulberry32(i);
-  const dealt = READY.includes(fate) ? shuffle(READY.filter((f) => f !== fate), rng).slice(0, players) : shuffle(READY.slice(), rng).slice(0, players);
+  const dealt = READY.includes(fate)
+    ? shuffle(
+        READY.filter((f) => f !== fate),
+        rng,
+      ).slice(0, players)
+    : shuffle(READY.slice(), rng).slice(0, players);
   if (READY.includes(fate)) dealt[seat] = fate;
   const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   try {

@@ -91,7 +91,9 @@ if (import.meta.main) {
     return a;
   });
   const get = (k: string) => t[k] ?? 0;
-  console.log(`Forks at an untaken ${args.kind}${get("errors") ? `, ${get("errors")} errors` : ""}. Wins with Medium's pick, then taking it once and for the rest of the Act in points against that (±2 standard errors), then the Act's completion each way`);
+  console.log(
+    `Forks at an untaken ${args.kind}${get("errors") ? `, ${get("errors")} errors` : ""}. Wins with Medium's pick, then taking it once and for the rest of the Act in points against that (±2 standard errors), then the Act's completion each way`,
+  );
   const keys = Object.keys(t)
     .filter((k) => k.endsWith("|n"))
     .map((k) => k.slice(0, -2))

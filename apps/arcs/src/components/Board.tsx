@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
@@ -58,14 +58,25 @@ const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "
 
 /** A preference this browser remembers, off until it's turned on. */
 function useStored(key: string) {
-  const [value, set] = useState(false);
-  useEffect(() => set(localStorage.getItem(key) === "true"), [key]);
+  const value = useSyncExternalStore(
+    (changed) => {
+      stored.add(changed);
+      addEventListener("storage", changed);
+      return () => {
+        stored.delete(changed);
+        removeEventListener("storage", changed);
+      };
+    },
+    () => localStorage.getItem(key) === "true",
+    () => false,
+  );
   const save = (v: boolean) => {
     localStorage.setItem(key, String(v));
-    set(v);
+    for (const changed of stored) changed();
   };
   return [value, save] as const;
 }
+const stored = new Set<() => void>();
 
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
