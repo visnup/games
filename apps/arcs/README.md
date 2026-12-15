@@ -43,7 +43,7 @@ Known gaps, each of which could change the advice once it's closed:
 - The Court is a row of cards. Players influence them with agents. You secure a card when you have the most agents on it, and then it's yours. Guild cards are lasting effects. Vox cards act once.
 - At 5 players, from the Beyond the Reach print-and-play, everyone gets 5 action cards and their own Mandate each chapter.
   - A Mandate leads with 1 action of any kind, and it may declare any ambition. Any card Surpasses it.
-  - A Mandate that follows can only Pivot. It takes the led card's suit and all its actions. It returns to its owner at the chapter's end.
+  - A Mandate that pivots takes the led card's suit and all its actions. It may also copy, for 1 action. It returns to its owner at the chapter's end.
   - Each ambition pays a third place too.
 - The game ends when someone has 27 Power at 4 or 5 players, 30 at 3 or 33 at 2, or after chapter 5. The most Power wins.
 

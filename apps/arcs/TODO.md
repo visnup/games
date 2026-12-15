@@ -163,7 +163,7 @@ Buried Giant's Kickstarter print-and-play kits are four zips, 190 MB, kept outsi
    - Target Kit Three, since the April kits disagree with it almost everywhere.
    - Decide whether Campaign Kit One's core changes replace today's Blighted Reach rules or sit beside them behind a flag. They change the starting Vox cards, Summits (Favor returns, a Petition Council action, no separate Call to Order), Imperial Policies, the Council's timing, the titles (Senior Regent, Regent Probate) and Guild Envoys Convene.
    - Conflicts the kits leave open: the new Pirate setup has 5 Rumors (2 True, 3 False), and the engine has 4. The Radical is `RA` in the PDF and `F2` on the TTS sheet, and so is the Boss. The Edenlord's box reads as Tycoon or Tyrant.
-   - The engine never lets a Mandate copy, since its pivot is never worse. Kit Three's Brainbox (*Efficient* copies, *Rigid* pivots) and Underworld Goons (seize on a Copy) make a Mandate's copy worth more. Ask whether a Mandate may copy before adding them.
+   - A Mandate may copy. Kit Three's Brainbox (*Efficient* copies, *Rigid* pivots) and Underworld Goons (seize on a Copy) make its copy worth more than its pivot, so bots need to weigh both once those cards are in.
 2. **Extract the cards** (medium). A script turns `pdftotext -raw` into YAML with ids, names and text. Kit Three's `BC GUILD 01` ids collide with today's `BC` ids. No CDN has the card images, so the site needs them from the PDFs or the TTS sheets.
 3. **Campaign Kit One's core cards and Fate tweaks** (large). They shift every Fate's numbers, so rerun the scorecard and refit `value` after. People's HRF numbers are on the old cards.
 4. **Kit Three's base-game content**, each with a test per card:

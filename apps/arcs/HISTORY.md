@@ -506,7 +506,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - Turn order matters more at 5. With Medium in every seat, the first player won 27.8% and the third 14.3% (5,000 games).
 - Medium copied with its Mandate as often as it pivoted. A Mandate's copy gets 1 pip, and its pivot gets all of the lead card's. Pivoting where Medium copied won 23.0% against 19.9% for copying (40,000 games each).
 - The site seats 5, the fifth in pink. An online Hard game of 5 took 22.3 s on one core, and one of 4 took 22.5 s under the same load.
-- The user simplified the Mandate: it never copies. Its pivot takes the lead card's suit and all its pips, so a copy is never better. No base or Leaders & Lore rule triggers on a Copy alone, and only campaign cards do (Liaisons, Faithful cards). Medium already pivoted with it, so its games didn't change.
+- For a while the engine never let a Mandate copy, since its pivot is never worse. Kit Three's Brainbox and Underworld Goons make its copy worth more, so the user allowed copying again.
 
 ## Sampling
 

@@ -147,11 +147,11 @@ export const STEPS = {
    * over copying with the fewest pips (10,000 games of 4). Spend Mobilization cards first, then
    * Construction, Administration and Aggression, as Hard does. With `aggression` holding off on an
    * Administration lead: +0.9, +0.9 and +0.7 points against the league (80,000 games each).
-   * A Mandate can only pivot, so pivot with it before copying. Its pivot takes the lead card's suit and
+   * Pivot with a Mandate rather than copy with it, before copying with anything. Its pivot takes the lead card's suit and
    * all of its pips: 23.0% against 19.9% for copying, at 5 players (40,000 games each).
    */
   copy(g, d) {
-    return best(d, "play", (c) => (c.mode === "copy" || (c.mode === "pivot" && c.card.mandate) ? -(10 * KEEP.indexOf(c.card.suit) + c.card.number) : null));
+    return best(d, "play", (c) => ((c.mode === "copy" && !c.card.mandate) || (c.mode === "pivot" && c.card.mandate) ? -(10 * KEEP.indexOf(c.card.suit) + c.card.number) : null));
   },
   /**
    * Never seize, and never mulligan. Seizing at 4 players to declare next round gained 4.0 points
