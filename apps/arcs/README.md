@@ -446,6 +446,53 @@ A failed B Fate picks one of these. All C Fates score at a chapter's end, and a 
 
 A kept B Fate goes on to its Act III objective, and a kept A Fate too. Hard completed a kept B Fate's 75% (the Blight Speaker) to 100% (the Pirate) of the time, on 5 to 58 campaigns each. A completed one wins. No Peacekeeper reached Act III.
 
+### Campaign Kit One
+
+Campaign Kit One is Buried Giant's November 2026 print-and-play update to the Blighted Reach. It changes the core cards: titles, Summits, the Imperial Policies, the Council's timing and Guild Envoys Convene. It also tweaks about a dozen Fates. The simulator plays it behind an option, off by default. Everything above, and all of people's numbers, are on today's cards. `RULINGS.md` lists the kit readings nobody has confirmed yet.
+
+These numbers compare the two rule sets with the Fate-player in every seat, 5,000 campaigns each, on 2026-12-15. A Fate held in fewer than about 300 seats tells you nothing. Otherwise a done rate is within 1 to 2.5 points. The kit's Fate-player has two steps of its own, for the Founder and the Pathfinder, described below.
+
+Fates the kit changes:
+
+| Fate        | Act | Done, today | Done, kit | Wins, today | Wins, kit |
+| ----------- | --- | ----------: | --------: | ----------: | --------: |
+| Admiral     | I   |        1.1% |      0.0% |       31.1% |     29.2% |
+| Magnate     | I   |       40.5% |     49.1% |       35.8% |     35.4% |
+| Magnate     | II  |        6.1% |      8.5% |       25.1% |     28.7% |
+| Believer    | I   |        2.7% |      4.0% |       32.7% |     32.2% |
+| Caretaker   | I   |       10.6% |     10.1% |       32.3% |     33.9% |
+| Pathfinder  | II  |       35.7% |     29.0% |       20.0% |     18.4% |
+| Hegemon     | II  |       83.3% |     79.7% |       51.2% |     50.9% |
+| Peacekeeper | II  |        8.3% |      8.3% |       24.3% |     27.8% |
+| Pacifist    | II  |       23.6% |     24.5% |       27.6% |     28.2% |
+| Judge       | III |        4.8% |      6.5% |       14.7% |     14.8% |
+
+- **Admiral.** The kit's new Act I objective is 20 spaces. The Fate-player never completes it, and it ends Act I with 15.9 spaces left. Ambitions give 2.6 spaces: it wins about 1 ambition as a Regent, with the Empire in 2.4 clusters. Trophies give 4.0. Placing Imperial ships gives almost nothing. Requisition Ships and the kit's Escalation both place them at Regents' starports, and bots build 0.05 starports a campaign. Building starports to place at didn't move the spaces left.
+- **Magnate.** It gains the most: 9 points of Act I completion, with wins unchanged.
+- **Pathfinder.** The kit makes Uncover an Influence action. Today's card makes it a free Prelude action. So the Pathfinder finds the Portal less often: on 1.67 spaces a campaign against 2.20. With its Flagship where it can uncover, the kit's Fate-player leads or follows for an Influence pip. That's worth about 4 points of completion. The Pathfinder still completes 7 points less often than on today's cards.
+- **Hegemon.** Down 3.6 points, near the noise.
+- **Peacekeeper.** Completion is the same. Its wins rose 3.5 points, probably from the gate ships the kit has it place at Peace. That cause is unchecked.
+- **Believer, Caretaker, Pacifist and Judge.** Within the noise, or close to it.
+- **Steward.** Not measured. The Fate-player never picks it, since it ranks lowest in its list.
+- **Pirate.** The kit changes only its Act III, which the Fate-player reaches too rarely to measure.
+
+Fates with no tweak, which the kit's core changes moved:
+
+| Fate        | Act | Done, today | Done, kit | Wins, today | Wins, kit |
+| ----------- | --- | ----------: | --------: | ----------: | --------: |
+| Founder     | I   |       28.8% |     35.2% |       30.4% |     31.7% |
+| Advocate    | I   |       35.0% |     27.9% |       34.2% |     34.2% |
+| Warden      | II  |       42.9% |     47.6% |       34.9% |     34.3% |
+| Warden      | III |       39.1% |     43.0% |       39.1% |     43.0% |
+| Conspirator | III |       62.6% |     58.8% |       63.2% |     60.1% |
+| Partisan    | II  |       14.9% |     13.2% |       27.6% |     23.6% |
+
+- **Founder.** Under the kit, a Regent becomes an Outlaw only by declaring an ambition and placing an Outlaw title on the card. So leave in Act I's second chapter as well as the first. Leaving only in the first, the Founder completes 23.9% of the time. Leaving in both, it completes 35.2%, more than on today's cards, with the same wins.
+- **Advocate.** Guild Envoys Convene now buries unagented Guild cards at every Council, at every player count. That costs the Advocate most of its 7 points. With the burying turned off, it completed 37.4% (3,000 campaigns). Guarding those Guild cards with agents didn't help.
+- **Warden.** It gains 4 to 5 points in Acts II and III. The cause is unchecked.
+- **Conspirator.** It loses 4 points. Its Conspiracies land and survive at the same rates on both rule sets, so the cause is still unknown.
+- **Partisan.** It loses 4 points of wins in Act II, on about 400 seats, near the noise.
+
 ## How the bots compare
 
 The bots online at arcs.visnup.com are meant to be good company: challenging, interesting and fun to play against. Hard also plays the campaigns behind this guide.
