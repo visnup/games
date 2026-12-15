@@ -279,12 +279,10 @@ function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pic
     <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
       <h2 className="label m-0 mb-1">Log</h2>
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* blurs entries scrolling under the sticky headers */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table)/60 to-transparent backdrop-blur-md [mask-image:linear-gradient(black_55%,transparent)]" />
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
           {hands.map(({ act, chapter, hand, picks: some }) => (
             <div key={`${act}.${chapter}.${hand}`}>
-              <h3 className="label sticky top-0 z-2 m-0 py-1 text-white/45 opacity-100">
+              <h3 className="label sticky top-0 z-2 m-0 rounded-lg bg-[rgb(20_17_42/0.55)] px-2 py-1 text-white/45 opacity-100 backdrop-blur-[16px]">
                 {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
                 {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
                 {hand > 0 && ` · Hand ${hand}`}
