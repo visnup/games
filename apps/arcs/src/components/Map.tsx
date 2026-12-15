@@ -297,7 +297,7 @@ function layout(clusters: number[]) {
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
-export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean }) {
+export function Map({ game, lit, picked, onPick, all, counts = false }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean; counts?: boolean }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
   const { span, wedge, sides, smudges, stars, inner, at, printed, radial } = layout(clusters);
@@ -380,7 +380,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         const buildings = spots(s, slots);
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
-        const ships = swimmers(game, s);
+        const ships = swimmers(game, s, counts);
         // across the wedge
         const heading = (span(s).a0 + span(s).a1) / 2 + 90;
         const marks = tokens(game, s);
@@ -473,7 +473,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4})`} onClick={() => onPick(TWISTED)}>
           <rect
             width={124}
-            height={Math.max(64, 30 + fleetBox(swimmers(game, TWISTED), 0)[3] * 2)}
+            height={Math.max(64, 30 + fleetBox(swimmers(game, TWISTED, counts), 0)[3] * 2)}
             rx={10}
             fill="#241436"
             className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-accent" : "stroke-white/20"}
@@ -481,8 +481,8 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
           <text x={62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
             Twisted Passage
           </text>
-          <g transform={`translate(62 ${24 + fleetBox(swimmers(game, TWISTED), 0)[3]})`}>
-            <Fleets game={game} ships={swimmers(game, TWISTED)} angle={0} />
+          <g transform={`translate(62 ${24 + fleetBox(swimmers(game, TWISTED, counts), 0)[3]})`}>
+            <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
           </g>
         </g>
       )}
@@ -571,18 +571,19 @@ const NOSE: Record<string, number> = { ship: -135, broken: -135 };
 const UPRIGHT = new Set(["flagship", "blight"]);
 
 /** A ship in a system: its owner, and how it shows. */
-type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number };
+type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number };
 
-/** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. */
-const swimmers = (game: Game, s: number): Swimmer[] =>
-  game.fresh[s].flatMap((fresh, seat) =>
-    Array.from({ length: fresh + game.damaged[s][seat] }, (_, i) => {
-      const kind = i < fresh ? "ship" : "broken";
+/** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. With `counts`, each seat's fresh and damaged ships are one ship each, with their count. */
+const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
+  game.fresh[s].flatMap((fresh, seat) => {
+    const damaged = game.damaged[s][seat];
+    return Array.from({ length: fresh + damaged }, (_, i) => {
+      const kind = i < fresh ? ("ship" as const) : ("broken" as const);
       const flagship = i === 0 && game instanceof Campaign && game.flagship[seat]?.system === s;
       const icon = flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind;
-      return { seat, kind, icon, size: SIZES[flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind] * TTPG };
-    }),
-  );
+      return { seat, kind, icon, size: SIZES[flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind] * TTPG, ...(counts && { k: kind === "ship" ? fresh : damaged }) };
+    }).filter((_, i) => !counts || i === 0 || i === fresh);
+  });
 
 /** A seat's fresh or damaged ships in a system. */
 type Group = { seat: number; ships: Swimmer[] };
@@ -626,25 +627,30 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / ABREAST), i % ABREAST];
+          const at = `translate(${d / 2 - (col + 0.5) * ROW} ${top + (row + 0.5) * ACROSS})`;
           return (
-            <g
-              key={`${k}-${i}`}
-              transform={`translate(${d / 2 - (col + 0.5) * ROW} ${top + (row + 0.5) * ACROSS}) ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}
-            >
-              {f.icon === "flagship" && <title>{`${seatName(game, f.seat)}'s Flagship`}</title>}
-              {f.icon === "blight" ? (
-                <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
-              ) : (
-                <Icon
-                  name={f.icon}
-                  color={tint(game, f.seat)}
-                  field={f.kind === "ship" ? tint(game, f.seat) : "none"}
-                  print={f.seat < game.n ? f.seat : undefined}
-                  x={-f.size / 2}
-                  y={-f.size / 2}
-                  width={f.size}
-                  height={f.size}
-                />
+            <g key={`${k}-${i}`}>
+              <g transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}>
+                {f.icon === "flagship" && <title>{`${seatName(game, f.seat)}'s Flagship`}</title>}
+                {f.icon === "blight" ? (
+                  <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
+                ) : (
+                  <Icon
+                    name={f.icon}
+                    color={tint(game, f.seat)}
+                    field={f.kind === "ship" ? tint(game, f.seat) : "none"}
+                    print={f.seat < game.n ? f.seat : undefined}
+                    x={-f.size / 2}
+                    y={-f.size / 2}
+                    width={f.size}
+                    height={f.size}
+                  />
+                )}
+              </g>
+              {f.k !== undefined && (
+                <text transform={`${at} rotate(${-angle})`} y={4} textAnchor="middle" paintOrder="stroke" stroke="#14112a" strokeWidth={3} className="fill-white text-[11px] font-bold">
+                  {f.k}
+                </text>
               )}
             </g>
           );
@@ -708,7 +714,21 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
 }
 
 /** The map's menu, under its zoom buttons. Without `setAll`, no systems are out of play. */
-export function MapMenu({ all, setAll, invert, setInvert }: { all: boolean; setAll?: (all: boolean) => void; invert: boolean; setInvert: (invert: boolean) => void }) {
+export function MapMenu({
+  all,
+  setAll,
+  invert,
+  setInvert,
+  counts,
+  setCounts,
+}: {
+  all: boolean;
+  setAll?: (all: boolean) => void;
+  invert: boolean;
+  setInvert: (invert: boolean) => void;
+  counts: boolean;
+  setCounts: (counts: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -726,6 +746,10 @@ export function MapMenu({ all, setAll, invert, setInvert }: { all: boolean; setA
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
             Invert scroll zoom
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
+            Ship counts
           </label>
         </div>
       )}

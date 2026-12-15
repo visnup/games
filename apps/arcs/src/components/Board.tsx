@@ -135,6 +135,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   const [open, setOpen] = useState(true);
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
+  const [counts, setCounts] = useStored("countShips");
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -164,9 +165,9 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           corner={corner}
           className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[900px]:fixed! min-[900px]:inset-0"
           invert={invert}
-          controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} />}
+          controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} />}
         >
-          <Map game={game} all={all} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
+          <Map game={game} all={all} counts={counts} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
         </Canvas>
       </div>
       <section
