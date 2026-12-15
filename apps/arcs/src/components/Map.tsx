@@ -407,18 +407,15 @@ export function Map({
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
         const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
         let where: number[][] = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
-        // fleets take turns clockwise and counterclockwise of the first, or of a gate's number
-        if (fleets.length > 1) {
+        // a gate's fleets sit either side of its number, taking turns
+        if (gate && fleets.length > 1) {
           const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
-          const first = fleetBox(fleets[0]);
-          const ends = gate ? [lw / 2 + 3, lw / 2 + 3] : [first[2] + 3, -first[0] + 3];
+          const ends = [lw / 2 + 3, lw / 2 + 3];
           const spread = pack(area, fixed, [
             ...fleets.map((f, i) => {
               const box = fleetBox(f);
-              if (!gate && i === 0) return { box, turn: heading, near };
-              const side = gate ? i % 2 : 1 - (i % 2);
-              const o = side ? -ends[1] - box[2] : ends[0] - box[0];
-              ends[side] += box[2] - box[0] + 3;
+              const o = i % 2 ? -ends[1] - box[2] : ends[0] - box[0];
+              ends[i % 2] += box[2] - box[0] + 3;
               return { box, turn: heading, near: [near[0] + c * o, near[1] + sn * o] };
             }),
             ...marked,
