@@ -136,7 +136,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
-      <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.75rem_minmax(0,1fr)]">
+      <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
         <div className="pointer-events-auto relative z-10 flex flex-col gap-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} />
           <div className="glass mt-auto hidden min-[900px]:block">
