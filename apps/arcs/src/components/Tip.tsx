@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text. */
+/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text and `data-caption` under it. */
 export function Tip() {
-  const [tip, setTip] = useState<{ text: string; card: string | null; x: number; y: number; below: boolean } | null>(null);
+  const [tip, setTip] = useState<{ text: string; card: string | null; caption: string | null; x: number; y: number; below: boolean } | null>(null);
   useEffect(() => {
     const over = (e: PointerEvent) => {
       const el = (e.target as Element).closest?.("[data-tip]");
@@ -10,7 +10,7 @@ export function Tip() {
       const r = el.getBoundingClientRect();
       const card = el.getAttribute("data-card");
       const below = r.top < (card ? 400 : 120);
-      setTip({ text: el.getAttribute("data-tip")!, card, x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below });
+      setTip({ text: el.getAttribute("data-tip")!, card, caption: el.getAttribute("data-caption"), x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below });
     };
     const hide = () => setTip(null);
     document.addEventListener("pointerover", over);
@@ -22,7 +22,13 @@ export function Tip() {
   }, []);
   if (!tip) return null;
   const style = { left: Math.min(Math.max(tip.x, 152), window.innerWidth - 152), top: tip.y, transform: `translate(-50%, ${tip.below ? "0" : "-100%"})` };
-  if (tip.card) return <img src={tip.card} alt={tip.text} className="pointer-events-none fixed z-50 w-72 rounded-xl shadow-lg" style={style} />;
+  if (tip.card)
+    return (
+      <div className="pointer-events-none fixed z-50 flex w-72 flex-col gap-1" style={style}>
+        <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
+        {tip.caption && <div className="rounded-md bg-neutral-950 px-2 py-1 text-xs text-white shadow-lg">{tip.caption}</div>}
+      </div>
+    );
   return (
     <div className="pointer-events-none fixed z-50 max-w-72 rounded-md bg-neutral-950 px-2 py-1 text-xs leading-snug whitespace-pre-line text-white shadow-lg" style={style}>
       {tip.text}

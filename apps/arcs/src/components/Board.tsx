@@ -600,10 +600,11 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
               <img
                 key={u.card.id}
                 src={cardImage(u.card)}
-                alt={`${u.card.name}. ${u.card.text}`}
+                alt={`${u.card.name}. ${u.card.text.replace(/\*/g, "")}`}
                 className="card absolute left-0 object-cover"
                 style={{ top: `${-1.4 * (i + 1)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
-                data-tip={`${who(u.seat)}’s ${u.card.name}, waiting to take this card`}
+                data-tip={`${u.card.name}. ${u.card.text.replace(/\*/g, "")}`}
+                data-caption={`${who(u.seat)}’s ${u.card.name}, waiting to take this card`}
                 data-card={cardImage(u.card)}
               />
             ))}
