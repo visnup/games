@@ -572,6 +572,7 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
 /** The face-up discard pile by suit, each suit's numbers in order. */
 const faceup = (cards: CardType[]) =>
   Object.entries(Object.groupBy(cards, (c) => (c.mandate ? "mandate" : c.suit)))
+    .toSorted(([a], [b]) => a.localeCompare(b))
     .map(
       ([suit, cs]) =>
         `${suit}: ${cs!
