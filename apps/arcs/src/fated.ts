@@ -1,5 +1,5 @@
 import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
-import type { Campaign, Deal } from "./campaign.ts";
+import { type Campaign, type Deal, KIT } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
@@ -1429,6 +1429,35 @@ function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: 
   return best;
 }
 
+/** Campaign Kit One's new choices, for every Fate. Only the Founder's `leave` goes Outlaw on a declare. */
+const kit: Step = (g, d) => {
+  const c = g as Campaign;
+  const t = c.stack.at(-1)!;
+  const power = (seat: number) => c.players[seat].power;
+  switch (t.t) {
+    case "rebel":
+    case "demand":
+      return first(d, "stop");
+    case "throne":
+      return first(d, "enlist");
+    case "poach":
+      return first(d, "anoint") ?? 0;
+    case "tiebreak":
+      return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "unmonopoly":
+      return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? -100 : power(c.monopolies[RESOURCES.indexOf(o.resource)] ?? d.seat)));
+    case "looms":
+      return best(d, "parade", (o) => {
+        const blight = [0, 1, 2, 3].reduce((x, k) => x + c.fresh[cluster(o.system) * 4 + k][c.B] + c.damaged[cluster(o.system) * 4 + k][c.B], 0);
+        return 10 * blight + (c.controls(o.system, d.seat) ? 5 : 0) + (c.present(o.system, d.seat) ? 2 : 0);
+      });
+    case "ships":
+      return t.regents[0] === d.seat ? (first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry")) : (first(d, "foundry", (o) => o.piece === "fresh") ?? first(d, "foundry"));
+    case "rogue":
+      return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0) - (["F706", "F707"].includes(c.players[d.seat].guild[o.card].id) ? 10 : 0));
+  }
+};
+if (KIT) FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);
 
