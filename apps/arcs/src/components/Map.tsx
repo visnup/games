@@ -312,7 +312,7 @@ export function Map({
   onPick: (s: number) => void;
   all: boolean;
   counts?: boolean;
-  /** Outlines each fleet: the box `pack` tests in red, and the fleet's own block in green. */
+  /** Outlines each fleet's block, and dots the spot its system's fleets would rather be near. */
   boxes?: boolean;
 }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
@@ -404,7 +404,7 @@ export function Map({
         const marks = tokens(game, s);
         const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
-        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...fleets.map((f) => ({ box: fleetBox(f, heading), near, group: true })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
+        const where = pack({ ...span(s), r1: gate ? GATES : 2 * RIM }, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marks.map((t) => ({ box: tokenBox(t), near: toward }))]);
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
@@ -474,9 +474,9 @@ export function Map({
               if (!b) return <Building key={i} kind="city" outline={TYPE[s] ? RESOURCE_COLORS[TYPE[s]!] : undefined} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={0.6} />;
               return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
             })}
+            {boxes && fleets.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
             {fleets.map((f, i) => (
               <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
-                {boxes && <Outline box={fleetBox(f, heading)} stroke="red" />}
                 <Fleets game={game} ships={f} angle={heading} boxes={boxes} />
               </g>
             ))}
@@ -492,7 +492,7 @@ export function Map({
         <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4})`} onClick={() => onPick(TWISTED)}>
           <rect
             width={124}
-            height={Math.max(64, 30 + fleetBox(swimmers(game, TWISTED, counts), 0)[3] * 2)}
+            height={Math.max(64, 30 + fleetBox(swimmers(game, TWISTED, counts))[3] * 2)}
             rx={10}
             fill="#241436"
             className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-accent" : "stroke-white/20"}
@@ -500,7 +500,7 @@ export function Map({
           <text x={62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
             Twisted Passage
           </text>
-          <g transform={`translate(62 ${24 + fleetBox(swimmers(game, TWISTED, counts), 0)[3]})`}>
+          <g transform={`translate(62 ${24 + fleetBox(swimmers(game, TWISTED, counts))[3]})`}>
             <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
           </g>
         </g>
@@ -622,21 +622,21 @@ const groups = (ships: Swimmer[]): Group[] =>
     return out;
   }, []);
 /** A group's width across the block, and room for its count. */
-const wide = (g: Group) => Math.min(ABREAST, g.ships.length) * ACROSS + APART + (g.ships[0].k === undefined ? 0 : LABEL);
+const wide = (g: Group) => abreast(g) * ACROSS + APART + (g.ships[0].k === undefined ? 0 : LABEL);
 /** A group's columns: its ships in rows, `ABREAST` side by side. */
 const columns = (g: Group) => Math.ceil(g.ships.length / ABREAST);
+/** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
+const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
 const block = (ships: Swimmer[]) => {
   const gs = groups(ships);
   return [Math.max(...gs.map(columns)) * ROW, gs.reduce((t, g) => t + wide(g), -APART)];
 };
-/** The box around a system's ships, turned to `angle`. */
-const fleetBox = (ships: Swimmer[], angle: number) => {
+/** The box around a system's ships heading along x, with room around it. */
+const fleetBox = (ships: Swimmer[]): Box => {
   if (!ships.length) return [0, 0, 0, 0];
   const [d, w] = block(ships);
-  const [c, s] = [Math.abs(Math.cos((angle * Math.PI) / 180)), Math.abs(Math.sin((angle * Math.PI) / 180))];
-  const [hx, hy] = [(c * d + s * w) / 2 + 4, (s * d + c * w) / 2 + 4];
-  return [-hx, -hy, hx, hy];
+  return [-d / 2 - 4, -w / 2 - 4, d / 2 + 4, w / 2 + 4];
 };
 
 /** A diagnostic outline of `box`. */
@@ -657,7 +657,7 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
       {gs.map((g, k) => {
         const top = tops[k];
         return g.ships.map((f, i) => {
-          const [col, row] = [Math.floor(i / ABREAST), i % ABREAST];
+          const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
           const [x, y] = [d / 2 - (col + 0.5) * ROW, top + (f.k !== undefined && right ? LABEL : 0) + (row + 0.5) * ACROSS];
           const at = `translate(${x} ${y})`;
           return (
@@ -703,16 +703,37 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
 
 /** A box, `[x0, y0, x1, y1]`. */
 type Box = number[];
+/** `box`'s corners, turned `turn` degrees about its anchor and moved to `p`. */
+const corners = (box: Box, turn: number, p: number[]) => {
+  const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  return [
+    [box[0], box[1]],
+    [box[2], box[1]],
+    [box[2], box[3]],
+    [box[0], box[3]],
+  ].map(([x, y]) => [p[0] + c * x - s * y, p[1] + s * x + c * y]);
+};
+const bound = (q: number[][]): Box => [Math.min(...q.map(([x]) => x)), Math.min(...q.map(([, y]) => y)), Math.max(...q.map(([x]) => x)), Math.max(...q.map(([, y]) => y))];
+/** Whether two convex shapes overlap: no edge of either separates them. */
+const hits = (a: number[][], b: number[][]) =>
+  [a, b].every((q) =>
+    q.every(([x0, y0], i) => {
+      const [x1, y1] = q[(i + 1) % q.length];
+      const [nx, ny] = [y0 - y1, x1 - x0];
+      const [pa, pb] = [a, b].map((r) => r.map(([x, y]) => x * nx + y * ny));
+      return Math.max(...pa) > Math.min(...pb) && Math.max(...pb) > Math.min(...pa);
+    }),
+  );
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 
 /**
- * Places each of `pieces` (a box around its anchor, and the point it would rather be near) in the
+ * Places each of `pieces` (a box around its anchor, turned `turn` degrees, and the point it would rather be near) in the
  * system spanning `a0` to `a1` degrees and `r0` to `r1` out. In turn, each takes the free spot nearest
  * its point, inside the system and clear of `fixed` and the pieces before it. A piece in a `group`
  * takes the free spot nearest the group's pieces before it, so they stay together. With no free spot,
  * it takes the one it overlaps least. Returns each piece's anchor.
  */
-function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; near: number[]; group?: boolean }[]): number[][] {
+function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[]): number[][] {
   // the torn hole's edge wobbles further than the rings' borders, and pieces keep off the borders so it's clear which system they're in
   const [lo, hi, side] = [r0 === HOLE ? HOLE + TORN.out + 4 : r0 + 4, r1 - 4, 14];
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -723,11 +744,17 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
   };
   const spots: number[][] = [];
   for (let r = lo; r <= hi; r += 4) for (let a = a0, da = (4 / r) * (180 / Math.PI); a <= a1; a += da) spots.push([r * Math.cos(rad(a)), r * Math.sin(rad(a))]);
-  const taken = fixed.map((b) => [b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]);
+  const taken = fixed.map((b) => corners([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2], 0, [0, 0]));
   const grouped: Box[] = [];
-  return pieces.map(({ box, near, group }) => {
-    const at = (p: number[]) => [p[0] + box[0], p[1] + box[1], p[0] + box[2], p[1] + box[3]];
-    const fits = (b: Box) => [b[0], (b[0] + b[2]) / 2, b[2]].every((x) => [b[1], (b[1] + b[3]) / 2, b[3]].every((y) => inside(x, y)));
+  return pieces.map(({ box, turn = 0, near, group }) => {
+    const [c, sn] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
+    // the turned box's corners, edges' middles and center
+    const points = [box[0], (box[0] + box[2]) / 2, box[2]].flatMap((x) => [box[1], (box[1] + box[3]) / 2, box[3]].map((y) => [c * x - sn * y, sn * x + c * y]));
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+    const bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const at = (p: number[]) => [p[0] + bounds[0], p[1] + bounds[1], p[0] + bounds[2], p[1] + bounds[3]];
+    const shape = (p: number[], pad = 0) => corners([box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad], turn, p);
+    const fits = (p: number[]) => points.every(([x, y]) => inside(p[0] + x, p[1] + y));
     const gap = (a: Box, b: Box) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
     const distance = (p: number[]) => {
       const b = at(p);
@@ -739,16 +766,15 @@ function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: numb
     let best = order[0];
     let least = Infinity;
     for (const o of order) {
-      const b = at(o.p);
-      const cost = (fits(b) ? 0 : 1e6) + taken.reduce((t, x) => t + overlap(b, x), 0);
+      const [b, q] = [at(o.p), shape(o.p)];
+      const cost = (fits(o.p) ? 0 : 1e6) + taken.reduce((t, x) => t + (hits(q, x) ? overlap(b, bound(x)) || 1 : 0), 0);
       if (cost === 0) {
         best = o;
         break;
       }
       if (cost < least) [best, least] = [o, cost];
     }
-    const b = at(best.p);
-    taken.push([b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3]);
+    taken.push(shape(best.p, 3));
     if (group) grouped.push(at(best.p));
     return best.p;
   });
