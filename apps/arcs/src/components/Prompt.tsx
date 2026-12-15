@@ -211,7 +211,7 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
         Hint
       </button>
       {hint && (
-        <span role="status" className="absolute right-0 bottom-full z-20 mb-1 w-max max-w-64 rounded-md bg-neutral-950 px-2 py-1 text-sm shadow-lg">
+        <span role="status" className="absolute top-1/2 right-full z-20 mr-1 w-max -translate-y-1/2 max-w-64 rounded-md bg-neutral-950 px-2 py-1 text-sm shadow-lg">
           <WithIcons text={hint} />
         </span>
       )}
