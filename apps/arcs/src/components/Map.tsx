@@ -640,7 +640,7 @@ const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
   });
 
 /** A seat's fresh or damaged ships in a system. */
-type Group = { seat: number; ships: Swimmer[] };
+type Group = { seat: number; ships: Swimmer[]; alone?: boolean };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
 const [ABREAST, ACROSS, ROW, APART] = [4, 21, 36, 4];
 /** A ship's length along its heading and its beam across it, as the block counts them. */
@@ -652,16 +652,18 @@ const BOW = 10;
 
 /** A system's groups, a seat at a time, fresh then damaged. */
 const groups = (ships: Swimmer[]): Group[] =>
-  ships.reduce<Group[]>((out, f) => {
-    const last = out.at(-1);
-    if (last && last.seat === f.seat && last.ships[0].kind === f.kind) last.ships.push(f);
-    else out.push({ seat: f.seat, ships: [f] });
-    return out;
-  }, []);
+  ships
+    .reduce<Group[]>((out, f) => {
+      const last = out.at(-1);
+      if (last && last.seat === f.seat && last.ships[0].kind === f.kind) last.ships.push(f);
+      else out.push({ seat: f.seat, ships: [f] });
+      return out;
+    }, [])
+    .map((g, _, gs) => ({ ...g, alone: gs.length === 1 }));
 /** A group's width across the block, every other column half a ship over, and room for its count. */
 const wide = (g: Group) => (abreast(g) - (columns(g) > 1 ? 0.5 : 1)) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
-/** A group's columns, as square as it goes but at most 2 until it needs more: 2 ships are side by side, 4 are 2 by 2, 8 are 2 columns of 4, and never more than `ABREAST` side by side. */
-const columns = (g: Group) => (g.ships.length <= 2 ? 1 : Math.max(Math.min(2, Math.ceil(Math.sqrt(g.ships.length))), Math.ceil(g.ships.length / ABREAST)));
+/** A group's columns, as square as it goes but at most 2 until it needs more: 2 ships are side by side, or one behind the other beside the seat's other group, 4 are 2 by 2, 8 are 2 columns of 4, and never more than `ABREAST` side by side. */
+const columns = (g: Group) => (g.ships.length === 1 || (g.ships.length === 2 && g.alone) ? 1 : Math.max(Math.min(2, Math.ceil(Math.sqrt(g.ships.length))), Math.ceil(g.ships.length / ABREAST)));
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
 const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
