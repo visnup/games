@@ -231,7 +231,6 @@ Each needs a follow-up. Most are also known gaps in `README.md`.
 - **Campaign Kit One readings to settle.** Fable's review (2026-12-14) left these unsure. Each needs the user's ruling or a closer read of the text.
   - The Monopolies Crisis returns the held Monopoly with the fewest resources, counting the supply on each card. A literal read picks among all 5 Monopolies, and a pick still in the supply returns nothing.
   - Well of Empathy lets an attacking Pacifist keep its Trophies.
-  - At a round's end, a Regent's Outlaw title flips before the Council resolves.
   - Outlaws can't secure the Council with a Ransack, since ransacks take only Guild cards. Nothing offers a Favor for consent mid-Summit.
 - **Sleeping Golems are face down.** The map's hover hides which one sleeps. The engine doesn't: option labels name a sleeping Golem, and bots and search redeals see which is where. The boards don't draw a held Golem. First step: redeal sleeping Golems a seat hasn't seen.
 

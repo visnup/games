@@ -100,3 +100,22 @@ test("Campaign Kit One: Judge's Chosen takes first place on a tie for first only
   g.endChapter();
   assert.ok(g.players[1].power - before[1] > g.players[2].power - before[2]);
 });
+
+test("Campaign Kit One: with an Outlaw title and the Council at a round's end, the initiative holder picks which resolves first", () => {
+  for (const now of [true, false]) {
+    const g = start();
+    g.regent = [true, true, true];
+    g.first = 1;
+    g.rebels[0] = true;
+    g.tucked = 1;
+    g.stack = [];
+    g.endRound();
+    assert.equal(g.stack.at(-1)!.t, "titles");
+    g.apply({ kind: "titles", now });
+    assert.equal(g.regent[0], !now);
+    assert.equal(g.stack.at(-1)!.t, "council");
+    g.stack.splice(-1, 1);
+    g.decision();
+    assert.equal(g.regent[0], false);
+  }
+});

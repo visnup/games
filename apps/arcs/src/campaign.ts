@@ -47,6 +47,7 @@ export type Deal =
 
 type Spoil = "trophy" | "captive" | "resource";
 export type CampaignChoice =
+  | { kind: "titles"; now: boolean }
   | { kind: "fate"; fate: string }
   | { kind: "settle"; system: number; piece: "city" | "starport" }
   | { kind: "event"; card: Card }
@@ -260,6 +261,10 @@ export type CampaignTask =
   | { t: "tiebreak"; seat: number; step: "action" | "policy"; among: number[] }
   /** Campaign Kit One: a Regent who just declared may place an Outlaw title on their played card. */
   | { t: "rebel"; seat: number }
+  /** Campaign Kit One: at a round's end with both an Outlaw title to flip and the Council to resolve, the initiative holder picks their order (Choice Order). */
+  | { t: "titles"; seat: number }
+  /** Campaign Kit One: the Outlaw titles flip. */
+  | { t: "outlaws" }
   /** Campaign Kit One's Escalation: a fresh Imperial ship at a starport of each Regent the Demand took a resource from. */
   | { t: "garrison"; seat: number; regents: number[] }
   /** Campaign Kit One's Imperial Council: its securer may take the First Regent title. */
@@ -2415,6 +2420,13 @@ export class Campaign extends Game {
         this.players[t.seat].guild.forEach((c, card) => c.keys !== 0 && out.push({ kind: "drop", card }));
         return out.length ? out : null;
       }
+      case "titles":
+        return [
+          { kind: "titles", now: true },
+          { kind: "titles", now: false },
+        ];
+      case "outlaws":
+        return null;
       case "unmonopoly":
         return t.tied.map((i): Choice => ({ kind: "gain", resource: RESOURCES[i] }));
       case "speak": {
@@ -3289,6 +3301,10 @@ export class Campaign extends Game {
       case "ask":
       case "requisition":
         this.stack.pop();
+        return;
+      case "outlaws":
+        this.stack.pop();
+        this.flipTitles();
         return;
     }
     super.auto(t);
@@ -4275,6 +4291,10 @@ export class Campaign extends Game {
         this.fresh[c.system][this.E] += k;
         return this.placed(k, (t as { seat: number }).seat);
       }
+      case "titles":
+        this.stack.pop();
+        if (c.now) this.flipTitles();
+        return;
       case "stop":
         if (KIT && t.t === "demand") {
           this.stack.pop();
@@ -5514,6 +5534,11 @@ export class Campaign extends Game {
     }
   }
 
+  /** Campaign Kit One: each Regent who placed an Outlaw title this round becomes an Outlaw. */
+  flipTitles() {
+    this.order().forEach((seat) => this.rebels[seat] && this.outlaw(seat));
+  }
+
   endRound() {
     const events = this.events;
     const before = this.initiative;
@@ -5523,9 +5548,12 @@ export class Campaign extends Game {
     super.endRound();
     for (const u of lights) this.players[u.seat].guild.push(...this.courtDiscard.splice(this.courtDiscard.indexOf(u.card), 1));
     this.handed(before);
-    this.order().forEach((seat) => this.rebels[seat] && this.outlaw(seat));
-    if (this.tucked !== null) this.stack.push({ t: "council", seat: this.tucked });
-    else if (events) this.stack.push({ t: "event", seat: this.initiative });
+    if (this.tucked !== null && this.rebels.some(Boolean)) this.stack.push({ t: "outlaws" }, { t: "council", seat: this.tucked }, { t: "titles", seat: this.initiative });
+    else {
+      this.flipTitles();
+      if (this.tucked !== null) this.stack.push({ t: "council", seat: this.tucked });
+      else if (events) this.stack.push({ t: "event", seat: this.initiative });
+    }
     // Sower of Division
     if (surpassed !== null && surpassed !== before && this.knows(surpassed, "F625") && this.players[surpassed].agents) this.stack.push({ t: "sow", seat: surpassed });
   }

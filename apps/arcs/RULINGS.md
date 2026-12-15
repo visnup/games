@@ -230,6 +230,7 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 Campaign Kit One readings from the card's words, not yet confirmed by the user:
 
 - Judge's Chosen breaks a tie for first only "when scoring ambitions": the declared ambitions and the grand ambitions at a chapter's end. Everywhere else the Chosen ties as usual: whether a seat is winning or placing, Faithful Disciples, Conspiracies and Rebuke of the Keepers.
+- An Outlaw title and the Council both act "at the end of the round". Choice Order (rule 22.1.2 in `rules.yml`) lets the player with initiative pick their order, since no one is taking a turn. Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
 
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 

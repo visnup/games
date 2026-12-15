@@ -1428,6 +1428,8 @@ const kit: Step = (g, d) => {
       return first(d, "anoint") ?? 0;
     case "tiebreak":
       return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "titles":
+      return first(d, "titles", (o) => o.now);
     case "unmonopoly":
       return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? -100 : power(c.monopolies[RESOURCES.indexOf(o.resource)] ?? d.seat)));
     case "looms":

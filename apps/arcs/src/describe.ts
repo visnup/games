@@ -93,6 +93,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return "End my turn";
     case "stop":
       return "Stop";
+    case "titles":
+      return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
     case "hit": {
       const up = c.target.match(/^flagship (\d)$/);
       return up ? `Hit the ${UPGRADES[+up[1]]} on the Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
