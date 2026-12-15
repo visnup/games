@@ -170,7 +170,10 @@ Buried Giant's Kickstarter print-and-play kits are four zips, 190 MB, kept outsi
    - 10 leaders drafted two to a player, the Family Heirloom artifacts and the "Search the Archives" lore draft (medium to large).
    - 6 Reach Politics cards, which swap Court suits (medium).
    - 4 Reach Features: the Current, Lost Vaults, Psionic Storm and the Void (large). They change the map.
-5. **5 players** (large). It needs a 5th color, Mandate cards, the 6/4/2 ambition markers with a third place, the 5-player setup cards in `map.ts`, a 5-card deal and a lobby seat.
+5. **5 players**. The engine and Medium play it. What's left:
+   - Online (medium): a fifth seat in pink, the Mandate in the hand and in `describe.ts`, and third place on the board's ambition markers.
+   - Bots (large): Hard's card model never saw a Mandate or a fifth player. It needs 5-player training data. Medium's steps were tuned at 2 to 4.
+   - Campaigns stay at 2 to 4 players until a kit adds 5-player campaign rules.
 6. **Seven new Fates, one at a time** (large each). The A Fates are the Councilor and the Radical. The B Fates are the Socialite, the Boss and the Spymaster. The C Fates are the Herald and the Machine. Each needs a funnel sheet. All seven cards carry placeholder text ("Some stuff and things."), so wait for the second campaign kit.
 7. **Bots** (large).
    - Medium needs `WORTH` values for the new leaders and artifacts, and `fated` steps for each new Fate.

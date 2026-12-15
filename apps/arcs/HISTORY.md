@@ -498,3 +498,14 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - The Steward wins a declared ambition at 1.46 of its 3 chapter ends as First Regent. It needs about 2.7 at 5.9 spaces each.
   - The Conspirator, 49.4%, has no dead link. The Judge, 0%, has a declared ambition tied for first at 51% of scorings. Nobody found a cheap grant for ties.
 
+
+## Five players
+
+- 2026-12-14, the engine at 5 players, from the Beyond the Reach print-and-play's fifth-player kit. Base games came out the same: `bench.ts`'s hashes at 2, 3 and 4 players matched before and after.
+- Medium against Medium at 5 (2,000 games): 20.4%, a fair share. Hard's card model, which never saw a fifth player, won 35.5%. Random won none.
+- Turn order matters more at 5. With Medium in every seat, the first player won 27.8% and the third 14.3% (5,000 games).
+- Medium copied with its Mandate as often as it pivoted. A Mandate's copy gets 1 pip, and its pivot gets all of the lead card's. Pivoting where Medium copied won 23.0% against 19.9% for copying (40,000 games each).
+
+## Sampling
+
+- 2026-12-14: `parallel` seeds its chunks 1, 2, 3 and so on, and it makes 256 chunks at most. `act.ts` and `summits.ts` seeded each campaign with `mulberry32(i)` for `i` from the chunk's seed, so neighboring chunks replayed the same campaigns. A run of more than 256 campaigns held only about 256 plus a chunk's size distinct ones. A run of 1,000 held about 259, and a run of 8,000 about 287. The means were fair estimates, but their noise was 2 to 5 times what the runs above report. Runs of 256 campaigns or fewer weren't affected. Each chunk now starts at its seed times a million. The other scripts draw every game from one generator per chunk, so they never overlapped.

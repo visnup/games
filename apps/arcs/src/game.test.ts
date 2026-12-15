@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { DECK, deck, type Suit } from "./cards.ts";
+import { DECK, deck, MANDATE, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { AGENT, CITY, type Choice, Game, mulberry32, type Player, RAID, randomPolicy, SHIP } from "./game.ts";
 import { adjacency, id, RESOURCES, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -80,7 +80,10 @@ function census(g: Game) {
     assert.equal(total + neutral, 5, `${r}`);
   }
   assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.players.reduce((x, p) => x + p.guild.length, 0), COURT.length);
-  assert.equal(g.discard.length + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0), g.chapter > 1 || g.discard.length ? deck(g.n).length : 0, "action cards");
+  const cards = [...g.discard, ...g.played.map((x) => x.card), ...g.players.flatMap((p) => p.hand)];
+  assert.equal(cards.filter((c) => !c.mandate).length, g.chapter > 1 || g.discard.length ? deck(g.n).length : 0, "action cards");
+  assert.ok(cards.filter((c) => c.mandate).length <= (g.n === 5 ? 5 : 0), "Mandates");
+  assert.ok(!g.discard.some((c) => c.mandate), "no Mandate in the discard");
 }
 
 test("Outrage with no agent in supply holds a placeholder, and the next agent to enter the supply takes its place", () => {
@@ -430,6 +433,101 @@ test("scoring: nobody qualifies with none, and a tie for second places nobody", 
     [3, 0, 0],
   );
   assert.equal(g.players[1].agents, 12, "captives return once Tyrant is scored");
+});
+
+// 5 players
+
+test("5 players: each chapter deals 5 cards and the Mandate, from all 28 cards", () => {
+  const g = new Game({ players: 5, rng: mulberry32(1) });
+  g.decision();
+  assert.ok(g.players.every((p) => p.hand.length === 6 && p.hand.filter((c) => c.mandate).length === 1));
+  assert.equal(g.discard.length, 28 - 25);
+  assert.equal(g.setup.seats.length, 5);
+  assert.deepEqual(g.setup.blocked, []);
+});
+
+test("5 players: a Mandate leads with 1 pip of any action and any ambition, and any card Surpasses it", () => {
+  const g = blank(5);
+  g.players[0].hand = [MANDATE];
+  g.players[1].hand = [card("construction", 2), MANDATE];
+  g.players[2].hand = [card("aggression", 2)];
+  g.players[3].hand = [card("mobilization", 1)];
+  g.players[4].hand = [card("administration", 1)];
+  fleet(g);
+  g.stack = [{ t: "lead" }];
+  assert.deepEqual(
+    g.decision()!.options.map((o) => (o.kind === "lead" ? o.declare : o.kind)),
+    [null, "tycoon", "tyrant", "warlord", "keeper", "empath", "pass"],
+  );
+  g.apply({ kind: "lead", card: MANDATE, declare: null });
+  g.decision();
+  assert.deepEqual([g.turn!.suit, g.turn!.pips], ["mandate", 1]);
+  finish(g);
+  assert.deepEqual(g.decision()!.options, [
+    { kind: "play", card: card("construction", 2), mode: "surpass" },
+    { kind: "play", card: card("construction", 2), mode: "copy" },
+    { kind: "play", card: card("construction", 2), mode: "pivot" },
+    { kind: "play", card: MANDATE, mode: "copy" },
+  ]);
+  g.apply({ kind: "play", card: card("construction", 2), mode: "surpass" });
+  g.apply({ kind: "seize", card: null });
+  finish(g);
+  g.apply({ kind: "play", card: card("aggression", 2), mode: "surpass" });
+  finish(g);
+  g.apply({ kind: "play", card: card("mobilization", 1), mode: "surpass" });
+  finish(g);
+  g.apply({ kind: "play", card: card("administration", 1), mode: "surpass" });
+  finish(g);
+  assert.equal(g.initiative, 1, "a tie goes to the tied player nearest the leader clockwise");
+  assert.ok(!g.discard.some((c) => c.mandate), "the Mandate stays out of the discard pile");
+});
+
+test("5 players: a Mandate Pivots with the lead card's suit and pips, and can seize", () => {
+  const g = blank(5);
+  g.players[0].hand = [card("construction", 3)];
+  g.players[1].hand = [MANDATE, card("aggression", 2)];
+  fleet(g);
+  g.stack = [{ t: "lead" }];
+  g.apply({ kind: "lead", card: card("construction", 3), declare: null });
+  finish(g);
+  assert.ok(!g.decision()!.options.some((o) => o.kind === "play" && o.card.mandate && o.mode === "surpass"));
+  g.apply({ kind: "play", card: MANDATE, mode: "pivot" });
+  assert.deepEqual(g.decision()!.options.at(-1), { kind: "seize", card: card("aggression", 2) });
+  g.apply({ kind: "seize", card: null });
+  assert.deepEqual(g.stack.at(-1), { t: "turn", seat: 1, card: MANDATE, suit: "construction", pips: 3, mode: "pivot" });
+});
+
+test("5 players: three places, and players tied for a place take the next one", () => {
+  const g = blank(5);
+  assert.deepEqual(
+    g.markers.map((m) => [m.first, m.second, m.third]),
+    [
+      [6, 4, 2],
+      [4, 2, 1],
+      [3, 1, 0],
+    ],
+  );
+  g.markers[0].box = "keeper";
+  g.players[0].slots = ["relic", "relic", "relic", null, null, null];
+  g.players[1].slots = ["relic", "relic", null, null, null, null];
+  g.players[2].slots = ["relic", null, null, null, null, null];
+  g.players[3].slots = ["relic", null, null, null, null, null];
+  assert.deepEqual(g.places("keeper"), [1, 2, 0, 0, 0, 0], "a tie for third places nobody");
+  g.players[3].slots[1] = "relic";
+  assert.deepEqual(g.places("keeper"), [1, 3, 0, 3, 0, 0], "a tie for second takes third");
+  g.players[0].slots[2] = null;
+  assert.deepEqual(g.places("keeper"), [2, 2, 3, 2, 0, 0], "a three-way tie for first takes second, and third goes on");
+  g.players[1].slots[1] = null;
+  g.players[3].slots[1] = null;
+  g.players[4].slots = ["relic", null, null, null, null, null];
+  assert.deepEqual(g.places("keeper"), [1, 3, 3, 3, 3, 0]);
+  g.markers[1].box = "keeper";
+  g.endChapter();
+  assert.deepEqual(
+    g.players.map((p) => p.power),
+    [6 + 4, 2 + 1, 2 + 1, 2 + 1, 2 + 1],
+  );
+  assert.ok(g.markers[2].flipped && g.markers[2].first === 5 && g.markers[2].third === 1);
 });
 
 test("2 players: the neutral resources take places without gaining Power", () => {
@@ -909,7 +1007,7 @@ test("Call to Action draws from the bottom of the action discard pile", () => {
 
 test("random games finish, and every piece stays accounted for, with Leaders & Lore too", () => {
   for (let seed = 0; seed < 300; seed++) {
-    const players = 2 + (seed % 3);
+    const players = 2 + (seed % 4);
     const g = new Game({ players, rng: mulberry32(seed), policies: randomPolicy, leaders: seed >= 150 });
     for (let d = g.decision(); d; d = g.decision()) {
       g.apply(d.options[Math.floor(g.rng() * d.options.length)] as Choice);
@@ -921,7 +1019,7 @@ test("random games finish, and every piece stays accounted for, with Leaders & L
 });
 
 test("a clone copies everything and plays on without touching the original", () => {
-  for (const players of [2, 3, 4])
+  for (const players of [2, 3, 4, 5])
     for (let seed = 0; seed < 10; seed++) {
       const g = new Game({ players, rng: mulberry32(seed), leaders: seed % 2 === 1 });
       for (let d = g.decision(); d; d = g.decision()) {

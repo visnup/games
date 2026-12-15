@@ -6035,7 +6035,7 @@ export class Campaign extends Game {
     }
     // the Caretaker's setups flip the Sleeping Golems
     if (this.fate.includes("F5")) for (const g of this.golems) g.awake = true;
-    this.markers = MARKERS.map(([first, second, high, low], i) => (i > 3 - this.era ? { first: high, second: low, flipped: true, box: null } : { first, second, flipped: false, box: null }));
+    this.markers = MARKERS.map(([first, second, high, low], i) => (i > 3 - this.era ? { first: high, second: low, third: 0, flipped: true, box: null } : { first, second, third: 0, flipped: false, box: null }));
     // the Court is dealt before the setups shuffle their cards in (Command Chaos, Rumors Spread)
     const added = this.courtDeck.filter((c) => !dealt.has(c));
     this.courtDeck = shuffle(

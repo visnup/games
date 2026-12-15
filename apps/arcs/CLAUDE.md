@@ -1,6 +1,6 @@
 # arcs
 
-A simulator of Arcs, the base game with or without Leaders & Lore, for 2 to 4 players. Cole Wehrle designed Arcs. Leder Games published it, and Buried Giant Studios owns it now. Node 26 (`.node-version`) runs the TypeScript directly, and the engine has no dependencies beyond `kit/rng.ts`.
+A simulator of Arcs, the base game with or without Leaders & Lore, for 2 to 5 players. Campaigns are for 2 to 4. Cole Wehrle designed Arcs. Leder Games published it, and Buried Giant Studios owns it now. Node 26 (`.node-version`) runs the TypeScript directly, and the engine has no dependencies beyond `kit/rng.ts`.
 
 The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `rules/faq.yml` from [buriedgiantstudios/rules](https://github.com/buriedgiantstudios/rules) at d9915d3 (2026-02-11). That's the third base printing plus the pending fourth-printing changes. The rules are numbered there, and the library at rules.buriedgiant.com serves the same text. Prettier skips `rules/`, so an update diffs cleanly against upstream.
 
@@ -61,6 +61,20 @@ The user confirmed all the Court card readings on 2026-12-04:
 - Outrage Spreads provokes Outrage in turn order, without ransacking.
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
 - Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
+
+Five players follow the Beyond the Reach print-and-play's fifth-player kit: all 28 action cards, a 5-card deal plus each player's Mandate (`MANDATE` in `cards.ts`), 27 Power to win, and markers that pay a third place. The user ruled on 2026-12-14:
+
+- A Mandate that leads gets 1 pip. A Mandate that pivots gets as many pips as the lead card.
+- A Mandate may copy and may be discarded to seize. Its back names its owner, so it returns to them each chapter. Hard's redeals leave every Mandate where it is.
+- The fifth color is pink.
+
+Five-player readings not yet confirmed by the user:
+
+- A Mandate that leads takes any action and may declare any ambition.
+- Any card may Surpass a Mandate lead. Among Surpassers the highest number takes the initiative, and a tie goes to the tied player nearest the leader clockwise. A following Mandate never Surpasses. Its copy gets 1 pip of the lead suit.
+- Players tied for a place each take the next place down, and nobody else takes it. Players tied for third get nothing.
+- The Court row stays at 4 cards.
+- 5 Player Mix Up 2 prints a second "5C" on planet 6.2. The engine reads it as 5B, since every other card gives each seat an A, a B and a C. Both the April kit and Kit Two print it.
 
 Leaders & Lore follows Leder's FAQ and errata, in `../../../cards/content/{faq,errata}/arcs/en-US.yml` (read at its 2026-11-16 commit):
 

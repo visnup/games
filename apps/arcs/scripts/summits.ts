@@ -18,7 +18,8 @@ export function summits(test: string, field: string, seed: number, n: number): T
   const [base, others] = [player(test), player(field)];
   const t: Tally = {};
   const add = (k: string, x = 1) => (t[k] = (t[k] ?? 0) + x);
-  for (let i = seed; i < seed + n; i++) {
+  // parallel seeds its chunks 1, 2, 3…, so each chunk takes its own million games
+  for (let i = seed * 1_000_000; i < seed * 1_000_000 + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
     const g = new Campaign({ players, rng: mulberry32(i), fates: shuffle(READY.slice(), rng).slice(0, players) });

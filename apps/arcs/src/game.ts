@@ -1,6 +1,6 @@
 import { mulberry32, shuffle } from "kit/rng.ts";
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
-import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, type Suit } from "./cards.ts";
+import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
 import { LEADERS, LORE, type Placement } from "./leaders.ts";
 import { adjacency, cluster, isGate, name, RESOURCES, type Resource, type Setup, setups, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -25,12 +25,18 @@ const ASSAULT = [0, 1, 2, 4, 5];
 /** Open slots by how many open, the most costly to raid first. */
 const ARRANGE: Record<number, number[]> = { 2: [0, 1], 3: [0, 1, 2], 4: [0, 3, 1, 2], 6: [0, 5, 3, 1, 2, 4] };
 /** Power to win, by player count. */
-export const TARGET: Record<number, number> = { 2: 33, 3: 30, 4: 27 };
+export const TARGET: Record<number, number> = { 2: 33, 3: 30, 4: 27, 5: 27 };
 /** Each ambition marker's first and second place Power, then the same flipped. */
 export const MARKERS = [
   [5, 3, 9, 4],
   [3, 2, 6, 3],
   [2, 0, 4, 2],
+];
+/** A 5-player game's markers: first, second and third place, then the same flipped. */
+export const MARKERS5 = [
+  [6, 4, 2, 10, 5, 3],
+  [4, 2, 1, 7, 4, 2],
+  [3, 1, 0, 5, 2, 1],
 ];
 /** Dice faces, from arcs-ttpg's dice templates. */
 export type Face = { self: number; intercept: number; hit: number; building: number; key: number };
@@ -236,7 +242,7 @@ export type Turn = {
   /** Tool-Priests' Summon, once per turn. */
   summoned: boolean;
 };
-type Marker = { first: number; second: number; flipped: boolean; box: Ambition | null };
+type Marker = { first: number; second: number; third: number; flipped: boolean; box: Ambition | null };
 /**
  * A battle under way. `razed` holds each destroyed city's types, to Provoke Outrage of. `fresh` is
  * whether every attacking ship was fresh at the start, `assaults` how many assault dice were rolled,
@@ -349,7 +355,8 @@ export class Game {
     this.damaged = Array.from({ length: SYSTEMS }, () => Array(players).fill(0));
     this.buildings = SLOTS.map((k) => Array(k).fill(null));
     this.supply = Object.fromEntries(RESOURCES.map((r) => [r, 5])) as Record<Resource, number>;
-    this.markers = MARKERS.map(([first, second]) => ({ first, second, flipped: false, box: null }));
+    this.markers =
+      players === 5 ? MARKERS5.map(([first, second, third]) => ({ first, second, third, flipped: false, box: null })) : MARKERS.map(([first, second]) => ({ first, second, third: 0, flipped: false, box: null }));
     this.players = Array.from({ length: players }, (_, seat) => ({
       seat,
       power: 0,
@@ -990,7 +997,7 @@ export class Game {
         if (!p.hand.length) return null;
         const lead = this.lead!;
         return p.hand.flatMap((card): Choice[] => [
-          ...(card.suit === lead.suit && card.number > this.leadNumber ? [{ kind: "play", card, mode: "surpass" } as const] : []),
+          ...((card.suit === lead.suit || lead.mandate) && !card.mandate && card.number > this.leadNumber ? [{ kind: "play", card, mode: "surpass" } as const] : []),
           { kind: "play", card, mode: "copy" },
           ...(card.suit !== lead.suit ? [{ kind: "play", card, mode: "pivot" } as const] : []),
         ]);
@@ -1220,7 +1227,7 @@ export class Game {
     switch (t.t) {
       case "chapter": {
         const cards = shuffle(this.cards(), this.rng);
-        for (const p of this.players) p.hand = cards.splice(0, 6);
+        for (const p of this.players) p.hand = this.n === 5 ? [...cards.splice(0, 5), MANDATE] : cards.splice(0, 6);
         this.passes = 0;
         this.log?.(`chapter ${this.chapter}, initiative ${this.initiative}`);
         this.stack.push({ t: "lead" });
@@ -1354,7 +1361,9 @@ export class Game {
             ? { t: "turn", seat, card: c.card, suit: c.card.suit, pips: c.card.pips, mode: "surpass" }
             : c.mode === "copy"
               ? { t: "turn", seat, card: c.card, suit: lead.suit, pips: 1, mode: "copy" }
-              : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: 1, mode: "pivot" };
+              : c.card.mandate
+                ? { t: "turn", seat, card: c.card, suit: lead.suit, pips: lead.pips, mode: "pivot" }
+                : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: 1, mode: "pivot" };
         this.stack.push(turn);
         if (c.mode === "surpass" && c.card.number === 7 && this.seized === null) this.seized = seat;
         else this.stack.push({ t: "seize", seat });
@@ -1525,7 +1534,7 @@ export class Game {
         const toss = t as Extract<Task, { t: "toss" }>;
         const p = this.players[toss.seat];
         p.hand = p.hand.filter((x) => !same(x, c.card));
-        this.discard.push(c.card);
+        if (!c.card.mandate) this.discard.push(c.card);
         toss.k++;
         return;
       }
@@ -1884,7 +1893,7 @@ export class Game {
       if (!this.unions.some((v, j) => v.target === u.target && (after(v.seat) < after(u.seat) || (after(v.seat) === after(u.seat) && j < i)))) this.players[u.seat].hand.push(this.played[u.target].card);
       this.courtDiscard.push(u.card);
     }
-    this.discard.push(...this.played.filter((_, i) => !this.unions.some((u) => u.target === i)).map((x) => x.card));
+    this.discard.push(...this.played.filter((x, i) => !x.card.mandate && !this.unions.some((u) => u.target === i)).map((x) => x.card));
     this.played = [];
     this.unions = [];
     this.lead = null;
@@ -1895,17 +1904,26 @@ export class Game {
     this.stack.push(this.players.some((p) => p.hand.length) ? { t: "lead" } : { t: "endChapter" });
   }
 
-  /** Each seat's place in ambition `a`, then the neutral's: 1st, 2nd, or 0 for nothing. A tie for first is second. */
+  /**
+   * Each seat's place in ambition `a`, then the neutral's: 1st, 2nd, 3rd, or 0 for nothing. Players tied for a
+   * place take the next one down, and nobody else takes that one. Only a 5-player game has a third place.
+   */
   places(a: Ambition) {
     const all = [...this.players.map((p) => this.count(a, p)), this.neutral?.[a] ?? 0];
-    const top = Math.max(...all);
-    const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
-    if (!top) return all.map(() => 0);
-    if (firsts.length > 1) return all.map((_, i) => (firsts.includes(i) ? 2 : 0));
-    const rest = all.map((k, i) => (i === firsts[0] ? 0 : k));
-    const runner = Math.max(...rest);
-    const seconds = rest.flatMap((k, i) => (k === runner ? [i] : []));
-    return all.map((_, i) => (i === firsts[0] ? 1 : runner > 0 && seconds.length === 1 && seconds[0] === i ? 2 : 0));
+    const out = all.map(() => 0);
+    const last = this.n === 5 ? 3 : 2;
+    let left = all.slice();
+    for (let place = 1; place <= last;) {
+      const top = Math.max(...left);
+      if (top <= 0) break;
+      const tied = left.flatMap((k, i) => (k === top ? [i] : []));
+      if (tied.length > 1) place++;
+      if (place > last) break;
+      for (const i of tied) out[i] = place;
+      left = left.map((k, i) => (tied.includes(i) ? 0 : k));
+      place++;
+    }
+    return out;
   }
 
   /** Whether the game ends after this chapter. */
@@ -1921,7 +1939,7 @@ export class Game {
   scored(a: Ambition, place: number[], before: number[]) {}
 
   endChapter() {
-    for (const p of this.players) this.discard.push(...p.hand.splice(0));
+    for (const p of this.players) this.discard.push(...p.hand.splice(0).filter((c) => !c.mandate));
     const scored = new Set<Ambition>();
     for (const a of AMBITIONS) {
       const ms = this.markers.filter((m) => m.box === a);
@@ -1932,12 +1950,14 @@ export class Game {
       const before = this.players.map((p) => p.power);
       const first = ms.reduce((x, m) => x + m.first, 0);
       const second = ms.reduce((x, m) => x + m.second, 0);
+      const third = ms.reduce((x, m) => x + m.third, 0);
       const tied = !place.includes(1);
       this.players.forEach((p, i) => {
         // Just and Violent: second place's Power for first, and none for second
         const just = p.leader === JUST[a];
         if (place[i] === 1) p.power += just ? second : first + this.bonus(p);
         else if (place[i] === 2 && (tied || !just)) p.power += second;
+        else if (place[i] === 3) p.power += third;
       });
       this.scored(a, place, before);
       this.log?.(
@@ -1988,7 +2008,8 @@ export class Game {
     const flip = this.markers.filter((m) => !m.flipped).sort((a, b) => a.first - b.first)[0];
     if (flip) {
       const i = this.markers.indexOf(flip);
-      [flip.first, flip.second, flip.flipped] = [MARKERS[i][2], MARKERS[i][3], true];
+      if (this.n === 5) [flip.first, flip.second, flip.third, flip.flipped] = [MARKERS5[i][3], MARKERS5[i][4], MARKERS5[i][5], true];
+      else [flip.first, flip.second, flip.flipped] = [MARKERS[i][2], MARKERS[i][3], true];
     }
     const best = Math.max(...this.players.map((p) => p.power));
     if (this.ends(best)) {

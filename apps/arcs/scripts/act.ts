@@ -38,7 +38,8 @@ export function act(test: string, field: string, fates: string, era: number, rol
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   const rows: ActRow[] = [];
-  for (let i = seed; i < seed + n; i++) {
+  // parallel seeds its chunks 1, 2, 3…, so each chunk takes its own million games
+  for (let i = seed * 1_000_000; i < seed * 1_000_000 + n; i++) {
     const players = 2 + (i % 3);
     const seat = Math.floor(i / 3) % players;
     const pick: Policy = {

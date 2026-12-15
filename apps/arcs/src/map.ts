@@ -74,7 +74,7 @@ export function adjacency(blocked: readonly number[]): number[][] {
 /** A setup card: the out-of-play clusters (0-based), then each seat's A, B and C systems in turn order. */
 export type Setup = { name: string; blocked: number[]; seats: number[][] };
 
-/** The 12 setup cards, from arcs-ttpg's card metadata. */
+/** The 12 setup cards, from arcs-ttpg's card metadata, and the 5 for five players. */
 export const SETUPS: readonly Setup[] = (
   [
     ["2 Player Frontiers", "1 6\n5.3 4.3 3.0 3.3\n3.1 5.1 5.0 4.1"],
@@ -89,9 +89,15 @@ export const SETUPS: readonly Setup[] = (
     ["4 Player Mix Up 2", "4\n5.3 3.1 2.0\n3.3 5.2 1.0\n2.3 1.3 3.0\n1.1 2.1 5.0"],
     ["4 Player Frontiers", "5\n1.3 3.2 2.0\n2.3 6.3 3.0\n4.2 2.1 6.0\n1.1 6.1 4.0"],
     ["4 Player Mix Up 3", "6\n3.3 5.2 1.0\n1.1 3.1 2.0\n1.3 4.3 3.0\n4.1 2.2 5.0"],
+    // read off the 5-player cards in the Beyond the Reach print-and-play. Mix Up 2 prints its 5B as a second 5C.
+    ["5 Player Mix Up 1", "\n4.1 6.3 1.0\n4.3 5.3 3.0\n5.1 3.3 4.0\n6.1 1.1 5.0\n1.3 3.2 6.0"],
+    ["5 Player Mix Up 2", "\n5.3 3.1 2.0\n3.3 5.2 1.0\n4.3 1.3 3.0\n1.1 2.1 5.0\n2.2 6.2 4.0"],
+    ["5 Player Frontiers", "\n1.3 3.2 2.0\n2.3 6.3 3.0\n4.2 2.1 6.0\n1.1 6.1 4.0\n5.3 4.3 1.0"],
+    ["5 Player Extension", "\n2.3 3.2 2.0\n1.3 2.1 1.0\n3.3 5.1 3.0\n5.3 6.3 5.0\n6.2 1.2 6.0"],
+    ["5 Player Empires", "\n1.3 1.2 6.0\n2.3 2.2 6.0\n3.3 3.2 6.0\n4.1 4.3 6.0\n5.2 5.1 6.0"],
   ] as const
 ).map(([name, meta]) => {
   const [blocked, ...seats] = meta.split("\n");
-  return { name, blocked: blocked.split(" ").map((c) => +c - 1), seats: seats.map((l) => l.split(" ").map(id)) };
+  return { name, blocked: blocked ? blocked.split(" ").map((c) => +c - 1) : [], seats: seats.map((l) => l.split(" ").map(id)) };
 });
 export const setups = (players: number) => SETUPS.filter((s) => s.seats.length === players);

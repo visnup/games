@@ -28,8 +28,9 @@ export function redeal(g: Game, seat: number, seed: number) {
   c.rng = mulberry32(seed);
   const seen = new Set(c.seen);
   // sorted first, so a redeal depends on what's hidden, not where
-  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand)), ...c.discard.filter((x) => !seen.has(x))].sort(byCard), c.rng);
-  for (const p of c.players) if (p.seat !== seat) p.hand = pool.splice(0, p.hand.length);
+  // a Mandate's back names its owner, so everyone knows who still holds one
+  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !x.mandate))), ...c.discard.filter((x) => !seen.has(x))].sort(byCard), c.rng);
+  for (const p of c.players) if (p.seat !== seat) p.hand = [...pool.splice(0, p.hand.filter((x) => !x.mandate).length), ...p.hand.filter((x) => x.mandate)];
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
   c.courtDeck = shuffle(c.courtDeck.slice().sort(byId), c.rng);
   const k = c as Partial<Campaign>;

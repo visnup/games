@@ -75,7 +75,7 @@ const MAIN = new Set(ACTIONS);
 /** The action cards `seat` hasn't seen. */
 const unseen = (g: Game, seat: number) => {
   const seen = new Set(g.seen);
-  return DECK.filter((c) => !seen.has(c) && !g.players[seat].hand.includes(c) && (g.n === 4 || (c.number !== 1 && c.number !== 7)));
+  return DECK.filter((c) => !seen.has(c) && !g.players[seat].hand.includes(c) && (g.n >= 4 || (c.number !== 1 && c.number !== 7)));
 };
 
 /** Every option's numbers after the board's. */
