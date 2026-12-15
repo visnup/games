@@ -85,8 +85,10 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
       </svg>
     );
   const [tint, outline] = ICONS[name];
+  // the agent's glyph spans 32 to 224, so its counts sit as close as other pieces'
+  const narrow = name === "agent";
   return (
-    <svg viewBox="0 0 256 256" fill={color} role="img" aria-label={name} {...props}>
+    <svg viewBox={narrow ? "32 0 192 256" : "0 0 256 256"} fill={color} role="img" aria-label={name} {...props} style={narrow ? { width: "auto", ...props.style } : props.style}>
       <title>{name}</title>
       <path d={tint} fill={field} opacity={field ? 1 : 0.2} />
       <path d={outline} />
