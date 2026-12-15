@@ -1,4 +1,5 @@
 import "../styles/globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import type { AppProps } from "next/app";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import Head from "next/head";
@@ -17,6 +18,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
       <Component {...pageProps} />
+      <Analytics />
     </ConvexProvider>
   );
 }
