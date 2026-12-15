@@ -733,7 +733,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           return (
             <li key={i} className="flex min-w-0 flex-col gap-1 text-xs">
               {image ? (
-                <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-lg" />
+                <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
               ) : (
                 <div>
                   <div className="flex items-center gap-2">
