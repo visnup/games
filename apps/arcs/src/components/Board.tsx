@@ -894,7 +894,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
               0<s className="absolute bottom-[0.1em] left-full ml-[0.1em] text-[0.45em] opacity-60">{card.number}</s>
             </span>
           ) : (
-            <span className="font-display text-[2em] leading-none font-bold whitespace-nowrap">{card.mandate ? "M" : card.number}</span>
+            <span className="font-display text-[2em] leading-none font-bold whitespace-nowrap">{card.mandate ? <span className="text-[0.625em]">M</span> : card.number}</span>
           )}
           <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
