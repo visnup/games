@@ -5,7 +5,7 @@ import { test } from "node:test";
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
 const { COUNCIL } = await import("./fates.ts");
-const { mulberry32 } = await import("./game.ts");
+const { AGENT, mulberry32 } = await import("./game.ts");
 
 test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
   const r = spawnSync(process.execPath, ["--test", "--test-name-pattern", "^random campaigns", "src/campaign.test.ts"], { env: { ...process.env, KIT: "1" }, encoding: "utf8" });
@@ -118,4 +118,28 @@ test("Campaign Kit One: with an Outlaw title and the Council at a round's end, t
     g.decision();
     assert.equal(g.regent[0], false);
   }
+});
+
+test("Campaign Kit One: a Rival returns a Favor of the First Regent to force their consent to Becoming a Regent", () => {
+  const g = start();
+  g.regent = [true, false, false];
+  g.first = 0;
+  g.favors[1][0] = 1;
+  g.stack = [{ t: "order", seat: 1, left: false, revived: false }];
+  assert.ok(g.options(g.stack.at(-1)!)!.some((c) => c.kind === "force" && c.from === 0 && c.deal.a === "invite"));
+});
+
+test("Campaign Kit One: an Outlaw's Ransack may secure the Council in Session, taking its agents as Trophies, and a Regent's may not", () => {
+  const g = start();
+  g.regent = [false, true, true];
+  g.session = true;
+  const i = g.court.findIndex((c) => c.card.kind === "council");
+  g.court[i].agents = [0, 2, 0];
+  const ransack = (seat: number) => g.options({ t: "ransack", seat, victim: 1 })?.some((c) => c.kind === "ransack" && c.card === i) ?? false;
+  assert.equal(ransack(2), false);
+  assert.equal(ransack(0), true);
+  g.stack = [{ t: "ransack", seat: 0, victim: 1 }];
+  g.apply({ kind: "ransack", card: i });
+  assert.equal(g.players[0].trophies[1][AGENT], 2);
+  assert.equal(g.tucked, 0);
 });

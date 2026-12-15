@@ -2213,8 +2213,12 @@ export class Campaign extends Game {
       case "ransack": {
         // Feudal Courts: a ransack secures a card with a Court token only for a city destroyed in its Fief, by its Lord or a Vassal
         const s = this.battle?.system;
-        const out = super.options(t);
-        return out && out.filter((c) => c.kind !== "ransack" || (this.peer(t.seat, this.court[c.card].card) && !this.courts.some((x) => x.card === this.court[c.card].card && (s === undefined || cluster(s) !== x.fief))));
+        let out = super.options(t);
+        // Campaign Kit One's Council in Session: an Outlaw may secure it with Ransack, a Regent may not
+        const council = this.court.findIndex((c) => c.card.kind === "council");
+        if (KIT && this.session && council >= 0 && !this.regent[t.seat] && this.court[council].agents[t.victim]) (out ??= []).push({ kind: "ransack", card: council });
+        const kept = out?.filter((c) => c.kind !== "ransack" || (this.peer(t.seat, this.court[c.card].card) && !this.courts.some((x) => x.card === this.court[c.card].card && (s === undefined || cluster(s) !== x.fief))));
+        return kept?.length ? kept : null;
       }
       case "sow": {
         const out: Choice[] = [{ kind: "stop" }];
@@ -4973,6 +4977,7 @@ export class Campaign extends Game {
       if (owner === seat) p.agents += k;
       // Campaign Kit One: Regents can't capture Regent agents from the Council
       else if (KIT && card.kind === "council" && this.regent[seat] && this.regent[owner]) this.players[owner].agents += k;
+      else if (as === "trophies") p.trophies[owner][AGENT] += k;
       else p.captives[owner] += k;
     });
     this.log?.(`${seat} secures ${card.id}`);

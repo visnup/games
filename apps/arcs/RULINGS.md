@@ -227,9 +227,16 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 - Petition Council is a Summit action like the others. Any player may ask the First Regent's consent in a proposal, freely or in a trade, and the Summit's caller may force it by returning a Favor. The kit folded the Call to Order into the Summit's actions (Kickstarter update, "The Campaign Print-and-Play Arrives!"). With no First Regent nobody can consent, so nobody can Petition.
 - The kit has no Revive the Empire. With no Regents, whoever secures the Council may take the First Regent title and becomes a Regent.
 
+The user ruled on 2026-12-15:
+
+- The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
+- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says. Every other Ransack still takes only Guild cards.
+- Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
+
 Campaign Kit One readings from the card's words, not yet confirmed by the user:
 
 - Judge's Chosen breaks a tie for first only "when scoring ambitions": the declared ambitions and the grand ambitions at a chapter's end. Everywhere else the Chosen ties as usual: whether a seat is winning or placing, Faithful Disciples, Conspiracies and Rebuke of the Keepers.
+- Well of Empathy: an attacking Pacifist keeps its Trophies and gains no Psionic. Today's card applies only "when defending in battle". The kit's "unless you were attacking" keeps that exclusion and widens the card to Trophies taken outside battle. No ruling online or in the FAQ covers it.
 - An Outlaw title and the Council both act "at the end of the round". Choice Order (rule 22.1.2 in `rules.yml`) lets the player with initiative pick their order, since no one is taking a turn. Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
 
 The user confirmed these Leaders & Lore readings on 2026-12-07:
