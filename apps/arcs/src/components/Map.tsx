@@ -590,7 +590,9 @@ type Group = { seat: number; ships: Swimmer[] };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
 const [ABREAST, ACROSS, ROW, APART] = [4, 13, 30, 4];
 /** How far a count sits off its ship's top. */
-const LABEL = 12;
+const LABEL = 10;
+/** How far a count sits toward its ship's bow. */
+const BOW = 10;
 
 /** A system's groups, a seat at a time, fresh then damaged. */
 const groups = (ships: Swimmer[]): Group[] =>
@@ -655,7 +657,7 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
               {f.k !== undefined && (
                 <text
                   // the ship's top faces +y heading left and -y heading right, where it mirrors
-                  transform={`translate(${x} ${y + (right ? -LABEL : LABEL)}) rotate(${-angle})`}
+                  transform={`translate(${x + BOW} ${y + (right ? -LABEL : LABEL)}) rotate(${-angle})`}
                   y={4}
                   textAnchor="middle"
                   paintOrder="stroke"
