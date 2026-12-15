@@ -538,6 +538,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - The Conspirator's Act III funnel, kit off and on (about 1,500 campaigns each): 62.9% complete against 58.9%. Every link held at the same rate, so no step suggests itself.
 - A kit pass with `survey` and `leave2` (`fated` in every seat, 5,000 campaigns): the Founder's Act I went from 23.9% complete to 35.2%, wins 31.8% to 31.7%. The Pathfinder's Act II went from 25.3% to 29.0%, wins 19.4% to 18.4%. The Founder now completes more often than with the kit off (28.8%).
 - Under the kit, Guild Envoys Convene buries unagented Guild cards at every Council, and `recover2` attaches the Advocate's recovered cards under Guild cards first. Dropping `recover2` with `KIT=1` against `fated` (8,000 campaigns a side) moved the Advocate's Act I from 32.0% complete to 27.8%, with wins at 37.2% both ways. So `recover2` still pays under the kit. The burying does explain most of the Advocate's kit loss: with it turned off in a scratch edit, the Advocate's funnel completed 37.4%, against 32.6% with it and 40.0% with the kit off (3,000 campaigns each).
+- `shield`: the kit Advocate influences an unagented Guild card with a card attached, so Guild Envoys can't bury it. With `KIT=1` against `fated` (8,000 campaigns a side): 32.0% complete to 31.9%, wins 37.2% to 37.3%. I dropped it.
 
 ## Sampling
 
