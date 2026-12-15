@@ -137,14 +137,14 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem]" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
-      <div className="relative flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
+      <div className="relative flex min-h-[calc(100dvh-1rem)] flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} corner={corner} />
           <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
             <Ambitions game={game} />
           </div>
         </div>
-        <div ref={frame} className="h-[70dvh] min-h-0 min-[900px]:h-auto min-[900px]:flex-1" />
+        <div ref={frame} className="-mx-2 min-h-0 flex-1 min-[900px]:mx-0" />
         <Canvas
           width={MAP_SIZE}
           height={MAP_SIZE}

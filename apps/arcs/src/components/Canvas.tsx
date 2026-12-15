@@ -36,7 +36,7 @@ export function Canvas({
     const box = frame?.current?.getBoundingClientRect();
     const f = box?.width ? box : r;
     const s = Math.min(f.width / width, f.height / height, 1.5);
-    setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + Math.min(0, (f.height - clear - height * s) / 2) });
+    setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + (f.height - clear - height * s) / 2 });
     const c = at?.current?.getBoundingClientRect();
     const k = c?.width ? c : f;
     const pad = c?.width ? 0 : 12;
