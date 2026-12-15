@@ -78,13 +78,19 @@ function useStored(key: string, initial = false) {
 }
 const stored = new Set<() => void>();
 
+const previous = new globalThis.Map<string, Pick[]>();
+const same = (a: Pick, b: Pick) =>
+  a.seat === b.seat && a.text === b.text && a.act === b.act && a.chapter === b.chapter && a.hand === b.hand && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
+
 export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
-  const who = useCallback(
-    (s: number) => (s >= saved.seats.length ? CAMPAIGN_NAMES[s - saved.seats.length] : (saved.names[s] ?? ("bot" in saved.seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`))),
-    [saved.names, saved.seats],
-  );
+  // by value, since every update from the server brings new arrays
+  const roster = JSON.stringify([saved.names, saved.seats]);
+  const who = useMemo(() => {
+    const [names, seats]: [Saved["names"], Saved["seats"]] = JSON.parse(roster);
+    return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : (names[s] ?? ("bot" in seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`)));
+  }, [roster]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const picks = useMemo(() => {
     const out: Pick[] = [];
@@ -97,8 +103,12 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       const act = g instanceof Campaign ? g.era : 0;
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], act, chapter, hand });
     });
-    return out;
-  }, [people, saved.log, seat, who]);
+    // an unchanged pick keeps its object from the last replay, so its log entry doesn't re-render
+    const old = previous.get(saved._id) ?? [];
+    const kept = out.map((p, i) => (old[i] && same(old[i], p) ? old[i] : p));
+    previous.set(saved._id, kept);
+    return kept;
+  }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
   const [step] = useState(() => SPEEDS[stepSpeed()]);
   const [shown, setShown] = useState(saved.log.length);
