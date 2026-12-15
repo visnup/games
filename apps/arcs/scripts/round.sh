@@ -10,6 +10,7 @@
 #   4. compare: `hard` with the new model against `hard` today, against the league and against
 #      a table of today's `hard`, $N games a player count (20000).
 #   LEADERS=1 plays the data with Leaders & Lore, and compares with and without them.
+#   PLAYERS=5,4,3,2 picks the player counts for the data and the compare (4,3,2).
 #   scripts/round.sh 3
 set -e
 round=$1
@@ -25,7 +26,8 @@ data=$D/actions-r$id
 # Court features that tied and were deleted, so their rows are wider.
 dirs=${DIRS:-$(for r in $(seq 1 "$round"); do case $r in (2 | 5 | 6 | 7) ;; (*) echo $D/actions-r$r ;; esac; done; echo $D/actions-r2)}
 model=$D/actions-model-r$id.json
-compares=$([ -n "$LEADERS" ] && echo 12 || echo 6)
+counts=$(echo ${PLAYERS:-4,3,2} | tr , " " | wc -w)
+compares=$(((${LEADERS:+2}+0 > 0 ? 4 : 2) * counts))
 
 . ../../packages/kit/lock.sh
 lock "arcs action round $round"
@@ -52,7 +54,7 @@ end() { ev ${1:-done} && echo "  [$((($(date +%s) - start) / 60)) min, $(date +%
 trap '[ -z "$stage" ] || ev failed' EXIT
 
 begin data
-timeout 18000 node scripts/dataset.ts --n $games --players 4,3,2 --actions 8 --deals 32 --chapters 0 --play hard --out $data | grep --line-buffered -v "^shard:"
+timeout 18000 node scripts/dataset.ts --n $games --players ${PLAYERS:-4,3,2} --actions 8 --deals 32 --chapters 0 --play hard --out $data | grep --line-buffered -v "^shard:"
 end
 
 begin train
@@ -63,7 +65,7 @@ end
 begin compare
 for leaders in "" ${LEADERS:+--leaders}; do
   for field in league hard; do
-    for p in 4 3 2; do
+    for p in $(echo ${PLAYERS:-4,3,2} | tr , " "); do
       timeout 3600 node scripts/sim.ts --players $p --n ${N:-20000} --test hard,hard@$model --field $field $leaders | grep -v "^simulate:" | tee -a $L/compare.txt
     done
   done
