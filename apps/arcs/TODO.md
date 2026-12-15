@@ -229,8 +229,6 @@ Each needs a follow-up. Most are also known gaps in `README.md`.
 - **README tables from mixed commits.** The Hard-against-Medium Fate tables ran on 2026-12-09, before the new `value`, the Loyal Empaths fix and `raze`. The pick advice shows the table before `raze`. Plan steps 8 and 9 replace them.
 - **Engine gaps.** The Judge's Chosen doesn't use the Judge's Flagship board or take hits on it. The Portal never opens in forced games, since a forced Pathfinder always completes. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rules still missing. First step for each: count how often the case arises in 1,500 `fated` campaigns, and fix only what bots reach.
 - **Campaign Kit One readings to settle.** Fable's review (2026-12-14) left these unsure. Each needs the user's ruling or a closer read of the text.
-  - Petition Council costs the caller one of the First Regent's Favors. A First Regent can't consent for free, since bots never propose a Petition. Nobody else can Petition in a Summit, and with no First Regent it's free.
-  - An Outlaw who takes the First Regent title becomes a Regent. With no Regents, that Outlaw also skips the steal.
   - The Monopolies Crisis returns the held Monopoly with the fewest resources. A literal read counts the supply's Monopolies too.
   - The Judge's Chosen takes first place on a tie everywhere `places()` is read, `winning()` included.
   - Well of Empathy lets an attacking Pacifist keep its Trophies.

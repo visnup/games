@@ -207,6 +207,8 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
       return `${g.league[d.k]} from the League`;
     case "invite":
       return "an invitation into the Empire";
+    case "petition":
+      return "consent to Petition Council";
     case "lore":
       return named(g, d.id);
     case "golem":

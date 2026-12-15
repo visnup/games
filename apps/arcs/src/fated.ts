@@ -1298,7 +1298,7 @@ function tradable(c: Campaign, from: number, to: number): (Deal | null)[] {
   const seen = new Set<string>();
   const out: (Deal | null)[] = [null];
   for (const d of c.deals(from, to)) {
-    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "forgive", "lore"].includes(d.a)) continue;
+    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "petition", "forgive", "lore"].includes(d.a)) continue;
     const key = d.a === "resource" ? `resource ${c.players[from].slots[d.slot]}` : d.a === "trophy" ? `trophy ${d.of}` : JSON.stringify(d);
     if (!seen.has(key)) out.push(d);
     seen.add(key);

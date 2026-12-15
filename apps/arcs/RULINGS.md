@@ -224,6 +224,8 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 - The kit's Vox cards replace every copy with their id, the Fate sets' copies included.
 - Free States Revolt's securer picks how many resources to gain.
 - Free States Revolt frees only a Loyal or Rival city. Replacing a Free city with a Free city isn't a replace.
+- Petition Council is a Summit action like the others. Any player may ask the First Regent's consent in a proposal, freely or in a trade, and the Summit's caller may force it by returning a Favor. The kit folded the Call to Order into the Summit's actions (Kickstarter update, "The Campaign Print-and-Play Arrives!"). With no First Regent nobody can consent, so nobody can Petition.
+- The kit has no Revive the Empire. With no Regents, whoever secures the Council may take the First Regent title and becomes a Regent.
 
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 

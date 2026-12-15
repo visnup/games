@@ -67,3 +67,24 @@ test("Campaign Kit One: Guild Envoys Convene buries unagented Guild cards by the
   assert.ok(!g.court.some((c) => c.card === last));
   assert.equal(g.court.length, 5);
 });
+
+test("Campaign Kit One: Petition Council is a Summit deal with the First Regent's consent, forced by one of their Favors, and impossible with no First Regent", () => {
+  const g = start();
+  g.regent = [true, false, false];
+  g.first = 0;
+  g.session = false;
+  g.favors[1][0] = 1;
+  assert.ok(g.deals(0, 1).some((d) => d.a === "petition"));
+  g.stack = [{ t: "order", seat: 1, left: false, revived: false }];
+  let options = g.options(g.stack.at(-1)!)!;
+  assert.ok(!options.some((c) => c.kind === "petition"));
+  g.apply(options.find((c) => c.kind === "force" && c.deal.a === "petition")!);
+  assert.equal(g.session, true);
+  assert.equal(g.favors[1][0], 0);
+  g.first = null;
+  g.regent = [false, false, false];
+  g.session = false;
+  g.stack = [{ t: "order", seat: 0, left: false, revived: false }];
+  options = g.options(g.stack.at(-1)!) ?? [];
+  assert.ok(!options.some((c) => c.kind === "petition" || (c.kind === "force" && c.deal.a === "petition")));
+});

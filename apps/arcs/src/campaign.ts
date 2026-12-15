@@ -36,6 +36,8 @@ export type Deal =
   | { a: "resource"; slot: number }
   | { a: "league"; k: number }
   | { a: "invite" }
+  /** Campaign Kit One: the First Regent's consent to Petition Council. */
+  | { a: "petition" }
   | { a: "lore"; id: string }
   | { a: "golem"; golem: number }
   | { a: "guild"; card: number }
@@ -2052,6 +2054,7 @@ export class Campaign extends Game {
     if (this.has(p, "F302")) this.league.forEach((r, k) => this.league.indexOf(r) === k && out.push({ a: "league", k }));
     // Campaign Kit One: Becoming a Regent needs no Imperial Trophies
     if (this.first === from && !this.regent[to] && !(KIT && q.trophies[this.E].some(Boolean))) out.push({ a: "invite" });
+    if (KIT && this.first === from && !this.session) out.push({ a: "petition" });
     // Guild Negotiations
     if (this.laws.includes("F414")) p.guild.forEach((_, card) => out.push({ a: "guild", card }));
     // Reconcile with the Outraged: the Pacifist takes a Rival's Outrage as a Favor
@@ -2167,6 +2170,8 @@ export class Campaign extends Game {
         this.regent[to] = true;
         this.probate[to] = KIT;
         return;
+      case "petition":
+        return this.convene();
       case "share":
         this.players[to].agents--;
         this.rumors[d.token].agents[to] = 1;
@@ -2527,8 +2532,8 @@ export class Campaign extends Game {
         ];
       case "order": {
         const out: Choice[] = [{ kind: "stop" }];
-        // Campaign Kit One: Petition Council needs the First Regent's consent or one of their Favors. Nobody leaves or revives the Empire
-        if (!this.session && (!KIT || this.first === null || this.first === t.seat || this.favors[t.seat][this.first])) out.push({ kind: "petition" });
+        // Campaign Kit One: a Rival Petitions with the First Regent's consent, a deal. Nobody leaves or revives the Empire
+        if (!this.session && (!KIT || this.first === t.seat)) out.push({ kind: "petition" });
         if (!KIT && this.regent[t.seat] && !t.left) out.push({ kind: "leave" });
         if (!KIT && !this.regent.includes(true) && !t.revived) out.push({ kind: "revive" });
         for (let from = 0; from < n; from++) {
@@ -3412,14 +3417,8 @@ export class Campaign extends Game {
         first.power = Math.max(0, first.power - 1);
         return this.hold(seat, c.resource);
       }
-      case "petition": {
-        const { seat } = t as { seat: number };
-        if (KIT && this.first !== null && this.first !== seat) {
-          this.favors[seat][this.first]--;
-          this.players[this.first].agents++;
-        }
+      case "petition":
         return this.convene();
-      }
       case "leave":
         if (t.t === "rebel") {
           this.stack.pop();
