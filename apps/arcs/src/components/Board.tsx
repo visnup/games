@@ -139,7 +139,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <div className="flex flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="glass pointer-events-auto relative z-10 flex flex-col gap-3 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} />
-          <div className="mt-auto hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] xl:block">
+          <div className="mt-auto hidden pr-[calc(0.7rem+4px)] pl-[0.7rem] min-[900px]:block">
             <Ambitions game={game} />
           </div>
         </div>
@@ -223,7 +223,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
-        <div className="xl:hidden">
+        <div className="min-[900px]:hidden">
           <Ambitions game={game} />
         </div>
         <Court game={game} decision={mine} choose={choose} />
