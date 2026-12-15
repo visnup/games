@@ -282,7 +282,7 @@ function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pic
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
           {hands.map(({ act, chapter, hand, picks: some }) => (
             <div key={`${act}.${chapter}.${hand}`}>
-              <h3 className="label sticky top-0 z-2 m-0 bg-[rgb(20_17_42/0.55)] px-2 py-1 text-white/45 opacity-100 backdrop-blur-[16px]">
+              <h3 className="label sticky top-0 z-2 m-0 rounded-lg bg-[rgb(20_17_42/0.55)] px-2 py-1 text-white/45 opacity-100 backdrop-blur-[16px]">
                 {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
                 {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
                 {hand > 0 && ` · Hand ${hand}`}
