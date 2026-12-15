@@ -488,7 +488,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
   const open = game.open(p);
   const col = (c: number) => c * 28;
   return (
-    <svg viewBox="0 0 224 40" className="font-numbers mt-1 w-60 max-w-full">
+    <svg viewBox="0 0 221 40" className="font-numbers mt-1 w-60 max-w-full">
       {RAID.slice(0, 6).map((k, i) => (
         <text key={i} x={col(i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
           <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
