@@ -76,6 +76,21 @@ don't work here: `dataset/` is ignored and holds every model and shard.
 - While any round runs, nobody edits `packages/kit` or runs `pnpm up`: every app's workers load
   those files.
 
+## Regular passes
+
+Three passes recur in every app: a rules audit, a speed pass (below) and a cleanup pass (the
+global instructions). Run each every so often, and before a long run or a rewrite of the
+README's numbers.
+
+- **A rules audit** reads every card and rule against the code that implements it. It looks for
+  readings narrower or broader than the words: a filter by id prefix or card kind, "each" coded
+  as "one", a "may" made mandatory or never offered, a choice the engine makes for the player,
+  wrong timing or owner, and a count that misses a holding the words cover. A card's type is
+  the word printed at its bottom. Split the audit by card set across parallel agents, then
+  check each finding in the code before fixing it. Fix the findings in one batch, then rerun
+  the baselines once: a result measured before the batch is on the old rules. arcs' first
+  audit, on 2026-12-15, found about 45 misreadings, among them abilities missing entirely.
+
 ## Keeping the loop fast
 
 The overriding goal is acceleration: how fast an idea becomes a measured result. Every rule,
