@@ -512,6 +512,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - Medium copied with its Mandate as often as it pivoted. A Mandate's copy gets 1 pip, and its pivot gets all of the lead card's. Pivoting where Medium copied won 23.0% against 19.9% for copying (40,000 games each).
 - The site seats 5, the fifth in pink. An online Hard game of 5 took 22.3 s on one core, and one of 4 took 22.5 s under the same load.
 - For a while the engine never let a Mandate copy, since its pivot is never worse. Kit Three's Brainbox and Underworld Goons make its copy worth more, so the user allowed copying again.
+- 2026-12-14, `five.sh`. Hard played 1,500 games of 5, and its card decisions were played out to the end on 16 redeals. The card model refit to round 3's data plus these (`model-5p`, 500 trees) won 53.6% against the league at 5 players, where round 3's won 50.7% (±0.7, 20,000 games each). At 4, 3 and 2 players it tied: +0.3, +0.5 and +0.0. Hard now plays it.
+- Action round 9 added 600 games at each of 5, 4, 3 and 2 players. Against the league it tied (+0.3, +1.4, +0.3, -0.5). Against a Hard field it lost 1.9 points at 3 players and tied elsewhere. Under search at 5 players it won 39.2% against the action model's 42.3% (±3.1, 1,000 games each). Plain games took 2.5 times as long. It wasn't adopted.
 
 ## Sampling
 

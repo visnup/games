@@ -177,7 +177,7 @@ Buried Giant's Kickstarter print-and-play kits are four zips, 190 MB, kept outsi
    - 6 Reach Politics cards, which swap Court suits (medium).
    - 4 Reach Features: the Current, Lost Vaults, Psionic Storm and the Void (large). They change the map.
 5. **5 players**. The engine, Medium and the site play it. What's left:
-   - Bots (large): Hard's card model never saw a Mandate or a fifth player. It needs 5-player training data. Medium's steps were tuned at 2 to 4.
+   - Bots: Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5 players: action round 9 added 5-player data and lost (`HISTORY.md`).
    - Campaigns stay at 2 to 4 players until a kit adds 5-player campaign rules.
 6. **Seven new Fates, one at a time** (large each). The A Fates are the Councilor and the Radical. The B Fates are the Socialite, the Boss and the Spymaster. The C Fates are the Herald and the Machine. Each needs a funnel sheet. All seven cards carry placeholder text ("Some stuff and things."), so wait for the second campaign kit.
 7. **Bots** (large).
