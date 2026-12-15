@@ -653,7 +653,7 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
                   y={4}
                   textAnchor="middle"
                   paintOrder="stroke"
-                  style={{ stroke: `color-mix(in oklab, ${tint(game, f.seat)} 70%, black)` }}
+                  style={{ stroke: `color-mix(in oklab, ${tint(game, f.seat)} 45%, black)` }}
                   strokeWidth={3}
                   className="fill-white text-[11px] font-bold"
                 >
