@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
@@ -248,8 +248,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
 }
 
 /** `text` with each seat's name in its color. */
-function Named({ text, game, who }: { text: string; game: Game; who: (s: number) => string }) {
-  const seats = game.players.map((p) => p.seat);
+function Named({ text, players, who }: { text: string; players: number; who: (s: number) => string }) {
+  const seats = Array.from({ length: players }, (_, s) => s);
   const names = new RegExp(`(${seats.map(who).join("|")})`);
   return text.split(names).map((run, i) => {
     const s = seats.find((x) => who(x) === run);
@@ -263,18 +263,62 @@ function Named({ text, game, who }: { text: string; game: Game; who: (s: number)
   });
 }
 
-/** The last 150 picks, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
+/** A pick in the log, and what followed it. */
+const Entry = memo(function Entry({
+  p,
+  k,
+  bold,
+  picked,
+  back,
+  players,
+  who,
+  view,
+}: {
+  p: Pick;
+  k: number;
+  bold: boolean;
+  picked: boolean;
+  back: boolean;
+  players: number;
+  who: (s: number) => string;
+  view: (k: number) => void;
+}) {
+  return (
+    <li key={k} className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-70"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
+      {back && (
+        <svg viewBox="0 0 16 16" className="float-right mt-1 size-3 opacity-40" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-label="You can take this pick back">
+          <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
+        </svg>
+      )}
+      <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
+      {p.lines
+        .flatMap((l) => say(l, who) ?? [])
+        .map((l, j) => (
+          <div key={j} className="pl-3 text-xs font-normal opacity-80">
+            <Named text={l} players={players} who={who} />
+          </div>
+        ))}
+    </li>
+  );
+});
+
+/** Every pick, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
 function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [picks.length]);
-  const from = Math.max(0, picks.length - 150);
+  // entries only re-render when they change, so they reach the newest `view` through a ref
+  const latest = useRef(view);
+  useLayoutEffect(() => {
+    latest.current = view;
+  });
+  const pick = useCallback((k: number) => latest.current(k), []);
   const hands: { act: number; chapter: number; hand: number; picks: [Pick, number][] }[] = [];
-  picks.slice(from).forEach((p, i) => {
+  picks.forEach((p, i) => {
     const last = hands.at(-1);
     if (last?.act !== p.act || last.chapter !== p.chapter || last.hand !== p.hand) hands.push({ act: p.act, chapter: p.chapter, hand: p.hand, picks: [] });
-    hands.at(-1)!.picks.push([p, from + i]);
+    hands.at(-1)!.picks.push([p, i]);
   });
   return (
     <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
@@ -292,34 +336,7 @@ function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pic
               </h3>
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.map(([p, k]) => (
-                  <li
-                    key={k}
-                    className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${k === (viewing ?? picks.length - 1) ? "font-semibold" : "opacity-70"} ${k === viewing ? "bg-white/10" : ""}`}
-                    onClick={() => view(k)}
-                  >
-                    {back.includes(k) && (
-                      <svg
-                        viewBox="0 0 16 16"
-                        className="float-right mt-1 size-3 opacity-40"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-label="You can take this pick back"
-                      >
-                        <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
-                      </svg>
-                    )}
-                    <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
-                    {p.lines
-                      .flatMap((l) => say(l, who) ?? [])
-                      .map((l, j) => (
-                        <div key={j} className="pl-3 text-xs font-normal opacity-80">
-                          <Named text={l} game={game} who={who} />
-                        </div>
-                      ))}
-                  </li>
+                  <Entry key={k} p={p} k={k} bold={k === (viewing ?? picks.length - 1)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
                 ))}
               </ol>
             </div>
