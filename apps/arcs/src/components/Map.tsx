@@ -407,6 +407,21 @@ export function Map({
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
         const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
         let where: number[][] = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
+        // a gate's fleets sit either side of its number, taking turns
+        if (gate && fleets.length > 1) {
+          const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
+          const ends = [lw / 2 + 3, lw / 2 + 3];
+          const spread = pack(area, fixed, [
+            ...fleets.map((f, i) => {
+              const box = fleetBox(f);
+              const o = i % 2 ? -ends[1] - box[2] : ends[0] - box[0];
+              ends[i % 2] += box[2] - box[0] + 3;
+              return { box, turn: heading, near: [near[0] + c * o, near[1] + sn * o] };
+            }),
+            ...marked,
+          ]);
+          if (spread.clear) where = spread;
+        }
         // placed one at a time, a fleet can take the room the others needed, so lay them out together, end to end or side by side, whichever sits nearer
         if (!(where as ReturnType<typeof pack>).clear && fleets.length > 1) {
           let nearest = Infinity;
@@ -645,8 +660,8 @@ const groups = (ships: Swimmer[]): Group[] =>
   }, []);
 /** A group's width across the block, every other column half a ship over, and room for its count. */
 const wide = (g: Group) => (abreast(g) - (columns(g) > 1 ? 0.5 : 1)) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
-/** A group's columns, as square as it goes but at most 2 until it needs more: 2 ships are one behind the other, 4 are 2 by 2, 8 are 2 columns of 4, and never more than `ABREAST` side by side. */
-const columns = (g: Group) => Math.max(Math.min(2, Math.ceil(Math.sqrt(g.ships.length))), Math.ceil(g.ships.length / ABREAST));
+/** A group's columns, as square as it goes but at most 2 until it needs more: 2 ships are side by side, 4 are 2 by 2, 8 are 2 columns of 4, and never more than `ABREAST` side by side. */
+const columns = (g: Group) => (g.ships.length <= 2 ? 1 : Math.max(Math.min(2, Math.ceil(Math.sqrt(g.ships.length))), Math.ceil(g.ships.length / ABREAST)));
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
 const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
