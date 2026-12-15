@@ -270,7 +270,7 @@ export type CampaignTask =
   /** Campaign Kit One's Imperial Council: its securer may take the First Regent title. */
   | { t: "throne"; seat: number }
   /** Campaign Kit One's Free States Revolt: its securer gains any number of `r`, one at a time. */
-  | { t: "revolt"; seat: number; r: Resource }
+  | { t: "revolt"; seat: number; r: Resource; left: number }
   /** Campaign Kit One's Diplomatic Fiasco: the Crisis returns a Favor of each player's, and the When Secured takes one of each Rival's agents. */
   | { t: "forfeit"; seat: number }
   | { t: "poach"; seat: number; rivals: number[] }
@@ -2402,10 +2402,10 @@ export class Campaign extends Game {
         const r = t.rivals[0];
         const out: Choice[] = this.players[r].agents ? [{ kind: "anoint", seat: r }] : [];
         this.court.forEach((c, card) => c.agents[r] && out.push({ kind: "place", card }));
-        return out;
+        return out.length ? out : null;
       }
       case "revolt":
-        return this.supply[t.r] ? [{ kind: "stop" }, { kind: "gain", resource: t.r }] : null;
+        return this.supply[t.r] && t.left ? [{ kind: "stop" }, { kind: "gain", resource: t.r }] : null;
       case "throne":
         return this.first === t.seat ? null : [{ kind: "stop" }, { kind: "enlist" }];
       case "garrison": {
@@ -3302,6 +3302,10 @@ export class Campaign extends Game {
       case "requisition":
         this.stack.pop();
         return;
+      case "poach":
+        t.rivals.shift();
+        if (!t.rivals.length) this.stack.pop();
+        return;
       case "outlaws":
         this.stack.pop();
         this.flipTitles();
@@ -3405,7 +3409,7 @@ export class Campaign extends Game {
         // Campaign Kit One's Free States Revolt: any number of resources of the planet's type
         if (KIT && t.t === "song") {
           const r = TYPE[c.system];
-          if (r) this.stack.push({ t: "revolt", seat, r });
+          if (r) this.stack.push({ t: "revolt", seat, r, left: this.supply[r] });
           return;
         }
         if (t.t === "song") this.stack.push({ t: "initiative", seat });
@@ -3837,7 +3841,10 @@ export class Campaign extends Game {
         return;
       }
       case "gain": {
-        if (t.t === "revolt") return this.gain(t.seat, c.resource);
+        if (t.t === "revolt") {
+          t.left--;
+          return this.gain(t.seat, c.resource);
+        }
         if (t.t === "unmonopoly") {
           this.stack.pop();
           this.monopolies[RESOURCES.indexOf(c.resource)] = null;

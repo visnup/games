@@ -532,6 +532,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   | Conspirator | III | 62.6% | 58.3% | 63.2% | 59.2% |
 
   Each Fate held 500 to 3,700 seats a side, so a completion rate's noise is 1 to 2.5 points. The kit's Admiral has a new Act I objective, and `fated` never completed it. The Founder and the Warden have no kit tweaks, so the core rules moved them. `fated` never picks the Steward, the lowest in `WORTH`, so this pass doesn't measure its tweaks.
+- The 8 errors: Free States Revolt offered gains forever while overflow returned them to the supply (6), and Poach asked about a Rival with nothing left to take (2). Revolt now gains at most the supply it started with, and Poach skips such a Rival. A rerun of the kit's 5,000 campaigns had no errors, and no Fate moved past the noise.
 
 ## Sampling
 
