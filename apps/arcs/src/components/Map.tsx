@@ -617,13 +617,12 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
   const [d, w] = block(ships);
   // the ship's art is right side up heading left, so heading right it mirrors
   const right = Math.cos((angle * Math.PI) / 180) > 1e-9;
-  let across = -w / 2;
+  const gs = groups(ships);
+  const tops = gs.map((_, k) => gs.slice(0, k).reduce((t, g) => t + Math.min(ABREAST, g.ships.length) * ACROSS + APART, -w / 2));
   return (
     <g transform={`rotate(${angle})`}>
-      {groups(ships).map((g, k) => {
-        const abreast = Math.min(ABREAST, g.ships.length);
-        const top = across;
-        across += abreast * ACROSS + APART;
+      {gs.map((g, k) => {
+        const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / ABREAST), i % ABREAST];
           return (
