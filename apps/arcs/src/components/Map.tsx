@@ -297,7 +297,24 @@ function layout(clusters: number[]) {
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
-export function Map({ game, lit, picked, onPick, all, counts = false }: { game: Game; lit: Set<number>; picked: (number | null)[]; onPick: (s: number) => void; all: boolean; counts?: boolean }) {
+export function Map({
+  game,
+  lit,
+  picked,
+  onPick,
+  all,
+  counts = false,
+  boxes = false,
+}: {
+  game: Game;
+  lit: Set<number>;
+  picked: (number | null)[];
+  onPick: (s: number) => void;
+  all: boolean;
+  counts?: boolean;
+  /** Outlines each fleet: the box `pack` tests in red, and the fleet's own block in green. */
+  boxes?: boolean;
+}) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
   const { span, wedge, sides, smudges, stars, inner, at, printed, radial } = layout(clusters);
@@ -459,7 +476,8 @@ export function Map({ game, lit, picked, onPick, all, counts = false }: { game: 
             })}
             {fleets.map((f, i) => (
               <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
-                <Fleets game={game} ships={f} angle={heading} />
+                {boxes && <Outline box={fleetBox(f, heading)} stroke="red" />}
+                <Fleets game={game} ships={f} angle={heading} boxes={boxes} />
               </g>
             ))}
             {marks.map((t, i) => (
@@ -621,8 +639,13 @@ const fleetBox = (ships: Swimmer[], angle: number) => {
   return [-hx, -hy, hx, hy];
 };
 
+/** A diagnostic outline of `box`. */
+const Outline = ({ box: [x0, y0, x1, y1], stroke }: { box: number[]; stroke: string }) => (
+  <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="none" stroke={stroke} strokeWidth={0.8} strokeDasharray="3 2" className="pointer-events-none" />
+);
+
 /** A system's ships in tight parallel rows, every ship heading `angle` degrees. Each seat's fresh and damaged ships group apart. */
-function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: number }) {
+function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swimmer[]; angle: number; boxes?: boolean }) {
   const [d, w] = block(ships);
   // the ship's art is right side up heading left, so heading right it mirrors
   const right = Math.cos((angle * Math.PI) / 180) > 1e-9;
@@ -630,6 +653,7 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
   const tops = gs.map((_, k) => gs.slice(0, k).reduce((t, g) => t + wide(g), -w / 2));
   return (
     <g transform={`rotate(${angle})`}>
+      {boxes && <Outline box={[-d / 2, -w / 2, d / 2, w / 2]} stroke="lime" />}
       {gs.map((g, k) => {
         const top = tops[k];
         return g.ships.map((f, i) => {

@@ -28,7 +28,7 @@ export default function Ships() {
   return (
     <main className="h-dvh">
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
-        <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} />
+        <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes />
       </Canvas>
     </main>
   );
