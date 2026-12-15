@@ -64,6 +64,11 @@ These lost or tied:
 - Fonts: Copperplate was too ugly for titles.
 - `CONVEX_DEPLOY_KEY`: a copy and paste twice turned its `|` into `%7C`.
 - 2026-12-13, the end-game review (`review.ts`): Hard's models in the reviewed seat cost 3.2× Medium there, with options racing in both. Cutting both models to 300 trees for the playouts saved 10% of the /bison review's time, and 200 trees saved 25%. Those cut models matched the full model's pick in 93 to 95% (300) and 90 to 92% (200) of the seat's decisions. They changed 6 of the review's 90 cost marks, and replaced the top cost. The review kept the full models.
+- 2026-12-15, from the online TODO:
+  - The Court discard pile shows its face-up cards in one overlapping row, newest on top. In simulated games the biggest pile had a median of 5 to 8 cards, and 18 at most.
+  - Split Discard Piles (rule 22.8) is a lobby option, on by default. Sims keep one pile.
+  - Ships draw one icon each, with no counts. A first try circled them around the system like fish, each ship keeping a direction as it moved. The user preferred tight parallel rows, as on arcs-ttpg's table: each seat's fresh and damaged ships group apart, four abreast, heading across the wedge. Each seat's fresh ships wear its screen print, cut from SCPT_Matt's Arcs Beyond the Reach PnP textures for Tabletop Playground.
+  - Glass on the log's sticky headers was tried and reverted.
 
 ## The guide
 
