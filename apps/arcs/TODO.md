@@ -62,8 +62,8 @@ The gut check against people, at 3 and 4 players only:
    - The kit Advocate completes Act I 32% of the time, against 40% with the kit off. Guild Envoys Convene burying Guild cards at every Council explains most of that (`HISTORY.md`). Influencing the Guild cards it has recovered under (`shield`) didn't help.
    - The kit Conspirator completes Act III 59% of the time, against 63% off. Its funnel's links hold at the same rates both ways, so the cause is still unknown.
 3. **The A Fates' Act II, from their sheets:**
-   - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% complete to 68.4%. `rally` reached 28% of chances against the grant's 100%.
-   - The Steward: fill the Imperial Trust. A resource of each type there took it from 5.6% to 53.3%. `tribute` set Escalation, and the Trust still held a resource at only 56% of chapter ends.
+   - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% complete to 68.4%. `rally` reached 28% of chances against the grant's 100%. `riot` seizes with a cheap Outrage, and took a kept Partisan from 5.5% to 19.4%. Next: rerun the funnel with `riot` to see where the link stands.
+   - The Steward: fill the Imperial Trust. A resource of each type there took it from 5.6% to 53.3%. `tribute` set Escalation, and the Trust still held a resource at only 56% of chapter ends. Only Demands fill it, about 4 resources an Act. Enforcing at every Govern lost to `tribute`.
    - Build the Largest Collection counts only base lore cards (ids starting "L"). The Golem Hearth and other Fate lore don't count. The card says "lore cards". This reading needs the user's ruling.
    - The Magnate's two sources hold about half its start spaces. Its sheet is missing a source, or it needs every link to hold.
 

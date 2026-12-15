@@ -1160,6 +1160,21 @@ Object.assign(TRY, {
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     return best(d, "tax", (o) => ((o.as ?? TYPE[o.system]) === "psionic" ? 1 : null)) ?? first(d, "gain", (o) => o.resource === "psionic");
   },
+  /**
+   * The Partisan with People's Hero in Act II seizes with Outrage of a type it holds no resource or Guild card of, where
+   * Rivals hold the fewest Guild cards, so seizing costs it nothing and People's Hero can pay later. A kept Partisan's
+   * Act II (`act.ts --kept`, 3,000 campaigns a side): 5.5% complete to 19.4%, wins 35.6% to 36.4%.
+   */
+  riot(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0 || !c.knows(d.seat, "F617") || c.stack.at(-1)?.t !== "seize") return;
+    const p = c.players[d.seat];
+    const count = (seat: number, r: Resource) => c.players[seat].guild.filter((x) => x.suit === r).length;
+    return best(d, "outrage", (o) => {
+      if (p.slots.includes(o.resource) || count(d.seat, o.resource)) return null;
+      return -Math.max(...c.players.map((_, s) => (s === d.seat ? 0 : count(s, o.resource))));
+    });
+  },
   /** The Partisan with People's Hero secures, then influences, Guild cards of its Outrage suits. */
   rally(g, d) {
     const c = g as Campaign;
@@ -1240,6 +1255,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   nest: ["move"],
   drift: ["slipstream"],
   survey: ["lead", "play"],
+  riot: ["outrage"],
   leave2: ["leave"],
   maraud: ["battle"],
   prowl: ["move"],
@@ -1513,6 +1529,7 @@ const TRY_OWN: Record<string, string> = {
   armory: "F15",
   drift: "F11",
   survey: "F9",
+  riot: "F6",
   leave2: "F2",
   maraud: "F12",
   prowl: "F12",
@@ -1643,6 +1660,7 @@ export const PLAYER = [
   "prowl",
   "survey",
   "leave2",
+  "riot",
 ];
 
 let bot: Policy | undefined;
