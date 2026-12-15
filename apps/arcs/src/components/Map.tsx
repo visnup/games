@@ -648,7 +648,15 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
                 )}
               </g>
               {f.k !== undefined && (
-                <text transform={`${at} rotate(${-angle})`} y={4} textAnchor="middle" paintOrder="stroke" stroke="#14112a" strokeWidth={3} className="fill-white text-[11px] font-bold">
+                <text
+                  transform={`${at} rotate(${-angle})`}
+                  y={4}
+                  textAnchor="middle"
+                  paintOrder="stroke"
+                  style={{ stroke: `color-mix(in oklab, ${tint(game, f.seat)} 85%, black)` }}
+                  strokeWidth={3}
+                  className="fill-white text-[11px] font-bold"
+                >
                   {f.k}
                 </text>
               )}
