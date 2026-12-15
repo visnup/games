@@ -7,8 +7,9 @@ export default function Ships() {
   const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: ["F5", "F2", "F3"] });
   for (let d = g.decision(); d && g.era === 1 && g.chapter === 1 && d.options.some((o) => o.kind === "fate"); d = g.decision()) g.apply(d.options[0]);
   const shown = Array.from({ length: 24 }, (_, s) => s).filter((s) => !g.blocked[s]);
+  const planets = shown.filter((s) => s % 4);
   for (const s of shown) (g.fresh[s].fill(0), g.damaged[s].fill(0));
-  const [a, b, c, d, e, f] = shown;
+  const [a, b, c, d, e, f] = planets;
   g.fresh[a][0] = 1;
   g.fresh[b][0] = 4;
   g.damaged[b][0] = 2;
