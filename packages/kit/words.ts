@@ -49,4 +49,8 @@ const words = [
   "blaze",
 ];
 
-export const randomWord = () => words[Math.floor(Math.random() * words.length)];
+/** A word and 3 characters that skip look-alikes (0 o, 1 l i), like `otter-k3x`. */
+export const randomTable = () => {
+  const pick = (from: string) => from[Math.floor(Math.random() * from.length)];
+  return `${words[Math.floor(Math.random() * words.length)]}-${Array.from({ length: 3 }, () => pick("23456789abcdefghjkmnpqrstuvwxyz")).join("")}`;
+};

@@ -1,5 +1,5 @@
 import { useRouter } from "next/router";
-import { randomWord } from "kit/words.ts";
+import { randomTable } from "kit/words.ts";
 
 export default function Home() {
   const router = useRouter();
@@ -9,7 +9,7 @@ export default function Home() {
         <img src="/favicon.svg" alt="" className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-3xl font-bold tracking-wide uppercase">The Old King&apos;s Crown</h1>
         <p className="mt-2 mb-6 text-sm opacity-70">A game of bids, Clashes and Councils for 2 to 4. Play with friends online, with bots in the empty seats.</p>
-        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomWord()}`)}>
+        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
       </section>

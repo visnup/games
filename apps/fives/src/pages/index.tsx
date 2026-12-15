@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { DECK } from "../cards.ts";
 import { Card } from "../components/Card";
-import { randomWord } from "kit/words.ts";
+import { randomTable } from "kit/words.ts";
 
 const FAN = [
   DECK.find((c) => c.color === "blue" && c.value === 8),
@@ -26,7 +26,7 @@ export default function Home() {
         </div>
         <h1 className="text-3xl font-bold text-magenta">Fives</h1>
         <p className="mt-2 mb-6 text-sm opacity-70">Get your tricks to add up to 25. Play with friends online, with bots in the empty seats.</p>
-        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomWord()}`)}>
+        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
         <Link className="mt-4 block text-sm opacity-70" href="/learn">

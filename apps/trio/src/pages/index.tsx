@@ -1,5 +1,5 @@
 import { useRouter } from "next/router";
-import { randomWord } from "kit/words.ts";
+import { randomTable } from "kit/words.ts";
 import { Picado } from "../components/Picado";
 
 export default function Home() {
@@ -13,7 +13,7 @@ export default function Home() {
         <p className="mt-2 mb-6 text-sm opacity-70">
           Find three of a kind by turning up the lowest or highest card of anyone&apos;s hand, or a card in the middle. For 3 to 6. Play with friends online, with bots in the empty seats.
         </p>
-        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomWord()}`)}>
+        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
       </section>
