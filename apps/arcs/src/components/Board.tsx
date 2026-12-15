@@ -151,7 +151,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           clear={280}
           frame={frame}
           corner={corner}
-          className="pointer-events-auto absolute! inset-0 min-[900px]:fixed!"
+          className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[900px]:fixed! min-[900px]:inset-0"
           invert={invert}
           controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} />}
         >
