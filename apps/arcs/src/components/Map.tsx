@@ -462,7 +462,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
               </g>
             )}
             {marks.map((t, i) => (
-              <g key={`token${i}`} transform={`translate(${where[(ships.length ? 1 : 0) + i].join(" ")})`}>
+              <g key={`token${i}`} transform={`translate(${where[(ships.length ? 1 : 0) + i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
               </g>
             ))}
@@ -496,6 +496,13 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
     </svg>
   );
 }
+
+/** A small turn, up to 12° either way, that's the same for the same `key` on every render. */
+const jitter = (key: string) => {
+  let h = 2166136261;
+  for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return (((h >>> 0) % 2401) / 100 - 12).toFixed(2);
+};
 
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, and whether it shows its back (`set-back.jpg`), or an image of its own. */
 type Token = { title: string; cell?: number; back?: boolean; src?: string };
