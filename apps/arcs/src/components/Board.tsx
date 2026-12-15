@@ -143,9 +143,6 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             <Ambitions game={game} />
           </div>
         </div>
-        <div className="glass pointer-events-auto fixed bottom-2 left-2 z-10 hidden w-[17.5rem] flex-col px-3! min-[900px]:flex xl:hidden">
-          <Ambitions game={game} />
-        </div>
         <div ref={frame} className="hidden min-h-0 flex-1 min-[900px]:block" />
         <Canvas
           width={MAP_SIZE}
@@ -226,7 +223,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
       <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
-        <div className="min-[900px]:hidden">
+        <div className="xl:hidden">
           <Ambitions game={game} />
         </div>
         <Court game={game} decision={mine} choose={choose} />
