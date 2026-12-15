@@ -227,6 +227,10 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 - Petition Council is a Summit action like the others. Any player may ask the First Regent's consent in a proposal, freely or in a trade, and the Summit's caller may force it by returning a Favor. The kit folded the Call to Order into the Summit's actions (Kickstarter update, "The Campaign Print-and-Play Arrives!"). With no First Regent nobody can consent, so nobody can Petition.
 - The kit has no Revive the Empire. With no Regents, whoever secures the Council may take the First Regent title and becomes a Regent.
 
+Campaign Kit One readings from the card's words, not yet confirmed by the user:
+
+- Judge's Chosen breaks a tie for first only "when scoring ambitions": the declared ambitions and the grand ambitions at a chapter's end. Everywhere else the Chosen ties as usual: whether a seat is winning or placing, Faithful Disciples, Conspiracies and Rebuke of the Keepers.
+
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.

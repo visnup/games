@@ -577,6 +577,8 @@ export class Campaign extends Game {
   arbitrated = false;
   /** The Rival holding Judge's Chosen. */
   chosen: number | null = null;
+  /** Whether ambitions are scoring, for Judge's Chosen. */
+  scoring = false;
   /**
    * Campaign Kit One's titles: Regent Probate, which a failed Demand makes an Outlaw and the next Act makes a
    * Regent again; Senior Regent, which Rivals can't make Probate or Outlaw; and the Outlaw titles placed on a
@@ -866,13 +868,13 @@ export class Campaign extends Game {
   spare(s: number, o: number) {
     return [this.fresh[s][o] - (o < this.n && this.aboard(s, o) ? 1 : 0), this.damaged[s][o]];
   }
-  /** The Judge, whose ships `seat` acts with as the Judge's Chosen, or -1. */
-  /** Campaign Kit One's Judge's Chosen takes first place when tied for it. The other tied players take second. */
+  /** Campaign Kit One's Judge's Chosen takes first place when tied for it while ambitions score. The other tied players take second. */
   places(a: Ambition) {
     const out = super.places(a);
-    if (KIT && this.chosen !== null && out[this.chosen] === 2 && !out.includes(1)) out[this.chosen] = 1;
+    if (KIT && this.scoring && this.chosen !== null && out[this.chosen] === 2 && !out.includes(1)) out[this.chosen] = 1;
     return out;
   }
+  /** The Judge, whose ships `seat` acts with as the Judge's Chosen, or -1. */
   judge(seat: number) {
     return !KIT && this.chosen === seat ? this.fate.indexOf("F24") : -1;
   }
@@ -5542,7 +5544,14 @@ export class Campaign extends Game {
     // Campaign Kit One's Admiral: each ambition won as a Regent advances 1 per cluster with an Empire-controlled system
     const admiral = this.fate.indexOf("F7");
     if (KIT && this.era === 1 && admiral >= 0 && this.regent[admiral] && place[admiral] === 1)
-      this.advance(admiral, new Set(Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => this.fresh[s][this.E]).map(cluster)).size);
+      this.advance(
+        admiral,
+        new Set(
+          Array.from({ length: SYSTEMS }, (_, s) => s)
+            .filter((s) => this.fresh[s][this.E])
+            .map(cluster),
+        ).size,
+      );
     if (a === this.commonwealth) this.share(a, before);
     // Oath of Peace
     if (a === "warlord") this.players.forEach((p, seat) => this.knows(seat, "F1502") && (p.power = before[seat]));
@@ -5559,6 +5568,7 @@ export class Campaign extends Game {
     const chapter = this.chapter;
     // Portal Seekers: controlling the Portal token fulfills one more, of two at most
     const seeker = (seat: number) => this.has(this.players[seat], "F906") && this.opened && this.holds(this.portal!, seat);
+    this.scoring = true;
     const grand =
       this.era === 3
         ? this.players.map((_, seat): [boolean, boolean] => {
@@ -5566,6 +5576,7 @@ export class Campaign extends Game {
             return seeker(seat) ? [true, a || b] : [a, b];
           })
         : [];
+    this.scoring = false;
     // Edenguard and Blightkin score here, and their markers leave the Tycoon and Empath boxes first
     const alt = (box: Ambition, count: (seat: number) => number): [boolean, number | null] => {
       const ms = this.alts.map((i) => this.markers[i]).filter((m) => m.box === box);
@@ -5617,7 +5628,9 @@ export class Campaign extends Game {
     const wraith = this.wraith();
     if (wraith >= 0 && this.holds(TWISTED, wraith)) this.advance(wraith, this.passages.length, 3);
     const fallen = wraith < 0 ? [] : Array.from({ length: this.E + 1 }, (_, o) => this.players.reduce((x, p) => x + p.trophies[o][SHIP], 0));
+    this.scoring = true;
     super.endChapter();
+    this.scoring = false;
     // Green Vault empties when Tyrant scores
     this.vaulted = this.vault.length;
     if (this.called[AMBITIONS.indexOf("tyrant")]) for (const r of this.vault.splice(0)) this.supply[r]++;

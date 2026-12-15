@@ -88,3 +88,15 @@ test("Campaign Kit One: Petition Council is a Summit deal with the First Regent'
   options = g.options(g.stack.at(-1)!) ?? [];
   assert.ok(!options.some((c) => c.kind === "petition" || (c.kind === "force" && c.deal.a === "petition")));
 });
+
+test("Campaign Kit One: Judge's Chosen takes first place on a tie for first only while ambitions score", () => {
+  const g = start();
+  g.chosen = 1;
+  g.markers.forEach((m, i) => (m.box = i ? null : "tycoon"));
+  g.count = (_, p) => (p === g.players[0] ? 0 : 3);
+  assert.deepEqual(g.places("tycoon").slice(0, 3), [0, 2, 2]);
+  assert.equal(g.winning(1), false);
+  const before = g.players.map((p) => p.power);
+  g.endChapter();
+  assert.ok(g.players[1].power - before[1] > g.players[2].power - before[2]);
+});
