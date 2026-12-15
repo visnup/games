@@ -135,7 +135,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
               </button>
             </li>
           ))}
-          {total < 4 && (
+          {total < (campaign ? 4 : 5) && (
             <li>
               <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => setBots([...bots, bots.at(-1) ?? "hard"])}>
                 + Add a bot
@@ -149,7 +149,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
           The Blighted Reach campaign
-          <input type="checkbox" className="size-4" checked={campaign} onChange={(e) => setCampaign(e.target.checked)} />
+          <input type="checkbox" className="size-4" checked={campaign} disabled={total > 4} onChange={(e) => setCampaign(e.target.checked)} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
           Show others&apos; plays one at a time
@@ -166,7 +166,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
             <option value="off">Off</option>
           </select>
         </label>
-        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign })}>
+        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2 || (campaign && total > 4)} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign })}>
           Deal {total} players
         </button>
       </section>

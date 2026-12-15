@@ -62,7 +62,7 @@ export const start = mutation({
   handler: async (ctx, { table, players, bots, leaders, campaign }) => {
     const { db } = ctx;
     const seats = shuffle([...players.map((player) => ({ player })), ...bots.map((bot) => ({ bot }))], Math.random);
-    if (seats.length < 2 || seats.length > 4) throw new Error("2 to 4 players");
+    if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new Error(campaign ? "2 to 4 players" : "2 to 5 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
     const id = await db.insert("games", { table, seed, seats, ...(campaign ? { campaign } : { leaders }) });
     await play(ctx, (await db.get("games", id))!, [], []);

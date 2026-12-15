@@ -998,8 +998,8 @@ export class Game {
         const lead = this.lead!;
         return p.hand.flatMap((card): Choice[] => [
           ...((card.suit === lead.suit || lead.mandate) && !card.mandate && card.number > this.leadNumber ? [{ kind: "play", card, mode: "surpass" } as const] : []),
-          { kind: "play", card, mode: "copy" },
-          ...(card.suit !== lead.suit ? [{ kind: "play", card, mode: "pivot" } as const] : []),
+          ...(card.mandate ? [] : [{ kind: "play", card, mode: "copy" } as const]),
+          ...(card.suit !== lead.suit || card.mandate ? [{ kind: "play", card, mode: "pivot" } as const] : []),
         ]);
       }
       case "seize": {

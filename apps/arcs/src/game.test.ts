@@ -467,7 +467,7 @@ test("5 players: a Mandate leads with 1 pip of any action and any ambition, and 
     { kind: "play", card: card("construction", 2), mode: "surpass" },
     { kind: "play", card: card("construction", 2), mode: "copy" },
     { kind: "play", card: card("construction", 2), mode: "pivot" },
-    { kind: "play", card: MANDATE, mode: "copy" },
+    { kind: "play", card: MANDATE, mode: "pivot" },
   ]);
   g.apply({ kind: "play", card: card("construction", 2), mode: "surpass" });
   g.apply({ kind: "seize", card: null });

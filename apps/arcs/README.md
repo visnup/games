@@ -1,6 +1,6 @@
 # Arcs
 
-Arcs is a game of fleets, cities and a shifting Court for 2 to 4 players, designed by Cole Wehrle. Originally published by Leder Games, Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
+Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players, designed by Cole Wehrle. Originally published by Leder Games, Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
 
 This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The cheat sheet comes from measuring rules one at a time for a bot. "What good play looks like" comes from the strongest bots' games.
 
@@ -15,13 +15,14 @@ Known gaps, each of which could change the advice once it's closed:
 - **The base game's league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
 - **Act I objectives.** Hard bots almost never complete an A Fate's objective: 0% to 9% of the time, against 62% for people playing the Advocate. So the Act I advice below says little about completing your objective. It mostly says how A Fates do when nobody completes theirs.
 - **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. The Admiral, the Planet Breaker and the Survivalist have only 95 to 118 campaigns each at a table of Hard.
+- **Five players.** The bots play 5-player games, but every number in this guide comes from 2 to 4. Medium's rules were tuned at 2 to 4. Hard's models never saw a fifth player or a Mandate. Campaigns are for 2 to 4.
 - **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `CLAUDE.md` lists them.
 - **Unconfirmed readings.** Some campaign readings that no ruling covers are in `CLAUDE.md`, and not all of them are confirmed. None of the ones tested moves a Fate's wins among bots by more than about 2 points. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
 ## The rules in a minute
 
 - The map is six clusters of three planets each, joined by gates. You start with a few ships, cities and starports on it. Each planet has a resource: Material, Fuel, Weapons, Relics or Psionics.
-- Each chapter, everyone gets 6 action cards. The chapter lasts until everyone is out of cards. The cards come in four suits, numbered 1 to 6 (7 too at 4 players). Each card has 1 to 4 pips, and a pip is an action.
+- Each chapter, everyone gets 6 action cards. The chapter lasts until everyone is out of cards. The cards come in four suits, numbered 1 to 6 (7 too at 4 and 5 players). Each card has 1 to 4 pips, and a pip is an action.
   - **Administration**: tax, repair, influence.
   - **Aggression**: battle, move, secure.
   - **Construction**: build, repair.
@@ -40,7 +41,11 @@ Known gaps, each of which could change the advice once it's closed:
 - At the chapter's end, each declared ambition gives Power to its first and second place.
 - Taxing a city takes its planet's resource. Each city you build opens room on your board for more resources.
 - The Court is a row of cards. Players influence them with agents. You secure a card when you have the most agents on it, and then it's yours. Guild cards are lasting effects. Vox cards act once.
-- The game ends when someone has 27 Power at 4 players, 30 at 3 or 33 at 2, or after chapter 5. The most Power wins.
+- At 5 players, from the Beyond the Reach print-and-play, everyone gets 5 action cards and their own Mandate each chapter.
+  - A Mandate leads with 1 action of any kind, and it may declare any ambition. Any card Surpasses it.
+  - A Mandate that follows can only Pivot. It takes the led card's suit and all its actions. It returns to its owner at the chapter's end.
+  - Each ambition pays a third place too.
+- The game ends when someone has 27 Power at 4 or 5 players, 30 at 3 or 33 at 2, or after chapter 5. The most Power wins.
 
 ## Beginner advice: what am I even doing?
 

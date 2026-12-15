@@ -65,14 +65,14 @@ The user confirmed all the Court card readings on 2026-12-04:
 Five players follow the Beyond the Reach print-and-play's fifth-player kit: all 28 action cards, a 5-card deal plus each player's Mandate (`MANDATE` in `cards.ts`), 27 Power to win, and markers that pay a third place. The user ruled on 2026-12-14:
 
 - A Mandate that leads gets 1 pip. A Mandate that pivots gets as many pips as the lead card.
-- A Mandate may copy and may be discarded to seize. Its back names its owner, so it returns to them each chapter. Hard's redeals leave every Mandate where it is.
+- A Mandate may be discarded to seize. It never copies: its pivot is always at least as good. Its back names its owner, so it returns to them each chapter. Hard's redeals leave every Mandate where it is.
 - The fifth color is pink.
 - 5 Player Mix Up 2 prints a second "5C" on planet 6.2. It's 5B. Both the April kit and Kit Two print the typo.
 
 Five-player readings not yet confirmed by the user:
 
 - A Mandate that leads takes any action and may declare any ambition.
-- Any card may Surpass a Mandate lead. Among Surpassers the highest number takes the initiative, and a tie goes to the tied player nearest the leader clockwise. A following Mandate never Surpasses. Its copy gets 1 pip of the lead suit.
+- Any card may Surpass a Mandate lead. Among Surpassers the highest number takes the initiative, and a tie goes to the tied player nearest the leader clockwise. A following Mandate never Surpasses.
 - Players tied for a place each take the next place down, and nobody else takes it. Players tied for third get nothing.
 - The Court row stays at 4 cards.
 

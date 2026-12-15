@@ -26,15 +26,26 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };
 
-const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b", zeal: "#c22530", wisdom: "#3d4483" };
+const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b", zeal: "#c22530", wisdom: "#3d4483", mandate: "#d9579c" };
 
 type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
 type Pick = { seat: number; choice: Choice; text: string; lines: string[]; act: number; chapter: number; hand: number };
 
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
-/** No line under a count in no place, a solid one in first and a dotted one in second. */
-const UNDERLINES = ["", "underline decoration-1 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4"];
+/** No line under a count in no place, a solid one in first, a dotted one in second and a wavy one in third. */
+const UNDERLINES = ["", "underline decoration-1 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4", "underline decoration-wavy decoration-1 underline-offset-4"];
+/** A marker's Power by place: first/second, and /third at 5 players. */
+const Payout = ({ m, n }: { m: { first: number; second: number; third: number }; n: number }) => (
+  <>
+    <span className={UNDERLINES[1]}>{m.first}</span>/<span className={UNDERLINES[2]}>{m.second}</span>
+    {n === 5 && (
+      <>
+        /<span className={UNDERLINES[3]}>{m.third}</span>
+      </>
+    )}
+  </>
+);
 /** The Empire's purple, for the 2-player game's out-of-play resources. */
 const EMPIRE = "#a58cf0";
 const AMBITION_OF: Record<ResourceType, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
@@ -351,9 +362,10 @@ function Seats({
           <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
           {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
           <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
-            <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand`}>
+            <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
               <CardBack />
               {p.hand.length}
+              {p.hand.some((c) => c.mandate) && <span style={{ color: SUIT_COLORS.mandate }}>M</span>}
             </span>
             {(["ship", "starport", "agent"] as const).map((kind) => (
               <span key={kind} className="inline-flex items-center gap-1" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
@@ -648,7 +660,7 @@ function Ambitions({ game }: { game: Game }) {
             .map((m, i) => (
               <span key={i}>
                 {i > 0 && " · "}
-                <span className={UNDERLINES[1]}>{m.first}</span>/<span className={UNDERLINES[2]}>{m.second}</span>
+                <Payout m={m} n={game.n} />
               </span>
             ))}
         </span>
@@ -667,7 +679,7 @@ function Ambitions({ game }: { game: Game }) {
                   {markers.map((m, i) => (
                     <span key={i}>
                       {i > 0 && " + "}
-                      <span className={UNDERLINES[1]}>{m.first}</span>/<span className={UNDERLINES[2]}>{m.second}</span>
+                      <Payout m={m} n={game.n} />
                     </span>
                   ))}
                   {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
@@ -879,7 +891,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
               0<s className="absolute bottom-[0.1em] left-full ml-[0.1em] text-[0.45em] opacity-60">{card.number}</s>
             </span>
           ) : (
-            <span className="font-display text-[2em] leading-none font-bold whitespace-nowrap">{card.number}</span>
+            <span className="font-display text-[2em] leading-none font-bold whitespace-nowrap">{card.mandate ? "M" : card.number}</span>
           )}
           <span className="relative mt-[0.1em] w-[1.1em]" style={{ height: `${(card.pips - 1) * 0.45 + 0.6}em` }}>
             {Array.from({ length: card.pips }, (_, i) => (
@@ -889,7 +901,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
             ))}
           </span>
         </span>
-        {card.number === 7 || card.faithful ? (
+        {card.number === 7 || card.faithful || card.mandate ? (
           <Icon name="question" color="#000" field="none" className="size-[1.1em]" />
         ) : (
           card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />

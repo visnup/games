@@ -5,8 +5,8 @@ import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
 
-export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3"];
-export const SEAT_NAMES = ["Red", "Teal", "Gold", "White"];
+export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
+export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
 /** The campaign's Imperial ships, Blight and Free buildings, seated past the players. */
 const CAMPAIGN_SEATS = ["#a58cf0", "#8ea65c", "#8fa3b8"];
 export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
