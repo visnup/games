@@ -738,12 +738,12 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
         )}
       </h2>
       {discards && (
-        <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none flex-wrap gap-1 p-0">
-          {game.courtDiscard.toReversed().map((card, i) => {
+        <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">
+          {game.courtDiscard.map((card, i, all) => {
             const image = cardImage(card);
             const text = card.text.replace(/\*/g, "");
             return (
-              <li key={i} className="w-16 text-[0.6rem]">
+              <li key={i} className="relative w-16 shrink-0 text-[0.6rem] hover:z-10" style={i ? { marginLeft: `min(0.25rem, (100% - ${all.length} * 4rem) / ${all.length - 1})` } : undefined}>
                 {image ? <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" /> : <span data-tip={text}>{card.name}</span>}
               </li>
             );
