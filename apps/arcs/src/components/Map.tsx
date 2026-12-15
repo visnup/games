@@ -737,6 +737,10 @@ export function MapMenu({
       </button>
       {open && (
         <div className="panel absolute top-0 right-full mr-2 flex flex-col gap-1 p-2 text-sm whitespace-nowrap">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
+            Show ship counts
+          </label>
           {setAll && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
@@ -746,10 +750,6 @@ export function MapMenu({
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
             Invert scroll zoom
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
-            Ship counts
           </label>
         </div>
       )}
