@@ -604,7 +604,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
                 className="card absolute left-0 object-cover"
                 style={{ top: `${-1.4 * (i + 1)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
                 data-tip={`${u.card.name}. ${u.card.text.replace(/\*/g, "")}`}
-                data-caption={`${who(u.seat)}’s ${u.card.name}, waiting to take this card`}
+                data-caption={`${who(u.seat)} waiting to take the ${cardName(x.card)}`}
                 data-card={cardImage(u.card)}
               />
             ))}
