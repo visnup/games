@@ -78,6 +78,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
   const [bots, setBots] = useState<Level[]>(["hard", "hard"]);
   const [step, setStep] = useState(stepSpeed);
   const [leaders, setLeaders] = useState(false);
+  const [split, setSplit] = useState(true);
   const [campaign, setCampaign] = useState(false);
   // each new `now` is a new query, so keep showing the last list while it loads
   const active = useQuery(api.players.active, { table, now });
@@ -152,6 +153,10 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
           <input type="checkbox" className="size-4" checked={campaign} disabled={total > 4} onChange={(e) => setCampaign(e.target.checked)} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
+          Face-up discards in their own pile
+          <input type="checkbox" className="size-4" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+        </label>
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
           Show others&apos; plays one at a time
           <select
             className="rounded-lg bg-white/10 px-2 py-1 text-white"
@@ -166,7 +171,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
             <option value="off">Off</option>
           </select>
         </label>
-        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2 || (campaign && total > 4)} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign })}>
+        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2 || (campaign && total > 4)} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split })}>
           Deal {total} players
         </button>
       </section>

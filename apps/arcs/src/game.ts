@@ -217,7 +217,7 @@ export type Task =
   | { t: "captives"; seat: number; as: "pressgang" | "execute" }
   | { t: "declare"; seat: number; ambitions: readonly Ambition[] }
   | { t: "farseers"; seat: number }
-  | { t: "toss"; seat: number; k: number }
+  | { t: "toss"; seat: number; k: number; tossed: number }
   | { t: "uprising"; seat: number }
   | { t: "spreads"; seat: number }
   | { t: "song"; seat: number }
@@ -310,8 +310,11 @@ export class Game {
   /** The highest surpass this round, as [seat, number]. */
   surpass: [number, number] | null = null;
   passes = 0;
-  /** The action discard pile, bottom first. */
+  /** The action discard pile, bottom first. With split piles, only the cards discarded face down. */
   discard: Card[] = [];
+  /** Split Discard Piles: the action cards discarded face up, in a pile of their own. */
+  split = false;
+  faceup: Card[] = [];
   /** Action cards played face up this chapter, which every player has seen. */
   seen: Card[] = [];
   /** Action cards played this round, including seizing cards, which are face down. */
@@ -334,6 +337,7 @@ export class Game {
     first,
     setup,
     leaders = false,
+    split = false,
     log,
   }: {
     players: number;
@@ -343,9 +347,12 @@ export class Game {
     setup?: Setup;
     /** Play with Leaders & Lore, drafting them in setup. */
     leaders?: boolean;
+    /** Split Discard Piles: action cards played face up go to a face-up pile. */
+    split?: boolean;
     log?: (line: string) => void;
   }) {
     if (copying) return;
+    this.split = split;
     this.n = players;
     this.rng = rng;
     this.log = log;
@@ -454,6 +461,7 @@ export class Game {
     g.court = this.court.map(({ card, agents }) => ({ card, agents: agents.slice() }));
     g.courtDeck = this.courtDeck.slice();
     g.courtDiscard = this.courtDiscard.slice();
+    g.faceup = this.faceup.slice();
     g.markers = this.markers.map((m) => ({ ...m }));
     g.surpass = this.surpass && [...this.surpass];
     g.discard = this.discard.slice();
@@ -461,7 +469,7 @@ export class Game {
     g.played = this.played.map((x) => ({ ...x }));
     g.unions = this.unions.map((u) => ({ ...u }));
     g.turn = this.turn && { ...this.turn, taxed: this.turn.taxed.slice(), built: this.turn.built.slice(), spent: this.turn.spent.slice(), secured: this.turn.secured.slice() };
-    g.battle = this.battle && { ...this.battle, roll: { ...this.battle.roll }, razed: this.battle.razed.slice(), kept: this.battle.kept.slice(), assault: this.battle.assault && this.battle.assault.slice() };
+    g.battle = this.battle && { ...this.battle, roll: { ...this.battle.roll }, razed: this.battle.razed.slice(), assault: this.battle.assault && this.battle.assault.slice() };
     g.stack = this.stack.map((t) => ({ ...t }));
     return g;
   }
@@ -513,6 +521,11 @@ export class Game {
   /** The action deck. */
   cards(): readonly Card[] {
     return deck(this.n);
+  }
+  /** The pile to draw `k` from: the action discard pile, or with split piles the face-down one, shuffled together with the face-up one when it's short. */
+  facedown(k: number) {
+    if (this.split && this.discard.length < k) this.discard = shuffle([...this.discard, ...this.faceup.splice(0)], this.rng);
+    return this.discard;
   }
   /** Whether `seat` has any piece in `s`. */
   present(s: number, seat: number) {
@@ -671,7 +684,6 @@ export class Game {
     this.stack.push({ t: "refill", i });
     if (card.kind === "guild") {
       p.guild.push(card);
-      if (as === "trophies") this.battle?.kept.push(card.id);
       return;
     }
     switch (card.id) {
@@ -692,7 +704,7 @@ export class Game {
         this.stack.push({ t: "struggle" }, { t: "rob", seat, what: "guild", n: 1, optional: true });
         return;
       case "BC31":
-        p.hand.push(...this.discard.splice(0, 1));
+        p.hand.push(...this.facedown(1).splice(0, 1));
         break;
     }
     this.courtDiscard.push(card);
@@ -769,7 +781,7 @@ export class Game {
   outrage(seat: number, r: Resource, victim: number | null) {
     const p = this.players[seat];
     for (let i = 0; i < 7; i++) if (p.slots[i] === r) [p.slots[i], this.supply[r]] = [null, this.supply[r] + 1];
-    const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id] || (victim !== null && !!this.battle?.kept.includes(c.id));
+    const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id];
     this.courtDiscard.push(...p.guild.filter((c) => !keep(c)));
     p.guild = p.guild.filter(keep);
     if (!p.outrage.includes(r)) {
@@ -778,8 +790,8 @@ export class Game {
       else (p.owed++, this.owing++);
     }
     this.log?.(`${seat} provokes ${r} outrage`);
-    // Beloved
-    if (victim !== null && !(this.battle && this.is(victim, "LEAD01"))) this.stack.push({ t: "ransack", seat, victim });
+    // Beloved, which a battle pushes and Fire Rifles doesn't
+    if (victim !== null && !this.stack.some((t) => t.t === "beloved" && t.seat === victim)) this.stack.push({ t: "ransack", seat, victim });
   }
   /** Replaces Outrage placeholders with agents that entered their owners' supplies. */
   settle() {
@@ -955,7 +967,7 @@ export class Game {
     const p = this.players[seat];
     const turn = this.turn!;
     const out: Choice[] = [];
-    const loyal = p.guild.flatMap((c) => (LOYAL[c.id] && !turn.secured.includes(c.id) ? [LOYAL[c.id]] : []));
+    const loyal = p.guild.flatMap((c) => (LOYAL[c.id] ? [LOYAL[c.id]] : []));
     p.slots.forEach((r, slot) => {
       if (!r || p.slots.indexOf(r) !== slot) return;
       for (const as of new Set([r, ...loyal])) {
@@ -1238,6 +1250,7 @@ export class Game {
         this.stack.push({ t: "lead" });
         if (this.n === 2) this.stack.push({ t: "mulligan", seat: (this.initiative + 1) % 2 });
         this.discard = cards;
+        this.faceup = [];
         this.seen = [];
         return;
       }
@@ -1325,7 +1338,7 @@ export class Game {
         if (!c.redraw) return;
         const p = this.players[(t as { seat: number }).seat];
         const hand = p.hand;
-        p.hand = this.discard.splice(-6);
+        p.hand = this.facedown(6).splice(-6);
         this.discard.unshift(...hand);
         return;
       }
@@ -1408,7 +1421,9 @@ export class Game {
         this.stack.pop();
         if (t.t === "toss") {
           const p = this.players[t.seat];
-          p.hand.push(...this.discard.splice(0, t.k));
+          // card FAQ, Farseers
+          if (t.tossed) this.discard.push(...shuffle(this.discard.splice(-t.tossed), this.rng));
+          p.hand.push(...this.facedown(t.k).splice(0, t.k));
         }
         if (t.t === "catapult" && t.sprint) this.sprint(t.seat, t.fresh ? [...t.sprint, [t.at, t.fresh]] : t.sprint);
         return;
@@ -1539,7 +1554,7 @@ export class Game {
         const toss = t as Extract<Task, { t: "toss" }>;
         const p = this.players[toss.seat];
         p.hand = p.hand.filter((x) => !same(x, c.card));
-        if (!c.card.mandate) this.discard.push(c.card);
+        if (!c.card.mandate) (this.discard.push(c.card), toss.tossed++);
         toss.k++;
         return;
       }
@@ -1601,7 +1616,7 @@ export class Game {
       turn.pips--;
       // Tactical and Charismatic, after
       const pair = PAIRS[this.players[turn.seat].leader!];
-      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
+      if (pair && (c.kind === pair[1] || (pair[1] === "battle" && (c.kind === "rifles" || c.kind === "abduct"))) && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
     }
     this.act(turn.seat, c, pip);
   }
@@ -1610,8 +1625,8 @@ export class Game {
   prelude(seat: number, c: Of<"prelude">) {
     const p = this.players[seat];
     const id = c.card;
-    this.log?.(`${seat} uses ${id}`);
     if (c.empty) return this.drop(seat, id);
+    this.log?.(`${seat} uses ${id}`);
     if (INTERESTS[id]) {
       const r = INTERESTS[id];
       const k = c.count!;
@@ -1636,7 +1651,7 @@ export class Game {
       this.seized = seat;
     } else if (id === "BC17") {
       this.drop(seat, id);
-      this.stack.push({ t: "toss", seat, k: 1 });
+      this.stack.push({ t: "toss", seat, k: 1, tossed: 0 });
     } else if (id === "BC20") {
       this.drop(seat, id);
       this.stack.push({ t: "rob", seat, what: "any", n: 1, optional: false });
@@ -1899,7 +1914,7 @@ export class Game {
       if (!this.unions.some((v, j) => v.target === u.target && (after(v.seat) < after(u.seat) || (after(v.seat) === after(u.seat) && j < i)))) this.players[u.seat].hand.push(this.played[u.target].card);
       this.courtDiscard.push(u.card);
     }
-    this.discard.push(...this.played.filter((x, i) => !x.card.mandate && !this.unions.some((u) => u.target === i)).map((x) => x.card));
+    for (const [i, x] of this.played.entries()) if (!x.card.mandate && !this.unions.some((u) => u.target === i)) (this.split && x.up ? this.faceup : this.discard).push(x.card);
     this.played = [];
     this.unions = [];
     this.lead = null;
@@ -1957,12 +1972,11 @@ export class Game {
       const first = ms.reduce((x, m) => x + m.first, 0);
       const second = ms.reduce((x, m) => x + m.second, 0);
       const third = ms.reduce((x, m) => x + m.third, 0);
-      const tied = !place.includes(1);
       this.players.forEach((p, i) => {
         // Just and Violent: second place's Power for first, and none for second
         const just = p.leader === JUST[a];
         if (place[i] === 1) p.power += just ? second : first + this.bonus(p);
-        else if (place[i] === 2 && (tied || !just)) p.power += second;
+        else if (place[i] === 2 && !just) p.power += second;
         else if (place[i] === 3) p.power += third;
       });
       this.scored(a, place, before);

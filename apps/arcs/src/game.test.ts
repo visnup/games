@@ -569,6 +569,30 @@ test("a 2-player mulligan draws the top 6 of the action discard pile and puts th
   assert.deepEqual(g.discard, [...deck(2).slice(0, 6), ...deck(2).slice(6, 8)]);
 });
 
+test("Split Discard Piles: cards played face up go to their own pile, and a draw takes the face-down pile, shuffled with the face-up one when short", () => {
+  const g = blank(2);
+  g.split = true;
+  const cards = deck(2);
+  g.played = [
+    { seat: 0, card: cards[0], up: true },
+    { seat: 1, card: cards[1], up: false },
+  ];
+  g.discard = [];
+  g.endRound();
+  assert.deepEqual([g.faceup, g.discard], [[cards[0]], [cards[1]]]);
+  g.players[1].hand = cards.slice(2, 8);
+  g.discard.push(...cards.slice(8, 12));
+  g.stack = [{ t: "mulligan", seat: 1 }];
+  g.decision();
+  g.apply({ kind: "mulligan", redraw: true });
+  assert.equal(g.faceup.length, 0, "5 face down is short of 6, so the piles shuffle together");
+  assert.deepEqual(
+    g.players[1].hand.toSorted((a, b) => cards.indexOf(a) - cards.indexOf(b)),
+    [cards[0], cards[1], ...cards.slice(8, 12)],
+  );
+  assert.deepEqual(g.discard, cards.slice(2, 8));
+});
+
 test("passing the initiative ends the round; everyone with cards passing ends the chapter", () => {
   const g = blank(3);
   g.players.forEach((p, i) => (p.hand = [DECK[i]]));
@@ -616,7 +640,7 @@ test("Outrage waits for every hit, then each city provokes Outrage and ransacks 
   ]);
   g.apply({ kind: "ransack", card: 0 });
   const raid = g.decision()!;
-  assert.deepEqual(ids(g.players[0]), ["BC13", "BC05"], "the second city's Outrage keeps the Skirmishers ransacked in this battle");
+  assert.deepEqual(ids(g.players[0]), ["BC05"], "the second city's Outrage discards the Skirmishers ransacked in this battle");
   assert.deepEqual(raid.options, [{ kind: "stop" }, { kind: "steal", from: 1, slot: 1 }]);
 });
 
@@ -637,6 +661,8 @@ test("Loyal Engineers: spend any resource as Material, Outraged Material too, an
       { kind: "spend", slot: 1, as: "material" },
     ],
   );
+  g.turn!.secured.push("BC01");
+  assert.equal(g.decision()!.options.filter((c) => c.kind === "spend").length, 3, "in the Prelude that secured it too");
   g.outrage(0, "material", null);
   assert.deepEqual(ids(p), ["BC01"]);
   assert.deepEqual(p.slots[1], null);
@@ -829,6 +855,19 @@ test("Farseers: declaring swaps a card with a Rival; its Prelude trades cards fo
   h.apply({ kind: "stop" });
   assert.deepEqual(h.players[0].hand, [b, x, y], "2 from the bottom: one for the tossed card and one for Farseers");
   assert.deepEqual(h.discard, [z, a]);
+
+  const k = blank();
+  fleet(k);
+  give(k, 0, "BC17");
+  k.discard = [x];
+  k.players[0].hand = [a, b, c];
+  prelude(k, 0);
+  k.apply({ kind: "prelude", card: "BC17" });
+  k.apply({ kind: "toss", card: a });
+  k.apply({ kind: "toss", card: b });
+  k.rng = dice(0);
+  k.apply({ kind: "stop" });
+  assert.deepEqual(k.players[0].hand, [c, x, b, a], "the tossed cards shuffle before they reach the pile");
 });
 
 test("Secret Order: declaring Keeper or Empath leaves the lead card's number", () => {
@@ -1079,6 +1118,7 @@ test("Elder: Beloved influences after a battle that took Trophies, and stops ran
   assert.deepEqual(g.decision()!.options.slice(0, 2), [{ kind: "stop" }, { kind: "influence", card: 0 }]);
   g.apply({ kind: "influence", card: 0 });
   assert.equal(g.court[0].agents[1], 1);
+  g.stack = [{ t: "beloved", seat: 1, trophies: 0 }];
   g.outrage(0, "fuel", 1);
   assert.ok(!g.stack.some((t) => t.t === "ransack"));
 
@@ -1102,6 +1142,15 @@ test("Elder: Beloved influences after a battle that took Trophies, and stops ran
     h.players.map((p) => p.power),
     [3 + 5, 3, 0],
     "no second place for the Elder",
+  );
+  h.markers[0].box = "tyrant";
+  h.players[0].captives = [0, 1, 0];
+  h.players[1].captives = [1, 0, 0];
+  h.endChapter();
+  assert.deepEqual(
+    h.players.map((p) => p.power),
+    [8 + 3, 3, 0],
+    "a tie for first is second place, so nothing for the Elder",
   );
 });
 
@@ -1212,6 +1261,29 @@ test("Warrior: Tactical moves before or after a Copy's battle; Violent scores Em
     h.stack.some((t) => t.t === "extra"),
     "a move after",
   );
+  for (const c of [
+    { kind: "rifles", system: s("1.0"), target: s("1.1"), defender: 1 },
+    { kind: "abduct", card: 0 },
+  ] as const) {
+    const k = blank(3);
+    leads(k, 0, "LEAD06");
+    learns(k, 0, "L02");
+    give(k, 0, "BC14");
+    k.players[0].slots = ["weapon", "weapon", null, null, null, null];
+    k.court[0].agents = [0, 1, 0];
+    k.fresh[s("1.0")] = [1, 0, 0];
+    k.fresh[s("1.1")] = [0, 1, 0];
+    turn(k, 0, "aggression", 1);
+    k.turn!.mode = "pivot";
+    k.stack = [{ t: "act", seat: 0 }];
+    k.rng = dice(5);
+    assert.ok(kinds(k, 0, "battle").some((x) => isDeepStrictEqual(x, c)));
+    k.apply(c);
+    assert.ok(
+      k.stack.some((t) => t.t === "extra" && t.allowed.includes("move")),
+      `a move after ${c.kind}`,
+    );
+  }
 
   const e = blank(3);
   leads(e, 0, "LEAD06");
@@ -1296,6 +1368,19 @@ test("Galactic Rifles: skirmish dice for fresh ships, hits on a defender next do
   assert.equal(g.ships(s("1.0"), 1), 0);
   assert.equal(g.players[0].trophies[1][SHIP], 1);
   assert.equal(g.fresh[s("1.1")][0], 2, "nothing hits back");
+
+  const h = blank(3);
+  learns(h, 0, "L02");
+  leads(h, 1, "LEAD01");
+  h.fresh[s("1.1")] = [1, 0, 0];
+  h.buildings[s("1.2")][0] = { owner: 1, kind: "city", damaged: true };
+  h.court[0].agents = [0, 1, 0];
+  turn(h, 0);
+  h.stack = [{ t: "act", seat: 0 }];
+  h.rng = dice(0);
+  h.apply({ kind: "rifles", system: s("1.1"), target: s("1.2"), defender: 1 });
+  h.decision();
+  assert.equal(h.players[0].trophies[1][AGENT], 1, "Beloved doesn't stop Fire Rifles' ransack");
 });
 
 test("Sprinter Drives: fresh ships that just moved may move once more, catapulting from a starport", () => {

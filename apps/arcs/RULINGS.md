@@ -49,7 +49,7 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/c
 - Gate Stations: a gate city with no other city in its cluster has no type. Taxing it gains nothing but still takes a Captive. Destroying it Provokes no Outrage.
 - A gate holds at most one starport and one city. Cloud Cities holds one per planet, and is offered even when a slot is free.
 - Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
-- Galactic Rifles ignores battle modifiers.
+- Galactic Rifles ignores battle modifiers. So the Elder's Beloved doesn't stop its ransack.
 - Prune swaps only buildings in a planet's slots.
 
 The campaign follows these rulings, from `rules/faq.yml` and the cards repo's `faq/arcs/en-US.yml` and `errata/arcs/en-US.yml` (read on 2026-12-07 at cards 9c23d34 and rules d9915d3). In the cards FAQ, each `faq:` block belongs to the `card:` line after it.
@@ -109,6 +109,23 @@ In the engine:
 - The Warden's "each Seat you control" counts a Seat in a system the Warden controls. The card's next line says "Lord" where it means Lord, and HRF counts system control too (`fate-warden.scala:2314`).
 - The Pirate's Embarrass Your Rivals with Riches advances 2 for each type, as the printed card shows (arcs-ttpg's `f12b.jpg`). The cards repo's text lost the 2 in its 2024-08-19 "symbol fixes" commit (f039aeb), which turned `symbol:2` into an empty clock. HRF advances 2 too.
 - The Judge's Balance the Reach counts only declared ambitions. The rules define first place only for an ambition that scores, one with a marker in its box (rules, Scoring Ambitions). An ambition nobody qualifies for has no first place, so it never counts. HRF reads it the same way.
+
+The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
+
+- Farseers shuffles the cards it tosses before they go on the action discard pile (card FAQ).
+- The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
+- A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
+- Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
+- Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy, so Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal pay too.
+- Feast Day blocks Break World in a Fief that holds a Rival's piece. Incite Revolt and the Warrior Golem spare Rivals in a Fief.
+- Blight destroys a Banner in the Intermission when its system has Blight and no ships, and destroys a damaged Banner like a damaged building. The Banner returns to the supply. Banners the Empire destroys go to the First Regent's Trophies, as other Trophies do.
+- Blight Panic's Crisis: each player picks the Court card their agent leaves, Blight Panic itself included.
+- Passage Storms attached to a Court card stays dormant: the Crisis roll reads only the Court's own cards. It resolves when someone secures its host. The rules cover only a Vox attached to a Vox.
+- Terror Strike destroys damaged Flagship Armor at planets of matching Outrage, and a damaged Upgrade only once no Armor sits above it.
+- The Advocate's Demand for a protected Guild card takes a Favor instead (card FAQ). With no Favor, nothing happens.
+- Extortion counts "most" over everything the player has, the Trust and Merchant League included. The discard comes off the board first, then off holdings a player can discard from. A player whose most sits only in frozen holdings discards nothing.
+- Content with Your Riches: the Magnate scraps the Monopoly of their choice, with every resource of its type they hold. The Well's resources stay.
+- Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's FAQ says its resources stay with the old holder as unfrozen Captives. The engine can't hold an unfrozen resource Captive, so they move with the card.
 
 Not in the engine yet:
 
@@ -234,6 +251,7 @@ Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
 The user ruled on 2026-12-15:
 
 - Ransacking secures any Court card with the defender's agents, a Vox too, as rule 7.7.2's Step 2 says. A ransacked Vox resolves its When Secured. In a campaign the Imperial Council counts only In Session, when anyone could secure it. This replaces the 2026-12-04 reading that Ransack takes only Guild cards: the user had raiding in mind.
+- Online games split the action discard piles by default (rule 22.8). Cards played face up go to a face-up pile. A draw takes the face-down pile, shuffled with the face-up one first when it's short. Teach scraps from the face-down pile. Plot to Kidnap searches both. Sims keep one pile.
 - Any card that says you may discard it to do something can simply be discarded, in every game. The card FAQ says so on Farseers, Galactic Bards, Lattice Spies, Silver-Tongues, the Cartels and others. This widens the 2026-12-10 reading, which the engine offered in campaigns only.
 - The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
 - An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.

@@ -167,6 +167,9 @@ const DEFECTORS = (id: string) =>
     "Imperial Defectors",
     "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may discard this card or resolve the Crisis in a cluster of your choice.",
   );
+/** The Steward's failed Resolution prints Imperial Defectors with its own When Secured. */
+const STEWARD_DEFECTORS =
+  "**Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.\n \n**When Secured:** You may resolve the Crisis in any cluster. Bury or discard this card.";
 const INTRIGUE = (id: string) =>
   vox(
     id,
@@ -305,8 +308,8 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
       base("Galactic Bards", "F117"),
     ],
     failed: [
-      { ...DEFECTORS("F710"), print: "F118" },
-      { ...DEFECTORS("F711"), print: "F119" },
+      { ...DEFECTORS("F710"), print: "F118", text: STEWARD_DEFECTORS },
+      { ...DEFECTORS("F711"), print: "F119", text: STEWARD_DEFECTORS },
       { ...guild("F110", "Lesser Regent", "psionic", LESSER, 2), print: "F120" },
       { ...guild("F111", "Lesser Regent", "psionic", LESSER, 2), print: "F121" },
     ],

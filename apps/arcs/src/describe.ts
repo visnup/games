@@ -428,6 +428,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return "Put a lore card under it";
     case "shelf":
       return `Put it under ${court(c.card)}`;
+    case "inter":
+      return c.bury ? "Bury Imperial Defectors" : "Discard Imperial Defectors";
     case "search":
       return `Take ${(c.discard ? g.courtDiscard : g.courtDeck)[c.card].name} from the Court ${c.discard ? "discard" : "deck"}`;
     case "gift":

@@ -204,6 +204,13 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 ## Engine fixes
 
+- 2026-12-15, the first rules audit. Four agents read every card against the engine, by card set, and three more fixed what they found: about 42 misreadings, each with a test. The biggest:
+  - Banner and Bunker Trophies never counted for Warlord. `endChapter` cleared them before the ambitions scored.
+  - Missing abilities: Banners of Hegemony's 2 Power a Banner Trophy and Blight destroying Banners, Lords Gain Power's influence or secure, and Passage Storms' When Drawn.
+  - Wrong rules: Guild Envoys refilled a 2-player Court to 5. Guild Investigators needed first or second place. Just and Violent paid second place on a tie for first. Edenguard and Blightkin wins weren't ambition wins. Protect Against the Blight advanced for Crises that never happened. A card ransacked in a battle survived that battle's later Outrage. Guild Overseers never blocked Abduct or Incite Revolt.
+  - Narrow counts: Transfer Lore offered only the L-numbered lore. The Pirate's, the Pacifist's, Empathy for All's, Shatter the Relics', Extortion's and the Weapon counts read only the board.
+  - Choices the engine made: the Magnate's Monopoly scrap, Vow of Survival's kept Captives, Blight Panic's agent returns.
+  - `RULINGS.md` lists the readings the fixes chose.
 - 2026-12-10: the Hegemon's Act II setup recorded 4 scrapped ships even when the supply and the Flagship's system held fewer, so a ship appeared from nowhere. A random campaign found it once the empty Guild discards changed the random path (seed 190). It now records the ships it scrapped.
 
 ## Denial

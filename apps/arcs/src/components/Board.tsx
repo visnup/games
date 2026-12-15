@@ -569,6 +569,18 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
   );
 }
 
+/** The face-up discard pile by suit, each suit's numbers in order. */
+const faceup = (cards: CardType[]) =>
+  Object.entries(Object.groupBy(cards, (c) => (c.mandate ? "mandate" : c.suit)))
+    .map(
+      ([suit, cs]) =>
+        `${suit}: ${cs!
+          .map((c) => (c.mandate ? "M" : c.number))
+          .toSorted((a, b) => Number(a) - Number(b))
+          .join(" ")}`,
+    )
+    .join("\n");
+
 /** The round's cards in the board's slots: the lead, the rest, and the discard pile. */
 function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => string; pass: number; choose: (i: number) => void }) {
   const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
@@ -640,7 +652,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
           <div className="card back flex items-center justify-center">
             <span className="rounded-full bg-[#17142f]/85 px-2 text-lg font-bold">{game.discard.length}</span>
           </div>
-          <span className="h-4" />
+          <span className="h-4">{game.split && game.faceup.length > 0 && <span data-tip={faceup(game.faceup)}>{game.faceup.length} face up</span>}</span>
         </div>,
       )}
     </section>

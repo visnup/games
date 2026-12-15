@@ -12,6 +12,7 @@ export default defineSchema({
     seed: v.number(),
     seats: v.array(v.union(v.object({ player: v.id("players") }), v.object({ bot: bot }))),
     leaders: v.optional(v.boolean()),
+    split: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */

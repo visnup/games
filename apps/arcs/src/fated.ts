@@ -190,6 +190,16 @@ const FATED: Record<string, Step> = {
     const ks = d.options.flatMap((c) => (c.kind === "relics" ? [c.k] : []));
     return ks.length ? first(d, "relics", (c) => c.k === Math.max(...ks)) : undefined;
   },
+  /** The Magnate's Content with Your Riches: scrap the Monopoly of the type we hold least of. Unmeasured. */
+  riches(g, d) {
+    const c = g as Campaign;
+    if (c.stack.at(-1)?.t === "riches") return best(d, "demand", (o) => -c.owned(d.seat, o.resource));
+  },
+  /** Vow of Survival: keep the Captives of the Rivals with the most Power. Unmeasured. */
+  vow(g, d) {
+    const c = g as Campaign;
+    if (c.stack.at(-1)?.t === "vow") return best(d, "claim", (o) => c.players[o.of].power);
+  },
   /** The Survivalist's Building Bunkers: always, capturing a Rival's agent where we can. Without it, 1.033×. */
   bunker(g, d) {
     return first(d, "bunker", (c) => c.rival !== null) ?? first(d, "bunker");
@@ -649,6 +659,8 @@ const KINDS: Record<string, Choice["kind"][]> = {
   breach: ["move"],
   agenda: ["agenda"],
   relics: ["relics"],
+  riches: ["demand"],
+  vow: ["claim"],
   bunker: ["bunker"],
   answer: ["answer"],
   settle: ["settle"],
@@ -991,6 +1003,8 @@ Object.assign(TRY, {
     const goal = (s: number) => !!TYPE[s] && c.supply[TYPE[s]!] > 0 && c.buildings[s].some((b) => b?.owner === c.F) && c.fresh[s][d.seat] === 0;
     return toward(c, d, goal, (o) => o.fresh > 0);
   },
+  /** The Peacekeeper in Act II moves fresh ships toward the nearest Weapons planet without Imperial ships that it doesn't hold, leaving a fresh ship on each it does. */
+
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
