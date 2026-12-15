@@ -16,8 +16,8 @@ Known gaps, each of which could change the advice once it's closed:
 - **Act I objectives.** Hard bots almost never complete an A Fate's objective: 0% to 9% of the time, against 62% for people playing the Advocate. So the Act I advice below says little about completing your objective. It mostly says how A Fates do when nobody completes theirs.
 - **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. The Admiral, the Planet Breaker and the Survivalist have only 95 to 118 campaigns each at a table of Hard.
 - **Five players.** The bots play 5-player games, but every number in this guide comes from 2 to 4. Medium's rules were tuned at 2 to 4. Hard's models never saw a fifth player or a Mandate. Campaigns are for 2 to 4.
-- **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `CLAUDE.md` lists them.
-- **Unconfirmed readings.** Some campaign readings that no ruling covers are in `CLAUDE.md`, and not all of them are confirmed. None of the ones tested moves a Fate's wins among bots by more than about 2 points. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
+- **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `RULINGS.md` lists them.
+- **Unconfirmed readings.** Some campaign readings that no ruling covers are in `RULINGS.md`, and not all of them are confirmed. None of the ones tested moves a Fate's wins among bots by more than about 2 points. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
 ## The rules in a minute
 
@@ -465,7 +465,7 @@ Medium wins 99.9% of 4-player games against random players, and all of them at 2
 
 ### How the simulator reads the rules
 
-`src/game.ts` plays the base game by Buried Giant's rules library, with all 31 base Court cards. `src/game.test.ts` checks the rules and each Court card. Where the rules or the components leave something open, `CLAUDE.md`'s "Interpretations" lists the simulator's readings. A game among Medium bots takes about 1.3 ms on one core at 4 players.
+`src/game.ts` plays the base game by Buried Giant's rules library, with all 31 base Court cards. `src/game.test.ts` checks the rules and each Court card. Where the rules or the components leave something open, `RULINGS.md` lists the simulator's readings. A game among Medium bots takes about 1.3 ms on one core at 4 players.
 
 ### Medium's rules, and where they came from
 
