@@ -4,7 +4,7 @@ import { Campaign, GOLEMS, TWISTED } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, say } from "./describe.ts";
-import { CAMPAIGN_COURT, FATE_CARDS, LIAISONS, REFUGEES } from "./fates.ts";
+import { CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
 
@@ -987,10 +987,10 @@ test("Caretaker's Resolution and Act II: a completed objective takes the map's G
   assert.equal(g.objective[0], under.kind === "lore" ? 4 : 6);
   g.stack = [{ t: "act", seat: 0 }];
   // more lore than each Rival
-  const lore = p.lore.filter((id) => id.startsWith("L")).length;
+  const lore = lores(p.lore);
   const before = g.objective[0];
   g.chapterEnd();
-  assert.equal(g.objective[0], before - g.players.filter((q) => q.lore.filter((id) => id.startsWith("L")).length < lore).length);
+  assert.equal(g.objective[0], before - g.players.filter((q) => lores(q.lore) < lore).length);
   // Transfer Lore and Transfer Golem
   const id = p.lore.find((x) => x.startsWith("L") && x !== "L13");
   if (id) assert.ok(g.deals(0, 1).some((x) => x.a === "lore" && x.id === id));
@@ -3545,4 +3545,16 @@ test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck
     checked++;
   }
   assert.ok(checked >= 3);
+});
+
+test("Build the Largest Collection counts every card tagged Lore, the Fates' lore included", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(5), fates: ["F5", "F6", "F7"] });
+  g.era = 2;
+  g.fate = ["F5", "F12", "F14"];
+  g.objective = [10, 10, 10];
+  g.players[0].lore = ["F503", "L01"];
+  g.players[1].lore = ["F1202"];
+  g.players[2].lore = ["F1402", "F1403"];
+  g.secondEnd();
+  assert.equal(g.objective[0], 8);
 });

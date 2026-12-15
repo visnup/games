@@ -1,6 +1,6 @@
 import { type Action, AMBITIONS, type Ambition, type Card, deck, FAITHFUL } from "./cards.ts";
 import type { Court } from "./court.ts";
-import { B_FATES, C_FATES, CAMPAIGN_COURT, COUNCIL, DEMAND, FATE_CARDS, FAITH, FATES, GOVERN, type Govern, GRAND, LIAISONS, LORE_COURT, REFUGEES, RESOLUTION, RESOLUTION2, UNSTABLE } from "./fates.ts";
+import { B_FATES, C_FATES, CAMPAIGN_COURT, COUNCIL, DEMAND, FATE_CARDS, FAITH, FATES, GOVERN, type Govern, GRAND, LIAISONS, LORE_COURT, lores, REFUGEES, RESOLUTION, RESOLUTION2, UNSTABLE } from "./fates.ts";
 import { AGENT, CARTELS as BASE_CARTELS, CITY, type Choice, copying, DICE, face, Game, MARKERS, type Of, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
@@ -6765,8 +6765,8 @@ export class Campaign extends Game {
     }
     const caretaker = of("F5");
     if (caretaker >= 0) {
-      const lore = (p: Player) => p.lore.filter((id) => id.startsWith("L")).length;
-      this.advance(caretaker, this.players.filter((p) => lore(p) < lore(this.players[caretaker])).length, 2);
+      const mine = lores(this.players[caretaker].lore);
+      this.advance(caretaker, this.players.filter((p) => lores(p.lore) < mine).length, 2);
     }
     const peacekeeper = of("F15");
     if (peacekeeper >= 0) {

@@ -1,10 +1,11 @@
 /** The Caretaker. */
 import type { Campaign } from "../../src/campaign.ts";
+import { lores as count } from "../../src/fates.ts";
 import { winning, type Link, type Sheets, leads } from "./links.ts";
 
 const golems = (g: Campaign, seat: number) => g.golems.filter((x) => x.seat === seat);
 const lores = (g: Campaign) => g.court.filter((c) => c.card.kind === "lore" || g.attachments.some((x) => x.under === c.card && x.card.kind === "lore"));
-const lore = (p: Campaign["players"][number]) => p.lore.filter((id) => id.startsWith("L")).length;
+const lore = (p: Campaign["players"][number]) => count(p.lore);
 /** Takes every Golem on the map onto the Hearth, as Awaken would. */
 const holding: Link = {
   name: "holds a Golem",

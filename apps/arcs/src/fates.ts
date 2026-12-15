@@ -326,6 +326,35 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
   F14: { done: [], failed: [{ ...LIAISONS[4], print: "F1405" }, EMPATHS("F1406"), EMPATHS("F1407")] },
   F16: { done: [], failed: [base("Skirmishers", "F1615"), base("Sworn Guardians", "F1616")] },
 };
+/** The Fate cards tagged Lore in the cards repo's `blightedreach.yml`. */
+export const FATE_LORE: ReadonlySet<string> = new Set([
+  "F102",
+  "F204",
+  "F224",
+  "F424",
+  "F502",
+  "F503",
+  "F617",
+  "F625",
+  "F1004",
+  "F1104",
+  "F1202",
+  "F1304",
+  "F1313",
+  "F1403",
+  "F1502",
+  "F1602",
+  "F1612",
+  "F1802",
+  "F1902",
+  "F2002",
+  "F2003",
+  "F2102",
+  "F2202",
+  "F2402",
+]);
+/** How many of `ids` are lore cards: the base game's and Leaders & Lore's (L01 to L28), and the Fate cards tagged Lore. */
+export const lores = (ids: readonly string[]) => ids.filter((id) => id.startsWith("L") || FATE_LORE.has(id)).length;
 export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
   [
     guild(
