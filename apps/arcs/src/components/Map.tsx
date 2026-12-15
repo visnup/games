@@ -407,8 +407,24 @@ export function Map({
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
         const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
         let where: number[][] = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
-        // placed one at a time, a fleet can take the room the others needed, so lay them out together end to end, or else side by side
-        if (!(where as ReturnType<typeof pack>).clear && fleets.length > 1)
+        // a gate's fleets sit either side of its number, taking turns
+        if (gate && fleets.length > 1) {
+          const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
+          const ends = [lw / 2 + 3, lw / 2 + 3];
+          const spread = pack(area, fixed, [
+            ...fleets.map((f, i) => {
+              const box = fleetBox(f);
+              const o = i % 2 ? -ends[1] - box[2] : ends[0] - box[0];
+              ends[i % 2] += box[2] - box[0] + 3;
+              return { box, turn: heading, near: [near[0] + c * o, near[1] + sn * o] };
+            }),
+            ...marked,
+          ]);
+          if (spread.clear) where = spread;
+        }
+        // placed one at a time, a fleet can take the room the others needed, so lay them out together, end to end or side by side, whichever sits nearer
+        if (!(where as ReturnType<typeof pack>).clear && fleets.length > 1) {
+          let nearest = Infinity;
           for (const axis of [0, 1]) {
             const boxes = fleets.map(fleetBox);
             const sizes = boxes.map((b) => b[axis + 2] - b[axis]);
@@ -416,12 +432,14 @@ export function Map({
             const offsets = sizes.map((_, i) => -total / 2 + sizes.slice(0, i).reduce((t, x) => t + x + 3, 0) - boxes[i][axis]);
             const [lo, hi] = [Math.min(...boxes.map((b) => b[1 - axis])), Math.max(...boxes.map((b) => b[3 - axis]))];
             const together = pack(area, fixed, [{ box: axis ? [lo, -total / 2, hi, total / 2] : [-total / 2, lo, total / 2, hi], turn: heading, near }, ...marked]);
-            if (!together.clear) continue;
-            const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
             const [x, y] = together[0];
+            const d = Math.hypot(x - near[0], y - near[1]);
+            if (!together.clear || d >= nearest) continue;
+            nearest = d;
+            const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
             where = [...offsets.map((o) => (axis ? [x - sn * o, y + c * o] : [x + c * o, y + sn * o])), ...together.slice(1)];
-            break;
           }
+        }
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
