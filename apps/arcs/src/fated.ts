@@ -1438,6 +1438,8 @@ const kit: Step = (g, d) => {
     case "rebel":
     case "demand":
       return first(d, "stop");
+    case "revolt":
+      return c.empty(c.players[d.seat]) ? first(d, "gain") : first(d, "stop");
     case "throne":
       // the Founder advances as an Outlaw
       return c.fate[d.seat] === "F2" ? first(d, "stop") : first(d, "enlist");

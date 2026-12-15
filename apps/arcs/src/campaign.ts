@@ -262,6 +262,8 @@ export type CampaignTask =
   | { t: "garrison"; seat: number; regents: number[] }
   /** Campaign Kit One's Imperial Council: its securer may take the First Regent title. */
   | { t: "throne"; seat: number }
+  /** Campaign Kit One's Free States Revolt: its securer gains any number of `r`, one at a time. */
+  | { t: "revolt"; seat: number; r: Resource }
   /** Campaign Kit One's Diplomatic Fiasco: the Crisis returns a Favor of each player's, and the When Secured takes one of each Rival's agents. */
   | { t: "forfeit"; seat: number }
   | { t: "poach"; seat: number; rivals: number[] }
@@ -2390,6 +2392,8 @@ export class Campaign extends Game {
         this.court.forEach((c, card) => c.agents[r] && out.push({ kind: "place", card }));
         return out;
       }
+      case "revolt":
+        return this.supply[t.r] ? [{ kind: "stop" }, { kind: "gain", resource: t.r }] : null;
       case "throne":
         return this.first === t.seat ? null : [{ kind: "stop" }, { kind: "enlist" }];
       case "garrison": {
@@ -3375,10 +3379,10 @@ export class Campaign extends Game {
         this.fit(b.owner);
         b.owner = this.F;
         this.freeCities--;
-        // Campaign Kit One's Free States Revolt: resources of the planet's type, as many as fit
+        // Campaign Kit One's Free States Revolt: any number of resources of the planet's type
         if (KIT && t.t === "song") {
           const r = TYPE[c.system];
-          if (r) for (let k = Math.min(this.supply[r], this.empty(this.players[seat])); k > 0; k--) this.gain(seat, r);
+          if (r) this.stack.push({ t: "revolt", seat, r });
           return;
         }
         if (t.t === "song") this.stack.push({ t: "initiative", seat });
@@ -3816,6 +3820,7 @@ export class Campaign extends Game {
         return;
       }
       case "gain": {
+        if (t.t === "revolt") return this.gain(t.seat, c.resource);
         if (t.t === "unmonopoly") {
           this.stack.pop();
           this.monopolies[RESOURCES.indexOf(c.resource)] = null;

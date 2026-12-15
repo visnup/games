@@ -254,6 +254,11 @@ The user confirmed this campaign reading on 2026-12-14:
 
 - Golem tokens' Sleeping sides are all the same. Only the Awake side shows the kind, so nobody knows a Sleeping Golem's kind on the map. A player's Golem shows its kind ("Its Awake side is public if a player holds it", F505). No Golem returns to the map. Two other campaign tokens hide information face down, and the engine already hides both: the Pirate's Rumors and the Conspirator's Conspiracies (arcs-ttpg's `set.jpg` and `set-back.jpg`). The other two-sided tokens show public state on both sides: the Believer's Ideals, the Pathfinder's Clues and Pilgrims, the Planet Breaker's Fragments, the Pacifist's Witnesses, the Peacekeeper's Ceasefires and Blight. Banners, Seats, Courts, Bunkers and the Portal print the same face on both sides.
 
+Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
+
+- The kit's Vox cards replace every copy with their id, the Fate sets' copies included.
+- Free States Revolt's securer picks how many resources to gain.
+
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
