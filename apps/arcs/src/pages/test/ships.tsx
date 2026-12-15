@@ -1,5 +1,6 @@
 import { Campaign } from "../../campaign.ts";
-import { Map } from "../../components/Map";
+import { Canvas } from "../../components/Canvas";
+import { Map, MAP_SIZE } from "../../components/Map";
 import { mulberry32 } from "../../game.ts";
 
 /** A campaign map with fleets of every size and mix, to check how ships draw. */
@@ -25,8 +26,10 @@ export default function Ships() {
   g.damaged[e][g.n + 1] = 1;
   g.fresh[f][1] = 8;
   return (
-    <main className="p-6">
-      <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} />
+    <main className="h-dvh">
+      <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
+        <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} />
+      </Canvas>
     </main>
   );
 }
