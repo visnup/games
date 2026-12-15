@@ -608,6 +608,8 @@ const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
 type Group = { seat: number; ships: Swimmer[] };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
 const [ABREAST, ACROSS, ROW, APART] = [4, 21, 42, 4];
+/** A ship's length along its heading and its beam across it, as the block counts them. */
+const [LENGTH, BEAM] = [30, 13];
 /** How far a count sits off its ship's top. */
 const LABEL = 8;
 /** How far a count sits toward its ship's bow. */
@@ -622,7 +624,7 @@ const groups = (ships: Swimmer[]): Group[] =>
     return out;
   }, []);
 /** A group's width across the block, and room for its count. */
-const wide = (g: Group) => abreast(g) * ACROSS + APART + (g.ships[0].k === undefined ? 0 : LABEL);
+const wide = (g: Group) => (abreast(g) - 1) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
 /** A group's columns: its ships in rows, `ABREAST` side by side. */
 const columns = (g: Group) => Math.ceil(g.ships.length / ABREAST);
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
@@ -630,7 +632,7 @@ const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
 const block = (ships: Swimmer[]) => {
   const gs = groups(ships);
-  return [Math.max(...gs.map(columns)) * ROW, gs.reduce((t, g) => t + wide(g), -APART)];
+  return [(Math.max(...gs.map(columns)) - 1) * ROW + LENGTH, gs.reduce((t, g) => t + wide(g), -APART)];
 };
 /** The box around a system's ships heading along x, with room around it. */
 const fleetBox = (ships: Swimmer[]): Box => {
@@ -658,7 +660,7 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
-          const [x, y] = [d / 2 - (col + 0.5) * ROW, top + (f.k !== undefined && right ? LABEL : 0) + (row + 0.5) * ACROSS];
+          const [x, y] = [d / 2 - LENGTH / 2 - col * ROW, top + (f.k !== undefined && right ? LABEL : 0) + BEAM / 2 + row * ACROSS];
           const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
