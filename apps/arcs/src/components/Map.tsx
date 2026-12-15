@@ -623,8 +623,8 @@ const groups = (ships: Swimmer[]): Group[] =>
     else out.push({ seat: f.seat, ships: [f] });
     return out;
   }, []);
-/** A group's width across the block, and room for its count. */
-const wide = (g: Group) => (abreast(g) - 1) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
+/** A group's width across the block, every other column half a ship over, and room for its count. */
+const wide = (g: Group) => (abreast(g) - (columns(g) > 1 ? 0.5 : 1)) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
 /** A group's columns, as square as it goes: 2 ships are one behind the other, 4 are 2 by 2, and never more than `ABREAST` side by side. */
 const columns = (g: Group) => Math.max(Math.ceil(Math.sqrt(g.ships.length)), Math.ceil(g.ships.length / ABREAST));
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
@@ -660,7 +660,7 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
-          const [x, y] = [d / 2 - LENGTH / 2 - col * ROW, top + (f.k !== undefined && right ? LABEL : 0) + BEAM / 2 + row * ACROSS];
+          const [x, y] = [d / 2 - LENGTH / 2 - col * ROW, top + (f.k !== undefined && right ? LABEL : 0) + BEAM / 2 + (row + (col % 2) / 2) * ACROSS];
           const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
