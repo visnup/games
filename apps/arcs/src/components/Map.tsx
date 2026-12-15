@@ -651,8 +651,8 @@ function Circling({ game, ships }: { game: Game; ships: Swimmer[] }) {
     const theta = r ? ((along + lengths[k] / 2) / total) * 360 : -90;
     along += lengths[k];
     const n = g.ships.length;
-    // heading left on screen, a ship mirrors rather than turning upside down
-    const left = Math.cos(((theta + (g.cw ? 90 : 270)) * Math.PI) / 180) < -1e-9;
+    // the ship's art is right side up heading left, so heading right it mirrors
+    const right = Math.cos(((theta + (g.cw ? 90 : 270)) * Math.PI) / 180) > 1e-9;
     return (
       <g key={g.ships[0].id} transform={`rotate(${theta}) translate(${r} 0) rotate(${g.cw ? 0 : 180})`}>
         {g.ships.map((f, i) => {
@@ -661,7 +661,7 @@ function Circling({ game, ships }: { game: Game; ships: Swimmer[] }) {
           return (
             <g
               key={f.id}
-              transform={`translate(${across} ${((rows(g) - 1) / 2 - row) * ROW}) ${UPRIGHT.has(f.icon) ? `rotate(${-theta - (g.cw ? 0 : 180)})` : `${left ? "scale(-1 1) " : ""}rotate(${90 - NOSE[f.icon]})`}`}
+              transform={`translate(${across} ${((rows(g) - 1) / 2 - row) * ROW}) ${UPRIGHT.has(f.icon) ? `rotate(${-theta - (g.cw ? 0 : 180)})` : `${right ? "scale(-1 1) " : ""}rotate(${90 - NOSE[f.icon]})`}`}
             >
               {f.icon === "flagship" && <title>{`${seatName(game, f.seat)}'s Flagship`}</title>}
               {f.icon === "blight" ? (
