@@ -512,7 +512,7 @@ export function Map({
             {boxes && fleets.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
             {fleets.map((f, i) => (
               <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
-                <Fleets game={game} ships={f} angle={heading} boxes={boxes} />
+                <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} />
               </g>
             ))}
             {marks.map((t, i) => (
