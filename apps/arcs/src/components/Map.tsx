@@ -13,6 +13,8 @@ export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
 
 /** A seat's color, a campaign's Imperial, Blight and Free seats included. */
 export const tint = (game: Game, s: number) => (s < game.n ? SEATS[s] : CAMPAIGN_SEATS[s - game.n]);
+/** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
+const controller = (game: Game, s: number) => (game instanceof Campaign && game.fresh[s][game.E] ? game.E : game.controller(s));
 const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
@@ -368,7 +370,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
         ))}
       </defs>
       {shown.map((s) => {
-        const control = game.controller(s);
+        const control = controller(game, s);
         const gate = isGate(s);
         const planet = gate ? null : printed(s);
         // a gate's number sits halfway along its stretch of the torn edge of the center's hole
@@ -478,7 +480,7 @@ export function Map({ game, lit, picked, onPick, all }: { game: Game; lit: Set<n
             Twisted Passage
           </text>
           <g transform="translate(62 24)">
-            <Ships game={game} s={TWISTED} control={game.controller(TWISTED)} />
+            <Ships game={game} s={TWISTED} control={controller(game, TWISTED)} />
           </g>
         </g>
       )}
