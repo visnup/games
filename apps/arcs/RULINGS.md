@@ -41,7 +41,7 @@ Five-player readings not yet confirmed by the user:
 - Players tied for a place each take the next place down, and nobody else takes it. Players tied for third get nothing.
 - The Court row stays at 4 cards.
 
-Leaders & Lore follows Leder's FAQ and errata, in `../../../cards/content/{faq,errata}/arcs/en-US.yml` (read at its 2026-11-16 commit):
+Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/cards/content/{faq,errata}/arcs/en-US.yml` (read at its 2026-11-16 commit):
 
 - Attuned and Insatiable gain on a Copy or Pivot's tax or Nurture that a pip paid for. A tax of an empty stack still gains them.
 - Tactical and Charismatic: the engine offers only a move or influence that leaves a legal battle or secure. The FAQ undoes any other. The Tactical move may catapult.
