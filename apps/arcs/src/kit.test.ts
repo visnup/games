@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+
+process.env.KIT = "1";
+const { Campaign } = await import("./campaign.ts");
+const { COUNCIL } = await import("./fates.ts");
+const { mulberry32 } = await import("./game.ts");
+
+test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
+  const r = spawnSync(process.execPath, ["--test", "--test-name-pattern", "^random campaigns", "src/campaign.test.ts"], { env: { ...process.env, KIT: "1" }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout);
+});
+
+function start() {
+  const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: ["F2", "F3", "F6"] });
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
+  return g;
+}
+
+test("Campaign Kit One: a Regent who secures the Council takes no Regent Captives and may take the First Regent title before the Summit", () => {
+  const g = start();
+  g.regent = [true, false, true];
+  g.first = 2;
+  const i = g.court.findIndex((c) => c.card.kind === "council");
+  g.court[i].agents = [1, 0, 2];
+  const agents = g.players[2].agents;
+  g.take(0, i, "captives");
+  assert.equal(g.players[0].captives[2], 0);
+  assert.equal(g.players[2].agents, agents + 2);
+  g.stack = [{ t: "council", seat: 0 }];
+  const d = g.decision()!;
+  assert.equal(g.stack.at(-1)!.t, "throne");
+  g.apply(d.options.find((c) => c.kind === "enlist")!);
+  assert.equal(g.first, 0);
+  assert.equal(g.stack.at(-1)!.t, "call");
+});
+
+test("Campaign Kit One: an Outlaw who secures the Council steals up to the chapter's number of resources from the Trust", () => {
+  const g = start();
+  g.regent = [true, false, false];
+  g.first = 0;
+  g.chapter = 2;
+  g.trust = ["fuel", "fuel", "material"];
+  g.players[1].slots = g.players[1].slots.map(() => null);
+  g.tucked = 1;
+  g.court = g.court.filter((c) => c.card !== COUNCIL);
+  g.stack = [{ t: "council", seat: 1 }];
+  for (let k = 0; k < 2; k++) {
+    const d = g.decision()!;
+    assert.equal(g.stack.at(-1)!.t, "loot");
+    g.apply(d.options.find((c) => c.kind === "loot")!);
+  }
+  assert.equal(g.trust.length, 1);
+  assert.notEqual(g.stack.at(-1)!.t, "loot");
+});
+
+test("Campaign Kit One: Guild Envoys Convene buries unagented Guild cards by the event die, then each player with more Guild cards than agents discards one", () => {
+  const g = start();
+  const guilds = g.court.filter((c) => c.card.kind === "guild");
+  assert.ok(guilds.length >= 2);
+  g.court.forEach((c) => (c.agents = c.agents.map(() => 0)));
+  const last = g.court.findLast((c) => c.card.kind === "guild")!.card;
+  g.rolled.symbol = 1;
+  g.stack = [{ t: "envoys" }];
+  g.decision();
+  assert.ok(!g.court.some((c) => c.card === last));
+  assert.equal(g.court.length, 5);
+});
