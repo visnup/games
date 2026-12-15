@@ -516,6 +516,23 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - 2026-12-14, `five.sh`. Hard played 1,500 games of 5, and its card decisions were played out to the end on 16 redeals. The card model refit to round 3's data plus these (`model-5p`, 500 trees) won 53.6% against the league at 5 players, where round 3's won 50.7% (±0.7, 20,000 games each). At 4, 3 and 2 players it tied: +0.3, +0.5 and +0.0. Hard now plays it.
 - Action round 9 added 600 games at each of 5, 4, 3 and 2 players. Against the league it tied (+0.3, +1.4, +0.3, -0.5). Against a Hard field it lost 1.9 points at 3 players and tied elsewhere. Under search at 5 players it won 39.2% against the action model's 42.3% (±3.1, 1,000 games each). Plain games took 2.5 times as long. It wasn't adopted.
 
+## Campaign Kit One
+
+- 2026-12-15, the first pass: `fated` in every seat, 5,000 campaigns with the kit off and 4,992 with it on (`KIT=1`, 8 errors), each Fate's seats pooled. Most Fates moved by less than the noise. These moved by more:
+
+  | Fate | Act | Complete, off | Complete, on | Wins, off | Wins, on |
+  | --- | --- | --- | --- | --- | --- |
+  | Admiral | I | 1.1% | 0.0% | 31.1% | 27.0% |
+  | Founder | I | 28.8% | 23.8% | 30.4% | 32.0% |
+  | Advocate | I | 35.0% | 30.1% | 34.2% | 33.4% |
+  | Magnate | I | 40.5% | 49.5% | 35.8% | 35.1% |
+  | Pathfinder | II | 35.7% | 25.2% | 20.0% | 19.1% |
+  | Warden | II | 42.9% | 50.3% | 34.9% | 36.5% |
+  | Warden | III | 39.1% | 44.3% | 39.1% | 44.3% |
+  | Conspirator | III | 62.6% | 58.3% | 63.2% | 59.2% |
+
+  Each Fate held 500 to 3,700 seats a side, so a completion rate's noise is 1 to 2.5 points. The kit's Admiral has a new Act I objective, and `fated` never completed it. The Founder and the Warden have no kit tweaks, so the core rules moved them. `fated` never picks the Steward, the lowest in `WORTH`, so this pass doesn't measure its tweaks.
+
 ## Sampling
 
 - 2026-12-14: `parallel` seeds its chunks 1, 2, 3 and so on, and it makes 256 chunks at most. `act.ts` and `summits.ts` seeded each campaign with `mulberry32(i)` for `i` from the chunk's seed, so neighboring chunks replayed the same campaigns. A run of more than 256 campaigns held only about 256 plus a chunk's size distinct ones. A run of 1,000 held about 259, and a run of 8,000 about 287. The means were fair estimates, but their noise was 2 to 5 times what the runs above report. Runs of 256 campaigns or fewer weren't affected. Each chunk now starts at its seed times a million. The other scripts draw every game from one generator per chunk, so they never overlapped.

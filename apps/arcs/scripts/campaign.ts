@@ -87,7 +87,11 @@ export function runs(script: string, name: string, args: object) {
   const git = (c: string) => execSync(`git ${c}`, { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
   writeFileSync(
     `${dir}/meta.json`,
-    JSON.stringify({ script, ...args, ...(process.env.HRF ? { hrf: true } : {}), ...(process.env.KIT ? { kit: true } : {}), commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" }, null, 2) + "\n",
+    JSON.stringify(
+      { script, ...args, ...(process.env.HRF ? { hrf: true } : {}), ...(process.env.KIT ? { kit: true } : {}), commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" },
+      null,
+      2,
+    ) + "\n",
   );
   return dir;
 }
@@ -195,7 +199,14 @@ export function campaigns(test: string, fate: string, field: string, dir: string
         g.apply(d.options[pick]);
       }
       ch.end();
-    } catch {
+    } catch (e) {
+      console.error(
+        `chunk ${seed - from}, campaign ${i}, era ${g.era}, chapter ${g.chapter}, stack ${g.stack
+          .slice(-4)
+          .map((t) => JSON.stringify(t))
+          .join(" ")}:`,
+        e,
+      );
       add("errors", 1);
       continue;
     }
