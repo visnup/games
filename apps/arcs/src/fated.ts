@@ -954,6 +954,14 @@ Object.assign(TRY, {
     const dist = hops(c, (s) => c.fragments.includes(s) && !c.controls(s, d.seat));
     return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
+  /**
+   * Campaign Kit One's Founder, who becomes an Outlaw only by declaring, also leaves in Act I's second chapter. With
+   * `KIT=1` against `fated` (8,000 campaigns a side): 20.7% complete to 35.7%, wins 35.9% to 34.9%.
+   */
+  leave2(g, d) {
+    const c = g as Campaign;
+    if (KIT && c.era === 1 && c.chapter === 2) return first(d, "leave");
+  },
   /** Campaign Kit One's Pathfinder, whose Uncover is an Influence action: with its Flagship where it can uncover, it leads or follows for an Influence pip. */
   survey(g, d) {
     const c = g as Campaign;
@@ -1232,6 +1240,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   nest: ["move"],
   drift: ["slipstream"],
   survey: ["lead", "play"],
+  leave2: ["leave"],
   maraud: ["battle"],
   prowl: ["move"],
   lobby: ["influence"],
@@ -1504,6 +1513,7 @@ const TRY_OWN: Record<string, string> = {
   armory: "F15",
   drift: "F11",
   survey: "F9",
+  leave2: "F2",
   maraud: "F12",
   prowl: "F12",
   lobby: "F4",
@@ -1632,6 +1642,7 @@ export const PLAYER = [
   "maraud",
   "prowl",
   "survey",
+  "leave2",
 ];
 
 let bot: Policy | undefined;
