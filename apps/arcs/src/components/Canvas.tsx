@@ -43,6 +43,10 @@ export function Canvas({
     setCorner({ top: k.top - r.top + pad, right: r.right - k.right + pad });
   }, [width, height, clear, frame, at]);
   useLayoutEffect(fit, [fit]);
+  useEffect(() => {
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, [fit]);
 
   const zoom = useCallback((f: number, cx?: number, cy?: number) => {
     const r = ref.current!.getBoundingClientRect();
