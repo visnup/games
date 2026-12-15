@@ -216,6 +216,11 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
   - Narrow counts: Transfer Lore offered only the L-numbered lore. The Pirate's, the Pacifist's, Empathy for All's, Shatter the Relics', Extortion's and the Weapon counts read only the board.
   - Choices the engine made: the Magnate's Monopoly scrap, Vow of Survival's kept Captives, Blight Panic's agent returns.
   - `RULINGS.md` lists the readings the fixes chose.
+- 2026-12-15, the baselines rerun after the audit (`campaign.ts --test fated --field fated`, 5,000 campaigns each, kit off and on, against the same runs from that morning).
+  - Overall: 1.002× a fair share before, 0.981× after (±0.040). Kit on: 1.011× and 1.014×.
+  - The Hegemon's wins fell in both runs while its completion held. Kit off, the test seat won 54.7% before and 41.0% after (about 960 holders each), and completed Act II 87% and 89%. The field's Hegemons fell from 49.4% to 39.0%. Kit on: 53.7% to 45.1%, and the field 49.5% to 36.8%. Hypothesis, untested: the audit's Banner fixes help the Hegemon's Rivals, through Blight destroying Banners and Warlord counting the Banner Trophies they take.
+  - Everything else moved within the noise for its count of holders. Kit off, the Act I Advocate completed 35.0% before and 28.9% after (about 340 holders). The Act I Admiral won 32.0% and 18.4% (about 180), but held at 31.1% and 33.3% with the kit. The Gate Wraith completed 0.2% and 0.7%, and the Pirate 0% in both.
+  - Funnels after the audit (1,500 campaigns each): the Admiral's Act II (F10) 80.0% complete, the Pathfinder's (F12) 27.9%, the Planet Breaker's (F14) 26.1%, the Founder's Act I (F4) 38.5%, the Advocate's Act II (F5) 69.9%, the Warden's (F16) 31.9%, the Peacekeeper's (F15) 11.0%, the Survivalist's Act III (F18) 13.7% and the Gate Wraith's (F22) 0.2%. The Warden's and the Peacekeeper's funnels before the audit gave 33.5% and 10.9% (2,000 campaigns).
 - 2026-12-10: the Hegemon's Act II setup recorded 4 scrapped ships even when the supply and the Flagship's system held fewer, so a ship appeared from nowhere. A random campaign found it once the empty Guild discards changed the random path (seed 190). It now records the ships it scrapped.
 
 ## Denial
