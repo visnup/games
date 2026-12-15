@@ -82,12 +82,12 @@ export function chapters(g: Campaign) {
 /** A new `dataset/runs/<time>-<name>/` with a `meta.json` of the commit and `args`. */
 export function runs(script: string, name: string, args: object) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-  const dir = new URL(`../dataset/runs/${stamp}-${name.replaceAll(",", "+")}${process.env.HRF ? "-hrf" : ""}`, import.meta.url).pathname;
+  const dir = new URL(`../dataset/runs/${stamp}-${name.replaceAll(",", "+")}${process.env.HRF ? "-hrf" : ""}${process.env.KIT ? "-kit" : ""}`, import.meta.url).pathname;
   mkdirSync(dir, { recursive: true });
   const git = (c: string) => execSync(`git ${c}`, { cwd: new URL(".", import.meta.url), encoding: "utf8" }).trim();
   writeFileSync(
     `${dir}/meta.json`,
-    JSON.stringify({ script, ...args, ...(process.env.HRF ? { hrf: true } : {}), commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" }, null, 2) + "\n",
+    JSON.stringify({ script, ...args, ...(process.env.HRF ? { hrf: true } : {}), ...(process.env.KIT ? { kit: true } : {}), commit: git("rev-parse HEAD"), dirty: git("status --porcelain -- . ../../packages") !== "" }, null, 2) + "\n",
   );
   return dir;
 }

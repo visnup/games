@@ -49,7 +49,7 @@ function census(g: Campaign) {
   const lore = g.players.reduce((x, p) => x + p.lore.length, 0);
   const guild = g.players.reduce((x, p) => x + p.guild.length, 0);
   for (const r of RESOURCES) assert.ok(g.supply[r] >= 0, r);
-  assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + guild + lore + (g.tucked === null ? 0 : 1), 16 + n + g.issued, "Court cards");
+  assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + guild + lore + (g.tucked === null ? 0 : 1) + g.stack.filter((t) => t.t === "mend").length, 16 + n + g.issued, "Court cards");
   const cards = g.discard.length + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0);
   if (g.chapter > 1 || g.discard.length) assert.equal(cards, deck(n).length + (n === 4 ? 3 : 2) + (g.laws.includes("F515") ? 1 : 0) + g.joined.length - g.burned.filter((c) => !c.faithful).length, "action cards");
   const faithful = [...g.court.map((c) => c.card), ...g.attachments.map((x) => x.card), ...g.courtDeck].filter((c) => c.kind === "faithful").length;
@@ -290,7 +290,7 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
   assert.deepEqual([g.fresh[port][0], g.fresh[port][g.E], g.objective[0]], [loyal - 1, imperial + 1, 13]);
   assert.ok(!g.options(g.stack[0])?.some((c) => c.kind === "foundry" && c.system === port));
   tycoon(g);
-  g.placed(2);
+  g.placed(2, 0);
   assert.equal(g.objective[0], 11);
   g.battle = { attacker: 0, defender: g.B, system: port, roll: face(""), razed: [], kept: [], fresh: true, assaults: 0, assault: null, imperial: true };
   g.trophy(0, g.B, SHIP);
