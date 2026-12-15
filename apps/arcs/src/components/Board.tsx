@@ -723,12 +723,12 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   return (
     <section>
       <h2 className="label m-0 mb-2">Court · {game.courtDeck.length} in the deck</h2>
-      <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
+      <ul className="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0">
         {game.court.map(({ card, agents }, i) => {
           const image = cardImage(card);
           const text = card.text.replace(/\*/g, "");
           return (
-            <li key={i} className={`flex flex-col gap-1 text-sm ${image ? "" : "col-span-2"}`}>
+            <li key={i} className="flex min-w-0 flex-col gap-1 text-xs">
               {image ? (
                 <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-lg" />
               ) : (
@@ -748,7 +748,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                       Court token, cluster {x.fief + 1}
                     </span>
                   ))}
-              <div className="flex min-h-6 flex-wrap items-center gap-1">
+              <div className="flex min-h-5 flex-wrap items-center gap-0.5">
                 {agents
                   .map((k, seat) => ({ k, seat }))
                   .filter((a) => a.k)
@@ -756,11 +756,11 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                   .map(({ k, seat }) => (
                     <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" leads={agents.every((other, o) => o === seat || other < k)} />
                   ))}
-                <span className="ml-auto flex gap-1">
+                <span className="flex w-full flex-col gap-0.5">
                   {picks
                     .filter((p) => p.card === i)
                     .map((p) => (
-                      <button key={p.kind} className="primary px-2 py-0.5 text-xs" onClick={() => choose(p.i)}>
+                      <button key={p.kind} className="primary px-1 py-0.5 text-xs" onClick={() => choose(p.i)}>
                         {p.kind === "influence" ? "Influence" : "Secure"}
                       </button>
                     ))}
