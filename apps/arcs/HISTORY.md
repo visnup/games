@@ -226,6 +226,7 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 
 ## Campaign steps
 
+- 2026-12-15, the Pirate's and the Planet Breaker's trial steps in Act II (`act.ts --force`, 4,000 campaigns a side). The Pirate: `fated` 2.6% complete and 24.9% wins (±1.0), with `maraud` 12.3% and 28.2%, with `maraud` and `prowl` 29.9% and 29.5%. Both joined `PLAYER`. The Planet Breaker's `mend`, playing for repair pips while it controls a Fragment's planet: 20.0% to 20.7% complete, wins 21.7% to 21.8% (±0.9). It was deleted.
 - 2026-12-10, each of `fated`'s general steps dropped, 40,000 campaigns against Medium (±0.015 each), against 1.807×: the setup step (`settle`) 1.680×, Flagship upgrades 1.748×, resolving edicts 1.770×, enforcing the Policy 1.772×. Leaving the Empire whenever we could (`leave` in `TRY`) won 1.765×. Without the Fate pick list (`fate`), 1.486×.
 - 2026-12-10, a Favor's worth (`scripts/favors.ts`, 29,843 campaigns with `fated` in every seat). At the start of a random chapter of Act I or II, one seat got a Favor from a Rival, gave the Rival a resource, or both, on the same dice as a copy with neither. A Favor gained +0.3 points of campaign wins (±0.4). A resource given cost 0.7 (±0.7), and so did the trade. No Fate's numbers stood out from the noise.
 

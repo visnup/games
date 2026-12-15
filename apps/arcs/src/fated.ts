@@ -1,4 +1,4 @@
-import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
+import { AMBITIONS, type Ambition } from "./cards.ts";
 import { type Campaign, type Deal, KIT } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
@@ -954,24 +954,6 @@ Object.assign(TRY, {
     const dist = hops(c, (s) => c.fragments.includes(s) && !c.controls(s, d.seat));
     return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
-  /** While the Planet Breaker controls a Fragment's planet, it plays for the most repair pips, since a repair takes the Fragment. */
-  mend(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 2 || c.hammers >= 6 || !c.fragments.some((s) => c.controls(s, d.seat))) return;
-    const repairs = (suit: string) => (ACTIONS as Record<string, readonly string[]>)[suit]?.includes("repair");
-    const pips = (o: Choice) => {
-      if (o.kind === "lead") return repairs(o.card.suit) && !o.declare ? o.card.pips : 0;
-      if (o.kind !== "play") return 0;
-      if (o.mode === "copy") return repairs(c.lead!.suit) ? 1 : 0;
-      if (o.mode === "pivot") return repairs(o.card.mandate ? c.lead!.suit : o.card.suit) ? (o.card.mandate ? c.lead!.pips : 1) : 0;
-      return repairs(o.card.suit) ? o.card.pips : 0;
-    };
-    let pick: number | undefined;
-    d.options.forEach((o, i) => {
-      if (pips(o) > 0 && (pick === undefined || pips(o) > pips(d.options[pick]) || (pips(o) === pips(d.options[pick]) && (o as Of<"play">).card.number < (d.options[pick] as Of<"play">).card.number))) pick = i;
-    });
-    return pick;
-  },
   /** The Pirate in Act II raids the Free States with every raid die it can: a raid there plunders the planet's resource onto the Hoard. */
   maraud(g, d) {
     const c = g as Campaign;
@@ -1233,7 +1215,6 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
   drift: ["slipstream"],
-  mend: ["lead", "play"],
   maraud: ["battle"],
   prowl: ["move"],
   lobby: ["influence"],
@@ -1503,7 +1484,6 @@ const TRY_OWN: Record<string, string> = {
   leave: "F2",
   armory: "F15",
   drift: "F11",
-  mend: "F11",
   maraud: "F12",
   prowl: "F12",
   lobby: "F4",
@@ -1580,6 +1560,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * The Founder's `parade`, from `--picks`: Act I 9.5% complete to 20.2%, wins 59.5% to 60.0% (8,000 campaigns a side).
  * The Pathfinder's `lean` in place of `route`, from the funnel: Act II 31.5% complete to 35.9%, wins 25.6% to 24.3%
  * (`act.ts --force`, 4,000 campaigns a side).
+ * The Pirate's `maraud` and `prowl`, raiding Free buildings for the Hoard: Act II 2.6% complete to 29.9%, wins 24.9% to
+ * 29.5% (`act.ts --force`, 4,000 campaigns a side).
  */
 export const PLAYER = [
   "lean",
@@ -1625,6 +1607,8 @@ export const PLAYER = [
   "relic",
   "bargain",
   "parade",
+  "maraud",
+  "prowl",
 ];
 
 let bot: Policy | undefined;
