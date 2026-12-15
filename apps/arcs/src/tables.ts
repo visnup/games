@@ -5,7 +5,7 @@ const KEY = "tables";
 
 export function visits(raw: string | null): Visit[] {
   try {
-    return raw ? JSON.parse(raw) : [];
+    return raw ? (JSON.parse(raw) as Visit[]).toSorted((a, b) => b.at - a.at) : [];
   } catch {
     return [];
   }
