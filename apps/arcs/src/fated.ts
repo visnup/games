@@ -1,4 +1,4 @@
-import { AMBITIONS, type Ambition } from "./cards.ts";
+import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
 import type { Campaign, Deal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
@@ -954,6 +954,37 @@ Object.assign(TRY, {
     const dist = hops(c, (s) => c.fragments.includes(s) && !c.controls(s, d.seat));
     return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
+  /** While the Planet Breaker controls a Fragment's planet, it plays for the most repair pips, since a repair takes the Fragment. */
+  mend(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.hammers >= 6 || !c.fragments.some((s) => c.controls(s, d.seat))) return;
+    const repairs = (suit: string) => (ACTIONS as Record<string, readonly string[]>)[suit]?.includes("repair");
+    const pips = (o: Choice) => {
+      if (o.kind === "lead") return repairs(o.card.suit) && !o.declare ? o.card.pips : 0;
+      if (o.kind !== "play") return 0;
+      if (o.mode === "copy") return repairs(c.lead!.suit) ? 1 : 0;
+      if (o.mode === "pivot") return repairs(o.card.mandate ? c.lead!.suit : o.card.suit) ? (o.card.mandate ? c.lead!.pips : 1) : 0;
+      return repairs(o.card.suit) ? o.card.pips : 0;
+    };
+    let pick: number | undefined;
+    d.options.forEach((o, i) => {
+      if (pips(o) > 0 && (pick === undefined || pips(o) > pips(d.options[pick]) || (pips(o) === pips(d.options[pick]) && (o as Of<"play">).card.number < (d.options[pick] as Of<"play">).card.number))) pick = i;
+    });
+    return pick;
+  },
+  /** The Pirate in Act II raids the Free States with every raid die it can: a raid there plunders the planet's resource onto the Hoard. */
+  maraud(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    return best(d, "battle", (o) => (o.defender === c.F && TYPE[o.system] && c.supply[TYPE[o.system]!] > 0 ? 10 * o.raid + o.skirmish + o.assault : null));
+  },
+  /** The Pirate in Act II moves its fresh ships toward the nearest Free building on a planet whose resource the supply still has. */
+  prowl(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    const goal = (s: number) => !!TYPE[s] && c.supply[TYPE[s]!] > 0 && c.buildings[s].some((b) => b?.owner === c.F) && c.fresh[s][d.seat] === 0;
+    return toward(c, d, goal, (o) => o.fresh > 0);
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -1202,6 +1233,9 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
   drift: ["slipstream"],
+  mend: ["lead", "play"],
+  maraud: ["battle"],
+  prowl: ["move"],
   lobby: ["influence"],
   waive: ["pass"],
   expand: ["move"],
@@ -1437,6 +1471,9 @@ const TRY_OWN: Record<string, string> = {
   leave: "F2",
   armory: "F15",
   drift: "F11",
+  mend: "F11",
+  maraud: "F12",
+  prowl: "F12",
   lobby: "F4",
   waive: "F6",
   expand: "F2",
