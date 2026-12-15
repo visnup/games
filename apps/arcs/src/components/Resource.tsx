@@ -66,8 +66,13 @@ const ICONS: Record<string, [string, string]> = {
   ],
 };
 
-/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. */
-export function Icon({ name, color, field, ...props }: { name: string; color: string; field?: string } & SVGProps<SVGSVGElement>) {
+/** Each seat's screen print on its ships, cut from SCPT_Matt's Arcs Beyond the Reach PnP textures for Tabletop Playground: red, blue, yellow and white. */
+const PRINTS = 4;
+/** Where the print lies in the ship path's own coordinates: the path's bounding box. */
+const PRINT_BOX = { x: 1.3, y: 1.4, width: 310.44, height: 123.6 };
+
+/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A fresh ship of a seat with a print wears it. */
+export function Icon({ name, color, field, print, ...props }: { name: string; color: string; field?: string; print?: number } & SVGProps<SVGSVGElement>) {
   const shape = SHAPES[name];
   if (shape)
     return (
@@ -81,6 +86,14 @@ export function Icon({ name, color, field, ...props }: { name: string; color: st
           {...((name === "ship" || name === "flagship") && { style: { stroke: `color-mix(in oklab, ${color} 75%, black)` }, strokeWidth: name === "ship" ? 6 : 1.5, strokeLinejoin: "round" })}
           {...(name === "blight" && { fillOpacity: field === "none" ? 0.2 : 1, stroke: color, strokeWidth: 16, strokeLinejoin: "round" })}
         />
+        {name === "ship" && print !== undefined && print < PRINTS && (
+          <>
+            <clipPath id="ship-print">
+              <path d={shape.d} />
+            </clipPath>
+            <image href={`/prints/${print}.png`} {...PRINT_BOX} transform={shape.transform} clipPath="url(#ship-print)" preserveAspectRatio="none" />
+          </>
+        )}
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
         {shape.line && <path d={shape.line} fill="none" stroke={color} strokeWidth={6} strokeLinejoin="round" />}
       </svg>

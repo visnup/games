@@ -635,7 +635,16 @@ function Fleets({ game, ships, angle }: { game: Game; ships: Swimmer[]; angle: n
               {f.icon === "blight" ? (
                 <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
               ) : (
-                <Icon name={f.icon} color={tint(game, f.seat)} field={f.kind === "ship" ? tint(game, f.seat) : "none"} x={-f.size / 2} y={-f.size / 2} width={f.size} height={f.size} />
+                <Icon
+                  name={f.icon}
+                  color={tint(game, f.seat)}
+                  field={f.kind === "ship" ? tint(game, f.seat) : "none"}
+                  print={f.seat < game.n ? f.seat : undefined}
+                  x={-f.size / 2}
+                  y={-f.size / 2}
+                  width={f.size}
+                  height={f.size}
+                />
               )}
             </g>
           );
