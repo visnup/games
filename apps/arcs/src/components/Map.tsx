@@ -590,7 +590,7 @@ type Group = { seat: number; ships: Swimmer[] };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
 const [ABREAST, ACROSS, ROW, APART] = [4, 13, 30, 4];
 /** How far a count sits off its ship's top. */
-const LABEL = 10;
+const LABEL = 8;
 /** How far a count sits toward its ship's bow. */
 const BOW = 10;
 
