@@ -105,7 +105,9 @@
     To **influence** or **secure** a card that has a Court token, you must be a Lord or Vassal in the respective Fief.
 
     If a Lord **secures** a card with a Court token, they return the Court token and all Vassal agents from the card.
+
     If a Vassal ***secures*** a card with a Court token, the Court token remains on the refilled card.
+
     If a Seat is returned, return its Court token.
 
     When a player **Ransacks the Court**, they can secure a card that has a Court token only if they destroyed a city in the respective Fief.

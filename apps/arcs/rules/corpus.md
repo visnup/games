@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 5147a2d 2026-12-16, 
+Made by `scripts/corpus.ts` from the rules library at 22e91b0 2026-12-16, 
 the cards repo at 9c23d34 2026-11-16 and `RULINGS.md`.
 
 # The rules
@@ -7532,7 +7532,9 @@ When you **influence** an empty card in the Court except the Imperial Council, y
 To **influence** or **secure** a card that has a Court token, you must be a Lord or Vassal in the respective Fief.
 
 If a Lord **secures** a card with a Court token, they return the Court token and all Vassal agents from the card.
+
 If a Vassal ***secures*** a card with a Court token, the Court token remains on the refilled card.
+
 If a Seat is returned, return its Court token.
 
 When a player **Ransacks the Court**, they can secure a card that has a Court token only if they destroyed a city in the respective Fief.
