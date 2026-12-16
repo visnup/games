@@ -1,10 +1,15 @@
 /**
  * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, and the user's rulings, for `rules/prompt.md`.
  * `node scripts/corpus.ts`
+ * `--without <text>` leaves out every FAQ answer and ruling containing that text, and `--out <path>` writes elsewhere: a held-out corpus for checking the prompt against known answers.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { parse } from "yaml";
+
+const { values: args } = parseArgs({ options: { without: { type: "string", multiple: true, default: [] }, out: { type: "string" } } });
+const held = (text: string) => args.without.some((w) => text.includes(w));
 
 const ARCS = new URL("..", import.meta.url).pathname;
 const CARDS = `${ARCS}../../../buriedgiantstudios/cards/content`;
@@ -29,7 +34,7 @@ const commit = (path: string) => execFileSync("git", ["-C", path, "log", "-1", "
 /** The lists the user confirmed or ruled, under the section they're in. Readings nobody confirmed stay out. */
 function rulings() {
   const out: string[] = [];
-  let [section, keep] = ["", false];
+  let [section, keep, dropping] = ["", false, false];
   for (const line of readFileSync(`${ARCS}RULINGS.md`, "utf8").split("\n")) {
     if (line.startsWith("## ")) {
       [section, keep] = [line.slice(3), line.startsWith("## The user's rulings")];
@@ -37,7 +42,10 @@ function rulings() {
     } else if (/^The user (confirmed|ruled)/.test(line)) {
       keep = true;
       out.push("", `### ${section}: ${line}`, "");
-    } else if ((line.startsWith("- ") || line.startsWith("  ")) && keep) out.push(line);
+    } else if ((line.startsWith("- ") || line.startsWith("  ")) && keep) {
+      if (line.startsWith("- ")) dropping = held(line);
+      if (!dropping) out.push(line);
+    }
     else if (line.trim()) keep = false;
   }
   return out;
@@ -56,7 +64,7 @@ function rules(nodes: Rule[], prefix: string, depth: number): string[] {
 function notes(kind: "faq" | "errata") {
   const by = new Map<string, string[]>();
   for (const block of read<Note[]>(`${CARDS}/${kind}/arcs/en-US.yml`)) {
-    const lines = kind === "faq" ? block.faq!.map((e) => `- Q: ${clean(e.q)}\n  A: ${clean(e.a)}`) : block.errata!.map((e) => `- ${clean(e.text)}`);
+    const lines = (kind === "faq" ? block.faq!.map((e) => `- Q: ${clean(e.q)}\n  A: ${clean(e.a)}`) : block.errata!.map((e) => `- ${clean(e.text)}`)).filter((l) => !held(l));
     by.set(block.card, [...(by.get(block.card) ?? []), ...lines]);
   }
   return by;
@@ -115,7 +123,7 @@ const lines = [
   ...rules(read<Rule[]>(`${ARCS}rules/rules.yml`), "", 2),
   "# The rules FAQ",
   "",
-  ...read<{ q: string; a: string; rules?: string[] }[]>(`${ARCS}rules/faq.yml`).flatMap((e) => [`- Q: ${clean(e.q)}`, `  A: ${clean(e.a)}`, `  Rules: ${(e.rules ?? []).join(", ")}`, ""]),
+  ...read<{ q: string; a: string; rules?: string[] }[]>(`${ARCS}rules/faq.yml`).filter((e) => !held(`${e.q} ${e.a}`)).flatMap((e) => [`- Q: ${clean(e.q)}`, `  A: ${clean(e.a)}`, `  Rules: ${(e.rules ?? []).join(", ")}`, ""]),
   "# The cards",
   "",
   "Each card lists its errata and FAQ under it.",
@@ -126,4 +134,4 @@ const lines = [
   "These settle what the texts above leave open. Where one conflicts with a text, the text wins.",
   ...rulings(),
 ];
-writeFileSync(`${ARCS}rules/corpus.md`, lines.join("\n") + "\n");
+writeFileSync(args.out ?? `${ARCS}rules/corpus.md`, lines.join("\n") + "\n");
