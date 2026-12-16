@@ -26,7 +26,7 @@ The user confirmed all the Court card readings on 2026-12-04:
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
 - Farseers' swap is one choice: a Rival, a card to give and a card to take.
 - Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks one resource at a time, from the Rivals the player picks.
-- Outrage Spreads provokes Outrage in turn order, without ransacking.
+- Outrage Spreads provokes Outrage without ransacking. The player taking the turn picks the order (22.1.2, the user's ruling 2026-12-16). The engine uses turn order as a simplification. The order changes only when Sycophants triggers.
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
 - Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
 

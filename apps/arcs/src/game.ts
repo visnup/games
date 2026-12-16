@@ -1611,6 +1611,7 @@ export class Game {
       }
       case "outrage":
         this.stack.pop();
+        // a simplification: 22.1.2 lets the player taking the turn pick the order, which changes only when Sycophants triggers (RULINGS.md)
         for (const seat of this.order()) this.outrage(seat, c.resource, null);
         return;
       case "liberate": {
