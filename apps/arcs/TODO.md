@@ -39,6 +39,21 @@ Every number below depends on these. Costs are rough core-hours. A campaign with
 3. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`history/rulings.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
 4. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-10, Hard in every seat had 20 of 39 numbers past 2 standard errors, and `fated` 22 of 40. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
 
+## Finding bugs
+
+Two audits found about 85 misreadings, so more are likely. These steps make the search systematic, in this order.
+
+0. **Rulings from the texts.** `docs/ruling.md` is a prompt that rules on one question from the rules, the FAQ, the errata and the card text alone, without the engine's code. It needs `corpus.md`: a script that assembles the user's rulings, the rules numbered as the library numbers them, both FAQs, the errata and every card, and records each source's commit. Then run it twice on each reading nobody has confirmed in `RULINGS.md`. Bring the user only what it marks open, one question at a time. A fix that changes a test's expected value reruns the prompt on that question.
+1. **Where bugs come from.** Each fix in `history/` names what found it: an audit, a test from the text, a FAQ test, the fuzz, the HRF comparison, the user or play online. The rate by source shows which step still pays.
+2. **A guard on `stop`.** Every option kind a decision offers beside `stop` is named by a `fated` or Medium step, or sits in a skip list with its reason. Then a new kind can't fall silently to `stop`.
+3. **How many remain: a pilot.** Capture–recapture on one card set at one commit, by different methods so they don't share blind spots: one reads text to code, one code to text, and the tests from step 4 count as a third. Their overlap estimates the set's total (10 found by each, 5 by both, means about 20). The two past audits can't serve: the second ran after the first's fixes.
+4. **Every ability has a test.** A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. About 400 to 450 abilities across the engine's 246 card ids. Order:
+   1. The FAQ first: 39 rules FAQ entries and 225 card FAQ answers, each a test with the official answer. Only 8 tests mention a FAQ now.
+   2. Then each ability without a test, written from `docs/ruling.md` before the test runs against the engine.
+   3. Later, a knockout: turn each card off in `has()`, and require a test naming it to fail. That's 246 suite runs.
+5. **A second implementation.** Haunt Roll Fail's Arcs (`../../../haunt-roll-fail/haunt-roll-fail/arcs`, about 21,600 lines of Scala, a file per Fate) is evidence. It's not an authority: its Guardian start contradicts the printed card. Compare readings ability by ability, and send each difference through `docs/ruling.md`.
+6. **Invariants under fuzz.** The census runs after every step, not every 50th, and also counts resources, cards, agents, Power and Favors. A clone, a redeal of public state and a replay each match the original. Drive it with `fated`, forced Fates, the Kit and random choices mixed in, since `fated` never takes 27 option kinds. 100,000 campaigns take about 42 minutes on 20 cores, before the census's own cost. Measure `campaign.ts`'s line coverage under it, and give each unreached ability a forced setup.
+
 ## Engine correctness
 
 Fix these before the next baseline, so one rerun covers them all. Each gets a test first.
