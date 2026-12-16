@@ -44,19 +44,13 @@ Every number below depends on these. Costs are rough core-hours. A campaign with
 
 Fix these before the next baseline, so one rerun covers them all. Each gets a test first.
 
-1. **What the audit left.** Several tasks call `verdict()` mid-chapter, so a completed C Fate could win before the chapter ends. Court Enforcers (BC13) counts Weapons with `holding()`, which misses the Trust in a campaign.
-2. **Read in the code, untested** (2026-12-13):
-   - The Overlord's Rule by Fear Alone counts only `p.slots`. Counting (rule 13.3.1) also covers the Vault, the Trust, Merchant League and Cartels, which `owned()` adds.
-   - The Naturalist's Blight in the Twisted Passage never counts: `thirdEnd` and Blightkin's `kin` loop only to `SYSTEMS`.
-   - The Judge may miss ties in Blightkin and Edenguard: `ties` is counted after `alt()` takes those markers out.
-   - The Advocate doesn't advance for every Prelude that discards its card: `prelude()` returns early for Rogue Admirals, F1102 and Arms. A kept Advocate in Act II can meet them.
-3. **A bug pass for random choices and leaked hidden state.**
+1. **A bug pass for random choices and leaked hidden state.**
    - Every `rng()` in `campaign.ts` and `game.ts`, checked against the card text. A draw where the card says a player chooses is a bug.
    - Every field `clone()` copies, marked public, one seat's, or nobody's. `redeal` must redraw every field a seat can't see. Then a test: two campaigns that differ only in hidden state give the search the same picks.
    - The Flagship board's back. Its text isn't in `blightedreach.yml`.
    - Options nobody takes: Feudal Courts' token, Outrage Spreads' type, the Believer's Doctrine flip, the Admiral's Foundries alone, Command Chaos's enlist, Rivals declaring Edenguard and Blightkin, and card abilities never offered.
-4. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
-5. **Engine gaps.** The Judge's Chosen doesn't use the Judge's Flagship board. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. First count how often each arises in 1,500 `fated` campaigns, and fix only what bots reach.
+2. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
+3. **Missing rules.** The Judge's Chosen doesn't use the Judge's Flagship board. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. First count how often each arises in 1,500 `fated` campaigns, and fix only what bots reach.
 
 ## The campaign: each Fate
 
