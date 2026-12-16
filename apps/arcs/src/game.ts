@@ -207,6 +207,7 @@ export type Task =
   | { t: "hits"; on: "attacker" | "ships" | "buildings"; n: number }
   | { t: "intercept"; rolled: boolean }
   | { t: "outrage" }
+  | { t: "fought" }
   | { t: "raid"; keys: number }
   | { t: "overflow"; seat: number }
   | { t: "arrange"; seat: number }
@@ -249,7 +250,8 @@ type Marker = { first: number; second: number; third: number; flipped: boolean; 
 /**
  * A battle under way. `razed` holds each destroyed city's types, to Provoke Outrage of. `fresh` is
  * whether every attacking ship was fresh at the start, `assaults` how many assault dice were rolled,
- * and `assault` each assault face's count, for Seeker Torpedoes.
+ * and `assault` each assault face's count, for Seeker Torpedoes. `ships` is how many attacking ships
+ * survived the hits, which may raid.
  * In the campaign, `imperial` is whether Imperial ships attack too, `judged` whether the Judge's do,
  * and `guard` whether Imperial ships defend.
  */
@@ -262,6 +264,7 @@ export type Battle = {
   fresh: boolean;
   assaults: number;
   assault: number[] | null;
+  ships?: number;
   imperial?: boolean;
   judged?: boolean;
   guard?: boolean;
@@ -494,6 +497,11 @@ export class Game {
   }
   ships(s: number, seat: number) {
     return this.fresh[s][seat] + this.damaged[s][seat];
+  }
+  /** The battle's attacking ships that survived its hits and are still there. */
+  raiders() {
+    const b = this.battle!;
+    return Math.min(b.ships ?? Infinity, this.ships(b.system, b.attacker));
   }
   /** Who has more fresh ships in `s` than each Rival, if anyone. */
   controller(s: number): number | null {
@@ -824,6 +832,10 @@ export class Game {
   declare(seat: number, a: Ambition) {
     const m = this.markers.filter((m) => !m.box).sort((a, b) => b.first - a.first)[0];
     m.box = a;
+    this.declares(seat, a);
+  }
+  /** What declaring `a` sets off, past placing its marker. */
+  declares(seat: number, a: Ambition) {
     this.declared = true;
     this.log?.(`${seat} declares ${a}`);
     const p = this.players[seat];
@@ -986,7 +998,7 @@ export class Game {
     const out: Choice[] = [];
     const loyal = p.guild.flatMap((c) => (LOYAL[c.id] ? [LOYAL[c.id]] : []));
     p.slots.forEach((r, slot) => {
-      if (!r || p.slots.indexOf(r) !== slot) return;
+      if (!r || p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot])) return;
       for (const as of new Set([r, ...loyal])) {
         if (as === r && p.outrage.includes(r) && !loyal.includes(r)) continue;
         if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
@@ -1144,8 +1156,8 @@ export class Game {
         return targets.length ? targets.map((target) => ({ kind: "hit", target })) : null;
       }
       case "raid": {
-        const { attacker, defender: from, system: s } = this.battle!;
-        if (!this.ships(s, attacker)) return null;
+        const from = this.battle!.defender;
+        if (!this.raiders()) return null;
         const d = this.players[from];
         const guarded = this.guarded(from);
         const out: Choice[] = [];
@@ -1320,12 +1332,16 @@ export class Game {
       }
       case "outrage": {
         const b = this.battle!;
+        b.ships ??= this.ships(b.system, b.attacker);
         const types = b.razed.pop();
         if (!types) return;
         this.stack.push({ t: "outrage" });
         types.forEach((r, j) => this.outrage(b.attacker, r, j ? null : b.defender));
         return;
       }
+      case "fought":
+        this.battle = null;
+        return;
       case "refill":
         return this.refill(t.i);
       case "struggle": {
@@ -1718,7 +1734,7 @@ export class Game {
         for (let i = Math.min(6, this.fresh[c.system][seat]); i > 0; i--) hits += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
         this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hits`);
         this.battle = { attacker: seat, defender: c.defender, system: c.target, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
-        this.stack.push({ t: "outrage" });
+        this.stack.push({ t: "fought" }, { t: "outrage" });
         if (hits) this.stack.push({ t: "hits", on: "ships", n: hits });
         return;
       }
@@ -1776,6 +1792,7 @@ export class Game {
       case "battle": {
         const s = c.system;
         this.battle = { attacker: seat, defender: c.defender, system: s, roll: face(""), razed: [], fresh: !this.damaged[s][seat], assaults: 0, assault: null };
+        this.stack.push({ t: "fought" });
         const d = this.players[c.defender];
         if (d.leader === "LEAD01") this.stack.push({ t: "beloved", seat: c.defender, trophies: this.count("warlord", p) });
         if (p.lore.includes("L07")) this.stack.push({ t: "drones" });

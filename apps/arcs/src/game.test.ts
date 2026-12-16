@@ -79,7 +79,9 @@ function census(g: Game) {
     const neutral = g.neutral ? TYPE.filter((t, sys) => t === r && g.blocked[sys]).length : 0;
     assert.equal(total + neutral, 5, `${r}`);
   }
-  assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.players.reduce((x, p) => x + p.guild.length, 0), COURT.length);
+  // Power Struggle waits on its task to reach the discard
+  const struggle = g.stack.filter((t) => t.t === "struggle").length;
+  assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.players.reduce((x, p) => x + p.guild.length, 0) + struggle, COURT.length);
   const cards = [...g.discard, ...g.played.map((x) => x.card), ...g.players.flatMap((p) => p.hand)];
   assert.equal(cards.filter((c) => !c.mandate).length, g.chapter > 1 || g.discard.length ? deck(g.n).length : 0, "action cards");
   assert.ok(cards.filter((c) => c.mandate).length <= (g.n === 5 ? 5 : 0), "Mandates");
@@ -355,6 +357,25 @@ test("raiding spends keys on resource slots' raid costs and Guild cards", () => 
   assert.deepEqual(d.options, [{ kind: "stop" }, { kind: "steal", from: 1, slot: 1 }]);
   g.apply({ kind: "steal", from: 1, slot: 1 });
   assert.deepEqual(g.players[0].slots[0], "fuel");
+});
+
+test("raiding needs attacking ships that survived the hits, not ships Mass Uprising placed", () => {
+  const g = blank(3);
+  fleet(g);
+  g.rng = dice(1, 4);
+  const x = s("1.1");
+  g.damaged[x][0] = 1;
+  g.players[1].slots = [null, "fuel", null, null, null, null];
+  g.buildings[x][0] = { owner: 1, kind: "city", damaged: true };
+  g.court = [{ card: court("BC26"), agents: [0, 1, 0] }];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 1, skirmish: 0, raid: 1 });
+  assert.equal(g.decision()!.options[0].kind, "cluster");
+  g.apply({ kind: "cluster", cluster: Math.floor(x / 4) });
+  assert.equal(g.fresh[x][0], 1);
+  assert.equal(g.decision()!.options.at(-1)!.kind, "done");
+  assert.equal(g.battle, null, "the battle is over");
 });
 
 test("leading: declare an ambition and the lead number is 0, so any card of its suit surpasses", () => {
@@ -664,6 +685,21 @@ test("Loyal Engineers: spend any resource as Material, Outraged Material too, an
   g.outrage(0, "material", null);
   assert.deepEqual(ids(p), ["BC01"]);
   assert.deepEqual(p.slots[1], null);
+});
+
+test("spending offers each type once per distinct raid cost, so the player picks the token", () => {
+  const g = blank();
+  fleet(g);
+  g.fresh[s("1.1")][0] = 1;
+  g.players[0].slots = ["fuel", "fuel", "fuel", "fuel", null, null];
+  prelude(g, 0, "mobilization", 1);
+  assert.deepEqual(
+    g
+      .decision()!
+      .options.filter((c) => c.kind === "spend")
+      .map((c) => (c as { slot: number }).slot),
+    [0, 1, 3],
+  );
 });
 
 test("Mining Interest: Manufacture is a build; its Prelude fills empty slots, stealing what the supply lacks", () => {
@@ -1567,7 +1603,7 @@ test("Railgun Arrays: the attacker takes a hit before collecting dice", () => {
   g.rng = dice(3, 3);
   g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 1, raid: 0 });
   g.decision();
-  assert.equal(g.battle!.roll.hit, 0);
+  assert.equal(g.fresh[x][1], 1, "no hits");
   assert.equal(g.rng(), 0.51, "1 die rolled");
 });
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign, GOLEMS, TWISTED } from "./campaign.ts";
+import { ARSENAL, Campaign, GOLEMS, TWISTED, WELL } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, say } from "./describe.ts";
@@ -389,6 +389,44 @@ test("Green Vault and Arsenal Keepers take from a Demand for the Imperial Trust"
   g.stack = [{ t: "demand", seat: 0, from: 1 }];
   g.apply({ kind: "demand", resource: "weapon" });
   assert.deepEqual([g.arsenal, g.trust, q.slots[1]], [arsenal + 1, [], null]);
+});
+
+test("Shatter the Relics and a Rival's Relic Cartel are simultaneous, so the initiative holder picks the order", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F19";
+  g.thirdSetup(0);
+  const p = g.players[0];
+  g.called = [false, false, false, false, false];
+  g.victors = [true];
+  for (const r of p.slots) if (r) g.supply[r]++;
+  p.slots = p.slots.map((_, i) => (i < 2 ? "relic" : null));
+  g.supply.relic -= 2;
+  g.hire(1, CAMPAIGN_CARDS.get("F311")!);
+  g.initiative = 1;
+  g.chapter = 1;
+  g.stack = [];
+  g.endChapter();
+  const d = g.decision()!;
+  assert.deepEqual(
+    [d.seat, d.options],
+    [
+      1,
+      [
+        { kind: "precede", cartel: true },
+        { kind: "precede", cartel: false },
+      ],
+    ],
+  );
+  g.apply({ kind: "precede", cartel: false });
+  assert.deepEqual(
+    g.options(g.stack.at(-1)!),
+    [0, 1, 2].map((k) => ({ kind: "relics", k })),
+  );
+  g.apply({ kind: "relics", k: 1 });
+  g.decision();
+  assert.ok(!p.slots.includes("relic"));
+  census(g);
 });
 
 test("Shatter the Relics scraps Relics from the Trust too", () => {
@@ -1178,6 +1216,54 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   g.capture(0, 1);
   g.capture(0, 2);
   assert.equal(g.objective[0], 26);
+});
+
+test("Admiral's Act II: Court Enforcers' Abduct captures Regent agents", () => {
+  const g = start("F7");
+  g.era = 2;
+  g.objective[0] = 30;
+  g.regent = [true, true, true];
+  const p = g.players[0];
+  p.guild.push(COURT.find((c) => c.id === "BC14")!);
+  p.slots = p.slots.map((_, i) => (i < 3 ? "weapon" : null));
+  g.court[1].agents = [0, 2, 0];
+  g.apply({ kind: "abduct", card: 1 });
+  assert.deepEqual([p.captives, g.objective[0]], [[0, 2, 0], 26]);
+});
+
+test("Honor Guard keeps Weapon Guild cards from a battle's raid and the Guildmasters' steal while its holder has Weapons", () => {
+  const g = start("F7");
+  const q = g.players[1];
+  q.guild.push(
+    FATE_CARDS.F705,
+    COURT.find((c) => c.id === "BC14")!,
+  );
+  q.slots = q.slots.map((_, i) => (i === 0 ? "weapon" : null));
+  const card = q.guild.length - 1;
+  const takes = (options: Choice[] | null) => (options ?? []).filter((c) => c.kind === "take" && c.from === 1 && c.card === card).length;
+  g.battle = { attacker: 0, defender: 1, system: 5, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.fresh[5][0] = 2;
+  assert.equal(takes(g.options({ t: "raid", keys: 6 })), 0);
+  assert.equal(takes(g.options({ t: "guildmaster", seat: 0, suit: "weapon" })), 0);
+  q.slots[0] = null;
+  assert.equal(takes(g.options({ t: "raid", keys: 6 })), 1);
+  assert.equal(takes(g.options({ t: "guildmaster", seat: 0, suit: "weapon" })), 1);
+});
+
+test("Admiral's Act II: an Outlaw's agents ransacked and an Outlaw Hegemon's Banner are Trophies taken in battle", () => {
+  const g = start("F7");
+  g.era = 2;
+  g.objective[0] = 30;
+  g.regent = [true, false, true];
+  g.battle = { attacker: 0, defender: 1, system: 1, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.court[1].agents = [0, 2, 0];
+  g.take(0, 1, "trophies");
+  assert.equal(g.objective[0], 26);
+  g.herald = 1;
+  g.banners = [1];
+  g.tattered = [1];
+  g.hit(1, 1, "banner", 0);
+  assert.equal(g.objective[0], 24);
 });
 
 test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, Relic Fence and Prison Wardens; a failed one adds the 5 Cartels; Gain Monopolies gives a Monopoly for more than half a type's resources, its supply counts for its ambition, and a third party's Transfer Asset needs its holder's consent", () => {
@@ -2750,9 +2836,11 @@ test("Pathfinder's Act III: Pilgrims walk into controlled systems, Use the Porta
   const task = { t: "seek" as const, seat: 0, card: g.courtDeck.shift()! };
   g.stack = [task];
   const power = g.players[0].power;
-  assert.deepEqual(g.options(task), [{ kind: "stop" }, { kind: "seek", owner: 0 }, { kind: "seek", owner: 1 }]);
-  g.apply({ kind: "seek", owner: 1 });
-  assert.deepEqual([g.players[0].power - power, g.fresh[to][1], g.scuttled[1]], [2, 0, 1]);
+  g.damaged[to][1]++;
+  g.players[1].ships--;
+  assert.deepEqual(g.options(task), [{ kind: "stop" }, { kind: "seek", owner: 0, damaged: false }, { kind: "seek", owner: 1, damaged: false }, { kind: "seek", owner: 1, damaged: true }]);
+  g.apply({ kind: "seek", owner: 1, damaged: false });
+  assert.deepEqual([g.players[0].power - power, g.fresh[to][1], g.damaged[to][1], g.scuttled[1]], [2, 0, 1, 1]);
   g.apply({ kind: "stop" });
   assert.ok(g.courtDeck.some((c) => c.id === "F910"));
 });
@@ -2790,7 +2878,14 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   g.markers[0].box = "tyrant";
   g.chapter = 1;
   g.endChapter();
-  assert.deepEqual([g.hosts[1], g.hosts[g.E], p.captives[1]], [1, 0, 0]);
+  const d = g.decision()!;
+  assert.deepEqual(
+    [d.seat, d.options],
+    [0, [{ kind: "stop" }, { kind: "claim", what: "captive", of: 1, k: SHIP }, { kind: "claim", what: "captive", of: g.E, k: SHIP }, { kind: "claim", what: "captive", of: 1, k: AGENT }]],
+  );
+  g.apply({ kind: "claim", what: "captive", of: g.E, k: SHIP });
+  assert.deepEqual([g.hosts[1] ?? 0, g.hosts[g.E], p.captives[1]], [0, 1, 0]);
+  census(g);
   // Against Hegemony
   const h = fated("F10");
   h.conclude(0);
@@ -2847,11 +2942,11 @@ test("Planet Breaker's Act III: a failed Planet Breaker leaves Planet-Eater Loos
   assert.ok(broke > 0);
   census(g);
   // 1 agent can't roll 3 hits
-  g.court.pop();
   const before = g.court.length;
+  g.court.at(-1)!.agents[0] = 1;
   g.players[0].agents--;
-  g.secured(0, card, 1);
-  assert.deepEqual([g.court.length, g.court.at(-1)!.agents], [before + 1, [1, 0, 0]]);
+  g.take(0, before - 1, "captives");
+  assert.deepEqual([g.court.length, g.court.at(-1)!.agents], [before, [1, 0, 0]]);
 });
 
 test("Pirate's Act III: a search's redeals draw the unseen Rumors' truth with the Haven, and keep a seen Rumor's", async () => {
@@ -3305,6 +3400,21 @@ test("Conspirator at 2 players: a Conspiracy in a color nobody plays is wrong, e
   assert.deepEqual([g.objective[0], g.plots], [6, []]);
 });
 
+test("Conspirator: placing a Conspiracy is still declaring, so Parade Fleets and Merchant League trigger", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F23";
+  g.thirdSetup(0);
+  g.players[0].guild.push(FATE_CARDS.F202, FATE_CARDS.F302);
+  g.stack = [];
+  g.declare(0, "tycoon");
+  assert.ok(g.markers.every((m) => !m.box));
+  assert.deepEqual(
+    g.stack.map((t) => t.t),
+    ["farseers", "defect", "parade", "league", "plot"],
+  );
+});
+
 test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marker, scoring counts right, wrong and facedown ones, a Rival's wrong guess advances; Judge Sets Agenda costs second place's Power", () => {
   const third = (fate: string) => {
     const g = start();
@@ -3427,6 +3537,33 @@ test("Judge: Vow of Fairness lets a raid take the Judge's Trophies and Captives 
   g.apply({ kind: "bestow", to: 2, what: "trophy", owner: 1, k: SHIP });
   assert.ok(g.options(g.stack.at(-1)!)?.every((c) => c.kind === "stop" || (c.kind === "bestow" && c.what === "resource" && c.to === 1)) ?? true);
   assert.deepEqual([p.captives[1], g.players[2].captives[1], g.players[2].trophies[1][SHIP]], [0, 1, 1]);
+  census(g);
+});
+
+test("The Arbiter gives from the Judge's Arsenal, and a Rival's Well of Empathy has room for Psionic past their slots", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  const p = g.players[0];
+  g.hire(0, FATE_CARDS.F1503);
+  g.arsenal = 1;
+  g.supply.weapon--;
+  for (const r of p.slots) if (r) g.supply[r]++;
+  p.slots = p.slots.map((_, i) => (i ? null : "psionic"));
+  g.supply.psionic--;
+  g.grant(1, "F1403");
+  g.stack = [{ t: "arbiter", seat: 0, room: [0, 0, 1] }];
+  const gifts = (to: number) => g.options(g.stack[0])!.filter((c) => c.kind === "bestow" && c.what === "resource" && c.to === to);
+  assert.deepEqual(gifts(1), [{ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 }]);
+  assert.deepEqual(gifts(2), [
+    { kind: "bestow", to: 2, what: "resource", owner: 0, k: 0 },
+    { kind: "bestow", to: 2, what: "resource", owner: 0, k: ARSENAL },
+  ]);
+  const well = g.well;
+  g.apply({ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 });
+  g.apply({ kind: "bestow", to: 2, what: "resource", owner: 0, k: ARSENAL });
+  assert.deepEqual([p.slots[0], g.well, g.arsenal, [...g.players[2].slots, ...g.players[2].extra].includes("weapon")], [null, well + 1, 0, true]);
   census(g);
 });
 
@@ -3677,9 +3814,129 @@ test("Blight Society: the Naturalist moves and repairs Blight they control, scra
   g.stack = [{ t: "crises", seat: 0, rolled: true }];
   const d = g.decision()!;
   assert.deepEqual([d.seat, kinds(d.options)], [0, ["stop", "society"]]);
-  g.apply({ kind: "society" });
+  g.apply({ kind: "society", slot: 0 });
   g.decision();
   assert.deepEqual([g.fresh[1][0], g.fresh[5][1] + g.damaged[5][1], p.slots[0], g.spared], [2, 0, null, null]);
+  census(g);
+});
+
+test("Pirate's grand ambition: a Rival's agent on a True Rumor at the Haven is a Rival piece there", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F12";
+  g.grant(0, "F1202");
+  g.hoard.push("fuel", "fuel");
+  g.supply.fuel -= 2;
+  const s = 2;
+  for (let o = 0; o < g.fresh[s].length; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  g.fresh[s][0] = 1;
+  g.players[0].ships--;
+  g.haven = s;
+  g.rumors = [{ system: s, says: "cluster", up: false, agents: [0, 1, 0] }];
+  assert.deepEqual(g.grand(0), [false, true]);
+});
+
+test("Blight Hunger takes only the pieces a Blight Crisis destroys", () => {
+  const g = start();
+  g.grant(0, "F1313");
+  for (let s = 0; s < 4; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  g.fresh[1][1] = 2;
+  g.players[1].ships -= 2;
+  g.damaged[1][g.B] = 1;
+  g.blight--;
+  g.battle = { attacker: 1, defender: g.B, system: 1, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.hit(1, 1, "fresh", g.B);
+  g.hit(1, 1, "damaged", g.B);
+  assert.equal(g.hunger[1], undefined);
+  g.battle = null;
+  g.fresh[1][g.B] = 1;
+  g.blight--;
+  g.blights(0);
+  assert.deepEqual(g.hunger[1], [1, 0, 0, 0]);
+  census(g);
+});
+
+test("Planet-Eater Loose: a die for every agent here, and a failed roll leaves the card and all its agents", () => {
+  const g = start();
+  g.court.push({ card: FATE_CARDS.F1111, agents: [1, 1, 0] });
+  g.issued++;
+  g.players[0].agents--;
+  g.players[1].agents--;
+  const [i, len, power] = [g.court.length - 1, g.court.length, g.players[0].power];
+  g.rng = () => 0.99;
+  g.take(0, i, "captives");
+  assert.deepEqual([g.court.length, g.court[i].card.id, g.court[i].agents, g.players[0].captives[1]], [len, "F1111", [1, 1, 0], 0]);
+  g.court[i].agents = [2, 1, 0];
+  g.players[0].agents--;
+  g.rng = () => 0;
+  g.take(0, i, "captives");
+  assert.deepEqual([g.court.some((c) => c.card.id === "F1111"), g.players[0].captives[1], g.players[0].power], [false, 1, power + 3]);
+});
+
+test("Summits: a proposal can't spend a player's last agent twice, as a Favor and on a delegate", () => {
+  const g = start();
+  g.players[0].agents = 1;
+  g.court[0].agents[1] = 1;
+  const asks = () => g.options({ t: "ask", seat: 0, to: 1, give: { a: "favor" } })!.filter((c) => c.kind === "ask" && c.deal?.a === "delegate");
+  assert.equal(asks().length, 0);
+  g.players[0].agents = 2;
+  assert.equal(asks().length, 1);
+});
+
+test("Rebuke of the Empaths discards Psionic Outrage from the Well of Empathy too", () => {
+  const g = start();
+  const p = g.players[0];
+  g.laws.push("F1412");
+  g.grant(0, "F1403");
+  g.well = 2;
+  g.supply.psionic -= 2;
+  p.outrage.push("psionic");
+  g.markers[0].box = "empath";
+  g.stack = [{ t: "edict", id: "F1412" }];
+  g.decision();
+  assert.equal(g.well, 0);
+  census(g);
+});
+
+test("Blight Society spends a Psionic from the Well of Empathy too", () => {
+  const g = start();
+  const p = g.players[0];
+  for (const r of p.slots) if (r) g.supply[r]++;
+  p.slots = p.slots.map(() => null);
+  g.grant(0, "F2102");
+  g.grant(0, "F1403");
+  g.well = 1;
+  g.supply.psionic--;
+  g.stack = [{ t: "crises", seat: 0, rolled: true }];
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options], [0, [{ kind: "stop" }, { kind: "society", slot: WELL }]]);
+  g.apply({ kind: "society", slot: WELL });
+  assert.deepEqual([g.well, g.spared], [0, 0]);
+});
+
+test("Breaking Gates: the Gate Wraith picks which of the starports that allowed the Catapult to destroy", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  const p = g.players[0];
+  g.buildings[1] = [
+    { owner: 0, kind: "starport", damaged: false },
+    { owner: g.F, kind: "starport", damaged: false },
+  ];
+  p.starports--;
+  g.freeStarports--;
+  g.fresh[1][0] = 3;
+  p.ships -= 3;
+  g.apply({ kind: "move", from: 1, to: 0, fresh: 3, damaged: 0 });
+  const d = g.decision()!;
+  assert.deepEqual(d.options, [
+    { kind: "break", slot: 0 },
+    { kind: "break", slot: 1 },
+  ]);
+  g.apply({ kind: "break", slot: 1 });
+  assert.deepEqual(g.buildings[1], [{ owner: 0, kind: "starport", damaged: false }, null]);
   census(g);
 });
 
@@ -4109,7 +4366,7 @@ test("Oath of Peace and Well of Empathy take Banner and Bunker Trophies like any
   g.players[2].lore = [...g.players[2].lore, "F1403"];
   g.battle = { attacker: 0, defender: 2, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
   const well = g.well;
-  g.prize(2, g.wrecks);
+  g.prize(2, 0, g.wrecks);
   assert.deepEqual([g.wrecks[2] ?? 0, g.well], [0, well + 1]);
 });
 
