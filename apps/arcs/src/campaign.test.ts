@@ -145,7 +145,9 @@ test("Founder: Parade Fleets places 2 ships at a Free city and may leave the Emp
   assert.equal(g.regent[0], false);
   g.won(0, "tycoon", 5);
   assert.equal(g.objective[0], 13);
-  const controlled = g.fresh.filter((_, s) => g.controller(s) === 0).length;
+  // Imperial ships keep a system from an Outlaw
+  const controlled = g.fresh.filter((_, s) => g.holds(s, 0)).length;
+  assert.ok(controlled < g.fresh.filter((_, s) => g.controller(s) === 0).length);
   g.chapterEnd();
   assert.equal(g.objective[0], 13 - controlled);
 });
@@ -3932,7 +3934,7 @@ test("a completed final objective wins only at a chapter's end (Final Objective:
   g.fate = ["F17", "F9", "F3"];
   g.objective = [0, 5, 5];
   g.players[0].power = 3;
-  g.stack.push({ t: "settle" });
+  g.stack.push({ t: "settle", seat: 1 });
   g.decision();
   assert.deepEqual([g.over, g.winner], [false, null]);
   g.stack.push({ t: "verdict" });

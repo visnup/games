@@ -61,7 +61,7 @@ export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 
 const DISCARDS = new Map<string, boolean>();
 /** Whether a Guild card's Prelude discards it. */
-const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*You may discard this/.test(c.text)), DISCARDS.get(c.id)!);
+const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*(Before any other actions, )?you may discard this/i.test(c.text)), DISCARDS.get(c.id)!);
 /** Guild cards by id, grouped by what they do. */
 const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
@@ -133,7 +133,7 @@ export type Choice =
   | { kind: "execute" }
   | { kind: "captive"; owner: number; resource: Resource | null }
   | { kind: "abduct"; card: number }
-  | { kind: "trade"; system: number; slot: number; give: Resource }
+  | { kind: "trade"; system: number; slot: number; give: Resource; as?: Resource }
   | { kind: "reroll"; hits: number; blanks: number }
   | { kind: "declare"; ambition: Ambition }
   | { kind: "swap"; seat: number; give: Card; take: Card }
@@ -546,6 +546,14 @@ export class Game {
     for (const c of p.guild) if (c.suit === r) k++;
     return k;
   }
+  /** Resources of type `r` that `seat` has: their board, and a Cartel's supply. */
+  owned(seat: number, r: Resource) {
+    const p = this.players[seat];
+    let k = p.extra.filter((x) => x === r).length;
+    for (const x of p.slots) if (x === r) k++;
+    if (p.guild.some((c) => CARTELS[c.id] === r)) k += this.supply[r];
+    return k;
+  }
   /** How much of what `a` counts each player has. A Cartel adds its supply to Tycoon. */
   count(a: Ambition, p: Player): number {
     switch (a) {
@@ -850,7 +858,8 @@ export class Game {
             }
             const o = this.players[b.owner];
             if (o && b.owner !== seat && this.has(p, "BC23") && this.controls(s, seat)) {
-              if (o.slots.includes(TYPE[s])) for (const give of new Set(p.slots)) if (give && !o.slots.includes(give) && !o.extra.includes(give)) out.push({ kind: "trade", system: s, slot, give });
+              for (const as of TYPE[s] ? [TYPE[s]!] : this.gateTypes(s))
+                if (o.slots.includes(as)) for (const give of new Set(p.slots)) if (give && !this.owned(b.owner, give)) out.push({ kind: "trade", system: s, slot, give, ...(TYPE[s] ? {} : { as }) });
             }
           }
         }
@@ -993,7 +1002,7 @@ export class Game {
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
       if (MUSTER.includes(id) && p.ships) for (let s = 0; s < this.buildings.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
       if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
-      if (id === "BC17" && this.discard.length) out.push({ kind: "prelude", card });
+      if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && this.players[v].slots.some((r) => r)))) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
       if (id === "BC24" && !turn.fenced && this.supply.relic) p.slots.forEach((r, slot) => r && r !== "relic" && p.slots.indexOf(r) === slot && out.push({ kind: "prelude", card, slot }));
@@ -1715,7 +1724,7 @@ export class Game {
       }
       case "trade": {
         const o = this.buildings[c.system][c.slot]!.owner;
-        const r = TYPE[c.system]!;
+        const r = c.as ?? TYPE[c.system]!;
         const other = this.players[o];
         turn.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} trades ${c.give} for ${o}'s ${r}`);
