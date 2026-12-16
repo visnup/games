@@ -531,6 +531,10 @@ export class Game {
   has(p: Player, id: string) {
     return p.guild.some((c) => c.id === id);
   }
+  /** Weapon icons from resources and cards, for Skirmishers and Court Enforcers. */
+  weapons(p: Player) {
+    return this.holding(p, "weapon");
+  }
   holding(p: Player, r: Resource) {
     let k = 0;
     for (const x of p.slots) if (x === r) k++;
@@ -910,7 +914,7 @@ export class Game {
             for (const target of this.adj[s]) for (let def = 0; def < this.n; def++) if (def !== seat && this.present(target, def)) out.push({ kind: "rifles", system: s, target, defender: def });
           }
         if (this.has(p, "BC14")) {
-          const weapons = this.holding(p, "weapon");
+          const weapons = this.weapons(p);
           this.court.forEach(({ agents }, card) => {
             const rivals = agents.reduce((x, k, o) => x + (o === seat ? 0 : k), 0);
             if (rivals && rivals < weapons) out.push({ kind: "abduct", card });
@@ -1811,7 +1815,7 @@ export class Game {
     b.assaults = assault;
     b.assault = counts;
     this.stack.push({ t: "rolled" });
-    const max = this.has(p, "BC13") ? Math.min(skirmish, this.holding(p, "weapon")) : 0;
+    const max = this.has(p, "BC13") ? Math.min(skirmish, this.weapons(p)) : 0;
     if (max) this.stack.push({ t: "reroll", seat, max, hits, blanks });
     // Seeker Torpedoes
     const torpedoes = seeker ? Math.min(assault, this.fresh[b.system][seat]) : 0;

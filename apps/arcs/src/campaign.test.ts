@@ -3855,6 +3855,21 @@ test("Act III: the second Intermission deals C Fates; only a C Fate has an objec
   assert.equal(g.winner, 2);
 });
 
+test("Skirmishers count every Weapon the player has: the Imperial Trust for the First Regent", () => {
+  const g = start();
+  const p = g.players[0];
+  p.guild.push(COURT.find((c) => c.id === "BC13")!);
+  p.slots.fill(null);
+  g.first = 0;
+  g.trust = ["weapon", "weapon"];
+  const at = 1;
+  g.fresh[at][0] = 3;
+  g.battle = { attacker: 0, defender: 1, system: at, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.roll({ kind: "battle", system: at, defender: 1, assault: 0, skirmish: 3, raid: 0 });
+  // the Skirmishers card's own icon and the Trust's 2
+  assert.equal((g.stack.find((t) => t.t === "reroll") as { max: number }).max, 3);
+});
+
 test("a completed final objective wins only at a chapter's end (Final Objective: Outright Victory)", () => {
   const g = second(start());
   g.era = 3;
