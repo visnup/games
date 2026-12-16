@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
@@ -32,7 +32,6 @@ type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
 type Pick = { seat: number; choice: Choice; text: string; lines: string[]; act: number; chapter: number; hand: number };
 
-/** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 /** No line under a count in no place, a solid one in first, a dotted one in second and a wavy one in third. */
 const UNDERLINES = ["", "underline decoration-1 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4", "underline decoration-wavy decoration-1 underline-offset-4"];
 /** A marker's Power by place: first/second, and /third at 5 players. */
@@ -54,6 +53,7 @@ const removed = (game: Game) =>
   Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? TYPE[s] : null))
     .filter((r) => r !== null)
     .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
+/** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
 /** A preference this browser remembers, `initial` until it's changed. */
@@ -153,6 +153,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     return () => clearTimeout(timeout);
   }, [decision, mine, replaceGone, saved._id]);
 
+  const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
@@ -188,9 +189,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
           {viewing === null && back.length > 0 && (
             <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setViewing(back[0])} title="Take back your last pick">
-              <svg viewBox="0 0 16 16" className="block size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
-              </svg>
+              <Undo className="block size-4" />
             </button>
           )}
           <button className="bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
@@ -217,7 +216,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
             onClick={() => setOpen(true)}
           >
-            {game.over ? "Game over" : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${held !== undefined ? who(held) : decision ? who(decision.seat) : "…"}`}
+            {game.over ? "Game over" : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
           </button>
         ) : game.over ? (
           <>
@@ -236,7 +235,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         ) : mine ? (
           <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
-          <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {held !== undefined ? who(held) : decision ? who(decision.seat) : "…"}</h2>
+          <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {waiting}</h2>
         )}
         {open && viewing === null && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
@@ -294,12 +293,8 @@ const Entry = memo(function Entry({
   view: (k: number) => void;
 }) {
   return (
-    <li key={k} className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-70"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
-      {back && (
-        <svg viewBox="0 0 16 16" className="float-right mt-1 size-3 opacity-40" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-label="You can take this pick back">
-          <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
-        </svg>
-      )}
+    <li className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-70"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
+      {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
       {p.lines
         .flatMap((l) => say(l, who) ?? [])
@@ -608,7 +603,6 @@ function Spoils({ game, seat }: { game: Game; seat: number }) {
   );
 }
 
-/** The face-up discard pile by suit, each suit's numbers in order. */
 /** The face-up discard pile by suit, every base suit listed even when it has none. */
 const faceup = (cards: CardType[]) => {
   const bySuit: Partial<Record<string, CardType[]>> = Object.groupBy(cards, (c) => (c.mandate ? "mandate" : c.suit));
@@ -874,7 +868,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
 }
 
 function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
-  const sorted = [...cards].sort(byHand);
+  const sorted = cards.toSorted(byHand);
   const plays = Object.groupBy(
     (decision?.options ?? []).flatMap((c, i) => (played(c) ? [{ c, i }] : [])),
     ({ c }) => cardName(played(c)!),
@@ -1031,3 +1025,10 @@ function CardText({ text }: { text: string }) {
     </div>
   );
 }
+
+/** The arrow on taking a pick back. */
+const Undo = (props: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
+  </svg>
+);

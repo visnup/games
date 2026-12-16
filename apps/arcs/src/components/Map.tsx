@@ -3,7 +3,7 @@ import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
-import { Building, Icon, Resource, RESOURCE_COLORS } from "./Resource";
+import { Building, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
@@ -19,9 +19,6 @@ const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAI
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
 const [HOLE, GATES, RIM] = [92, 168, 312];
-/** The relic's 4-point star, centered on (112, 144) and 176 across. */
-const STAR =
-  "M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z";
 /** A rift: dark, with pale torn edges. */
 const RIFT = { fill: "#0c0a1c", stroke: "#cfc8b8", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
 /** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
@@ -404,7 +401,7 @@ export function Map({
     return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
   });
   return (
-    <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="map overflow-visible" role="img" aria-label="The map">
+    <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
       <defs>
         <filter id="smudge" filterUnits="userSpaceOnUse" x={-FAR} y={-FAR} width={2 * FAR} height={2 * FAR}>
           <feGaussianBlur stdDeviation={16} />

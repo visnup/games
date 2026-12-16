@@ -1,5 +1,5 @@
 /** The tables this browser has visited, newest first, as `localStorage`'s `tables`: each table's name and when it was last open. */
-export type Visit = { table: string; at: number };
+type Visit = { table: string; at: number };
 
 const KEY = "tables";
 
