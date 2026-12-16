@@ -3422,6 +3422,8 @@ export class Campaign extends Game {
       case "league":
       case "foundries":
       case "settle":
+        this.stack.pop();
+        return;
       case "verdict":
         this.stack.pop();
         return this.verdict();

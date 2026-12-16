@@ -3855,6 +3855,20 @@ test("Act III: the second Intermission deals C Fates; only a C Fate has an objec
   assert.equal(g.winner, 2);
 });
 
+test("a completed final objective wins only at a chapter's end (Final Objective: Outright Victory)", () => {
+  const g = second(start());
+  g.era = 3;
+  g.fate = ["F17", "F9", "F3"];
+  g.objective = [0, 5, 5];
+  g.players[0].power = 3;
+  g.stack.push({ t: "settle" });
+  g.decision();
+  assert.deepEqual([g.over, g.winner], [false, null]);
+  g.stack.push({ t: "verdict" });
+  g.decision();
+  assert.deepEqual([g.over, g.winner], [true, 0]);
+});
+
 test("describe words every option, and say every log line, of random campaign games through Act III", () => {
   const who = (s: number) => ["Red", "Teal", "Gold", "White", "the Empire", "the Blight", "the Free States"][s];
   for (let seed = 0; seed < 6; seed++) {
