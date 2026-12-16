@@ -704,7 +704,8 @@ test("Extortion counts the play area and discards off the board, not from frozen
   const card = CAMPAIGN_CARDS.get("F323")!;
   g.court[1] = { card, agents: [0, 0, 0] };
   g.crisis(card);
-  assert.deepEqual([g.players[0].slots[0], g.players[1].slots[0], g.trust], ["weapon", null, ["weapon"]]);
+  g.decision();
+  assert.deepEqual([g.players[0].slots[0], g.players[1].slots[0], g.trust],["weapon", null, ["weapon"]]);
 });
 
 test("Partisan: seizing Provokes Outrage instead of discarding a card; getting the initiative advances 1, and an ambition won without its Outrage 2", () => {
@@ -2866,6 +2867,7 @@ test("Magnate's Act III: Prospectors builds a city on any planet without its Mon
   g.court.push(extortion);
   g.issued++;
   g.crisis(extortion.card);
+  g.apply(g.decision()!.options[0]);
   assert.deepEqual([g.players[0].slots[0], g.players[1].slots[0], g.players[2].slots.filter(Boolean).length], [null, null, 1]);
   // a Closed Economy: a Regent without the Monopoly can't tax an Empire-controlled city
   g.regent = [true, true, false];
@@ -5083,4 +5085,159 @@ test("Sworn Guardians bars stealing from the Arsenal, the Well and the Hoard", (
   assert.deepEqual(steals(), []);
   d.guild.pop();
   assert.ok(steals().length >= 2);
+});
+
+test("F1618 Feudal Courts — ransack a Court-token card", () => {
+  // F1618: "To influence or secure a card that has a Court token, you must be a Lord or Vassal in the respective Fief." "When a player Ransacks the Court, they can secure a card that has a Court token only if they destroyed a city in the respective Fief."
+  const g = start();
+  g.laws.push("F1618");
+  const i = g.court.findIndex((c) => c.card.kind === "guild");
+  const j = g.court.findIndex((c, k) => c.card.kind === "guild" && k > i);
+  g.court[i].agents[1] = 1;
+  g.court[j].agents[1] = 1;
+  g.courts = [{ card: g.court[i].card, fief: 2 }];
+  g.lord = (c) => (c === 2 ? 1 : null);
+  g.vassal = (seat, c) => c === 2 && seat === 2;
+  const offered = (seat: number, system: number) => {
+    g.battle = { ...g.battle!, system } as typeof g.battle;
+    return (g.options({ t: "ransack", seat, victim: 1 }) ?? []).flatMap((c) => (c.kind === "ransack" ? [c.card] : []));
+  };
+  assert.deepEqual([offered(0, 9).includes(i), offered(0, 9).includes(j)], [false, true]);
+  assert.equal(offered(2, 12).includes(i), false);
+  assert.equal(offered(2, 9).includes(i), true);
+});
+
+test("F323 Extortion", () => {
+  // F323: "the player with most of it, or the players tied for the most of it, must discard 1 resource of that type". 9.2.1 FAQ: "Can I rearrange resources when I lose a resource? No, only when gaining."
+  const g = start();
+  g.players.forEach((p) => (p.slots = p.slots.map(() => null)));
+  const p = g.players[0];
+  p.slots[0] = "material";
+  p.slots[1] = "fuel";
+  p.lore.push("F1202");
+  g.hoard = ["material"];
+  g.league = ["material"];
+  g.supply.material -= 3;
+  g.supply.fuel--;
+  g.players[1].slots[0] = "fuel";
+  g.supply.fuel--;
+  const card = CAMPAIGN_CARDS.get("F323")!;
+  g.court[1] = { card, agents: [0, 0, 0] };
+  g.stack = [];
+  g.crisis(card);
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options], [0, [{ kind: "extort", slot: 0 }, { kind: "extort", slot: HOARD }]]);
+  const material = g.supply.material;
+  g.apply({ kind: "extort", slot: HOARD });
+  while (g.decision()) g.apply(g.decision()!.options[0]);
+  assert.deepEqual([g.hoard, g.league, p.slots[0], p.slots[1], g.supply.material - material], [[], ["material"], "material", null, 1]);
+});
+
+test("F325B Escape the Reach, Content with Your Riches", () => {
+  // F325B: "you must scrap 1 Monopoly you have and all of your resources of that Monopoly type." 13.3.2: "count everything in your play area, including on cards"
+  const g = start();
+  const p = g.players[0];
+  g.fate[0] = "F3";
+  g.monopolies = [null, null, null, null, 0];
+  g.players.forEach((q) => (q.slots = q.slots.map(() => null)));
+  p.slots[0] = "psionic";
+  p.lore.push("F1403");
+  g.well = 2;
+  g.players[1].slots[0] = "psionic";
+  g.supply.psionic = 0;
+  const removed = g.removed[4];
+  g.stack = [{ t: "riches", seat: 0 }];
+  g.apply({ kind: "demand", resource: "psionic" });
+  assert.deepEqual([g.monopolies[4], p.slots[0], g.well, p.lore.includes("F1403"), g.players[1].slots[0], g.removed[4] - removed], [null, null, 0, true, "psionic", 3]);
+});
+
+test("F216 Armistice scatter", () => {
+  // F216: "You must place all agents from here and the card to which it's attached onto any other Court cards."
+  const g = fated("F2");
+  g.stack = [{ t: "armistice", seat: 0 }];
+  g.apply({ kind: "armistice", card: 1 });
+  g.court[1].agents = [2, 1, 0];
+  g.players[0].agents -= 2;
+  g.players[1].agents--;
+  const host = g.court[1].card;
+  const council = g.court.findIndex((c) => c.card.kind === "council");
+  const before = g.court.map((c) => c.card);
+  g.take(0, 1, "captives");
+  const d = g.decision()!;
+  const cards = d.options.flatMap((o) => (o.kind === "scatter" ? [g.court[o.card].card] : []));
+  assert.equal(d.seat, 0);
+  assert.ok(cards.includes(g.court[council].card) && !cards.includes(host) && cards.every((c) => before.includes(c)));
+  for (let x = g.decision(); x?.options[0].kind === "scatter"; x = g.decision()) g.apply(x.options.find((o) => o.kind === "scatter" && o.card === council)!);
+  assert.deepEqual([g.court[council].agents[0], g.court[council].agents[1]], [2, 1]);
+});
+
+test("CC13 Crisis (host buried, attachment slides)", () => {
+  // 13.2.4: "If a card with an attached card is removed from the Court in any way, slide the attached card down"
+  const g = start();
+  const i = g.court.findIndex((c) => c.card.id === "CC13");
+  g.court[i].agents = [0, 2, 0];
+  g.players[1].agents -= 2;
+  const armistice = CAMPAIGN_CARDS.get("F216")!;
+  g.attachments.push({ under: g.court[i].card, card: armistice });
+  g.issued++;
+  const deck = g.courtDeck.length;
+  const agents = g.players[1].agents;
+  g.crisis(g.court[i].card);
+  assert.deepEqual([g.court[i].card.id, g.court[i].agents, g.players[1].agents, g.courtDeck.length], ["F216", [0, 2, 0], agents, deck + 1]);
+});
+
+test("F713 Crisis", () => {
+  // 13.2.4: "If a card is removed from the Court in any way and it has an attached card, refill the Court by sliding down the attached card. Place all agents from the removed card onto the previously attached card."
+  const g = start();
+  const chaos = FATE_CARDS.F713;
+  const officers = CAMPAIGN_CARDS.get("F702")!;
+  const armistice = CAMPAIGN_CARDS.get("F216")!;
+  g.court.push({ card: chaos, agents: [0, 0, 0] }, { card: officers, agents: [0, 2, 0] });
+  g.attachments.push({ under: officers, card: armistice });
+  g.issued += 3;
+  g.players[1].agents -= 2;
+  const i = g.court.length - 1;
+  g.crisis(chaos);
+  assert.ok(g.attachments.some((x) => x.under === chaos && x.card === officers));
+  assert.deepEqual([g.court[i].card, g.court[i].agents], [armistice, [0, 2, 0]]);
+});
+
+test("F816 The Young Light", () => {
+  // F813: Faithful cards are "a new suit". A Union sits only by a face-up card of its own suit.
+  const g = start();
+  const unions = CAMPAIGN_COURT.filter((c) => c.name.endsWith("Union"));
+  g.players[1].guild.push(...unions);
+  g.played = [{ seat: 0, card: { ...FAITHFUL[3], suit: "wisdom" }, up: true }];
+  g.turn = { ...g.turn!, seat: 1 };
+  assert.ok(!g.preludes(1).some((c) => c.kind === "prelude" && unions.some((u) => u.id === c.card)));
+});
+
+test("F204 Book of Liberation", () => {
+  // F2203: "Return … all buildings on the gate. (Don't take any of these as Trophies. This does not count as harm.)"
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  g.grant(0, "F204");
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  const p = g.players[0];
+  g.buildings[1] = [
+    { owner: g.F, kind: "starport", damaged: false },
+    { owner: 0, kind: "starport", damaged: false },
+  ];
+  p.starports--;
+  g.freeStarports--;
+  for (const b of g.buildings[0]) if (b) g.restore(b.owner, b.kind === "city" ? CITY : STARPORT);
+  g.buildings[0] = [{ owner: g.F, kind: "city", damaged: false }];
+  g.freeCities--;
+  g.fresh[1][0] = 3;
+  p.ships -= 3;
+  const cities = g.freeCities;
+  g.apply({ kind: "move", from: 1, to: 0, fresh: 3, damaged: 0 });
+  assert.deepEqual([g.passages.includes(0), g.buildings[0], g.freeCities - cities], [true, [], 1]);
+  const d = g.decision()!;
+  assert.deepEqual(d.options, [
+    { kind: "break", slot: 0 },
+    { kind: "break", slot: 1 },
+  ]);
 });

@@ -161,6 +161,7 @@ export type CampaignChoice =
   | { kind: "portal"; system: number }
   | { kind: "unclue"; clue: number }
   | { kind: "stow"; card: boolean }
+  | { kind: "extort"; slot: number }
   | { kind: "eat"; of: number }
   | { kind: "haven"; system: number }
   | { kind: "spread"; system: number; says: "cluster" | "symbol" | "false" }
@@ -290,6 +291,7 @@ export type CampaignTask =
   | { t: "hide"; seat: number }
   | { t: "unclue"; seat: number }
   | { t: "stow"; seat: number; r: Resource; to: "hoard" | "well" | "arsenal" }
+  | { t: "extort"; seat: number; r: Resource }
   | { t: "eat"; seat: number; owner: number }
   | { t: "rumors"; seat: number }
   | { t: "collect"; seat: number; from: number; resource: Resource }
@@ -1205,7 +1207,10 @@ export class Campaign extends Game {
     }
     for (let i = this.court.length - 1; i >= 0; i--) {
       const { card } = this.court[i];
-      if (card.kind === "guild" && card.suit === r) this.scrapped.push(this.remove(i));
+      if (card.kind !== "guild" || card.suit !== r) continue;
+      this.court[i].agents.forEach((k, owner) => (this.players[owner].agents += k));
+      this.court[i].agents.fill(0);
+      this.scrapped.push(this.remove(i));
     }
     this.log?.(`${seat ?? "Planet-Eater Loose"} breaks ${name(s)}`);
     if (seat !== undefined) this.advance(seat, 6, 2);
@@ -1705,11 +1710,20 @@ export class Campaign extends Game {
       .filter((s) => (this.regent[s] && (s !== seat || this.govern[0] !== "war")) || (!this.regent[s] && subject(s)))
       .map((s): Task => ({ t: "demand", seat, from: s }));
   }
-  /** Removes Court card `i` without anyone securing it: its agents go home and the Court refills. */
+  /** Command Chaos and Plot to Kidnap: card `id` in the Court row, as a Court card or an attached card, attaches to `to`. */
+  kidnap(to: Court, id: string) {
+    const j = this.court.findIndex((c) => c.card.id === id);
+    const k = this.attachments.findIndex((x) => x.card.id === id && x.under !== to);
+    const card = j >= 0 ? this.remove(j) : k >= 0 ? this.attachments.splice(k, 1)[0].card : null;
+    if (card) this.attachments.push({ under: to, card });
+  }
+  /** Removes Court card `i` without anyone securing it: its agents go home, or onto its attached card as that slides down, and the Court refills. */
   remove(i: number) {
     const [{ card, agents }] = this.court.splice(i, 1);
-    agents.forEach((k, owner) => (this.players[owner].agents += k));
+    const slides = this.attachments.some((x) => x.under === card);
+    if (!slides) agents.forEach((k, owner) => (this.players[owner].agents += k));
     this.refill(i);
+    if (slides) this.court[i].agents = agents;
     return card;
   }
   /** Campaign Kit One's Guild Conspiracy: Court slot `i` refills with the discard pile's topmost Guild card, and `card` is buried in a shuffled Court deck. */
@@ -2193,7 +2207,7 @@ export class Campaign extends Game {
     const out: (number | null)[] = [];
     const overdrive = this.knows(seat, "F2202") && this.controls(s, seat);
     this.buildings[s].forEach((b, i) => {
-      if (b?.kind !== "starport" || (b.owner !== seat && this.spares(seat, b.owner))) return;
+      if (b?.kind !== "starport") return;
       if (b.owner === seat || (b.owner === this.F ? this.uses(seat, s) : b.owner < this.n && overdrive)) out.push(i);
     });
     const f = this.flagship[seat];
@@ -3209,6 +3223,15 @@ export class Campaign extends Game {
         return this.players[t.owner].captives.flatMap((k, of) => (k ? [{ kind: "eat", of } as Choice] : []));
       case "stow":
         return [{ kind: "stow", card: true }, { kind: "stow", card: false }];
+      case "extort": {
+        const p = this.players[t.seat];
+        const out: Choice[] = [];
+        p.slots.forEach((x, slot) => x === t.r && out.push({ kind: "extort", slot }));
+        if (p.extra.includes(t.r)) out.push({ kind: "extort", slot: -1 });
+        if (p.lore.includes("F1202") && this.hoard.includes(t.r)) out.push({ kind: "extort", slot: HOARD });
+        if (t.r === "psionic" && p.lore.includes("F1403") && this.well) out.push({ kind: "extort", slot: WELL });
+        return out.length ? out : null;
+      }
       case "unclue":
         return this.clues.slice(0, 6).map((_, clue) => ({ kind: "unclue", clue }));
       case "hide": {
@@ -4227,6 +4250,16 @@ export class Campaign extends Game {
         const { owner } = this.stack.pop() as Extract<Task, { t: "eat" }>;
         this.players[owner].captives[c.of]--;
         this.eaten[c.of] = (this.eaten[c.of] ?? 0) + 1;
+        return;
+      }
+      case "extort": {
+        const { seat, r } = this.stack.pop() as Extract<Task, { t: "extort" }>;
+        const p = this.players[seat];
+        if (c.slot === -1) p.extra.splice(p.extra.indexOf(r), 1);
+        else if (c.slot === HOARD) this.hoard.splice(this.hoard.indexOf(r), 1);
+        else if (c.slot === WELL) this.well--;
+        else p.slots[c.slot] = null;
+        this.supply[r]++;
         return;
       }
       case "stow": {
@@ -5863,22 +5896,11 @@ export class Campaign extends Game {
       case "F324":
         // Extortion: whoever has the most of a type, ties included, discards 1 of it
         this.courtDiscard.push(this.remove(i));
-        // "most of it" counts the play area. The discard comes off the board, else the Hoard or the Well: frozen ones and a Monopoly's supply stay.
-        for (const r of RESOURCES) {
+        // "most of it" counts the play area. The player picks the discard off the board, the Hoard or the Well: frozen ones and a Monopoly's supply stay.
+        for (const r of [...RESOURCES].reverse()) {
           const have = this.players.map((_, seat) => this.owned(seat, r));
           const most = Math.max(...have);
-          if (!most) continue;
-          this.players.forEach((p, seat) => {
-            if (have[seat] !== most) return;
-            const i = p.slots.indexOf(r);
-            const j = p.extra.indexOf(r);
-            if (i >= 0) p.slots[i] = null;
-            else if (j >= 0) p.extra.splice(j, 1);
-            else if (p.lore.includes("F1202") && this.hoard.includes(r)) this.hoard.splice(this.hoard.indexOf(r), 1);
-            else if (r === "psionic" && p.lore.includes("F1403") && this.well) this.well--;
-            else return;
-            this.supply[r]++;
-          });
+          if (most) for (const seat of this.order().reverse()) if (have[seat] === most) this.stack.push({ t: "extort", seat, r });
         }
         return;
       case "F1406":
@@ -5927,6 +5949,7 @@ export class Campaign extends Game {
         }
         const u = this.unions.findIndex((x) => x.card.id === "F816" || x.card.id === "F825");
         if (u >= 0) this.attachments.push({ under: card, card: this.unions.splice(u, 1)[0].card });
+        for (const id of ["F816", "F825"]) this.kidnap(card, id);
         for (const p of this.players) {
           const top = p.hand.reduce((best, x, k) => (x.faithful && (best < 0 || x.number > p.hand[best].number) ? k : best), -1);
           if (top >= 0) this.discard.push(...p.hand.splice(top, 1));
@@ -5938,6 +5961,7 @@ export class Campaign extends Game {
           const k = pile.findIndex((c) => c.id === "F702");
           if (k >= 0) this.attachments.push({ under: card, card: pile.splice(k, 1)[0] });
         }
+        this.kidnap(card, "F702");
         const rogues = this.courtDiscard.filter((c) => ROGUES.includes(c.id));
         if (!rogues.length) return;
         this.courtDiscard = this.courtDiscard.filter((c) => !ROGUES.includes(c.id));
@@ -6231,6 +6255,7 @@ export class Campaign extends Game {
       this[pile] = this[pile].filter((x) => x !== r);
     }
     if (r === "weapon" && this.has(p, "F1503")) [k, this.arsenal] = [k + this.arsenal, 0];
+    if (r === "psionic" && p.lore.includes("F1403")) [k, this.well] = [k + this.well, 0];
     this.removed[i] += k;
     this.monopolies[i] = null;
     this.retired.push(i);

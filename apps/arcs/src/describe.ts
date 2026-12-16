@@ -463,6 +463,10 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       const t = g.stack.at(-1) as { r?: string; to?: string };
       return c.card ? `Place the ${t.r} on the ${t.to === "hoard" ? "Pirate Hoard" : t.to === "well" ? "Well of Empathy" : "Arsenal Keepers"}` : `Keep the ${t.r} in my slots`;
     }
+    case "extort": {
+      const r = (g.stack.at(-1) as { r?: string }).r;
+      return c.slot === HOARD ? `Discard the ${r} on the Pirate Hoard` : c.slot === WELL ? `Discard a ${r} on the Well of Empathy` : `Discard the ${r} in my slots`;
+    }
     case "unclue":
       return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
     case "clue":

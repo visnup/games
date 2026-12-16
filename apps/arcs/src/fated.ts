@@ -1518,6 +1518,8 @@ const kit: Step = (g, d) => {
 Object.assign(FATED, {
   /** The Hoard, the Well and Arsenal Keepers take what they can hold, as before the choice existed. */
   stow: (_g: Game, d: Decision) => first(d, "stow", (o) => o.card),
+  /** Extortion's discard comes off the board first, as before the choice existed. */
+  extort: (_g: Game, d: Decision) => first(d, "extort"),
   /** The Protector repairs the spender's own ships, as before it repaired any. */
   salve: (_g: Game, d: Decision) => first(d, "salve", (o) => o.owner === d.seat) ?? first(d, "stop"),
   /** The oldest Clue comes off, as before the choice existed. */
