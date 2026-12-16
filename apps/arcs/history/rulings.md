@@ -45,6 +45,10 @@
   - Each A Fate forced, 4,000 campaigns (±0.045): the Steward 0.993×, the Founder 0.929×, the Magnate 1.141×, the Advocate 0.998×, the Caretaker 1.026×, the Partisan 1.005×, the Admiral 0.865× and the Believer 1.071×. The Magnate and the Admiral sit 3 standard errors from fair.
   - Hard (`search16`) in every seat, 2,000 campaigns: 1.004× (±0.063).
   - Among bots, the Conspirator still won 63.7% of the campaigns it was held in (848), the Warden's Act III 49.9% and the Hegemon's Act III 40.8%.
+- 2026-12-16, the held-out check of the ruling prompt (`rules/prompt.md`). Each of 18 questions ran on Opus and on Fable, on a corpus with its answer removed (`corpus.ts --without`).
+  - Nine had an official answer. Both models got eight right. Both got the 7.7.4 question wrong in the same way: without the 7.7.4 FAQ, they read the multiple-cities FAQ on 7.7.1 as letting a later Outrage discard a ransacked card. That's the first audit's mistake. Both called it "the FAQ decides it".
+  - Nine were the user's rulings. Both models matched six. Both disagreed with three: Regents may add any number of Imperial ships to an attack (the Rogue Admirals FAQ), Fire Rifles isn't a Battle for "Copy to battle" triggers (the rules FAQ on 5.2.2 and the Galactic Rifles FAQ), and the player taking their turn orders Outrage Spreads' Outrages (22.1.2).
+  - Opus and Fable gave the same ruling on all 18. Their agreement never flagged the wrong answer, so a second run of the same prompt adds little.
 - 2026-12-16, the reach count (`scripts/reach.ts`, `fated` in every seat, 1,500 campaigns at 2 to 4 players). Of the missing rules it watches, these came up:
   - Someone held The Arbiter at a chapter's end in 39.3% of campaigns.
   - A law of a Fate nobody holds stayed at a chapter's end in 32.5%.
