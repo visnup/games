@@ -772,10 +772,12 @@ export const TRY: Record<string, Step> = {
     if (!c.fragments.some(goal)) return;
     const dist = hops(c, goal);
     const need = (s: number) => 1 + Math.max(0, ...c.fresh[s].map((k, o) => (o === d.seat || o === c.B ? 0 : k)));
+    const targets = c.fragments.filter(goal);
+    const from = targets.map((s) => hops(c, (t) => t === s));
     let best: number | undefined;
     d.options.forEach((o, i) => {
       if (o.kind !== "move" || o.flagship || o.damaged || !(dist[o.to] < dist[o.from])) return;
-      const target = c.fragments.filter(goal).reduce((x, s) => (hops(c, (t) => t === s)[o.to] < hops(c, (t) => t === x)[o.to] ? s : x));
+      const target = targets[targets.reduce((x, _, k) => (from[k][o.to] < from[x][o.to] ? k : x), 0)];
       if (o.fresh < need(target)) return;
       const b = best === undefined ? undefined : (d.options[best] as Of<"move">);
       if (!b || dist[o.to] < dist[b.to] || (dist[o.to] === dist[b.to] && o.fresh < b.fresh)) best = i;
