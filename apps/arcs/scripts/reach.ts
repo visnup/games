@@ -35,7 +35,7 @@ const CHAPTER: Record<string, (g: Campaign) => boolean> = {
 export function reach(seed: number, n: number) {
   const out: Record<string, number> = {};
   const bump = (k: string) => (out[k] = (out[k] ?? 0) + 1);
-  const bot = fated();
+  const bot = fated(undefined, (process.env.ADD ?? "").split("+").filter(Boolean));
   for (let i = 0; i < n; i++) {
     const players = 2 + ((seed + i) % 3);
     const g = new Campaign({ players, rng: mulberry32(100_003 * seed + i), policies: bot });
@@ -53,6 +53,7 @@ export function reach(seed: number, n: number) {
       for (const [k, f] of Object.entries(AT)) if (f(g, d.seat, pick, d.options)) (bump(`events ${k}`), hit.add(k));
       for (const kind of new Set(d.options.map((o) => o.kind))) bump(`offered ${kind}`);
       bump(`taken ${pick.kind}`);
+      if (d.options.some((o) => o.kind === "stop")) for (const kind of new Set(d.options.map((o) => o.kind))) (bump(`beside ${kind}`), pick.kind === "stop" && bump(`stopped ${kind}`));
       g.apply(pick);
     }
     end();
@@ -68,7 +69,7 @@ if (import.meta.main) {
   const n = t.campaigns;
   console.log(`${n} campaigns of fated in every seat, 2 to 4 players\n`);
   for (const k of [...Object.keys(AT), ...Object.keys(CHAPTER)]) console.log(`${(((t[`campaigns ${k}`] ?? 0) / n) * 100).toFixed(1).padStart(5)}% of campaigns, ${String(t[`events ${k}`] ?? 0).padStart(6)} times: ${k}`);
-  console.log("\noption kinds: decisions offering them, times taken");
+  console.log("\noption kinds: decisions offering them, times taken, offered beside stop, stop taken then");
   const kinds = Object.keys(t).filter((k) => k.startsWith("offered ")).map((k) => k.slice(8));
-  for (const k of kinds.sort((a, b) => (t[`taken ${a}`] ?? 0) / t[`offered ${a}`] - (t[`taken ${b}`] ?? 0) / t[`offered ${b}`])) console.log(`${String(t[`offered ${k}`]).padStart(8)} ${String(t[`taken ${k}`] ?? 0).padStart(8)}  ${k}`);
+  for (const k of kinds.sort((a, b) => (t[`taken ${a}`] ?? 0) / t[`offered ${a}`] - (t[`taken ${b}`] ?? 0) / t[`offered ${b}`])) console.log(`${String(t[`offered ${k}`]).padStart(8)} ${String(t[`taken ${k}`] ?? 0).padStart(8)} ${String(t[`beside ${k}`] ?? 0).padStart(8)} ${String(t[`stopped ${k}`] ?? 0).padStart(8)}  ${k}`);
 }

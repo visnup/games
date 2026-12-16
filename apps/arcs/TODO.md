@@ -45,7 +45,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 0. **Rulings from the texts.** The `ruling` skill runs `rules/prompt.md`, which rules on one question from `rules/corpus.md` alone, without the engine's code. Run it twice on each reading nobody has confirmed in `RULINGS.md`. Bring the user only what it marks open, one question at a time. A fix that changes a test's expected value reruns the prompt on that question.
 1. **Where bugs come from.** Each new fix in `history/rulings.md` names its source and adds to the table there.
-2. **A guard on `stop`.** Every option kind a decision offers beside `stop` is named by a `fated` or Medium step, or sits in a skip list with its reason. Then a new kind can't fall silently to `stop`.
+2. **A guard on `stop`.** `src/stop.test.ts` lists 19 option kinds `fated` always stops on, beside `stop`. Shrink that list.
 3. **How many remain: a pilot.** Capture–recapture on one card set at one commit, by different methods so they don't share blind spots: one reads text to code, one code to text, and the tests from step 4 count as a third. Their overlap estimates the set's total (10 found by each, 5 by both, means about 20). The two past audits can't serve: the second ran after the first's fixes.
 4. **Every ability has a test.** A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. About 400 to 450 abilities across the engine's 246 card ids. Order:
    1. The FAQ first: 39 rules FAQ entries and 225 card FAQ answers, each a test with the official answer. Only 8 tests mention a FAQ now.

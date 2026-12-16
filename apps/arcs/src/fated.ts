@@ -724,6 +724,20 @@ export const TRY: Record<string, Step> = {
     });
     return best;
   },
+  /** Return Favors: force the deal whose playouts to the chapter's end beat stopping, on 4 seeds. */
+  force(g, d) {
+    const stop = d.options.findIndex((o) => o.kind === "stop");
+    if (stop < 0 || !d.options.some((o) => o.kind === "force")) return;
+    const c = g as Campaign;
+    const worth = (i: number) => [1, 2, 3, 4].reduce((x, seed) => x + outlook(c, i, seed, [d.seat], false, 0)[0], 0);
+    let [pick, top] = [stop, worth(stop)];
+    d.options.forEach((o, i) => {
+      if (o.kind !== "force") return;
+      const w = worth(i);
+      if (w > top) [pick, top] = [i, w];
+    });
+    return pick;
+  },
   /** The Planet Breaker takes every Fragment it can. */
   shards: take("fragment"),
   /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's. */
@@ -1627,6 +1641,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * 29.5% (`act.ts --force`, 4,000 campaigns a side).
  * The Pathfinder's `survey`, which plays for an Influence pip where the kit's Uncover works: with `KIT=1`, Act II 27.3%
  * complete to 29.8%, wins 23.6% to 23.3% (`act.ts --force`, 4,000 campaigns a side). Without the kit it never plays.
+ * `force`, forcing a Summit deal for a Favor when playouts beat stopping: 0.993× a fair share to 1.068× (±0.029), in
+ * every seat, 10,000 paired campaigns, about 7% slower. Council Intrigue's `place` (1.004×) and Feudal Courts' `court` (0.988×) didn't help.
  */
 export const PLAYER = [
   "lean",
@@ -1677,6 +1693,7 @@ export const PLAYER = [
   "survey",
   "leave2",
   "riot",
+  "force",
 ];
 
 let bot: Policy | undefined;
