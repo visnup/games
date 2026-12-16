@@ -1,0 +1,27 @@
+# Campaign Kit One
+
+- 2026-12-15, the first pass: `fated` in every seat, 5,000 campaigns with the kit off and 4,992 with it on (`KIT=1`, 8 errors), each Fate's seats pooled. Most Fates moved by less than the noise. These moved by more:
+
+  | Fate        | Act | Complete, off | Complete, on | Wins, off | Wins, on |
+  | ----------- | --- | ------------- | ------------ | --------- | -------- |
+  | Admiral     | I   | 1.1%          | 0.0%         | 31.1%     | 27.0%    |
+  | Founder     | I   | 28.8%         | 23.8%        | 30.4%     | 32.0%    |
+  | Advocate    | I   | 35.0%         | 30.1%        | 34.2%     | 33.4%    |
+  | Magnate     | I   | 40.5%         | 49.5%        | 35.8%     | 35.1%    |
+  | Pathfinder  | II  | 35.7%         | 25.2%        | 20.0%     | 19.1%    |
+  | Warden      | II  | 42.9%         | 50.3%        | 34.9%     | 36.5%    |
+  | Warden      | III | 39.1%         | 44.3%        | 39.1%     | 44.3%    |
+  | Conspirator | III | 62.6%         | 58.3%        | 63.2%     | 59.2%    |
+
+  Each Fate held 500 to 3,700 seats a side, so a completion rate's noise is 1 to 2.5 points. The kit's Admiral has a new Act I objective, and `fated` never completed it. The Founder and the Warden have no kit tweaks, so the core rules moved them. `fated` never picks the Steward, the lowest in `WORTH`, so this pass doesn't measure its tweaks.
+
+- The 8 errors: Free States Revolt offered gains forever while overflow returned them to the supply (6), and Poach asked about a Rival with nothing left to take (2). Revolt now gains at most the supply it started with, and Poach skips such a Rival. A rerun of the kit's 5,000 campaigns had no errors, and no Fate moved past the noise.
+- The Pathfinder's funnel with the kit on: its triggers and links held, but it found the Portal on 1.67 spaces a campaign against 2.20 with the kit off. It took Influence 3.88 times a campaign against 5.15. The kit makes Uncover an Influence action, and the base card makes it a free Prelude action. The step `survey` leads or follows with an Influence pip when the Flagship sits where Uncover works. With `KIT=1`, `act.ts --force` at 4,000 campaigns a side moved Act II from 27.3% complete to 29.8%, and wins from 23.6% to 23.3% (±0.9). I adopted it.
+- The Founder's and the Advocate's Act I funnels, kit off and on (3,000 campaigns each). The Founder was an Outlaw at 52% of its chances with the kit on, against 73% off. Under the kit a Regent becomes an Outlaw only by declaring an ambition, and `leave` takes that offer only in chapter 1. `leave2` also leaves in chapter 2. With `KIT=1` against `fated`, at 8,000 campaigns a side, it moved Act I from 20.7% complete to 35.7%, and wins from 35.9% to 34.9% (±1.1). I adopted it. A step that leads to declare in chapter 1, so the Founder can leave, changed nothing (21.2%, 36.0%). I dropped it. The Advocate's losses spread over its links: a Guild card was attached under a Court card at 29% of its chances, against 35% off.
+- The Conspirator's Act III funnel, kit off and on (about 1,500 campaigns each): 62.9% complete against 58.9%. Every link held at the same rate, so no step suggests itself.
+- A kit pass with `survey` and `leave2` (`fated` in every seat, 5,000 campaigns): the Founder's Act I went from 23.9% complete to 35.2%, wins 31.8% to 31.7%. The Pathfinder's Act II went from 25.3% to 29.0%, wins 19.4% to 18.4%. The Founder now completes more often than with the kit off (28.8%).
+- Under the kit, Guild Envoys Convene buries unagented Guild cards at every Council, and `recover2` attaches the Advocate's recovered cards under Guild cards first. Dropping `recover2` with `KIT=1` against `fated` (8,000 campaigns a side) moved the Advocate's Act I from 32.0% complete to 27.8%, with wins at 37.2% both ways. So `recover2` still pays under the kit. The burying does explain most of the Advocate's kit loss: with it turned off in a scratch edit, the Advocate's funnel completed 37.4%, against 32.6% with it and 40.0% with the kit off (3,000 campaigns each).
+- `shield`: the kit Advocate influences an unagented Guild card with a card attached, so Guild Envoys can't bury it. With `KIT=1` against `fated` (8,000 campaigns a side): 32.0% complete to 31.9%, wins 37.2% to 37.3%. I dropped it.
+- 2026-12-15, the changed Fates `fated` never picks or moved without a cause. The Steward dealt to one seat (`campaign.ts --fate F1`, 8,000 campaigns a side): Act I 25.2% complete off and 75.1% on, wins 35.2% and 35.5%. Act II 8.0% and 15.4%. The Warden's Act II funnel: 33.5% and 37.1%, with every link at the same rate. The Peacekeeper's: 10.9% and 11.0%. The Peacekeeper's kit funnel ran after the Outlaws' Ransack of the Council went in.
+- 2026-12-15, the kept Steward's Act II: its Imperial Trust fills only through Demands, about 4 resources an Act, and nothing drains it before the Act's end. `tribute` sets Escalation when it isn't the policy, which collects no Demand that time. Enforcing whatever the policy (`tribute2`, in place of `tribute`): 8.2% complete to 6.9%, wins 30.1% to 30.6% (`act.ts --kept`, 3,000 campaigns a side). I dropped it.
+- 2026-12-15, the kept Partisan's Act II: it was offered Partisan Seizing's Outrage 10.6 times an Act and never took it. People's Hero held at 30% of its chances. Provoking Outrage discards Guild cards of that type, so `riot` seizes with Outrage only of a type it holds no resource or Guild card of, where Rivals hold the fewest Guild cards. `act.ts --kept`, 3,000 campaigns a side: 5.5% complete to 19.4%, wins 35.6% to 36.4%. I adopted it.

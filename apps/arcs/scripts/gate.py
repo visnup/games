@@ -2,7 +2,7 @@
 # dependencies = ["lightgbm", "numpy"]
 # ///
 """
-Fits a gate to `gate.ts`'s paired forks (rung 1 in `TODO.md`): LightGBM models of what taking the
+Fits a gate to `gate.ts`'s paired forks (Gates, in `TODO.md`): LightGBM models of what taking the
 step's play gains over the bot's, in wins, Act completion and spaces left at the Act's end. A fifth of the chunks are held out. On them it prints what each rule gains over never taking the play, in fair
 share and points of completion, ±2 standard errors: always, `--hand`'s rule, and the gate. With `--kind all`'s forks, it first prints each kind's gain. Then the
 features that split each model most, and the wins model's first splits, for wording the trigger.

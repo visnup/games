@@ -2,7 +2,7 @@
 # dependencies = ["lightgbm", "numpy"]
 # ///
 """
-Fits a campaign policy to `campdata.ts`'s rows (rung 5 in `TODO.md`), one model for card decisions
+Fits a campaign policy to `campdata.ts`'s rows (rung 5, in `TODO.md` and `history/campaign.md`), one model for card decisions
 and one for actions. Each option's label is its playouts' mean `value` less the pick's. A fifth of the
 campaigns are held out. Prints the held-out gain over `fated`'s pick, in points of `value` a decision,
 for the model's choice and for the race's best option, which no policy without playouts can match.

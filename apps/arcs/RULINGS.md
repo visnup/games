@@ -1,6 +1,10 @@
 # Rulings
 
-These are the engine's readings where the rules or the components leave something open. The user confirmed all of them on 2026-12-04.
+These are the engine's readings where the rules or the components leave something open. Each list says whether the user confirmed it.
+
+## The base game
+
+The user confirmed all of these on 2026-12-04.
 
 - Adjacency: systems sharing a thin border are adjacent (rule 4.3.2). In each cluster the planets form a chain, `c.1`–`c.2`–`c.3`, so `c.1` and `c.3` aren't adjacent. Neighboring clusters' planets share a thin border only at 2.3–3.1 and 5.3–6.1, which the FAQ confirms. Thick cracks separate clusters 1|2, 3|4, 4|5 and 6|1.
 - A resource fills the leftmost empty open slot. A city returning to the board moves resources out of the slots it covers, into the leftmost empty ones. After every gain, and any discards it forces, the player arranges their resources (`arrange`), as rule 9.2.1 allows. The options fill the slots that cost a raid the most keys first, since an empty slot can't be raided. Options that only swap resources between slots of equal cost count as one. The user asked for this on 2026-12-05.
@@ -26,6 +30,8 @@ The user confirmed all the Court card readings on 2026-12-04:
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
 - Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
 
+## Five players
+
 Five players follow the Beyond the Reach print-and-play's fifth-player kit: all 28 action cards, a 5-card deal plus each player's Mandate (`MANDATE` in `cards.ts`), 27 Power to win, and markers that pay a third place. The user ruled on 2026-12-14:
 
 - A Mandate that leads gets 1 pip. A Mandate that pivots gets as many pips as the lead card.
@@ -40,6 +46,8 @@ Five-player readings not yet confirmed by the user:
 - Players tied for a place each take the next place down, and nobody else takes it. Players tied for third get nothing.
 - The Court row stays at 4 cards.
 
+## Leaders & Lore
+
 Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/cards/content/{faq,errata}/arcs/en-US.yml` (read at its 2026-11-16 commit):
 
 - Attuned and Insatiable gain on a Copy or Pivot's tax or Nurture that a pip paid for. A tax of an empty stack still gains them.
@@ -51,6 +59,16 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/c
 - Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
 - Galactic Rifles ignores battle modifiers. So the Elder's Beloved doesn't stop its ransack.
 - Prune swaps only buildings in a planet's slots.
+
+The user confirmed these Leaders & Lore readings on 2026-12-07:
+
+- Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
+- Railgun Arrays' hit comes before the attacker picks dice, as the card says. After the hit, the attacker picks dice for the ships left (`railgun` task).
+- Galactic Rifles rolls at most 6 dice, since there are only 6 skirmish dice. Everything after the roll happens as in a battle (rule 7.7.2 on): a city it destroys Provokes Outrage and ransacks.
+- Gate Ports captures on a Sprinter Drives move too. Sprinter Drives grants another move, and Gate Ports triggers on moves.
+- A gate city destroyed Provokes Outrage of each of its types. It ransacks once, since it's one city.
+
+## The campaign
 
 The campaign follows these rulings, from `rules/faq.yml` and the cards repo's `faq/arcs/en-US.yml` and `errata/arcs/en-US.yml` (read on 2026-12-07 at cards 9c23d34 and rules d9915d3). In the cards FAQ, each `faq:` block belongs to the `card:` line after it.
 
@@ -109,31 +127,6 @@ In the engine:
 - The Warden's "each Seat you control" counts a Seat in a system the Warden controls. The card's next line says "Lord" where it means Lord, and HRF counts system control too (`fate-warden.scala:2314`).
 - The Pirate's Embarrass Your Rivals with Riches advances 2 for each type, as the printed card shows (arcs-ttpg's `f12b.jpg`). The cards repo's text lost the 2 in its 2024-08-19 "symbol fixes" commit (f039aeb), which turned `symbol:2` into an empty clock. HRF advances 2 too.
 - The Judge's Balance the Reach counts only declared ambitions. The rules define first place only for an ambition that scores, one with a marker in its box (rules, Scoring Ambitions). An ambition nobody qualifies for has no first place, so it never counts. HRF reads it the same way.
-
-The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
-
-- Farseers shuffles the cards it tosses before they go on the action discard pile (card FAQ).
-- The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
-- A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
-- Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
-- Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy, so Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal pay too.
-- Feast Day blocks Break World in a Fief that holds a Rival's piece. Incite Revolt and the Warrior Golem spare Rivals in a Fief.
-- Blight destroys a Banner in the Intermission when its system has Blight and no ships, and destroys a damaged Banner like a damaged building. The Banner returns to the supply. Banners the Empire destroys go to the First Regent's Trophies, as other Trophies do.
-- Blight Panic's Crisis: each player picks the Court card their agent leaves, Blight Panic itself included.
-- Passage Storms attached to a Court card resolves its Crisis before its host's, as any attached Vox card does (rule 18.3.1), whatever kind of card its host is. The user's ruling, 2026-12-15. Its Crisis then puts it under the Court deck's top card.
-- Terror Strike destroys damaged Flagship Armor at planets of matching Outrage, and a damaged Upgrade only once no Armor sits above it.
-- The Advocate's Demand for a protected Guild card takes a Favor instead (card FAQ). With no Favor, nothing happens.
-- Extortion counts "most" over everything the player has, the Trust and Merchant League included. The discard comes off the board first, then off holdings a player can discard from. A player whose most sits only in frozen holdings discards nothing.
-- Content with Your Riches: the Magnate scraps the Monopoly of their choice, with every resource of its type they hold. The Well's resources stay.
-- Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's FAQ says its resources stay with the old holder as unfrozen Captives. The engine can't hold an unfrozen resource Captive, so they move with the card.
-
-Not in the engine yet:
-
-- A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row.
-- Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above.
-- Cards that hold resources have slots for them (rule 9.3.1).
-- In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
-- Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
 
 Campaign readings no ruling covers, not yet confirmed by the user:
 
@@ -240,37 +233,6 @@ The user confirmed this campaign reading on 2026-12-15:
 - A card's type is the word printed at its bottom: a Guild card says Guild, a Vox card Vox, a lore card Lore. The cards repo's tags record it. Every card printed Guild or Vox there is a `guild` or `vox` card in the engine (checked 2026-12-15).
 - A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
 
-Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
-
-- The kit's Vox cards replace every copy with their id, the Fate sets' copies included.
-- Free States Revolt's securer picks how many resources to gain.
-- Free States Revolt frees only a Loyal or Rival city. Replacing a Free city with a Free city isn't a replace.
-- Petition Council is a Summit action like the others. Any player may ask the First Regent's consent in a proposal, freely or in a trade, and the Summit's caller may force it by returning a Favor. The kit folded the Call to Order into the Summit's actions (Kickstarter update, "The Campaign Print-and-Play Arrives!"). With no First Regent nobody can consent, so nobody can Petition.
-- The kit has no Revive the Empire. With no Regents, whoever secures the Council may take the First Regent title and becomes a Regent.
-
-The user ruled on 2026-12-15:
-
-- Ransacking secures any Court card with the defender's agents, a Vox too, as rule 7.7.2's Step 2 says. A ransacked Vox resolves its When Secured. In a campaign the Imperial Council counts only In Session, when anyone could secure it. This replaces the 2026-12-04 reading that Ransack takes only Guild cards: the user had raiding in mind.
-- Online games split the action discard piles by default (rule 22.8). Cards played face up go to a face-up pile. A draw takes the face-down pile, shuffled with the face-up one first when it's short. Teach scraps from the face-down pile. Plot to Kidnap searches both. Sims keep one pile.
-- Any card that says you may discard it to do something can simply be discarded, in every game. The card FAQ says so on Farseers, Galactic Bards, Lattice Spies, Silver-Tongues, the Cartels and others. This widens the 2026-12-10 reading, which the engine offered in campaigns only.
-- The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
-- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
-- Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
-
-Campaign Kit One readings from the card's words, not yet confirmed by the user:
-
-- Judge's Chosen breaks a tie for first only "when scoring ambitions": the declared ambitions and the grand ambitions at a chapter's end. Everywhere else the Chosen ties as usual: whether a seat is winning or placing, Faithful Disciples, Conspiracies and Rebuke of the Keepers.
-- Well of Empathy: an attacking Pacifist keeps its Trophies and gains no Psionic. Today's card applies only "when defending in battle". The kit's "unless you were attacking" keeps that exclusion and widens the card to Trophies taken outside battle. No ruling online or in the FAQ covers it.
-- An Outlaw title and the Council both act "at the end of the round". Choice Order (rule 22.1.2 in `rules.yml`) lets the player with initiative pick their order, since no one is taking a turn. Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
-
-The user confirmed these Leaders & Lore readings on 2026-12-07:
-
-- Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
-- Railgun Arrays' hit comes before the attacker picks dice, as the card says. After the hit, the attacker picks dice for the ships left (`railgun` task).
-- Galactic Rifles rolls at most 6 dice, since there are only 6 skirmish dice. Everything after the roll happens as in a battle (rule 7.7.2 on): a city it destroys Provokes Outrage and ransacks.
-- Gate Ports captures on a Sprinter Drives move too. Sprinter Drives grants another move, and Gate Ports triggers on moves.
-- A gate city destroyed Provokes Outrage of each of its types. It ransacks once, since it's one city.
-
 Act III readings no ruling covers, not yet confirmed by the user:
 
 - Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
@@ -295,3 +257,55 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - Every ship destroyed while a Gate Wraith plays goes to The Dead Live, Imperial ships and Crisis losses included. Trophies of ships taken this chapter return there after scoring, whoever holds them.
 - Blight in the Twisted Passage has Blight Crises, and Blight Society moves it out like ships. Players move out of it with the move action, and a ship or Blight leaving it rerolls the event die.
 - Passage Storms' When Secured moves ships of the securer from the Twisted Passage to any planets, one move at a time, until they stop.
+
+## Campaign Kit One
+
+Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
+
+- The kit's Vox cards replace every copy with their id, the Fate sets' copies included.
+- Free States Revolt's securer picks how many resources to gain.
+- Free States Revolt frees only a Loyal or Rival city. Replacing a Free city with a Free city isn't a replace.
+- Petition Council is a Summit action like the others. Any player may ask the First Regent's consent in a proposal, freely or in a trade, and the Summit's caller may force it by returning a Favor. The kit folded the Call to Order into the Summit's actions (Kickstarter update, "The Campaign Print-and-Play Arrives!"). With no First Regent nobody can consent, so nobody can Petition.
+- The kit has no Revive the Empire. With no Regents, whoever secures the Council may take the First Regent title and becomes a Regent.
+
+The user ruled on 2026-12-15:
+
+- Ransacking secures any Court card with the defender's agents, a Vox too, as rule 7.7.2's Step 2 says. A ransacked Vox resolves its When Secured. In a campaign the Imperial Council counts only In Session, when anyone could secure it. This replaces the 2026-12-04 reading that Ransack takes only Guild cards: the user had raiding in mind.
+- Online games split the action discard piles by default (rule 22.8). Cards played face up go to a face-up pile. A draw takes the face-down pile, shuffled with the face-up one first when it's short. Teach scraps from the face-down pile. Plot to Kidnap searches both. Sims keep one pile.
+- Any card that says you may discard it to do something can simply be discarded, in every game. The card FAQ says so on Farseers, Galactic Bards, Lattice Spies, Silver-Tongues, the Cartels and others. This widens the 2026-12-10 reading, which the engine offered in campaigns only.
+- The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
+- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
+- Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
+
+Campaign Kit One readings from the card's words, not yet confirmed by the user:
+
+- Judge's Chosen breaks a tie for first only "when scoring ambitions": the declared ambitions and the grand ambitions at a chapter's end. Everywhere else the Chosen ties as usual: whether a seat is winning or placing, Faithful Disciples, Conspiracies and Rebuke of the Keepers.
+- Well of Empathy: an attacking Pacifist keeps its Trophies and gains no Psionic. Today's card applies only "when defending in battle". The kit's "unless you were attacking" keeps that exclusion and widens the card to Trophies taken outside battle. No ruling online or in the FAQ covers it.
+- An Outlaw title and the Council both act "at the end of the round". Choice Order (rule 22.1.2 in `rules.yml`) lets the player with initiative pick their order, since no one is taking a turn. Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
+
+## The 2026-12-15 rules audit
+
+The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
+
+- Farseers shuffles the cards it tosses before they go on the action discard pile (card FAQ).
+- The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
+- A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
+- Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
+- Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy, so Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal pay too.
+- Feast Day blocks Break World in a Fief that holds a Rival's piece. Incite Revolt and the Warrior Golem spare Rivals in a Fief.
+- Blight destroys a Banner in the Intermission when its system has Blight and no ships, and destroys a damaged Banner like a damaged building. The Banner returns to the supply. Banners the Empire destroys go to the First Regent's Trophies, as other Trophies do.
+- Blight Panic's Crisis: each player picks the Court card their agent leaves, Blight Panic itself included.
+- Passage Storms attached to a Court card resolves its Crisis before its host's, as any attached Vox card does (rule 18.3.1), whatever kind of card its host is. The user's ruling, 2026-12-15. Its Crisis then puts it under the Court deck's top card.
+- Terror Strike destroys damaged Flagship Armor at planets of matching Outrage, and a damaged Upgrade only once no Armor sits above it.
+- The Advocate's Demand for a protected Guild card takes a Favor instead (card FAQ). With no Favor, nothing happens.
+- Extortion counts "most" over everything the player has, the Trust and Merchant League included. The discard comes off the board first, then off holdings a player can discard from. A player whose most sits only in frozen holdings discards nothing.
+- Content with Your Riches: the Magnate scraps the Monopoly of their choice, with every resource of its type they hold. The Well's resources stay.
+- Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's FAQ says its resources stay with the old holder as unfrozen Captives. The engine can't hold an unfrozen resource Captive, so they move with the card.
+
+## Not in the engine yet
+
+- A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row.
+- Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above.
+- Cards that hold resources have slots for them (rule 9.3.1).
+- In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
+- Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.

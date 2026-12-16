@@ -36,9 +36,9 @@ Every number below depends on these. Costs are rough core-hours. A campaign with
 
 1. **A speed pass.** The action model's 377 trees score uncompiled, past `scoreFast`'s 300. 92% of an online Hard game's time is in playouts. Profile `fated` and `campaignExpert` on a campaign (`campbench.ts`), take what's cheap, and hash results before and after.
 2. **Did the Summit fix move Hard?** (13) Hard's search plays out on clones, and until 2026-12-15 a clone's Summit proposals leaked into the game it came from (hypothesis, untested for Hard). Run 200 Hard campaigns before and after, Fate by Fate. Add a test that a bot's search leaves the real game's hash unchanged, for every kind of decision.
-3. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`HISTORY.md`, Sampling). List the numbers here and in `README.md` from those runs, and rerun the ones a decision rests on.
+3. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in `README.md` from those runs, and rerun the ones a decision rests on.
 4. **Forced and every-seat numbers disagree.** Forced into one seat (2026-12-10), `fated` completed the Magnate 0.2%, the Founder 0% and the Advocate 12%. In every seat after the audit (2026-12-15), it completed them 40.5%, 28.8% and 35.0%. Rerun the forced A Fates on today's commit, and say in `HISTORY.md` which measure each claim uses.
-5. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`HISTORY.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
+5. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`history/rulings.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
 6. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-10, Hard in every seat had 20 of 39 numbers past 2 standard errors, and `fated` 22 of 40. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
 
 ## Engine correctness
@@ -118,6 +118,7 @@ Until a step backs one, the guide says "among bots" beside it.
 - **The Survivalist.** It's last on the bots' C list. People won 30% with it, second among C Fates.
 - **Hard against Medium.** "The Fate matters less than playing well" compares a strong bot with weak ones.
 - **Conspiracies.** With a kept Hegemon at the table, Hard's Conspirator won 27%, and 43% without one. Quote both.
+- **The Founder's "Hard never leaves".** The README's Hard-in-every-seat table is from 2026-12-09. `fated` gained its `leave` step on 2026-12-11, and the online Hard races `fated`'s picks. Rerun the table, or drop the claim.
 
 Two claims agree with people: the B list's bottom two (the Planet Breaker and the Pirate) and top three, and the Conspirator leading the C Fates.
 

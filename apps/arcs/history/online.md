@@ -1,0 +1,26 @@
+# Online
+
+## Changes
+
+- 2026-12-05: the site was titled Arcs, and the Court began showing each card's name and text.
+- Fonts: Copperplate was too ugly for titles.
+- `CONVEX_DEPLOY_KEY`: a copy and paste twice turned its `|` into `%7C`.
+- 2026-12-13, the end-game review (`review.ts`): Hard's models in the reviewed seat cost 3.2× Medium there, with options racing in both. Cutting both models to 300 trees for the playouts saved 10% of the /bison review's time, and 200 trees saved 25%. Those cut models matched the full model's pick in 93 to 95% (300) and 90 to 92% (200) of the seat's decisions. They changed 6 of the review's 90 cost marks, and replaced the top cost. The review kept the full models.
+- 2026-12-15, from the online TODO:
+  - The Court discard pile shows its face-up cards in one overlapping row, newest on top. In simulated games the biggest pile had a median of 5 to 8 cards, and 18 at most.
+  - Split Discard Piles (rule 22.8) is a lobby option, on by default. Sims keep one pile.
+  - Ships draw one icon each, with no counts. A first try circled them around the system like fish, each ship keeping a direction as it moved. The user preferred tight parallel rows, as on arcs-ttpg's table: each seat's fresh and damaged ships group apart, four abreast, heading across the wedge. Each seat's fresh ships wear its screen print, cut from SCPT_Matt's Arcs Beyond the Reach PnP textures for Tabletop Playground.
+  - Glass on the log's sticky headers was tried and reverted.
+- 2026-12-15, the map's ships and a render pass:
+  - Ship counts are a map option, on by default. Each seat's fleet packs as one block, the smallest fleet nearest the planet, with every other fleet heading the other way. Planets by 3 and 9 o'clock head their fleets in and out, so ships don't fall straight down or up. Squaring fleets by size was tried and reverted.
+  - A Summit's proposal count leaked from a bot's clone into the real game, since clones share their tasks' arrays. Campaigns the bots played didn't replay from their log: 6 of 6 seeds broke between decisions 77 and 214.
+  - A Map render took 79 ms in production React, re-deriving every border, rift and packing. Remembering them took a repeat render to 1.4 ms, with byte-identical output.
+  - The log showed only the last 150 picks. It shows them all now. Two changes kept a server update cheap: unchanged entries keep their objects, and `who` depends on the names' contents, since every update brings new arrays. At 1,000 picks an update's log render fell from about 95 ms to 11 ms in dev. Either change alone left it at about 90 ms.
+
+## How it started (moved from TODO.md on 2026-12-09)
+
+Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
+
+- Undo: since 2026-12-07 you can take back any of your picks since the last one that drew something hidden (a die, a shuffle or a Court card), past bots' picks but not another person's. The log marks each with "Undo to here".
+- Hints: since 2026-12-07 a Hint button names Medium's pick, or `fated`'s in a campaign. Hard's pick needs its search, which takes seconds.
+- Put decisions on the play area where they take effect, like moves and battles on the map. Since 2026-12-07, Court cards have their own Influence and Secure buttons. A resource you can spend pulses on your board, and a click spends it. A click on a card in your hand lists its plays under the hand. The prompt still lists all of these too.

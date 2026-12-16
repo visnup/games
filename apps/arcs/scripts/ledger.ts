@@ -14,7 +14,7 @@ import { player } from "./campaign.ts";
 
 type Tally = Record<string, number>;
 
-/** Kinds measured and declined: `fated.ts`'s doc comments and `HISTORY.md` give each result. */
+/** Kinds measured and declined: `fated.ts`'s doc comments and `history/campaign.md` give each result. */
 const DECLINED = new Set<string>(["leave"]);
 
 export function ledger(test: string, seed: number, n: number): Tally {

@@ -1,5 +1,5 @@
 /**
- * Labels for a campaign policy (rung 5 in `TODO.md`). Online Hard plays one seat, which turns, and
+ * Labels for a campaign policy (rung 5, in `TODO.md` and `history/campaign.md`). Online Hard plays one seat, which turns, and
  * `fated` the rest. At each card and action decision Hard races, it writes a row to
  * `dataset/campdata/`: the campaign, the decision's kind, the raced options' numbers (`rows` or
  * `actionRows`, then `value`'s features and the Fate), and each option's playouts' mean `value`,

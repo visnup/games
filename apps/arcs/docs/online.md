@@ -1,0 +1,42 @@
+# Playing online
+
+The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.visnup.com. `pnpm dev` serves it at localhost:3050. Its local Convex backend is on 3250 and 3251. The site is titled Arcs.
+
+## Games and replays
+
+- `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them.
+- A game saved with `campaign` replays as a `Campaign`. Its Medium bots play `fated`. Its Hard bots play `campaignExpert` ([`campaign.md`](campaign.md)).
+- A whole campaign replays in about 15 ms.
+- Bots pick on a clone with dice of their own. So a bot's random fallback can't change the game's dice.
+- `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
+- When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
+- Bots are Medium (the default) or Hard (`expert` in `search.ts`).
+- When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
+
+## The board
+
+- The site draws its own map, cards and pieces in `src/components/`.
+- The Court shows each card's image from Buried Giant's card CDN (`cardImage` in `components/Resource.tsx`, by its printed id). The image's alt text is the card's name and text from `court.ts`.
+- A Court, leader or lore card's name shows the image on hover. Faithful cards have no image, so they show their text.
+- `describe.ts` says each option in words. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map.
+- To move, click a lit system, then a lit neighbor, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
+- Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, and a lit system on the map. Only moves and battles need a component.
+- Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third.
+- The log under the prompt says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.
+- The map lights the last pick's systems. Bots go by their seat's color.
+- The map draws campaign tokens from arcs-ttpg's token sheets (`set.jpg` and `set-back.jpg`), at half size in `public/tokens/`. It sizes them against cities as arcs-ttpg's templates do.
+- `/test/*` pages are diagnostics. `/test/tokens` lays out every token. `/test/ships` packs fleets, with `?out=` for clusters out of play. `/test/game?seed=n` replays a game of Medium bots.
+
+## Look
+
+- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them.
+- Optima Bold in caps (`font-display`) and Avenir (`font-sans`) are the nearest that ship with Apple's systems. Marcellus SC, a free web font, is the user's other favorite for titles.
+- Icons are Phosphor's duotone ones, in `components/Resource.tsx`.
+
+## Deploy
+
+- `vercel.json` deploys Convex (project `arcs`, production `accurate-peccary-135`) with the site (Vercel project `arcs`) from `main`.
+- Vercel's `CONVEX_DEPLOY_KEY` must keep its `|`. As `%7C`, the build fails with "Please set CONVEX_DEPLOY_KEY to a new key".
+- Setting it from the CLI works. The command passes the key straight from Convex to Vercel:
+  `vercel env add CONVEX_DEPLOY_KEY --environment production --sensitive --force --yes --value "$(pnpm exec convex deployment token create <name> --deployment visnup:arcs:prod)"`
+- A bare `production` argument makes `env add` ignore piped input and prompt.

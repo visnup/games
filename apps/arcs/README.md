@@ -1,6 +1,6 @@
 # Arcs
 
-Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players, designed by Cole Wehrle. Originally published by Leder Games, Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
+Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players. Cole Wehrle designed it. Leder Games published it. Buried Giant Studios owns it now. Each round, you play action cards in a trick-like way. The cards' actions move ships, build, battle, tax and win over the Court. Power comes from ambitions: goals that players declare during the chapter and score at its end.
 
 This is a strategy guide written by a simulator. The simulator plays millions of games of the base game by the rules and measures what wins. Every piece of advice below comes with the numbers behind it. The cheat sheet comes from measuring rules one at a time for a bot. "What good play looks like" comes from the strongest bots' games.
 
@@ -14,7 +14,7 @@ Known gaps, each of which could change the advice once it's closed:
 - **Conspiracies.** Bots guess a Conspiracy only when it could name the player who led its ambition alone when the Conspirator placed it. Guessing that way cut Medium's Conspirator from 75% wins to 66% (8,000 campaigns each). Rivals who always guessed right would cut it further. A guesser that infers the color from play isn't built yet.
 - **The base game's league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
 - **Act I objectives.** Hard bots almost never complete an A Fate's objective: 0% to 9% of the time, against 62% for people playing the Advocate. So the Act I advice below says little about completing your objective. It mostly says how A Fates do when nobody completes theirs.
-- **Rare Fates.** Hard held most B and C Fates in only 40 to 70 campaigns each. The Admiral, the Planet Breaker and the Survivalist have only 95 to 118 campaigns each at a table of Hard.
+- **Rare Fates.** Hard held most B and C Fates in only 38 to 67 campaigns each. The Admiral, the Planet Breaker and the Survivalist have only 95 to 118 campaigns each at a table of Hard.
 - **Five players.** The bots play 5-player games, but every number in this guide comes from 2 to 4. Medium's rules were tuned at 2 to 4. Hard's models never saw a fifth player or a Mandate. Campaigns are for 2 to 4.
 - **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `RULINGS.md` lists them.
 - **Unconfirmed readings.** Some campaign readings that no ruling covers are in `RULINGS.md`, and not all of them are confirmed. None of the ones tested moves a Fate's wins among bots by more than about 2 points. Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
@@ -330,13 +330,13 @@ The tables below seat Hard against Medium. Strong players face strong Rivals, so
 
 | A Fate    | done | wins | B Fate         | done | wins | C Fate      | done | wins |
 | --------- | ---: | ---: | -------------- | ---: | ---: | ----------- | ---: | ---: |
-| Magnate   |   0% |  35% | Hegemon        |  90% |  52% | Conspirator |  52% |  53% | 0%   |
-| Steward   |  11% |  35% | Pathfinder     |  23% |  39% | Overlord    |  30% |  36% | —    |
-| Believer  |   4% |  34% | Pirate         |   6% |  36% | Guardian    |  28% |  32% | 0.1% |
-| Partisan  |  11% |  33% | Warden         |  42% |  31% | Naturalist  |   5% |  17% | 0.1% |
-| Advocate  |   2% |  32% | Pacifist       |   7% |  29% | Redeemer    |  11% |  16% | 0%   |
-| Caretaker |  16% |  32% | Blight Speaker |  22% |  28% | Judge       |   2% |  15% | 0%   |
-| Founder   |   0% |  30% | Peacekeeper    |   1% |  28% | Gate Wraith |   2% |  14% | 0%   |
+| Magnate   |   0% |  35% | Hegemon        |  90% |  52% | Conspirator |  52% |  53% |
+| Steward   |  11% |  35% | Pathfinder     |  23% |  39% | Overlord    |  30% |  36% |
+| Believer  |   4% |  34% | Pirate         |   6% |  36% | Guardian    |  28% |  32% |
+| Partisan  |  11% |  33% | Warden         |  42% |  31% | Naturalist  |   5% |  17% |
+| Advocate  |   2% |  32% | Pacifist       |   7% |  29% | Redeemer    |  11% |  16% |
+| Caretaker |  16% |  32% | Blight Speaker |  22% |  28% | Judge       |   2% |  15% |
+| Founder   |   0% |  30% | Peacekeeper    |   1% |  28% | Gate Wraith |   2% |  14% |
 
 - **The A Fates still barely differ.** Their holders won 30% to 35% of campaigns. Hard completes them rarely, and that's the right play: completing an A Fate is worth little (see above).
 - **The Hegemon is the B Fate to take at a strong table.** It completed Act II 90% of the time and won 52% of its campaigns. A kept Hegemon won 52% of all campaigns it reached Act III in (1,007).

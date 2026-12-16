@@ -1,0 +1,32 @@
+# The engine
+
+## The base game's data
+
+- `map.ts`: the 24 systems, each planet's type and building slots, adjacency, and the 12 setup cards. The planet data and setup cards come from arcs-ttpg's `map.json` and `setup.json`. `symbol(s)` is a planet's ID symbol (▲ ☾ ⬡). `describe.ts` adds it to a system's label in a campaign. `WithIcons` draws it as Phosphor's triangle, moon and hexagon.
+- `cards.ts`: the 28 action cards. I read their pips off arcs-ttpg's `action.jpg`.
+- `court.ts`: the 31 base Court cards with their text, from the cards repo's `arcsbasegame.yml`. The cards repo is checked out at `../../../buriedgiantstudios/cards`.
+- `leaders.ts`: the base box's 8 leaders and 14 lore cards, from the same file. Each leader's starting pieces and resources come from arcs-ttpg's `leader.json`.
+
+## Leaders & Lore
+
+- `new Game({ leaders: true })` lays out players + 1 of each. Players draft them in reverse turn order before placing pieces.
+- `sim.ts --leaders` plays with them. So does a game online when the lobby's box is ticked.
+- Bots draft the card worth the most in `WORTH` (`players.ts`). `scripts/lore.ts` measures `WORTH` with Hard in every seat. The packed models never saw leaders or lore.
+- A game's `Player.leader` and `Player.lore` hold the cards' ids. `game.is(seat, id)` and `game.knows(seat, id)` check them.
+- Ancient Holdings adds a seventh slot, `slots[6]`, at 4 keys (`RAID[6]`).
+- Gate Ports, Gate Stations and Cloud Cities build past a system's slots. So `buildings[s]` can be longer than `SLOTS[s]`. `raze` removes those buildings. It empties the others.
+
+## `game.ts`
+
+- `Game` keeps all its state as plain data. So `clone()` copies a game at any decision.
+- Work waits on `stack`, a stack of tasks, innermost last.
+- `decision()` runs tasks until one needs a choice. It returns that choice's seat and options. It takes a lone option without asking.
+- `apply(choice)` makes the choice. `run()` plays to the end with the `policies`.
+- A `Policy` picks an option by index. `randomPolicy` picks at random.
+- Court cards act by id. `game.ts` groups the Guild cards that share a rule (`LOYAL`, `UNIONS`, `CARTELS`, `INTERESTS`, `MUSTER`). `preludes()`, `actions()` and `take()` hold the rest.
+- A random game takes about 0.6 ms.
+- The campaign overrides a few methods the base game calls: `controls`, `hostile`, `halts`, `cards`, `ends`, `following` and `scored`. Base sims run the same code either way.
+
+## Tests
+
+`node --test 'src/*.test.ts'` runs the rules as tests, with a test for each Court card. It also plays 300 random games, the last 150 with Leaders & Lore. After each, it checks that every ship, city, agent, resource, Court card and action card is somewhere. `src/campaign.test.ts` covers the campaign, with a test for each C Fate. `src/kit.test.ts` covers Campaign Kit One.
