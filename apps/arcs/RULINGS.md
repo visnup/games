@@ -117,6 +117,7 @@ In the engine:
 - Blight Society's Psionic is offered before Anger's Blight Crises too.
 - The Arbiter's limit counts only resources. Trophies and Captives go to any Rival (card FAQ).
 - Feudal Courts: a ransack is a secure, so the ransacker must be the Fief's Lord or a Vassal. A Seat that returns takes its Court token (card errata).
+- A lone Bunker doesn't let the attacker roll raid dice (card FAQ: "Bunkers by themselves do not enable raiding").
 - The attacker picks which building takes each hit, the Bunker included. A destroyed Bunker is a Trophy (`wrecks`), and it counts for Warlord.
 - The forced Forgive needs no empty slot. The Rival discards if full (card errata).
 - Ire of the Tycoons bars the Guardian from Tycoon, but the Guardian may declare Tycoon as Edenguard (card FAQ). Its Tycoon declare is always Edenguard.
