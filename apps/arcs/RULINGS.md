@@ -83,7 +83,7 @@ In the engine:
 - Free buildings past the supply are proxies (the Free States' Empty Supply rule). Any other replace does nothing when the supply is empty (rule 22.3.5).
 - Song of Freedom frees only a city its securer controls. In its Crisis, a tie for the most Power goes to the tied player nearest the initiative in turn order.
 - Diplomatic Fiasco counts agents after the card's own agents return.
-- A Rival can force a resource off Merchant League by returning a Favor in the Call to Order.
+- A Rival can force a resource off Merchant League by returning a Favor in the Call to Order. It costs 1 Favor: the resource has no raid cost (the user ruled 2026-12-16).
 - Frozen resources count as resources you have (rule 13.3.1), so Merchant League's count for ambitions.
 - Guild Overseers counts second place in an ambition worth 0 Power. It blocks Guild cards' Prelude actions and new actions. It doesn't block abilities like Galactic Bards'.
 - The Partisan doesn't advance for keeping the initiative. No Outrage stops the Partisan advancing for Tyrant.
