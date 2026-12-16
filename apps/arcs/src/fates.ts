@@ -73,7 +73,7 @@ export const DEMAND: Record<Govern, readonly Resource[]> = { war: [], peace: ["r
  * The 8 "A" Fates. `start` is the objective marker's starting space in Act I at 2, 3 and 4
  * players, read off arcs-ttpg's `f0Nb.jpg`.
  */
-export type Fate = { id: string; name: string; start: [number, number, number]; second: [number, number, number] };
+type Fate = { id: string; name: string; start: [number, number, number]; second: [number, number, number] };
 export const FATES: readonly Fate[] = [
   { id: "F1", name: "Steward", start: [20, 17, 14], second: [22, 22, 22] },
   { id: "F2", name: "Founder", start: [18, 16, 14], second: [12, 14, 16] },
@@ -116,7 +116,7 @@ export const GRAND: readonly (readonly [number, number])[] = [
   [5, 20],
 ];
 
-/** Cards a Fate's Act I setup gains, by Fate. Guild cards with an "X" for a raid cost are protected (`keys: 0`). */
+/** Guild cards with an "X" for a raid cost are protected (`keys: 0`). */
 const guild = (id: string, name: string, suit: Court["suit"], text: string, keys = 0): Court => ({ id, name, kind: "guild", suit, keys, text });
 const vox = (id: string, name: string, text: string): Court => ({ id, name, kind: "vox", text });
 const LESSER = "**Prelude:** You may discard this to declare any ambition.";
@@ -330,7 +330,7 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
   F16: { done: [], failed: [base("Skirmishers", "F1615"), base("Sworn Guardians", "F1616")] },
 };
 /** The Fate cards tagged Lore in the cards repo's `blightedreach.yml`. */
-export const FATE_LORE: ReadonlySet<string> = new Set([
+const FATE_LORE: ReadonlySet<string> = new Set([
   "F102",
   "F204",
   "F224",
@@ -469,7 +469,6 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "Spore Guides",
       "psionic",
       "**Seed (Build):** Roll the number die. For each Loyal agent you choose to return from the Court, change the roll by 1—“6” wraps to “1” and vice versa. In the rolled cluster, place 1 damaged Blight in a system with no Blight.",
-      0,
     ),
     base("Farseers", "F2302"),
     guild(
@@ -477,7 +476,6 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "The Arbiter",
       "relic",
       "At the start of **scoring**, you may give any number of your Trophies, Captives, and resources to Rivals, up to their number of empty resource slots. Pieces Loyal to that Rival return to their supply.",
-      0,
     ),
     ...["F1613", "F1614"].map((id) =>
       vox(
@@ -529,7 +527,7 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "Planet-Eater Loose",
       "**Crisis:** Roll the event die again. If you roll the same symbol, place a Broken World token on the rolled planet. Resolve the Breaking Worlds card.\n \n**When Secured:** Roll 1 skirmish die per agent here. If you roll at least 3`symbol:hit`, gain 3 Power, draw the bottom card from the action discard pile, and bury this card. If not, this card and agents on it remain.",
     ),
-    guild("F1006", "Mind Managers", "psionic", "**Manipulate (Influence):** Choose a Rival that you have a Captive of. Peek at their hand, take 1 card from it, then give any card from your hand.", 0),
+    guild("F1006", "Mind Managers", "psionic", "**Manipulate (Influence):** Choose a Rival that you have a Captive of. Peek at their hand, take 1 card from it, then give any card from your hand."),
     ...["F1009", "F1010"].map((id) =>
       vox(id, "Against Hegemony", "***Scrap this if no Banners are on the map.***\n \n**Crisis:** Bury this card.\n \n**When Secured:** You may take any Banners you control as Trophies. Discard this card."),
     ),
@@ -538,7 +536,6 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       "Happy Hosts",
       "weapon",
       "**Pacify (Secure):** Capture all damaged ships you control except Loyal ones.\n \nWhen Captives are returned in **scoring**, you may keep 1 Captive per Banner that you control or is uncontrolled.",
-      0,
     ),
     guild("F906", "Portal Seekers", "relic", "In **scoring**, you fulfill a grand ambition if you control the Portal token. *(Fulfilling three grand ambitions does not gain you more Power.)*", 2),
     ...["F909", "F910", "F911"].map((id) =>

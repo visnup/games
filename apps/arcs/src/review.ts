@@ -4,7 +4,7 @@ import { hard } from "./hard.ts";
 import { candidates, isAction, isCards } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
-import { redeal } from "./search.ts";
+import { redeal, sum } from "./search.ts";
 
 /**
  * A decision `seat` made: the options played out, each with its mean Power margin at the end of
@@ -94,5 +94,3 @@ export function* review(
     yield { n, chapter: g.chapter, chose, hint, hard: top, options: all.map((o) => ({ i: o.i, margin: sum(o.v) / o.v.length, say: describe(g, seat, d.options[o.i], who) })) };
   }
 }
-
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);

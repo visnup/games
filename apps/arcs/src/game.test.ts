@@ -439,8 +439,6 @@ test("scoring: nobody qualifies with none, and a tie for second places nobody", 
   assert.equal(g.players[1].agents, 12, "captives return once Tyrant is scored");
 });
 
-// 5 players
-
 test("5 players: each chapter deals 5 cards and the Mandate, from all 28 cards", () => {
   const g = new Game({ players: 5, rng: mulberry32(1) });
   g.decision();
@@ -1078,8 +1076,6 @@ test("a clone copies everything and plays on without touching the original", () 
     }
 });
 
-// Leaders & Lore
-
 /** `seat` has leader `leader`, or lore cards `lore`. */
 const leads = (g: Game, seat: number, leader: string) => (g.players[seat].leader = leader);
 const learns = (g: Game, seat: number, ...lore: string[]) => (g.players[seat].lore = lore);
@@ -1110,7 +1106,7 @@ test("Leaders & Lore: a draft in reverse turn order, then the leader's pieces an
 test("Elder: Beloved influences after a battle that took Trophies, and stops ransacking; Just scores Tyrant as second place", () => {
   const g = blank(3);
   leads(g, 1, "LEAD01");
-  g.battle = { attacker: 0, defender: 1, system: s("1.1"), roll: { self: 0, intercept: 0, hit: 0, building: 0, key: 0 }, razed: [], kept: [], fresh: true, assaults: 0, assault: null };
+  g.battle = { attacker: 0, defender: 1, system: s("1.1"), roll: { self: 0, intercept: 0, hit: 0, building: 0, key: 0 }, razed: [], fresh: true, assaults: 0, assault: null };
   g.stack = [{ t: "beloved", seat: 1, trophies: 0 }];
   assert.equal(g.decision(), null, "no Trophies taken");
   g.players[0].trophies[1][SHIP] = 1;

@@ -10,19 +10,19 @@ import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
 import { cluster, isGate, SYSTEMS } from "./map.ts";
 
-/**
- * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
- * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
- */
 const byCard = (a: Card, b: Card) => byHand(a, b) || a.pips - b.pips || +!!a.event - +!!b.event;
 const byId = (a: Court, b: Court) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** Every order of `xs`, sorted first so the result doesn't depend on their order. */
 const permutations = <T>(xs: T[]): T[][] => {
-  const sorted = xs.slice().sort();
+  const sorted = xs.toSorted();
   return sorted.length <= 1 ? [sorted] : sorted.flatMap((x, i) => permutations([...sorted.slice(0, i), ...sorted.slice(i + 1)]).map((rest) => [x, ...rest]));
 };
 
+/**
+ * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
+ * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
+ */
 export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
   c.rng = mulberry32(seed);
@@ -32,9 +32,9 @@ export function redeal(g: Game, seat: number, seed: number) {
   const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !x.mandate))), ...c.discard.filter((x) => !seen.has(x))].sort(byCard), c.rng);
   for (const p of c.players) if (p.seat !== seat) p.hand = [...pool.splice(0, p.hand.filter((x) => !x.mandate).length), ...p.hand.filter((x) => x.mandate)];
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
-  c.courtDeck = shuffle(c.courtDeck.slice().sort(byId), c.rng);
+  c.courtDeck = shuffle(c.courtDeck.toSorted(byId), c.rng);
   const k = c as Partial<Campaign>;
-  if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck.slice().sort(byId), c.rng);
+  if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck.toSorted(byId), c.rng);
   // nobody knows the Pathfinder's Portal, only what the Clues say
   if (k.portal != null && !k.opened) {
     const clues = k.clues!;
@@ -138,7 +138,13 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
   };
 }
 
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** Playouts that threw, which the searches score as lost. */
+export const swallowed = { n: 0 };
+
+/** What `campaignSearch` reports of a race: each option raced, its playouts' scores by deal, their mean and the spaces left at their end. */
+export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; v: number[]; m: number; n: number; left: number }[]) => void;
 
 /**
  * `base` in a campaign, but at action decisions it races `candidates`, and at card decisions every
@@ -146,12 +152,6 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  * It scores a playout's end by `score`, by default `value`, the seat's chance of winning the
  * campaign. It keeps `base`'s pick unless the race drops it.
  */
-/** Playouts that threw, which the searches score as lost. */
-export const swallowed = { n: 0 };
-
-/** What `campaignSearch` reports of a race: each option raced, its playouts' scores by deal, their mean and the spaces left at their end. */
-export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; v: number[]; m: number; n: number; left: number }[]) => void;
-
 export function campaignSearch(base: Policy, deals: number, score: (c: Campaign, seat: number, from: Campaign) => number = value, assault = false, rollout = base, race?: Race): Policy {
   return {
     choose(g: Game, d: Decision) {
@@ -203,11 +203,6 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
   };
 }
 
-/**
- * The Fate-player's score: `value` less `weight` points of win chance a space of objective left.
- * At 1,000, the ceiling test's, the fewest spaces left come first. A playout that crosses
- * into the next Act counts a kept Fate as 0 left, and a lost one as the spaces left at the decision.
- */
 /** Hard's score with denial: `value` plus `weight` points for each space the Rival nearest completing its objective still has left, in the decision's Act. */
 export const deny =
   (weight = 2) =>
@@ -217,6 +212,11 @@ export const deny =
     return value(c, seat) + (left === Infinity ? 0 : weight * left);
   };
 
+/**
+ * The Fate-player's score: `value` less `weight` points of win chance a space of objective left.
+ * At 1,000, the ceiling test's, the fewest spaces left come first. A playout that crosses
+ * into the next Act counts a kept Fate as 0 left, and a lost one as the spaces left at the decision.
+ */
 export const spaces =
   (weight = 1000) =>
   (c: Campaign, seat: number, from: Campaign) =>

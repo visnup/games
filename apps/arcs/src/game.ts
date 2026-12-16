@@ -59,10 +59,10 @@ export const AGENT = 3;
 /** Their names, by index. */
 export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 
-/** Guild cards by id, grouped by what they do. */
 const DISCARDS = new Map<string, boolean>();
 /** Whether a Guild card's Prelude discards it. */
 const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*You may discard this/.test(c.text)), DISCARDS.get(c.id)!);
+/** Guild cards by id, grouped by what they do. */
 const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel" };
@@ -259,7 +259,6 @@ export type Battle = {
   system: number;
   roll: Face;
   razed: Resource[][];
-  kept: string[];
   fresh: boolean;
   assaults: number;
   assault: number[] | null;
@@ -474,8 +473,6 @@ export class Game {
     return g;
   }
 
-  // Reading the board
-
   /** Resource slots a player can use: 2, then one for each of the first two cities built and two for the third. */
   open(p: Player) {
     const built = 5 - p.cities;
@@ -565,8 +562,6 @@ export class Game {
   guarded(seat: number) {
     return this.has(this.players[seat], "BC22");
   }
-
-  // Changing the board
 
   place(seat: number, s: number, k: number, damaged = false) {
     const p = this.players[seat];
@@ -819,8 +814,6 @@ export class Game {
     const p = this.players[seat];
     return p.leader !== "LEAD07" || p.guild.length > 0;
   }
-
-  // Options
 
   /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. With `any`, it can stop at the first system that offers one. */
   actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
@@ -1699,7 +1692,7 @@ export class Game {
         let hits = 0;
         for (let i = Math.min(6, this.fresh[c.system][seat]); i > 0; i--) hits += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
         this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hits`);
-        this.battle = { attacker: seat, defender: c.defender, system: c.target, roll: face(""), razed: [], kept: [], fresh: true, assaults: 0, assault: null };
+        this.battle = { attacker: seat, defender: c.defender, system: c.target, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
         this.stack.push({ t: "outrage" });
         if (hits) this.stack.push({ t: "hits", on: "ships", n: hits });
         return;
@@ -1757,7 +1750,7 @@ export class Game {
       }
       case "battle": {
         const s = c.system;
-        this.battle = { attacker: seat, defender: c.defender, system: s, roll: face(""), razed: [], kept: [], fresh: !this.damaged[s][seat], assaults: 0, assault: null };
+        this.battle = { attacker: seat, defender: c.defender, system: s, roll: face(""), razed: [], fresh: !this.damaged[s][seat], assaults: 0, assault: null };
         const d = this.players[c.defender];
         if (d.leader === "LEAD01") this.stack.push({ t: "beloved", seat: c.defender, trophies: this.count("warlord", p) });
         if (p.lore.includes("L07")) this.stack.push({ t: "drones" });
