@@ -200,7 +200,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 
 The user confirmed these campaign readings on 2026-12-07:
 
-- A Regent adds all of the Imperial ships in the battle system or none.
+- A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides.
 - Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
 - The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
