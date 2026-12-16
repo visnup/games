@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.py` from the rules library at 89cc8c3 2026-12-16, 
+Made by `scripts/corpus.ts` from the rules library at 53ba279 2026-12-16, 
 the cards repo at 9c23d34 2026-11-16 and `RULINGS.md`.
 
 # The user's rulings

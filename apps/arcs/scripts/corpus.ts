@@ -1,0 +1,117 @@
+/**
+ * Writes `rules/corpus.md`: the user's rulings, the numbered rules, the rules FAQ and every card with its errata and FAQ, for `docs/ruling.md`.
+ * `node scripts/corpus.ts`
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { parse } from "yaml";
+
+const ARCS = new URL("..", import.meta.url).pathname;
+const CARDS = `${ARCS}../../../buriedgiantstudios/cards/content`;
+const SETS = [
+  ["The base game", "arcsbasegame"],
+  ["Leaders & Lore", "leaders-lore"],
+  ["The Blighted Reach", "blightedreach"],
+];
+
+type Rule = { name: string; pretext?: string; text?: string; children?: Rule[] };
+type Card = { id: string; name: string; text?: string; tags?: string[]; meta?: Record<string, unknown>; flipSide?: string };
+type Note = { card: string; faq?: { q: string; a: string }[]; errata?: { text: string }[] };
+
+const read = <T>(path: string): T => parse(readFileSync(path, "utf8"));
+const clean = (text = "") =>
+  text
+    .replace(/\$link:([^$]+)\$/g, "$1")
+    .replace(/\n[ \t]+\n/g, "\n\n")
+    .trim();
+const commit = (path: string) => execFileSync("git", ["-C", path, "log", "-1", "--format=%h %cs"], { encoding: "utf8" }).trim();
+
+/** The lists the user confirmed or ruled, under the section they're in. Readings nobody confirmed stay out. */
+function rulings() {
+  const out: string[] = [];
+  let [section, keep] = ["", false];
+  for (const line of readFileSync(`${ARCS}RULINGS.md`, "utf8").split("\n")) {
+    if (line.startsWith("## ")) {
+      [section, keep] = [line.slice(3), line.startsWith("## The user's rulings")];
+      if (keep) out.push("", `### ${section}`, "");
+    } else if (/^The user (confirmed|ruled)/.test(line)) {
+      keep = true;
+      out.push("", `### ${section}: ${line}`, "");
+    } else if ((line.startsWith("- ") || line.startsWith("  ")) && keep) out.push(line);
+    else if (line.trim()) keep = false;
+  }
+  return out;
+}
+
+function rules(nodes: Rule[], prefix: string, depth: number): string[] {
+  return nodes.flatMap((node, i) => {
+    const n = `${prefix}${i + 1}`;
+    const out = [`${"#".repeat(Math.min(depth, 6))} ${n} ${node.name.replace(/\s*#.*$/, "")}`];
+    for (const text of [node.pretext, node.text]) if (text) out.push("", clean(text));
+    return [...out, "", ...rules(node.children ?? [], `${n}.`, depth + 1)];
+  });
+}
+
+/** Each card's errata or FAQ, by the name or id its block names. */
+function notes(kind: "faq" | "errata") {
+  const by = new Map<string, string[]>();
+  for (const block of read<Note[]>(`${CARDS}/${kind}/arcs/en-US.yml`)) {
+    const lines = kind === "faq" ? block.faq!.map((e) => `- Q: ${clean(e.q)}\n  A: ${clean(e.a)}`) : block.errata!.map((e) => `- ${clean(e.text)}`);
+    by.set(block.card, [...(by.get(block.card) ?? []), ...lines]);
+  }
+  return by;
+}
+
+function cards() {
+  const [errata, faq] = [notes("errata"), notes("faq")];
+  const out: string[] = [];
+  for (const [title, file] of SETS) {
+    out.push(`## ${title}`, "");
+    const groups = Map.groupBy(read<Card[]>(`${CARDS}/card-data/arcs/en-US/${file}.yml`), (c) => JSON.stringify([c.name, clean(c.text), c.tags ?? []]));
+    for (const copies of groups.values()) {
+      const [c] = copies;
+      const ids = copies.map((x) => x.id);
+      out.push(`### ${c.name} (${ids.map((id) => id.replace(/^ARCS-/, "")).join(", ")})`);
+      out.push(`Type: ${(c.tags ?? []).filter((t) => t !== title.replace(/^The /, "")).join(", ")}`);
+      if (c.meta && Object.keys(c.meta).length)
+        out.push(
+          Object.entries(c.meta)
+            .map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)}: ${v}`)
+            .join(", "),
+        );
+      if (c.flipSide) out.push(`Flip side: ${c.flipSide.replace(/^ARCS-/, "")}`);
+      out.push("", clean(c.text), "");
+      for (const [label, by] of [
+        ["Errata", errata],
+        ["FAQ", faq],
+      ] as const) {
+        const found = [c.name, ...ids].flatMap((key) => by.get(key) ?? []);
+        if (found.length) out.push(`${label}:`, ...found, "");
+      }
+    }
+  }
+  return out;
+}
+
+const lines = [
+  "# The texts of Arcs",
+  "",
+  `Made by \`scripts/corpus.ts\` from the rules library at ${commit(`${ARCS}rules`)}, `,
+  `the cards repo at ${commit(CARDS)} and \`RULINGS.md\`.`,
+  "",
+  "# The user's rulings",
+  ...rulings(),
+  "",
+  "# The rules",
+  "",
+  ...rules(read<Rule[]>(`${ARCS}rules/rules.yml`), "", 2),
+  "# The rules FAQ",
+  "",
+  ...read<{ q: string; a: string; rules?: string[] }[]>(`${ARCS}rules/faq.yml`).flatMap((e) => [`- Q: ${clean(e.q)}`, `  A: ${clean(e.a)}`, `  Rules: ${(e.rules ?? []).join(", ")}`, ""]),
+  "# The cards",
+  "",
+  "Each card lists its errata and FAQ under it.",
+  "",
+  ...cards(),
+];
+writeFileSync(`${ARCS}rules/corpus.md`, lines.join("\n") + "\n");
