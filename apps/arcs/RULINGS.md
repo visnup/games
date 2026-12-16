@@ -312,7 +312,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 The second audit added these readings. Nobody has confirmed them:
 
 - Galactic Rifles is a Battle action. A Copied Fire Rifles triggers the Battle Liaison, as it triggers Tactical. In a campaign it fires at a battle's defenders, the Empire and the Blight included, under the same protections.
-- Call to Action's Crisis: on a tie for the most resources, the first tied player in turn order draws. Taking the When Secured action discards the card.
+- Call to Action's Crisis: on a tie for the most resources, the first tied player in turn order draws (rule 22.1.1). Taking the When Secured action discards the card.
 - Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces.
 - The Arbiter gives from the board, the Well, the Arsenal, the Hoard and the Green Vault. It doesn't give Merchant League's, the Trust's or a Cartel's or Monopoly's supply.
 - Breaking Gates counts the Slipstream Drive as used whenever the Flagship sat in the system the Catapult left.
