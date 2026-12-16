@@ -1,5 +1,20 @@
 # TODO
 
+## Today, 2026-12-16: find and fix engine bugs
+
+Across the base game, Leaders & Lore and the campaign. The 5-player and Kit One content stay out. The judge is `scripts/judge.sh`.
+
+1. **Finish step 0.** Judge the 54 "In the engine" readings in `RULINGS.md`. Settle the open questions from the texts where I can, and bring the user the rest one at a time.
+2. **Every ability has a test, base game first.**
+   - The base Court, BC01–BC31: one judge per card writes specs for each ability, each "may", "each" and count, and each FAQ answer on it.
+   - An agent writes them as `src/court.test.ts`, named `<id> <ability>`. A failing test is a bug or a wrong spec: check it against the texts. One agent at a time fixes bugs. Review each diff before committing.
+   - The base rules by section, battle, Outrage and secure first. Then the action cards and the ambitions.
+   - A meta-test fails for any base ability without a named test.
+3. **Then Leaders & Lore, then the campaign**, the same way.
+4. **Evening and overnight.** Rerun the baselines once with the kit off (the last checkpoint: 1.022× ±0.040, after step 0). The invariant fuzz overnight.
+
+Not today: the capture–recapture pilot, the HRF comparison and the knockout.
+
 What's next, and what's still wrong, by area. Finished work and its results go to `HISTORY.md`. Results a player would read go to `README.md`. Keep this file short. When work turns up a deficiency, add it to its area with the follow-up it needs.
 
 Prune it whenever you touch it:
