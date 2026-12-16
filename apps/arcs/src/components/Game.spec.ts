@@ -25,7 +25,7 @@ test("moves ships on the map", async ({ page }) => {
   await deal.click();
   const move = page.getByRole("button", { name: "Move", exact: true });
   // a lit system, then a lit neighbor
-  await play(page, move, (k) => [k.lit, k.option, k.confirm]);
+  await play(page, move, (k) => [k.lit, k.option, k.confirm, k.end]);
   const log = page.locator("ol li");
   const before = await log.count();
   await move.click();
@@ -79,7 +79,9 @@ async function play(page: Page, until: Locator, order: (k: Record<"end" | "optio
         break;
       }
     if (!picked) continue;
-    await picked.first().click();
+    // a wedge's middle can lie in a neighbor, where a click at it lands
+    if (picked === k.lit) await picked.first().dispatchEvent("click");
+    else await picked.first().click();
     // picking a system only lights its neighbors
     if (picked !== k.lit) await expect(page.locator(`[data-decision="${n}"]`)).toHaveCount(0, { timeout: bots });
   }

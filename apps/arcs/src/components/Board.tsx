@@ -192,7 +192,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         </Canvas>
       </div>
       <section
-        data-decision={scoring ? "chapter" : mine ? n : undefined}
+        data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? n : undefined}
         className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
