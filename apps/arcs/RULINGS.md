@@ -302,6 +302,21 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - Content with Your Riches: the Magnate scraps the Monopoly of their choice, with every resource of its type they hold. The Well's resources stay.
 - Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's FAQ says its resources stay with the old holder as unfrozen Captives. The engine can't hold an unfrozen resource Captive, so they move with the card.
 
+## The 2026-12-16 rules audit
+
+The second audit added these readings. Nobody has confirmed them:
+
+- Galactic Rifles is a Battle action. A Copied Fire Rifles triggers the Battle Liaison, as it triggers Tactical. In a campaign it fires at a battle's defenders, the Empire and the Blight included, under the same protections.
+- Call to Action's Crisis: on a tie for the most resources, the first tied player in turn order draws. Taking the When Secured action discards the card.
+- Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces.
+- The Arbiter gives from the board, the Well, the Arsenal, the Hoard and the Green Vault. It doesn't give Merchant League's, the Trust's or a Cartel's or Monopoly's supply.
+- Breaking Gates counts the Slipstream Drive as used whenever the Flagship sat in the system the Catapult left.
+- The Pirate's Haven counts an agent on a True Rumor as a piece in the Rumor's own system.
+- Happy Hosts' holder may keep fewer Captives than the Banners allow.
+- Planet-Eater Loose's roll happens before the secure: under 3 hits, every agent stays on the card and the Court doesn't refill.
+- Blight Society ignores Psionic Outrage. Rebuke of the Empaths spares the Hoard and the Arsenal, as frozen.
+- Shatter the Relics against the Relic Cartel: the initiative holder picks which resolves first (card FAQ).
+
 ## Not in the engine yet
 
 - A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row.
