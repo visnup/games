@@ -1515,6 +1515,16 @@ const kit: Step = (g, d) => {
       return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
+Object.assign(FATED, {
+  /** The Hoard, the Well and Arsenal Keepers take what they can hold, as before the choice existed. */
+  stow: (_g: Game, d: Decision) => first(d, "stow", (o) => o.card),
+  /** The Protector repairs the spender's own ships, as before it repaired any. */
+  salve: (_g: Game, d: Decision) => first(d, "salve", (o) => o.owner === d.seat) ?? first(d, "stop"),
+  /** The oldest Clue comes off, as before the choice existed. */
+  unclue: (_g: Game, d: Decision) => first(d, "unclue"),
+  /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
+  eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
+});
 if (KIT) FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

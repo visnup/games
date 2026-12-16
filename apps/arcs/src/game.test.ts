@@ -553,6 +553,21 @@ test("5 players: three places, and players tied for a place take the next one", 
   assert.ok(g.markers[2].flipped && g.markers[2].first === 5 && g.markers[2].third === 1);
 });
 
+test("R4.a Court row size", () => {
+  // 3.1.1.8: "Draw 3 cards (2 players) or 4 cards (3–4 players) from this deck to make a face-up Court row."
+  assert.equal(new Game({ players: 2, rng: mulberry32(1) }).court.length, 3);
+  const g = blank();
+  assert.equal(g.court.length, 4);
+  g.courtDeck = g.courtDeck.slice(0, 1);
+  const drawn = g.courtDeck[0];
+  g.take(0, 1, "captives");
+  g.decision();
+  g.take(0, 2, "captives");
+  g.decision();
+  assert.equal(g.court.length, 3);
+  assert.equal(g.court[1].card, drawn);
+});
+
 test("2 players: the neutral resources take places without gaining Power", () => {
   const g = blank(2);
   g.neutral = { tycoon: 2, tyrant: 0, warlord: 0, keeper: 1, empath: 0 };

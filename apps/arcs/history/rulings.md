@@ -38,6 +38,16 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 
 ## Engine fixes
 
+- 2026-12-16, step 0's rulings from the texts (source: rulings from the texts). An agent turned the 119 readings nobody had confirmed into 228 neutral questions. One judge per batch ruled from `rules/corpus.md` alone. 161 agreed with the engine, 47 differed and 19 were open. A second judge, on Fable, ruled again on the 47: 37 fixes, 5 where the engine was right, 5 open. Of the 33 fixes in scope, 20 were bugs, 11 were already right in the code, and 2 need new mechanics (`TODO.md`). Each fix has a test from its ruling, written before reading the code. The biggest:
+  - The Protector repaired the spender's ships and Rivals' all or none. It now repairs any ships the spender picks.
+  - The Pirate Hoard, the Well and Arsenal Keepers took every resource they could hold. The holder now picks the card or a slot (`stow`).
+  - Golems stayed Sleeping in Act II and III setup when nobody was the Caretaker.
+  - Imperial Authority and Control Array taxes took a Captive where the taxer could have taxed anyway.
+  - Feast Day let Incite Revolt and the Warrior Golem skip Rivals' ships in a Fief. It now blocks them.
+  - A Banner the Empire destroyed went to the First Regent as a Trophy. It now returns to the Hegemon.
+  - The Arbiter gave frozen resources from the Arsenal and the Green Vault.
+  - New choices got `fated` steps that keep the old play: `stow` takes the card, `salve` repairs one's own ships, `unclue` takes the oldest Clue, and `eat` spares the Survivalist's Captives.
+
 - 2026-12-15, the first rules audit. Four agents read every card against the engine, by card set, and three more fixed what they found: about 42 misreadings, each with a test. The biggest:
   - Banner and Bunker Trophies never counted for Warlord. `endChapter` cleared them before the ambitions scored.
   - Missing abilities: Banners of Hegemony's 2 Power a Banner Trophy and Blight destroying Banners, Lords Gain Power's influence or secure, and Passage Storms' When Drawn.

@@ -412,7 +412,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "refit":
       return `Repair ${slot(c.slot, c.armor)}`;
     case "salve":
-      return `Repair ${who(c.owner)}'s ships`;
+      return `Repair ${who(c.owner)}'s ship at ${at(c.system)}`;
     case "slipstream":
       return `Slipstream ${c.flagship ? "my Flagship" : ships(c)} to ${at(c.to)}`;
     case "collect":
@@ -457,6 +457,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Place a ${c.says === "false" ? "False" : "True"} Rumor at ${at(c.system)}`;
     case "portal":
       return `Hide the Portal at ${at(c.system)}`;
+    case "eat":
+      return `Scrap ${who(c.of)}'s Captive`;
+    case "stow": {
+      const t = g.stack.at(-1) as { r?: string; to?: string };
+      return c.card ? `Place the ${t.r} on the ${t.to === "hoard" ? "Pirate Hoard" : t.to === "well" ? "Well of Empathy" : "Arsenal Keepers"}` : `Keep the ${t.r} in my slots`;
+    }
+    case "unclue":
+      return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
     case "clue":
       return `Uncover a clue with ${g.players[seat].slots[c.slot]}`;
     case "banner":
