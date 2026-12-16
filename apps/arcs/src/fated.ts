@@ -1020,7 +1020,12 @@ Object.assign(TRY, {
     return toward(c, d, goal, (o) => o.fresh > 0);
   },
   /** The Peacekeeper in Act II moves fresh ships toward the nearest Weapons planet without Imperial ships that it doesn't hold, leaving a fresh ship on each it does. */
-
+  arms(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 2 || c.objective[d.seat] <= 0) return;
+    const goal = (s: number) => TYPE[s] === "weapon" && !c.fresh[s][c.E] && !c.holds(s, d.seat);
+    return toward(c, d, goal, (o) => o.fresh > 0 && !(TYPE[o.from] === "weapon" && c.holds(o.from, d.seat) && c.fresh[o.from][d.seat] - o.fresh < 1));
+  },
   armory(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
@@ -1281,6 +1286,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   route: ["move"],
   lean: ["move"],
   oracle: ["foil"],
+  arms: ["move"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
   drift: ["slipstream"],
@@ -1568,6 +1574,7 @@ const TRY_OWN: Record<string, string> = {
   route: "F9",
   lean: "F9",
   leave: "F2",
+  arms: "F15",
   armory: "F15",
   drift: "F11",
   survey: "F9",
