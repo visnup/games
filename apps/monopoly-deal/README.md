@@ -735,7 +735,7 @@ share. At 5, the best and worst are more than twice apart.
 ## Rules questions
 
 The rule sheet leaves some rules open. Hasbro publishes no FAQ to settle them. Fan sites
-disagree. They rarely cite a source. So the engine reads each one way (see `CLAUDE.md`).
+disagree. They rarely cite a source. So the engine reads each one way (see `docs/engine.md`).
 *`node scripts/sensitivity.ts`* plays 100,000 games each way from the same seeds, for each player
 count. Each row names the other reading. Each cell gives the share of games whose winner changes,
 then the change in the first player's share of wins in points, then the change in turns per game,

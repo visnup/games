@@ -494,4 +494,4 @@ costs a tiny fraction as much as the playouts.
 ### Rerunning it
 
 After `pnpm install`, `node scripts/charts.ts` redraws `charts/` from this README's tables. The
-README names the script that made each table beside it. `CLAUDE.md` describes the rest.
+README names the script that made each table beside it. `docs/bots.md` describes the rest.

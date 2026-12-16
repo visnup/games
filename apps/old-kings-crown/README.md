@@ -97,7 +97,7 @@ Playing to the end cost 5 times as much and played worse. A likely reason, untes
 
 ### How the simulator reads the rules
 
-`src/game.ts` plays the base game for 2 to 4 players, with every Faction Card, Kingdom Card, Tactic and Favour. Wild Kingdom, Songs of Home and the Whispering Tower Boons aren't in. `src/game.test.ts` checks the rules, and plays 300 random games checking that every card and Supporter is in exactly one place after every decision. Where the rulebook or the cards leave something open, `CLAUDE.md`'s "Interpretations" lists the simulator's readings.
+`src/game.ts` plays the base game for 2 to 4 players, with every Faction Card, Kingdom Card, Tactic and Favour. Wild Kingdom, Songs of Home and the Whispering Tower Boons aren't in. `src/game.test.ts` checks the rules, and plays 300 random games checking that every card and Supporter is in exactly one place after every decision. Where the rulebook or the cards leave something open, `RULINGS.md` lists the simulator's readings.
 
 ### Medium's rules, and where they came from
 

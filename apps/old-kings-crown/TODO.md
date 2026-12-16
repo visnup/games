@@ -4,7 +4,7 @@
 
 Done on 2026-12-07: the base game for 2 to 4 players, with every Faction Card, Kingdom Card, Tactic and Favour. Wild Kingdom, Songs of Home and the Whispering Tower Boons aren't in. 13 tests pass, including 300 random games that check every card and Supporter is in one place after every decision.
 
-- Ask the user to confirm the readings in `CLAUDE.md`'s Interpretations.
+- Ask the user to confirm the readings in `RULINGS.md`.
 
 ## 2. Medium
 

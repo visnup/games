@@ -1,0 +1,12 @@
+# Playing online
+
+The site is a Next.js (pages router) and Convex app, laid out like `../../../poker`. `pnpm dev` runs both. Locally it runs against an anonymous local Convex backend (`CONVEX_AGENT_MODE=anonymous`, as `.claude/launch.json` starts it). That backend needs no Convex account. `vercel.json` deploys Convex to production in Vercel's build. A local `pnpm build` never deploys Convex. The site doesn't hide other players' hands from their browsers. It's for friends.
+
+- `src/replay.ts`: a game is its seed and every decision made in it. Its state is the game replayed through those decisions, stopped at the next decision nobody has made (`Prompt`). A decision (`Choice`) names cards by position. The server takes a move only if `moves()` lists it.
+- A bot seat names its kind: `builder` (Easy), `default` (Medium) or `learned` (Hard, `src/hard.ts`).
+- `convex/`: `players` comes from `kit/players.ts`. The `games` table holds the seed, first player and seats. The `decisions` table holds every choice in order, and whether a bot made it. `games.decide` checks a choice by replaying with it, then plays the bots up to the next person. Clients replay the log themselves.
+- `src/review.ts` makes the "How you played" report at a game's end. At each of a player's plays, it plays out every move they could have made, like the `playouts` strategy. Each bot plays at its own level. It plays 400 deals, or 100 with Hard bots. Payments, Just Say No and discards get up to 8 ways each on a quarter of the deals. Each is a replay of the game to that moment, as `scripts/midturn.ts` does. `Review.tsx` splits the review across a web worker per core (`review.worker.ts`).
+- `src/packed/rollout.ts` is a 200-tree model (`node ../../packages/kit/pack.ts dataset/model-r10-200.json src/packed/rollout.ts`). It's the only model a browser loads. The review compares each play with its pick, and the Hard bots in the review's playouts play by it. The Hard bot itself plays on Convex.
+- `src/pages/` and `src/components/`: `Game` joins and shows the lobby. `Board` shows the table and the prompt. `src/streets.ts` gives each property in an online game its street name.
+- `/learn` serves the README as a guide beside its trainers (`src/pages/learn/`, `Learn.tsx`). `src/guide.ts` reads the README's cheat sheet. `src/advice.ts` says why Medium makes each move.
+- `scripts/puzzles.ts` finds puzzles in Hard bots' games and writes `public/puzzles.json`. `scripts/verify.ts` plays each puzzle's options again on fresh deals and drops the ones whose answer doesn't hold.

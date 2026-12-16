@@ -3,7 +3,7 @@
 ## Check the model
 
 - [x] Check card values and rent tables against the physical cards.
-- [x] Settle what the sheet leaves open (CLAUDE.md's "Interpretations"). Hasbro has no FAQ, so
+- [x] Settle what the sheet leaves open (`docs/engine.md`'s "Interpretations"). Hasbro has no FAQ, so
       `sensitivity.ts` runs both readings of each: none favors a seat, and only no-reshuffle
       changes how games go (`README.md`).
 - [x] An engine: deal, turns, payments, Just Say No chains, and a heuristic player (`game.ts`).
