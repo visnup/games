@@ -9,7 +9,7 @@ Read the topic's doc before working in it.
 - [`docs/engine.md`](docs/engine.md): the rule sheets, the cards (`cards.ts`), the engine and the default player (`game.ts`), the rules worth knowing and the engine's readings of what the sheet leaves open.
 - [`docs/bots.md`](docs/bots.md): the strategies (`strategies.ts`), improving the default player, the analysis scripts, the learned player (`learned.ts`), datasets and rounds, and the rules for long runs.
 - [`docs/online.md`](docs/online.md): the site. It covers replays, Convex, the review, the `/learn` pages and the puzzles.
-- `TODO.md` is the plan: checking the model first, then the analysis.
+- `TODO.md` is the plan and the known gaps.
 - `HISTORY.md` holds what we tried and measured, and how the numbers came to be. New results go there. The docs say only how things stand.
 - `README.md` is what the simulator has shown so far.
 
