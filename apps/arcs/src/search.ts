@@ -20,8 +20,8 @@ const permutations = <T>(xs: T[]): T[][] => {
 };
 
 /**
- * A copy of `g` as `seat` sees it: the other hands and the unseen discards dealt again, the Court
- * deck shuffled, and its own dice. Face-down cards played this round stay where they are.
+ * A copy of `g` as `seat` sees it: the other hands, the unseen discards and the other seats'
+ * face-down cards played this round dealt again, the Court deck shuffled, and its own dice.
  */
 export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
@@ -29,9 +29,11 @@ export function redeal(g: Game, seat: number, seed: number) {
   const seen = new Set(c.seen);
   // sorted first, so a redeal depends on what's hidden, not where
   // a Mandate's back names its owner, so everyone knows who still holds one
-  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !x.mandate))), ...c.discard.filter((x) => !seen.has(x))].sort(byCard), c.rng);
+  const down = c.played.filter((x) => !x.up && x.seat !== seat && !x.card.mandate);
+  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !x.mandate))), ...c.discard.filter((x) => !seen.has(x)), ...down.map((x) => x.card)].sort(byCard), c.rng);
   for (const p of c.players) if (p.seat !== seat) p.hand = [...pool.splice(0, p.hand.filter((x) => !x.mandate).length), ...p.hand.filter((x) => x.mandate)];
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
+  for (const x of down) x.card = pool.shift()!;
   c.courtDeck = shuffle(c.courtDeck.toSorted(byId), c.rng);
   const k = c as Partial<Campaign>;
   if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck.toSorted(byId), c.rng);

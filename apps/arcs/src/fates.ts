@@ -3,6 +3,10 @@ import { LORE } from "./leaders.ts";
 import type { Resource } from "./map.ts";
 
 const base = (name: string, print: string): Court => ({ ...COURT.find((c) => c.name === name)!, print });
+const UPRISING = (print: string): Court => ({
+  ...base("Mass Uprising", print),
+  text: "**Crisis:** Destroy every damaged ship. Bury this card.\n\n**When Secured:** Choose a cluster on the map. You place 1 ship in each system of that cluster. Discard this card.",
+});
 
 /** The Imperial Council, the Court's leftmost card in the campaign (♦01). */
 export const COUNCIL: Court = {
@@ -317,7 +321,7 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
   F2: { done: [], failed: RESOLUTION.F2.failed },
   F6: { done: [], failed: [base("Spacing Union", "F622"), base("Arms Union", "F623")] },
   F7: {
-    done: [base("Mass Uprising", "F717"), base("Mass Uprising", "F718")],
+    done: [UPRISING("F717"), UPRISING("F718")],
     failed: [
       { ...DEFECTORS("F710"), print: "F715" },
       { ...DEFECTORS("F711"), print: "F716" },
@@ -325,7 +329,13 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
   },
   F8: { done: [], failed: [base("Secret Order", "F826")] },
   F10: { done: [base("Prison Wardens", "F1007"), base("Prison Wardens", "F1008")], failed: [base("Prison Wardens", "F1007"), base("Prison Wardens", "F1008")] },
-  F12: { done: [], failed: [base("Call to Action", "F1206"), base("Silver-Tongues", "F1207")] },
+  F12: {
+    done: [],
+    failed: [
+      { ...base("Call to Action", "F1206"), text: "**Crisis:** The player with the most resources takes the When Secured action.\n\n**When Secured:** Draw 1 action card from the bottom of the action discard pile. Discard Call to Action." },
+      base("Silver-Tongues", "F1207"),
+    ],
+  },
   F14: { done: [], failed: [{ ...LIAISONS[4], print: "F1405" }, EMPATHS("F1406"), EMPATHS("F1407")] },
   F16: { done: [], failed: [base("Skirmishers", "F1615"), base("Sworn Guardians", "F1616")] },
 };

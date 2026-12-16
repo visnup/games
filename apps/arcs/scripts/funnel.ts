@@ -62,7 +62,9 @@ Object.assign(Campaign.prototype, {
   },
   auto(this: Campaign, task: { t: string }) {
     if (this !== on) return auto.call(this, task);
-    fire(this, (tr) => "task" in tr && tr.task === task.t);
+    // with The Arbiter held, `endChapter` runs first for its gifts alone, then again to score
+    const gifts = task.t === "endChapter" && !this.arbitrated && this.players.some((p) => this.has(p, "F2403"));
+    if (!gifts) fire(this, (tr) => "task" in tr && tr.task === task.t);
     context.push(task.t);
     try {
       return auto.call(this, task);

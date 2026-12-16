@@ -469,7 +469,12 @@ export class Game {
     g.unions = this.unions.map((u) => ({ ...u }));
     g.turn = this.turn && { ...this.turn, taxed: this.turn.taxed.slice(), built: this.turn.built.slice(), spent: this.turn.spent.slice(), secured: this.turn.secured.slice() };
     g.battle = this.battle && { ...this.battle, roll: { ...this.battle.roll }, razed: this.battle.razed.slice(), assault: this.battle.assault && this.battle.assault.slice() };
-    g.stack = this.stack.map((t) => ({ ...t }));
+    // a task's arrays too: tasks shift and bump them in place (Diplomatic Fiasco's rivals, a Summit's proposals)
+    g.stack = this.stack.map((t) => {
+      const c: Record<string, unknown> = { ...t };
+      for (const k in c) if (Array.isArray(c[k])) c[k] = (c[k] as unknown[]).slice();
+      return c as Task;
+    });
     return g;
   }
 
@@ -760,9 +765,15 @@ export class Game {
     if (i < SLOTS[s]) this.buildings[s][i] = null;
     else this.buildings[s].splice(i, 1);
   }
+  /** Whether `seat` has a fresh starport in `s`, for Gate Ports. */
+  port(seat: number, s: number) {
+    return this.buildings[s].some((b) => b?.owner === seat && b.kind === "starport" && !b.damaged);
+  }
   /** Gate Stations: a gate city's types, those of every city in its cluster. */
   gateTypes(s: number): Resource[] {
     const out: Resource[] = [];
+    // a scrapped Gate Stations takes the types with it
+    if (!this.players.some((p) => p.lore.includes("L11"))) return out;
     for (let k = s + 1; k < s + 4; k++) if (this.buildings[k].some((b) => b?.kind === "city") && !out.includes(TYPE[k]!)) out.push(TYPE[k]!);
     return out;
   }
@@ -844,7 +855,7 @@ export class Game {
           }
         }
       if (a === "build") {
-        for (let s = 0; s < SYSTEMS; s++) {
+        for (let s = 0; s < this.buildings.length; s++) {
           if (this.blocked[s]) continue;
           if (SLOTS[s] && this.buildings[s].includes(null) && this.present(s, seat)) {
             if (p.cities) out.push({ kind: "build", system: s, piece: "city" });
@@ -862,7 +873,7 @@ export class Game {
         if (this.has(p, "BC12") && p.captives.some((k) => k)) out.push({ kind: "pressgang" });
       }
       if (a === "repair")
-        for (let s = 0; s < SYSTEMS; s++) {
+        for (let s = 0; s < this.buildings.length; s++) {
           if (this.damaged[s][seat]) out.push({ kind: "repair", system: s, piece: "ship" });
           let city = false;
           let starport = false;
@@ -952,7 +963,7 @@ export class Game {
         bs.forEach((b, slot) => {
           if (b?.owner !== seat || b.kind !== "city" || this.turn!.taxed.includes(`${s}.${slot}`)) return;
           if (p.leader === "LEAD04" && !this.controls(s, seat)) return;
-          if (TYPE[s]) out.push({ kind: "nurture", system: s, slot });
+          if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "nurture", system: s, slot });
           else for (const as of this.gateTypes(s)) out.push({ kind: "nurture", system: s, slot, as });
         });
     }
@@ -980,7 +991,7 @@ export class Game {
       else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.players[v].slots.includes(CARTELS[id]))) out.push({ kind: "prelude", card });
       else if (UNIONS[id]) this.played.forEach((x, target) => x.up && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
-      if (MUSTER.includes(id) && p.ships) for (let s = 0; s < SYSTEMS; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
+      if (MUSTER.includes(id) && p.ships) for (let s = 0; s < this.buildings.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
       if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
       if (id === "BC17" && this.discard.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && this.players[v].slots.some((r) => r)))) out.push({ kind: "prelude", card });
@@ -1639,7 +1650,7 @@ export class Game {
       this.unions.push({ seat, card: p.guild.splice(i, 1)[0], target: c.target! });
     } else if (id === "BC08") {
       this.drop(seat, id);
-      for (let s = 0; s < SYSTEMS; s += 4) if (!this.blocked[s]) this.place(seat, s, 1);
+      for (let s = 0; s < this.buildings.length; s += 4) if (!this.blocked[s]) this.place(seat, s, 1);
     } else if (c.system !== undefined) {
       this.drop(seat, id);
       this.place(seat, c.system, 3);
@@ -1681,7 +1692,8 @@ export class Game {
       case "nurture":
         turn.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} nurtures ${name(c.system)}`);
-        this.gain(seat, c.as ?? TYPE[c.system]!);
+        // a gate city without Gate Stations' types gains nothing
+        if (c.as ?? TYPE[c.system]) this.gain(seat, c.as ?? TYPE[c.system]!);
         return this.attuned(seat, pip);
       case "prune": {
         const b = this.buildings[c.system][c.slot]!;
@@ -1832,7 +1844,7 @@ export class Game {
     this.fresh[c.to][seat] += c.fresh;
     this.damaged[c.to][seat] += c.damaged;
     // Gate Ports
-    if (isGate(c.to) && ctl !== null && ctl !== seat && this.knows(ctl, "L08") && this.buildings[c.to].some((b) => b?.owner === ctl && b.kind === "starport" && !b.damaged)) this.capture(ctl, seat);
+    if (isGate(c.to) && ctl !== null && ctl !== seat && this.knows(ctl, "L08") && this.port(ctl, c.to)) this.capture(ctl, seat);
     if (catapult && isGate(c.to) && !this.halts(seat, c.to, ctl)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
     else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
   }

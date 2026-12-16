@@ -3995,6 +3995,18 @@ test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck
   assert.ok(checked >= 3);
 });
 
+test("redeal deals a Rival's face-down card again, and keeps the searching seat's own", async () => {
+  const { redeal } = await import("./search.ts");
+  const g = new Campaign({ players: 3, rng: mulberry32(2) });
+  for (let d = g.decision(); d && !g.players.every((p) => p.hand.length > 2); d = g.decision()) g.apply(d.options[0]);
+  const [mine, theirs] = [g.players[0].hand.pop()!, g.players[1].hand.pop()!];
+  g.played.push({ seat: 0, card: mine, up: false }, { seat: 1, card: theirs, up: false });
+  const deals = Array.from({ length: 8 }, (_, k) => redeal(g, 0, k).played);
+  assert.ok(deals.every((p) => p.at(-2)!.card === mine));
+  assert.ok(deals.some((p) => p.at(-1)!.card !== theirs));
+  assert.equal(g.played.at(-1)!.card, theirs);
+});
+
 test("a bot's choice leaves the game it chose in unchanged, at every kind of decision", async () => {
   const { campaignSearch } = await import("./search.ts");
   const { fated, SLOW } = await import("./fated.ts");
@@ -4164,7 +4176,7 @@ test("Ceasefires and Feast Day bind every harm: Galactic Rifles, the Warrior Gol
   p.ships--;
   g.fresh[t][1]++;
   g.players[1].ships--;
-  const rifles = () => g.actions(0, ["battle"]).filter((c) => c.kind === "rifles" && c.target === t);
+  const rifles = () => g.actions(0, ["battle"]).filter((c) => c.kind === "rifles" && c.target === t && c.defender === 1);
   assert.equal(rifles().length, 0);
   p.slots[0] = "weapon";
   const fire = rifles()[0];
