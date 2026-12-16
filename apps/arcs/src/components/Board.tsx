@@ -78,11 +78,15 @@ function useStored(key: string, initial = false) {
 }
 const stored = new Set<() => void>();
 
+/** Orders chapters across a campaign's Acts. */
+const chapterOf = (g: Game) => (g instanceof Campaign ? g.era : 0) * 100 + g.chapter;
+const keyOf = (p: Pick) => p.act * 100 + p.chapter;
+
 const previous = new globalThis.Map<string, Pick[]>();
 const same = (a: Pick, b: Pick) =>
   a.seat === b.seat && a.text === b.text && a.act === b.act && a.chapter === b.chapter && a.hand === b.hand && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
 
-export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) {
+export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"players">; onNewGame?: () => void }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
   // by value, since every update from the server brings new arrays
@@ -92,10 +96,10 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : (names[s] ?? ("bot" in seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`)));
   }, [roster]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
-  const picks = useMemo(() => {
+  const { picks, now } = useMemo(() => {
     const out: Pick[] = [];
     let [chapter, hand] = [0, 0];
-    replay(people, saved.log, {}, (g, d, choice) => {
+    const { game: end } = replay(people, saved.log, {}, (g, d, choice) => {
       if (g.chapter !== chapter) [chapter, hand] = [g.chapter, 0];
       if (choice.kind === "lead") hand++;
       // what follows from each pick: dice, hits, captures, scoring
@@ -107,18 +111,24 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
     const old = previous.get(saved._id) ?? [];
     const kept = out.map((p, i) => (old[i] && same(old[i], p) ? old[i] : p));
     previous.set(saved._id, kept);
-    return kept;
+    return { picks: kept, now: chapterOf(end) };
   }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
   const [step] = useState(() => SPEEDS[stepSpeed()]);
   const [shown, setShown] = useState(saved.log.length);
-  const at = step ? Math.min(shown, saved.log.length) : saved.log.length;
+  // the replay stops at a new chapter's first pick until the player starts it
+  const [started, setStarted] = useState(now);
+  const after = (k: number) => (k < picks.length ? keyOf(picks[k]) : now);
+  const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p)) + 1 || -1;
+  const end = next > 0 ? next : saved.log.length;
+  const at = step ? Math.min(shown, end) : end;
+  const scoring = at === next ? picks.slice(picks.findIndex((p) => keyOf(p) === keyOf(picks[at - 1])), at).flatMap((p) => p.lines.flatMap((l) => say(l, who) ?? []).filter((l) => / scores/.test(l))) : null;
   useEffect(() => {
-    if (at === saved.log.length) return;
+    if (at === end) return;
     const p = picks[at];
     const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
     return () => clearTimeout(timeout);
-  }, [at, saved.log.length, picks, step, seat]);
+  }, [at, end, picks, step, seat]);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
   // the pick whose state the board shows, from a click in the log
   const [viewing, setViewing] = useState<number | null>(null);
@@ -140,7 +150,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   // a turn that ran out of actions, until its player confirms it
   const held = caught ? saved.held : undefined;
   const confirm = useMutation(api.games.confirm);
-  const mine = caught && held === undefined && decision && decision.seat === seat ? decision : null;
+  const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
   const [all, setAll] = useStored("showOutOfPlay");
@@ -182,7 +192,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         </Canvas>
       </div>
       <section
-        data-decision={mine ? n : undefined}
+        data-decision={scoring ? "chapter" : mine ? n : undefined}
         className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
@@ -216,12 +226,31 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
             style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
             onClick={() => setOpen(true)}
           >
-            {game.over ? "Game over" : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
+            {game.over ? "Game over" : scoring ? "Chapter scored" : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
           </button>
         ) : game.over ? (
           <>
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
+            <Standings game={game} who={who} />
+            {onNewGame && (
+              <button className="primary mt-3 w-full py-1.5" onClick={onNewGame}>
+                Start a new game
+              </button>
+            )}
             {seat >= 0 && !saved.campaign && <Review setup={setup(saved)} log={saved.log} seat={seat} names={saved.seats.map((_, s) => who(s))} show={(k) => setViewing(Math.max(0, k - 1))} />}
+          </>
+        ) : scoring ? (
+          <>
+            <h2 className="label m-0 mb-2 flex min-h-[1.9rem] items-center pr-14" style={{ color: SEATS[seat], opacity: 1 }}>
+              Chapter scored
+            </h2>
+            <ul className="m-0 mb-2 flex list-none flex-col gap-0.5 p-0 text-sm">
+              {scoring.length ? scoring.map((l, i) => <li key={i}>{l}</li>) : <li>No ambition scored.</li>}
+            </ul>
+            <Standings game={game} who={who} />
+            <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
+              Start the next chapter
+            </button>
           </>
         ) : held === seat ? (
           <>
@@ -253,6 +282,22 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
         {log}
       </div>
     </div>
+  );
+}
+
+/** Each player's Power, most first. */
+function Standings({ game, who }: { game: Game; who: (s: number) => string }) {
+  return (
+    <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
+      {[...game.players]
+        .sort((a, b) => b.power - a.power)
+        .map((p) => (
+          <li key={p.seat} className="flex justify-between gap-2">
+            <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
+            <span>{p.power} Power</span>
+          </li>
+        ))}
+    </ol>
   );
 }
 

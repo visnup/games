@@ -13,6 +13,8 @@ export function Game({ table }: { table: string }) {
   const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
   const joining = useRef(false);
   const game = useQuery(api.games.get, { table });
+  // the finished game whose player asked for a new one
+  const [fresh, setFresh] = useState<string>();
 
   useEffect(() => {
     if (player) sessionStorage.setItem(`player ${table}`, player.id);
@@ -44,17 +46,12 @@ export function Game({ table }: { table: string }) {
     ) : (
       <p className={notice}>Every seat is taken.</p>
     );
-  const playing = game && game.winner === undefined && game.seats.some((s) => "player" in s && s.player === player.id);
-  return (
-    <>
-      {game && <Board key={game._id} game={game} me={player.id} />}
-      {!playing && <Lobby table={table} me={player.id} alone={!game} />}
-    </>
-  );
+  if (!game || (fresh === game._id && game.winner !== undefined)) return <Lobby table={table} me={player.id} />;
+  return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
-/** Who's at the table and the bots to deal in; `alone` centers it in the window when there's no board above. */
-function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: boolean }) {
+/** Who's at the table and the bots to deal in. */
+function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
   const start = useMutation(api.games.start);
   const rename = useMutation(api.players.rename);
   // remembered across tables in this browser, and saved shortly after typing stops
@@ -75,7 +72,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
     return () => clearTimeout(timeout);
   }, [rename, me, name]);
   const [now, setNow] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
-  const [bots, setBots] = useState<Level[]>(["hard", "hard"]);
+  const [bots, setBots] = useState<Level[]>(["default", "default"]);
   const [step, setStep] = useState(stepSpeed);
   const [leaders, setLeaders] = useState(false);
   const [split, setSplit] = useState(true);
@@ -91,7 +88,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
   const total = players.length + bots.length;
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
   return (
-    <div className={alone ? "grid min-h-dvh place-items-center p-4" : "p-4"}>
+    <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel mx-auto w-full max-w-sm p-6">
         <h1 className="font-display m-0 text-center text-3xl font-bold tracking-wide uppercase">Arcs</h1>
         <p className="mt-2 mb-5 text-center text-sm opacity-70">Share this page&apos;s address to bring people to the table.</p>
@@ -138,7 +135,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
           ))}
           {total < (campaign ? 4 : 5) && (
             <li>
-              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => setBots([...bots, bots.at(-1) ?? "hard"])}>
+              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => setBots([...bots, bots.at(-1) ?? "default"])}>
                 + Add a bot
               </button>
             </li>

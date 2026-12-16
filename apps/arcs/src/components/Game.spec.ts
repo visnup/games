@@ -5,7 +5,7 @@ test("deals a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Deal 3 players" }).click();
   await expect(page.getByText(/\(you\)/)).toBeVisible();
-  await expect(page.locator("section.seat").filter({ hasText: "(Hard)" })).toHaveCount(2);
+  await expect(page.locator("section.seat").filter({ hasText: "(Medium)" })).toHaveCount(2);
   await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
 });
 
@@ -22,7 +22,6 @@ test("moves ships on the map", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   const deal = page.getByRole("button", { name: "Deal 3 players" });
   await expect(deal).toBeVisible();
-  for (const medium of await page.getByRole("button", { name: "Medium" }).all()) await medium.click();
   await deal.click();
   const move = page.getByRole("button", { name: "Move", exact: true });
   // a lit system, then a lit neighbor
@@ -37,8 +36,13 @@ test("moves ships on the map", async ({ page }) => {
 test("plays a whole game against Hard", async ({ page }) => {
   test.setTimeout(60e3);
   await page.goto(`/${randomUUID()}`);
+  await expect(page.getByRole("button", { name: "Deal 3 players" })).toBeVisible();
+  for (const hard of await page.getByRole("button", { name: "Hard" }).all()) await hard.click();
   await page.getByRole("button", { name: "Deal 3 players" }).click();
   await playToTheEnd(page, 10e3);
+  await page.getByRole("button", { name: "Start a new game" }).click();
+  await expect(page.getByRole("button", { name: "Deal 3 players" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "The map", exact: true })).toHaveCount(0);
 });
 
 test("plays a whole campaign", async ({ page }) => {
@@ -59,7 +63,7 @@ async function playToTheEnd(page: Page, bots?: number) {
 async function play(page: Page, until: Locator, order: (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locator[], bots = 2e3) {
   const box = page.locator("[data-decision]");
   const k = {
-    end: box.getByRole("button", { name: /^(End my turn|Pass|Keep my hand|Don't seize|Don't reroll|Stop)$/ }),
+    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don't seize|Don't reroll|Stop)$/ }),
     option: box.locator("button.option"),
     confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),

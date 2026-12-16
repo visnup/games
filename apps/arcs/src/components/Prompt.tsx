@@ -89,11 +89,12 @@ export function Prompt({
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
     );
+    const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
     return (
       <>
         <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
           <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
-            Your decision
+            {lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : "Your decision"}
             {turn && (
               <>
                 <br />
