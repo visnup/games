@@ -120,7 +120,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - Feast Day blocks Break World in a Fief that holds a Rival's piece. Incite Revolt and the Warrior Golem spare Rivals in a Fief.
 - Blight destroys a Banner in the Intermission when its system has Blight and no ships, and destroys a damaged Banner like a damaged building. The Banner returns to the supply. Banners the Empire destroys go to the First Regent's Trophies, as other Trophies do.
 - Blight Panic's Crisis: each player picks the Court card their agent leaves, Blight Panic itself included.
-- Passage Storms attached to a Court card stays dormant: the Crisis roll reads only the Court's own cards. It resolves when someone secures its host. The rules cover only a Vox attached to a Vox.
+- Passage Storms attached to a Court card resolves its Crisis before its host's, as any attached Vox card does (rule 18.3.1), whatever kind of card its host is. The user's ruling, 2026-12-15. Its Crisis then puts it under the Court deck's top card.
 - Terror Strike destroys damaged Flagship Armor at planets of matching Outrage, and a damaged Upgrade only once no Armor sits above it.
 - The Advocate's Demand for a protected Guild card takes a Favor instead (card FAQ). With no Favor, nothing happens.
 - Extortion counts "most" over everything the player has, the Trust and Merchant League included. The discard comes off the board first, then off holdings a player can discard from. A player whose most sits only in frozen holdings discards nothing.

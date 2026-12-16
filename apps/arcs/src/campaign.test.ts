@@ -323,6 +323,21 @@ test("Vow of Survival: the Survivalist chooses which Captives the Bunkers keep",
   assert.deepEqual([p.captives, g.players[2].agents, g.stack], [[0, 0, 1], agents - 1, []]);
 });
 
+test("Passage Storms attached to a Court card resolves its Crisis before its host's, and goes under the Court deck's top card", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  g.court = [{ card: FATE_CARDS.F905, agents: [0, 0, 0] }, ...g.court];
+  g.attachments.push({ under: FATE_CARDS.F905, card: FATE_CARDS.F2206 });
+  g.stack = [{ t: "crises", seat: 0, rolled: true, asked: true }];
+  g.auto(g.stack[0]);
+  const vox = g.stack.toReversed().flatMap((t) => (t.t === "vox" ? [t.card.id] : []));
+  assert.deepEqual(vox.slice(0, 2), ["F2206", "F905"]);
+  g.crisis(FATE_CARDS.F2206);
+  assert.deepEqual([g.attachments.some((x) => x.card.id === "F2206"), g.courtDeck[1].id], [false, "F2206"]);
+});
+
 test("Passage Storms: When Drawn, the player with initiative attaches it to a Court card, and the slot draws again", () => {
   const g = start();
   g.courtDeck.unshift(FATE_CARDS.F2206);
@@ -3714,6 +3729,7 @@ test("Gate Wraith: a Catapult from a planet into its gate places a Passage and b
   assert.deepEqual([g.fresh[4][g.B], g.fresh[TWISTED][g.B]], [0, 2]);
   census(g);
   // Passage Storms leaves Tough Blight as it is, and a player may attack Imperial ships there
+  g.court[0] = { card: FATE_CARDS.F2206, agents: [0, 0, 0] };
   g.crisis(FATE_CARDS.F2206);
   assert.deepEqual([g.fresh[TWISTED][g.B], g.damaged[TWISTED][g.B]], [2, 0]);
   g.fresh[TWISTED][g.E] = 1;

@@ -3242,7 +3242,11 @@ export class Campaign extends Game {
         this.blights();
         this.spared = null;
         if (!t.rolled) this.dice();
-        const vox = this.court.filter((c) => c.card.kind === "vox").map((c): Task => ({ t: "vox", seat: t.seat, card: c.card }));
+        // left to right, each card's attached Vox cards before it (rule 18.3.1)
+        const vox = this.court
+          .flatMap(({ card }) => [...this.attachments.filter((x) => x.under === card).map((x) => x.card), card])
+          .filter((card) => card.kind === "vox")
+          .map((card): Task => ({ t: "vox", seat: t.seat, card }));
         this.stack.push(...vox.reverse(), ...this.fateCrises().reverse());
         return;
       }
@@ -5482,7 +5486,8 @@ export class Campaign extends Game {
   /** A Vox card's Crisis, if it's still in the Court. */
   crisis(card: Court) {
     const i = this.court.findIndex((c) => c.card === card);
-    if (i < 0) return;
+    const attached = this.attachments.findIndex((x) => x.card === card);
+    if (i < 0 && (attached < 0 || card.id !== "F2206")) return;
     const bury = () => this.courtDeck.push(this.remove(i));
     const golem = UNSTABLE.findIndex((c) => c.id === card.id);
     if (golem >= 0) return this.unstable(golem);
@@ -5592,7 +5597,7 @@ export class Campaign extends Game {
           if (slot >= 0) this.hit(TWISTED, o, `flagship ${slot}`, this.F);
         }
         for (const b of [...this.buildings[TWISTED]]) if (b) this.hit(TWISTED, b.owner, `${b.damaged ? "damaged " : ""}${b.kind}` as Target, this.F);
-        this.courtDeck.splice(1, 0, this.remove(i));
+        this.courtDeck.splice(1, 0, i >= 0 ? this.remove(i) : this.attachments.splice(attached, 1)[0].card);
         return;
       }
       case "F1111": {

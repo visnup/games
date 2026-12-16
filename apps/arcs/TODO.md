@@ -58,7 +58,6 @@ Fix these before the next baseline, so one rerun covers them all. Each gets a te
    - Options nobody takes: Feudal Courts' token, Outrage Spreads' type, the Believer's Doctrine flip, the Admiral's Foundries alone, Command Chaos's enlist, Rivals declaring Edenguard and Blightkin, and card abilities never offered.
 4. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
 5. **Engine gaps.** The Judge's Chosen doesn't use the Judge's Flagship board. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. First count how often each arises in 1,500 `fated` campaigns, and fix only what bots reach.
-6. **Passage Storms attached to a Court card never rolls its Crisis.** `RULINGS.md` reads it as dormant until someone secures its host. Needs the user's ruling.
 
 ## The campaign: each Fate
 
