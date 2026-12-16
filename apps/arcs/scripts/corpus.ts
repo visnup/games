@@ -129,9 +129,6 @@ const lines = [
   "Each card lists its errata and FAQ under it.",
   "",
   ...cards(),
-  // print-and-play kits, transcribed from ../../../buriedgiantstudios/beyond-the-reach
-  readFileSync(`${ARCS}rules/five.md`, "utf8"),
-  readFileSync(`${ARCS}rules/kit-one.md`, "utf8"),
   "# The user's rulings",
   "",
   "These settle what the texts above leave open. Where one conflicts with a text, the text wins.",
