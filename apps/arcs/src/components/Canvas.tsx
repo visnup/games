@@ -44,7 +44,13 @@ export function Canvas({
   const refit = useEffectEvent(fit);
   useLayoutEffect(() => refit(), [width, height, clear]);
   useEffect(() => {
-    const resize = () => refit();
+    // iOS resizes the height as its toolbar shows and hides while you scroll
+    let w = innerWidth;
+    const resize = () => {
+      if (innerWidth === w) return;
+      w = innerWidth;
+      refit();
+    };
     addEventListener("resize", resize);
     return () => removeEventListener("resize", resize);
   }, []);

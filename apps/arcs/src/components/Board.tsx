@@ -160,8 +160,8 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
-      <div className="relative flex min-h-[calc(100dvh-1rem)] flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
-        <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
+      <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
+        <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} corner={corner} />
           <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
             <Ambitions game={game} />
@@ -243,7 +243,7 @@ export function Board({ game: saved, me }: { game: Saved; me?: Id<"players"> }) 
           </button>
         )}
       </section>
-      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100dvh-1rem)] min-[900px]:overflow-y-auto">
+      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="min-[900px]:hidden">
