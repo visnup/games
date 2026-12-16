@@ -3855,6 +3855,27 @@ test("Act III: the second Intermission deals C Fates; only a C Fate has an objec
   assert.equal(g.winner, 2);
 });
 
+test("Rule by Fear Alone counts every resource the Overlord has: the Trust and Monopolies too (FAQ)", () => {
+  const left = (trust: boolean) => {
+    const g = start();
+    g.era = 3;
+    g.fate[0] = "F17";
+    g.thirdSetup(0);
+    const p = g.players[0];
+    p.outrage = ["fuel", "relic"];
+    p.slots.fill(null);
+    g.first = 0;
+    g.trust = trust ? ["fuel"] : [];
+    g.monopolies = trust ? [null, null, null, 0, null] : [null, null, null, null, null];
+    g.supply.relic = Math.max(1, g.supply.relic);
+    g.objective[0] = 20;
+    g.thirdEnd();
+    return g.objective[0];
+  };
+  assert.equal(RESOURCES[3], "relic");
+  assert.equal(left(false) - left(true), 2);
+});
+
 test("Skirmishers count every Weapon the player has: the Imperial Trust for the First Regent", () => {
   const g = start();
   const p = g.players[0];

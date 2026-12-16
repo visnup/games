@@ -6925,7 +6925,7 @@ export class Campaign extends Game {
     const overlord = of("F17");
     if (overlord >= 0) {
       const p = this.players[overlord];
-      this.advance(overlord, p.outrage.filter((r) => p.slots.includes(r)).length, 3, "held");
+      this.advance(overlord, p.outrage.filter((r) => this.owned(overlord, r) > 0).length, 3, "held");
       this.advance(overlord, 2 * p.outrage.filter((r) => TYPE.some((t, s) => t === r && this.holds(s, overlord))).length, 3, "controlled");
     }
     const free = (seat: number, a: Ambition) => !this.called[AMBITIONS.indexOf(a)] || this.champions[AMBITIONS.indexOf(a)] === seat;
