@@ -10,14 +10,14 @@ Arcs is a game for 2 to 5 players. Cole Wehrle designed it. Leder Games publishe
 
 ## The texts
 
-`apps/arcs/rules/corpus.md` holds every text you may use, about 84,000 tokens. Read it in full before you answer, in parts of 2,000 lines. Search it only to check a quote, never to find your sources. It has four parts:
+The corpus follows these instructions, in full. It holds every text you may use. Read all of it before you answer. It has four parts:
 
 1. The rules, numbered as the rules library numbers them. Cite a rule by its number and name, like "7.7.4 Destroying Cities".
 2. The rules FAQ. Each entry lists the rules it answers.
 3. Every card, by set. Each lists its ids, its type, its keys and Act where it has them, and its text. Where errata or a FAQ answer changed a card's words, the text is already corrected, and a "Text:" line says so. Under the card come its remaining errata notes and its FAQ.
 4. The user's rulings.
 
-Other cards' FAQ answers may mention the card you're ruling on. Search for its name across the whole corpus.
+Other cards' FAQ answers may mention the card you're ruling on. Look for its name across the whole corpus.
 
 Some things have no text in the corpus: Campaign Kit One, the Flagship board's back and the aid sheets. A question that turns on them is open, with no text.
 
@@ -59,6 +59,4 @@ Precedence, highest first:
 - **Test**: the ruling as a test case in plain words. Give the setup, the action and what must be true after, with card ids. Name it `<id> <ability name>`.
 
 Write one fact per sentence.
-
-## The question
 
