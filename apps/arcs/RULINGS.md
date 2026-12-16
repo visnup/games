@@ -302,6 +302,11 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - Content with Your Riches: the Magnate scraps the Monopoly of their choice, with every resource of its type they hold. The Well's resources stay.
 - Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's FAQ says its resources stay with the old holder as unfrozen Captives. The engine can't hold an unfrozen resource Captive, so they move with the card.
 
+## The user's rulings, 2026-12-16
+
+- The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
+- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, the Trust, Green Vault) stay out.
+
 ## The 2026-12-16 rules audit
 
 The second audit added these readings. Nobody has confirmed them:

@@ -659,7 +659,7 @@ test("Outrage waits for every hit, then each city provokes Outrage and ransacks 
   ]);
   g.apply({ kind: "ransack", card: 0 });
   const raid = g.decision()!;
-  assert.deepEqual(ids(g.players[0]), ["BC05"], "the second city's Outrage discards the Skirmishers ransacked in this battle");
+  assert.deepEqual(ids(g.players[0]), ["BC13", "BC05"], "the second city's Outrage keeps the Skirmishers ransacked in this battle (FAQ on 7.7.4)");
   assert.deepEqual(raid.options, [{ kind: "stop" }, { kind: "steal", from: 1, slot: 1 }]);
 });
 

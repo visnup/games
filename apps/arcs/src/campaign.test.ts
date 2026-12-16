@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, GOLEMS, TWISTED, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, GOLEMS, HOARD, TWISTED, WELL } from "./campaign.ts";
 import { deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, say } from "./describe.ts";
@@ -4252,6 +4252,22 @@ test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck
     checked++;
   }
   assert.ok(checked >= 3);
+});
+
+test("a steal outside battle and a Cartel's discard reach the Pirate Hoard and the Well of Empathy (the user's ruling, 2026-12-16)", () => {
+  const g = start();
+  const q = g.players[1];
+  q.slots = q.slots.map(() => null);
+  q.lore = [...q.lore, "F1202", "F1403"];
+  g.hoard = ["fuel", "psionic"];
+  g.well = 2;
+  const steals = g.options({ t: "rob", seat: 0, what: "any", n: 1, optional: false })!.filter((c) => c.kind === "steal" && c.from === 1);
+  assert.deepEqual(
+    steals.map((c) => (c as Of<"steal">).slot),
+    [WELL, HOARD, HOARD + 1],
+  );
+  g.cartel(0, "psionic");
+  assert.deepEqual([g.hoard, g.well], [["fuel"], 0]);
 });
 
 test("redeal deals a Rival's face-down card again, and keeps the searching seat's own", async () => {

@@ -265,6 +265,8 @@ export type Battle = {
   assaults: number;
   assault: number[] | null;
   ships?: number;
+  /** Guild cards ransacked in this battle. */
+  kept?: string[];
   imperial?: boolean;
   judged?: boolean;
   guard?: boolean;
@@ -471,7 +473,7 @@ export class Game {
     g.played = this.played.map((x) => ({ ...x }));
     g.unions = this.unions.map((u) => ({ ...u }));
     g.turn = this.turn && { ...this.turn, taxed: this.turn.taxed.slice(), built: this.turn.built.slice(), spent: this.turn.spent.slice(), secured: this.turn.secured.slice() };
-    g.battle = this.battle && { ...this.battle, roll: { ...this.battle.roll }, razed: this.battle.razed.slice(), assault: this.battle.assault && this.battle.assault.slice() };
+    g.battle = this.battle && { ...this.battle, roll: { ...this.battle.roll }, razed: this.battle.razed.slice(), kept: this.battle.kept?.slice(), assault: this.battle.assault && this.battle.assault.slice() };
     // a task's arrays too: tasks shift and bump them in place (Diplomatic Fiasco's rivals, a Summit's proposals)
     g.stack = this.stack.map((t) => {
       const c: Record<string, unknown> = { ...t };
@@ -553,6 +555,14 @@ export class Game {
     for (const x of p.slots) if (x === r) k++;
     for (const c of p.guild) if (c.suit === r) k++;
     return k;
+  }
+  /** Whether `seat` has an `r` a Rival could steal outside battle. */
+  stealable(seat: number, r: Resource) {
+    return this.players[seat].slots.includes(r);
+  }
+  /** A Cartel after scoring: `seat`'s Rivals discard every `r`. */
+  cartel(seat: number, r: Resource) {
+    for (const q of this.players) if (q.seat !== seat) for (let i = 0; i < q.slots.length; i++) if (q.slots[i] === r) [q.slots[i], this.supply[r]] = [null, this.supply[r] + 1];
   }
   /** Resources of type `r` that `seat` has: their board, and a Cartel's supply. */
   owned(seat: number, r: Resource) {
@@ -704,6 +714,7 @@ export class Game {
     this.stack.push({ t: "refill", i });
     if (card.kind === "guild") {
       p.guild.push(card);
+      if (as === "trophies" && this.battle) (this.battle.kept ??= []).push(card.id);
       return;
     }
     switch (card.id) {
@@ -807,7 +818,8 @@ export class Game {
   outrage(seat: number, r: Resource, victim: number | null) {
     const p = this.players[seat];
     for (let i = 0; i < 7; i++) if (p.slots[i] === r) [p.slots[i], this.supply[r]] = [null, this.supply[r] + 1];
-    const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id];
+    // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
+    const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id] || !!this.battle?.kept?.includes(c.id);
     this.courtDiscard.push(...p.guild.filter((c) => !keep(c)));
     p.guild = p.guild.filter(keep);
     if (!p.outrage.includes(r)) {
@@ -1009,13 +1021,13 @@ export class Game {
       if (turn.secured.includes(id)) continue;
       const card = id;
       if (INTERESTS[id]) for (let count = 1; count <= this.empty(p); count++) out.push({ kind: "prelude", card, count });
-      else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.players[v].slots.includes(CARTELS[id]))) out.push({ kind: "prelude", card });
+      else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.stealable(v, CARTELS[id]))) out.push({ kind: "prelude", card });
       else if (UNIONS[id]) this.played.forEach((x, target) => x.up && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
       if (MUSTER.includes(id) && p.ships) for (let s = 0; s < this.buildings.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
       if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
       if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
-      if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && this.players[v].slots.some((r) => r)))) out.push({ kind: "prelude", card });
+      if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r))))) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
       if (id === "BC24" && !turn.fenced && this.supply.relic) p.slots.forEach((r, slot) => r && r !== "relic" && p.slots.indexOf(r) === slot && out.push({ kind: "prelude", card, slot }));
     }
@@ -2022,14 +2034,7 @@ export class Game {
     for (const p of this.players)
       for (const c of p.guild) {
         const r = CARTELS[c.id];
-        if (!r) continue;
-        for (const o of this.players)
-          if (o !== p)
-            o.slots.forEach((x, i) => {
-              if (x !== r) return;
-              o.slots[i] = null;
-              this.supply[r]++;
-            });
+        if (r) this.cartel(p.seat, r);
       }
     // Lavish
     if (scored.has("tycoon"))

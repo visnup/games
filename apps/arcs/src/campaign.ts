@@ -2824,8 +2824,15 @@ export class Campaign extends Game {
         return out.length > (t.keep ? 0 : 1) ? out : null;
       }
       case "rob": {
-        const out = super.options(t)?.filter((c) => !this.honored(c));
-        return out?.length ? out : null;
+        const out = (super.options(t) ?? []).filter((c) => !this.honored(c) && c.kind !== "stop");
+        // a Rival's play area includes the Pirate Hoard and the Well of Empathy
+        if (t.what !== "guild")
+          for (let from = 0; from < this.n; from++) {
+            if (from === t.seat || this.guarded(from)) continue;
+            if (this.knows(from, "F1403") && this.well && (t.what === "any" || t.what === "psionic")) out.push({ kind: "steal", from, slot: WELL });
+            if (this.knows(from, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && (t.what === "any" || r === t.what) && out.push({ kind: "steal", from, slot: HOARD + i }));
+          }
+        return out.length ? (t.optional ? [{ kind: "stop" }, ...out] : out) : null;
       }
       case "search": {
         const seen = new Set<string>();
@@ -5140,7 +5147,7 @@ export class Campaign extends Game {
           if (x.card.faithful && !this.unions.some((u) => u.target === target && LIGHTS.includes(u.card.id))) p.hand.forEach((h, slot) => !h.event && out.push({ kind: "prelude", card: id, target, slot }));
         });
       if (LIAISON[id] && !this.barred(seat, LIAISON[id][2]) && this.markers.some((m) => !m.box)) this.court.forEach((x, target) => !x.agents.some(Boolean) && out.push({ kind: "prelude", card: id, target }));
-      if (CARTELS[id] && this.players.some((q) => q !== p && !this.guarded(q.seat) && q.slots.includes(CARTELS[id]))) out.push({ kind: "prelude", card: id });
+      if (CARTELS[id] && this.players.some((q) => q !== p && !this.guarded(q.seat) && this.stealable(q.seat, CARTELS[id]))) out.push({ kind: "prelude", card: id });
       if (id === "F1102" && p.ships) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
       if (!KIT && ROGUES.includes(id) && this.imperial) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
     }
@@ -6145,9 +6152,23 @@ export class Campaign extends Game {
     this.arbitrated = false;
   }
 
-  /** A Cartel's holder's Rivals discard their resources of its type. */
+  stealable(seat: number, r: Resource) {
+    return super.stealable(seat, r) || (r === "psionic" && this.knows(seat, "F1403") && this.well > 0) || (this.knows(seat, "F1202") && this.hoard.includes(r));
+  }
+  /** A Cartel's holder's Rivals discard their resources of its type, from the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
   cartel(seat: number, r: Resource) {
-    for (const q of this.players) if (q.seat !== seat) for (let i = 0; i < q.slots.length; i++) if (q.slots[i] === r) [q.slots[i], this.supply[r]] = [null, this.supply[r] + 1];
+    super.cartel(seat, r);
+    for (const q of this.players) {
+      if (q.seat === seat) continue;
+      if (q.lore.includes("F1202")) {
+        this.supply[r] += this.hoard.filter((x) => x === r).length;
+        this.hoard = this.hoard.filter((x) => x !== r);
+      }
+      if (r === "psionic" && q.lore.includes("F1403")) {
+        this.supply.psionic += this.well;
+        this.well = 0;
+      }
+    }
   }
   /** Content with Your Riches: the Magnate scraps Monopoly `i` and every resource of its type in their play area. */
   riches(seat: number, i: number) {
