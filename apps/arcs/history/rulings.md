@@ -40,4 +40,18 @@
   - Balance the Reach missed ties for first in Edenguard and Blightkin: their markers left the boxes before the ties were counted.
   - Not a bug: the Advocate's Prelude discards of Rogue Admirals, Arms and F1102. The discard objective is Act I's, and all five cards enter in Act II or III.
   - The Summit fix moved nothing measurable. I ran `fated` in every seat for 5,000 campaigns at three commits: 1f542c6 (before the fix), 18fd6dd (the fix) and fd4e243 (its test). `fated` won 0.981×, 0.981× and 1.015× a fair share (±0.040). Every Fate held over 500 times stayed within 3 points of win rate across the three, the Admiral's Act I aside (24.1%, 27.0%, 28.3%, held 527 times). Runs: `dataset/runs/20261216-0*-fated-fated-<commit>`. Hard's search was never measured against the leak. The post-audit Hard pass covers it.
+- 2026-12-16, the baselines after the second audit and the user's rulings, at 14a3925 (`campaign.ts --test fated --field fated`).
+  - Every seat, 5,000 campaigns: 0.952× a fair share kit off and 0.976× kit on (±0.040). That's within the noise of the first audit's 0.981× and 1.014×.
+  - Each A Fate forced, 4,000 campaigns (±0.045): the Steward 0.993×, the Founder 0.929×, the Magnate 1.141×, the Advocate 0.998×, the Caretaker 1.026×, the Partisan 1.005×, the Admiral 0.865× and the Believer 1.071×. The Magnate and the Admiral sit 3 standard errors from fair.
+  - Hard (`search16`) in every seat, 2,000 campaigns: 1.004× (±0.063).
+  - Among bots, the Conspirator still won 63.7% of the campaigns it was held in (848), the Warden's Act III 49.9% and the Hegemon's Act III 40.8%.
+- 2026-12-16, the reach count (`scripts/reach.ts`, `fated` in every seat, 1,500 campaigns at 2 to 4 players). Of the missing rules it watches, these came up:
+  - Someone held The Arbiter at a chapter's end in 39.3% of campaigns.
+  - A law of a Fate nobody holds stayed at a chapter's end in 32.5%.
+  - Edenguard or Blightkin was declared in 7.6%. The Judge with one declared at an Act III chapter's end: 2.7%.
+  - The Judge's Chosen acted with the Judge's Flagship in 6.3%.
+  - A Golem sat in a closed slot in 3.0%.
+  - The Naturalist held the Twisted Passage with Blight at an Act III chapter's end in 0.5%.
+  - Never: a kept Advocate discarding Rogue Admirals, Arms or F1102 for a Prelude, a completed Pirate in a Prelude with Hoard resources, and a Regent with Rogue Admirals at a battle.
+  - `fated` never took 27 kinds of option it was offered. The most offered: petition (16,295 decisions), force (5,755), shed (4,723), swap (2,091), hush (1,871), exile (1,511), alt (1,509) and snatch (1,368).
 - 2026-12-10: the Hegemon's Act II setup recorded 4 scrapped ships even when the supply and the Flagship's system held fewer, so a ship appeared from nowhere. A random campaign found it once the empty Guild discards changed the random path (seed 190). It now records the ships it scrapped.

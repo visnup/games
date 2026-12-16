@@ -49,7 +49,8 @@ Fix these before the next baseline, so one rerun covers them all. Each gets a te
    - The Flagship board's back. Its text isn't in `blightedreach.yml`.
    - Options nobody takes: Feudal Courts' token, Outrage Spreads' type, the Believer's Doctrine flip, the Admiral's Foundries alone, Command Chaos's enlist, Rivals declaring Edenguard and Blightkin, and card abilities never offered.
 2. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
-3. **Missing rules.** The Judge's Chosen doesn't use the Judge's Flagship board. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. First count how often each arises in 1,500 `fated` campaigns, and fix only what bots reach.
+3. **Missing rules.** The Judge's Chosen doesn't use the Judge's Flagship board. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. `scripts/reach.ts` counted them on 2026-12-16 (`history/rulings.md`). Fix in order of reach: The Arbiter's chapter end (39% of campaigns), laws of a Fate nobody holds (33%), the Judge's Chosen (6%) and Golems in closed slots (3%). Three never came up in 1,500 campaigns.
+4. **Options `fated` never takes.** The reach count found 27 kinds offered and never taken, petition 16,295 times among them. Sort them into choices a good player would sometimes make, which are bot blind spots, and choices a good player rightly skips.
 
 ## The campaign: each Fate
 
