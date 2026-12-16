@@ -4769,10 +4769,8 @@ export class Campaign extends Game {
       const { card, agents } = this.court[c.card];
       if (card.kind !== "council" && !agents.some(Boolean) && this.tokens(seat).length) this.stack.push({ t: "court", seat, card });
     }
-    // Liaisons
-    // Nurture is a Build, and Fire Rifles a Battle
-    const as = c.kind === "nurture" ? "build" : c.kind === "rifles" ? "battle" : c.kind;
-    if (pip && this.turn?.mode === "copy") for (const x of this.players[seat].guild) if (LIAISON[x.id]?.[0] === as) this.gain(seat, LIAISON[x.id][1]);
+    // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so not Nurture or Fire Rifles
+    if (pip && this.turn?.mode === "copy") for (const x of this.players[seat].guild) if (LIAISON[x.id]?.[0] === c.kind) this.gain(seat, LIAISON[x.id][1]);
     if (c.kind === "rifles") this.ceasefire(seat, c.target, [c.defender]);
     if (c.kind === "battle") {
       const s = c.system;

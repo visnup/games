@@ -1080,7 +1080,7 @@ export class Game {
       }
       case "free": {
         const then = this.paired();
-        const out = this.actions(t.seat, t.allowed).filter((c) => !then || this.leaves(t.seat, c, then));
+        const out = this.actions(t.seat, t.allowed).filter((c) => (t.paired ? c.kind === t.allowed[0] : !then || this.leaves(t.seat, c, then)));
         return out.length ? out : null;
       }
       case "extra": {
@@ -1661,7 +1661,7 @@ export class Game {
       turn.pips--;
       // Tactical and Charismatic, after
       const pair = PAIRS[this.players[turn.seat].leader!];
-      if (pair && (c.kind === pair[1] || (pair[1] === "battle" && (c.kind === "rifles" || c.kind === "abduct"))) && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
+      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
     }
     this.act(turn.seat, c, pip);
   }
@@ -1920,7 +1920,7 @@ export class Game {
     g.log = undefined;
     if (c.kind === "move") g.hop(seat, c, false, 0);
     else g.act(seat, c, false);
-    return g.actions(seat, [then], true).length > 0;
+    return g.actions(seat, [then], true).some((x) => x.kind === then);
   }
 
   endPrelude() {

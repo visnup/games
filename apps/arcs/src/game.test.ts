@@ -1311,9 +1311,10 @@ test("Warrior: Tactical moves before or after a Copy's battle; Violent scores Em
     k.rng = dice(5);
     assert.ok(kinds(k, 0, "battle").some((x) => isDeepStrictEqual(x, c)));
     k.apply(c);
+    // rules FAQ on 5.2.2: a new action triggers "Copy or Pivot to battle" only if it contains a Battle (the user's ruling, 2026-12-16)
     assert.ok(
-      k.stack.some((t) => t.t === "extra" && t.allowed.includes("move")),
-      `a move after ${c.kind}`,
+      !k.stack.some((t) => t.t === "extra" && t.allowed.includes("move")),
+      `no move after ${c.kind}`,
     );
   }
 
