@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at de1f0ca 2026-12-16, 
+Made by `scripts/corpus.ts` from the rules library at 8cf4a76 2026-12-16, 
 the cards repo at 9c23d34 2026-11-16 and `RULINGS.md`.
 
 # The rules
@@ -8268,3 +8268,4 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
 - A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, the Trust, Green Vault) stay out.
 - Fire Rifles isn't a Battle for "Copy or Pivot to battle" triggers: a Copied Fire Rifles triggers neither the Battle Liaison nor Tactical. The rules FAQ on 5.2.2 counts a new action only if it contains the standard action, as Nurture contains a Tax. The same goes for Abduct (Battle), and for Nurture and the Material Liaison. Tactical's move-first must end in a Battle itself. In a campaign Fire Rifles fires at a battle's defenders, the Empire and the Blight included, under the same protections. This replaces the morning's ruling the other way.
+- The Closed Economy exempts the Magnate. [Closed Economy (F326A)](https://buriedgiant.visnup.com/arcs/c/ARCS-F326A) says "Regents other than the Magnate" and wins over [Closed & Open Economy (F327)](https://buriedgiant.visnup.com/arcs/c/ARCS-F327)'s "Regents", because F326A is more specific. F327 also points to the Economy card itself.
