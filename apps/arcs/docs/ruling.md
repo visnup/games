@@ -29,15 +29,15 @@ Buried Giant words its rules and cards precisely. Read them like a contract:
 
 Precedence, highest first:
 
-1. The user's rulings in `RULINGS.md`. They bind.
-2. Errata, for the card it names. It replaces the printed text.
-3. The FAQ, rules and card FAQ alike. Neither outranks the other. When two answers seem to conflict, the one about the more specific situation decides. Say that you weighed them.
-4. Cards over the rulebook (Fine Print → Rules Hierarchy → Cards). A rule that says **cannot** is absolute, unless a card names it with **ignore**.
-5. The rulebook over the aid sheets and player boards (Rules Hierarchy → Rulebook).
+1. Errata, for the card it names. It replaces the printed text.
+2. The FAQ, rules and card FAQ alike. Neither outranks the other. When two answers seem to conflict, the one about the more specific situation decides. Say that you weighed them.
+3. Cards over the rulebook (Fine Print → Rules Hierarchy → Cards). A rule that says **cannot** is absolute, unless a card names it with **ignore**.
+4. The rulebook over the aid sheets and player boards (Rules Hierarchy → Rulebook).
+5. The user's rulings in `RULINGS.md`. They settle what the texts above leave open. If a ruling conflicts with a text, follow the text, and flag the conflict for the user.
 
 ## The sources
 
-`rules/corpus.md` holds all of them in one file, about 84,000 tokens: the user's rulings, the rules with their numbers, the rules FAQ, then every card with its errata and FAQ under it. `node scripts/corpus.ts` rebuilds it. Read it in full before you answer, in parts of 2,000 lines. Use search only to check a quote, never to find your sources.
+`rules/corpus.md` holds all of them in one file, about 84,000 tokens: the rules with their numbers, the rules FAQ, every card with its errata and FAQ under it, then the user's rulings. `node scripts/corpus.ts` rebuilds it. Read it in full before you answer, in parts of 2,000 lines. Use search only to check a quote, never to find your sources.
 
 The originals, from `apps/arcs`:
 

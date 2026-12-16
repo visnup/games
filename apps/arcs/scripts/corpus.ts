@@ -1,5 +1,5 @@
 /**
- * Writes `rules/corpus.md`: the user's rulings, the numbered rules, the rules FAQ and every card with its errata and FAQ, for `docs/ruling.md`.
+ * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, and the user's rulings, for `docs/ruling.md`.
  * `node scripts/corpus.ts`
  */
 import { execFileSync } from "node:child_process";
@@ -99,9 +99,6 @@ const lines = [
   `Made by \`scripts/corpus.ts\` from the rules library at ${commit(`${ARCS}rules`)}, `,
   `the cards repo at ${commit(CARDS)} and \`RULINGS.md\`.`,
   "",
-  "# The user's rulings",
-  ...rulings(),
-  "",
   "# The rules",
   "",
   ...rules(read<Rule[]>(`${ARCS}rules/rules.yml`), "", 2),
@@ -113,5 +110,9 @@ const lines = [
   "Each card lists its errata and FAQ under it.",
   "",
   ...cards(),
+  "# The user's rulings",
+  "",
+  "These settle what the texts above leave open. Where one conflicts with a text, the text wins.",
+  ...rulings(),
 ];
 writeFileSync(`${ARCS}rules/corpus.md`, lines.join("\n") + "\n");

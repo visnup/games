@@ -1,93 +1,7 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 53ba279 2026-12-16, 
+Made by `scripts/corpus.ts` from the rules library at 7d874ad 2026-12-16, 
 the cards repo at 9c23d34 2026-11-16 and `RULINGS.md`.
-
-# The user's rulings
-
-### The base game: The user confirmed all of these on 2026-12-04.
-
-- Adjacency: systems sharing a thin border are adjacent (rule 4.3.2). In each cluster the planets form a chain, `c.1`–`c.2`–`c.3`, so `c.1` and `c.3` aren't adjacent. Neighboring clusters' planets share a thin border only at 2.3–3.1 and 5.3–6.1, which the FAQ confirms. Thick cracks separate clusters 1|2, 3|4, 4|5 and 6|1.
-- A resource fills the leftmost empty open slot. A city returning to the board moves resources out of the slots it covers, into the leftmost empty ones. After every gain, and any discards it forces, the player arranges their resources (`arrange`), as rule 9.2.1 allows. The options fill the slots that cost a raid the most keys first, since an empty slot can't be raided. Options that only swap resources between slots of equal cost count as one. The user asked for this on 2026-12-05.
-- A path marker over an out-of-play cluster joins the gates on either side of it. Over two out-of-play clusters side by side, the path joins the gates on either side of both.
-- Pips by card, and the dice faces, come from arcs-ttpg's textures and dice templates.
-- Surpassing with a 7 always seizes the initiative when nobody has seized it yet.
-- Every Loyal ship in the battle system attacks, fresh or damaged.
-- With no agent in supply, Outrage covers its slot with a placeholder (`owed`). The next agent to enter the supply replaces it, before the next decision (`settle`). Clearing Outrage clears placeholders first.
-- A catapult stops after 30 hops, so a random player can't bounce forever.
-- When the Court deck runs out, the Court row stays short.
-
-### The base game: The user confirmed all the Court card readings on 2026-12-04:
-
-- Populist Demands declares without the zero marker.
-- Skirmishers may reroll any skirmish dice, hits too.
-- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade replaces a tax, so it uses up that city's tax for the turn.
-- A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
-- A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
-- A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
-- Farseers' swap is one choice: a Rival, a card to give and a card to take.
-- Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks one resource at a time, from the Rivals the player picks.
-- Outrage Spreads provokes Outrage in turn order, without ransacking.
-- Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
-- Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
-
-### Leaders & Lore: The user confirmed these Leaders & Lore readings on 2026-12-07:
-
-- Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
-- Railgun Arrays' hit comes before the attacker picks dice, as the card says. After the hit, the attacker picks dice for the ships left (`railgun` task).
-- Galactic Rifles rolls at most 6 dice, since there are only 6 skirmish dice. Everything after the roll happens as in a battle (rule 7.7.2 on): a city it destroys Provokes Outrage and ransacks.
-- Gate Ports captures on a Sprinter Drives move too. Sprinter Drives grants another move, and Gate Ports triggers on moves.
-- A gate city destroyed Provokes Outrage of each of its types. It ransacks once, since it's one city.
-
-### The campaign: The user confirmed these campaign readings on 2026-12-07:
-
-- A Regent adds all of the Imperial ships in the battle system or none.
-- Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
-- Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
-- The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
-- Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
-- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder.
-- A Resettle with no ship in supply removes the Flagship without a ship in its place.
-
-### The campaign: The user confirmed these campaign readings on 2026-12-09:
-
-- The Guardian's Act III objective starts at 20, 18 or 16 at 2, 3 and 4 players, as the card prints. HRF (`../../../haunt-roll-fail`) starts it at 15.
-- A declared ambition that nobody qualifies for is still declared, and it still scores ("Score each ambition that has any number of ambition markers"). The Qualifying rule's own example calls it declared. So it blocks "or it's not declared" for the Guardian, the Redeemer and the Naturalist, and its Conspiracies are revealed. With nobody in first place, each counts as wrong. HRF counts it as undeclared and leaves its Conspiracies facedown. HRF's reading changed no Fate's completion or wins by more than half a point (20,000 `fated` campaigns for each of those four Fates).
-
-### The campaign: The user confirmed this campaign reading on 2026-12-10:
-
-- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each.
-
-### The campaign: The user confirmed these campaign readings on 2026-12-11:
-
-- Song of Freedom's Crisis frees any Loyal city of the player with the most Power, controlled or not. The card FAQ's "you must control it" covers the When Secured. HRF reads it the same way.
-- Spore Guides: the Naturalist picks each agent that returns from the Court (`spores`, one `recall` at a time).
-- A Flagship's starport Upgrades and Armor are Loyal starports in its system for Use Imperial Foundries and Escalation's fallback (rule 20.6.1, `starports`). Imperial Quorum's counts already include them (`built`).
-- A player has the resources on their Cartel cards (card FAQ, Keeper's Trust), so `owned` counts a held Cartel's supply. Cartels and Monopolies never share a campaign: only a failed Magnate adds the Cartels, and only a kept one brings the Monopolies.
-
-### The campaign: The user confirmed this campaign reading on 2026-12-14:
-
-- Golem tokens' Sleeping sides are all the same. Only the Awake side shows the kind, so nobody knows a Sleeping Golem's kind on the map. A player's Golem shows its kind ("Its Awake side is public if a player holds it", F505). No Golem returns to the map. Two other campaign tokens hide information face down, and the engine already hides both: the Pirate's Rumors and the Conspirator's Conspiracies (arcs-ttpg's `set.jpg` and `set-back.jpg`). The other two-sided tokens show public state on both sides: the Believer's Ideals, the Pathfinder's Clues and Pilgrims, the Planet Breaker's Fragments, the Pacifist's Witnesses, the Peacekeeper's Ceasefires and Blight. Banners, Seats, Courts, Bunkers and the Portal print the same face on both sides.
-
-### The campaign: The user confirmed this campaign reading on 2026-12-15:
-
-- A card's type is the word printed at its bottom: a Guild card says Guild, a Vox card Vox, a lore card Lore. The cards repo's tags record it. Every card printed Guild or Vox there is a `guild` or `vox` card in the engine (checked 2026-12-15).
-- A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
-
-### Campaign Kit One: The user ruled on 2026-12-15:
-
-- Ransacking secures any Court card with the defender's agents, a Vox too, as rule 7.7.2's Step 2 says. A ransacked Vox resolves its When Secured. In a campaign the Imperial Council counts only In Session, when anyone could secure it. This replaces the 2026-12-04 reading that Ransack takes only Guild cards: the user had raiding in mind.
-- Online games split the action discard piles by default (rule 22.8). Cards played face up go to a face-up pile. A draw takes the face-down pile, shuffled with the face-up one first when it's short. Teach scraps from the face-down pile. Plot to Kidnap searches both. Sims keep one pile.
-- Any card that says you may discard it to do something can simply be discarded, in every game. The card FAQ says so on Farseers, Galactic Bards, Lattice Spies, Silver-Tongues, the Cartels and others. This widens the 2026-12-10 reading, which the engine offered in campaigns only.
-- The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
-- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
-- Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
-
-### The user's rulings, 2026-12-16
-
-- The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
-- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, the Trust, Green Vault) stay out.
-- Fire Rifles (Battle) is a Battle action: a Copied Fire Rifles triggers the Battle Liaison and Tactical. In a campaign it fires at a battle's defenders, the Empire and the Blight included, under the same protections.
 
 # The rules
 
@@ -8431,3 +8345,90 @@ The Judge may declare ***any*** ambition, placing ***any*** unplaced ambition ma
 
 Then, return the Judge's Chosen card to the Judge. The Judge must give it to any Rival.
 
+# The user's rulings
+
+These settle what the texts above leave open. Where one conflicts with a text, the text wins.
+
+### The base game: The user confirmed all of these on 2026-12-04.
+
+- Adjacency: systems sharing a thin border are adjacent (rule 4.3.2). In each cluster the planets form a chain, `c.1`–`c.2`–`c.3`, so `c.1` and `c.3` aren't adjacent. Neighboring clusters' planets share a thin border only at 2.3–3.1 and 5.3–6.1, which the FAQ confirms. Thick cracks separate clusters 1|2, 3|4, 4|5 and 6|1.
+- A resource fills the leftmost empty open slot. A city returning to the board moves resources out of the slots it covers, into the leftmost empty ones. After every gain, and any discards it forces, the player arranges their resources (`arrange`), as rule 9.2.1 allows. The options fill the slots that cost a raid the most keys first, since an empty slot can't be raided. Options that only swap resources between slots of equal cost count as one. The user asked for this on 2026-12-05.
+- A path marker over an out-of-play cluster joins the gates on either side of it. Over two out-of-play clusters side by side, the path joins the gates on either side of both.
+- Pips by card, and the dice faces, come from arcs-ttpg's textures and dice templates.
+- Surpassing with a 7 always seizes the initiative when nobody has seized it yet.
+- Every Loyal ship in the battle system attacks, fresh or damaged.
+- With no agent in supply, Outrage covers its slot with a placeholder (`owed`). The next agent to enter the supply replaces it, before the next decision (`settle`). Clearing Outrage clears placeholders first.
+- A catapult stops after 30 hops, so a random player can't bounce forever.
+- When the Court deck runs out, the Court row stays short.
+
+### The base game: The user confirmed all the Court card readings on 2026-12-04:
+
+- Populist Demands declares without the zero marker.
+- Skirmishers may reroll any skirmish dice, hits too.
+- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade replaces a tax, so it uses up that city's tax for the turn.
+- A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
+- A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
+- A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
+- Farseers' swap is one choice: a Rival, a card to give and a card to take.
+- Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks one resource at a time, from the Rivals the player picks.
+- Outrage Spreads provokes Outrage in turn order, without ransacking.
+- Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
+- Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
+
+### Leaders & Lore: The user confirmed these Leaders & Lore readings on 2026-12-07:
+
+- Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.
+- Railgun Arrays' hit comes before the attacker picks dice, as the card says. After the hit, the attacker picks dice for the ships left (`railgun` task).
+- Galactic Rifles rolls at most 6 dice, since there are only 6 skirmish dice. Everything after the roll happens as in a battle (rule 7.7.2 on): a city it destroys Provokes Outrage and ransacks.
+- Gate Ports captures on a Sprinter Drives move too. Sprinter Drives grants another move, and Gate Ports triggers on moves.
+- A gate city destroyed Provokes Outrage of each of its types. It ransacks once, since it's one city.
+
+### The campaign: The user confirmed these campaign readings on 2026-12-07:
+
+- A Regent adds all of the Imperial ships in the battle system or none.
+- Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
+- Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
+- The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
+- Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
+- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder.
+- A Resettle with no ship in supply removes the Flagship without a ship in its place.
+
+### The campaign: The user confirmed these campaign readings on 2026-12-09:
+
+- The Guardian's Act III objective starts at 20, 18 or 16 at 2, 3 and 4 players, as the card prints. HRF (`../../../haunt-roll-fail`) starts it at 15.
+- A declared ambition that nobody qualifies for is still declared, and it still scores ("Score each ambition that has any number of ambition markers"). The Qualifying rule's own example calls it declared. So it blocks "or it's not declared" for the Guardian, the Redeemer and the Naturalist, and its Conspiracies are revealed. With nobody in first place, each counts as wrong. HRF counts it as undeclared and leaves its Conspiracies facedown. HRF's reading changed no Fate's completion or wins by more than half a point (20,000 `fated` campaigns for each of those four Fates).
+
+### The campaign: The user confirmed this campaign reading on 2026-12-10:
+
+- A Guild card whose Prelude discards it may be discarded in the Prelude with no effect, as HRF allows ("Discard Guild Cards with No Effect", `game-common.scala:1234`). Guild Overseers' first-or-second-place limit applies. An Advocate holding Guild Overseers advances 3 for each.
+
+### The campaign: The user confirmed these campaign readings on 2026-12-11:
+
+- Song of Freedom's Crisis frees any Loyal city of the player with the most Power, controlled or not. The card FAQ's "you must control it" covers the When Secured. HRF reads it the same way.
+- Spore Guides: the Naturalist picks each agent that returns from the Court (`spores`, one `recall` at a time).
+- A Flagship's starport Upgrades and Armor are Loyal starports in its system for Use Imperial Foundries and Escalation's fallback (rule 20.6.1, `starports`). Imperial Quorum's counts already include them (`built`).
+- A player has the resources on their Cartel cards (card FAQ, Keeper's Trust), so `owned` counts a held Cartel's supply. Cartels and Monopolies never share a campaign: only a failed Magnate adds the Cartels, and only a kept one brings the Monopolies.
+
+### The campaign: The user confirmed this campaign reading on 2026-12-14:
+
+- Golem tokens' Sleeping sides are all the same. Only the Awake side shows the kind, so nobody knows a Sleeping Golem's kind on the map. A player's Golem shows its kind ("Its Awake side is public if a player holds it", F505). No Golem returns to the map. Two other campaign tokens hide information face down, and the engine already hides both: the Pirate's Rumors and the Conspirator's Conspiracies (arcs-ttpg's `set.jpg` and `set-back.jpg`). The other two-sided tokens show public state on both sides: the Believer's Ideals, the Pathfinder's Clues and Pilgrims, the Planet Breaker's Fragments, the Pacifist's Witnesses, the Peacekeeper's Ceasefires and Blight. Banners, Seats, Courts, Bunkers and the Portal print the same face on both sides.
+
+### The campaign: The user confirmed this campaign reading on 2026-12-15:
+
+- A card's type is the word printed at its bottom: a Guild card says Guild, a Vox card Vox, a lore card Lore. The cards repo's tags record it. Every card printed Guild or Vox there is a `guild` or `vox` card in the engine (checked 2026-12-15).
+- A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
+
+### Campaign Kit One: The user ruled on 2026-12-15:
+
+- Ransacking secures any Court card with the defender's agents, a Vox too, as rule 7.7.2's Step 2 says. A ransacked Vox resolves its When Secured. In a campaign the Imperial Council counts only In Session, when anyone could secure it. This replaces the 2026-12-04 reading that Ransack takes only Guild cards: the user had raiding in mind.
+- Online games split the action discard piles by default (rule 22.8). Cards played face up go to a face-up pile. A draw takes the face-down pile, shuffled with the face-up one first when it's short. Teach scraps from the face-down pile. Plot to Kidnap searches both. Sims keep one pile.
+- Any card that says you may discard it to do something can simply be discarded, in every game. The card FAQ says so on Farseers, Galactic Bards, Lattice Spies, Silver-Tongues, the Cartels and others. This widens the 2026-12-10 reading, which the engine offered in campaigns only.
+- The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
+- An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
+- Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
+
+### The user's rulings, 2026-12-16
+
+- The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
+- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, the Trust, Green Vault) stay out.
+- Fire Rifles (Battle) is a Battle action: a Copied Fire Rifles triggers the Battle Liaison and Tactical. In a campaign it fires at a battle's defenders, the Empire and the Blight included, under the same protections.
