@@ -17,6 +17,25 @@
 - 2026-12-10, the Caretaker forced in one `fated` seat, 20,000 campaigns each: a spent or discarded Golem going in the Rival's leftmost empty slot, against ours (its spender picks the slot). Bots reached the slot choice 3,530 times in 1,500 campaigns. `fated` won 1.775× a fair share instead of 1.777× (±0.021). Act I completion stayed at 19.9%. Bots were offered a Golem discard (`shed`) 13,839 times in those 1,500 campaigns and never took one, so that reading is unreached.
 - 2026-12-10: the cards settle three readings that sensitivity tests flagged. The Believer's Act II card says to count the city bonus. The Warden's card says "Lord" only in its Fief line, and HRF counts Seats by system control. Leder's card FAQ says Loyal Empaths' spends count for Spread Empathy, which rules out HRF's any-resource reading. The engine missed that FAQ case until 2026-12-10: it checked the resource in the slot, not what the player spent it as.
 
+## Where fixes came from
+
+I classified 142 engine fixes through 2026-12-16 by what found them (from commits and this file; a few are guesses):
+
+| Source | Week of 11-30 | 12-07 | 12-14 | Total |
+| --- | --- | --- | --- | --- |
+| Rules audits | 0 | 0 | 84 | 84 |
+| The user | 0 | 2 | 12 | 14 |
+| A review of the campaign readings | 0 | 9 | 0 | 9 |
+| FAQ tests | 6 | 3 | 0 | 9 |
+| Tests from the text | 0 | 5 | 3 | 8 |
+| The HRF comparison | 0 | 5 | 0 | 5 |
+| Fuzz and crashes | 0 | 2 | 3 | 5 |
+| A Fable review | 0 | 0 | 5 | 5 |
+| The 12-10 setup audit | 0 | 3 | 0 | 3 |
+| Online play | 0 | 0 | 0 | 0 |
+
+The audits found most of them. The second audit's 36 counts bullets, so it's low. From now on, each fix here names its source.
+
 ## Engine fixes
 
 - 2026-12-15, the first rules audit. Four agents read every card against the engine, by card set, and three more fixed what they found: about 42 misreadings, each with a test. The biggest:
