@@ -31,14 +31,12 @@ with `pnpm install`, and run an app's scripts from its own directory.
   `vercel.json`: with one, every skip counted as a build toward Hobby's 100 a day, so each push
   cost all five projects. On 2026-12-05 that was about 145 builds, and pushes were rate limited
   for a day.
-
-## TODO.md
-
-Each app's `TODO.md` is its plan and its open problems, nothing more. Keep it short:
-
-- When an item is done, move its results to `HISTORY.md` (or the README, for what a player would read) in the same commit.
-- Update it as work goes, not at the end.
-- When work turns up a gap (a bot that can't play something, an engine gap, a number that doesn't match, a claim nobody checked), add it to the TODO's known gaps with the follow-up it needs, even if it's off the current task.
+- Batch pushes. Every push still creates a deployment in all six projects: a skip shows as
+  canceled, and Hobby's 100 a day counts it. On 2026-12-08 the day before old-kings-crown's
+  first deploy held 132 deployments, and only 25 built. That leaves about 16 pushes a day
+  across all sessions. Commit each step. Push when I say so, or about once every few hours in a
+  long autonomous run. Results-only commits stay local until a code change ships with them.
+  During a rate limit, push nothing: refused pushes seem to count too.
 
 ## Working on several apps at once
 
@@ -73,6 +71,11 @@ don't work here: `dataset/` is ignored and holds every model and shard.
   `caffeinate -w <pid>; tail dataset/r12/log.txt` in the background
 - Only quick checks run beside a round. Their results don't depend on the core count.
   `WORKERS=n` caps `parallel`'s workers to leave the round room.
+- When I say to share cores with other sessions, prefix every `parallel` job with `WORKERS=n`.
+  Take n as about 20 divided by the number of sessions: 6 for three. "Half the cores" means
+  `WORKERS=10`. Run capped jobs one at a time. On 2026-12-07 old-kings-crown's uncapped runs
+  pushed the load past 130 beside two other sessions. Timings from a loaded machine are noise.
+  A speed check waits, or uses interleaved single-core `bench.ts` runs.
 - While any round runs, nobody edits `packages/kit` or runs `pnpm up`: every app's workers load
   those files.
 
@@ -102,6 +105,8 @@ an afterthought.
 
 ### When
 
+- **First in every plan.** A plan of bot experiments, overnight or not, orders its work speed,
+  then measurements, then new ideas.
 - **A speed pass every so often**, like a cleanup pass: profile the hot paths of each app (the
   engine, `playouts`, the learned player, dataset generation) and take what's cheap.
 - **Before a long run.** A round or a playouts table is where a 2× pays most, and a timing run
@@ -195,7 +200,6 @@ When the loop stops paying (rounds no longer gain, and new rules lose), rewrite 
 - **Measure the guide's numbers among strong players.** Rule worths are one player against a
   table of Medium bots, but what hands look like, who leads and when to flip come from Hard
   bots' games, which is how good play looks.
-- **No history.** The README is a living document. It says how things stand. When a number changes, replace it, and drop old bugs, fixes and before-and-afters. `HISTORY.md` keeps what's worth keeping. Known gaps and blind spots do belong, in a list near the top: what the bots or the engine can't do yet, and which advice that may change.
 - **Check every rule before you write it down.** Measure what each rule in the cheat sheet is
   worth by dropping it. A rule worth nothing goes, and one that loses gets fixed first: in fives
   that rewrite found "take sure tricks" cost 4 points.
