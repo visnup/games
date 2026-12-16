@@ -5853,6 +5853,7 @@ export class Campaign extends Game {
         : [];
     this.scoring = false;
     // Edenguard and Blightkin score here, and their markers leave the Tycoon and Empath boxes first
+    let tied = 0;
     const alt = (box: Ambition, count: (seat: number) => number): [boolean, number | null] => {
       const ms = this.alts.map((i) => this.markers[i]).filter((m) => m.box === box);
       for (const m of ms) m.box = null;
@@ -5863,6 +5864,7 @@ export class Campaign extends Game {
       if (!top) return [true, null];
       const [first, second] = [ms.reduce((x, m) => x + m.first, 0), ms.reduce((x, m) => x + m.second, 0)];
       if (firsts.length > 1) {
+        tied++;
         for (const i of firsts) this.players[i].power += second;
         return [true, null];
       }
@@ -5875,11 +5877,12 @@ export class Campaign extends Game {
       this.won(firsts[0], box, gain);
       return [true, firsts[0]];
     };
-    const planets = (seat: number, on: (s: number) => boolean) => Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => on(s) && this.holds(s, seat)).length;
+    // the Twisted Passage is a gate, so a system
+    const planets = (seat: number, on: (s: number) => boolean) => Array.from({ length: this.fresh.length }, (_, s) => s).filter((s) => on(s) && this.holds(s, seat)).length;
     this.eden = alt("tycoon", (seat) => planets(seat, (s) => TYPE[s] === "material" || TYPE[s] === "fuel"));
     this.kin = alt("empath", (seat) => planets(seat, (s) => this.fresh[s][this.B] > 0));
     this.alts = [];
-    this.ties = AMBITIONS.filter((a) => this.markers.some((m) => m.box === a) && super.places(a).some(Boolean) && !super.places(a).includes(1)).length;
+    this.ties = tied + AMBITIONS.filter((a) => this.markers.some((m) => m.box === a) && super.places(a).some(Boolean) && !super.places(a).includes(1)).length;
     this.called = AMBITIONS.map((a) => this.markers.some((m) => m.box === a) && (!HRF || this.places(a).some(Boolean)));
     this.champions = AMBITIONS.map(() => null);
     // Scoring Conspiracies: 1 for each still facedown and each showing a player in or tied for first, less 1 for each other
@@ -6941,7 +6944,7 @@ export class Campaign extends Game {
     if (naturalist >= 0 && (!this.kin[0] || this.kin[1] === naturalist)) {
       // Live in the Garden
       let k = 0;
-      for (let s = 0; s < SYSTEMS; s++) if (this.fresh[s][this.B] && this.holds(s, naturalist)) k++;
+      for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.B] && this.holds(s, naturalist)) k++;
       this.advance(naturalist, k, 3);
     }
     const judge = of("F24");

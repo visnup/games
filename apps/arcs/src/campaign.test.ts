@@ -294,6 +294,23 @@ test("Edenguard and Blightkin wins are ambition wins: Vow of Survival pays secon
   assert.deepEqual([p.power - power, g.objective[0], g.eden], [g.markers[0].second, objective - 1, [true, 0]]);
 });
 
+test("Balance the Reach counts a tie for first in Edenguard", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  const lands = TYPE.flatMap((r, s) => (r === "material" || r === "fuel" ? [s] : []));
+  for (const seat of [1, 2]) ((g.fresh[lands[seat]][seat] = 1), g.players[seat].ships--);
+  g.markers.forEach((m) => (m.box = null));
+  g.markers[0].box = "tycoon";
+  g.alts = [0];
+  g.objective[0] = 10;
+  g.chapter = 1;
+  g.endChapter();
+  assert.deepEqual([g.eden, g.objective[0]], [[true, null], 9]);
+});
+
 test("Vow of Survival: the Survivalist chooses which Captives the Bunkers keep", () => {
   const g = start();
   g.era = 3;
@@ -3874,6 +3891,24 @@ test("Rule by Fear Alone counts every resource the Overlord has: the Trust and M
   };
   assert.equal(RESOURCES[3], "relic");
   assert.equal(left(false) - left(true), 2);
+});
+
+test("Live in the Garden counts the Twisted Passage, a gate, as a system with fresh Blight", () => {
+  const left = (blight: number) => {
+    const g = start();
+    g.era = 3;
+    g.fate = ["F21", "F22", "F3"];
+    g.thirdSetup(0);
+    g.thirdSetup(1);
+    for (let s = 0; s < g.fresh.length; s++) for (let o = 0; o <= g.B; o++) g.fresh[s][o] = g.damaged[s][o] = 0;
+    g.fresh[TWISTED][0] = 3;
+    g.fresh[TWISTED][g.B] = blight;
+    assert.ok(g.holds(TWISTED, 0));
+    g.objective[0] = 20;
+    g.thirdEnd();
+    return g.objective[0];
+  };
+  assert.equal(left(0) - left(1), 1);
 });
 
 test("Skirmishers count every Weapon the player has: the Imperial Trust for the First Regent", () => {
