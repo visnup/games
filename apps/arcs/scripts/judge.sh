@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rules on each question file from rules/prompt.md and rules/corpus.md alone, one judge per file, in parallel.
 # Each answer goes beside its question as <name>.ruling.md.
-# bash scripts/judge.sh questions/*.md, or MODEL=sonnet bash scripts/judge.sh …
+# bash scripts/judge.sh questions/*.md, or MODEL=opus bash scripts/judge.sh …
 set -euo pipefail
 cd "$(dirname "$0")/.."
 prompt=$(cat rules/prompt.md)
@@ -10,7 +10,7 @@ for q in "$@"; do
   out="${q%.md}.ruling.md"
   # no tools, and no CLAUDE.md, skills or memory that describe the engine
   printf '%s\n\n# The corpus\n\n%s\n\n# The question\n\n%s\n' "$prompt" "$corpus" "$(cat "$q")" |
-    (cd "$(mktemp -d)" && claude -p ${MODEL:+--model "$MODEL"} --safe-mode --tools "" --no-session-persistence) >"$out" &
+    (cd "$(mktemp -d)" && claude -p --model "${MODEL:-haiku}" --safe-mode --tools "" --no-session-persistence) >"$out" &
 done
 wait
 echo "judged $#" >&2

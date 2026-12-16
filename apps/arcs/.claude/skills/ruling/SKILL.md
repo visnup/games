@@ -15,7 +15,7 @@ description: Rule on an Arcs rules question from the published texts, with an ag
 ## Asking
 
 1. Word the question neutrally. Name the card, its id and the situation. Leave out the engine's current reading and any reading nobody has confirmed. "Does Mass Uprising's Crisis destroy damaged Flagship pieces?" is neutral. "The engine spares Flagship pieces; is that right?" isn't. For many readings at once, have a Sonnet or Haiku agent write the questions: it's rewording, and it needs no corpus. Each question file must stand alone.
-2. Write each question to its own file in the scratchpad, and run `bash scripts/judge.sh <files>`. The script hands one judge per file `rules/prompt.md`, the whole corpus and the question, with no tools and none of the repo's context. The judge uses `claude`'s default model. Each ruling lands beside its question as `<name>.ruling.md`. Don't add context of your own.
+2. Write each question to its own file in the scratchpad, and run `bash scripts/judge.sh <files>`. The script hands one judge per file `rules/prompt.md`, the whole corpus and the question, with no tools and none of the repo's context. The judge uses Haiku. `MODEL=sonnet` or `MODEL=opus` picks another. Each ruling lands beside its question as `<name>.ruling.md`. Don't add context of your own.
 
 ## After
 
