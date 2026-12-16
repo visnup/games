@@ -1,0 +1,507 @@
+# Errata and FAQ fixes applied to the card text in corpus.md, checked by hand. `node scripts/corpus.ts` reads this.
+- card: Upstart
+  ids: [LEAD04]
+  kind: rewrite
+  source: errata+faq
+  text: |-
+    *Ambitious*. When you **declare an ambition**, you may gain any resource. *(You must declare the ambition before taking any actions, including Prelude actions from resources.)*
+
+    *Callow*. You cannot **tax** cities that you do not control.
+- card: Navy Reprisal
+  ids: [F115]
+  kind: applied
+  source: errata
+# The errata defines "blockaded" as controlled by anything other than you. The FAQ's final sentence says that.
+- card: Empath's Bond
+  ids: [L20]
+  kind: rewrite
+  source: errata+faq
+  text: |-
+    ***While Empath is declared***, you may **tax** ***any*** cities, and **build** ships and Catapult **move** with ***any*** starports, like they are Loyal. *(Don't take Captives. Build ships damaged in systems controlled by anyone else.)*
+# The card data lacks only the bold on "discard".
+- card: Guild Loyalty
+  ids: [F424]
+  kind: applied
+  source: errata
+- card: Foiling Conspiracies
+  ids: [F2305]
+  kind: applied
+  source: errata
+- card: Magnate Act II Resolution
+  ids: [F321]
+  kind: applied
+  source: errata
+- card: Force Beams
+  ids: [L16]
+  kind: applied
+  source: errata
+- card: Steward Act II Resolution
+  ids: [F114]
+  kind: applied
+  source: errata
+- card: Steward Act III Setup
+  ids: [F122A]
+  kind: applied
+  source: errata
+- card: Partisan Act II Setup
+  ids: [F615A]
+  kind: applied
+  source: errata
+- card: Pacifist Act III Setup
+  ids: [F1408A]
+  kind: applied
+  source: errata
+- card: Gate Wraith Act III Setup
+  ids: [F2201A]
+  kind: applied
+  source: errata
+- card: Founder Act I Resolution
+  ids: [F203]
+  kind: applied
+  source: errata
+- card: Spreading the Faith
+  ids: [F803]
+  kind: applied
+  source: errata
+- card: Seats & Fiefs
+  ids: [F1609]
+  kind: rewrite
+  source: errata
+  text: |-
+    *Players can add Seat tokens to cities using the Claims of Nobility card.*
+
+    While a city has a Seat token, its player is the **Lord** of its cluster, which is the Lord's **Fief**. They take the Lord title card (03–08) for that cluster.
+
+    Rivals of the Lord that have a Loyal city or Flagship in the Lord's Fief are the Lord's **Vassals** in that Fief alone.
+
+    If a city with a Seat is removed, return its Seat and matching Lord title card.
+
+    *The Feudal Law card describes the relationship between Lords and Vassals.*
+- card: Believer Act III Setup
+  ids: [F829A]
+  kind: applied
+  source: errata
+- card: Agitator
+  ids: [LEAD15]
+  kind: rewrite
+  source: errata
+  text: |-
+    *Firebrand*. When you Copy or Pivot in order to **tax**, you gain 1 Weapon along with the taxed resource.
+
+    *Irregular*. If a Rival attacks you in **battle** and is intercepted, they ***do not*** take hits from fresh defending ships. Instead, they take 1 hit per Weapon icon you have from cards and resources, then you discard 1 Weapon resource you have.
+# The card data already reads "from here and the card to which it's attached". Swapping in "from the attached card" would repeat the attached card. The errata doesn't give the full sentence.
+- card: Armistice
+  ids: [F216, F217]
+  kind: note
+  source: errata
+# The Vassal sentence is already there. The errata doesn't say where the Seat sentence goes. I put it after the Lord and Vassal sentences.
+- card: Feudal Courts
+  ids: [F1618]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you **influence** an empty card in the Court except the Imperial Council, you may also place the Court token from the supply for a Fief where you are a Lord or Vassal.
+
+    To **influence** or **secure** a card that has a Court token, you must be a Lord or Vassal in the respective Fief.
+
+    If a Lord **secures** a card with a Court token, they return the Court token and all Vassal agents from the card.
+    If a Vassal ***secures*** a card with a Court token, the Court token remains on the refilled card.
+    If a Seat is returned, return its Court token.
+
+    When a player **Ransacks the Court**, they can secure a card that has a Court token only if they destroyed a city in the respective Fief.
+- card: Breaking Worlds
+  ids: [F1103B]
+  kind: applied
+  source: errata
+- card: Ire of the Keepers
+  ids: [F1902]
+  kind: applied
+  source: errata
+- card: Ire of the Tycoons
+  ids: [F2003]
+  kind: applied
+  source: errata
+- card: Unstable Harvester
+  ids: [F508]
+  kind: applied
+  source: errata
+- card: Unstable Warrior
+  ids: [F511]
+  kind: applied
+  source: errata
+# The scrap sentence is already there. The Crisis wording is not.
+- card: Unstable Seeker
+  ids: [F509]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Scrap this if the Seeker is not in play.***
+    **Crisis:** The player with the Seeker places their Loyal ships from planets of the rolled symbol onto the gate in the rolled cluster.
+
+    **When Secured:** Flip the Seeker to Awake and take it. Discard this card.
+- card: Unstable Protector
+  ids: [F510]
+  kind: applied
+  source: errata
+- card: Witnesses
+  ids: [F1402]
+  kind: rewrite
+  source: errata
+  text: |-
+    Witness tokens are your Loyal pieces.
+
+    You may **move** Witnesses you control. When you Catapult move ships, you may move Witnesses along with them.
+
+    **Prelude:** You may flip a Witness you control at a Psionic planet to its Psionic resource side and take it. **If you do,** you may declare Empath **without placing the zero marker**.
+# The errata doesn't say where the sentence goes. I put it after the declaration and its reminder. BC27 and CC11 have different texts.
+- card: Populist Demands
+  ids: [BC27]
+  kind: rewrite
+  source: errata
+  text: |-
+    **When Secured:** You may declare any ambition. *(An ambition marker must be Available.)* Don't place the zero marker. Discard this card.
+- card: Populist Demands
+  ids: [CC11]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Crisis:** Return the declared ambition marker of highest Power to Available Ambitions.
+
+    **When Secured:** You may declare any ambition. *(An ambition marker must be Available.)* Don't place the zero marker. Bury this card.
+- card: Lesser Regent
+  ids: [F110, F111, F120, F121]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Prelude:** You may discard this to declare any ambition. Don't place the zero marker.
+- card: Material Liaisons
+  ids: [F405]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you Copy to **build,** you may gain 1 Material.
+
+    **Prelude:** You may attach this to a Court card with no agents to declare the Tycoon ambition. Don't place the zero marker.
+- card: Fuel Liaisons
+  ids: [F406]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you Copy to **move,** you may gain 1 Fuel.
+
+    **Prelude:** You may attach this to a Court card with no agents to declare the Tycoon ambition. Don't place the zero marker.
+- card: Weapons Liaisons
+  ids: [F407]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you Copy to **battle,** you may gain 1 Weapon.
+
+    **Prelude:** You may attach this to a Court card with no agents to declare the Warlord ambition. Don't place the zero marker.
+- card: Relic Liaisons
+  ids: [F408]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you Copy to **secure,** you may gain 1 Relic.
+
+    **Prelude:** You may attach this to a Court card with no agents to declare the Keeper ambition. Don't place the zero marker.
+- card: Psionic Liaisons
+  ids: [F409, F1405]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you Copy to **influence,** you may gain 1 Psionic.
+
+    **Prelude:** You may attach this to a Court card with no agents to declare the Empath ambition. Don't place the zero marker.
+# The errata covers only the campaign copies: the Blighted Reach Court (CC) and Fate (F) cards. The base court copies (BC) keep the printed text.
+- card: Admin Union
+  ids: [F210, F211]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Prelude:** You may place this card next to a face-up played Administration card without a Union placed by it. When the round ends, draw that card into your hand and discard this card.
+- card: Arms Union
+  ids: [CC06, F612, F623]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Prelude:** You may place this card next to a face-up played Aggression card without a Union placed by it. When the round ends, draw that card into your hand and discard this card.
+- card: Construction Union
+  ids: [CC02, F208, F209]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Prelude:** You may place this card next to a face-up played Construction card without a Union placed by it. When the round ends, draw that card into your hand and discard this card.
+- card: Spacing Union
+  ids: [F611, F622]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Prelude:** You may place this card next to a face-up played Mobilization card without a Union placed by it. When the round ends, draw that card into your hand and discard this card.
+- card: Guilds Decry Terror
+  ids: [F619]
+  kind: rewrite
+  source: errata
+  text: |-
+    If Diplomatic Fiasco is not in the Court, search the Court deck for it, attach it to the Imperial Council card, and flip the Imperial Council to its In Session side. Shuffle the Court deck.
+# The card reads "harm a Free city". The Armistice line's "Free cities" isn't in the errata.
+- card: Member of the Commonwealth
+  ids: [F218, F219, F220, F221]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Tuck this partially under your Fate card.***
+
+    **Free Buildings.** You may take actions with Free buildings that are not controlled by the Empire like they are Loyal. Pieces built in this way are always placed fresh.
+
+    **Armistice.** During Edicts, a Member may stop Members from harming each other and Free cities. *(See the Call for Armistice edict card.)*
+
+    **Commonwealth Ambition.** Members can score the Commonwealth ambition together. *(See the Commonwealth Ambition law card.)*
+
+    **Disgrace.** If you **harm** a Free building, scrap this title. *(You cannot become a Member again!)*
+- card: Commonwealth Membership
+  ids: [F222]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Privileges.** Members may take actions with Free buildings that are not controlled by the Empire like they are Loyal—**tax** Free cities, **build** ships and take Catapult moves with Free starports, **build** buildings at them, and **repair** them. Pieces built in this way are always placed fresh.
+
+    During Edicts, a Member may stop Members from harming each other and Free cities. *(See the Call for Armistice edict card.)*
+
+    Members can score the Commonwealth ambition together. *(See the Commonwealth Ambition law card.)*
+
+    **Disgrace.** If a Member **harms** a Free building, they scrap their Member title. *(They cannot become a Member again.)*
+# "The first sentence" is the When Secured action's: it's the one that replaces a city.
+- card: Feast Day
+  ids: [F1613, F1614]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***While this is in the Court,*** players cannot **harm** each other in Fiefs.
+
+    **Crisis:** Scrap this card and agents on it.
+
+    **When Secured:** You may replace 1 Rival city that has a Seat token with a Loyal city, keeping its Seat. Bury this card.
+- card: Breaking Gates & Placing Passages
+  ids: [F2203]
+  kind: rewrite
+  source: errata
+  text: |-
+    When you Catapult **move** from a planet into the gate of the same cluster, do the following.
+
+    1. Place a Passage token on the gate you moved into.
+
+    2. Place all ships and tokens from the gate onto the Twisted Passage, the central map area. The ships end their Catapult move.
+
+    3. Return the building you used to Catapult—the starport on the map, or your Flagship's Slipstream Drive Upgrade and its Armor—as well as all buildings on the gate. *(Don't take any of these as Trophies. This does not count as harm.)*
+- card: Blight Fury
+  ids: [F1304]
+  kind: rewrite
+  source: errata
+  text: |-
+    You can **move** and **repair** Blight you control. They can't Catapult. *(They're not Loyal.)*
+
+    **Anger (Battle):** Roll the number die. For each Psionic you spend, change the roll by 1—“6” wraps to “1” and vice versa. A Blight Crisis happens in each system of the rolled cluster.
+- card: Blight Society
+  ids: [F2102]
+  kind: rewrite
+  source: errata
+  text: |-
+    You can **repair** and **move** Blight you control. They can't Catapult. *(They're not Loyal.)*
+
+    Once per action, if you **damage** or **destroy** Blight, scrap 1 Loyal agent from your supply.
+
+    In **Blight Crises**, you may spend 1 Psionic to prevent them in all systems with Loyal ships.
+- card: Passage Storms
+  ids: [F2206]
+  kind: applied
+  source: errata
+- card: Living Structures
+  ids: [L10]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Nurture (Build):** Tax a Loyal city.
+
+    **Prune (Repair):** Replace a Loyal starport **in a slot** with a Loyal city or vice versa.
+- card: Pathfinder Act III Setup
+  ids: [F907A]
+  kind: rewrite
+  source: errata
+  text: |-
+    1. Gain the Pilgrims card (08).
+
+    2. Place 1 Seek the Portal card (09) on top of the Court deck.
+
+    3. Tuck the other 2 Seek the Portal cards (10–11) under the **Pilgrims card** (08).
+
+    4. Collect the 6 Pilgrim tokens. Roll the event die and place 1 Pilgrim token at each planet of the rolled symbol.
+
+    *Flip this card over.*
+# Both copies' When Secured texts differ from the errata. Their Crisis texts match.
+- card: Imperial Defectors
+  ids: [F118, F119, F710, F711, F715, F716]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Crisis:** In the rolled cluster, replace all Imperial ships with ships of the Outlaw earliest in turn order. Bury this card.
+
+    **When Secured:** You may resolve the Crisis in a cluster of your choice. Bury or discard this card.
+- card: Claims of Nobility
+  ids: [F1602]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Crisis:** The player holding this card must take the Claim Fief action.
+
+    **Claim Fief (Tax):** Attach this to a Court card. If you do, place a Seat token above a Loyal city you control in a cluster with no Seat.
+# The errata gives no wording. I dropped the scrap clause and named the rules booklet that "it" pointed to.
+- card: Believer Act II Setup
+  ids: [F820A]
+  kind: rewrite
+  source: errata
+  text: |-
+    1. Collect the 5 Ideal markers. *(They are double-sided!)*
+
+    2. Add the Set Doctrine edict (21) to rules booklet.
+
+    3. Tuck the Doctrine card (22) into the card play area on the left edge of the map. If you have the initiative, place it to show its Zeal side. If not, place it to show its Wisdom side.
+
+    4. Add Doctrinal Faith (23) to the rules booklet. ***Explain it to everyone.***
+
+    *Flip this card over.*
+- card: The Arbiter
+  ids: [F2403]
+  kind: rewrite
+  source: errata
+  text: |-
+    At the start of **scoring**, you may give resources to Rivals up to their number of empty resource slots, and give them any of your Trophies and Captives. Pieces Loyal to that Rival return to their supply.
+- card: Steward Act I Resolution
+  ids: [F104]
+  kind: rewrite
+  source: errata
+  text: |-
+    **If you completed your objective:**
+
+    1, Add Council Intrigue (05), Tax Collectors (06), and Hunter Squads (07) to the Court deck.
+
+    2. Add Imperial Protectors (08) to the rules booklet. ***Explain it to everyone.***
+
+    Scrap Empire Falls (09) and 2 Lesser Regents (10–11).
+
+    **If you failed your objective:**
+
+    1. Scrap Council Intrigue (05), Tax Collectors (06), Hunter Squads (07), and Imperial Protectors (08).
+
+    2. Add Empire Falls (09) and 2 Lesser Regents (10–11) to the Court deck.
+
+    3. Add **your** Dealmakers (03) to the Court deck.
+- card: Building Bunkers
+  ids: [F1803]
+  kind: rewrite
+  source: errata
+  text: |-
+    Bunker tokens are your Loyal pieces.
+
+    You can **build** Bunkers on planets, max 1 per planet, in systems with Loyal pieces if you also scrap 1 agent from your supply.
+
+    When you build a Bunker, capture 1 agent from any Rival's supply. When a Rival destroys a Bunker, they scrap 1 Captive that you have.
+
+    *Building.* Bunkers can be harmed like buildings. *(They don't fill building slots and can't be raided.)*
+
+    *Tough*. Bunkers take 2 hits each to damage and to destroy.
+- card: Steward Act III Objective
+  ids: [F122B]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Entrench the Empire in the Reach***
+
+    You're a Regent and the Empire controls all Outlaw cities **on the map** or there are no Outlaws.
+
+    You're the ***First Regent*** and the Imperial Trust has more resources than the current Chapter.
+# The errata quotes "...for each city **on the map**." but the card goes on "in all Fiefs you are Lord of." The errata doesn't show where the phrase goes in that sentence.
+- card: Warden Act II Objective
+  ids: [F1601B]
+  kind: note
+  source: errata
+- card: Blight Reapers
+  ids: [F1306]
+  kind: rewrite
+  source: errata
+  text: |-
+    **Harvest (Tax):** Destroy 1 damaged Blight from a system you control. Do not take it as a Trophy. Gain 1 resource of the planet in that system, or gain any 1 resource if it is a gate.
+# The card reads ", taking them as Trophies." The errata gives no wording for the parenthetical. The change is format only.
+- card: Blight Panic
+  ids: [F1310]
+  kind: note
+  source: errata
+- card: Forgeworld Refugees
+  ids: [F1105]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Scrap this if you have the Planet Hammer.***
+
+    **Resettle (Build):** Build a Free city on a Material planet you control. If you do, clear your Material Outrage, gain Material up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.
+- card: Blazeworld Refugees
+  ids: [F1106]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Scrap this if you have the Planet Hammer.***
+
+    **Resettle (Build):** Build a Free city on a Fuel planet you control. If you do, clear your Fuel Outrage, gain Fuel up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.
+- card: Deadworld Refugees
+  ids: [F1107]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Scrap this if you have the Planet Hammer.***
+
+    **Resettle (Build):** Build a Free city on a Weapon planet you control. If you do, clear your Weapon Outrage, gain Weapons up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.
+- card: Heartworld Refugees
+  ids: [F1109]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Scrap this if you have the Planet Hammer.***
+
+    **Resettle (Build):** Build a Free city on a Psionic planet you control. If you do, clear your Psionic Outrage, gain Psionic up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.
+# The errata quotes "gain Relic". The card data reads "gain Relics". I took the errata's wording.
+- card: Lostworld Refugees
+  ids: [F1108]
+  kind: rewrite
+  source: errata
+  text: |-
+    ***Scrap this if you have the Planet Hammer.***
+
+    **Resettle (Build):** Build a Free city on a Relic planet you control. If you do, clear your Relic Outrage, gain Relic up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.
+- card: Weapon Cartel
+  ids: [F309]
+  kind: rewrite
+  source: errata
+  text: |-
+    You keep the Weapon supply on here. (You can't spend it.) After **scoring,** Rivals discard all Weapons.
+
+    **Prelude:** You may discard this to steal 1 Weapon.
+- card: Reconcile with the Outraged
+  ids: [F1411]
+  kind: rewrite
+  source: errata
+  text: |-
+    **In Summits, you can take a new Negotiation action, Forgive:** Take a Rival's Outrage as a Favor.
+
+    In the Call to Order, the player who called the Summit may Forgive a Rival without their consent by giving a Psionic to that Rival.
+
+    *The player who called the Summit may return this Favor now.*
+
+    *If the Psionic Monopoly is in play, the Monopoly holder must give their consent to give the Psionic.*
+# The FAQ calls this "the more verbose but correct text". The italic reminder stays.
+- card: Sprinter Drives
+  ids: [L03]
+  kind: rewrite
+  source: faq
+  text: |-
+    When you **move** fresh Loyal ships but not with Sprinter Drives, you may move any of them one more time. *(Damaged ships can move with them once, but won't move one more time. Resolve this after all Catapult moves.)*

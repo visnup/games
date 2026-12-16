@@ -1,5 +1,5 @@
 /**
- * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, and the user's rulings, for `docs/ruling.md`.
+ * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, and the user's rulings, for `rules/prompt.md`.
  * `node scripts/corpus.ts`
  */
 import { execFileSync } from "node:child_process";
@@ -62,8 +62,17 @@ function notes(kind: "faq" | "errata") {
   return by;
 }
 
+/** `rules/errata.yml`'s corrected texts by id, and the errata it settles: those already in the card data and those it applied. */
+function fixes() {
+  const all = read<{ card: string; ids: string[]; kind: "applied" | "rewrite" | "note"; source: string; text?: string }[]>(`${ARCS}rules/errata.yml`);
+  const text = new Map(all.flatMap((f) => (f.kind === "rewrite" ? f.ids.map((id) => [id, f] as const) : [])));
+  const settled = new Set(all.flatMap((f) => (f.kind !== "note" && f.source.includes("errata") ? [f.card, ...f.ids.map((id) => `ARCS-${id}`)] : [])));
+  return { text, settled };
+}
+
 function cards() {
-  const [errata, faq] = [notes("errata"), notes("faq")];
+  const [errata, faq, fixed] = [notes("errata"), notes("faq"), fixes()];
+  for (const key of fixed.settled) errata.delete(key);
   const out: string[] = [];
   for (const [title, file] of SETS) {
     out.push(`## ${title}`, "");
@@ -80,7 +89,9 @@ function cards() {
             .join(", "),
         );
       if (c.flipSide) out.push(`Flip side: ${c.flipSide.replace(/^ARCS-/, "")}`);
-      out.push("", clean(c.text), "");
+      const fix = ids.map((id) => fixed.text.get(id.replace(/^ARCS-/, ""))).find(Boolean);
+      if (fix) out.push(`Text: as corrected by the ${fix.source.replace("+", " and ").replace("faq", "FAQ")}`);
+      out.push("", clean(fix?.text ?? c.text), "");
       for (const [label, by] of [
         ["Errata", errata],
         ["FAQ", faq],
