@@ -37,7 +37,7 @@ Precedence, highest first:
 
 ## The sources
 
-`corpus.md` holds all of them in one file, in this order: the user's rulings, the rules with their numbers, the rules FAQ, the errata, the card FAQ, then the cards. Read it in full before you answer. Use search only to check a quote, never to find your sources.
+`rules/corpus.md` holds all of them in one file, about 84,000 tokens: the user's rulings, the rules with their numbers, the rules FAQ, then every card with its errata and FAQ under it. `uv run scripts/corpus.py` rebuilds it. Read it in full before you answer, in parts of 2,000 lines. Use search only to check a quote, never to find your sources.
 
 The originals, from `apps/arcs`:
 
