@@ -126,7 +126,10 @@ readings narrower or broader than the words:
 - a count that misses a holding the words cover
 
 A card's type is the word printed at its bottom. Split the audit by card set across parallel
-agents. Check each finding in the code before fixing it. Fix the findings in one batch, then
+agents. Check each finding in the code before fixing it. A fix that changes an existing test's
+expected value quotes the rule or FAQ it follows in that test. Review each such change by hand
+before committing: on 2026-12-15 a fix flipped a test along with the bug it brought in, against
+the FAQ. Fix the findings in one batch, then
 rerun the baselines once: a result measured before the batch is on the old rules. arcs' first
 audit, on 2026-12-15, found about 45 misreadings. Some were abilities missing entirely.
 
