@@ -1,6 +1,6 @@
 ---
 name: ruling
-description: Rule on an Arcs rules question from the published texts, with agents that never read the engine. Use for a reading nobody has confirmed, a test whose expected value would change, a difference from Haunt Roll Fail's implementation, or a card ability that needs a test.
+description: Rule on an Arcs rules question from the published texts, with an agent that never reads the engine. Use for a reading nobody has confirmed, a test whose expected value would change, a difference from Haunt Roll Fail's implementation, or a card ability that needs a test.
 ---
 
 # Ruling on a rules question
@@ -15,8 +15,7 @@ description: Rule on an Arcs rules question from the published texts, with agent
 ## Asking
 
 1. Word the question neutrally. Name the card, its id and the situation. Leave out the engine's current reading and any reading nobody has confirmed. "Does Mass Uprising's Crisis destroy damaged Flagship pieces?" is neutral. "The engine spares Flagship pieces; is that right?" isn't.
-2. Start two agents at once, each with the whole of `rules/prompt.md` followed by the question. Don't add context of your own.
-3. Compare their answers. If their rulings differ, the ruling is open, whatever each one's basis says.
+2. Start one agent with the whole of `rules/prompt.md` followed by the question. Don't add context of your own.
 
 ## After
 
