@@ -4,14 +4,13 @@
 
 Across the base game, Leaders & Lore and the campaign. The 5-player and Kit One content stay out. The judge is `scripts/judge.sh`.
 
-1. **Finish step 0.** Judge the 54 "In the engine" readings in `RULINGS.md`. Settle the open questions from the texts where I can, and bring the user the rest one at a time.
-2. **Every ability has a test, base game first.**
+1. **Every ability has a test, base game first.**
    - The base Court, BC01–BC31: one judge per card writes specs for each ability, each "may", "each" and count, and each FAQ answer on it.
    - An agent writes them as `src/court.test.ts`, named `<id> <ability>`. A failing test is a bug or a wrong spec: check it against the texts. One agent at a time fixes bugs. Review each diff before committing.
    - The base rules by section, battle, Outrage and secure first. Then the action cards and the ambitions.
    - A meta-test fails for any base ability without a named test.
-3. **Then Leaders & Lore, then the campaign**, the same way.
-4. **Evening and overnight.** Rerun the baselines once with the kit off (the last checkpoint: 1.022× ±0.040, after step 0). The invariant fuzz overnight.
+2. **Then Leaders & Lore, then the campaign**, the same way.
+3. **Evening and overnight.** Rerun the baselines once with the kit off (the last checkpoint: 1.022× ±0.040, after step 0). The invariant fuzz overnight.
 
 Not today: the capture–recapture pilot, the HRF comparison and the knockout.
 
@@ -58,7 +57,7 @@ Every number below depends on these. Costs are rough core-hours. A campaign with
 
 Two audits found about 85 misreadings, so more are likely. These steps make the search systematic, in this order.
 
-0. **Rulings from the texts.** The `ruling` skill runs `rules/prompt.md`, which rules on one question from `rules/corpus.md` alone, without the engine's code. Run it on each reading nobody has confirmed in `RULINGS.md`. Bring the user only what it marks open, one question at a time. A fix that changes a test's expected value reruns the prompt on that question.
+0. **Rulings from the texts.** Done 2026-12-16 for every reading in `RULINGS.md` (`history/rulings.md`). Run the `ruling` skill on each new reading, and before a fix changes a test's expected value.
 1. **Where bugs come from.** Each new fix in `history/rulings.md` names its source and adds to the table there.
 2. **A guard on `stop`.** `src/stop.test.ts` lists 19 option kinds `fated` always stops on, beside `stop`. Shrink that list.
 3. **How many remain: a pilot.** Capture–recapture on one card set at one commit, by different methods so they don't share blind spots: one reads text to code, one code to text, and the tests from step 4 count as a third. Their overlap estimates the set's total (10 found by each, 5 by both, means about 20). The two past audits can't serve: the second ran after the first's fixes.
