@@ -241,10 +241,7 @@ if (import.meta.main) {
     },
   });
   const dir = runs("campaign.ts", [args.test, args.field, args.fate].filter(Boolean).join("-"), args);
-  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field, dir, Number(args.from)], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "campaigns", [args.test, args.fate, args.field, dir, Number(args.from)], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   const games = get("games");
   const share = get("share") / games;

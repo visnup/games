@@ -119,10 +119,7 @@ if (import.meta.main) {
     },
   });
   const dir = runs("act.ts", `act-${args.test}-${args.field}-${args.fate}-${args.act}`, args);
-  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.field, args.fate, Number(args.act), Number(args.rollouts), args.kept, args.force, dir], Number(args.n), (a, b) => ({
-    ...a,
-    ...Object.fromEntries(Object.entries(b).map(([k, v]) => [k, (a[k] ?? 0) + v])),
-  }));
+  const t = await parallel<Tally>(import.meta.url, "act", [args.test, args.field, args.fate, Number(args.act), Number(args.rollouts), args.kept, args.force, dir], Number(args.n));
   const n = t.n ?? 0;
   const p = (t.p ?? 0) / n;
   const se = Math.sqrt(((t.p2 ?? 0) / n - p * p) / n);

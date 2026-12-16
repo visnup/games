@@ -44,10 +44,7 @@ export function worths(players: number, test: string, seed: number, n: number): 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" }, test: { type: "string", default: "hard" } } });
   const players = Number(args.players);
-  const t = await parallel<Tally>(import.meta.url, "worths", [players, args.test], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "worths", [players, args.test], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   const mean = (id: string, x: string) => get(`${id}|${x}`) / get(`${id}|n`);
   const se = (id: string, x: string) => Math.sqrt((mean(id, `${x}2`) - mean(id, x) ** 2) / get(`${id}|n`));

@@ -54,7 +54,9 @@ function add<T>(a: T, b: T): T {
   if (Array.isArray(a)) return a.map((x, i) => add(x, (b as unknown[])[i])) as T;
   if (a instanceof Map) return new Map([...a].map(([key, x]) => [key, add(x, (b as Map<unknown, unknown>).get(key))])) as T;
   if (a && typeof a === "object") {
-    return Object.fromEntries(Object.entries(a).map(([key, x]) => [key, add(x, (b as Record<string, unknown>)[key])])) as T;
+    // a key only one chunk saw, like a rare tally, keeps that chunk's value
+    const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+    return Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((key) => [key, key in x && key in y ? add(x[key], y[key]) : (x[key] ?? y[key])])) as T;
   }
   return a;
 }

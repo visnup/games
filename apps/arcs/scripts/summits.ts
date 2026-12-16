@@ -49,10 +49,7 @@ export function summits(test: string, field: string, seed: number, n: number): T
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: { test: { type: "string", default: "fated+summon+propose" }, field: { type: "string", default: "fated" }, n: { type: "string", default: "40" } } });
-  const t = await parallel<Tally>(import.meta.url, "summits", [values.test, values.field], Number(values.n), (a, b) => {
-    for (const k in b) a[k] = (a[k] ?? 0) + b[k];
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "summits", [values.test, values.field], Number(values.n));
   console.log(`${t.campaigns} campaigns, ${values.test} in one seat and ${values.field} in the rest`);
   console.log(`wins ${(t.share / t.campaigns).toFixed(3)}× a fair share, ${t.errors ?? 0} errors`);
   for (const k of Object.keys(t).sort()) if (/^(call|proposed|accepted)/.test(k)) console.log(`${k.padEnd(40)} ${t[k]}`);

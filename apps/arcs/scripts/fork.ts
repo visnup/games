@@ -86,10 +86,7 @@ export function fork(kind: string, seed: number, n: number): Tally {
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { kind: { type: "string", default: "leave" }, n: { type: "string", default: "20000" }, min: { type: "string", default: "100" } } });
-  const t = await parallel<Tally>(import.meta.url, "fork", [args.kind], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "fork", [args.kind], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   console.log(
     `Forks at an untaken ${args.kind}${get("errors") ? `, ${get("errors")} errors` : ""}. Wins with Medium's pick, then taking it once and for the rest of the Act in points against that (±2 standard errors), then the Act's completion each way`,

@@ -62,10 +62,7 @@ export function favors(seed: number, n: number): Tally {
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" } } });
-  const t = await parallel<Tally>(import.meta.url, "favors", [], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "favors", [], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   console.log(`${get("all|n")} campaigns${get("errors") ? `, ${get("errors")} errors` : ""}. Wins for the seat, and points against nothing (±2 standard errors)`);
   const keys = Object.keys(t)

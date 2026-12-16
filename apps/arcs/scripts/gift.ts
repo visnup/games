@@ -62,10 +62,7 @@ export function gifts(players: number, seed: number, n: number): Tally {
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" } } });
   const players = Number(args.players);
-  const t = await parallel<Tally>(import.meta.url, "gifts", [players], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "gifts", [players], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   const se = (key: string, x: string) => {
     const k = get(`${key}|n`);

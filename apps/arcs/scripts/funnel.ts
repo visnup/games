@@ -181,10 +181,7 @@ if (import.meta.main) {
   const fate = args.fate!;
   const act = Number(args.act);
   const grants = args.grant ? args.grant.split(",") : [];
-  const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants, args.players.split(",").map(Number)], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants, args.players.split(",").map(Number)], Number(args.n));
   const runs = r.campaigns ?? 0;
   const per = (k: string) => ((r[k] ?? 0) / runs).toFixed(2).padStart(6);
   const name = [...FATES, ...B_FATES, ...C_FATES].find((f) => f.id === fate)?.name ?? fate;

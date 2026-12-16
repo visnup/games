@@ -91,10 +91,7 @@ if (import.meta.main) {
   const { values: args } = parseArgs({
     options: { n: { type: "string", default: "20000" }, test: { type: "string", default: "" }, act: { type: "string", default: "0" }, fate: { type: "string", default: "" } },
   });
-  const t = await parallel<Tally>(import.meta.url, "worth", [args.test, Number(args.act), args.fate], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "worth", [args.test, Number(args.act), args.fate], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   const names: Record<string, string> = { ...Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name])), all: "all" };
   if (get("errors")) console.log(`${get("errors")} errors`);

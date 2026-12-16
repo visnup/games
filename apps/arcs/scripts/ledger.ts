@@ -46,10 +46,7 @@ export function ledger(test: string, seed: number, n: number): Tally {
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { test: { type: "string", default: "fated" }, n: { type: "string", default: "2000" }, top: { type: "string", default: "40" } } });
-  const t = await parallel<Tally>(import.meta.url, "ledger", [args.test], Number(args.n), (a, b) => {
-    for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v;
-    return a;
-  });
+  const t = await parallel<Tally>(import.meta.url, "ledger", [args.test], Number(args.n));
   const n = t["|campaigns"] ?? 0;
   console.log(`${n} campaigns of ${args.test}${t["|errors"] ? `, ${t["|errors"]} errors` : ""}. Decisions a catch-all answered, a campaign, by what it offered besides stop. The Fates (Act|Fate) that met them most`);
   const keys = Object.keys(t)
