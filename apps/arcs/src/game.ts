@@ -155,7 +155,7 @@ export type Choice =
   | { kind: "prune"; system: number; slot: number }
   | { kind: "rifles"; system: number; target: number; defender: number }
   | { kind: "torpedo"; dice: number[]; raid?: true }
-  | { kind: "mythic"; resource: Resource }
+  | { kind: "mythic"; resource: Resource; cartel?: true }
   | { kind: "guide"; from: number; to: number; owner?: number; fresh?: number; damaged?: number }
   | { kind: "martyr"; system: number; owner?: number; damaged?: true }
   | { kind: "annex"; system: number; slot: number }
@@ -204,7 +204,8 @@ export type Task =
   | { t: "draft"; seat: number }
   | { t: "setup" }
   | { t: "railgun"; c: Of<"battle"> }
-  | { t: "torpedo"; seat: number; max: number; raid?: true }
+  | { t: "torpedo"; seat: number; max: number; raid?: true; vision?: true }
+  | { t: "vision"; assault?: number[]; skirmish?: [hits: number, blanks: number]; raid?: number[] }
   | { t: "learned"; seat: number; cards: string[]; keep: number }
   | { t: "ruthless"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build"> }
   | { t: "mythic"; seat: number; system: number }
@@ -219,7 +220,7 @@ export type Task =
   | { t: "gain"; seat: number }
   | { t: "bold"; seat: number; done: number[] }
   | { t: "give"; seat: number }
-  | { t: "reroll"; seat: number; max: number; hits: number; blanks: number }
+  | { t: "reroll"; seat: number; max: number; hits: number; blanks: number; vision?: true }
   | { t: "rolled" }
   | { t: "hits"; on: "attacker" | "ships" | "buildings"; n: number }
   | { t: "intercept"; rolled: boolean }
@@ -1474,7 +1475,12 @@ export class Game {
         return [{ kind: "stop" }, t.c];
       case "mythic": {
         const out: Choice[] = [{ kind: "stop" }];
-        for (const resource of RESOURCES) if (this.owned(t.seat, resource)) out.push({ kind: "mythic", resource });
+        const p = this.players[t.seat];
+        for (const resource of RESOURCES) {
+          const board = p.slots.filter((x) => x === resource).length + p.extra.filter((x) => x === resource).length;
+          if (board) out.push({ kind: "mythic", resource });
+          if (this.owned(t.seat, resource) > board) out.push({ kind: "mythic", resource, cartel: true });
+        }
         return out.length > 1 ? out : null;
       }
       case "sensors": {
@@ -1638,7 +1644,12 @@ export class Game {
         return;
       }
       case "engage":
-        return this.engage(t.c);
+        return this.roll(t.c);
+      case "vision":
+        if (t.assault) this.torpedo({ kind: "torpedo", dice: t.assault });
+        if (t.skirmish) this.shake({ kind: "reroll", hits: t.skirmish[0], blanks: t.skirmish[1] });
+        if (t.raid) this.torpedo({ kind: "torpedo", dice: t.raid, raid: true });
+        return;
       case "volley": {
         const n = this.battle!.roll.hit;
         if (n) this.stack.push({ t: "hits", on: "ships", n });
@@ -1670,12 +1681,13 @@ export class Game {
     if (t.t === "ruthless" && c.kind !== "stop") {
       this.stack.pop();
       this.turn!.ruthless = true;
-      this.wreck(t.seat, t.c);
+      const gone = this.wreck(t.seat, t.c);
+      if (gone && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
       return this.act(t.seat, c, false);
     }
     if (t.t === "sensors" && c.kind === "move") {
       t.done = [...t.done, c.from];
-      return this.hop(t.seat, c, false, 0);
+      return this.hop(t.seat, c, false, 0, c.fresh > 0 && this.knows(t.seat, "L03") ? [] : null);
     }
     if (t.t === "guide" && c.kind === "guide") {
       const o = c.owner!;
@@ -1821,17 +1833,12 @@ export class Game {
       }
       case "torpedo": {
         this.stack.pop();
-        const b = this.battle!;
-        const [faces, counts] = c.raid ? [DICE.raid, b.raided!] : [DICE.assault, b.assault!];
-        for (const f of ASSAULT)
-          for (let i = 0; i < c.dice[f]; i++) {
-            counts[f]--;
-            for (const key in b.roll) b.roll[key as keyof Face] -= faces[f][key as keyof Face];
-            const g = Math.floor(this.rng() * 6);
-            counts[g === 3 ? 2 : g]++;
-            for (const key in b.roll) b.roll[key as keyof Face] += faces[g][key as keyof Face];
-          }
-        return;
+        if (t.t === "torpedo" && t.vision) {
+          const v = this.stack.findLast((x) => x.t === "vision")!;
+          if (v.t === "vision") v[c.raid ? "raid" : "assault"] = c.dice;
+          return;
+        }
+        return this.torpedo(c);
       }
       case "mythic": {
         const { seat, system } = t as Extract<Task, { t: "mythic" }>;
@@ -1839,10 +1846,9 @@ export class Game {
         const p = this.players[seat];
         const i = p.slots.indexOf(c.resource);
         const j = p.extra.indexOf(c.resource);
-        if (i >= 0) p.slots[i] = null;
-        else if (j >= 0) p.extra.splice(j, 1);
-        // a Cartel's supply
-        else this.supply[c.resource]--;
+        if (c.cartel) this.supply[c.resource]--;
+        else if (i >= 0) p.slots[i] = null;
+        else p.extra.splice(j, 1);
         this.mythic = this.mythic?.slice() ?? Array(SYSTEMS).fill(null);
         this.mythic[system] = c.resource;
         this.log?.(`${seat} makes ${name(system)} ${c.resource}`);
@@ -1904,10 +1910,12 @@ export class Game {
       }
       case "reroll": {
         this.stack.pop();
-        const roll = this.battle!.roll;
-        roll.hit -= c.hits;
-        for (let i = 0; i < c.hits + c.blanks; i++) roll.hit += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
-        return;
+        if (t.t === "reroll" && t.vision) {
+          const v = this.stack.findLast((x) => x.t === "vision")!;
+          if (v.t === "vision") v.skirmish = [c.hits, c.blanks];
+          return;
+        }
+        return this.shake(c);
       }
       case "captive": {
         const { seat, as } = t as { seat: number; as: "pressgang" | "execute" };
@@ -2259,25 +2267,44 @@ export class Game {
     if (more) this.stack.push({ t: "torpedo", seat, max: more });
     // Empath's Vision: any of each kind of die
     if (!vision) return;
-    if (raid) this.stack.push({ t: "torpedo", seat, max: raid, raid: true });
-    if (skirmish) this.stack.push({ t: "reroll", seat, max: skirmish, hits, blanks });
-    if (assault) this.stack.push({ t: "torpedo", seat, max: assault });
+    this.stack.push({ t: "vision" });
+    if (raid) this.stack.push({ t: "torpedo", seat, max: raid, raid: true, vision: true });
+    if (skirmish) this.stack.push({ t: "reroll", seat, max: skirmish, hits, blanks, vision: true });
+    if (assault) this.stack.push({ t: "torpedo", seat, max: assault, vision: true });
+  }
+  /** Rerolls the assault or raid dice `c` names. */
+  torpedo(c: Of<"torpedo">) {
+    const b = this.battle!;
+    const [faces, counts] = c.raid ? [DICE.raid, b.raided!] : [DICE.assault, b.assault!];
+    for (const f of ASSAULT)
+      for (let i = 0; i < c.dice[f]; i++) {
+        counts[f]--;
+        for (const key in b.roll) b.roll[key as keyof Face] -= faces[f][key as keyof Face];
+        const g = Math.floor(this.rng() * 6);
+        counts[g === 3 ? 2 : g]++;
+        for (const key in b.roll) b.roll[key as keyof Face] += faces[g][key as keyof Face];
+      }
+  }
+  /** Rerolls the skirmish dice `c` names. */
+  shake(c: Of<"reroll">) {
+    const roll = this.battle!.roll;
+    roll.hit -= c.hits;
+    for (let i = 0; i < c.hits + c.blanks; i++) roll.hit += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
   }
   /** Empath's Vision: whether `seat` may reroll the dice they roll. */
   visionary(seat: number) {
     const p = this.players[seat];
     return p.lore.length > 0 && p.lore.includes("L19") && this.live("empath");
   }
-  /** Before the attacker collects dice: Predictive Sensors, then the rest of `engage`. */
+  /** Before the attacker collects dice: Railgun Arrays' hit, then Predictive Sensors' moves (the attacker orders them, 22.1.2, and the hit first never costs it more). */
   brace(c: Of<"battle">) {
     const { system: s, defender: def } = c;
-    if (this.knows(def, "L15") && this.adj[s].some((x) => this.fresh[x][def])) this.stack.push({ t: "engage", c }, { t: "sensors", seat: def, system: s, done: [] });
-    else this.engage(c);
-  }
-  /** Railgun Arrays' hit, then the attacker collects dice. */
-  engage(c: Of<"battle">) {
-    if (this.knows(c.defender, "L12") && this.fresh[c.system][c.defender]) this.stack.push({ t: "railgun", c }, { t: "hits", on: "attacker", n: 1 });
-    else this.roll(c);
+    const sensors = this.knows(def, "L15") && this.adj[s].some((x) => this.fresh[x][def]);
+    const railgun = this.knows(def, "L12") && this.fresh[s][def] > 0;
+    if (!sensors && !railgun) return this.roll(c);
+    this.stack.push(railgun ? { t: "railgun", c } : { t: "engage", c });
+    if (sensors) this.stack.push({ t: "sensors", seat: def, system: s, done: [] });
+    if (railgun) this.stack.push({ t: "hits", on: "attacker", n: 1 });
   }
   /** After a tax or Nurture: Mythic, and Ruthless's offer. */
   taxed(seat: number, c: Of<"tax"> | Of<"nurture">) {
@@ -2285,8 +2312,8 @@ export class Game {
     if (p.leader === "LEAD14" && TYPE[c.system] && !this.mythic?.[c.system]) this.stack.push({ t: "mythic", seat, system: c.system });
     if (p.leader === "LEAD10" && !this.turn!.ruthless) this.stack.push({ t: "ruthless", seat, c });
   }
-  /** Ruthless: hits the city `c` taxed, or the starport it built at. A destroyed Loyal city Provokes Outrage. */
-  wreck(seat: number, c: Of<"tax"> | Of<"nurture"> | Of<"build">) {
+  /** Ruthless: hits the city `c` taxed, or the starport it built at. A destroyed Loyal city Provokes Outrage. Returns a destroyed Rival's building. */
+  wreck(seat: number, c: Of<"tax"> | Of<"nurture"> | Of<"build">): Building | undefined {
     const s = c.system;
     const bs = this.buildings[s];
     let i = c.kind === "build" ? bs.findIndex((b) => b?.kind === "starport" && b.owner === seat) : c.slot;
@@ -2298,7 +2325,10 @@ export class Game {
       b.damaged = true;
       return;
     }
-    if (b.owner !== seat) return this.hit(s, b.owner, `damaged ${b.kind}`, seat);
+    if (b.owner !== seat) {
+      this.hit(s, b.owner, `damaged ${b.kind}`, seat);
+      return b;
+    }
     this.raze(s, i);
     this.restore(seat, b.kind === "city" ? CITY : STARPORT);
     if (b.kind === "city") for (const r of TYPE[s] ? [this.planet(s)!] : this.gateTypes(s)) this.outrage(seat, r, null);

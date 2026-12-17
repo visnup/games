@@ -84,26 +84,26 @@ The Leaders & Lore pack's cards follow these FAQ answers:
 - Tyrant's Authority can't annex without a piece of that kind in the Loyal supply.
 - Survival Overrides may destroy a Loyal ship with no target.
 
-Readings of the pack nobody has confirmed:
+Readings of the pack. A judge that saw only the published texts ruled on each on 2026-12-16. The user hasn't confirmed them. An "Open" line names a question the texts leave open and the way the engine goes:
 
-- Archivist: Learned draws from the lore nobody laid out or drafted.
-- Overseer: the tax or build again happens even when the hit destroyed the building. A tax again of a destroyed city takes no Captive. A damaged Rival building the hit destroys goes as in battle: a Trophy, Outrage and a ransack.
-- Nurture is a tax of a Loyal city. So Ruthless and Mythic trigger on it, and Principled forbids it.
-- Corsair: Tricky counts each type the Corsair owns, a Cartel's included.
-- Agitator: Irregular replaces any rolled intercept, even with no fresh defending ship. It discards a Weapon resource when there is one.
-- Noble: Influential's second influence may be any influence action. Proud holds for every ambition.
-- Anarchist: Inspiring needs a Loyal ship there, fresh or damaged. It taxes empty slots in a planet's printed slots only. A Rival city taxed under Inspiring takes a Captive.
-- Shaper: the placed resource comes from the slots, then the overflow, then a Cartel. It leaves play. Mythic doesn't trigger on Inspiring's empty-slot tax, since that taxes no city.
-- Quartermaster: Resilient counts every starport in a system it controls, damaged ones too.
-- Predictive Sensors: one move from each adjacent system. It comes before Railgun Arrays' hit. Its moves don't trigger Sprinter Drives.
-- Force Beams: each owner's ships in turn, any number of them. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight.
-- Raider Exosuits: "no defending buildings" means none of the defender's in the battle system.
-- Empath's Vision: an assault reroll, a skirmish reroll and a raid reroll, each once. It rerolls Galactic Rifles too.
-- Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The engine offers one tax per city.
-- Warlord's Terror and Tyrant's Ego spend one Trophy or Captive per Prelude action. They're offered only when an influence or secure is possible.
-- Tycoon's Ambition: "before taking any other actions" means before any other Prelude action this turn.
-- Tycoon's Charm: one exchange per Material or Fuel held when it starts. A gain may match the resource discarded.
-- Tyrant's Authority keeps a damaged building damaged.
+- Archivist: Learned draws 5 from the lore nobody laid out or drafted, the base box's and the pack's together (rule 2.3.6: "14 lore cards in the base game and 14 lore cards in the Leaders & Lore pack"). Open: the unchosen cards of the setup row stay out of the pool. The texts don't say what happens to them.
+- Overseer: the tax or build again happens even when the hit destroyed the building (card FAQ: "When you destroy a city to tax, you first provoke outrage, then gain the resource from taxing."). A tax again of a destroyed Rival city takes a Captive (rule 7.1.1.3: "If you tax a Rival city, you also capture 1 agent of that Rival from their supply, even if you didn't gain the resource."). A tax again of a destroyed Loyal city takes none. A damaged Rival building the hit destroys goes as in battle: a Trophy, Outrage and a ransack. Open: a build again still places its ship when the hit destroys the starport. The judge leaned to no ship, since rule 7.2.1 places the ship "at a Loyal starport".
+- Nurture is a tax of a Loyal city (rules FAQ 5.2.2: "the Nurture action on Living Structures contains the Tax action"). So Ruthless and Mythic trigger on it, and Principled forbids it.
+- Corsair: Tricky counts each type among the resources the Corsair has. A Cartel's supply counts (L21 FAQ: "A player has the resources on Cartel cards."). An empty Cartel adds no type.
+- Agitator: Irregular replaces any rolled intercept, even with no fresh defending ship (rule 7.7.1.4.2: "If you rolled any number of intercept, the defender intercepts you"). It discards an unfrozen Weapon resource when there is one. A frozen Weapon counts for the hits and stays (rule 13.3.1).
+- Noble: Influential's second influence may be any influence action, Execute included (rules FAQ 8.2: a modifier applies to the standard action inside a new action). Proud holds for every ambition. Open: Hegemon's Valuable still gives its Banner Power to a Noble who places nowhere, since Valuable says "Gain this Power even if you didn't gain Power from placing". The judge found no text that ranks the two.
+- Anarchist: Inspiring needs a Loyal ship there, fresh or damaged (Force Beams writes "fresh Loyal starport" where it means fresh). It taxes empty slots in a planet's printed slots only. A Rival city taxed under Inspiring takes a Captive. Open: taxing an empty slot gains the planet's resource. The judge couldn't tell whether "like Loyal cities" gives a slot a resource.
+- Shaper: Mythic's resource comes from the board or from a Cartel, and the player picks which. No text orders them (card FAQ: "Yes, you can use resources from a Cartel card for Mythic."). The engine offers the Cartel's as a separate option. The placed resource leaves play and stays over the icon. Mythic doesn't trigger on Inspiring's empty-slot tax, since that taxes no city ("After you tax a city").
+- Quartermaster: Resilient counts every starport in a system it controls, damaged ones too, whoever owns it. It ignores a Flagship's starports ("on the map").
+- Predictive Sensors: one move from each adjacent system. Railgun Arrays' hit comes first. The attacker orders the two (rule 22.1.2), and the hit first never costs the attacker more. Its moves trigger Sprinter Drives (the Rebel's FAQ treats them as moves). Open: the Sprinter move comes right after Sensors' move, before the attacker collects dice. The texts don't say when it happens.
+- Force Beams: any number of any owner's ships, none included. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight (Blight isn't a ship). Open: Force Beams moves Imperial ships without the Presence Law. The texts don't say whether it ignores that law.
+- Raider Exosuits: "no defending buildings" means none of the defender's in the battle system (rule 7.7.1.2: "defending pieces").
+- Empath's Vision: one reroll of any subset of the battle's dice, assault, skirmish and raid together (rule 7.7.1.4: a battle rolls once). The player picks each kind's dice, then the engine rerolls them all. It rerolls Galactic Rifles too.
+- Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The judge ruled that Empath's Bond removes the Captive there too. The engine disagrees: "like they are Loyal" only widens what's legal (rule 23.1.15 FAQ), and rule 7.1.1 already lets the player tax a Rival city they control. The engine offers one tax per city (rule 7.1.2).
+- Warlord's Terror and Tyrant's Ego spend one Trophy or Captive per Prelude action. They're offered only when an influence or secure is possible. Open: Terror with no agent in supply. The judge read it as still offered. The engine doesn't offer it, since a spent Trophy goes back to its owner for nothing.
+- Tycoon's Ambition: "before taking any other actions" means before any other Prelude action this turn. Declaring Tycoon and seizing the initiative aren't actions.
+- Tycoon's Charm: one exchange per Material or Fuel held when it starts. A gain may match the resource discarded, even from an empty supply, since the discard returns first.
+- Tyrant's Authority keeps a damaged building damaged (rule 22.3.5: "If the old piece was damaged, the new piece is placed damaged.").
 - The campaign's lore deck holds all 28 lore cards, the base box's and the pack's (the user ruled 2026-12-16).
 
 ## The campaign

@@ -84,7 +84,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "martyr":
       return c.owner === undefined ? `Destroy a ship of mine at ${at(c.system)}` : `Trade a ship of mine for a ${c.damaged ? "damaged" : "fresh"} ship of ${whom(c.owner)} at ${at(c.system)}`;
     case "mythic":
-      return `Make the planet ${c.resource}`;
+      return `Make the planet ${c.resource}${c.cartel ? " from the Cartel" : ""}`;
     case "charm":
       return `Discard ${c.give} to gain ${c.gain}`;
     case "repair":

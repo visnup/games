@@ -1110,7 +1110,7 @@ function second(g: Campaign) {
   g.stack = [{ t: "intermission" }];
   // The new Fates come from a shuffle: take a Fate's own first, and never the Banners' F10, whose law the tests don't expect
   for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) {
-    const own = d.options.find((c) => c.kind === "fate" && c.fate === g.fate[g.stack.at(-1)!.seat!]);
+    const own = d.options.find((c) => c.kind === "fate" && c.fate === g.fate[(g.stack.at(-1) as { seat: number }).seat]);
     g.apply(own ?? d.options.find((c) => c.kind !== "fate" || c.fate !== "F10") ?? d.options[0]);
   }
   return g;

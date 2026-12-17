@@ -1647,7 +1647,8 @@ test("LEAD10 Overseer: Ruthless hits the taxed city or the building starport to 
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: x, slot: 0 });
   g.apply({ kind: "tax", system: x, slot: 0 });
-  assert.deepEqual([g.buildings[x][0], g.players[0].trophies[1][CITY], g.players[0].captives[1]], [null, 1, 1], "a Captive from the first tax only");
+  // rule 7.1.1.3: "If you tax a Rival city, you also capture 1 agent of that Rival from their supply, even if you didn't gain the resource."
+  assert.deepEqual([g.buildings[x][0], g.players[0].trophies[1][CITY], g.players[0].captives[1]], [null, 1, 2], "a Captive from each tax, the second of the destroyed city");
   assert.ok(g.stack.some((t) => t.t === "ransack"));
 
   // "In setup, scrap 2 Loyal ships and 3 Loyal agents."
@@ -1769,6 +1770,21 @@ test("LEAD14 Shaper: Mythic sets a taxed planet's type once; Ancient catapults f
   g.apply({ kind: "tax", system: x, slot: 0 });
   assert.ok(!g.stack.some((t) => t.t === "mythic"));
   assert.ok(g.players[0].slots.includes("relic"));
+  // "you may place 1 resource you have", and "Yes, you can use resources from a Cartel card for Mythic": no source comes first
+  const h = blank(3);
+  leads(h, 0, "LEAD14");
+  give(h, 0, "BC06");
+  h.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  h.players[0].cities = 4;
+  h.players[0].slots = ["fuel", null, null, null, null, null];
+  h.supply.fuel = 3;
+  turn(h, 0, "administration");
+  h.stack = [{ t: "act", seat: 0 }];
+  h.apply({ kind: "tax", system: x, slot: 0 });
+  assert.deepEqual(h.decision()!.options, [{ kind: "stop" }, { kind: "mythic", resource: "fuel" }, { kind: "mythic", resource: "fuel", cartel: true }, { kind: "mythic", resource: "weapon" }]);
+  h.apply({ kind: "mythic", resource: "fuel", cartel: true });
+  assert.deepEqual([h.players[0].slots[0], h.supply.fuel, h.planet(x)], ["fuel", 2, "fuel"]);
+
   // "You cannot Catapult move from starports, but you can Catapult move from gates."
   const y = s("1.2");
   g.buildings[y][0] = { owner: 0, kind: "starport", damaged: false };
@@ -1851,6 +1867,34 @@ test("L15 Predictive Sensors: the defender moves fresh ships in from adjacent sy
   assert.equal(g.fresh[x][1], 3);
   g.decision();
   assert.equal(g.rng(), 5 / 6 + 0.01, "then the attacker rolls its 3 dice as collected");
+
+  // Rule 22.1.2: "the player taking their turn chooses their order." Railgun Arrays' "before the attacker collects dice, they must take 1 hit if any Loyal defending ships are fresh" comes first, since the attacker never gains by waiting for the moved ships.
+  const h = blank(3);
+  learns(h, 1, "L12", "L15");
+  h.damaged[x] = [0, 1, 0];
+  h.fresh[x] = [2, 0, 0];
+  h.fresh[y] = [0, 1, 0];
+  turn(h, 0);
+  h.stack = [{ t: "act", seat: 0 }];
+  h.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
+  const e = h.decision()!;
+  assert.equal(e.seat, 1);
+  h.apply(e.options.find((c) => c.kind === "move")!);
+  h.rng = dice(0, 0);
+  h.decision();
+  assert.deepEqual([h.fresh[x][0], h.damaged[x][0]], [2, 0], "no hit: no defending ship was fresh before the move");
+
+  // L03 Sprinter Drives: "When you move fresh Loyal ships but not with Sprinter Drives, you may move any of them one more time."
+  const k = blank(3);
+  learns(k, 1, "L03", "L15");
+  k.fresh[x] = [2, 0, 0];
+  k.fresh[y] = [0, 1, 0];
+  turn(k, 0);
+  k.stack = [{ t: "act", seat: 0 }];
+  k.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
+  k.apply(k.decision()!.options.find((c) => c.kind === "move")!);
+  const m = k.decision()!;
+  assert.ok(m.options[0].kind === "stop" && m.options.slice(1).every((c) => c.kind === "move" && c.from === x && c.fresh === 1), "the ship Sensors moved in moves again");
 });
 
 test("L16 Force Beams: Guide moves any ships between a fresh Loyal starport's system and an adjacent one", () => {
@@ -1931,14 +1975,16 @@ test("L19 Empath's Vision: while Empath is declared, reroll any of each kind of 
   g.rng = dice(5, 3, 5);
   g.apply({ kind: "battle", system: x, defender: 1, assault: 1, skirmish: 1, raid: 1 });
   assert.deepEqual(g.decision()!.options.at(-1), { kind: "torpedo", dice: [0, 0, 0, 0, 0, 1] });
-  g.rng = dice(4);
+  // "you may reroll any number of them once": one reroll of the whole roll, chosen before any die changes
+  const before = { ...g.battle!.roll };
   g.apply({ kind: "torpedo", dice: [0, 0, 0, 0, 0, 1] });
   assert.deepEqual(g.decision()!.options.at(-1), { kind: "reroll", hits: 0, blanks: 1 });
-  g.rng = dice(0);
   g.apply({ kind: "reroll", hits: 0, blanks: 1 });
   assert.deepEqual(g.decision()!.options.at(-1), { kind: "torpedo", dice: [0, 0, 0, 0, 0, 1], raid: true });
-  g.rng = dice(4);
+  assert.deepEqual(g.battle!.roll, before, "no die is rerolled before every kind is chosen");
+  g.rng = dice(4, 0, 4);
   g.apply({ kind: "torpedo", dice: [0, 0, 0, 0, 0, 1], raid: true });
+  g.auto(g.stack.at(-1)!);
   assert.deepEqual([g.battle!.roll.hit, g.battle!.roll.intercept, g.battle!.roll.key], [3, 0, 1]);
 
   // "Prelude: You may discard this to clear your Psionic Outrage."
