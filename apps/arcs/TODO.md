@@ -79,7 +79,7 @@ Fix these before the next baseline, so one rerun covers them all. Each gets a te
    - Force Beams and Survival Overrides move and destroy players' and Imperial ships, not Blight. Rule whether Blight count as ships for them.
    - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
    - `WORTH` guesses 0 for the pack's 22 cards. Run `scripts/lore.ts` for them. Medium has no step for Guide, Martyr, Annex, Mythic or Charm. It takes them only at random.
-5. **Options `fated` never takes.** The reach count found 27 kinds offered and never taken, petition 16,295 times among them. Sort them into choices a good player would sometimes make, which are bot blind spots, and choices a good player rightly skips.
+     . **Campaigns stall.** With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1519). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
 ## The campaign: each Fate
 
@@ -115,15 +115,14 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
 
 ## The campaign: the guide
 
-1. **Make the comparison fair.** Report Medium in every seat and Hard in every seat as a bracket. Add a mixed table only if a Fate sits outside both. Say in the guide that HRF counted only finished campaigns.
-2. **Realism that needs no new data.**
+1. **Realism that needs no new data.**
    - What the rules reward: each Fate's progress by source, and which of its own cards no bot plays. The Magnate's Summits and the Admiral's Foundries are known ones.
    - What people wrote: each written guide's advice as a checklist, marked as what Hard does, avoids, or the engine can't do. Two Void Chroniclers guides are in hand (the Planet Breaker, the Conspirator).
    - Whether the bots agree with themselves: the pick list against each Fate's wins, Medium's ranks against Hard's, and `value`'s forecast against the result. Where two of our methods disagree, the guide claims neither.
-3. **Write each Fate's section.** How to play it, its triggers in a player's words, and its five checks in a status table.
-4. **Word the guide by what's checked.** A table near the top: each Fate, the bots' number and people's beside it, with "agrees", "differs" or "can't tell". Print each table's commit beside its date. The README's Hard-against-Medium tables ran before the new `value`, the Loyal Empaths fix and `raze`, and the pick advice before `raze`.
-5. **The 2-player tables.** At 2 players the A Fates complete: Steward 29%, Advocate 32%, Caretaker 22%, Magnate 14%, Partisan 7%, Believer 5%, Admiral 0.3%, and the Founder never. People's numbers have no 2-player campaigns.
-6. **Costly runs, once the steps above settle.**
+2. **Write each Fate's section.** How to play it, its triggers in a player's words, and its five checks in a status table.
+3. **Word the guide by what's checked.** A table near the top: each Fate, the bots' number and people's beside it, with "agrees", "differs" or "can't tell". Print each table's commit beside its date. The README's Hard-against-Medium tables ran before the new `value`, the Loyal Empaths fix and `raze`, and the pick advice before `raze`.
+4. **The 2-player tables.** At 2 players the A Fates complete: Steward 29%, Advocate 32%, Caretaker 22%, Magnate 14%, Partisan 7%, Believer 5%, Admiral 0.3%, and the Founder never. People's numbers have no 2-player campaigns.
+5. **Costly runs, once the steps above settle.**
    - Refit `value` on Hard's rows (35). On 2,160 Hard campaigns it gave the Conspirator 61% at Act III's start, and holders won 35%. Fit the baseline's rows with the `fated` rows, add features for Banners and a Rival's kept Fate, and settle it by held-out log loss, 960 campaigns of the new leaf against today's Hard, and the scorecard.
    - The Hard pass at 3 and 4 players (80). Add `offered` to `Row`, rerun the every-seat table at 2,000 campaigns, force each Fate held under 200 times, and run the scorecard.
    - Rerun `WORTH` (about 72, `picks.ts --n 80000` through `queue.sh`). At a table of Hard the Pathfinder and the Planet Breaker beat the Warden and the Blight Speaker, the reverse of Medium's list. Update rows that move past ±0.8, then A/B against Medium.
@@ -140,9 +139,7 @@ Until a step backs one, the guide says "among bots" beside it.
 - **"A Favor is worth 0.3 points", and the Magnate.** Bots don't negotiate.
 - **The Planet Breaker, the Overlord and the Guardian.** Bots win with them by ignoring them. People won 7%, 13% and 13%.
 - **The Survivalist.** It's last on the bots' C list. People won 30% with it, second among C Fates.
-- **Hard against Medium.** "The Fate matters less than playing well" compares a strong bot with weak ones.
 - **Conspiracies.** With a kept Hegemon at the table, Hard's Conspirator won 27%, and 43% without one. Quote both.
-- **The Founder's "Hard never leaves".** The campaign guide's Hard-in-every-seat table is from 2026-12-09. `fated` gained its `leave` step on 2026-12-11, and the online Hard races `fated`'s picks. Rerun the table, or drop the claim.
 
 Two claims agree with people: the B list's bottom two (the Planet Breaker and the Pirate) and top three, and the Conspirator leading the C Fates.
 

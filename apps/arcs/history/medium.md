@@ -9,6 +9,7 @@
 
 What changed in `README.md`'s numbers, and why. The guide itself keeps only how things stand.
 
+- 2026-12-17: the campaign guide's Act tables became a bracket: Medium in every seat (5,000 campaigns) and Hard in every seat (1,995), both at 3a15c40, plus forced runs of the Steward, the Pirate and the Survivalist (4,000 each). They replaced the 2026-12-09 tables of Hard against Medium (240 campaigns a Fate, Hard winning 83% to 89% with every A Fate) and the 2026-12-10 Hard-in-every-seat table. The Hegemon's holders won 52% at a table of Hard then, and 45% now. The Survivalist, which Hard completed 58% of the time against Medium, completes 13% for a Medium seat. Medium seated with the Steward now completes it 43% of the time, against 4% before the objective steps.
 - Teaching Hard more about the Court tied or lost: a model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further. `README.md`'s appendix has the numbers.
 - 2026-12-09: Hard's leaf changed from Power and objective spaces to the learned campaign value. Before, it ended Act I with 2 to 5 spaces left and won 66% to 76% of campaigns with each A Fate. After, 3 to 10 spaces and 83% to 89%.
 - 2026-12-08: the engine wrongly counted Blight against the Hegemon's Banners. Hard completed it 0% of the time before the fix and 99% after.
