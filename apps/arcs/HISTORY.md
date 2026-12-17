@@ -1,6 +1,6 @@
 # History
 
-What was tried and measured, by topic. The docs say how things are now. `TODO.md` says what's next. `README.md` holds the results a player would read. Read the matching file here before trying something again. Add each new result to its topic's file.
+What was tried and measured, by topic. The docs say how things are now. `TODO.md` says what's next. the guides hold the results a player would read. Read the matching file here before trying something again. Add each new result to its topic's file.
 
 - [Speed](history/speed.md): timings of the engine, the bots and campaigns, and the speedups.
 - [Hard's models and the search](history/models.md): the learned models' rounds and the search's settings.

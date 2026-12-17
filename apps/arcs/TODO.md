@@ -9,7 +9,7 @@ Across the base game, Leaders & Lore and the campaign. The 5-player and Kit One 
 
 Not today: the capture–recapture pilot, the HRF comparison and the knockout.
 
-What's next, and what's still wrong, by area. Finished work and its results go to `HISTORY.md`. Results a player would read go to `README.md`. Keep this file short. When work turns up a deficiency, add it to its area with the follow-up it needs.
+What's next, and what's still wrong, by area. Finished work and its results go to `HISTORY.md`. Results a player would read go to the guides, `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md`. Keep this file short. When work turns up a deficiency, add it to its area with the follow-up it needs.
 
 Prune it whenever you touch it:
 
@@ -21,7 +21,7 @@ Prune it whenever you touch it:
 
 ## The goals
 
-1. Since 2026-12-08: a campaign strategy guide in `README.md` covering all 24 Fates. It says which Fates to pick, how to play each Act and each Fate, and what the Summit, the Council and the Flagship are worth. Hard's campaigns back each claim.
+1. Since 2026-12-08: a campaign strategy guide in `GUIDE-CAMPAIGN.md` covering all 24 Fates. It says which Fates to pick, how to play each Act and each Fate, and what the Summit, the Council and the Flagship are worth. Hard's campaigns back each claim.
 2. Bots that are challenging, interesting and fun for people online. Hard isn't only the guide's simulator.
 3. Since 2026-12-12: sophisticated bots. Each Fate's plays are steps that judge when a play pays, the way a good player does. A step that takes a play whenever it's offered is a draft. The Founder's `leave` is the model. The guide explains each trigger in a player's words.
 
@@ -140,7 +140,7 @@ Until a step backs one, the guide says "among bots" beside it.
 - **The Survivalist.** It's last on the bots' C list. People won 30% with it, second among C Fates.
 - **Hard against Medium.** "The Fate matters less than playing well" compares a strong bot with weak ones.
 - **Conspiracies.** With a kept Hegemon at the table, Hard's Conspirator won 27%, and 43% without one. Quote both.
-- **The Founder's "Hard never leaves".** The README's Hard-in-every-seat table is from 2026-12-09. `fated` gained its `leave` step on 2026-12-11, and the online Hard races `fated`'s picks. Rerun the table, or drop the claim.
+- **The Founder's "Hard never leaves".** The campaign guide's Hard-in-every-seat table is from 2026-12-09. `fated` gained its `leave` step on 2026-12-11, and the online Hard races `fated`'s picks. Rerun the table, or drop the claim.
 
 Two claims agree with people: the B list's bottom two (the Planet Breaker and the Pirate) and top three, and the Conspirator leading the C Fates.
 

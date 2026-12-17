@@ -16,7 +16,7 @@ Read the topic's doc before working in it.
 - `HISTORY.md` indexes `history/`: what was tried and measured, by topic. Read a topic's file before a speed pass or a change to the search or the models. New results go there. The docs say only how things stand.
 - `RULINGS.md` holds the engine's readings of the rules: the user's rulings, the FAQ and errata it follows, the readings nobody has confirmed, and the rules not in the engine yet. Add each new ruling there.
 - The `ruling` skill rules on a question from the published texts: `rules/prompt.md` is what the agent gets, and `rules/corpus.md` is every text it may use.
-- `README.md` is the strategy guide for players.
+- `README.md` describes the online game and how to run it. `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` are the strategy guides for players.
 
 ## Commands
 
