@@ -25,7 +25,7 @@ Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 You need the base game's rules first: the [base guide](GUIDE-BASE.md#the-rules-in-a-minute) has them in a minute. The campaign adds these.
 
 - **Acts.** A campaign is three Acts. Acts I and II last 3 chapters each, and Act III lasts 4. No Act ends early on Power.
-- **Fates.** At the start, each player picks an A Fate from 2. A Fate is a role with its own cards and an objective. After Act I, a player who completed their objective may keep the Fate. Anyone else picks a B Fate from 2. After Act II, anyone who failed picks a C Fate.
+- **Fates.** At the start, each player picks an A Fate from 2. A Fate is a role with its own cards and an objective. After Act I, a player who completed their objective draws 1 B Fate. They keep their Fate or take the B Fate. A player who failed picks a B Fate from 2. After Act II, the same happens with C Fates.
 - **Objectives.** An objective is a track on the Power track. Your Fate's cards say what advances it. You complete it when you reach 0.
 - **Intermissions.** Between Acts, each player resolves their Fate's Resolution card. A player who failed loses a Power for every space left. Most damaged pieces are destroyed. The player with the most Power takes the initiative, and everyone with more than 1 Power loses half of it.
 - **Act III.** A C Fate has a final objective. Completing it with at least 1 Power wins the campaign at the end of a chapter. A kept A or B Fate has two grand ambitions instead: goals that give Power each chapter without being declared. Otherwise, the most Power after Act III's fourth chapter wins.
@@ -195,9 +195,9 @@ A kept A Fate goes on to its Act II objective. Hard completed the Believer's 81%
 
 ## Act III: the C Fates
 
-A failed B Fate picks one of these. All C Fates score at a chapter's end, and a completed one wins at once. Hard picks the Conspirator most often.
+A player who failed Act II picks one of these from 2. A player who completed it draws 1 and may take it in place of their Fate. Medium switched in 10% of the 4-player seats that completed Act II (213 of 2,213). All C Fates score at a chapter's end, and a completed one wins at once. Hard picks the Conspirator most often.
 
-**Keep the C Fates few.** Two C Fates in Act III usually beat everyone else. In one group's 31 campaigns, a C Fate won 12 of the 13 campaigns that had two or more C Fates. It won 2 of the 12 that had only one. Among bots, Medium in every seat shows the same split at 4 players: a C Fate won 70% of campaigns with two or more, and 29% with one (1,667 campaigns, 2026-12-17). That group learned to help each other complete Act II, just to keep the C Fates out. Their best campaigns had one C Fate or none. Bots don't help each other, so 94% of their campaigns reach two or more C Fates, against 13 of that group's 31. If you're leading after Act II, a Rival's failed B Fate is a threat to you. Help them finish it when you can.
+**Keep the C Fates few.** Two C Fates in Act III usually beat everyone else. In one group's 31 campaigns, a C Fate won 12 of the 13 campaigns that had two or more C Fates. It won 2 of the 12 that had only one. Among bots, Medium in every seat shows the same split at 4 players: a C Fate won 70% of campaigns with two or more, and 29% with one (1,667 campaigns, 2026-12-17). That group learned to help each other complete Act II, just to keep the C Fates out. Their best campaigns had one C Fate or none. Bots don't help each other, so 94% of their campaigns reach two or more C Fates, against 13 of that group's 31. If you're leading after Act II, a Rival's failed B Fate is a threat to you. Help them finish it when you can. A Rival who finishes can still switch to a C Fate. They draw only 1. Switching also costs them their grand ambitions.
 
 | Fate        | Hard: campaigns | done | left | wins | Medium: done | left | People: wins | Hard everywhere: fate-won |
 | ----------- | --------------: | ---: | ---: | ---: | -----------: | ---: | -----------: | ------------------------: |
