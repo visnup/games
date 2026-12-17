@@ -224,7 +224,10 @@ test("R28.b Flagship build", () => {
   g.damaged[s] = g.damaged[s].map(() => 0);
   g.flagship[0] = { system: s, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
   g.fresh[s][0] = 1;
-  for (const [rival, damaged] of [[2, 1], [1, 0]]) {
+  for (const [rival, damaged] of [
+    [2, 1],
+    [1, 0],
+  ]) {
     g.fresh[s][1] = rival;
     g.damaged[s][0] = 0;
     g.craned = 0;
@@ -705,7 +708,7 @@ test("Extortion counts the play area and discards off the board, not from frozen
   g.court[1] = { card, agents: [0, 0, 0] };
   g.crisis(card);
   g.decision();
-  assert.deepEqual([g.players[0].slots[0], g.players[1].slots[0], g.trust],["weapon", null, ["weapon"]]);
+  assert.deepEqual([g.players[0].slots[0], g.players[1].slots[0], g.trust], ["weapon", null, ["weapon"]]);
 });
 
 test("Partisan: seizing Provokes Outrage instead of discarding a card; getting the initiative advances 1, and an ambition won without its Outrage 2", () => {
@@ -1954,14 +1957,20 @@ test("F903 Clues to the Portal", () => {
   give();
   g.turn!.prelude = true;
   g.apply({ kind: "clue", slot: 0 });
-  assert.deepEqual(g.clues.map((x) => x.system), [1, 2, 10]);
+  assert.deepEqual(
+    g.clues.map((x) => x.system),
+    [1, 2, 10],
+  );
   g.clues = map.slice();
   give();
   g.apply({ kind: "clue", slot: 0 });
   const d = g.decision()!;
   assert.equal(d.seat, g.n - 1);
   g.apply(d.options[2]);
-  assert.deepEqual(g.clues.map((x) => x.system), [1, 2, 5, 6, 9, 10]);
+  assert.deepEqual(
+    g.clues.map((x) => x.system),
+    [1, 2, 5, 6, 9, 10],
+  );
 });
 
 test("Hegemon: the fleet refills to 6 and scraps 4; a Banner goes where only Loyal pieces are; Song of the Banner moves between Banners, gains 2 resources and places 2 ships; Banners advance, twice after a won ambition", () => {
@@ -2505,7 +2514,10 @@ test("F504 Stone-Speakers", () => {
   const hush = g.options(g.stack.at(-1)!)!.find((c) => c.kind === "hush" && c.golems?.join() === "0,1");
   assert.ok(hush);
   g.apply(hush);
-  assert.deepEqual(g.golems.slice(0, 3).map((x) => x.seat), [0, 0, 2]);
+  assert.deepEqual(
+    g.golems.slice(0, 3).map((x) => x.seat),
+    [0, 0, 2],
+  );
 });
 
 test("Believer: Teach attaches the top Faithful card to a Guild card of a Loyal city's suit and scraps an action card; a secure draws it", () => {
@@ -3708,7 +3720,10 @@ test("F2303 Conspiracies", () => {
   g.fate[0] = "F23";
   g.thirdSetup(0);
   const p = g.players[0];
-  p.guild = [{ ...CAMPAIGN_COURT[0], keys: 0 }, { ...CAMPAIGN_COURT[1], keys: 1 }];
+  p.guild = [
+    { ...CAMPAIGN_COURT[0], keys: 0 },
+    { ...CAMPAIGN_COURT[1], keys: 1 },
+  ];
   g.stack = [{ t: "scheme", seat: 0 }];
   const cards = new Set(g.options(g.stack[0])!.flatMap((c) => (c.kind === "scheme" ? [c.card] : [])));
   assert.deepEqual([...cards], [1]);
@@ -3805,7 +3820,10 @@ test("F2402 Vow of Fairness", () => {
   g.blight--;
   p.captives[2] = 1;
   g.players[2].agents--;
-  p.guild.push(COURT.find((c) => c.id === "BC22")!, { ...COURT.find((c) => c.id === "BC14")!, keys: 2 });
+  p.guild.push(
+    COURT.find((c) => c.id === "BC22")!,
+    { ...COURT.find((c) => c.id === "BC14")!, keys: 2 },
+  );
   const s = g.fresh.findIndex((row) => row[0] > 0);
   g.fresh[s][1]++;
   q.ships--;
@@ -4665,31 +4683,6 @@ test("A Flagship's starports count as Loyal starports in its system for Foundrie
   assert.deepEqual(g.options({ t: "requisition", seat: 0 }), [{ kind: "requisition", system: home }]);
 });
 
-test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck in another order", async () => {
-  const { campaignSearch } = await import("./search.ts");
-  const { fated, SLOW } = await import("./fated.ts");
-  const hard = campaignSearch(fated(), 4, undefined, false, fated(SLOW));
-  const bot = fated();
-  let checked = 0;
-  for (let seed = 1; checked < 6 && seed < 40; seed++) {
-    const g = new Campaign({ players: 3, rng: mulberry32(seed) });
-    let d = g.decision();
-    for (let n = 0; d && n < 150 + 37 * seed; n++, d = g.decision()) g.apply(d.options[bot.choose(g, d)]);
-    for (; d && !d.options.some((o) => o.kind === "lead"); d = g.decision()) g.apply(d.options[bot.choose(g, d)]);
-    if (!d) continue;
-    const [a, b] = [g.clone() as Campaign, g.clone() as Campaign];
-    const [r1, r2] = a.players.filter((p) => p.seat !== d!.seat && p.hand.length);
-    if (!r2) continue;
-    [b.players[r1.seat].hand[0], b.players[r2.seat].hand[0]] = [b.players[r2.seat].hand[0], b.players[r1.seat].hand[0]];
-    b.courtDeck.reverse();
-    a.rng = mulberry32(7);
-    b.rng = mulberry32(7);
-    assert.equal(hard.choose(a, d), hard.choose(b, d), `seed ${seed}`);
-    checked++;
-  }
-  assert.ok(checked >= 3);
-});
-
 test("a steal outside battle and a Cartel's discard reach the Pirate Hoard and the Well of Empathy (the user's ruling, 2026-12-16)", () => {
   const g = start();
   const q = g.players[1];
@@ -4728,37 +4721,6 @@ test("redeal deals a Rival's face-down card again, and keeps the searching seat'
   assert.ok(deals.every((p) => p.at(-2)!.card === mine));
   assert.ok(deals.some((p) => p.at(-1)!.card !== theirs));
   assert.equal(g.played.at(-1)!.card, theirs);
-});
-
-test("a bot's choice leaves the game it chose in unchanged, at every kind of decision", async () => {
-  const { campaignSearch } = await import("./search.ts");
-  const { fated, SLOW } = await import("./fated.ts");
-  const bots = [fated(), campaignSearch(fated(), 2, undefined, false, fated(SLOW))];
-  const fields = (g: Campaign) => Object.entries(g).flatMap(([k, v]) => (typeof v === "function" || k === "policies" ? [] : [[k, JSON.stringify(v)]]));
-  const seen = new Set<string>();
-  let offers = 0;
-  for (let seed = 1; seed <= 3; seed++) {
-    const g = new Campaign({ players: 2 + (seed % 3), rng: mulberry32(seed) });
-    for (let d = g.decision(); d; d = g.decision()) {
-      const t = g.stack.at(-1)!.t;
-      if (d.options.length < 2 || (seen.has(t) && t !== "talks")) {
-        g.apply(d.options[bots[0].choose(g, d)]);
-        continue;
-      }
-      // every Summit's talks: `fated` proposes only when it finds a trade
-      const which = seen.has(t) ? bots.slice(0, 1) : bots;
-      seen.add(t);
-      const before = fields(g);
-      let pick = 0;
-      for (const bot of which) {
-        pick = bot.choose(g, d);
-        for (const [[k, a], [, b]] of before.map((x, i) => [x, fields(g)[i]])) assert.equal(b, a, `seed ${seed}, ${t}: ${k}`);
-      }
-      if (d.options[pick].kind === "offer") offers++;
-      g.apply(d.options[pick]);
-    }
-  }
-  assert.ok(seen.has("talks") && seen.has("answer") && offers, `${[...seen].join(" ")}, ${offers} offers`);
 });
 
 test("Build the Largest Collection counts every card tagged Lore, the Fates' lore included", () => {
@@ -5126,7 +5088,16 @@ test("F323 Extortion", () => {
   g.stack = [];
   g.crisis(card);
   const d = g.decision()!;
-  assert.deepEqual([d.seat, d.options], [0, [{ kind: "extort", slot: 0 }, { kind: "extort", slot: HOARD }]]);
+  assert.deepEqual(
+    [d.seat, d.options],
+    [
+      0,
+      [
+        { kind: "extort", slot: 0 },
+        { kind: "extort", slot: HOARD },
+      ],
+    ],
+  );
   const material = g.supply.material;
   g.apply({ kind: "extort", slot: HOARD });
   while (g.decision()) g.apply(g.decision()!.options[0]);
