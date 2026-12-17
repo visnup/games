@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Writes src/cards/<id>.test.ts for each card id from its text and FAQ in rules/corpus.md, one writer per card, in parallel.
-# bash scripts/tests.sh BC09 BC10, or MODEL=opus bash scripts/tests.sh …
+# Writes src/cards/<id>.test.ts for each card id, or src/rules/<section>.test.ts for each rules section, from its text and FAQ in rules/corpus.md, one writer each, in parallel.
+# bash scripts/tests.sh BC09 7.7, or MODEL=opus bash scripts/tests.sh …
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p src/cards
+mkdir -p src/cards src/rules
 guide=$(
   cat <<'EOF'
-Write tests for one Arcs card (a Court card, a Leader or a Lore card), from its text and its FAQ answers in the corpus below. Read the rules the card relies on in the corpus too.
+Write tests for one Arcs card (a Court card, a Leader or a Lore card), or for one numbered section of the base game's rules, from its text and its FAQ answers in the corpus below. Read the rules it relies on in the corpus too. For a rules section, write a test for each rule in it with a "may", "each", "any", a count, a limit or an exception, and skip rules about the campaign.
 
 - Write 1 test for a simple card. Write 2 or 3 for a card with a "may", an "each", a count, a choice or an FAQ answer. Aim each test at what an implementation most likely gets wrong: a "may" never offered or made mandatory, "each" coded as "one", a choice the engine makes for the player, the wrong timing or owner, a count that misses a holding.
 - Name each test `<id> <ability>: <what it checks>`. Put the deciding words of the card, rule or FAQ in a one-line comment above the assertion.
@@ -16,7 +16,7 @@ Write tests for one Arcs card (a Court card, a Leader or a Lore card), from its 
 - After a player plays a card to follow, the engine asks first whether to seize the initiative. `{ kind: "seize", card: null }` declines.
 - `turn` and `prelude` default to an Aggression card with 3 pips. The engine doesn't offer a spend that would do nothing, like a Weapon on an Aggression turn, so pick a suit where the action matters.
 - Pick an option by its exact value with `isDeepStrictEqual`, not by its kind alone. Several options can share a kind and card: a Guild card's Prelude also offers `{ kind: "prelude", card, empty: true }`, which discards it for nothing.
-- Print only the TypeScript file, with no code fence and no prose. It sits in src/cards/, so import from "../game.ts" and so on. Import the helpers from "../test.ts". Don't copy them.
+- Print only the TypeScript file, with no code fence and no prose. It sits in src/cards/ or src/rules/, so import from "../game.ts" and so on. Import the helpers from "../test.ts". Don't copy them.
 
 # The engine's types and fields (src/game.ts)
 EOF
@@ -44,12 +44,13 @@ write() {
 }
 # one retry, for a file that crashes. A failed assertion may be a bug, so it stays.
 card() {
-  local out="src/cards/$1.test.ts" err
-  printf '%s\n\n# The card\n\n%s\n' "$guide" "$1" | write "$out"
+  local out="src/cards/$1.test.ts" err what="card"
+  [[ $1 =~ ^[0-9] ]] && out="src/rules/$1.test.ts" what="rules section"
+  printf '%s\n\n# The %s\n\n%s\n' "$guide" "$what" "$1" | write "$out"
   err=$(node --test "$out" 2>&1 | grep -E "^ *(TypeError|ReferenceError|SyntaxError|Error \[ERR_)" | grep -v -m1 ERR_ASSERTION || true)
   [ -z "$err" ] && return
   echo "$1 retry: $err" >&2
-  printf '%s\n\n# The card\n\n%s\n\nYour first file, below, crashed with: %s\nFix the crash. Change no expected value.\n\n%s\n' "$guide" "$1" "$err" "$(cat "$out")" | write "$out"
+  printf '%s\n\n# The %s\n\n%s\n\nYour first file, below, crashed with: %s\nFix the crash. Change no expected value.\n\n%s\n' "$guide" "$what" "$1" "$err" "$(cat "$out")" | write "$out"
 }
 for id in "$@"; do
   card "$id" &
@@ -59,4 +60,4 @@ done
 wait
 echo "wrote $#" >&2
 # Node strips types without checking them, and the deploy runs tsc
-pnpm exec tsc --noEmit -p . | grep "^src/cards/" >&2 || true
+pnpm exec tsc --noEmit -p . | grep -E "^src/(cards|rules)/" >&2 || true
