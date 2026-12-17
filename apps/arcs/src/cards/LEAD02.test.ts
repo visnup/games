@@ -9,7 +9,7 @@ function taxing(mode: "lead" | "copy" | "pivot", supply?: number) {
   const g = blank(3);
   leads(g, 0, "LEAD02");
   g.buildings[sys][0] = { owner: 0, kind: "city", damaged: false };
-  if (supply !== undefined) g.supply[TYPE[sys]] = supply;
+  if (supply !== undefined) g.supply[TYPE[sys]!] = supply;
   turn(g, 0, "administration", 1);
   g.turn!.mode = mode;
   g.stack = [{ t: "act", seat: 0 }];

@@ -58,3 +58,5 @@ for id in "$@"; do
 done
 wait
 echo "wrote $#" >&2
+# Node strips types without checking them, and the deploy runs tsc
+pnpm exec tsc --noEmit -p . | grep "^src/cards/" >&2 || true

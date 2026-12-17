@@ -22,7 +22,7 @@ function setup() {
 
 test("L09 Cloud Cities: builds a city outside full building slots, spending 1 resource of the planet type", () => {
   const g = setup();
-  const type = TYPE[x];
+  const type = TYPE[x]!;
   const other = RESOURCES.find((r) => r !== type)!;
   g.players[0].slots = [type, other, null, null, null, null];
   // "build cities on planets outside their building slots" / "This costs 1 resource of the planet type"
@@ -35,7 +35,7 @@ test("L09 Cloud Cities: builds a city outside full building slots, spending 1 re
 
 test("L09 Cloud Cities: not offered without a resource of the planet type, but Outrage doesn't stop the spend", () => {
   const g = setup();
-  const type = TYPE[x];
+  const type = TYPE[x]!;
   const other = RESOURCES.find((r) => r !== type)!;
   g.players[0].slots = [other, null, null, null, null, null];
   // FAQ: "Building a Cloud City requires spending a resource of the planet type."
@@ -50,7 +50,7 @@ test("L09 Cloud Cities: not offered without a resource of the planet type, but O
 
 test("L09 Cloud Cities: max 1 per planet, even if a Rival already has one there", () => {
   const g = setup();
-  const type = TYPE[x];
+  const type = TYPE[x]!;
   g.players[0].slots = [type, null, null, null, null, null];
   g.buildings[x].push({ owner: 1, kind: "city", damaged: false });
   // FAQ: "If this card has changed hands, can multiple players have an extra city on the same planet? No, it is a maximum of one total."
