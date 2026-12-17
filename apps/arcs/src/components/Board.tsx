@@ -722,7 +722,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   const slot = (label: string, children: ReactNode, className = "") => (
     <div className={`flex flex-col justify-between ${className}`}>
       <div className="flex min-h-[8rem] items-end gap-1">{(Array.isArray(children) ? children.length : children) ? children : <div className="card mb-5 border border-dashed border-white/20" />}</div>
-      <span className="text-center text-[0.6rem] tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
+      <span className="text-center text-[0.7rem] tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
     </div>
   );
   return (
@@ -1021,7 +1021,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
       style={{ color: SUIT_COLORS[card.suit], background: `linear-gradient(to right, ${SUIT_COLORS[card.suit]} 1.32em, white 1.32em)` }}
       data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}
     >
-      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]">{card.suit}</span>
+      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.7em] leading-none font-bold whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
           {declared ? (
@@ -1045,7 +1045,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
       </span>
       {declared && (
         <span
-          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-[#17142f] px-[0.72em] py-[0.4em] text-[0.5em] leading-none whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]"
+          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-[#17142f] px-[0.72em] py-[0.4em] text-[0.6em] leading-none whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]"
           data-tip="0 Ambition Declared: this card counts as a 0"
         >
           Ambition declared
