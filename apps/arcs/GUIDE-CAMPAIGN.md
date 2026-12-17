@@ -199,6 +199,16 @@ A player who failed Act II picks one of these from 2. A player who completed it 
 
 **Keep the C Fates few.** Two C Fates in Act III usually beat everyone else. In one group's 31 campaigns, a C Fate won 12 of the 13 campaigns that had two or more C Fates. It won 2 of the 12 that had only one. Among bots, Medium in every seat shows the same split at 4 players: a C Fate won 70% of campaigns with two or more, and 29% with one (1,667 campaigns, 2026-12-17). That group learned to help each other complete Act II, just to keep the C Fates out. Their best campaigns had one C Fate or none. Bots don't help each other, so 94% of their campaigns reach two or more C Fates, against 13 of that group's 31. If you're leading after Act II, a Rival's failed B Fate is a threat to you. Help them finish it when you can. A Rival who finishes can still switch to a C Fate. They draw only 1. Switching also costs them their grand ambitions. So a Rival who finishes is half as likely to see the Conspirator: a draw of 1 from the 8 C Fates shows it 1 time in 8, and a draw of 2 shows it 1 time in 4.
 
+Among bots, the more seats that completed Act II, the less often a C Fate won. These are Medium in every seat at 4 players (1,667 campaigns at 3a15c40, 2026-12-17). The table shows a correlation, not a test: campaigns where more seats complete may differ in other ways.
+
+| Seats that completed Act II | campaigns | a C Fate won | the Conspirator won |
+| --------------------------: | --------: | -----------: | ------------------: |
+|                           0 |       264 |         100% |                 50% |
+|                           1 |       745 |          73% |                 46% |
+|                           2 |       514 |          52% |                 37% |
+|                           3 |       136 |          41% |                 32% |
+|                           4 |         8 |          25% |                 13% |
+
 | Fate        | Hard: campaigns | done | left | wins | Medium: done | left | People: wins | Hard everywhere: fate-won |
 | ----------- | --------------: | ---: | ---: | ---: | -----------: | ---: | -----------: | ------------------------: |
 | Conspirator |              53 |  96% |  0.1 |  96% |          65% |  1.3 |          39% |                       35% |
