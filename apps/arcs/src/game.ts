@@ -1362,9 +1362,9 @@ export class Game {
         const p = this.players[t.seat];
         const rivals = this.players.filter((q) => q.seat !== t.seat);
         const least = Math.min(...rivals.map((q) => q.power));
-        const out: Choice[] = [];
-        for (const q of rivals) if (q.power === least) p.guild.forEach((_, card) => out.push({ kind: "give", card, to: q.seat }));
-        return out.length ? out : null;
+        // rule 22.1.1 breaks a tie in turn order
+        const to = this.order().find((s) => s !== t.seat && this.players[s].power === least)!;
+        return p.guild.length ? p.guild.map((_, card) => ({ kind: "give", card, to })) : null;
       }
       case "reroll": {
         const out: Choice[] = [];

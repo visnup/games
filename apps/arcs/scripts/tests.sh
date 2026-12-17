@@ -50,7 +50,9 @@ card() {
   err=$(node --test "$out" 2>&1 | grep -E "^ *(TypeError|ReferenceError|SyntaxError|Error \[ERR_)" | grep -v -m1 ERR_ASSERTION || true)
   [ -z "$err" ] && return
   echo "$1 retry: $err" >&2
-  printf '%s\n\n# The %s\n\n%s\n\nYour first file, below, crashed with: %s\nFix the crash. Change no expected value.\n\n%s\n' "$guide" "$what" "$1" "$err" "$(cat "$out")" | write "$out"
+  local first
+  first=$(cat "$out")
+  printf '%s\n\n# The %s\n\n%s\n\nYour first file, below, crashed with: %s\nFix the crash. Change no expected value.\n\n%s\n' "$guide" "$what" "$1" "$err" "$first" | write "$out"
 }
 for id in "$@"; do
   card "$id" &
