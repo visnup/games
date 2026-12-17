@@ -12,7 +12,8 @@ Write tests for one Arcs Court card, from its text and its FAQ answers in the co
 - Name each test `<id> <ability>: <what it checks>`. Put the deciding words of the card, rule or FAQ in a one-line comment above the assertion.
 - Test what the texts say, not what seems likely. If the texts leave a point open, don't test it.
 - Assert on public state and on the options in `g.decision()` or `g.actions(...)`. Never reach into anything not shown below.
-- `g.apply` often pushes follow-up tasks onto `g.stack`, like a steal's choice of Rival. `g.decision()` resolves each task with one option and returns the next real choice. Call it before asserting on the result.
+- `g.apply` often pushes follow-up tasks onto `g.stack`, like a steal's choice of Rival. `g.decision()` resolves each task with one option and returns the next real choice. Call it before asserting on the result. It returns null once nothing is left to choose, so read its options as `g.decision()?.options ?? []` when the answer may be none.
+- `turn` and `prelude` default to an Aggression card with 3 pips. The engine doesn't offer a spend that would do nothing, like a Weapon on an Aggression turn, so pick a suit where the action matters.
 - Pick an option by its exact value with `isDeepStrictEqual`, not by its kind alone. Several options can share a kind and card: a Guild card's Prelude also offers `{ kind: "prelude", card, empty: true }`, which discards it for nothing.
 - Print only the TypeScript file, with no code fence and no prose. It sits in src/cards/, so import from "../game.ts" and so on. Import the helpers from "../test.ts". Don't copy them.
 
