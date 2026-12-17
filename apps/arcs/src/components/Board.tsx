@@ -728,7 +728,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   return (
     <section className="flex gap-1">
       {slot("Lead", game.lead && played([game.played[0]], true))}
-      {slot("Surpass, copy or pivot", [...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-3 flex-1")}
+      {slot("Surpass, Copy, or Pivot", [...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-3 flex-1")}
       {slot(
         "Discard",
         <div className="flex flex-col items-center gap-1 text-xs">
