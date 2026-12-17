@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 mkdir -p src/cards
 guide=$(
   cat <<'EOF'
-Write tests for one Arcs Court card, from its text and its FAQ answers in the corpus below. Read the rules the card relies on in the corpus too.
+Write tests for one Arcs card (a Court card, a Leader or a Lore card), from its text and its FAQ answers in the corpus below. Read the rules the card relies on in the corpus too.
 
 - Write 1 test for a simple card. Write 2 or 3 for a card with a "may", an "each", a count, a choice or an FAQ answer. Aim each test at what an implementation most likely gets wrong: a "may" never offered or made mandatory, "each" coded as "one", a choice the engine makes for the player, the wrong timing or owner, a count that misses a holding.
 - Name each test `<id> <ability>: <what it checks>`. Put the deciding words of the card, rule or FAQ in a one-line comment above the assertion.
@@ -31,7 +31,7 @@ EOF
   echo '```ts'
   cat src/test.ts
   echo
-  awk '/^test\("(Court Enforcers: Abduct|Lattice Spies|Material Cartel|Unions: placed|no Prelude actions on a card secured|Mass Uprising places|Guild Struggle steals)/,/^}\);/' src/game.test.ts
+  awk '/^test\("(Court Enforcers: Abduct|Lattice Spies|Mystic: Attuned|Rebel: Committed|Galactic Rifles|Material Cartel|Unions: placed|no Prelude actions on a card secured|Mass Uprising places|Guild Struggle steals)/,/^}\);/' src/game.test.ts
   cat src/cards/BC06.test.ts src/cards/BC11.test.ts
   echo '```'
   echo

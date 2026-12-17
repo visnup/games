@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { DECK, deck, MANDATE } from "./cards.ts";
 import { AGENT, CITY, type Choice, Game, mulberry32, RAID, randomPolicy, SHIP } from "./game.ts";
 import { adjacency, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { blank, card, census, court, dice, finish, fleet, give, ids, prelude, s, secure, turn } from "./test.ts";
+import { blank, card, census, court, dice, finish, fleet, give, ids, kinds, leads, learns, prelude, s, secure, turn } from "./test.ts";
 
 test("Outrage with no agent in supply holds a placeholder, and the next agent to enter the supply takes its place", () => {
   const g = blank();
@@ -1046,9 +1046,6 @@ test("a clone copies everything and plays on without touching the original", () 
 });
 
 /** `seat` has leader `leader`, or lore cards `lore`. */
-const leads = (g: Game, seat: number, leader: string) => (g.players[seat].leader = leader);
-const learns = (g: Game, seat: number, ...lore: string[]) => (g.players[seat].lore = lore);
-const kinds = (g: Game, seat: number, ...allowed: ("tax" | "build" | "repair" | "move" | "battle" | "influence" | "secure")[]) => g.actions(seat, allowed);
 
 test("Leaders & Lore: a draft in reverse turn order, then the leader's pieces and resources", () => {
   const g = new Game({ players: 3, rng: mulberry32(1), first: 0, setup: SETUPS.find((x) => x.seats.length === 3)!, leaders: true });

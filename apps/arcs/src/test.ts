@@ -85,3 +85,6 @@ export function census(g: Game) {
   assert.ok(cards.filter((c) => c.mandate).length <= (g.n === 5 ? 5 : 0), "Mandates");
   assert.ok(!g.discard.some((c) => c.mandate), "no Mandate in the discard");
 }
+export const leads = (g: Game, seat: number, leader: string) => (g.players[seat].leader = leader);
+export const learns = (g: Game, seat: number, ...lore: string[]) => (g.players[seat].lore = lore);
+export const kinds = (g: Game, seat: number, ...allowed: ("tax" | "build" | "repair" | "move" | "battle" | "influence" | "secure")[]) => g.actions(seat, allowed);
