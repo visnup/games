@@ -1021,7 +1021,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
       style={{ color: SUIT_COLORS[card.suit], background: `linear-gradient(to right, ${SUIT_COLORS[card.suit]} 1.32em, white 1.32em)` }}
       data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}
     >
-      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.7em] leading-none font-bold whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]">{card.suit}</span>
+      <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.7em] leading-none font-bold whitespace-nowrap text-white capitalize [font-variant-caps:small-caps] [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
           {declared ? (
