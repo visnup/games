@@ -21,7 +21,7 @@ const SETS = [
 
 type Rule = { name: string; pretext?: string; text?: string; children?: Rule[] };
 type Card = { id: string; name: string; text?: string; tags?: string[]; meta?: Record<string, unknown>; flipSide?: string };
-type Note = { card: string; faq?: { q: string; a: string }[]; errata?: { text: string }[] };
+type Note = { card?: string; cards?: string[]; faq?: { q: string; a: string }[]; errata?: { text: string }[] };
 
 const read = <T>(path: string): T => parse(readFileSync(path, "utf8"));
 const clean = (text = "") =>
@@ -65,7 +65,7 @@ function notes(kind: "faq" | "errata") {
   const by = new Map<string, string[]>();
   for (const block of read<Note[]>(`${CARDS}/${kind}/arcs/en-US.yml`)) {
     const lines = (kind === "faq" ? block.faq!.map((e) => `- Q: ${clean(e.q)}\n  A: ${clean(e.a)}`) : block.errata!.map((e) => `- ${clean(e.text)}`)).filter((l) => !held(l));
-    by.set(block.card, [...(by.get(block.card) ?? []), ...lines]);
+    for (const card of block.cards ?? [block.card!]) by.set(card, [...(by.get(card) ?? []), ...lines]);
   }
   return by;
 }
