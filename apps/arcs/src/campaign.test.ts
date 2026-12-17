@@ -806,7 +806,7 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
 test("random campaigns play all three Acts, and every piece stays accounted for", () => {
   for (let seed = 0; seed < 300; seed++) {
     const players = 2 + (seed % 3);
-    const g = new Campaign({ players, rng: mulberry32(seed), policies: randomPolicy, pack: seed % 2 === 1 });
+    const g = new Campaign({ players, rng: mulberry32(seed), policies: randomPolicy });
     for (let d = g.decision(); d; d = g.decision()) {
       g.apply(d.options[Math.floor(g.rng() * d.options.length)] as Choice);
       if (g.steps % 50 === 0) census(g);
@@ -1108,7 +1108,11 @@ function second(g: Campaign) {
   g.chapter = 4;
   g.turn = null;
   g.stack = [{ t: "intermission" }];
-  for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
+  // The new Fates come from a shuffle: take a Fate's own first, and never the Banners' F10, whose law the tests don't expect
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) {
+    const own = d.options.find((c) => c.kind === "fate" && c.fate === g.fate[g.stack.at(-1)!.seat!]);
+    g.apply(own ?? d.options.find((c) => c.kind !== "fate" || c.fate !== "F10") ?? d.options[0]);
+  }
   return g;
 }
 
@@ -1418,6 +1422,11 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
   // Weapon Cartel
   const p = f.players[0];
   p.guild.push(f.courtDeck[f.courtDeck.length - 3]);
+  // the setup's weapons: the Cartel's owner holds 2, and the supply the other 3
+  for (const q of f.players) q.slots = q.slots.map((r) => (r === "weapon" ? null : r));
+  f.supply.weapon = 3;
+  p.slots[p.slots.findIndex((r) => !r)] = "weapon";
+  p.slots[p.slots.findIndex((r) => !r)] = "weapon";
   const warlord = f.count("warlord", p);
   assert.equal(warlord, f.supply.weapon);
   // a player has the resources on Cartel cards (card FAQ, Keeper's Trust)
@@ -1947,6 +1956,7 @@ test("F903 Clues to the Portal", () => {
   const g = fated("F9");
   g.flagship[0] = { system: 10, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
   g.fresh[10][0]++;
+  g.buildings[10] = g.buildings[10].map(() => null);
   g.knows = () => true;
   g.portal = 7;
   const map = [1, 2, 3, 5, 6, 9].map((system) => ({ system, check: false }));
@@ -3669,6 +3679,7 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   census(g);
   // Rebuke of the Keepers
   g.markers[0].box = "keeper";
+  for (const q of g.players.slice(1)) q.slots = q.slots.map(() => null);
   g.players[1].slots[0] = "relic";
   p.power = 9;
   assert.ok(!g.fateEdicts().some((t) => t.t === "declare"));

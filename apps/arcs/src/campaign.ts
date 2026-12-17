@@ -22,8 +22,6 @@ const FLAGSHIPS = ["F9", "F10", "F11", "F12"];
 const HRF = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.HRF;
 /** Campaign Kit One's core cards and Fate tweaks, from Beyond the Reach's print-and-play (`KIT=1`). Off by default. */
 export const KIT = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.KIT;
-/** The Leaders & Lore pack's 14 lore cards in the lore deck (`PACK=1`, or the `pack` option). Off by default. */
-const PACK = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.PACK;
 /** Campaign Kit One's objective starts at 2, 3 and 4 players, by Fate and Act, where they changed. */
 const KIT_START: Record<string, [number, number, number]> = { "F7|1": [20, 20, 20], "F3|2": [11, 11, 11], "F10|2": [18, 16, 14] };
 
@@ -628,7 +626,7 @@ export class Campaign extends Game {
   /** Campaign Kit One: what the Demand under way took from each seat, for the Imperial Action. */
   tithes: (Resource | "favor" | null)[] = [];
 
-  constructor(o: { players: number; rng: () => number; policies?: Policy | Policy[]; first?: number; fates?: string[]; split?: boolean; pack?: boolean; log?: (line: string) => void }) {
+  constructor(o: { players: number; rng: () => number; policies?: Policy | Policy[]; first?: number; fates?: string[]; split?: boolean; log?: (line: string) => void }) {
     super({ players: o.players, rng: o.rng, policies: o.policies, first: o.first, setup: { name: "Campaign", blocked: [], seats: [] }, split: o.split, log: o.log });
     if (copying) return;
     const n = this.n;
@@ -646,7 +644,7 @@ export class Campaign extends Game {
     const cc = shuffle(CAMPAIGN_COURT, rng);
     this.court = [COUNCIL, ...cc.splice(0, n === 2 ? 3 : 4)].map((card) => ({ card, agents: Array(n).fill(0) }));
     // "Use the same lore deck as you use in the base game. You can add any lore cards you want from expansion packs."
-    const lore = shuffle((o.pack ?? PACK) ? LORE_COURT : LORE_COURT.slice(0, 14), rng);
+    const lore = shuffle(LORE_COURT, rng);
     this.courtDeck = shuffle([...cc, ...lore.slice(0, n)], rng);
     this.loreDeck = lore.slice(n);
     this.courtDiscard = [];

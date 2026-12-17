@@ -10,7 +10,7 @@
 ## Leaders & Lore
 
 - `new Game({ leaders: true })` lays out players + 1 of each, from all 16 leaders and 28 lore. Players draft them in reverse turn order before placing pieces.
-- The campaign's lore deck is the base box's 14. `new Campaign({ pack: true })` or `PACK=1` adds the pack's 14. The campaign's setup says "Use the same lore deck as you use in the base game. You can add any lore cards you want from expansion packs."
+- The campaign's lore deck holds all 28 lore cards. The campaign's setup says "Use the same lore deck as you use in the base game. You can add any lore cards you want from expansion packs."
 - The Shaper's Mythic types live in `game.mythic`, read through `game.planet(s)`.
 - `sim.ts --leaders` plays with them. So does a game online when the lobby's box is ticked.
 - Bots draft the card worth the most in `WORTH` (`players.ts`). `scripts/lore.ts` measures `WORTH` with Hard in every seat. The packed models never saw leaders or lore.

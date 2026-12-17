@@ -83,7 +83,6 @@ Fix these before the next baseline, so one rerun covers them all. Each gets a te
    - Force Beams and Survival Overrides move and destroy players' and Imperial ships, not Blight. Rule whether Blight count as ships for them.
    - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
    - `WORTH` guesses 0 for the pack's 22 cards. Run `scripts/lore.ts` for them. Medium has no step for Guide, Martyr, Annex, Mythic or Charm. It takes them only at random.
-   - The campaign's lore deck holds the pack's lore only with `PACK=1`. Rule whether a campaign with leaders' lore should use all 28.
 5. **Options `fated` never takes.** The reach count found 27 kinds offered and never taken, petition 16,295 times among them. Sort them into choices a good player would sometimes make, which are bot blind spots, and choices a good player rightly skips.
 
 ## The campaign: each Fate

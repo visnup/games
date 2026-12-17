@@ -104,7 +104,7 @@ Readings of the pack nobody has confirmed:
 - Tycoon's Ambition: "before taking any other actions" means before any other Prelude action this turn.
 - Tycoon's Charm: one exchange per Material or Fuel held when it starts. A gain may match the resource discarded.
 - Tyrant's Authority keeps a damaged building damaged.
-- The campaign's lore deck is the base box's 14. `PACK=1` adds the pack's 14.
+- The campaign's lore deck holds all 28 lore cards, the base box's and the pack's (the user ruled 2026-12-16).
 
 ## The campaign
 
