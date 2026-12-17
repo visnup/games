@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import type { Card, Choice } from "../game.ts";
+import type { Card } from "../cards.ts";
+import type { Choice } from "../game.ts";
 import { blank, card, fleet, s } from "../test.ts";
 
 /** Seat 1 is to follow seat 0's lead card, holding `hand`. */

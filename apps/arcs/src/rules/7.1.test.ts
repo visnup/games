@@ -25,7 +25,7 @@ test("7.1.1.3 Tax: taxing a Rival city captures 1 of their agents even with no r
   const sys = s("1.2");
   g.buildings[sys][0] = { owner: 1, kind: "city", damaged: false };
   g.fresh[sys][0] = 1;
-  g.supply[TYPE[sys]] = 0;
+  g.supply[TYPE[sys]!] = 0;
   turn(g, 0, "administration", 1);
   g.stack = [{ t: "act", seat: 0 }];
   // "you also capture 1 agent of that Rival from their supply, even if you didn't gain the resource"
