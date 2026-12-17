@@ -5,11 +5,10 @@
 Across the base game, Leaders & Lore and the campaign. The 5-player and Kit One content stay out. The judge is `scripts/judge.sh`.
 
 1. **Every ability has a test, base game first.**
-   - The base Court, BC01–BC31: one judge per card writes specs for each ability, each "may", "each" and count, and each FAQ answer on it.
-   - An agent writes them as `src/court.test.ts`, named `<id> <ability>`. A failing test is a bug or a wrong spec: check it against the texts. One agent at a time fixes bugs. Review each diff before committing.
+   - `scripts/tests.sh <ids>` writes `src/cards/<id>.test.ts` from each card's text and FAQ, one Sonnet call per card. Triage each failure as a bug or a wrong test. One agent at a time fixes bugs. Review each diff before committing.
    - The base rules by section, battle, Outrage and secure first. Then the action cards and the ambitions.
    - A meta-test fails for any base ability without a named test.
-2. **Then Leaders & Lore, then the campaign**, the same way.
+2. **Then Leaders & Lore, then the campaign**, the same way. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first.
 3. **Evening and overnight.** Rerun the baselines once with the kit off (the last checkpoint: 1.022× ±0.040, after step 0). The invariant fuzz overnight.
 
 Not today: the capture–recapture pilot, the HRF comparison and the knockout.
