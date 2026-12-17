@@ -1682,7 +1682,9 @@ export class Game {
       this.stack.pop();
       this.turn!.ruthless = true;
       const gone = this.wreck(t.seat, t.c);
-      if (gone && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
+      if (gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
+      // a build needs the starport, which the hit destroyed (the user's ruling)
+      if (gone && c.kind === "build") return;
       return this.act(t.seat, c, false);
     }
     if (t.t === "sensors" && c.kind === "move") {
@@ -2332,6 +2334,7 @@ export class Game {
     this.raze(s, i);
     this.restore(seat, b.kind === "city" ? CITY : STARPORT);
     if (b.kind === "city") for (const r of TYPE[s] ? [this.planet(s)!] : this.gateTypes(s)) this.outrage(seat, r, null);
+    return b;
   }
 
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */

@@ -1638,6 +1638,12 @@ test("LEAD10 Overseer: Ruthless hits the taxed city or the building starport to 
   assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "build", system: y, piece: "ship" }]);
   g.apply({ kind: "build", system: y, piece: "ship" });
   assert.deepEqual([g.fresh[y][0], g.buildings[y][0]!.damaged], [2, true]);
+  // the hit destroys a damaged starport, so the build again has nowhere to build (the user's ruling, rule 7.2.1: "at a Loyal starport")
+  turn(g, 0, "construction");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "build", system: y, piece: "ship" });
+  g.apply({ kind: "build", system: y, piece: "ship" });
+  assert.deepEqual([g.fresh[y][0], g.buildings[y][0]], [3, null]);
 
   // "(If you destroy a Rival city, Provoke Outrage and Ransack the Court.)"
   g.buildings[x][0] = { owner: 1, kind: "city", damaged: true };
