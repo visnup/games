@@ -290,6 +290,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 
 - Farseers shuffles the cards it tosses before they go on the action discard pile (card FAQ).
 - The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
+- The Warrior's Violent: first place in Empath gains only second place's Power, with no bonus city Power ("gain Power for second place if you get first place"; the user confirmed 2026-12-16).
 - A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
 - Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
 - Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy, So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".
