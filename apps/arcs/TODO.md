@@ -91,6 +91,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - The Advocate: a Guild card it needs is in reach at 93% of its turns, and it holds one at 17%. Next: spend influence on them first, secure them from the Court and from under cards, and Recover them again.
    - The Believer: Teach needs an unattached Guild card of a city's planet type, there 16% of its influences. Next: Teach 4 times early. Set the Doctrine to the Ideal on the ambition it leads alone.
    - The Caretaker: take Golems early and hold them through chapter ends.
+   - The Steward: the bots never pick it, since it ranks last on their list. People picked it 13% of the time on HRF, and one group in 21 of 31 campaigns, for Deal Makers. Next: the forced Steward run, then its place on the list.
    - The Founder: it ends Act I 6.3 of 15 spaces short, about 1 ambition won as an Outlaw. Next: more ambitions won as an Outlaw, each worth 3. At 2 players `leave` keeps it in the Empire, and it never completes.
    - `scripts/differ.ts` for the Believer, Caretaker and Admiral, whose departures from `spaces16` were each under 2% of decisions: run `sources.ts` with `spaces16+player` beside `player`, and compare.
 2. **Kept A Fates' Act II.** People complete them 48% to 100%.
@@ -110,6 +111,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - The Conspirator: with Rivals foiling on who led at placement (`recall`), a forced Medium Conspirator wins 66% to people's 39%. Bluffing raises it to 73.5% against Rivals who don't adapt. Next: a Conspirator and Rivals fitted to each other.
    - The Naturalist, the Gate Wraith and the Judge stay under 7% with every grant tried. Their sheets need sub-links first. The Judge should anoint the Rival closest behind a declared ambition's sole leader.
    - People's C completion (39% pooled) likely counts campaigns a C Fate ended, not seats (hypothesis, from the numbers alone).
+   - Too many C Fates. Among bots, 94% of 4-player campaigns reach Act III with two or more C Fates, and a C Fate wins 70% of those. One group of people reached that in 13 of 31 ([r/Arcs](https://www.reddit.com/r/Arcs/s/NfPhrDBMho)). They help each other finish Act II to avoid it. Next: an Act II step for the leader that helps a Rival complete a B Fate when the table already has a C Fate coming. Measure the C Fates' wins and the leader's.
 
 ## The campaign: the guide
 

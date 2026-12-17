@@ -30,7 +30,7 @@ Read the topic's doc before working in it.
 
 - When you mention a card, in docs or in a reply, link it to `https://buriedgiant.visnup.com/arcs/c/ARCS-<id>`, by the engine's id: [Merchant League](https://buriedgiant.visnup.com/arcs/c/ARCS-F302), [Court Enforcers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC14).
 - The bots have a second goal beside the guide: to play challengingly, interestingly and for fun with people online. Bot work weighs how a bot plays for a person, along with its win rate. That covers its speed, whether its moves make sense, and Summits with people.
-- People's numbers are a gut check. They're Haunt Roll Fail's count of about 200 finished campaigns, from a BGG post of 2026-05-13. `PEOPLE` in `scripts/reality.ts` holds them. BGG blocks automated fetches. Read them from `reality.ts`. No new human data is coming.
+- People's numbers are a gut check. They're Haunt Roll Fail's count of about 200 finished campaigns, from a BGG post of 2026-05-13. `PEOPLE` in `scripts/reality.ts` holds them. BGG blocks automated fetches. Read them from `reality.ts`. One group's 31 campaigns at 4 players, from [r/Arcs](https://www.reddit.com/r/Arcs/s/NfPhrDBMho), are a second gut check. The campaign guide quotes them. `PEOPLE` doesn't hold them.
   - Never fit a bot to them. Never reject a step for adding wins. Judge a rule by the card text, and a bot's choice by whether a good player would make it. That holds for every hidden choice too: the Portal, the Haven and its Rumors, and the Conspiracies.
   - A bot that wins because its Rivals leave it uncontested is a real problem. The fix goes in the Rivals' play.
   - Keep people's numbers out of the tools that find bot weaknesses, like `funnel.ts`.
