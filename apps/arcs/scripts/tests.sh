@@ -13,6 +13,7 @@ Write tests for one Arcs Court card, from its text and its FAQ answers in the co
 - Test what the texts say, not what seems likely. If the texts leave a point open, don't test it.
 - Assert on public state and on the options in `g.decision()` or `g.actions(...)`. Never reach into anything not shown below.
 - `g.apply` often pushes follow-up tasks onto `g.stack`, like a steal's choice of Rival. `g.decision()` resolves each task with one option and returns the next real choice. Call it before asserting on the result. It returns null once nothing is left to choose, so read its options as `g.decision()?.options ?? []` when the answer may be none.
+- After a player plays a card to follow, the engine asks first whether to seize the initiative. `{ kind: "seize", card: null }` declines.
 - `turn` and `prelude` default to an Aggression card with 3 pips. The engine doesn't offer a spend that would do nothing, like a Weapon on an Aggression turn, so pick a suit where the action matters.
 - Pick an option by its exact value with `isDeepStrictEqual`, not by its kind alone. Several options can share a kind and card: a Guild card's Prelude also offers `{ kind: "prelude", card, empty: true }`, which discards it for nothing.
 - Print only the TypeScript file, with no code fence and no prose. It sits in src/cards/, so import from "../game.ts" and so on. Import the helpers from "../test.ts". Don't copy them.
@@ -30,17 +31,28 @@ EOF
   echo '```ts'
   cat src/test.ts
   echo
-  awk '/^test\("Court Enforcers: Abduct|^test\("Lattice Spies/,/^}\);/' src/game.test.ts
+  awk '/^test\("(Court Enforcers: Abduct|Lattice Spies|Material Cartel|Unions: placed|no Prelude actions on a card secured|Mass Uprising places|Guild Struggle steals)/,/^}\);/' src/game.test.ts
+  cat src/cards/BC06.test.ts src/cards/BC11.test.ts
   echo '```'
   echo
   echo "# The corpus"
   echo
   cat rules/corpus.md
 )
+write() {
+  (cd "$(mktemp -d)" && claude -p --model "${MODEL:-sonnet}" --safe-mode --tools "" --no-session-persistence) | sed '/^```/d' >"$1"
+}
+# one retry, for a file that crashes. A failed assertion may be a bug, so it stays.
+card() {
+  local out="src/cards/$1.test.ts" err
+  printf '%s\n\n# The card\n\n%s\n' "$guide" "$1" | write "$out"
+  err=$(node --test "$out" 2>&1 | grep -E "^ *(TypeError|ReferenceError|SyntaxError|Error \[ERR_)" | grep -v -m1 ERR_ASSERTION || true)
+  [ -z "$err" ] && return
+  echo "$1 retry: $err" >&2
+  printf '%s\n\n# The card\n\n%s\n\nYour first file, below, crashed with: %s\nFix the crash. Change no expected value.\n\n%s\n' "$guide" "$1" "$err" "$(cat "$out")" | write "$out"
+}
 for id in "$@"; do
-  out="src/cards/$id.test.ts"
-  printf '%s\n\n# The card\n\n%s\n' "$guide" "$id" |
-    (cd "$(mktemp -d)" && claude -p --model "${MODEL:-sonnet}" --safe-mode --tools "" --no-session-persistence) | sed '/^```/d' >"$out" &
+  card "$id" &
   # the first call alone writes the guide to the prompt cache, so the rest read it at about a twentieth of the cost
   [ "$id" = "$1" ] && wait
 done
