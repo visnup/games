@@ -895,7 +895,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                       Court token, cluster {x.fief + 1}
                     </span>
                   ))}
-              <div className="flex min-h-5 flex-wrap items-center gap-0.5">
+              <div className="flex min-h-5 flex-wrap items-center justify-center gap-0.5">
                 {agents
                   .map((k, seat) => ({ k, seat }))
                   .filter((a) => a.k)
