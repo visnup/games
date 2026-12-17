@@ -1,92 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import { DECK, deck, MANDATE, type Suit } from "./cards.ts";
-import { COURT } from "./court.ts";
-import { AGENT, CITY, type Choice, Game, mulberry32, type Player, RAID, randomPolicy, SHIP } from "./game.ts";
-import { adjacency, id, RESOURCES, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-
-/** A game with nothing on the map, nothing held and no task pending, for setting up a position by hand. */
-function blank(players = 3, rng = mulberry32(1)) {
-  const g = new Game({ players, rng, first: 0, setup: SETUPS.find((s) => s.seats.length === players)! });
-  g.fresh = g.fresh.map((r) => r.map(() => 0));
-  g.damaged = g.damaged.map((r) => r.map(() => 0));
-  g.buildings = SLOTS.map((k) => Array(k).fill(null));
-  for (const p of g.players) Object.assign(p, { slots: Array(6).fill(null), cities: 5, starports: 5, ships: 15, agents: 10 });
-  for (const r of RESOURCES) g.supply[r] = 5;
-  g.blocked = g.blocked.map(() => false);
-  g.adj = adjacency([]);
-  g.stack = [];
-  return g;
-}
-/** Ends the turn under way without taking any actions. */
-function finish(g: Game) {
-  for (let d = g.decision(); d?.options.some((c) => c.kind === "done"); d = g.decision()) g.apply({ kind: "done" });
-}
-/** A ship for each player off on its own, so nobody counts as eliminated. */
-const fleet = (g: Game) => g.players.forEach((_, seat) => (g.fresh[s("6.0")][seat] = 1));
-/** Starts `seat`'s turn with `pips` pips of `suit`, past the Prelude. */
-function turn(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
-  g.turn = { seat, suit, pips, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
-}
-/** Starts `seat`'s turn in its Prelude, waiting on its first choice. */
-function prelude(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
-  turn(g, seat, suit, pips);
-  g.turn!.prelude = true;
-  g.lead ??= card(suit, 3);
-  g.stack = [{ t: "act", seat }];
-}
-const court = (id: string) => COURT.find((c) => c.id === id)!;
-/** Moves Court card `id` out of the Court and its deck into `seat`'s Guild cards. */
-function give(g: Game, seat: number, id: string) {
-  g.courtDeck = g.courtDeck.filter((c) => c.id !== id);
-  g.court = g.court.filter((c) => c.card.id !== id);
-  g.players[seat].guild.push(court(id));
-}
-/** `seat` secures Court card `id`, played into the Court's first spot. */
-function secure(g: Game, seat: number, id: string) {
-  g.courtDeck = g.courtDeck.filter((c) => c.id !== id);
-  g.court[0] = { card: court(id), agents: g.players.map((_, i) => (i === seat ? 1 : 0)) };
-  turn(g, seat);
-  g.stack = [{ t: "act", seat }];
-  g.act(seat, { kind: "secure", card: 0 });
-}
-const card = (suit: string, number: number) => DECK.find((c) => c.suit === suit && c.number === number)!;
-const ids = (p: Player) => p.guild.map((c) => c.id);
-const s = id;
-/** Dice that roll the given face indexes, in order. */
-const dice =
-  (...faces: number[]) =>
-  () =>
-    (faces.shift() ?? 0) / 6 + 0.01;
-
-/** Every piece is somewhere: supply, map, a trophies or captives box, the Court, or an Outrage slot. */
-function census(g: Game) {
-  const held = (owner: number, k: number) => g.players.reduce((x, p) => x + p.trophies[owner][k], 0);
-  g.players.forEach((p: Player, seat) => {
-    const map = g.fresh.reduce((x, r) => x + r[seat], 0) + g.damaged.reduce((x, r) => x + r[seat], 0);
-    assert.equal(p.ships + map + held(seat, SHIP), 15, `ships of ${seat}`);
-    const cities = g.buildings.flat().filter((b) => b?.owner === seat && b.kind === "city").length;
-    assert.equal(p.cities + cities + held(seat, CITY), 5, `cities of ${seat}`);
-    const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
-    const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
-    assert.ok(p.agents + court + captive + held(seat, AGENT) + p.outrage.length >= 10, `agents of ${seat}`);
-    assert.ok(p.agents + court + captive + held(seat, AGENT) <= 10, `agents of ${seat}`);
-  });
-  for (const r of RESOURCES) {
-    const spent = g.turn?.spent.filter((x) => x === r).length ?? 0;
-    const total = spent + g.supply[r] + g.players.reduce((x, p) => x + [...p.slots, ...p.extra].filter((x) => x === r).length, 0);
-    const neutral = g.neutral ? TYPE.filter((t, sys) => t === r && g.blocked[sys]).length : 0;
-    assert.equal(total + neutral, 5, `${r}`);
-  }
-  // Power Struggle waits on its task to reach the discard
-  const struggle = g.stack.filter((t) => t.t === "struggle").length;
-  assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.players.reduce((x, p) => x + p.guild.length, 0) + struggle, COURT.length);
-  const cards = [...g.discard, ...g.played.map((x) => x.card), ...g.players.flatMap((p) => p.hand)];
-  assert.equal(cards.filter((c) => !c.mandate).length, g.chapter > 1 || g.discard.length ? deck(g.n).length : 0, "action cards");
-  assert.ok(cards.filter((c) => c.mandate).length <= (g.n === 5 ? 5 : 0), "Mandates");
-  assert.ok(!g.discard.some((c) => c.mandate), "no Mandate in the discard");
-}
+import { DECK, deck, MANDATE } from "./cards.ts";
+import { AGENT, CITY, type Choice, Game, mulberry32, RAID, randomPolicy, SHIP } from "./game.ts";
+import { adjacency, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
+import { blank, card, census, court, dice, finish, fleet, give, ids, prelude, s, secure, turn } from "./test.ts";
 
 test("Outrage with no agent in supply holds a placeholder, and the next agent to enter the supply takes its place", () => {
   const g = blank();
@@ -1327,10 +1245,7 @@ test("Warrior: Tactical moves before or after a Copy's battle; Violent scores Em
     assert.ok(kinds(k, 0, "battle").some((x) => isDeepStrictEqual(x, c)));
     k.apply(c);
     // rules FAQ on 5.2.2: a new action triggers "Copy or Pivot to battle" only if it contains a Battle (the user's ruling, 2026-12-16)
-    assert.ok(
-      !k.stack.some((t) => t.t === "extra" && t.allowed.includes("move")),
-      `no move after ${c.kind}`,
-    );
+    assert.ok(!k.stack.some((t) => t.t === "extra" && t.allowed.includes("move")), `no move after ${c.kind}`);
   }
 
   const e = blank(3);

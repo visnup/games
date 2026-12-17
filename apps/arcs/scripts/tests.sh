@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Writes src/cards/<id>.test.ts for each card id from its text and FAQ in rules/corpus.md, one writer per card, in parallel.
+# bash scripts/tests.sh BC09 BC10, or MODEL=opus bash scripts/tests.sh …
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p src/cards
+guide=$(
+  cat <<'EOF'
+Write tests for one Arcs Court card, from its text and its FAQ answers in the corpus below. Read the rules the card relies on in the corpus too.
+
+- Write 1 test for a simple card. Write 2 or 3 for a card with a "may", an "each", a count, a choice or an FAQ answer. Aim each test at what an implementation most likely gets wrong: a "may" never offered or made mandatory, "each" coded as "one", a choice the engine makes for the player, the wrong timing or owner, a count that misses a holding.
+- Name each test `<id> <ability>: <what it checks>`. Put the deciding words of the card, rule or FAQ in a one-line comment above the assertion.
+- Test what the texts say, not what seems likely. If the texts leave a point open, don't test it.
+- Assert on public state and on the options in `g.decision()` or `g.actions(...)`. Never reach into anything not shown below.
+- `g.apply` often pushes follow-up tasks onto `g.stack`, like a steal's choice of Rival. `g.decision()` resolves each task with one option and returns the next real choice. Call it before asserting on the result.
+- Pick an option by its exact value with `isDeepStrictEqual`, not by its kind alone. Several options can share a kind and card: a Guild card's Prelude also offers `{ kind: "prelude", card, empty: true }`, which discards it for nothing.
+- Print only the TypeScript file, with no code fence and no prose. It sits in src/cards/, so import from "../game.ts" and so on. Import the helpers from "../test.ts". Don't copy them.
+
+# The engine's types and fields (src/game.ts)
+EOF
+  echo '```ts'
+  sed -n 1,336p src/game.ts
+  echo
+  echo "// methods"
+  grep -B1 -E '^  [a-z][A-Za-z]*\(.*\)(: [^{]+)? \{$' src/game.ts | grep -v '^--$' | sed 's/ {$/;/'
+  echo '```'
+  echo
+  echo "# Test helpers (src/test.ts) and examples"
+  echo '```ts'
+  cat src/test.ts
+  echo
+  awk '/^test\("Court Enforcers: Abduct|^test\("Lattice Spies/,/^}\);/' src/game.test.ts
+  echo '```'
+  echo
+  echo "# The corpus"
+  echo
+  cat rules/corpus.md
+)
+for id in "$@"; do
+  out="src/cards/$id.test.ts"
+  printf '%s\n\n# The card\n\n%s\n' "$guide" "$id" |
+    (cd "$(mktemp -d)" && claude -p --model "${MODEL:-sonnet}" --safe-mode --tools "" --no-session-persistence) | sed '/^```/d' >"$out" &
+  # the first call alone writes the guide to the prompt cache, so the rest read it at about a twentieth of the cost
+  [ "$id" = "$1" ] && wait
+done
+wait
+echo "wrote $#" >&2
