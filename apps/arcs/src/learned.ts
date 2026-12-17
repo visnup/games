@@ -155,7 +155,7 @@ function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
     card?.card.suit ? want(g, card.card.suit) : 0,
     p.agents,
     resource ? want(g, resource) : 0,
-    c.kind === "tax" ? +(g.buildings[c.system][c.slot]!.owner !== seat) : -1,
+    c.kind === "tax" ? +((g.buildings[c.system][c.slot]?.owner ?? seat) !== seat) : -1,
     c.kind === "prelude" ? COURT.findIndex((x) => x.id === c.card) : -1,
     c.kind === "build" || c.kind === "repair" ? PIECES.indexOf(c.piece) : -1,
     +pick,

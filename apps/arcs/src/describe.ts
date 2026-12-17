@@ -69,11 +69,24 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return c.redraw ? "Redraw my hand" : "Keep my hand";
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
-      const r = c.as ?? TYPE[c.system];
-      return `Tax ${owner === seat ? "my" : "a Rival's"} city at ${at(c.system)}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
+      const r = c.as ?? g.planet(c.system);
+      const whose = owner === undefined ? "an empty slot" : `${owner === seat ? "my" : "a Rival's"} city`;
+      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
     }
     case "build":
-      return c.summon ? `Summon a ship at ${at(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${TYPE[c.system]}` : ""}${c.flagship ? " with the Ship Crane" : ""}`;
+      return c.summon ? `Summon a ship at ${at(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}` : ""}${c.flagship ? " with the Ship Crane" : ""}`;
+    case "annex": {
+      const b = g.buildings[c.system][c.slot]!;
+      return `Annex ${whom(b.owner)}'s ${b.kind} at ${at(c.system)}`;
+    }
+    case "guide":
+      return c.owner === undefined ? `Guide ships between ${at(c.from)} and ${at(c.to)}` : `Guide ${ships({ fresh: c.fresh!, damaged: c.damaged! }) || "no ships"} of ${whom(c.owner)} from ${at(c.from)} to ${at(c.to)}`;
+    case "martyr":
+      return c.owner === undefined ? `Destroy a ship of mine at ${at(c.system)}` : `Trade a ship of mine for a ${c.damaged ? "damaged" : "fresh"} ship of ${whom(c.owner)} at ${at(c.system)}`;
+    case "mythic":
+      return `Make the planet ${c.resource}`;
+    case "charm":
+      return `Discard ${c.give} to gain ${c.gain}`;
     case "repair":
       return `Repair ${c.piece === "imperial" ? "an" : "a"} ${REPAIRS[c.piece] ?? c.piece} at ${at(c.system)}`;
     case "move":
@@ -120,6 +133,10 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "gate":
       return `Into ${at(c.system)}`;
     case "prelude": {
+      if (c.clear) return `Discard ${cardTitle(c.card)} to clear my Outrage`;
+      if (c.ambition) return `Use ${cardTitle(c.card)} to declare ${c.ambition}`;
+      if (c.card === "L24") return `Spend a ${TROPHIES[c.slot!]} Trophy of ${whom(c.target!)} to influence`;
+      if (c.card === "L25") return `Spend a Captive of ${whom(c.target!)} to secure`;
       const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${g.court[c.target].card.name}` : `by ${cardName(g.played[c.target].card)}`;
       const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, target].filter(Boolean).join(" ");
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}`;
@@ -171,7 +188,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "rifles":
       return `Fire rifles from ${at(c.system)} at ${who(c.defender)} in ${at(c.target)}`;
     case "torpedo": {
-      const faces = ["intercept hit", "self hit hit", "self hit", "", "hit hit", "blank"];
+      const faces = c.raid ? ["intercept key key", "self key", "self building", "", "building key", "intercept"] : ["intercept hit", "self hit hit", "self hit", "", "hit hit", "blank"];
       const rerolls = c.dice.flatMap((k, f) => (k ? [`${k} ${faces[f]}`] : []));
       return rerolls.length ? `Reroll ${rerolls.join(", ")}` : "Don't reroll";
     }

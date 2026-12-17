@@ -12,8 +12,9 @@ type Lore = { id: string; name: string; text: string };
 const at = (ships: number, building: Placement["building"] = null): Placement => ({ ships, building });
 
 /**
- * The base game's 8 leaders, from the cards repo's `arcsbasegame.yml`. Starting pieces and
- * resources come from arcs-ttpg's `leader.json`.
+ * The base game's 8 leaders, from the cards repo's `arcsbasegame.yml`, then the Leaders & Lore
+ * pack's 8, from its `leaders-lore.yml` with the errata. Starting pieces and resources come from
+ * arcs-ttpg's `leader.json` and `leader-2.json`.
  */
 export const LEADERS: readonly Leader[] = [
   {
@@ -72,9 +73,65 @@ export const LEADERS: readonly Leader[] = [
     place: [at(3, "city"), at(3, "starport"), at(2)],
     resources: ["psionic", "weapon"],
   },
+  {
+    id: "LEAD09",
+    name: "Archivist",
+    text: "*Learned*. After **setup**, gain 2 extra lore cards—draw 5 lore, keep 2, and scrap the other 3 *(returning them to the box).*\n \n*Academic*. When you're **scoring** Tycoon, gain no Power for second place, and gain Power for second place if you get first place. *(Don't get bonus city Power.)*",
+    place: [at(3, "city"), at(3, "city"), at(2)],
+    resources: ["relic", "relic"],
+  },
+  {
+    id: "LEAD10",
+    name: "Overseer",
+    text: "*Ruthless*. Once per turn, when you **tax** any city or **build** a ship at a starport, you may hit the building to take that action again with it. If you destroy a Loyal city, you Provoke Outrage. *(If you destroy a Rival city, Provoke Outrage and Ransack the Court.)*\n \n*Hated*. In **setup**, scrap 2 Loyal ships and 3 Loyal agents. *(Return them to the box.)*",
+    place: [at(3, "city"), at(3, "starport"), at(2)],
+    resources: ["fuel", "material"],
+  },
+  {
+    id: "LEAD11",
+    name: "Corsair",
+    text: "*Tricky*. When attacking in **battle**, you may reroll raid dice up to the number of different resources you have.\n \n*Wary*. When attacking in **battle**, you cannot collect more assault dice than skirmish dice.",
+    place: [at(4, "starport"), at(3), at(2)],
+    resources: ["fuel", "weapon"],
+  },
+  {
+    id: "LEAD12",
+    name: "Noble",
+    text: "*Connected*. When you **declare an ambition** that's not declared, draw and secure the top card of the Court deck. *(You can't use its Prelude action now.)*\n \n*Influential*. When you Copy or Pivot to **influence**, you may influence twice.\n \n*Proud*. When **scoring**, you only gain Power if you get first place *(not tied).*",
+    place: [at(3, "city"), at(3, "starport"), at(2)],
+    resources: ["psionic", "psionic"],
+  },
+  {
+    id: "LEAD13",
+    name: "Anarchist",
+    text: "*Decentralized*. In **setup**, scrap your 2 leftmost cities from your player board.\n \n*Inspiring*. In systems with Loyal ships, you may **tax** Rival cities ignoring control, and you may tax empty building slots like Loyal cities.\n \n*Principled*. You cannot **tax** Loyal cities.\n \n*Remember, if you have no buildings on the map, Rivals can raid your ships!*",
+    place: [at(4), at(3), at(2)],
+    resources: ["relic", "weapon"],
+  },
+  {
+    id: "LEAD14",
+    name: "Shaper",
+    text: "*Mythic*. After you **tax** a city, you may place 1 resource you have over the planet's resource icon. From now on, its planet type is the placed resource, and its planet type cannot be changed again with *Mythic*.\n \n*Ancient*. You cannot Catapult **move** from starports, but you can Catapult **move** from gates.",
+    place: [at(3, "city"), at(3), at(3)],
+    resources: ["relic", "material"],
+  },
+  {
+    id: "LEAD15",
+    name: "Agitator",
+    text: "*Firebrand*. When you Copy or Pivot in order to **tax**, you gain 1 Weapon along with the taxed resource.\n \n*Irregular*. If a Rival attacks you in **battle** and is intercepted, they ***do not*** take hits from fresh defending ships. Instead, they take 1 hit per Weapon icon you have from cards and resources, then you discard 1 Weapon resource you have.",
+    place: [at(3, "city"), at(4, "starport"), at(2)],
+    resources: ["fuel", "material"],
+  },
+  {
+    id: "LEAD16",
+    name: "Quartermaster",
+    text: "*Resilient*. After any **battle** with you, repair 1 Loyal ship in the battle system per starport on the map you control. *(Even Rival ones!)*\n \n*Greedy*. In **setup**, place an agent on your Material Outrage slot.",
+    place: [at(4, "starport"), at(3), at(2)],
+    resources: ["fuel", "weapon"],
+  },
 ];
 
-/** The base game's 14 lore cards, from the cards repo's `arcsbasegame.yml`. */
+/** The base game's 14 lore cards, then the Leaders & Lore pack's 14, from the same files. */
 export const LORE: readonly Lore[] = [
   { id: "L01", name: "Tool-Priests", text: "**Summon (Build):** Once per turn, build 1 ship at ***any*** city you control.\n \n*Yes, even Rival cities you control!*" },
   {
@@ -102,4 +159,58 @@ export const LORE: readonly Lore[] = [
   { id: "L12", name: "Railgun Arrays", text: "When defending in **battle**, before the attacker collects dice, they must take 1 hit if any Loyal defending ships are fresh." },
   { id: "L13", name: "Ancient Holdings", text: "This card has one resource slot with a raid cost of 4 keys.\n \n*(You can hold one resource here. It adds to your ambitions. You can spend it.)*" },
   { id: "L14", name: "Seeker Torpedoes", text: "When attacking in **battle**, after rolling dice, you may reroll up to 1 assault die for each fresh Loyal attacking ship." },
+  { id: "L15", name: "Predictive Sensors", text: "When defending in **battle**, before the attacker collects dice, you may move any number of fresh Loyal ships from systems adjacent to the battle system into it." },
+  {
+    id: "L16",
+    name: "Force Beams",
+    text: "**Guide (Move):** Move any number of ***any*** ships *(even if not Loyal)* from a system with a fresh Loyal starport to an adjacent system, or vice versa, ignoring **move** modifiers in play areas.",
+  },
+  { id: "L17", name: "Raider Exosuits", text: "When attacking in **battle**, if there are no defending buildings, you may collect up to 1 raid die. *(This is not an extra die. Follow the limit of 1 die per ship.)*" },
+  {
+    id: "L18",
+    name: "Survival Overrides",
+    text: "**Martyr (Move):** Destroy 1 fresh Loyal ship on the map to destroy 1 ship that is not Loyal in its system, taking it as a Trophy. *(Your Loyal ship does not become a Trophy.)*",
+  },
+  {
+    id: "L19",
+    name: "Empath's Vision",
+    text: "***While Empath is declared***, if you roll ***any*** dice *(even outside battle)*, you may reroll any number of them once.\n \n**Prelude:** You may discard this to clear your Psionic Outrage.",
+  },
+  {
+    id: "L20",
+    name: "Empath's Bond",
+    text: "***While Empath is declared***, you may **tax** ***any*** cities, and **build** ships and Catapult **move** with ***any*** starports, like they are Loyal. *(Don't take Captives. Build ships damaged in systems controlled by anyone else.)*",
+  },
+  {
+    id: "L21",
+    name: "Keeper's Trust",
+    text: "***While Keeper is declared***, Rivals cannot steal resources from you that are the same as resources they have already.\n \n**Prelude:** You may discard this to clear your Relic Outrage.",
+  },
+  {
+    id: "L22",
+    name: "Keeper's Solidarity",
+    text: "***While Keeper is declared***, Rivals cannot steal Guild cards from you while you have any resources of the same type. *(If you have both Relics and Sworn Guardians, neither can be stolen!)*",
+  },
+  { id: "L23", name: "Warlord's Cruelty", text: "***While Warlord is declared***, you may **tax** cities that you already taxed this turn.\n \n**Prelude:** You may discard this to clear your Weapon Outrage." },
+  { id: "L24", name: "Warlord's Terror", text: "***While Warlord is declared***, you may spend Trophies in your Prelude, returning them, to influence once for each." },
+  {
+    id: "L25",
+    name: "Tyrant's Ego",
+    text: "***While Tyrant is declared***, you may spend Captives in your Prelude, returning them, to secure once for each.\n \n**Prelude:** You may discard this to clear your Weapon Outrage.",
+  },
+  {
+    id: "L26",
+    name: "Tyrant's Authority",
+    text: "**Annex (Build):** ***While Tyrant is declared***, replace ***any*** city or starport you control with a Loyal city or starport, respectively. *(Cities return to player boards.)*",
+  },
+  {
+    id: "L27",
+    name: "Tycoon's Ambition",
+    text: "**Prelude:** ***While Tycoon is declared***, before taking any other actions, you may discard all of your Material and Fuel to declare exactly 1 undeclared ambition. Do not place the zero marker. *(You may do this just after declaring Tycoon.)*",
+  },
+  {
+    id: "L28",
+    name: "Tycoon's Charm",
+    text: "**Prelude:** ***While Tycoon is declared***, you may discard any number of Material and Fuel to gain 1 resource for each.\n \n**Prelude:** You may discard this to clear your Material and Fuel Outrage.",
+  },
 ];

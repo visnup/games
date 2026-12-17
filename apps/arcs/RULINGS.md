@@ -68,6 +68,44 @@ The user confirmed these Leaders & Lore readings on 2026-12-07:
 - Gate Ports captures on a Sprinter Drives move too. Sprinter Drives grants another move, and Gate Ports triggers on moves.
 - A gate city destroyed Provokes Outrage of each of its types. It ransacks once, since it's one city.
 
+The Leaders & Lore pack's cards follow these FAQ answers:
+
+- Overseer: Ruthless works once a turn, on a tax or a build. The hit and its Outrage come before the action again. The action again needs no pip, and it may yield nothing.
+- Corsair: Tricky rerolls once.
+- Noble: Connected triggers again on Populist Demands' declaration. Farseers drawn by Connected doesn't trigger on that declaration.
+- Shaper: Mythic may place a Cartel's resource. The Shaper catapults from any gate, a gate with a Gate Ports starport too.
+- Quartermaster: Resilient counts starports after the battle.
+- Raider Exosuits sets no limit against a defender with no buildings anywhere. Against Pirate Fleet's boarding, the attacker uses one or the other.
+- Rebel with Predictive Sensors moves at most 2 ships from each adjacent system. Predictive Sensors can't catapult.
+- Force Beams ignores Disorganized and doesn't trigger Gate Ports. It moves into the Twisted Passage, not out of it.
+- Upstart with Empath's Bond: "any" means non-Loyal. Callow still can't tax a city the Upstart doesn't control.
+- Keeper's Trust counts a Cartel's resources. Keeper's Solidarity counts every resource held.
+- Tycoon's Ambition works with no Material or Fuel. It discards none from a Cartel.
+- Tyrant's Authority can't annex without a piece of that kind in the Loyal supply.
+- Survival Overrides may destroy a Loyal ship with no target.
+
+Readings of the pack nobody has confirmed:
+
+- Archivist: Learned draws from the lore nobody laid out or drafted.
+- Overseer: the tax or build again happens even when the hit destroyed the building. A tax again of a destroyed city takes no Captive. A damaged Rival building the hit destroys goes as in battle: a Trophy, Outrage and a ransack.
+- Nurture is a tax of a Loyal city. So Ruthless and Mythic trigger on it, and Principled forbids it.
+- Corsair: Tricky counts each type the Corsair owns, a Cartel's included.
+- Agitator: Irregular replaces any rolled intercept, even with no fresh defending ship. It discards a Weapon resource when there is one.
+- Noble: Influential's second influence may be any influence action. Proud holds for every ambition.
+- Anarchist: Inspiring needs a Loyal ship there, fresh or damaged. It taxes empty slots in a planet's printed slots only. A Rival city taxed under Inspiring takes a Captive.
+- Shaper: the placed resource comes from the slots, then the overflow, then a Cartel. It leaves play. Mythic doesn't trigger on Inspiring's empty-slot tax, since that taxes no city.
+- Quartermaster: Resilient counts every starport in a system it controls, damaged ones too.
+- Predictive Sensors: one move from each adjacent system. It comes before Railgun Arrays' hit. Its moves don't trigger Sprinter Drives.
+- Force Beams: each owner's ships in turn, any number of them. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight.
+- Raider Exosuits: "no defending buildings" means none of the defender's in the battle system.
+- Empath's Vision: an assault reroll, a skirmish reroll and a raid reroll, each once. It rerolls Galactic Rifles too.
+- Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The engine offers one tax per city.
+- Warlord's Terror and Tyrant's Ego spend one Trophy or Captive per Prelude action. They're offered only when an influence or secure is possible.
+- Tycoon's Ambition: "before taking any other actions" means before any other Prelude action this turn.
+- Tycoon's Charm: one exchange per Material or Fuel held when it starts. A gain may match the resource discarded.
+- Tyrant's Authority keeps a damaged building damaged.
+- The campaign's lore deck is the base box's 14. `PACK=1` adds the pack's 14.
+
 ## The campaign
 
 The campaign follows these rulings, from `rules/faq.yml` and the cards repo's `faq/arcs/en-US.yml` and `errata/arcs/en-US.yml` (read on 2026-12-07 at cards 9c23d34 and rules d9915d3). In the cards FAQ, each `faq:` block belongs to the `card:` line after it.

@@ -806,7 +806,7 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
 test("random campaigns play all three Acts, and every piece stays accounted for", () => {
   for (let seed = 0; seed < 300; seed++) {
     const players = 2 + (seed % 3);
-    const g = new Campaign({ players, rng: mulberry32(seed), policies: randomPolicy });
+    const g = new Campaign({ players, rng: mulberry32(seed), policies: randomPolicy, pack: seed % 2 === 1 });
     for (let d = g.decision(); d; d = g.decision()) {
       g.apply(d.options[Math.floor(g.rng() * d.options.length)] as Choice);
       if (g.steps % 50 === 0) census(g);

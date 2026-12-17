@@ -39,11 +39,11 @@ export function want(g: Game, r: Resource) {
 const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
 
 /**
- * Warrior scores Empath, and Elder Tyrant, at second place's Power when first, so neither declares it.
+ * Warrior scores Empath, Elder Tyrant and Archivist Tycoon at second place's Power when first. So none declares it.
  * For holding the leader against the table at 4, 3 and 2 players (200,000 games each): Warrior
  * +0.6, +1.1 and +2.9 points, Elder +0.2, +1.8 and +2.0.
  */
-export const inverted = (g: Game, seat: number, a: Ambition) => (a === "empath" && g.is(seat, "LEAD06")) || (a === "tyrant" && g.is(seat, "LEAD01"));
+export const inverted = (g: Game, seat: number, a: Ambition) => (a === "empath" && g.is(seat, "LEAD06")) || (a === "tyrant" && g.is(seat, "LEAD01")) || (a === "tycoon" && g.is(seat, "LEAD09"));
 
 /** The Rival with the most Power. */
 const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
@@ -80,6 +80,29 @@ const WORTH: Record<string, [number, number, number]> = {
   L12: [4.2, 4.4, 6.7],
   L13: [1.2, 1.6, 2.1],
   L14: [-2.0, -2.0, -1.8],
+  // the Leaders & Lore pack's: unmeasured, guessed at about the median
+  LEAD09: [0, 0, 0],
+  LEAD10: [0, 0, 0],
+  LEAD11: [0, 0, 0],
+  LEAD12: [0, 0, 0],
+  LEAD13: [0, 0, 0],
+  LEAD14: [0, 0, 0],
+  LEAD15: [0, 0, 0],
+  LEAD16: [0, 0, 0],
+  L15: [0, 0, 0],
+  L16: [0, 0, 0],
+  L17: [0, 0, 0],
+  L18: [0, 0, 0],
+  L19: [0, 0, 0],
+  L20: [0, 0, 0],
+  L21: [0, 0, 0],
+  L22: [0, 0, 0],
+  L23: [0, 0, 0],
+  L24: [0, 0, 0],
+  L25: [0, 0, 0],
+  L26: [0, 0, 0],
+  L27: [0, 0, 0],
+  L28: [0, 0, 0],
 };
 
 export const STEPS = {
@@ -254,8 +277,9 @@ export const STEPS = {
   tax(g, d) {
     const p = g.players[d.seat];
     return best(d, "tax", (c) => {
-      const r = c.as ?? TYPE[c.system]!;
-      const rival = g.buildings[c.system][c.slot]!.owner !== d.seat;
+      const r = c.as ?? g.planet(c.system)!;
+      const b = g.buildings[c.system][c.slot];
+      const rival = !!b && b.owner !== d.seat && !c.loyal;
       const gain = g.supply[r] && g.empty(p) ? want(g, r) : 0;
       return gain + (rival ? 1 : 0) || null;
     });

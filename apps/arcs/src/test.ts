@@ -61,19 +61,23 @@ export const dice =
 /** Every piece is somewhere: supply, map, a trophies or captives box, the Court, or an Outrage slot. */
 export function census(g: Game) {
   const held = (owner: number, k: number) => g.players.reduce((x, p) => x + p.trophies[owner][k], 0);
+  const dealt = !g.stack.some((t) => t.t === "setup");
   g.players.forEach((p: Player, seat) => {
     const map = g.fresh.reduce((x, r) => x + r[seat], 0) + g.damaged.reduce((x, r) => x + r[seat], 0);
-    assert.equal(p.ships + map + held(seat, SHIP), 15, `ships of ${seat}`);
+    // Hated and Decentralized scrap pieces in setup
+    const hated = p.leader === "LEAD10" && dealt ? 1 : 0;
+    assert.equal(p.ships + map + held(seat, SHIP), 15 - 2 * hated, `ships of ${seat}`);
     const cities = g.buildings.flat().filter((b) => b?.owner === seat && b.kind === "city").length;
-    assert.equal(p.cities + cities + held(seat, CITY), 5, `cities of ${seat}`);
+    assert.equal(p.cities + cities + held(seat, CITY), p.leader === "LEAD13" && dealt ? 3 : 5, `cities of ${seat}`);
     const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
     const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
-    assert.ok(p.agents + court + captive + held(seat, AGENT) + p.outrage.length >= 10, `agents of ${seat}`);
-    assert.ok(p.agents + court + captive + held(seat, AGENT) <= 10, `agents of ${seat}`);
+    assert.ok(p.agents + court + captive + held(seat, AGENT) + p.outrage.length >= 10 - 3 * hated, `agents of ${seat}`);
+    assert.ok(p.agents + court + captive + held(seat, AGENT) <= 10 - 3 * hated, `agents of ${seat}`);
   });
   for (const r of RESOURCES) {
     const spent = g.turn?.spent.filter((x) => x === r).length ?? 0;
-    const total = spent + g.supply[r] + g.players.reduce((x, p) => x + [...p.slots, ...p.extra].filter((x) => x === r).length, 0);
+    const mythic = g.mythic?.filter((x) => x === r).length ?? 0;
+    const total = mythic + spent + g.supply[r] + g.players.reduce((x, p) => x + [...p.slots, ...p.extra].filter((x) => x === r).length, 0);
     const neutral = g.neutral ? TYPE.filter((t, sys) => t === r && g.blocked[sys]).length : 0;
     assert.equal(total + neutral, 5, `${r}`);
   }

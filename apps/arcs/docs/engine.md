@@ -5,11 +5,13 @@
 - `map.ts`: the 24 systems, each planet's type and building slots, adjacency, and the 12 setup cards. The planet data and setup cards come from arcs-ttpg's `map.json` and `setup.json`. `symbol(s)` is a planet's ID symbol (▲ ☾ ⬡). `describe.ts` adds it to a system's label in a campaign. `WithIcons` draws it as Phosphor's triangle, moon and hexagon.
 - `cards.ts`: the 28 action cards. I read their pips off arcs-ttpg's `action.jpg`.
 - `court.ts`: the 31 base Court cards with their text, from the cards repo's `arcsbasegame.yml`. The cards repo is checked out at `../../../buriedgiantstudios/cards`.
-- `leaders.ts`: the base box's 8 leaders and 14 lore cards, from the same file. Each leader's starting pieces and resources come from arcs-ttpg's `leader.json`.
+- `leaders.ts`: 16 leaders and 28 lore cards. The base box's 8 and 14 come from the same file. The Leaders & Lore pack's 8 and 14 come from `leaders-lore.yml`, with its errata. Each leader's starting pieces and resources come from arcs-ttpg's `leader.json` and `leader-2.json`.
 
 ## Leaders & Lore
 
-- `new Game({ leaders: true })` lays out players + 1 of each. Players draft them in reverse turn order before placing pieces.
+- `new Game({ leaders: true })` lays out players + 1 of each, from all 16 leaders and 28 lore. Players draft them in reverse turn order before placing pieces.
+- The campaign's lore deck is the base box's 14. `new Campaign({ pack: true })` or `PACK=1` adds the pack's 14. The campaign's setup says "Use the same lore deck as you use in the base game. You can add any lore cards you want from expansion packs."
+- The Shaper's Mythic types live in `game.mythic`, read through `game.planet(s)`.
 - `sim.ts --leaders` plays with them. So does a game online when the lobby's box is ticked.
 - Bots draft the card worth the most in `WORTH` (`players.ts`). `scripts/lore.ts` measures `WORTH` with Hard in every seat. The packed models never saw leaders or lore.
 - A game's `Player.leader` and `Player.lore` hold the cards' ids. `game.is(seat, id)` and `game.knows(seat, id)` check them.
