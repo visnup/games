@@ -722,7 +722,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   const slot = (label: string, children: ReactNode, className = "") => (
     <div className={`flex flex-col justify-between ${className}`}>
       <div className="flex min-h-[8rem] items-end gap-1">{(Array.isArray(children) ? children.length : children) ? children : <div className="card mb-5 border border-dashed border-white/20" />}</div>
-      <span className="text-center text-[0.7rem] tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
+      <span className="text-center text-[0.7rem] tracking-wide font-sc opacity-60">{label}</span>
     </div>
   );
   return (
@@ -840,7 +840,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
         {game.courtDiscard.length > 0 && (
           <>
             {" · "}
-            <button className="bg-transparent p-0 text-inherit [font-variant-caps:small-caps] underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
+            <button className="bg-transparent p-0 text-inherit font-sc underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
               {game.courtDiscard.length} discarded
             </button>
           </>
@@ -1045,7 +1045,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
       </span>
       {declared && (
         <span
-          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-[#17142f] px-[0.72em] py-[0.4em] text-[0.6em] leading-none whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]"
+          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-[#17142f] px-[0.72em] py-[0.4em] text-[0.6em] leading-none whitespace-nowrap text-white font-sc [writing-mode:vertical-rl]"
           data-tip="0 Ambition Declared: this card counts as a 0"
         >
           Ambition declared
