@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -91,7 +91,8 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel mx-auto w-full max-w-sm p-6">
         <h1 className="font-display m-0 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-2 mb-5 text-center text-sm opacity-70">Share this page&apos;s address to bring people to the table.</p>
+        <p className="mt-2 mb-2 text-center text-sm opacity-70">Share this address to bring people to the table.</p>
+        <Share />
         <ul className="flex flex-col gap-2">
           {players.map((p) =>
             p._id === me ? (
@@ -172,6 +173,29 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
           Deal {total} players
         </button>
       </section>
+    </div>
+  );
+}
+
+/** The table's address, with a button that copies it. */
+function Share() {
+  const url = useSyncExternalStore(
+    () => () => {},
+    () => location.href,
+    () => "",
+  );
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  return (
+    <div className="mb-5 flex items-center gap-2 rounded-lg bg-white/10 py-1 pr-1 pl-3">
+      <input aria-label="Table address" readOnly value={url} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none" onFocus={(e) => e.target.select()} />
+      <button className="primary px-3 py-1 text-sm" onClick={copy}>
+        {copied ? "Copied" : "Copy"}
+      </button>
     </div>
   );
 }

@@ -122,7 +122,15 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
-  const scoring = at === next ? picks.slice(picks.findIndex((p) => keyOf(p) === keyOf(picks[at - 1])), at).flatMap((p) => p.lines.flatMap((l) => say(l, who) ?? []).filter((l) => / scores/.test(l))) : null;
+  const scoring =
+    at === next
+      ? picks
+          .slice(
+            picks.findIndex((p) => keyOf(p) === keyOf(picks[at - 1])),
+            at,
+          )
+          .flatMap((p) => p.lines.flatMap((l) => say(l, who) ?? []).filter((l) => / scores/.test(l)))
+      : null;
   useEffect(() => {
     if (at === end) return;
     const p = picks[at];
@@ -153,6 +161,12 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
+  const ending = held === seat;
+  const [wasEnding, setWasEnding] = useState(ending);
+  if (ending !== wasEnding) {
+    setWasEnding(ending);
+    if (ending) setOpen(true);
+  }
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
@@ -244,9 +258,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             <h2 className="label m-0 mb-2 flex min-h-[1.9rem] items-center pr-14" style={{ color: SEATS[seat], opacity: 1 }}>
               Chapter scored
             </h2>
-            <ul className="m-0 mb-2 flex list-none flex-col gap-0.5 p-0 text-sm">
-              {scoring.length ? scoring.map((l, i) => <li key={i}>{l}</li>) : <li>No ambition scored.</li>}
-            </ul>
+            <ul className="m-0 mb-2 flex list-none flex-col gap-0.5 p-0 text-sm">{scoring.length ? scoring.map((l, i) => <li key={i}>{l}</li>) : <li>No ambition scored.</li>}</ul>
             <Standings game={game} who={who} />
             <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
               Start the next chapter
@@ -574,10 +586,12 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
   return (
     <svg viewBox="0 0 221 40" className="font-numbers mt-1 w-60 max-w-full">
       {RAID.slice(0, 6).map((k, i) => (
-        <text key={i} x={col(i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
+        <g key={i} className="fill-none stroke-white opacity-50" strokeWidth={1}>
           <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
-          {"⚷".repeat(k)}
-        </text>
+          {Array.from({ length: k }, (_, j) => (
+            <Key key={j} x={col(i) + 12 + (j - (k - 1) / 2) * 6} y={5} />
+          ))}
+        </g>
       ))}
       {["+2", "+3"].map((b, i) => (
         <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-[#f2b134] text-[9px]">
@@ -1077,3 +1091,8 @@ const Undo = (props: SVGProps<SVGSVGElement>) => (
     <path d="M6 3 3 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7" />
   </svg>
 );
+
+/** A key a raid costs, 4 wide and 8 tall, its bow centered on (x, y). Android has no ⚷ glyph. */
+function Key({ x, y }: { x: number; y: number }) {
+  return <path d={`M${x} ${y + 1.5}v5.5h1.5M${x} ${y + 5}h1.2M${x + 1.5} ${y}a1.5 1.5 0 1 1 -3 0a1.5 1.5 0 1 1 3 0`} />;
+}
