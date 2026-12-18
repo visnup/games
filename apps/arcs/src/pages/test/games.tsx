@@ -14,7 +14,7 @@ export default function Games() {
       {!games ? (
         <p className="animate-pulse">Loading…</p>
       ) : (
-        <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
+        <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
           <thead>
             <tr>
               <th>Started</th>
