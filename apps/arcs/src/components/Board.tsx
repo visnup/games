@@ -237,7 +237,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         </div>
         {viewing !== null ? (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
-            <span className="flex-1">After {who(picks[viewing].seat)}’s pick</span>
+            <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
             {back.includes(viewing) && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
                 Take it back
