@@ -123,26 +123,42 @@ export const undo = mutation({
   },
 });
 
-/** Seats a bot for every player who's stopped pinging, and plays any bots that are up. */
-export const replaceGone = mutation({
+/** Plays any bots that are up, in case one stalled. */
+export const nudge = mutation({
   args: { game: v.id("games") },
   handler: async (ctx, { game: id }) => {
-    const { db } = ctx;
-    const game = (await db.get("games", id))!;
-    if (game.winner !== undefined) return;
-    const now = Date.now();
-    let seats = await Promise.all(
-      game.seats.map(async (s) => {
-        if (!("player" in s)) return s;
-        const p = await db.get("players", s.player);
-        return p && p.lastSeen > now - window ? s : { bot: "default" as const };
-      }),
-    );
-    // the last person at the table keeps their seat, gone or not
-    if (!seats.some((s) => "player" in s)) seats = game.seats;
-    if (seats.some((s, i) => s !== game.seats[i])) await db.patch("games", id, { seats });
-    const gone = game.held !== undefined && !("player" in seats[game.held]);
-    await play(ctx, { ...game, seats }, await log(db, id), [], false, gone ? undefined : game.held);
+    const game = (await ctx.db.get("games", id))!;
+    if (game.winner === undefined) await play(ctx, game, await log(ctx.db, id), []);
+  },
+});
+
+/** The seat `seat`'s person, if they've stopped pinging. */
+async function gone({ db }: MutationCtx, game: Doc<"games">, seat: number) {
+  const s = game.seats[seat];
+  if (game.winner !== undefined || !s || !("player" in s)) return false;
+  const p = await db.get("players", s.player);
+  return !p || p.lastSeen <= Date.now() - window;
+}
+
+/** Seats Medium for `seat`'s person, who's gone, at `player`'s asking. `player` must hold a seat. */
+export const replace = mutation({
+  args: { game: v.id("games"), player: v.id("players"), seat: v.number() },
+  handler: async (ctx, { game: id, player, seat }) => {
+    const game = (await ctx.db.get("games", id))!;
+    if (!game.seats.some((s) => "player" in s && s.player === player) || !(await gone(ctx, game, seat))) return;
+    const seats = game.seats.map((s, i) => (i === seat ? { bot: "default" as const } : s));
+    await ctx.db.patch("games", id, { seats });
+    await play(ctx, { ...game, seats }, await log(ctx.db, id), [], false, game.held === seat ? undefined : game.held);
+  },
+});
+
+/** Gives `seat`, whose person is gone, to `player`, who's watching. */
+export const take = mutation({
+  args: { game: v.id("games"), player: v.id("players"), seat: v.number() },
+  handler: async (ctx, { game: id, player, seat }) => {
+    const game = (await ctx.db.get("games", id))!;
+    if (game.seats.some((s) => "player" in s && s.player === player) || !(await gone(ctx, game, seat))) return;
+    await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player } : s)) });
   },
 });
 

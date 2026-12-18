@@ -1,4 +1,4 @@
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -147,7 +147,9 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
   const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
-  const replaceGone = useMutation(api.games.replaceGone);
+  const nudge = useMutation(api.games.nudge);
+  const replace = useMutation(api.games.replace);
+  const take = useMutation(api.games.take);
   const undo = useMutation(api.games.undo);
   const back = at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots) : [];
   const undoBack = (to: number) => undo({ game: saved._id, player: me!, n, to });
@@ -173,9 +175,19 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
 
   useEffect(() => {
     if (!decision || mine) return;
-    const timeout = setTimeout(() => replaceGone({ game: saved._id }), 35e3);
+    const timeout = setTimeout(() => nudge({ game: saved._id }), 35e3);
     return () => clearTimeout(timeout);
-  }, [decision, mine, replaceGone, saved._id]);
+  }, [decision, mine, nudge, saved._id]);
+  const [tick, setTick] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
+  useEffect(() => {
+    const interval = setInterval(() => setTick(Math.floor(Date.now() / 5e3) * 5e3), 5e3);
+    return () => clearInterval(interval);
+  }, []);
+  const active = useQuery(api.players.active, { table: saved.table, now: tick });
+  const awaited = held ?? decision?.seat;
+  const person = awaited === undefined ? undefined : saved.seats[awaited];
+  const gone = saved.seats.flatMap((s, i) => (active && "player" in s && !active.some((p) => p._id === s.player) ? [i] : []));
+  const away = awaited !== undefined && gone.includes(awaited);
 
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
@@ -186,7 +198,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       <Tip />
       <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
-          <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} corner={corner} />
+          <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} corner={corner} />
           <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
             <Ambitions game={game} />
           </div>
@@ -279,7 +291,14 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         ) : mine ? (
           <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
-          <h2 className="label m-0 flex min-h-[1.9rem] animate-pulse items-center">Waiting for {waiting}</h2>
+          <div className="flex flex-wrap items-center gap-2 pr-6">
+            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>
+            {away && me && (
+              <button className="quiet px-2 py-0.5 text-sm" onClick={() => (seat >= 0 ? replace : take)({ game: saved._id, player: me, seat: awaited! })}>
+                {seat >= 0 ? "Replace with bot" : "Take seat"}
+              </button>
+            )}
+          </div>
         )}
         {open && viewing === null && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
@@ -417,7 +436,8 @@ function Seats({
   who,
   bot,
   turn,
-  view,
+  you,
+  gone,
   decision,
   choose,
   corner,
@@ -426,7 +446,8 @@ function Seats({
   who: (s: number) => string;
   bot: (s: number) => string | null;
   turn: number | null;
-  view: number;
+  you: number;
+  gone: number[];
   decision: Decision | null;
   choose: (i: number) => void;
   corner: React.RefObject<HTMLDivElement | null>;
@@ -439,7 +460,7 @@ function Seats({
             <b className="truncate">
               <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
               {bot(p.seat) && ` (${bot(p.seat)})`}
-              {p.seat === view && " (you)"}
+              {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
               {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>
             {p.outrage.length > 0 && (
