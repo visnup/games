@@ -1,9 +1,13 @@
 import { useQuery } from "convex/react";
+import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import { api } from "../../../convex/_generated/api";
 
 const when = (t: number) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
+
+/** Without `?k=` matching `SECRET`, a 404. With no `SECRET` set, the page is public. */
+export const getServerSideProps: GetServerSideProps = async ({ query }) => (!process.env.SECRET || query.k === process.env.SECRET ? { props: {} } : { notFound: true });
 
 /** The newest games online, a row each, from Convex. */
 export default function Games() {
