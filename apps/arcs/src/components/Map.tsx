@@ -507,7 +507,7 @@ export function Map({
             )}
             {planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <Planet seed={s} cx={planet.middle[0]} cy={planet.middle[1]} r={58} color={RESOURCE_COLORS[TYPE[s]!]} />
+                <Planet seed={s} cx={planet.middle[0]} cy={planet.middle[1]} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
               </g>
             )}
             {gate && (
