@@ -163,12 +163,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
-  const ending = held === seat;
-  const [wasEnding, setWasEnding] = useState(ending);
-  if (ending !== wasEnding) {
-    setWasEnding(ending);
-    if (ending) setOpen(true);
-  }
+  const folds = !!mine || !!scoring || game.over;
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
@@ -231,11 +226,13 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
               <Undo className="block size-4" />
             </button>
           )}
-          <button className="bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
-            <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6l5 5 5-5" />
-            </svg>
-          </button>
+          {folds && (
+            <button className="bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+              <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6l5 5 5-5" />
+              </svg>
+            </button>
+          )}
         </div>
         {viewing !== null ? (
           <div className="flex flex-wrap items-center gap-2 pr-6">
@@ -249,7 +246,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
               Back to now
             </button>
           </div>
-        ) : !open ? (
+        ) : !open && folds ? (
           <button
             className="label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 pr-14 text-left text-inherit"
             style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
