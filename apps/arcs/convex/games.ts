@@ -72,8 +72,8 @@ export const start = mutation({
 
 /** Makes `player`'s pick at decision `n`, which must be the one the game waits on. */
 export const decide = mutation({
-  args: { game: v.id("games"), player: v.id("players"), n: v.number(), choice: v.number() },
-  handler: async (ctx, { game: id, player, n, choice }) => {
+  args: { game: v.id("games"), player: v.id("players"), n: v.number(), choice: v.number(), then: v.optional(v.array(v.number())) },
+  handler: async (ctx, { game: id, player, n, choice, then = [] }) => {
     const { db } = ctx;
     const game = (await db.get("games", id))!;
     if (game.winner !== undefined) throw new Error("the game is over");
@@ -83,13 +83,23 @@ export const decide = mutation({
     const { game: g, decision } = replay(setup(game), past);
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (!decision || decision.seat !== seat) throw new Error("not your decision");
+    // picks in a row, like a battle's hits, each the same seat's
+    if (then.length) {
+      const h = g.clone();
+      h.apply(decision.options[choice]);
+      for (const t of then) {
+        const d = h.decision();
+        if (!d || d.seat !== seat || !d.options[t]) throw new Error("not your decision");
+        h.apply(d.options[t]);
+      }
+    }
     // a turn that ran out of actions waits for its player, unless they chose to end it
     let held: number | undefined;
     if (g.turn?.seat === seat && decision.options[choice]?.kind !== "done") {
-      const next = replay({ ...setup(game), bots: [] }, [...past, choice]);
+      const next = replay({ ...setup(game), bots: [] }, [...past, choice, ...then]);
       if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
     }
-    await play(ctx, game, past, [choice], false, held);
+    await play(ctx, game, past, [choice, ...then], false, held);
   },
 });
 

@@ -1,5 +1,5 @@
 import { byHand } from "../cards.ts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { cardName, describe, FATE_NAMES, place } from "../describe.ts";
 import OBJECTIVES from "../objectives.json";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -53,6 +53,7 @@ export function Prompt({
   picking,
   setPicking,
   choose,
+  chooseAll,
 }: {
   game: Game;
   seat: number;
@@ -61,10 +62,13 @@ export function Prompt({
   picking: Picking;
   setPicking: (p: Picking) => void;
   choose: (i: number) => void;
+  /** Makes several picks in a row, like a battle's hits. */
+  chooseAll?: (picks: number[]) => void;
 }) {
   const options = decision.options.map((c, i) => ({ c, i }));
   const { at, to } = picking;
   const [slip, setSlip] = useState<number | null>(null);
+  const groups = useMemo(() => (chooseAll ? batches(game, decision, who) : null), [chooseAll, game, decision, who]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   const button = ({ c, i }: Option) => {
     const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
@@ -77,6 +81,25 @@ export function Prompt({
       </li>
     );
   };
+  if (groups && chooseAll)
+    return (
+      <>
+        <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
+          <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
+            Your hits
+          </h2>
+        </div>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {groups.map(({ picks, text }) => (
+            <li key={picks.join()}>
+              <button className="option w-full px-2 text-left" onClick={() => chooseAll(picks)}>
+                {text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
   if (at === null && slip !== null) return <Move key={`slip-${slip}`} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
   if (at === null) {
@@ -324,4 +347,63 @@ function Battle({ game, who, decision, options, choose }: { game: Game; who: (s:
       </button>
     </div>
   );
+}
+
+const HITS = new Set(["fresh", "damaged", "city", "starport", "damaged city", "damaged starport"]);
+const hitting = (d: Decision | null) => !!d && d.options.every((c) => c.kind === "hit" && HITS.has(c.target));
+const side = (g: Game) => (g.stack.at(-1) as { on?: string } | undefined)?.on === "attacker";
+const many = (k: number, one: string, more: string) => (k === 1 ? `a ${one}` : `${k} ${more}`);
+
+/** What happened to `seat`'s pieces at `s` between `a` and `b`: "destroy 2 ships, damage a city". */
+function losses(a: Game, b: Game, s: number, seat: number) {
+  const out: string[] = [];
+  const add = (fresh0: number, damaged0: number, fresh1: number, damaged1: number, one: string, more: string) => {
+    const destroyed = fresh0 + damaged0 - fresh1 - damaged1;
+    const damaged = fresh0 - fresh1 - Math.max(0, destroyed - damaged0);
+    if (destroyed) out.push(`destroy ${many(destroyed, one, more)}`);
+    if (damaged) out.push(`damage ${many(damaged, one, more)}`);
+  };
+  add(a.fresh[s][seat], a.damaged[s][seat], b.fresh[s][seat], b.damaged[s][seat], "ship", "ships");
+  for (const [kind, more] of [
+    ["city", "cities"],
+    ["starport", "starports"],
+  ] as const) {
+    const count = (g: Game, damaged: boolean) => g.buildings[s].filter((x) => x?.owner === seat && x.kind === kind && x.damaged === damaged).length;
+    add(count(a, false), count(a, true), count(b, false), count(b, true), kind, more);
+  }
+  return out.join(", ");
+}
+
+/** Each way `seat`'s hits in a row can end, with the picks that get there, or null when it's one pick. */
+export function batches(game: Game, decision: Decision, who: (s: number) => string): { picks: number[]; text: string }[] | null {
+  if (!hitting(decision) || !game.battle) return null;
+  const { system: s, attacker, defender } = game.battle;
+  const on = side(game);
+  let frontier = [{ g: game, d: decision, picks: [] as number[] }];
+  const done = new globalThis.Map<string, { g: Game; picks: number[] }>();
+  while (frontier.length) {
+    const next = new globalThis.Map<string, (typeof frontier)[number]>();
+    for (const f of frontier)
+      f.d.options.forEach((c, i) => {
+        const g = f.g.clone();
+        g.apply(c);
+        const d = g.decision();
+        const step = { g, d: d!, picks: [...f.picks, i] };
+        const key = JSON.stringify([g.fresh[s], g.damaged[s], g.buildings[s], g.stack.length]);
+        if (d?.seat === decision.seat && hitting(d) && side(g) === on && g.battle) {
+          if (!next.has(key)) next.set(key, step);
+        } else if (!done.has(key)) done.set(key, step);
+      });
+    frontier = [...next.values()];
+  }
+  const out = [...done.values()];
+  if (!out.some((o) => o.picks.length > 1)) return null;
+  return out.map(({ g, picks }) => {
+    const text = [defender, attacker]
+      .map((seat) => [seat, losses(game, g, s, seat)] as const)
+      .filter(([, l]) => l)
+      .map(([seat, l]) => `${who(seat)}: ${l}`)
+      .join(" · ");
+    return { picks, text };
+  });
 }

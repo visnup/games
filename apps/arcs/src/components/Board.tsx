@@ -168,6 +168,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const confirm = useMutation(api.games.confirm);
   const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
+  const chooseAll = (picks: number[]) => decide({ game: saved._id, player: me!, n, choice: picks[0], then: picks.slice(1) });
   const [open, setOpen] = useState(true);
   const folds = viewing === null && (!!mine || !!scoring || game.over);
   const pad = ["", "pr-6", "pr-14"][+folds + +(viewing === null && back.length > 0)];
@@ -321,7 +322,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             </button>
           </>
         ) : mine ? (
-          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
+          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} chooseAll={chooseAll} />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>
