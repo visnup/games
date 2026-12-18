@@ -98,6 +98,20 @@ export function Canvas({
     };
   }, [zoom, invert]);
 
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      // leave the browser's own Ctrl and Cmd zoom alone, and typing in fields
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof Element && e.target.closest("input, textarea, select"))) return;
+      if (e.key === "-") zoom(0.8);
+      else if (e.key === "+" || e.key === "=") zoom(1.25);
+      else if (e.key === "0") refit();
+      else return;
+      e.preventDefault();
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [zoom]);
+
   const down = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) dragged.current = false;
@@ -147,13 +161,13 @@ export function Canvas({
         {children}
       </div>
       <div className="absolute flex flex-col gap-1" style={corner}>
-        <button className="zoom" onClick={() => zoom(1.25)} title="Zoom in">
+        <button className="zoom" onClick={() => zoom(1.25)} title="Zoom in (+)">
           +
         </button>
-        <button className="zoom" onClick={() => zoom(0.8)} title="Zoom out">
+        <button className="zoom" onClick={() => zoom(0.8)} title="Zoom out (−)">
           −
         </button>
-        <button className="zoom flex items-center justify-center" onClick={fit} title="Fit to the window">
+        <button className="zoom flex items-center justify-center" onClick={fit} title="Fit to the window (0)">
           <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
             <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" />
           </svg>
