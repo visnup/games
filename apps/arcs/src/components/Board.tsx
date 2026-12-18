@@ -168,6 +168,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
+  const [planets, setPlanets] = useStored("showPlanets", true);
 
   useEffect(() => {
     if (!decision || mine) return;
@@ -211,9 +212,17 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           corner={corner}
           className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[640px]:fixed! min-[640px]:inset-0"
           invert={invert}
-          controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} />}
+          controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} planets={planets} setPlanets={setPlanets} />}
         >
-          <Map game={game} all={all} counts={counts} lit={lit(mine, picking)} picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)} onPick={(s) => setPicking(pick(mine, picking, s))} />
+          <Map
+            game={game}
+            all={all}
+            counts={counts}
+            planets={planets}
+            lit={lit(mine, picking)}
+            picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)}
+            onPick={(s) => setPicking(pick(mine, picking, s))}
+          />
         </Canvas>
       </div>
       <section

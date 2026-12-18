@@ -369,6 +369,7 @@ export function Map({
   onPick,
   all,
   counts = false,
+  planets = true,
   boxes = false,
 }: {
   game: Game;
@@ -377,6 +378,7 @@ export function Map({
   onPick: (s: number) => void;
   all: boolean;
   counts?: boolean;
+  planets?: boolean;
   /** Outlines each fleet's block, and dots the spot its system's fleets would rather be near. */
   boxes?: boolean;
 }) {
@@ -505,7 +507,7 @@ export function Map({
                 ))}
               </g>
             )}
-            {planet && (
+            {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
                 <Planet seed={s} cx={planet.middle[0]} cy={planet.middle[1]} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
               </g>
@@ -892,6 +894,8 @@ export function MapMenu({
   setInvert,
   counts,
   setCounts,
+  planets,
+  setPlanets,
 }: {
   all: boolean;
   setAll?: (all: boolean) => void;
@@ -899,6 +903,8 @@ export function MapMenu({
   setInvert: (invert: boolean) => void;
   counts: boolean;
   setCounts: (counts: boolean) => void;
+  planets: boolean;
+  setPlanets: (planets: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -911,6 +917,10 @@ export function MapMenu({
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
             Show ship counts
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={planets} onChange={(e) => setPlanets(e.target.checked)} />
+            Show planets
           </label>
           {setAll && (
             <label className="flex items-center gap-2">
