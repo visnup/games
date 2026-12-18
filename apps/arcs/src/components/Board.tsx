@@ -270,7 +270,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             </button>
           )}
         </div>
-        {open && viewing === null && !game.over && !scoring && game.battle && <Fight game={game} who={who} />}
+        {open && viewing === null && !game.over && !scoring && !mine && game.battle && <Fight game={game} who={who} />}
         {viewing !== null ? (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
@@ -322,7 +322,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             </button>
           </>
         ) : mine ? (
-          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} chooseAll={chooseAll} />
+          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} chooseAll={chooseAll} battle={game.battle && <Fight game={game} who={who} />} />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>

@@ -1,5 +1,5 @@
 import { byHand } from "../cards.ts";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { cardName, describe, FATE_NAMES, place } from "../describe.ts";
 import OBJECTIVES from "../objectives.json";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -54,6 +54,7 @@ export function Prompt({
   setPicking,
   choose,
   chooseAll,
+  battle,
 }: {
   game: Game;
   seat: number;
@@ -64,6 +65,8 @@ export function Prompt({
   choose: (i: number) => void;
   /** Makes several picks in a row, like a battle's hits. */
   chooseAll?: (picks: number[]) => void;
+  /** The battle under way, under the heading. */
+  battle?: ReactNode;
 }) {
   const options = decision.options.map((c, i) => ({ c, i }));
   const { at, to } = picking;
@@ -81,14 +84,27 @@ export function Prompt({
       </li>
     );
   };
+  const header = (title: string) => (
+    <>
+      <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
+        <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
+          {title}
+          {turn && (
+            <>
+              <br />
+              {`${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
+            </>
+          )}
+        </h2>
+        {decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
+      </div>
+      {battle}
+    </>
+  );
   if (groups && chooseAll)
     return (
       <>
-        <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
-          <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
-            Your hits
-          </h2>
-        </div>
+        {header("Your hits")}
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {groups.map(({ picks, text }) => (
             <li key={picks.join()}>
@@ -101,7 +117,7 @@ export function Prompt({
       </>
     );
   const rerolls = of(options, "reroll");
-  if (rerolls.length === options.length && rerolls.length > 1) return <Reroll seat={seat} options={rerolls} choose={choose} />;
+  if (rerolls.length === options.length && rerolls.length > 1) return <Reroll header={header("Reroll skirmish dice?")} options={rerolls} choose={choose} />;
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
   if (at === null && slip !== null) return <Move key={`slip-${slip}`} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
   if (at === null) {
@@ -117,18 +133,7 @@ export function Prompt({
     const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
     return (
       <>
-        <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
-          <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
-            {lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : "Your decision"}
-            {turn && (
-              <>
-                <br />
-                {`${turn.pips} ${turn.suit} action${turn.pips === 1 ? "" : "s"} left`}
-              </>
-            )}
-          </h2>
-          {decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
-        </div>
+        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : "Your decision")}
         {(moves.length > 0 || battles.length > 0) && (
           <p className="hint -mx-2 mt-0 mb-1 px-2">
             {[moves.length && "move ships", battles.length && "battle"]
@@ -411,7 +416,7 @@ export function batches(game: Game, decision: Decision, who: (s: number) => stri
 }
 
 /** How many of a skirmish roll's hits and blanks to reroll. */
-function Reroll({ seat, options, choose }: { seat: number; options: { c: Of<"reroll">; i: number }[]; choose: (i: number) => void }) {
+function Reroll({ header, options, choose }: { header: ReactNode; options: { c: Of<"reroll">; i: number }[]; choose: (i: number) => void }) {
   const [hits, setHits] = useState(0);
   const [blanks, setBlanks] = useState(0);
   const most = (f: (c: Of<"reroll">) => boolean, k: "hits" | "blanks") => Math.max(...options.filter((o) => f(o.c)).map((o) => o.c[k]));
@@ -419,11 +424,7 @@ function Reroll({ seat, options, choose }: { seat: number; options: { c: Of<"rer
   const n = hits + blanks;
   return (
     <>
-      <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
-        <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
-          Reroll skirmish dice?
-        </h2>
-      </div>
+      {header}
       <div className="flex flex-col gap-1">
         <Stepper label="Hits" value={hits} max={most((c) => c.blanks === blanks, "hits")} onChange={setHits} />
         <Stepper label="Blanks" value={blanks} max={most((c) => c.hits === hits, "blanks")} onChange={setBlanks} />
