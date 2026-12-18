@@ -236,7 +236,7 @@ export function Building({ kind, color, outline: stroke = "#f2efe8", ...props }:
   return (
     <svg viewBox="0 0 100 92" role="img" aria-label={kind} {...props}>
       <title>{kind}</title>
-      {color ? <path d={rounded(7)} fill={color} transform={kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined} /> : <path d={rounded(4.5)} fill="#0c0a1c" stroke={stroke} strokeWidth={5} />}
+      {color ? <path d={rounded(7)} fill={color} transform={kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined} /> : <path d={rounded(4.5)} fill="#0c0a1c" stroke={stroke} strokeWidth={3} />}
       {color && <Icon name={kind} color="#000" x={kind === "starport" ? 26 : 29} y={kind === "starport" ? 8 : 38} width={kind === "starport" ? 48 : 42} height={kind === "starport" ? 48 : 42} />}
     </svg>
   );
