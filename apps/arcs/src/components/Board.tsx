@@ -291,6 +291,11 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>
+            {at < saved.log.length && (
+              <button className="quiet px-2 py-0.5 text-sm" onClick={() => setShown(saved.log.length)}>
+                Skip ahead
+              </button>
+            )}
             {away && me && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (seat >= 0 ? replace : take)({ game: saved._id, player: me, seat: awaited! })}>
                 {seat >= 0 ? "Replace with bot" : "Take seat"}
@@ -298,7 +303,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             )}
           </div>
         )}
-        {open && viewing === null && at < saved.log.length && (
+        {open && (folds || held === seat) && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
             Skip ahead
           </button>
