@@ -1,0 +1,31 @@
+import { v } from "convex/values";
+import { query } from "./_generated/server.js";
+
+/** The newest `limit` games, one row each: who sat where, its decisions and its first and last. */
+export const games = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async ({ db }, { limit = 50 }) => {
+    const games = await db.query("games").order("desc").take(limit);
+    return Promise.all(
+      games.map(async (g) => {
+        const decisions = await db
+          .query("decisions")
+          .withIndex("byGame", (q) => q.eq("game", g._id))
+          .collect();
+        const seats = await Promise.all(g.seats.map(async (s) => ("player" in s ? { name: (await db.get("players", s.player))?.name ?? null } : { bot: s.bot })));
+        return {
+          id: g._id,
+          table: g.table,
+          created: g._creationTime,
+          last: decisions.at(-1)?._creationTime ?? null,
+          seats,
+          campaign: !!g.campaign,
+          leaders: !!g.leaders,
+          people: decisions.filter((d) => !d.bot).length,
+          bots: decisions.filter((d) => d.bot).length,
+          winner: g.winner,
+        };
+      }),
+    );
+  },
+});
