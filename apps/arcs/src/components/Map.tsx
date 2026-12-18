@@ -429,7 +429,13 @@ export function Map({
           <stop offset={1} stopColor="#302c3b" />
         </radialGradient>
         <filter id="smudge" filterUnits="userSpaceOnUse" x={-FAR} y={-FAR} width={2 * FAR} height={2 * FAR}>
-          <feGaussianBlur stdDeviation={16} />
+          {/* a watercolor wash: blots torn ragged by noise, softened, then mottled so no blot has a solid middle */}
+          <feTurbulence type="fractalNoise" baseFrequency={0.015} numOctaves={3} seed={3} result="warp" />
+          <feDisplacementMap in="SourceGraphic" in2="warp" scale={70} xChannelSelector="R" yChannelSelector="G" result="torn" />
+          <feGaussianBlur in="torn" stdDeviation={10} result="soft" />
+          <feTurbulence type="fractalNoise" baseFrequency={0.04} numOctaves={2} seed={7} result="grain" />
+          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="mottle" />
+          <feComposite in="soft" in2="mottle" operator="in" />
         </filter>
         {Array.from({ length: 36 }, (_, i) => (
           <clipPath key={i} id={`token${i}`}>
