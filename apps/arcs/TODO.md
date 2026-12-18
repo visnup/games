@@ -4,10 +4,9 @@
 
 People are playing since the Reddit post. These come before everything below.
 
-1. **Show battles.** Mark a battle on the map while it happens: who attacked whom, and where.
-2. **Fewer choices after a battle.** Streamline the picks a battle leaves: what each side loses and gains.
-3. **Catapult moves read as a move, then another move decision.** Make the second leg read as part of the same move.
-4. **A guide for new players.** Teach the online game to someone who hasn't played Arcs.
+1. **Fewer choices after a raid.** Steal all the resources a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
+2. **Catapult moves read as a move, then another move decision.** Make the second leg read as part of the same move.
+3. **A guide for new players.** Teach the online game to someone who hasn't played Arcs.
 
 ## Today, 2026-12-16: find and fix engine bugs
 
