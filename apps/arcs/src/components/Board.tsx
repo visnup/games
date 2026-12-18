@@ -336,7 +336,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             )}
           </div>
         )}
-        {open && (folds || held === seat) && at < saved.log.length && (
+        {open && !scoring && (folds || held === seat) && at < saved.log.length && (
           <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
             Skip ahead
           </button>
