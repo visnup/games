@@ -163,7 +163,8 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const [open, setOpen] = useState(true);
-  const folds = !!mine || !!scoring || game.over;
+  const folds = viewing === null && (!!mine || !!scoring || game.over);
+  const pad = ["", "pr-6", "pr-14"][+folds + +(viewing === null && back.length > 0)];
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
@@ -235,7 +236,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           )}
         </div>
         {viewing !== null ? (
-          <div className="flex flex-wrap items-center gap-2 pr-6">
+          <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <span className="flex-1">After {who(picks[viewing].seat)}’s pick</span>
             {back.includes(viewing) && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
@@ -248,7 +249,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           </div>
         ) : !open && folds ? (
           <button
-            className="label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 pr-14 text-left text-inherit"
+            className={`label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left text-inherit ${pad}`}
             style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
             onClick={() => setOpen(true)}
           >
@@ -267,7 +268,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           </>
         ) : scoring ? (
           <>
-            <h2 className="label m-0 mb-2 flex min-h-[1.9rem] items-center pr-14" style={{ color: SEATS[seat], opacity: 1 }}>
+            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center ${pad}`} style={{ color: SEATS[seat], opacity: 1 }}>
               Chapter scored
             </h2>
             <ul className="m-0 mb-2 flex list-none flex-col gap-0.5 p-0 text-sm">{scoring.length ? scoring.map((l, i) => <li key={i}>{l}</li>) : <li>No ambition scored.</li>}</ul>
@@ -278,7 +279,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           </>
         ) : held === seat ? (
           <>
-            <h2 className="label m-0 mb-2 flex min-h-[1.9rem] items-center pr-14" style={{ color: SEATS[seat], opacity: 1 }}>
+            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center ${pad}`} style={{ color: SEATS[seat], opacity: 1 }}>
               Out of actions
             </h2>
             <button className="primary w-full py-1.5" onClick={() => confirm({ game: saved._id, player: me! })}>
@@ -288,7 +289,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         ) : mine ? (
           <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} />
         ) : (
-          <div className="flex flex-wrap items-center gap-2 pr-6">
+          <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>
             {away && me && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (seat >= 0 ? replace : take)({ game: saved._id, player: me, seat: awaited! })}>
