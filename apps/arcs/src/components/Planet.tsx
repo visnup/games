@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const KINDS = ["bands", "craters", "cracks", "plates", "storms"] as const;
 
-/** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed`, stippled shade, and maybe rings, a bite broken off, a belt of rocks or up to 2 moons. */
-export const Planet = memo(function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
+/** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed` in `accent`, stippled shade, and maybe rings, a bite broken off, a belt of rocks or up to 2 moons. */
+export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = color }: { seed: number; cx: number; cy: number; r: number; color: string; accent?: string }) {
   const id = useId();
   const rng = mulberry32(seed * 7919 + 1);
   const between = (a: number, b: number) => a + (b - a) * rng();
@@ -137,10 +137,10 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color }: { seed: n
           <path key={`kb${i}`} d={loop(k.x, k.y, k.R, 0.2)} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} mask={`url(#${id}-behind)`} />
         ))}
       <g mask={`url(#${id}-bite)`}>
-        <circle r={r} fill={color} stroke="none" opacity={0.1} />
+        <circle r={r} fill={accent} stroke="none" opacity={0.16} />
         <g clipPath={`url(#${id})`} strokeWidth={0.8} opacity={0.75}>
           <path d={hatch.join("")} strokeWidth={0.5} opacity={0.6} />
-          <path d={lines.join("")} />
+          <path d={lines.join("")} stroke={accent} />
           <path d={dots.map(([x, y]) => `M${x.toFixed(1)},${y.toFixed(1)}h0`).join("")} strokeWidth={1.6} />
         </g>
         <path d={loop(0, 0, r, 0.012)} strokeWidth={1.4} />
@@ -175,14 +175,14 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color }: { seed: n
 const images = new Map<string, string>();
 
 /** A planet as one cached image: the browser paints it once instead of its paths, clips and masks on every pan. */
-export function PlanetImage({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
+export function PlanetImage({ seed, cx, cy, r, color, accent = color }: { seed: number; cx: number; cy: number; r: number; color: string; accent?: string }) {
   const half = 2.4 * r;
-  const key = `${seed} ${r} ${color}`;
+  const key = `${seed} ${r} ${color} ${accent}`;
   let href = images.get(key);
   if (!href) {
     const svg = renderToStaticMarkup(
       <svg xmlns="http://www.w3.org/2000/svg" viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} width={4 * half} height={4 * half}>
-        <Planet seed={seed} cx={0} cy={0} r={r} color={color} />
+        <Planet seed={seed} cx={0} cy={0} r={r} color={color} accent={accent} />
       </svg>,
     );
     href = `data:image/svg+xml,${encodeURIComponent(svg)}`;

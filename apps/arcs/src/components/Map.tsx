@@ -4,7 +4,7 @@ import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
-import { Building, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
+import { Building, FIELDS, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
@@ -537,7 +537,7 @@ export function Map({
             )}
             {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} />
+                <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} accent={FIELDS[TYPE[s]!]} />
               </g>
             )}
             {gate && (

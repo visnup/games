@@ -10,7 +10,7 @@ export const RESOURCE_COLORS: Record<string, string> = { material: "#9c5484", fu
 /** The relic's 4-point star, centered on (112, 144) and 176 across: an action card's pip too. */
 export const STAR =
   "M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z";
-const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
+export const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
 // cube, jar-label, rocket, sparkle, eye, crown, city, person, hand-fist, question-mark, and the planet ID symbols triangle, moon and hexagon. Each is its tint at 20%, then its outline.
