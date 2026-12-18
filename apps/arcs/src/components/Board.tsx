@@ -240,7 +240,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
             {back.includes(viewing) && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
-                Take it back
+                Undo
               </button>
             )}
             <button className="primary px-2 py-0.5 text-sm" onClick={() => setViewing(null)}>
