@@ -206,7 +206,18 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       <Tip />
       <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
-          <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} corner={corner} />
+          <Seats
+            game={game}
+            who={who}
+            bot={bot}
+            turn={held ?? decision?.seat ?? null}
+            you={seat}
+            gone={gone}
+            decision={mine}
+            choose={choose}
+            corner={corner}
+            take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
+          />
           <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
             <Ambitions game={game} />
           </div>
@@ -509,6 +520,7 @@ function Seats({
   decision,
   choose,
   corner,
+  take,
 }: {
   game: Game;
   who: (s: number) => string;
@@ -519,6 +531,8 @@ function Seats({
   decision: Decision | null;
   choose: (i: number) => void;
   corner: React.RefObject<HTMLDivElement | null>;
+  /** A watcher's way to take a bot's seat. */
+  take?: (seat: number) => void;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-1 min-[900px]:content-start">
@@ -529,6 +543,11 @@ function Seats({
               <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
               {bot(p.seat) && ` (${bot(p.seat)})`}
               {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
+              {take && bot(p.seat) && (
+                <button className="quiet ml-2 px-1.5 py-0 align-[1px] text-xs font-normal" onClick={() => take(p.seat)}>
+                  Take seat
+                </button>
+              )}
               {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
             </b>
             {p.outrage.length > 0 && (

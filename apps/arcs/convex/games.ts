@@ -34,17 +34,17 @@ export const bots = internalAction({
     const start = Date.now();
     const { made } = replay(setup(game), log, { hard: expert, "campaign hard": campaignExpert });
     console.log(`bots: ${made.length} picks in ${Date.now() - start} ms${game.campaign ? ", campaign" : ""}`);
-    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made });
+    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made, seats: JSON.stringify(game.seats) });
   },
 });
 
-/** Saves the bots' `picks` from decision `n`, unless the game has moved on since. */
+/** Saves the bots' `picks` from decision `n`, unless the game has moved on since or someone took a seat. */
 export const record = internalMutation({
-  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()) },
-  handler: async (ctx, { game: id, n, picks }) => {
+  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()), seats: v.string() },
+  handler: async (ctx, { game: id, n, picks, seats }) => {
     const game = (await ctx.db.get("games", id))!;
     const past = await log(ctx.db, id);
-    if (past.length !== n) return;
+    if (past.length !== n || JSON.stringify(game.seats) !== seats) return;
     await play(ctx, game, past, picks, true);
   },
 });
@@ -152,12 +152,12 @@ export const replace = mutation({
   },
 });
 
-/** Gives `seat`, whose person is gone, to `player`, who's watching. */
+/** Gives `seat`, a bot's or a gone person's, to `player`, who's watching. */
 export const take = mutation({
   args: { game: v.id("games"), player: v.id("players"), seat: v.number() },
   handler: async (ctx, { game: id, player, seat }) => {
     const game = (await ctx.db.get("games", id))!;
-    if (game.seats.some((s) => "player" in s && s.player === player) || !(await gone(ctx, game, seat))) return;
+    if (game.seats.some((s) => "player" in s && s.player === player) || game.winner !== undefined || !game.seats[seat] || !("bot" in game.seats[seat] || (await gone(ctx, game, seat)))) return;
     await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player } : s)) });
   },
 });
