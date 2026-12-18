@@ -100,6 +100,8 @@ export function Prompt({
         </ul>
       </>
     );
+  const rerolls = of(options, "reroll");
+  if (rerolls.length === options.length && rerolls.length > 1) return <Reroll seat={seat} options={rerolls} choose={choose} />;
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
   if (at === null && slip !== null) return <Move key={`slip-${slip}`} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
   if (at === null) {
@@ -406,4 +408,29 @@ export function batches(game: Game, decision: Decision, who: (s: number) => stri
       .join(" · ");
     return { picks, text };
   });
+}
+
+/** How many of a skirmish roll's hits and blanks to reroll. */
+function Reroll({ seat, options, choose }: { seat: number; options: { c: Of<"reroll">; i: number }[]; choose: (i: number) => void }) {
+  const [hits, setHits] = useState(0);
+  const [blanks, setBlanks] = useState(0);
+  const most = (f: (c: Of<"reroll">) => boolean, k: "hits" | "blanks") => Math.max(...options.filter((o) => f(o.c)).map((o) => o.c[k]));
+  const pick = options.find((o) => o.c.hits === hits && o.c.blanks === blanks)!;
+  const n = hits + blanks;
+  return (
+    <>
+      <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
+        <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
+          Reroll skirmish dice?
+        </h2>
+      </div>
+      <div className="flex flex-col gap-1">
+        <Stepper label="Hits" value={hits} max={most((c) => c.blanks === blanks, "hits")} onChange={setHits} />
+        <Stepper label="Blanks" value={blanks} max={most((c) => c.hits === hits, "blanks")} onChange={setBlanks} />
+      </div>
+      <button className="primary mt-3 w-full py-1.5" onClick={() => choose(pick.i)}>
+        {n ? `Reroll ${n} ${n === 1 ? "die" : "dice"}` : "Don’t reroll"}
+      </button>
+    </>
+  );
 }
