@@ -1,9 +1,9 @@
 import { mulberry32 } from "kit/rng.ts";
 import { useId } from "react";
 
-const KINDS = ["bands", "craters", "cracks", "plates"] as const;
+const KINDS = ["bands", "craters", "cracks", "plates", "storms"] as const;
 
-/** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed`, stippled shade and 0 to 2 moons. */
+/** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed`, stippled shade, and maybe rings, a bite broken off, a belt of rocks or up to 2 moons. */
 export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
   const id = useId();
   const rng = mulberry32(seed * 7919 + 1);
@@ -52,6 +52,21 @@ export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; c
       }
       lines.push(`M${pts.join("L")}`);
     }
+  } else if (kind === "storms") {
+    // swirls, each a squashed spiral, among a few bands
+    const tilt = between(-0.3, 0.3);
+    for (let i = 0; i < between(2, 4); i++) {
+      const [x, y, R, turns, squash, way] = [between(-0.5, 0.5) * r, between(-0.6, 0.6) * r, between(r / 6, r / 3), between(1.5, 3), between(0.45, 0.7), rng() < 0.5 ? 1 : -1];
+      lines.push(
+        `M${Array.from({ length: 60 }, (_, j) => {
+          const t = (j / 59) * turns * 2 * Math.PI;
+          const k = (R * j) / 59;
+          const [px, py] = [k * Math.cos(way * t), k * Math.sin(way * t) * squash];
+          return `${(x + px - py * tilt).toFixed(1)},${(y + py + px * tilt).toFixed(1)}`;
+        }).join("L")}`,
+      );
+    }
+    for (let y = -r; y < r; y += between(r / 5, r / 3)) lines.push(`M${-r},${(y - r * tilt).toFixed(1)}Q0,${(y + between(-r, r) * 0.15).toFixed(1)} ${r},${(y + r * tilt).toFixed(1)}`);
   } else {
     for (let i = 0; i < between(3, 6); i++) {
       const [d, t] = [Math.sqrt(rng()) * r * 0.7, rng() * 2 * Math.PI];
@@ -72,27 +87,89 @@ export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; c
     const from = half * between(0.1, 0.5);
     return `M${(ux * from - uy * o).toFixed(1)},${(uy * from + ux * o).toFixed(1)}L${(ux * half - uy * o).toFixed(1)},${(uy * half + ux * o).toFixed(1)}`;
   });
+  // at most one of rings, a bite or a belt, and moons unless there's a belt
+  const extra = rng();
+  const ring = extra < 0.25 ? { tilt: between(-25, 25), rx: r * between(1.5, 1.9), ry: r * between(0.22, 0.4), n: 1 + Math.floor(rng() * 3) } : null;
+  const bite = extra >= 0.25 && extra < 0.45 ? { t: rng() * 2 * Math.PI, R: r * between(0.35, 0.55) } : null;
+  const belt = extra >= 0.45 && extra < 0.65 ? { tilt: between(-25, 25), rx: r * between(1.4, 1.8), ry: r * between(0.25, 0.45) } : null;
+  const rocks = belt
+    ? Array.from({ length: Math.round(r * 1.2) }, () => {
+        const [t, k] = [rng() * 2 * Math.PI, between(0.85, 1.15)];
+        return { x: belt.rx * k * Math.cos(t), y: belt.ry * k * Math.sin(t), R: between(0.6, 2.6) };
+      })
+    : [];
+  const chips = bite
+    ? Array.from({ length: 6 + Math.floor(rng() * 5) }, () => {
+        const [t, d] = [bite.t + between(-0.5, 0.5), r + bite.R * between(0.1, 1.4)];
+        return { x: d * Math.cos(t), y: d * Math.sin(t), R: between(r / 30, r / 10) };
+      })
+    : [];
   const start = rng() * 2 * Math.PI;
-  const moons = Array.from({ length: Math.floor(rng() * 3) }, (_, i) => ({ t: start + (i * 2 * Math.PI) / 3 + between(-0.4, 0.4), R: between(r / 12, r / 6), d: between(1.3, 2.2) }));
+  const moons = Array.from({ length: belt ? 0 : Math.floor(rng() * 3) }, (_, i) => ({ t: start + (i * 2 * Math.PI) / 3 + between(-0.4, 0.4), R: between(r / 12, r / 6), d: between(1.3, 2.2) }));
+  const biteAt = bite && [(r + bite.R * 0.35) * Math.cos(bite.t), (r + bite.R * 0.35) * Math.sin(bite.t)];
+  const bitePath = bite && loop(biteAt![0], biteAt![1], bite.R, 0.12);
+  // a ring's or belt's far half hides behind the planet
+  const back = (tilt: number, rx: number, ry: number) => <path d={`M${-rx},0A${rx} ${ry} 0 0 1 ${rx},0`} transform={`rotate(${tilt})`} mask={`url(#${id}-behind)`} />;
+  const front = (tilt: number, rx: number, ry: number) => <path d={`M${-rx},0A${rx} ${ry} 0 0 0 ${rx},0`} transform={`rotate(${tilt})`} />;
   return (
     <g transform={`translate(${cx} ${cy})`} stroke={color} fill="none" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none">
       <clipPath id={id}>
         <circle r={r} />
       </clipPath>
-      <circle r={r} fill={color} stroke="none" opacity={0.1} />
-      <g clipPath={`url(#${id})`} strokeWidth={0.8} opacity={0.75}>
-        {hatch.map((d, i) => (
-          <path key={`h${i}`} d={d} strokeWidth={0.5} opacity={0.6} />
+      <mask id={`${id}-behind`} maskUnits="userSpaceOnUse" x={-3 * r} y={-3 * r} width={6 * r} height={6 * r}>
+        <rect x={-3 * r} y={-3 * r} width={6 * r} height={6 * r} fill="white" />
+        <circle r={r} fill="black" />
+      </mask>
+      <mask id={`${id}-bite`} maskUnits="userSpaceOnUse" x={-3 * r} y={-3 * r} width={6 * r} height={6 * r}>
+        <rect x={-3 * r} y={-3 * r} width={6 * r} height={6 * r} fill="white" />
+        {bitePath && <path d={bitePath} fill="black" />}
+      </mask>
+      {ring &&
+        Array.from({ length: ring.n }, (_, i) => (
+          <g key={`rb${i}`} strokeWidth={1}>
+            {back(ring.tilt, ring.rx * (1 + i * 0.08), ring.ry * (1 + i * 0.08))}
+          </g>
         ))}
-        {lines.map((d, i) => (
-          <path key={i} d={d} />
+      {rocks
+        .filter((k) => k.y * Math.cos(((belt?.tilt ?? 0) * Math.PI) / 180) < 0)
+        .map((k, i) => (
+          <path key={`kb${i}`} d={loop(k.x, k.y, k.R, 0.2)} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} mask={`url(#${id}-behind)`} />
         ))}
-        {dots.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={0.8} fill={color} stroke="none" />
-        ))}
+      <g mask={`url(#${id}-bite)`}>
+        <circle r={r} fill={color} stroke="none" opacity={0.1} />
+        <g clipPath={`url(#${id})`} strokeWidth={0.8} opacity={0.75}>
+          {hatch.map((d, i) => (
+            <path key={`h${i}`} d={d} strokeWidth={0.5} opacity={0.6} />
+          ))}
+          {lines.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+          {dots.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={0.8} fill={color} stroke="none" />
+          ))}
+        </g>
+        <path d={loop(0, 0, r, 0.012)} strokeWidth={1.4} />
+        <path d={loop(0.6, -0.4, r * 1.005, 0.015)} strokeWidth={0.6} opacity={0.6} />
       </g>
-      <path d={loop(0, 0, r, 0.012)} strokeWidth={1.4} />
-      <path d={loop(0.6, -0.4, r * 1.005, 0.015)} strokeWidth={0.6} opacity={0.6} />
+      {bitePath && (
+        <g clipPath={`url(#${id})`}>
+          <path d={bitePath} strokeWidth={1.2} />
+        </g>
+      )}
+      {chips.map((k, i) => (
+        <path key={`c${i}`} d={loop(k.x, k.y, k.R, 0.25)} strokeWidth={0.9} />
+      ))}
+      {ring &&
+        Array.from({ length: ring.n }, (_, i) => (
+          <g key={`rf${i}`} strokeWidth={1}>
+            {front(ring.tilt, ring.rx * (1 + i * 0.08), ring.ry * (1 + i * 0.08))}
+          </g>
+        ))}
+      {rocks
+        .filter((k) => k.y * Math.cos(((belt?.tilt ?? 0) * Math.PI) / 180) >= 0)
+        .map((k, i) => (
+          <path key={`kf${i}`} d={loop(k.x, k.y, k.R, 0.2)} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} />
+        ))}
       {moons.map(({ t, R, d }, i) => (
         <path key={`m${i}`} d={loop((r + R * d) * Math.cos(t), (r + R * d) * Math.sin(t), R, 0.03)} strokeWidth={1} />
       ))}
