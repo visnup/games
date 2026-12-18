@@ -74,7 +74,9 @@ export function Canvas({
       const r = el.getBoundingClientRect();
       // a trackpad pinch is a wheel with ctrlKey; macOS turns Shift+scroll into deltaX
       if (e.ctrlKey) zoom(Math.exp(-e.deltaY / 100), e.clientX - r.left, e.clientY - r.top);
-      else if (e.shiftKey) zoom(Math.exp(((invert ? 1 : -1) * (e.deltaY || e.deltaX)) / 300), e.clientX - r.left, e.clientY - r.top);
+      // a mouse wheel steps by lines (Firefox) or by whole notches of 100 or 120 and never sideways; a trackpad scrolls by uneven bits both ways
+      else if (e.shiftKey || e.deltaMode === 1 || (e.deltaX === 0 && e.deltaY !== 0 && (Math.abs(e.deltaY) % 100 === 0 || Math.abs(e.deltaY) % 120 === 0)))
+        zoom(Math.exp(((invert ? 1 : -1) * (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : 1)) / 300), e.clientX - r.left, e.clientY - r.top);
       else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
     };
     // Safari's trackpad pinch; on iOS the pointers pinch instead
