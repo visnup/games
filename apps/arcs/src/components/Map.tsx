@@ -362,6 +362,14 @@ function remember<A extends unknown[], R>(f: (...args: A) => R) {
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
+/** Where a planet's art sits: off its slots' middle, nearer or farther from the center and a little to one side, by system. */
+function orbit(s: number, [x, y]: number[]) {
+  const [u, v] = [1, 2].map((k) => (((Math.sin(s * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1);
+  const d = Math.hypot(x, y);
+  const [out, side] = [(u - 0.5) * 70, (v - 0.5) * 36];
+  return { cx: x + (x / d) * out - (y / d) * side, cy: y + (y / d) * out + (x / d) * side };
+}
+
 export function Map({
   game,
   lit,
@@ -509,7 +517,7 @@ export function Map({
             )}
             {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <PlanetImage seed={s} cx={planet.middle[0]} cy={planet.middle[1]} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
+                <PlanetImage seed={s} {...orbit(s, planet.middle)} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
               </g>
             )}
             {gate && (
