@@ -3,7 +3,7 @@ import { useId } from "react";
 
 const KINDS = ["bands", "craters", "cracks", "plates"] as const;
 
-/** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed`, stippled shade and sometimes a moon. */
+/** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed`, stippled shade and 0 to 3 moons. */
 export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
   const id = useId();
   const rng = mulberry32(seed * 7919 + 1);
@@ -72,7 +72,8 @@ export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; c
     const from = half * between(0.1, 0.5);
     return `M${(ux * from - uy * o).toFixed(1)},${(uy * from + ux * o).toFixed(1)}L${(ux * half - uy * o).toFixed(1)},${(uy * half + ux * o).toFixed(1)}`;
   });
-  const moon = rng() < 0.35 ? { t: rng() * 2 * Math.PI, R: between(r / 10, r / 6) } : null;
+  const start = rng() * 2 * Math.PI;
+  const moons = Array.from({ length: Math.floor(rng() * 4) }, (_, i) => ({ t: start + (i * 2 * Math.PI) / 3 + between(-0.4, 0.4), R: between(r / 12, r / 6), d: between(1.3, 2.2) }));
   return (
     <g transform={`translate(${cx} ${cy})`} stroke={color} fill="none" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none">
       <clipPath id={id}>
@@ -92,7 +93,9 @@ export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; c
       </g>
       <path d={loop(0, 0, r, 0.012)} strokeWidth={1.4} />
       <path d={loop(0.6, -0.4, r * 1.005, 0.015)} strokeWidth={0.6} opacity={0.6} />
-      {moon && <path d={loop((r + moon.R * 1.6) * Math.cos(moon.t), (r + moon.R * 1.6) * Math.sin(moon.t), moon.R, 0.03)} strokeWidth={1} />}
+      {moons.map(({ t, R, d }, i) => (
+        <path key={`m${i}`} d={loop((r + R * d) * Math.cos(t), (r + R * d) * Math.sin(t), R, 0.03)} strokeWidth={1} />
+      ))}
     </g>
   );
 }
