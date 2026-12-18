@@ -32,15 +32,24 @@ export function how(c: Choice) {
 /** Where the map stands while picking: a system, and a move's destination from it. */
 export type Picking = { at: number | null; to: number | null };
 
+/** The one system a Catapult's next leg leaves from: every option is to stop or to move on from there. */
+export function onward(d: Decision | null) {
+  const moves = d?.options.filter((c) => c.kind === "move") ?? [];
+  const from = new Set(moves.map((c) => (c as Of<"move">).from));
+  return d && from.size === 1 && d.options.some((c) => c.kind === "stop") && moves.length === d.options.length - 1 ? [...from][0] : null;
+}
+
 /** The systems to light on the map: a picked system's move destinations, or else every system an option involves. */
 export function lit(d: Decision | null, { at }: Picking): Set<number> {
   if (!d) return new Set();
+  at ??= onward(d);
   if (at !== null) return new Set(d.options.flatMap((c) => (c.kind === "move" && c.from === at ? [c.to] : [])));
   return new Set(d.options.flatMap((c) => (c.kind === "move" ? [c.from] : "system" in c && c.system !== undefined ? [c.system] : [])));
 }
 
 /** What a click on system `s` picks: a destination for the picked system's ships, or a new system. */
 export function pick(d: Decision | null, { at }: Picking, s: number | null): Picking {
+  at ??= onward(d);
   if (d && at !== null && s !== null && s !== at && d.options.some((c) => c.kind === "move" && c.from === at && c.to === s)) return { at, to: s };
   return { at: s === at ? null : s, to: null };
 }
@@ -120,6 +129,17 @@ export function Prompt({
   if (rerolls.length === options.length && rerolls.length > 1) return <Reroll header={header("Reroll skirmish dice?")} options={rerolls} choose={choose} />;
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
   if (at === null && slip !== null) return <Move key={`slip-${slip}`} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
+  const gate = onward(decision);
+  if (gate !== null && at === null)
+    return (
+      <>
+        {header("Keep moving?")}
+        <p className="hint -mx-2 mt-0 mb-2 px-2">Catapult: ships that leave a Loyal starport may keep moving, and drop ships off along the way. They stop at a planet or at a gate someone else controls. Your ships reached {place(gate)}. Click a lit system to move some or all of them on.</p>
+        <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
+          Stop at {place(gate)}
+        </button>
+      </>
+    );
   if (at === null) {
     const moves = of(options, "move");
     const battles = of(options, "battle");
