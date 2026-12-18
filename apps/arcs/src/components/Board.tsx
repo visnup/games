@@ -171,7 +171,8 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const [planets, setPlanets] = useStored("showPlanets", true);
 
   useEffect(() => {
-    if (!decision || mine) return;
+    // /test/game's games aren't in Convex
+    if (!decision || mine || saved._id === "test") return;
     const timeout = setTimeout(() => nudge({ game: saved._id }), 35e3);
     return () => clearTimeout(timeout);
   }, [decision, mine, nudge, saved._id]);
