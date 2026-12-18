@@ -362,6 +362,9 @@ function remember<A extends unknown[], R>(f: (...args: A) => R) {
 }
 
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
+/** A planet's number, from the game's seed and its system. */
+const look = (seed: number, s: number) => (Math.imul(Math.imul(seed, 2654435761) ^ s, 2246822519) >>> 16) % 10007;
+
 /** Where a planet's art sits: off its slots' middle, nearer or farther from the center and a little to one side, by system. */
 function orbit(s: number, [x, y]: number[]) {
   const [u, v] = [1, 2].map((k) => (((Math.sin(s * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1);
@@ -397,6 +400,7 @@ export function Map({
   all,
   counts = false,
   planets = true,
+  seed = 0,
   boxes = false,
 }: {
   game: Game;
@@ -406,6 +410,8 @@ export function Map({
   all: boolean;
   counts?: boolean;
   planets?: boolean;
+  /** Gives each game its own planets. */
+  seed?: number;
   /** Outlines each fleet's block, and dots the spot its system's fleets would rather be near. */
   boxes?: boolean;
 }) {
@@ -531,7 +537,7 @@ export function Map({
             )}
             {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <PlanetImage seed={s} {...orbit(s, planet.middle)} r={26 + ((s * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} />
+                <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} />
               </g>
             )}
             {gate && (
