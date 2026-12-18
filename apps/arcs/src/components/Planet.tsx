@@ -1,10 +1,10 @@
 import { mulberry32 } from "kit/rng.ts";
-import { useId } from "react";
+import { memo, useId } from "react";
 
 const KINDS = ["bands", "craters", "cracks", "plates", "storms"] as const;
 
 /** A planet drawn in ink like the printed map's, `r` around (`cx`, `cy`) in `color`: a sketchy outline, a surface by `seed`, stippled shade, and maybe rings, a bite broken off, a belt of rocks or up to 2 moons. */
-export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
+export const Planet = memo(function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
   const id = useId();
   const rng = mulberry32(seed * 7919 + 1);
   const between = (a: number, b: number) => a + (b - a) * rng();
@@ -138,15 +138,9 @@ export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; c
       <g mask={`url(#${id}-bite)`}>
         <circle r={r} fill={color} stroke="none" opacity={0.1} />
         <g clipPath={`url(#${id})`} strokeWidth={0.8} opacity={0.75}>
-          {hatch.map((d, i) => (
-            <path key={`h${i}`} d={d} strokeWidth={0.5} opacity={0.6} />
-          ))}
-          {lines.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
-          {dots.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={0.8} fill={color} stroke="none" />
-          ))}
+          <path d={hatch.join("")} strokeWidth={0.5} opacity={0.6} />
+          <path d={lines.join("")} />
+          <path d={dots.map(([x, y]) => `M${x.toFixed(1)},${y.toFixed(1)}h0`).join("")} strokeWidth={1.6} />
         </g>
         <path d={loop(0, 0, r, 0.012)} strokeWidth={1.4} />
         <path d={loop(0.6, -0.4, r * 1.005, 0.015)} strokeWidth={0.6} opacity={0.6} />
@@ -175,4 +169,4 @@ export function Planet({ seed, cx, cy, r, color }: { seed: number; cx: number; c
       ))}
     </g>
   );
-}
+});
