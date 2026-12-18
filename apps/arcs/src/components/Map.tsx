@@ -373,6 +373,16 @@ function orbit(s: number, [x, y]: number[]) {
   return { cx: x + (x / d) * out - (y / d) * side, cy: y + (y / d) * out + (x / d) * side };
 }
 
+/** `t` of `a` and the rest `b`, both as #rrggbb. */
+const mix = (a: string, b: string, t: number) =>
+  `#${[1, 3, 5]
+    .map((i) =>
+      Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+
 const washes = new globalThis.Map<string, { href: string; x: number; y: number; w: number; h: number }>();
 
 /** Blurred blots as a watercolor wash, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
@@ -536,7 +546,7 @@ export function Map({
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s, FAR)} />
                 </clipPath>
-                <Wash id={`planet ${s} ${clusters.join()}`} clip={wedge(s, FAR)} blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, "#0c0a1c", 0.55])} />
+                <Wash id={`planet ${s} ${clusters.join()}`} clip={wedge(s, FAR)} blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55])} />
               </>
             )}
             {planets && planet && (
