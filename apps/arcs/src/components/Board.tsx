@@ -287,7 +287,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
             onClick={() => setOpen(true)}
           >
-            {game.over ? "Game over" : scoring ? "Chapter scored" : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
+            {game.over ? "Game over" : scoring ? `Chapter ${picks[at - 1].chapter} scored` : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
           </button>
         ) : game.over ? (
           <>
@@ -303,7 +303,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         ) : scoring ? (
           <>
             <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center ${pad}`} style={{ color: SEATS[seat], opacity: 1 }}>
-              Chapter scored
+              Chapter {picks[at - 1].chapter} scored
             </h2>
             <Scores scoring={scoring} game={game} who={who} />
             <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
