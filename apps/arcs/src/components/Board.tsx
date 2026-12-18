@@ -594,7 +594,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
         </g>
       ))}
       {["+2", "+3"].map((b, i) => (
-        <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-[#f2b134] text-[9px]">
+        <text key={b} x={col(6 + i) + 12} y={9} textAnchor="middle" className="fill-white text-[9px] opacity-50">
           <title>{`Building this city adds ${b} Power to each ambition won`}</title>
           {b}
         </text>
