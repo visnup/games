@@ -181,7 +181,10 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
     const interval = setInterval(() => setTick(Math.floor(Date.now() / 5e3) * 5e3), 5e3);
     return () => clearInterval(interval);
   }, []);
-  const active = useQuery(api.players.active, { table: saved.table, now: tick });
+  // each new tick loads afresh: keep the last answer meanwhile, or gone seats flicker
+  const fresh = useQuery(api.players.active, { table: saved.table, now: tick });
+  const [active, setActive] = useState(fresh);
+  if (fresh !== undefined && fresh !== active) setActive(fresh);
   const awaited = held ?? decision?.seat;
   const person = awaited === undefined ? undefined : saved.seats[awaited];
   const gone = saved.seats.flatMap((s, i) => (active && "player" in s && !active.some((p) => p._id === s.player) ? [i] : []));
