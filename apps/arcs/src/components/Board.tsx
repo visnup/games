@@ -9,8 +9,8 @@ import type { bot } from "../../convex/schema";
 import { Campaign, UPGRADES } from "../campaign.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, SUITS } from "../cards.ts";
-import { cardName, cardTitle, describe, FATE_NAMES, faceDown, say, systems } from "../describe.ts";
-import { type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
+import { type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
@@ -269,6 +269,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             </button>
           )}
         </div>
+        {open && viewing === null && !game.over && !scoring && game.battle && <Fight game={game} who={who} />}
         {viewing !== null ? (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
@@ -1213,5 +1214,50 @@ function Key({ x, y }: { x: number; y: number }) {
         d="M76,166C11,160 -22,83 18,33C31,16 47,8 75,3C110,-4 128,2 143,26C147,32 155,40 159,41C162,42 184,40 194,38C217,35 263,22 295,10C315,2 321,1 329,5C334,6 335,10 337,24C338,31 338,32 336,36C335,40 327,48 325,48C323,48 328,62 333,72C341,88 343,96 341,100C340,103 330,107 319,110C305,114 301,111 300,95C298,68 289,53 275,53C270,53 267,55 265,59C263,63 263,64 266,82C269,110 268,118 259,121C249,124 241,115 230,84C227,77 224,70 223,69C219,66 202,68 184,74C169,79 166,84 163,99C156,135 128,163 95,166C92,166 87,166 86,166C85,167 80,166 76,166ZM98,120C109,117 119,104 124,90C128,79 125,68 114,54C96,30 86,28 61,41C38,53 32,72 44,95C48,103 59,114 67,118C77,123 88,124 98,120Z"
       />
     </svg>
+  );
+}
+
+const ROLLED: [keyof Face, string, string][] = [
+  ["hit", "hit", "hits"],
+  ["building", "on buildings", "on buildings"],
+  ["key", "key", "keys"],
+  ["self", "self-hit", "self-hits"],
+  ["intercept", "intercept", "intercept"],
+];
+
+/** The battle under way: who's fighting where, the dice once rolled, and each side's pieces there. */
+function Fight({ game, who }: { game: Game; who: (s: number) => string }) {
+  const { attacker, defender, system: s, roll } = game.battle!;
+  const rolled = ROLLED.filter(([k]) => roll[k]);
+  const side = (seat: number) => {
+    const color = tint(game, seat);
+    const buildings = game.buildings[s].filter((b) => b?.owner === seat);
+    return (
+      <div className="flex items-center gap-1.5">
+        <span className="w-16 truncate" style={{ color }}>
+          {who(seat)}
+        </span>
+        {Array.from({ length: game.fresh[s][seat] }, (_, i) => (
+          <Icon key={`f${i}`} name="ship" color={color} className="size-4" />
+        ))}
+        {Array.from({ length: game.damaged[s][seat] }, (_, i) => (
+          <Icon key={`d${i}`} name="broken" color={color} className="size-4" />
+        ))}
+        {buildings.map((b, i) => (
+          <Building key={i} kind={b!.kind} color={color} className={`size-4 ${b!.damaged ? "opacity-50" : ""}`} />
+        ))}
+        {!game.fresh[s][seat] && !game.damaged[s][seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
+      </div>
+    );
+  };
+  return (
+    <div className="mb-2 flex flex-col gap-1 rounded-lg bg-white/5 p-2 text-sm">
+      <div>
+        <span style={{ color: tint(game, attacker) }}>{who(attacker)}</span> attacks <span style={{ color: tint(game, defender) }}>{who(defender)}</span> at {place(s)}
+        {rolled.length > 0 && <span className="opacity-70"> · rolled {rolled.map(([k, one, many]) => (k === "intercept" ? one : `${roll[k]} ${roll[k] > 1 ? many : one}`)).join(", ")}</span>}
+      </div>
+      {side(attacker)}
+      {side(defender)}
+    </div>
   );
 }
