@@ -384,7 +384,7 @@ function losses(a: Pieces, b: Pieces, seat: number) {
   return out.join(", ");
 }
 
-/** Each way `seat`'s hits in a row can end, with the picks that get there, or null when it's one pick. */
+/** Each way `seat`'s hits in a row can end, with the picks that get there, or null when it isn't hits. */
 export function batches(game: Game, decision: Decision, who: (s: number) => string): { picks: number[]; text: string }[] | null {
   if (!hitting(decision) || !game.battle) return null;
   const { system: s, attacker, defender } = game.battle;
@@ -407,7 +407,6 @@ export function batches(game: Game, decision: Decision, who: (s: number) => stri
     frontier = [...next.values()];
   }
   const out = [...done.values()];
-  if (!out.some((o) => o.picks.length > 1)) return null;
   return out.map(({ g, picks }) => {
     const text = [defender, attacker]
       .map((seat) => [seat, losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat)] as const)
