@@ -182,23 +182,26 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const corner = useRef<HTMLDivElement>(null);
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_20rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
-      <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
-        <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
+      <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
+        <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
           <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} view={view} decision={mine} choose={choose} corner={corner} />
           <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
             <Ambitions game={game} />
           </div>
         </div>
-        <div ref={frame} className="-mx-2 min-h-0 flex-1 min-[900px]:mx-0" />
+        <div
+          ref={frame}
+          className="-mx-2 min-h-0 flex-1 min-[640px]:mx-0 min-[640px]:max-[900px]:sticky min-[640px]:max-[900px]:top-2 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-span-2 min-[640px]:max-[900px]:row-start-1 min-[640px]:max-[900px]:h-[calc(100svh-1rem)]"
+        />
         <Canvas
           width={MAP_SIZE}
           height={MAP_SIZE}
           clear={280}
           frame={frame}
           corner={corner}
-          className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[900px]:fixed! min-[900px]:inset-0"
+          className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[640px]:fixed! min-[640px]:inset-0"
           invert={invert}
           controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} />}
         >
@@ -207,7 +210,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       </div>
       <section
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? n : undefined}
-        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
+        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
@@ -284,7 +287,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           </button>
         )}
       </section>
-      <div className="glass flex flex-col gap-3 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
+      <div className="glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
         <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="min-[900px]:hidden">
@@ -429,7 +432,7 @@ function Seats({
   corner: React.RefObject<HTMLDivElement | null>;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-1 min-[900px]:content-start">
+    <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-1 min-[900px]:content-start">
       {game.players.map((p) => (
         <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
           <div className="flex items-baseline gap-2">
@@ -491,7 +494,7 @@ function Seats({
           )}
         </section>
       ))}
-      <div ref={corner} className={`min-[900px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />
+      <div ref={corner} className={`min-[640px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />
     </div>
   );
 }
