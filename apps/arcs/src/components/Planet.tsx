@@ -1,5 +1,6 @@
 import { mulberry32 } from "kit/rng.ts";
 import { memo, useId } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const KINDS = ["bands", "craters", "cracks", "plates", "storms"] as const;
 
@@ -170,3 +171,22 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color }: { seed: n
     </g>
   );
 });
+
+const images = new Map<string, string>();
+
+/** A planet as one cached image: the browser paints it once instead of its paths, clips and masks on every pan. */
+export function PlanetImage({ seed, cx, cy, r, color }: { seed: number; cx: number; cy: number; r: number; color: string }) {
+  const half = 2.4 * r;
+  const key = `${seed} ${r} ${color}`;
+  let href = images.get(key);
+  if (!href) {
+    const svg = renderToStaticMarkup(
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} width={4 * half} height={4 * half}>
+        <Planet seed={seed} cx={0} cy={0} r={r} color={color} />
+      </svg>,
+    );
+    href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    images.set(key, href);
+  }
+  return <image href={href} x={cx - half} y={cy - half} width={2 * half} height={2 * half} className="pointer-events-none" />;
+}

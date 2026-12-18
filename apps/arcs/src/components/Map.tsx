@@ -3,7 +3,7 @@ import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
-import { Planet } from "./Planet";
+import { PlanetImage } from "./Planet";
 import { Building, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
@@ -509,7 +509,7 @@ export function Map({
             )}
             {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <Planet seed={s} cx={planet.middle[0]} cy={planet.middle[1]} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
+                <PlanetImage seed={s} cx={planet.middle[0]} cy={planet.middle[1]} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
               </g>
             )}
             {gate && (
