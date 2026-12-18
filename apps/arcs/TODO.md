@@ -167,6 +167,10 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 10. **Sleeping Golems.** The search redeals their kinds, but option labels name a sleeping Golem, and the boards don't draw a held one.
 11. **More decisions on the play area,** where they take effect, as moves, battles and Court cards are.
 12. **The test pages log a hydration mismatch.** The server's and the browser's floats differ in the last digits on `/test/ships` and `/test/game`. Round the map's coordinates if it ever shows on a real table.
+13. **A better chapter-end scoring screen.**
+14. **Show battles.** Mark a battle on the map while it happens: who attacked whom, and where.
+15. **Fewer choices after a battle.** Streamline the picks a battle leaves: what each side loses and gains.
+16. **Catapult moves read as a move, then another move decision.** Make the second leg read as part of the same move.
 
 ## Beyond the Reach
 
