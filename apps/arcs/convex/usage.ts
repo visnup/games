@@ -29,3 +29,21 @@ export const games = query({
     );
   },
 });
+
+/** Each table's newest game: what kind it is and who sits at it, for the home page's list of your tables. */
+export const tables = query({
+  args: { tables: v.array(v.string()) },
+  handler: async ({ db }, { tables }) =>
+    Promise.all(
+      tables.slice(0, 20).map(async (table) => {
+        const g = await db
+          .query("games")
+          .withIndex("byTable", (q) => q.eq("table", table))
+          .order("desc")
+          .first();
+        if (!g) return null;
+        const seats = await Promise.all(g.seats.map(async (s) => ("player" in s ? { name: (await db.get("players", s.player))?.name ?? null } : { bot: s.bot })));
+        return { table, campaign: !!g.campaign, leaders: !!g.leaders, seats, over: g.winner !== undefined };
+      }),
+    ),
+});

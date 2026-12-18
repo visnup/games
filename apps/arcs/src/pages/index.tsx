@@ -3,11 +3,15 @@ import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { LEVELS } from "../components/Board";
 import { snapshot, subscribe, visits } from "../tables.ts";
 
 export default function Home() {
   const router = useRouter();
   const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
+  const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
   return (
     <main className="grid min-h-dvh place-items-center p-4">
       <section className="panel w-full max-w-sm px-6 pt-10 pb-6 text-center">
@@ -22,12 +26,23 @@ export default function Home() {
           <>
             <h2 className="label mt-6 mb-2">Your tables</h2>
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-left text-sm">
-              {tables.map(({ table, at }) => (
-                <li key={table} className="flex justify-between gap-2">
-                  <Link href={`/${table}`}>{table}</Link>
-                  <span className="opacity-60">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-                </li>
-              ))}
+              {tables.map(({ table, at }, i) => {
+                const g = about?.[i];
+                return (
+                  <li key={table}>
+                    <div className="flex justify-between gap-2">
+                      <Link href={`/${table}`}>{table}</Link>
+                      <span className="opacity-60">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                    </div>
+                    {g && (
+                      <div className="text-xs opacity-60">
+                        {g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base game"}
+                        {g.over && ", over"} · {g.seats.map((s, j) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${j + 1}`))).join(", ")}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}
