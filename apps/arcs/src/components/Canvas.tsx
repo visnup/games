@@ -2,13 +2,14 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, which something covers. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner, or at `corner`'s top right when that shows. */
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, or above `cover`, which covers them. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner, or at `corner`'s top right when that shows. */
 export function Canvas({
   width,
   height,
   children,
   controls,
   clear = 0,
+  cover,
   frame,
   corner: at,
   className = "",
@@ -19,6 +20,8 @@ export function Canvas({
   children: React.ReactNode;
   controls?: React.ReactNode;
   clear?: number;
+  /** What covers the bottom: fitting centers above its top, in place of `clear`. */
+  cover?: React.RefObject<HTMLElement | null>;
   frame?: React.RefObject<HTMLElement | null>;
   corner?: React.RefObject<HTMLElement | null>;
   className?: string;
@@ -30,13 +33,18 @@ export function Canvas({
   const [corner, setCorner] = useState({ top: 0, right: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
+  // until someone pans or zooms, the map refits as what covers it changes size
+  const moved = useRef(false);
 
   const fit = () => {
     const r = ref.current!.getBoundingClientRect();
     const box = frame?.current?.getBoundingClientRect();
     const f = box?.width ? box : r;
+    moved.current = false;
+    const over = cover?.current?.getBoundingClientRect();
+    const below = over?.height ? Math.max(0, f.bottom - over.top) : clear;
     const s = Math.min(f.width / width, f.height / height, 1.5);
-    setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + (f.height - clear - height * s) / 2 });
+    setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + (f.height - below - height * s) / 2 });
     const c = at?.current?.getBoundingClientRect();
     const k = c?.width ? c : f;
     setCorner({ top: k.top - r.top, right: r.right - k.right });
@@ -55,7 +63,16 @@ export function Canvas({
     return () => removeEventListener("resize", resize);
   }, []);
 
+  useEffect(() => {
+    const el = cover?.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => !moved.current && refit());
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [cover]);
+
   const zoom = useCallback((f: number, cx?: number, cy?: number) => {
+    moved.current = true;
     const r = ref.current!.getBoundingClientRect();
     cx ??= r.width / 2;
     cy ??= r.height / 2;
@@ -77,7 +94,10 @@ export function Canvas({
       // a mouse wheel steps by lines (Firefox) or by whole notches of 100 or 120 and never sideways; a trackpad scrolls by uneven bits both ways
       else if (e.shiftKey || e.deltaMode === 1 || (e.deltaX === 0 && e.deltaY !== 0 && (Math.abs(e.deltaY) % 100 === 0 || Math.abs(e.deltaY) % 120 === 0)))
         zoom(Math.exp(((invert ? 1 : -1) * (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : 1)) / 300), e.clientX - r.left, e.clientY - r.top);
-      else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
+      else {
+        moved.current = true;
+        setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
+      }
     };
     // Safari's trackpad pinch; on iOS the pointers pinch instead
     let scale = 1;
@@ -125,6 +145,7 @@ export function Canvas({
       if (!dragged.current && Math.hypot(now.x - last.x, now.y - last.y) < 5) return;
       if (!dragged.current) ref.current!.setPointerCapture(e.pointerId);
       dragged.current = true;
+      moved.current = true;
       setView((v) => ({ ...v, x: v.x + now.x - last.x, y: v.y + now.y - last.y }));
     } else if (ps.size === 2) {
       const [other] = [...ps].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
@@ -132,6 +153,7 @@ export function Canvas({
       const before = Math.hypot(last.x - other.x, last.y - other.y);
       const after = Math.hypot(now.x - other.x, now.y - other.y);
       dragged.current = true;
+      moved.current = true;
       setView((v) => ({ ...v, x: v.x + (now.x - last.x) / 2, y: v.y + (now.y - last.y) / 2 }));
       zoom(after / before, (now.x + other.x) / 2 - r.left, (now.y + other.y) / 2 - r.top);
     }

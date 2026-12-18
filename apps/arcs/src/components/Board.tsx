@@ -193,6 +193,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement>(null);
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_20rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
@@ -212,6 +213,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           width={MAP_SIZE}
           height={MAP_SIZE}
           clear={280}
+          cover={box}
           frame={frame}
           corner={corner}
           className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[640px]:fixed! min-[640px]:inset-0"
@@ -231,6 +233,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         </Canvas>
       </div>
       <section
+        ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? n : undefined}
         className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
