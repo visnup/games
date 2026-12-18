@@ -72,12 +72,12 @@
   }
 
   .current {
-    box-shadow: inset -3px 0 0 0 var(--glow);
+    box-shadow: inset 3px 0 0 0 var(--glow);
   }
 
-  @media (min-width: 640px) and (max-width: 899.98px) {
+  @media (min-width: 900px) {
     .current {
-      box-shadow: inset 3px 0 0 0 var(--glow);
+      box-shadow: inset -3px 0 0 0 var(--glow);
     }
   }
 
