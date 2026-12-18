@@ -280,6 +280,14 @@ const layout = remember((clusters: number[]) => {
       return [...point(HOLE + 22 + v * (GATES - HOLE - 32), a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
     });
   };
+  /** A gate's nebula, as on the printed map: blurred pale and dark blots along its outer edge, each `[x, y, r, pale]`. */
+  const clouds = (s: number) => {
+    const { a0, a1 } = span(s);
+    return Array.from({ length: 12 }, (_, i) => {
+      const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 23.9 + i * 71.3 + k * 19.7) * 43758.5453) % 1) + 1) % 1);
+      return [...point(GATES + 4 - v * 6, a0 + ((i + u) / 12) * (a1 - a0)), 10 + w * 10, i % 3 ? 1 : 0];
+    });
+  };
   /** A planet's smudges of shadow, as on the printed map: blurred blots along its sides and at its inner end, each `[x, y, r]`. */
   const smudges = (s: number) => {
     const { a0, a1 } = span(s);
@@ -325,6 +333,7 @@ const layout = remember((clusters: number[]) => {
     wedge: remember(wedge),
     sides: remember(sides),
     smudges: remember(smudges),
+    clouds: remember(clouds),
     stars: remember(stars),
     inner: remember(inner),
     at,
@@ -372,7 +381,7 @@ export function Map({
 }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, sides, smudges, stars, inner, at, printed, cleft, nick, crack } = layout(clusters);
+  const { span, wedge, sides, smudges, clouds, stars, inner, at, printed, cleft, nick, crack } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -403,6 +412,11 @@ export function Map({
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
       <defs>
+        <radialGradient id="gate-vignette" gradientUnits="userSpaceOnUse" cx={0} cy={0} r={GATES}>
+          <stop offset={HOLE / GATES} stopColor="#1d1a27" />
+          <stop offset={0.88} stopColor="#26232f" />
+          <stop offset={1} stopColor="#302c3b" />
+        </radialGradient>
         <filter id="smudge" filterUnits="userSpaceOnUse" x={-FAR} y={-FAR} width={2 * FAR} height={2 * FAR}>
           <feGaussianBlur stdDeviation={16} />
         </filter>
@@ -477,7 +491,7 @@ export function Map({
                 ))}
               </radialGradient>
             )}
-            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "#26232f"}>
+            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
             {planet && (
@@ -487,6 +501,16 @@ export function Map({
                 </clipPath>
                 {smudges(s).map(([cx, cy, r], i) => (
                   <circle key={i} cx={cx} cy={cy} r={r} fill="#0c0a1c" opacity={0.55} />
+                ))}
+              </g>
+            )}
+            {gate && (
+              <g clipPath={`url(#clip-${s})`} filter="url(#smudge)" className="pointer-events-none">
+                <clipPath id={`clip-${s}`}>
+                  <path d={wedge(s)} />
+                </clipPath>
+                {clouds(s).map(([cx, cy, r, pale], i) => (
+                  <circle key={i} cx={cx} cy={cy} r={r} fill={pale ? "#bdb6cc" : "#0c0a1c"} opacity={pale ? 0.18 : 0.35} />
                 ))}
               </g>
             )}
