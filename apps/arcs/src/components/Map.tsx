@@ -517,7 +517,7 @@ export function Map({
             )}
             {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <PlanetImage seed={s} {...orbit(s, planet.middle)} r={46 + ((s * 37) % 7) * 4} color={RESOURCE_COLORS[TYPE[s]!]} />
+                <PlanetImage seed={s} {...orbit(s, planet.middle)} r={26 + ((s * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} />
               </g>
             )}
             {gate && (
