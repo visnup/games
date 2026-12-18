@@ -1225,39 +1225,56 @@ const ROLLED: [keyof Face, string, string][] = [
   ["intercept", "intercept", "intercept"],
 ];
 
-/** The battle under way: who's fighting where, the dice once rolled, and each side's pieces there. */
+/** The battle under way: who's fighting where, each side's pieces there, and the dice between them once rolled. */
 function Fight({ game, who }: { game: Game; who: (s: number) => string }) {
   const { attacker, defender, system: s, roll } = game.battle!;
-  const rolled = ROLLED.filter(([k]) => roll[k]);
+  const told = (keys: (keyof Face)[]) =>
+    ROLLED.filter(([k]) => keys.includes(k) && roll[k])
+      .map(([k, one, many]) => (k === "intercept" ? one : `${roll[k]} ${roll[k] > 1 ? many : one}`))
+      .join(", ");
+  const down = told(["hit", "building", "key"]);
+  const up = told(["self", "intercept"]);
   const side = (seat: number) => {
     const color = tint(game, seat);
     const buildings = game.buildings[s].filter((b) => b?.owner === seat);
     return (
-      <div className="flex items-center gap-1.5">
-        <span className="w-16 truncate" style={{ color }}>
+      <>
+        <span className="truncate" style={{ color }}>
           {who(seat)}
         </span>
-        {Array.from({ length: game.fresh[s][seat] }, (_, i) => (
-          <Icon key={`f${i}`} name="ship" color={color} className="size-4" />
-        ))}
-        {Array.from({ length: game.damaged[s][seat] }, (_, i) => (
-          <Icon key={`d${i}`} name="broken" color={color} className="size-4" />
-        ))}
-        {buildings.map((b, i) => (
-          <Building key={i} kind={b!.kind} color={color} className={`size-4 ${b!.damaged ? "opacity-50" : ""}`} />
-        ))}
-        {!game.fresh[s][seat] && !game.damaged[s][seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
-      </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {Array.from({ length: game.fresh[s][seat] }, (_, i) => (
+            <Icon key={`f${i}`} name="ship" color={color} className="size-4" />
+          ))}
+          {Array.from({ length: game.damaged[s][seat] }, (_, i) => (
+            <Icon key={`d${i}`} name="broken" color={color} className="size-4" />
+          ))}
+          {buildings.map((b, i) => (
+            <Building key={i} kind={b!.kind} color={color} className={`size-4 ${b!.damaged ? "opacity-50" : ""}`} />
+          ))}
+          {!game.fresh[s][seat] && !game.damaged[s][seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
+        </div>
+      </>
     );
   };
   return (
     <div className="mb-2 flex flex-col gap-1 rounded-lg bg-white/5 p-2 text-sm">
       <div>
         <span style={{ color: tint(game, attacker) }}>{who(attacker)}</span> attacks <span style={{ color: tint(game, defender) }}>{who(defender)}</span> at {place(s)}
-        {rolled.length > 0 && <span className="opacity-70"> · rolled {rolled.map(([k, one, many]) => (k === "intercept" ? one : `${roll[k]} ${roll[k] > 1 ? many : one}`)).join(", ")}</span>}
       </div>
-      {side(attacker)}
-      {side(defender)}
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
+        {side(attacker)}
+        {(down || up) && (
+          <>
+            <span className="opacity-70">Rolled</span>
+            <div className="flex flex-wrap justify-center gap-x-4 opacity-70">
+              {down && <span>{down} ↓</span>}
+              {up && <span>↑ {up}</span>}
+            </div>
+          </>
+        )}
+        {side(defender)}
+      </div>
     </div>
   );
 }

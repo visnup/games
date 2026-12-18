@@ -594,8 +594,8 @@ export function Map({
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s, planet ? 2 * RIM : undefined)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />}
             {game.battle?.system === s && (
               <g className="pointer-events-none animate-pulse" fill="none" strokeWidth={5}>
-                <path d={wedge(s, planet ? 2 * RIM : undefined)} stroke={tint(game, game.battle.attacker)} strokeDasharray="14 14" />
-                <path d={wedge(s, planet ? 2 * RIM : undefined)} stroke={tint(game, game.battle.defender)} strokeDasharray="14 14" strokeDashoffset={14} />
+                <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.attacker)} strokeDasharray="10 18" />
+                <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.defender)} strokeDasharray="10 18" strokeDashoffset={14} />
               </g>
             )}
             {gate ? (
