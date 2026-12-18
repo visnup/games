@@ -15,7 +15,7 @@ import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
-import { how, lit, pick, type Picking, played, Prompt } from "./Prompt";
+import { hitting, how, lit, pick, type Picking, type Pieces, pieces, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
@@ -322,7 +322,18 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             </button>
           </>
         ) : mine ? (
-          <Prompt key={n} game={game} seat={seat} who={who} decision={mine} picking={picking} setPicking={setPicking} choose={choose} chooseAll={chooseAll} battle={game.battle && <Fight game={game} who={who} />} />
+          <Prompt
+            key={n}
+            game={game}
+            seat={seat}
+            who={who}
+            decision={mine}
+            picking={picking}
+            setPicking={setPicking}
+            choose={choose}
+            chooseAll={chooseAll}
+            battle={game.battle && <Fight game={game} who={who} at={hitting(mine) ? game.battle.rolled : undefined} />}
+          />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
             <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>
@@ -1227,8 +1238,9 @@ const ROLLED: [keyof Face, string, string][] = [
 ];
 
 /** The battle under way: who's fighting where, each side's pieces there, and the dice between them once rolled. */
-function Fight({ game, who }: { game: Game; who: (s: number) => string }) {
+function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?: Pieces }) {
   const { attacker, defender, system: s, roll } = game.battle!;
+  const p = at ?? pieces(game, s);
   const told = (keys: (keyof Face)[]) =>
     ROLLED.filter(([k]) => keys.includes(k) && roll[k])
       .map(([k, one, many]) => (k === "intercept" ? one : `${roll[k]} ${roll[k] > 1 ? many : one}`))
@@ -1237,23 +1249,23 @@ function Fight({ game, who }: { game: Game; who: (s: number) => string }) {
   const up = told(["self", "intercept"]);
   const side = (seat: number) => {
     const color = tint(game, seat);
-    const buildings = game.buildings[s].filter((b) => b?.owner === seat);
+    const buildings = p.buildings.filter((b) => b?.owner === seat);
     return (
       <>
         <span className="truncate" style={{ color }}>
           {who(seat)}
         </span>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {Array.from({ length: game.fresh[s][seat] }, (_, i) => (
+          {Array.from({ length: p.fresh[seat] }, (_, i) => (
             <Icon key={`f${i}`} name="ship" color={color} className="size-4" />
           ))}
-          {Array.from({ length: game.damaged[s][seat] }, (_, i) => (
+          {Array.from({ length: p.damaged[seat] }, (_, i) => (
             <Icon key={`d${i}`} name="broken" color={color} className="size-4" />
           ))}
           {buildings.map((b, i) => (
             <Building key={i} kind={b!.kind} color={color} className={`size-4 ${b!.damaged ? "opacity-50" : ""}`} />
           ))}
-          {!game.fresh[s][seat] && !game.damaged[s][seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
+          {!p.fresh[seat] && !p.damaged[seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
         </div>
       </>
     );

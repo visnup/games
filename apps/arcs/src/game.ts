@@ -289,6 +289,8 @@ export type Battle = {
   ships?: number;
   /** Guild cards ransacked in this battle. */
   kept?: string[];
+  /** The system's pieces when the dice landed, for the site to show the hits against. */
+  rolled?: { fresh: number[]; damaged: number[]; buildings: (Building | null)[] };
   imperial?: boolean;
   judged?: boolean;
   guard?: boolean;
@@ -1594,6 +1596,7 @@ export class Game {
         if (roll.intercept && fresh && this.knows(attacker, "L06")) roll.intercept--;
         if (assaults && this.knows(defender, "L04")) roll.intercept++;
         this.log?.(`${attacker} battles ${defender} at ${name(system)}: ${JSON.stringify(roll)}`);
+        this.battle!.rolled = { fresh: [...this.fresh[system]], damaged: [...this.damaged[system]], buildings: this.buildings[system].map((b) => b && { ...b }) };
         const steps: Task[] = [
           { t: "raid", keys: roll.key },
           { t: "outrage" },

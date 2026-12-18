@@ -357,12 +357,15 @@ function Battle({ game, who, decision, options, choose }: { game: Game; who: (s:
 }
 
 const HITS = new Set(["fresh", "damaged", "city", "starport", "damaged city", "damaged starport"]);
-const hitting = (d: Decision | null) => !!d && d.options.every((c) => c.kind === "hit" && HITS.has(c.target));
+export type Pieces = { fresh: number[]; damaged: number[]; buildings: Game["buildings"][number] };
+/** A system's pieces, for a battle's hits to show against: as the dice landed, once some hits have. */
+export const pieces = (g: Game, s: number): Pieces => ({ fresh: g.fresh[s], damaged: g.damaged[s], buildings: g.buildings[s] });
+export const hitting = (d: Decision | null) => !!d && d.options.every((c) => c.kind === "hit" && HITS.has(c.target));
 const side = (g: Game) => (g.stack.at(-1) as { on?: string } | undefined)?.on === "attacker";
 const many = (k: number, one: string, more: string) => (k === 1 ? `a ${one}` : `${k} ${more}`);
 
-/** What happened to `seat`'s pieces at `s` between `a` and `b`: "destroy 2 ships, damage a city". */
-function losses(a: Game, b: Game, s: number, seat: number) {
+/** What happened to `seat`'s pieces between `a` and `b`: "destroy 2 ships, damage a city". */
+function losses(a: Pieces, b: Pieces, seat: number) {
   const out: string[] = [];
   const add = (fresh0: number, damaged0: number, fresh1: number, damaged1: number, one: string, more: string) => {
     const destroyed = fresh0 + damaged0 - fresh1 - damaged1;
@@ -370,12 +373,12 @@ function losses(a: Game, b: Game, s: number, seat: number) {
     if (destroyed) out.push(`destroy ${many(destroyed, one, more)}`);
     if (damaged) out.push(`damage ${many(damaged, one, more)}`);
   };
-  add(a.fresh[s][seat], a.damaged[s][seat], b.fresh[s][seat], b.damaged[s][seat], "ship", "ships");
+  add(a.fresh[seat], a.damaged[seat], b.fresh[seat], b.damaged[seat], "ship", "ships");
   for (const [kind, more] of [
     ["city", "cities"],
     ["starport", "starports"],
   ] as const) {
-    const count = (g: Game, damaged: boolean) => g.buildings[s].filter((x) => x?.owner === seat && x.kind === kind && x.damaged === damaged).length;
+    const count = (g: Pieces, damaged: boolean) => g.buildings.filter((x) => x?.owner === seat && x.kind === kind && x.damaged === damaged).length;
     add(count(a, false), count(a, true), count(b, false), count(b, true), kind, more);
   }
   return out.join(", ");
@@ -407,7 +410,7 @@ export function batches(game: Game, decision: Decision, who: (s: number) => stri
   if (!out.some((o) => o.picks.length > 1)) return null;
   return out.map(({ g, picks }) => {
     const text = [defender, attacker]
-      .map((seat) => [seat, losses(game, g, s, seat)] as const)
+      .map((seat) => [seat, losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat)] as const)
       .filter(([, l]) => l)
       .map(([seat, l]) => `${who(seat)}: ${l}`)
       .join(" · ");
