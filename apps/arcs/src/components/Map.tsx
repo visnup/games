@@ -517,10 +517,14 @@ export function Map({
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
-              // a vignette: the planet's color brightest around it, darkening toward the system's edges
+              // a vignette: the planet's color brightest around it, turning toward its second color and darkening toward the system's edges
               <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={300}>
                 {VIGNETTE.map(([at, mix]) => (
-                  <stop key={at} offset={at} style={{ stopColor: `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} ${mix}%, #14112a)` }} />
+                  <stop
+                    key={at}
+                    offset={at}
+                    style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, at * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, #14112a)` }}
+                  />
                 ))}
               </radialGradient>
             )}
