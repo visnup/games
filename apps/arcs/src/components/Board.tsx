@@ -129,7 +129,13 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             picks.findIndex((p) => keyOf(p) === keyOf(picks[at - 1])),
             at,
           )
-          .flatMap((p) => p.lines.flatMap((l) => say(l, who) ?? []).filter((l) => / scores/.test(l)))
+          .flatMap((p) =>
+            p.lines.flatMap((l) => {
+              // "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain"
+              const m = l.match(/^(\w+): [\d ]+(?: \(\d+\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
+              return m ? [{ ambition: m[1], after: m[2].split(" ").map(Number), gain: (m[3] ?? "").split(" ").map(Number) }] : [];
+            }),
+          )
       : null;
   useEffect(() => {
     if (at === end) return;
@@ -288,8 +294,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center ${pad}`} style={{ color: SEATS[seat], opacity: 1 }}>
               Chapter scored
             </h2>
-            <ul className="m-0 mb-2 flex list-none flex-col gap-0.5 p-0 text-sm">{scoring.length ? scoring.map((l, i) => <li key={i}>{l}</li>) : <li>No ambition scored.</li>}</ul>
-            <Standings game={game} who={who} />
+            <Scores scoring={scoring} game={game} who={who} />
             <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
               Start the next chapter
             </button>
@@ -340,6 +345,49 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
 }
 
 /** Each player's Power, most first. */
+/** A chapter's scoring as a table: each player's Power before, what each ambition gave them, and their Power after. */
+function Scores({ scoring, game, who }: { scoring: { ambition: string; after: number[]; gain: number[] }[]; game: Game; who: (s: number) => string }) {
+  if (!scoring.length) return <p className="m-0 mb-2 text-sm">No ambition scored.</p>;
+  const after = scoring.at(-1)!.after;
+  const before = scoring[0].after.map((p, s) => p - (scoring[0].gain[s] ?? 0));
+  const cell = "px-1.5 py-0.5 text-right tabular-nums";
+  return (
+    <table className="mb-1 w-full border-collapse text-sm">
+      <thead>
+        <tr className="opacity-60">
+          <th />
+          <th className={`${cell} font-normal`}>Before</th>
+          {scoring.map(({ ambition }) => (
+            <th key={ambition} className={`${cell} font-normal capitalize`}>
+              {ambition}
+            </th>
+          ))}
+          <th className={`${cell} font-normal`}>Power</th>
+        </tr>
+      </thead>
+      <tbody>
+        {game.players
+          .map((p) => p.seat)
+          .sort((a, b) => after[b] - after[a])
+          .map((s) => (
+            <tr key={s}>
+              <th className="py-0.5 pr-1.5 text-left font-normal" style={{ color: SEATS[s] }}>
+                {who(s)}
+              </th>
+              <td className={`${cell} opacity-60`}>{before[s]}</td>
+              {scoring.map(({ ambition, gain }) => (
+                <td key={ambition} className={cell}>
+                  {gain[s] ? `+${gain[s]}` : ""}
+                </td>
+              ))}
+              <td className={`${cell} font-semibold`}>{after[s]}</td>
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Standings({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
