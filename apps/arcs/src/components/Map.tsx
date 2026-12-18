@@ -370,6 +370,25 @@ function orbit(s: number, [x, y]: number[]) {
   return { cx: x + (x / d) * out - (y / d) * side, cy: y + (y / d) * out + (x / d) * side };
 }
 
+const washes = new globalThis.Map<string, { href: string; x: number; y: number; w: number; h: number }>();
+
+/** Blurred blots as a watercolor wash, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
+function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, number, number, string, number][] }) {
+  let wash = washes.get(id);
+  if (!wash) {
+    const m = 50;
+    const x = Math.min(...blots.map(([bx, , r]) => bx - r)) - m;
+    const y = Math.min(...blots.map(([, by, r]) => by - r)) - m;
+    const w = Math.max(...blots.map(([bx, , r]) => bx + r)) + m - x;
+    const h = Math.max(...blots.map(([, by, r]) => by + r)) + m - y;
+    // torn ragged by noise, softened, then mottled so no blot has a solid middle
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="3" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="70" xChannelSelector="R" yChannelSelector="G" result="torn"/><feGaussianBlur in="torn" stdDeviation="10" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="mottle"/><feComposite in="soft" in2="mottle" operator="in"/></filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
+    wash = { href: `data:image/svg+xml,${encodeURIComponent(svg)}`, x, y, w, h };
+    washes.set(id, wash);
+  }
+  return <image href={wash.href} x={wash.x} y={wash.y} width={wash.w} height={wash.h} className="pointer-events-none" />;
+}
+
 export function Map({
   game,
   lit,
@@ -428,9 +447,6 @@ export function Map({
           <stop offset={0.88} stopColor="#26232f" />
           <stop offset={1} stopColor="#302c3b" />
         </radialGradient>
-        <filter id="smudge" filterUnits="userSpaceOnUse" x={-FAR} y={-FAR} width={2 * FAR} height={2 * FAR}>
-          <feGaussianBlur stdDeviation={16} />
-        </filter>
         {Array.from({ length: 36 }, (_, i) => (
           <clipPath key={i} id={`token${i}`}>
             <circle cx={(i % 6) * CELL + CELL / 2} cy={Math.floor(i / 6) * CELL + CELL / 2} r={CELL / 2 - 1} />
@@ -506,14 +522,12 @@ export function Map({
               {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
             </path>
             {planet && (
-              <g clipPath={`url(#clip-${s})`} filter="url(#smudge)" className="pointer-events-none">
+              <>
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s, FAR)} />
                 </clipPath>
-                {smudges(s).map(([cx, cy, r], i) => (
-                  <circle key={i} cx={cx} cy={cy} r={r} fill="#0c0a1c" opacity={0.55} />
-                ))}
-              </g>
+                <Wash id={`planet ${s} ${clusters.join()}`} clip={wedge(s, FAR)} blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, "#0c0a1c", 0.55])} />
+              </>
             )}
             {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
@@ -521,14 +535,12 @@ export function Map({
               </g>
             )}
             {gate && (
-              <g clipPath={`url(#clip-${s})`} filter="url(#smudge)" className="pointer-events-none">
+              <>
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s)} />
                 </clipPath>
-                {clouds(s).map(([cx, cy, r, pale], i) => (
-                  <circle key={i} cx={cx} cy={cy} r={r} fill={pale ? "#bdb6cc" : "#0c0a1c"} opacity={pale ? 0.18 : 0.35} />
-                ))}
-              </g>
+                <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s).map(([cx, cy, r, pale]) => [cx, cy, r, pale ? "#bdb6cc" : "#0c0a1c", pale ? 0.18 : 0.35])} />
+              </>
             )}
             {gate &&
               stars(s).map(([sx, sy, size], i) => {
