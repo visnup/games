@@ -199,9 +199,11 @@ function Share() {
   return (
     <div className="mb-5 flex items-center gap-2 rounded-lg bg-white/10 py-1 pr-1 pl-3">
       <input aria-label="Table address" readOnly value={url} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none" onFocus={(e) => e.target.select()} />
-      <button className="primary px-3 py-1 text-sm disabled:opacity-40" disabled={!can} onClick={copy}>
-        {copied ? "Copied" : "Copy"}
-      </button>
+      {can && (
+        <button className="primary px-3 py-1 text-sm" onClick={copy}>
+          {copied ? "Copied" : "Copy"}
+        </button>
+      )}
     </div>
   );
 }
