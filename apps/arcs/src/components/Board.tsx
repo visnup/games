@@ -203,7 +203,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const box = useRef<HTMLElement>(null);
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_20rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
+    <div className="mx-auto grid max-w-[max(56rem,calc(100svh*1.9))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_20rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
       <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
