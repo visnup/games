@@ -36,10 +36,24 @@ export function Tip() {
       setTip({ text: el.getAttribute("data-tip")!, card, caption: el.getAttribute("data-caption"), nowrap: el.hasAttribute("data-nowrap"), x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below });
     };
     const hide = () => setTip(null);
+    // a touch has no hover: a tap on a card's name inside a button shows the card, and only a tap elsewhere on the button picks it
+    let touch = false;
+    const down = (e: PointerEvent) => (touch = e.pointerType === "touch");
+    const click = (e: MouseEvent) => {
+      const card = (e.target as Element).closest?.("[data-card]");
+      const button = card?.parentElement?.closest("button");
+      if (!touch || !button) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     document.addEventListener("pointerover", over);
+    document.addEventListener("pointerdown", down, true);
+    addEventListener("click", click, true);
     document.addEventListener("scroll", hide, true);
     return () => {
       document.removeEventListener("pointerover", over);
+      document.removeEventListener("pointerdown", down, true);
+      removeEventListener("click", click, true);
       document.removeEventListener("scroll", hide, true);
     };
   }, []);
