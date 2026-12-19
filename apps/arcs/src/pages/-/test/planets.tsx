@@ -1,6 +1,6 @@
 import Head from "next/head";
-import { Planet } from "../../components/Planet";
-import { RESOURCE_COLORS } from "../../components/Resource";
+import { Planet } from "../../../components/Planet";
+import { RESOURCE_COLORS } from "../../../components/Resource";
 
 /** Generated planets, a row per resource's color, to judge their style. */
 export default function Planets() {

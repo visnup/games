@@ -9,7 +9,7 @@ export const getServerSideProps: GetServerSideProps = async ({ query }) => (!pro
 
 /** Errors from browsers, Next's server and the bots, the most recent first. */
 export default function Errors() {
-  // fetched once, not subscribed, like /test/games
+  // fetched once, not subscribed, like /-/games
   const convex = useConvex();
   const [errors, setErrors] = useState<FunctionReturnType<typeof api.errors.list>>();
   useEffect(() => void convex.query(api.errors.list, {}).then(setErrors), [convex]);

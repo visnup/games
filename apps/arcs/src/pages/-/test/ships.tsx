@@ -1,9 +1,9 @@
 import Head from "next/head";
-import { Campaign } from "../../campaign.ts";
-import { Canvas } from "../../components/Canvas";
-import { Map, MAP_SIZE } from "../../components/Map";
+import { Campaign } from "../../../campaign.ts";
+import { Canvas } from "../../../components/Canvas";
+import { Map, MAP_SIZE } from "../../../components/Map";
 import { useRouter } from "next/router";
-import { mulberry32 } from "../../game.ts";
+import { mulberry32 } from "../../../game.ts";
 
 /** A campaign map with fleets of every size and mix, to check how ships draw. `?out=2,5` takes those clusters out of play, counting from 1. */
 export default function Ships() {

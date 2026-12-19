@@ -1,8 +1,8 @@
 import Head from "next/head";
 import { useSyncExternalStore } from "react";
-import { Canvas } from "../../components/Canvas";
-import { Map, MAP_SIZE } from "../../components/Map";
-import { Game, mulberry32 } from "../../game.ts";
+import { Canvas } from "../../../components/Canvas";
+import { Map, MAP_SIZE } from "../../../components/Map";
+import { Game, mulberry32 } from "../../../game.ts";
 
 /** A ship in every system, with an arrow from each to every neighbor, to check how move arrows curve. */
 export default function Arrows() {

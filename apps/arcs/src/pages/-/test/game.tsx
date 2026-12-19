@@ -1,9 +1,9 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Id } from "../../../convex/_generated/dataModel";
-import { Board } from "../../components/Board";
-import { replay } from "../../replay.ts";
+import type { Id } from "../../../../convex/_generated/dataModel";
+import { Board } from "../../../components/Board";
+import { replay } from "../../../replay.ts";
 
 /** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders` and `?split` set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. */
 export default function TestGame() {

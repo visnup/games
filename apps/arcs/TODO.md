@@ -4,14 +4,14 @@
 
 People play live since the Reddit post on 2026-12-18. These come before everything below.
 
-1. **Errors.** `/test/errors` lists them, but nothing alerts us yet. Check it after each deploy. Nobody has tested the reports from a bot or from Next's server.
+1. **Errors.** `/-/errors` lists them, but nothing alerts us yet. Check it after each deploy. Nobody has tested the reports from a bot or from Next's server.
 2. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `scripts/prod.ts` doesn't separate live games from abandoned ones yet. Make the check one command, `pnpm prod-check`, that exports, unzips and replays, and counts live games (a pick in the last day) apart. Run it before every engine push.
 3. **Convex I/O.** It reached the free plan's 1 GB on 2026-12-18, and `games:get` was the most of it. The `logs` branch keeps each game's log as one `logs` document, in place of a `decisions` row per pick. After it deploys, run `pnpm exec convex run games:pack --deployment visnup:arcs:prod` once to pack the old games. Then drop the `decisions` fallback in `load` and the table. Each pick still reads the whole log about four times on the server (`decide`, `state`, `record`), plus once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
 4. **New players bounce.** Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, then write the guide for new players.
 5. **A way to send feedback** from the game.
 6. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then log the game. It needs an index on the last pick's time to keep its reads small.
 7. **Convex's limits.** I/O hit the free plan's 1 GB on 2026-12-18. Nobody has checked what Convex does past a free-plan limit: throttle, or pause the deployment and every live game with it. Read the plan's terms, and check the usage page daily until the I/O work ships. Pro is the fallback.
-8. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/test/games`.
+8. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/games`.
 
 Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 
@@ -181,7 +181,7 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 9. **The review judges a plan by how Medium would finish it.** At /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
 10. **Sleeping Golems.** The search redeals their kinds, but option labels name a sleeping Golem, and the boards don't draw a held one.
 11. **More decisions on the play area,** where they take effect, as moves, battles and Court cards are.
-12. **The test pages log a hydration mismatch.** The server's and the browser's floats differ in the last digits on `/test/ships` and `/test/game`. Round the map's coordinates if it ever shows on a real table.
+12. **The test pages log a hydration mismatch.** The server's and the browser's floats differ in the last digits on `/-/test/ships` and `/-/test/game`. Round the map's coordinates if it ever shows on a real table.
 
 ## Beyond the Reach
 

@@ -1,7 +1,7 @@
 import Head from "next/head";
-import { Campaign } from "../../campaign.ts";
-import { Map } from "../../components/Map";
-import { mulberry32 } from "../../game.ts";
+import { Campaign } from "../../../campaign.ts";
+import { Map } from "../../../components/Map";
+import { mulberry32 } from "../../../game.ts";
 
 /** A campaign map with every token on it, face up and face down, to check how tokens draw. */
 export default function Tokens() {
