@@ -563,7 +563,7 @@ function Seats({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-1 min-[900px]:content-start">
-      {game.players.map((p) => (
+      {(you >= 0 ? [...game.players.slice(you + 1), ...game.players.slice(0, you + 1)] : game.players).map((p) => (
         <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
           <div className="flex items-baseline gap-2">
             <b className="truncate">
