@@ -211,18 +211,18 @@ export function Prompt({
     <>
       <div className="mb-2 flex items-center justify-between gap-2 pr-14">
         <h2 className="label m-0">{place(at)}</h2>
-        <button className="quiet text-sm" onClick={() => setPicking({ at: null, to: null })}>
+        <button className="quiet text-sm" onClick={() => setPicking(to === null ? { at: null, to: null } : { at, to: null })}>
           Back
         </button>
       </div>
       {to !== null ? (
-        <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} cancel={() => setPicking({ at, to: null })} />
+        <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} />
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
             <p className="hint -mx-2 my-0 px-2">
               Move ships from here: click a lit neighbor.
-              {gate === null && game.catapults(seat, at) && " Catapult: you’ll be able to keep moving for one action."}
+              {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving with one action."}
             </p>
           )}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
@@ -324,7 +324,7 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
 }
 
 /** How many fresh and damaged ships to move to `to`. */
-function Move({ options, to, verb = "Move", choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; verb?: string; choose: (i: number) => void; cancel: () => void }) {
+function Move({ options, to, verb = "Move", choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; verb?: string; choose: (i: number) => void; cancel?: () => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
   const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
@@ -335,9 +335,11 @@ function Move({ options, to, verb = "Move", choose, cancel }: { options: { c: Of
         <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>
           {verb}
         </button>
-        <button className="quiet" onClick={cancel}>
-          Elsewhere
-        </button>
+        {cancel && (
+          <button className="quiet" onClick={cancel}>
+            Elsewhere
+          </button>
+        )}
       </div>
     </div>
   );
