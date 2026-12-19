@@ -134,7 +134,7 @@ export function Prompt({
     return (
       <>
         {header("Keep moving?")}
-        <p className="hint -mx-2 mt-0 mb-2 px-2">Keep Catapulting: click a lit neighbor.</p>
+        <p className="hint -mx-2 mt-0 mb-2 px-2">Catapult: continue moving by clicking a lit neighbor.</p>
         <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           <li>
             <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
@@ -226,7 +226,7 @@ export function Prompt({
           {from.length > 0 && (
             <p className="hint -mx-2 my-0 px-2">
               Move ships from here: click a lit neighbor.
-              {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving with one action."}
+              {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving within one action."}
             </p>
           )}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
