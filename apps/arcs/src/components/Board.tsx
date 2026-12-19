@@ -239,8 +239,10 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             choose={choose}
             corner={corner}
             take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
+            only={wide && seat >= 0 ? "others" : undefined}
           />
           {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
+          {wide && seat >= 0 && <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} corner={corner} only="you" />}
         </div>
         <div
           ref={frame}
@@ -563,6 +565,7 @@ function Seats({
   choose,
   corner,
   take,
+  only,
 }: {
   game: Game;
   who: (s: number) => string;
@@ -575,10 +578,13 @@ function Seats({
   corner: React.RefObject<HTMLDivElement | null>;
   /** A watcher's way to take a bot's seat. */
   take?: (seat: number) => void;
+  /** Just your seat, or everyone else's. */
+  only?: "you" | "others";
 }) {
+  const rotated = you >= 0 ? [...game.players.slice(you + 1), ...game.players.slice(0, you + 1)] : game.players;
   return (
     <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-1 min-[900px]:content-start">
-      {(you >= 0 ? [...game.players.slice(you + 1), ...game.players.slice(0, you + 1)] : game.players).map((p) => (
+      {rotated.filter((p) => !only || (p.seat === you) === (only === "you")).map((p) => (
         <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
           <div className="flex items-baseline gap-2">
             <b className="truncate">
@@ -644,7 +650,7 @@ function Seats({
           )}
         </section>
       ))}
-      <div ref={corner} className={`min-[640px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />
+      {!only && <div ref={corner} className={`min-[640px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />}
     </div>
   );
 }
