@@ -45,8 +45,7 @@ function rulings() {
     } else if ((line.startsWith("- ") || line.startsWith("  ")) && keep) {
       if (line.startsWith("- ")) dropping = held(line);
       if (!dropping) out.push(line);
-    }
-    else if (line.trim()) keep = false;
+    } else if (line.trim()) keep = false;
   }
   return out;
 }
@@ -123,7 +122,9 @@ const lines = [
   ...rules(read<Rule[]>(`${ARCS}rules/rules.yml`), "", 2),
   "# The rules FAQ",
   "",
-  ...read<{ q: string; a: string; rules?: string[] }[]>(`${ARCS}rules/faq.yml`).filter((e) => !held(`${e.q} ${e.a}`)).flatMap((e) => [`- Q: ${clean(e.q)}`, `  A: ${clean(e.a)}`, `  Rules: ${(e.rules ?? []).join(", ")}`, ""]),
+  ...read<{ q: string; a: string; rules?: string[] }[]>(`${ARCS}rules/faq.yml`)
+    .filter((e) => !held(`${e.q} ${e.a}`))
+    .flatMap((e) => [`- Q: ${clean(e.q)}`, `  A: ${clean(e.a)}`, `  Rules: ${(e.rules ?? []).join(", ")}`, ""]),
   "# The cards",
   "",
   "Each card lists its errata and FAQ under it.",

@@ -338,9 +338,7 @@ const layout = remember((clusters: number[]) => {
     stars: remember(stars),
     inner: remember(inner),
     at,
-    point,
     printed: remember(printed),
-    radial,
     cleft: remember(cleft),
     nick: remember(nick),
     crack: remember((a: number, r0: number, r1: number) => rift(a, r0, r1, 4, 0.3)),
@@ -361,7 +359,6 @@ function remember<A extends unknown[], R>(f: (...args: A) => R) {
   };
 }
 
-/** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 /** A planet's number, from the game's seed and its system. */
 const look = (seed: number, s: number) => (Math.imul(Math.imul(seed, 2654435761) ^ s, 2246822519) >>> 16) % 10007;
 
@@ -402,6 +399,7 @@ function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, n
   return <image href={wash.href} x={wash.x} y={wash.y} width={wash.w} height={wash.h} className="pointer-events-none" />;
 }
 
+/** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({
   game,
   lit,

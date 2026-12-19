@@ -62,10 +62,7 @@ test("7.6 Secure: all Loyal agents return to your supply and all Rival agents ar
   g.players[0].agents = 7;
   g.act(0, { kind: "secure", card: 0 });
   g.decision();
-  assert.deepEqual(
-    [g.players[0].agents, g.players[0].captives[1], g.players[0].captives[2], g.players[0].captives[0]],
-    [10, 2, 1, 0],
-  );
+  assert.deepEqual([g.players[0].agents, g.players[0].captives[1], g.players[0].captives[2], g.players[0].captives[0]], [10, 2, 1, 0]);
   assert.deepEqual(ids(g.players[0]), ["BC05"]);
 });
 
@@ -80,10 +77,7 @@ test("7.6 Secure: the card drawn from the Court deck refills the same spot", () 
   const top = g.courtDeck[0];
   g.act(0, { kind: "secure", card: 2 });
   g.decision();
-  assert.deepEqual(
-    g.court.map((c) => c.card.id).slice(0, 2),
-    ["BC05", "BC04"],
-  );
+  assert.deepEqual(g.court.map((c) => c.card.id).slice(0, 2), ["BC05", "BC04"]);
   assert.equal(g.court[2].card.id, top.id);
   assert.equal(g.court[3].card.id, "BC11");
   assert.deepEqual(g.court[2].agents, [0, 0, 0]);

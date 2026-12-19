@@ -146,7 +146,7 @@ export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const swallowed = { n: 0 };
 
 /** What `campaignSearch` reports of a race: each option raced, its playouts' scores by deal, their mean and the spaces left at their end. */
-export type Race = (g: Game, d: Decision, pick: number, raced: { i: number; v: number[]; m: number; n: number; left: number }[]) => void;
+type Race = (g: Game, d: Decision, pick: number, raced: { i: number; v: number[]; m: number; n: number; left: number }[]) => void;
 
 /**
  * `base` in a campaign, but at action decisions it races `candidates`, and at card decisions every

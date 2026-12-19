@@ -31,4 +31,4 @@
 
 ## Tests
 
-`node --test 'src/**/*.test.ts'` runs the rules as tests, with a test for each Court card. It also plays 300 random games, the last 150 with Leaders & Lore. After each, it checks that every ship, city, agent, resource, Court card and action card is somewhere. `src/campaign.test.ts` covers the campaign, with a test for each C Fate. `src/kit.test.ts` covers Campaign Kit One.
+`node --test 'src/**/*.test.ts'` runs the rules as tests. `src/cards/<id>.test.ts` holds a test for each card, and `src/meta.test.ts` checks that every card has one. It also plays 300 random games, the last 150 with Leaders & Lore. After each, it checks that every ship, city, agent, resource, Court card and action card is somewhere. `src/campaign.test.ts` covers the campaign, with a test for each C Fate. `src/kit.test.ts` covers Campaign Kit One.

@@ -46,7 +46,7 @@ export function reach(seed: number, n: number) {
       for (const k in last) if (last[k]) (bump(`events ${k}`), hit.add(k));
     };
     for (let d = g.decision(); d; d = g.decision()) {
-      if (g.era !== era || g.chapter !== chapter) ((end(), ([era, chapter] = [g.era, g.chapter])));
+      if (g.era !== era || g.chapter !== chapter) (end(), ([era, chapter] = [g.era, g.chapter]));
       last = Object.fromEntries(Object.entries(CHAPTER).map(([k, f]) => [k, f(g)]));
       const i = bot.choose(g, d);
       const pick = d.options[i];
@@ -70,6 +70,9 @@ if (import.meta.main) {
   console.log(`${n} campaigns of fated in every seat, 2 to 4 players\n`);
   for (const k of [...Object.keys(AT), ...Object.keys(CHAPTER)]) console.log(`${(((t[`campaigns ${k}`] ?? 0) / n) * 100).toFixed(1).padStart(5)}% of campaigns, ${String(t[`events ${k}`] ?? 0).padStart(6)} times: ${k}`);
   console.log("\noption kinds: decisions offering them, times taken, offered beside stop, stop taken then");
-  const kinds = Object.keys(t).filter((k) => k.startsWith("offered ")).map((k) => k.slice(8));
-  for (const k of kinds.sort((a, b) => (t[`taken ${a}`] ?? 0) / t[`offered ${a}`] - (t[`taken ${b}`] ?? 0) / t[`offered ${b}`])) console.log(`${String(t[`offered ${k}`]).padStart(8)} ${String(t[`taken ${k}`] ?? 0).padStart(8)} ${String(t[`beside ${k}`] ?? 0).padStart(8)} ${String(t[`stopped ${k}`] ?? 0).padStart(8)}  ${k}`);
+  const kinds = Object.keys(t)
+    .filter((k) => k.startsWith("offered "))
+    .map((k) => k.slice(8));
+  for (const k of kinds.sort((a, b) => (t[`taken ${a}`] ?? 0) / t[`offered ${a}`] - (t[`taken ${b}`] ?? 0) / t[`offered ${b}`]))
+    console.log(`${String(t[`offered ${k}`]).padStart(8)} ${String(t[`taken ${k}`] ?? 0).padStart(8)} ${String(t[`beside ${k}`] ?? 0).padStart(8)} ${String(t[`stopped ${k}`] ?? 0).padStart(8)}  ${k}`);
 }

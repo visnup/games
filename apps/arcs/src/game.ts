@@ -36,7 +36,7 @@ export const MARKERS = [
   [2, 0, 4, 2],
 ];
 /** A 5-player game's markers: first, second and third place, then the same flipped. */
-export const MARKERS5 = [
+const MARKERS5 = [
   [6, 4, 2, 10, 5, 3],
   [4, 2, 1, 7, 4, 2],
   [3, 1, 0, 5, 2, 1],
@@ -437,8 +437,8 @@ export class Game {
       .slice(0, players + 1)
       .map((l) => l.id);
     // in reverse turn order, twice, the first pick on top
-    const picks = this.order().reverse();
-    this.stack.push({ t: "setup" }, ...[...picks, ...picks].reverse().map((seat): Task => ({ t: "draft", seat })));
+    const order = this.order();
+    this.stack.push({ t: "setup" }, ...[...order, ...order].map((seat): Task => ({ t: "draft", seat })));
   }
 
   /** Each player's starting pieces and resources: their leader's, or the setup card's. */

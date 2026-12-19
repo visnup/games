@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
+import { LEVELS } from "../../components/Board";
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -137,17 +138,16 @@ export default function Games() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
   const loadMore = useCallback(
-    async (from: string | null) => {
-      setStatus("LoadingMore");
-      const page = await convex.query(api.usage.games, { paginationOpts: { numItems: 100, cursor: from } });
-      setGames((games) => [...(from ? (games ?? []) : []), ...page.page]);
-      setCursor(page.continueCursor);
-      setStatus(page.isDone ? "Exhausted" : "CanLoadMore");
-    },
+    (from: string | null) =>
+      convex.query(api.usage.games, { paginationOpts: { numItems: 100, cursor: from } }).then((page) => {
+        setGames((games) => [...(from ? (games ?? []) : []), ...page.page]);
+        setCursor(page.continueCursor);
+        setStatus(page.isDone ? "Exhausted" : "CanLoadMore");
+      }),
     [convex],
   );
   useEffect(() => void loadMore(null), [loadMore]);
-  const now = Date.now();
+  const [now] = useState(Date.now);
   const [played, setPlayed] = useState(false);
   const shown = (games ?? []).filter((g) => !played || g.people > 0);
   const days = Map.groupBy(shown, (g) => day(g.created));
@@ -161,8 +161,7 @@ export default function Games() {
       <h1 className="label m-0 mb-4">Games</h1>
       <div className="mb-4 flex flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />
-          A person picked at least once
+          <input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />A person picked at least once
         </label>
       </div>
       {!games ? (
@@ -193,7 +192,7 @@ export default function Games() {
                       <Link href={`/${g.table}`}>{g.table}</Link>
                     </td>
                     <td>{kind(g)}</td>
-                    <td>{names(g.seats.map((s, i) => ("bot" in s ? (s.bot === "hard" ? "Hard" : "Medium") : (s.name ?? `Player ${i + 1}`))))}</td>
+                    <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${i + 1}`))))}</td>
                     <td className="text-right tabular-nums">{g.people}</td>
                     <td className="text-right tabular-nums">{g.bots}</td>
                     <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
@@ -206,7 +205,7 @@ export default function Games() {
         </table>
       )}
       {status === "CanLoadMore" && (
-        <button className="mx-auto mt-4 block" onClick={() => loadMore(cursor)}>
+        <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>
           Older games
         </button>
       )}

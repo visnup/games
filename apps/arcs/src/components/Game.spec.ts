@@ -63,7 +63,7 @@ async function playToTheEnd(page: Page, bots?: number) {
 async function play(page: Page, until: Locator, order: (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locator[], bots = 2e3) {
   const box = page.locator("[data-decision]");
   const k = {
-    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don't seize|Don't reroll|Stop)$/ }),
+    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don’t seize|Don’t reroll|Stop)$/ }),
     option: box.locator("button.option"),
     confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),

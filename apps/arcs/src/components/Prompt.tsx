@@ -416,7 +416,7 @@ function losses(a: Pieces, b: Pieces, seat: number) {
 }
 
 /** Each way `seat`'s hits in a row can end, with the picks that get there, or null when it isn't hits. */
-export function batches(game: Game, decision: Decision, who: (s: number) => string): { picks: number[]; text: string }[] | null {
+function batches(game: Game, decision: Decision, who: (s: number) => string): { picks: number[]; text: string }[] | null {
   if (!hitting(decision) || !game.battle) return null;
   const { system: s, attacker, defender } = game.battle;
   const on = side(game);

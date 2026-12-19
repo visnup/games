@@ -4,8 +4,7 @@ import type { Choice } from "../game.ts";
 import { TYPE } from "../map.ts";
 import { blank, s, turn } from "../test.ts";
 
-const taxes = (g: ReturnType<typeof blank>, system: number, slot = 0) =>
-  g.actions(0, ["tax"]).filter((c): c is Extract<Choice, { kind: "tax" }> => c.kind === "tax" && c.system === system && c.slot === slot);
+const taxes = (g: ReturnType<typeof blank>, system: number, slot = 0) => g.actions(0, ["tax"]).filter((c): c is Extract<Choice, { kind: "tax" }> => c.kind === "tax" && c.system === system && c.slot === slot);
 
 test("7.1.1.1 Tax: may choose a Loyal city or a Rival city you control, not one you don't", () => {
   const g = blank();
@@ -42,7 +41,10 @@ test("7.1.1.3 Tax: taxing a Rival city captures 1 of their agents even with no r
   // "If you tax a Rival city": a Loyal city captures nothing
   h.apply(taxes(h, own)[0]);
   h.decision();
-  assert.equal(h.players[0].captives.reduce((a, b) => a + b, 0), 0);
+  assert.equal(
+    h.players[0].captives.reduce((a, b) => a + b, 0),
+    0,
+  );
   assert.equal(h.players[0].slots.filter((r) => r === TYPE[own]).length, 1);
 });
 

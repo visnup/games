@@ -332,7 +332,10 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
   F12: {
     done: [],
     failed: [
-      { ...base("Call to Action", "F1206"), text: "**Crisis:** The player with the most resources takes the When Secured action.\n\n**When Secured:** Draw 1 action card from the bottom of the action discard pile. Discard Call to Action." },
+      {
+        ...base("Call to Action", "F1206"),
+        text: "**Crisis:** The player with the most resources takes the When Secured action.\n\n**When Secured:** Draw 1 action card from the bottom of the action discard pile. Discard Call to Action.",
+      },
       base("Silver-Tongues", "F1207"),
     ],
   },

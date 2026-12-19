@@ -78,7 +78,7 @@ const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d,
  * seat proposing, 3,000 campaigns called 13,578 Summits, and Rivals accepted all 11,433 proposals.
  * `plan` keeps only trades that both seats' playouts favor, so every proposal is accepted.
  */
-const FATED: Record<string, Step> = {
+export const FATED: Record<string, Step> = {
   /**
    * The Pacifist flips Witnesses, declares Empath, spends Psionic while it's declared, and walks Witnesses
    * and ships to the Psionic planets. Together they tied, 1.733× to 1.720× (40,000 campaigns), and took
@@ -303,7 +303,7 @@ const FATED: Record<string, Step> = {
    * The Conspirator: refill the Court with a Guild card of ours to place a Conspiracy whenever we
    * can. Without it, 1.588×.
    */
-  scheme: take("scheme"),
+  refill: take("scheme"),
   /** Take a resource from every Free city we raid. Without it, 1.676×. */
   plunder: take("plunder"),
   /** The Warden: claim a Fief whenever we can. Without it, 1.717×. With the Warden forced, 1.680× to 1.724×. */
@@ -359,7 +359,7 @@ const FATED: Record<string, Step> = {
    * With the Magnate forced (20,000 campaigns): 10.0 spaces left to 8.3, 0% complete to 0.2%, wins
    * 40.8% to 39.9%. Calling Summits alone changed nothing: no bot proposes in them.
    */
-  ship(g, d) {
+  exports(g, d) {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0) return;
     const p = c.players[d.seat];
@@ -368,7 +368,7 @@ const FATED: Record<string, Step> = {
   /**
    * The Partisan in Act I, when Medium wouldn't declare, leads its lowest card, so a Rival surpasses
    * and it can take the initiative back. Keeping the initiative advances nothing. With the Partisan
-   * forced and `surpass` on (20,000 campaigns): 7.0% complete to 7.5%, wins 37.9% to 37.8%. Leading
+   * forced and `retake` on (20,000 campaigns): 7.0% complete to 7.5%, wins 37.9% to 37.8%. Leading
    * low even when Medium would declare: 0.6% complete.
    */
   yield(g, d) {
@@ -382,7 +382,7 @@ const FATED: Record<string, Step> = {
    * the initiative. With the Partisan forced (20,000 campaigns): 6.0% complete to 6.9%, 5.0 spaces left
    * to 4.9, wins 38.2% to 38.5%. Seizing whenever it could lost: 4.8% complete, wins 33.9%.
    */
-  surpass(g, d) {
+  retake(g, d) {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0 || c.initiative === d.seat || c.seized !== null) return;
     return best(d, "play", (o) => (o.mode === "surpass" && (!c.surpass || o.card.number > c.surpass[1]) ? -o.card.number : null));
@@ -673,9 +673,9 @@ const KINDS: Record<string, Choice["kind"][]> = {
   upgrade: ["upgrade"],
   reclaim: ["secure", "influence"],
   raze: ["hit", "battle", "move"],
-  ship: ["summit", "export"],
+  exports: ["summit", "export"],
   yield: ["lead"],
-  surpass: ["play"],
+  retake: ["play"],
   throne: ["secure", "influence"],
   lore: ["secure", "influence"],
   spores: ["scrapShip"],
@@ -729,7 +729,7 @@ export const TRY: Record<string, Step> = {
     const stop = d.options.findIndex((o) => o.kind === "stop");
     if (stop < 0 || !d.options.some((o) => o.kind === "force")) return;
     const c = g as Campaign;
-    const worth = (i: number) => [1, 2, 3, 4].reduce((x, seed) => x + outlook(c, i, seed, [d.seat], false, 0)[0], 0);
+    const worth = (i: number) => [1, 2, 3, 4].reduce((x, seed) => x + outlook(c, i, seed, [d.seat], 0)[0], 0);
     let [pick, top] = [stop, worth(stop)];
     d.options.forEach((o, i) => {
       if (o.kind !== "force") return;
@@ -1052,23 +1052,7 @@ Object.assign(TRY, {
     const c = g as Campaign;
     if (c.era > 1 || (c.chapter === 1 && c.n >= 3)) return first(d, "leave");
   }),
-  /** Answer a Summit proposal like `answer`, counting each space the proposer advances as 2 Power against us. */
-  guard: (g, d) => guard(g as Campaign, d, 2),
-  /** `guard` at 4 Power a space. */
-  guard4: (g, d) => guard(g as Campaign, d, 4),
 } satisfies Record<string, Step>);
-function guard(c0: Campaign, d: Decision, power: number) {
-  const no = first(d, "answer", (c) => !c.accept);
-  const yes = first(d, "answer", (c) => c.accept);
-  if (no === undefined || yes === undefined) return no;
-  const t = c0.stack.at(-1) as { from: number; get?: unknown };
-  let gain = 0;
-  for (let seed = 1; seed <= 16; seed++) {
-    const [a, b] = [outlook(c0, yes, seed, [d.seat, t.from], true), outlook(c0, no, seed, [d.seat, t.from], true)];
-    gain += a[0] - b[0] + power * (a[1] - b[1]);
-  }
-  return gain > 0 || (gain === 0 && !t.get) ? yes : no;
-}
 Object.assign(TRY, {
   /** The Admiral in Act I attacks with Imperial ships whenever it can, at the most assault dice. */
   navy(g, d) {
@@ -1315,8 +1299,6 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   yard: ["build"],
   forges: ["foundry"],
   timing: ["secure", "influence", "resolve"],
-  guard: ["answer"],
-  guard4: ["answer"],
   navy: ["battle"],
   navy2: ["battle"],
   patrol: ["move"],
@@ -1337,7 +1319,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
  * Each of `seats`' Power margin less twice its objective left, after taking option `i` (if any) on a
  * copy of `c0` and playing on with `fated` to the end of the chapter `ahead` chapters on.
  */
-function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], spaces = false, ahead = 1): number[] {
+function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], ahead = 1): number[] {
   const c = c0.clone() as Campaign;
   c.rng = mulberry32(seed);
   const me = (bot ??= fated(PLAYER));
@@ -1349,7 +1331,7 @@ function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], 
   } catch {
     return seats.map(() => -30);
   }
-  return seats.map((s, k) => (spaces && k ? c.objective[s] : c.margin(s) - 2 * c.objective[s]));
+  return seats.map((s) => c.margin(s) - 2 * c.objective[s]);
 }
 
 /** The Negotiation actions a bot trades: resources by type, Favors, Captives, Trophies, the Empire and lore. */
@@ -1388,7 +1370,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
   const scored: { to: number; give: Deal | null; get: Deal | null; mine: number; theirs: number }[] = [];
   for (let to = 0; to < c0.n; to++) {
     if (to === me) continue;
-    const at = (seed: number) => outlook(c0, null, seed, [me, to], false, 0);
+    const at = (seed: number) => outlook(c0, null, seed, [me, to], 0);
     base.set(to, [1, 2].map(at));
     for (const give of tradable(c0, me, to)) {
       if (!offers.has(`${to} ${JSON.stringify(give)}`)) continue;
@@ -1405,7 +1387,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
         c.talking = false;
         let [mine, theirs] = [0, 0];
         for (let seed = 1; seed <= 2; seed++) {
-          const [a, b] = outlook(c, null, seed, [me, to], false, 0);
+          const [a, b] = outlook(c, null, seed, [me, to], 0);
           mine += a - base.get(to)![seed - 1][0];
           theirs += b - base.get(to)![seed - 1][1];
         }
@@ -1429,7 +1411,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
     const no = first(e, "answer", (o) => !o.accept)!;
     if (judge(c, e, 0) !== yes) continue;
     let gain = 0;
-    for (let seed = 1; seed <= 16; seed++) gain += outlook(c, yes, seed, [me], false, 0)[0] - outlook(c, no, seed, [me], false, 0)[0];
+    for (let seed = 1; seed <= 16; seed++) gain += outlook(c, yes, seed, [me], 0)[0] - outlook(c, no, seed, [me], 0)[0];
     if (gain > 0 && (!pick || gain > pick.gain)) pick = { i, gain, ...s };
   }
   if (!pick) return;
@@ -1553,9 +1535,9 @@ const OWN: Record<string, string> = {
   teach: "F8",
   plant: "F10",
   reclaim: "F16",
-  ship: "F3",
+  exports: "F3",
   yield: "F6",
-  surpass: "F6",
+  retake: "F6",
   suits: "F4",
   recover: "F4",
   shed: "F4",
@@ -1718,7 +1700,7 @@ export const PLAYER = [
 let bot: Policy | undefined;
 
 /** Summit steps too slow for a search's playouts, which play without them. */
-export const SLOW = ["summon", "propose", "guard", "guard4"];
+export const SLOW = ["summon", "propose"];
 
 /** Medium, with `PLAYER`'s, `add`'s and `FATED`'s steps first. `drop` leaves steps out, of any of those or Medium's. */
 export const fated = (drop: string | string[] = [], add: string[] = []): Policy => {
@@ -1753,7 +1735,7 @@ function judge(c0: Campaign, d: Decision, ahead: number): number | undefined {
   const no = first(d, "answer", (c) => !c.accept);
   const yes = first(d, "answer", (c) => c.accept);
   if (no === undefined || yes === undefined) return no;
-  const gains = Array.from({ length: 16 }, (_, i) => outlook(c0, yes, i + 1, [d.seat], false, ahead)[0] - outlook(c0, no, i + 1, [d.seat], false, ahead)[0]);
+  const gains = Array.from({ length: 16 }, (_, i) => outlook(c0, yes, i + 1, [d.seat], ahead)[0] - outlook(c0, no, i + 1, [d.seat], ahead)[0]);
   const mean = gains.reduce((a, b) => a + b) / 16;
   const se = Math.sqrt(gains.reduce((a, b) => a + (b - mean) ** 2, 0) / 15 / 16);
   const asked = (c0.stack.at(-1) as { get?: unknown }).get;

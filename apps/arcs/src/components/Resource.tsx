@@ -232,11 +232,15 @@ function rounded(d: number) {
  * A city or starport: its icon in a rounded triangle of its owner's color, pointing down for a starport so it reads
  * apart from a city. Without a color, the empty space for one, pointing up.
  */
-export function Building({ kind, color, outline: stroke = "rgb(255 255 255 / 0.5)", ...props }: { kind: "city" | "starport"; color?: string; outline?: string } & SVGProps<SVGSVGElement>) {
+export function Building({ kind, color, ...props }: { kind: "city" | "starport"; color?: string } & SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 100 92" role="img" aria-label={kind} {...props}>
       <title>{kind}</title>
-      {color ? <path d={rounded(7)} fill={color} transform={kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined} /> : <path d={rounded(4.5)} fill="rgb(32 27 61 / 0.7)" stroke={stroke} strokeWidth={3.8} />}
+      {color ? (
+        <path d={rounded(7)} fill={color} transform={kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined} />
+      ) : (
+        <path d={rounded(4.5)} fill="rgb(32 27 61 / 0.7)" stroke="rgb(255 255 255 / 0.5)" strokeWidth={3.8} />
+      )}
       {color && <Icon name={kind} color="#000" x={kind === "starport" ? 26 : 29} y={kind === "starport" ? 8 : 38} width={kind === "starport" ? 48 : 42} height={kind === "starport" ? 48 : 42} />}
     </svg>
   );

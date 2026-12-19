@@ -16,7 +16,10 @@ test("9.1 Prelude: any number and mix of resources may be spent, each optionally
   // "you may spend any number and mix of your resource tokens to optionally use their actions"
   assert.ok(options.some((c) => isDeepStrictEqual(c, fuel)));
   assert.ok(options.some((c) => isDeepStrictEqual(c, relic)));
-  assert.ok(options.some((c) => c.kind === "done"), "spending is optional");
+  assert.ok(
+    options.some((c) => c.kind === "done"),
+    "spending is optional",
+  );
   g.apply(fuel as never);
   g.apply(g.decision()!.options.find((c) => c.kind === "move")!);
   const after = g.decision()!.options;
@@ -58,8 +61,14 @@ test("9.2.1 Placing: after taking a resource you may rearrange your slots", () =
   const options = g.decision()!.options;
   // "At this time, you may rearrange any resources in your resource slots"
   const arranges = options.filter((c) => c.kind === "arrange");
-  assert.ok(arranges.some((c) => c.kind === "arrange" && c.slots[0] === "material"), "keeping the order is offered");
-  assert.ok(arranges.some((c) => c.kind === "arrange" && c.slots[0] === "fuel"), "swapping is offered");
+  assert.ok(
+    arranges.some((c) => c.kind === "arrange" && c.slots[0] === "material"),
+    "keeping the order is offered",
+  );
+  assert.ok(
+    arranges.some((c) => c.kind === "arrange" && c.slots[0] === "fuel"),
+    "swapping is offered",
+  );
 });
 
 test("9.2.1 Placing: you must discard resources you cannot hold, and choose which", () => {

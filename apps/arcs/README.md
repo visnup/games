@@ -1,6 +1,6 @@
 # Arcs
 
-Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players. Cole Wehrle designed it. Leder Games published it. Buried Giant Studios owns it now. This is a fan-made version you can play online at [arcs.visnup.com](https://arcs.visnup.com), with friends and with bots in the empty seats. It isn't affiliated with or endorsed by Buried Giant Studios or Leder Games.
+Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players. Cole Wehrle designed it. Leder Games published it. Buried Giant Studios owns it now. This is a fan-made version you can play online at [arcs.place](https://arcs.place), with friends and with bots in the empty seats. It isn't affiliated with or endorsed by Buried Giant Studios or Leder Games.
 
 The same engine plays millions of games against itself. What it learned is in two strategy guides:
 
@@ -38,7 +38,7 @@ Friends on the same network open the site by your computer's name or address on 
 
 ### Development
 
-- `node --test 'src/**/*.test.ts'` runs the rules as tests, about 8 s.
+- `node --test 'src/**/*.test.ts'` runs the rules as tests, about 13 s.
 - `pnpm test` runs those, then the browser tests against `pnpm dev`.
 - `node scripts/sim.ts --test <player>` plays base games. `node scripts/campaign.ts --test <player>` plays campaigns.
 - `CLAUDE.md` maps the code, and `docs/` explains each part: the engine, the bots, the campaign and the site.

@@ -1,6 +1,6 @@
 # Playing online
 
-The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.visnup.com. `pnpm dev` serves it at localhost:3050. Its local Convex backend is on 3250 and 3251. The site is titled Arcs.
+The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.place. `pnpm dev` serves it at localhost:3050. Its local Convex backend is on 3250 and 3251. The site is titled Arcs.
 
 ## Games and replays
 
@@ -22,10 +22,10 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.vi
 - To move, click a lit system, then a lit neighbor, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
 - Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, and a lit system on the map. Only moves and battles need a component.
 - Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third.
-- The log under the prompt says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.
+- The log, in the right column, says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.
 - The map lights the last pick's systems. Bots go by their seat's color.
 - The map draws campaign tokens from arcs-ttpg's token sheets (`set.jpg` and `set-back.jpg`), at half size in `public/tokens/`. It sizes them against cities as arcs-ttpg's templates do.
-- `/test/*` pages are diagnostics. `/test/tokens` lays out every token. `/test/ships` packs fleets, with `?out=` for clusters out of play. `/test/game?seed=n` replays a game of Medium bots.
+- `/test/*` pages are diagnostics. `/test/tokens` lays out every token. `/test/ships` packs fleets, with `?out=` for clusters out of play. `/test/game?seed=n` replays a game of Medium bots. `/test/games` lists every game, `/test/errors` the errors that browsers, Next's server and the bots reported, `/test/cards` every card, `/test/arrows` the move arrows and `/test/planets` the planets.
 
 ## Look
 

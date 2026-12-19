@@ -31,7 +31,8 @@ with `pnpm install`. Run an app's scripts from its own directory.
 - A file moves to the kit once it's the same in every app that has it. These are still copied,
   and drifting: `round.sh`, `learn.py`, `Game.tsx`, `Review.tsx` and the rest of `convex/`.
 - Change an engine freely. Online games in progress don't block a rule or decision change. Old
-  history and datasets matter only when the change means rerunning a baseline.
+  history and datasets matter only when the change means rerunning a baseline. arcs is the
+  exception: people play it live since 2026-12-18 (its `CLAUDE.md`).
 
 ## Deploys
 

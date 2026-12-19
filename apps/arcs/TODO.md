@@ -2,11 +2,18 @@
 
 ## First: online play
 
-People are playing since the Reddit post. These come before everything below.
+People play live since the Reddit post on 2026-12-18. These come before everything below.
 
-1. **A guide for new players.** Teach the online game to someone who hasn't played Arcs.
+1. **Errors.** `/test/errors` lists them, but nothing alerts us yet. Check it after each deploy. Nobody has tested the reports from a bot or from Next's server.
+2. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `scripts/prod.ts` doesn't separate live games from abandoned ones yet. Make the check one command, `pnpm prod-check`, that exports, unzips and replays, and counts live games (a pick in the last day) apart. Run it before every engine push.
+3. **Convex I/O.** It reached the free plan's 1 GB on 2026-12-18, and `games:get` was the most of it. The `logs` branch keeps each game's log as one `logs` document, in place of a `decisions` row per pick. After it deploys, run `pnpm exec convex run games:pack --deployment visnup:arcs:prod` once to pack the old games. Then drop the `decisions` fallback in `load` and the table. Each pick still reads the whole log about four times on the server (`decide`, `state`, `record`), plus once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
+4. **New players bounce.** Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, then write the guide for new players.
+5. **A way to send feedback** from the game.
+6. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then log the game. It needs an index on the last pick's time to keep its reads small.
+7. **Convex's limits.** I/O hit the free plan's 1 GB on 2026-12-18. Nobody has checked what Convex does past a free-plan limit: throttle, or pause the deployment and every live game with it. Read the plan's terms, and check the usage page daily until the I/O work ships. Pro is the fallback.
+8. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/test/games`.
 
-Later: steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
+Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 
 ## Today, 2026-12-16: find and fix engine bugs
 
@@ -82,12 +89,12 @@ Fix these before the next baseline, so one rerun covers them all. Each gets a te
    - Options nobody takes: Feudal Courts' token, Outrage Spreads' type, the Believer's Doctrine flip, the Admiral's Foundries alone, Command Chaos's enlist, Rivals declaring Edenguard and Blightkin, and card abilities never offered.
 2. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
 3. **Missing rules.** The Judge's Chosen doesn't use the Judge's Flagship board. Two rulings agree the Chosen takes any action with the Judge's pieces, uses the Flagship's Upgrades, and moves the Flagship only by choice (R83.b–d in step 0). The Caretaker's grand scraps are mandatory, but the card says "may" (R75.a). A Green Vault that changes hands should leave its resources with the old holder as unfrozen Captives (R110.b). A shipless player places 3 gate ships in Intermission step D, by the FAQ on 20.1.1, not at the Flagship's setup (R33.b). Breaking Gates at setup resolves only step 3, so ships and Blight stay on the blocked gate out of play (R89.a). The engine moves them to the Twisted Passage. Galactic Bards always asks about seizing before declaring, but its FAQ lets the player pick either order. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. `scripts/reach.ts` counted them on 2026-12-16 (`history/rulings.md`). Fix in order of reach: The Arbiter's chapter end (39% of campaigns), laws of a Fate nobody holds (33%), the Judge's Chosen (6%) and Golems in closed slots (3%). Three never came up in 1,500 campaigns.
-4. **The Leaders & Lore pack's gaps.** The pack's 8 leaders and 14 lore are in, with a test each in `game.test.ts`. The user ruled on its 7 open readings on 2026-12-17. `RULINGS.md` has each.
+4. **The Leaders & Lore pack's gaps.** The pack's 8 leaders and 14 lore are in, with a test each in `src/cards/<id>.test.ts`. The user ruled on its 7 open readings on 2026-12-17. `RULINGS.md` has each.
    - Empath's Vision rerolls only battle and Galactic Rifles dice. The campaign's other rolls ignore it: crisis rolls, Blight and the Planet Breaker. Give each roll a reroll window.
    - Force Beams and Survival Overrides move and destroy players' and Imperial ships, not Blight. Rule whether Blight count as ships for them.
    - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
    - `WORTH` guesses 0 for the pack's 22 cards. Run `scripts/lore.ts` for them. Medium has no step for Guide, Martyr, Annex, Mythic or Charm. It takes them only at random.
-     . **Campaigns stall.** With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1519). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
+5. **Campaigns stall.** With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1519). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
 ## The campaign: each Fate
 

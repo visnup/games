@@ -11,7 +11,7 @@ Read the topic's doc before working in it.
 - [`docs/engine.md`](docs/engine.md): the base game's data (`map.ts`, `cards.ts`, `court.ts`, `leaders.ts`), the engine (`game.ts`) and the rules tests.
 - [`docs/bots.md`](docs/bots.md): Medium (`players.ts`), Hard's models (`learned.ts`, `hard.ts`), the searches (`search.ts`), the sims, the league and the rounds that fit the models.
 - [`docs/campaign.md`](docs/campaign.md): the Blighted Reach (`campaign.ts`, `fates.ts`), Campaign Kit One, the campaign's Medium (`fated.ts`), and the scripts that measure Fates (`campaign.ts`, `act.ts`, `funnel.ts`).
-- [`docs/online.md`](docs/online.md): the site at arcs.visnup.com. It covers replays, Convex, the board's components and the deploy.
+- [`docs/online.md`](docs/online.md): the site at arcs.place. It covers replays, Convex, the board's components and the deploy.
 - `TODO.md` is the plan and the known gaps.
 - `HISTORY.md` indexes `history/`: what was tried and measured, by topic. Read a topic's file before a speed pass or a change to the search or the models. New results go there. The docs say only how things stand.
 - `RULINGS.md` holds the engine's readings of the rules: the user's rulings, the FAQ and errata it follows, the readings nobody has confirmed, and the rules not in the engine yet. Add each new ruling there.
@@ -25,6 +25,15 @@ Read the topic's doc before working in it.
 - `node scripts/sim.ts --test <player>` plays base games. `node scripts/campaign.ts --test <player>` plays campaigns.
 - `scripts/bench.ts`, `scripts/hardbench.ts` and `scripts/campbench.ts` time games on one core and hash their results. A speedup must leave the hash alone.
 - `scripts/round.sh N` runs action round N. `node scripts/status.ts` shows its progress at localhost:3051. `node scripts/runs.ts` shows the newest campaign runs at localhost:3052.
+
+## Live players
+
+People play at arcs.place since a Reddit post on 2026-12-18: 132 games in its first 10 hours.
+
+- A push to `main` goes live at once, Convex included. Batch pushes.
+- A saved game is its seed and the option index of each pick. A change to a decision's options breaks every game in progress: its replay throws "decision N has no option M". Before pushing an engine or rules change, export production and replay it: `pnpm exec convex export --deployment visnup:arcs:prod --path dataset/prod/<date>.zip`, unzip it, then `node scripts/prod.ts dataset/prod/<date>`. `--prod` reads the local backend here. Say in the commit how many live games it breaks.
+- Convex is on the free plan. Database I/O reached its 1 GB a month on 2026-12-18. `games:get` reruns for every viewer on every pick, and reads the game's whole log. Don't add reads to `games:get`, and keep admin pages off live queries.
+- `/test/games?k=` lists the games. `/test/errors?k=` lists the errors from browsers, Next's server and the bots, each once with its count.
 
 ## Conventions
 

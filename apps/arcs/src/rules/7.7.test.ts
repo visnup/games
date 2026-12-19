@@ -29,7 +29,11 @@ test("7.7.1.2 defender: each Rival whose pieces are in the battle system can be 
   g.fresh[x] = [2, 1, 1];
   start(g);
   // "Choose 1 Rival whose pieces are in the battle system"
-  const defenders = new Set(battles(g).filter((c) => c.system === x).map((c) => c.defender));
+  const defenders = new Set(
+    battles(g)
+      .filter((c) => c.system === x)
+      .map((c) => c.defender),
+  );
   assert.deepEqual([...defenders].sort(), [1, 2]);
 });
 

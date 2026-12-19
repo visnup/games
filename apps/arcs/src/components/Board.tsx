@@ -111,14 +111,14 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const { picks, now } = useMemo(() => {
     const out: Pick[] = [];
-    let [chapter, hand] = [0, 0];
+    const at = { chapter: 0, hand: 0 };
     const { game: end } = replay(people, saved.log, {}, (g, d, choice) => {
-      if (g.chapter !== chapter) [chapter, hand] = [g.chapter, 0];
-      if (choice.kind === "lead") hand++;
+      if (g.chapter !== at.chapter) Object.assign(at, { chapter: g.chapter, hand: 0 });
+      if (choice.kind === "lead") at.hand++;
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => out.at(-1)?.lines.push(line);
       const act = g instanceof Campaign ? g.era : 0;
-      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], act, chapter, hand });
+      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
     });
     // an unchanged pick keeps its object from the last replay, so its log entry doesn't re-render
     const old = previous.get(saved._id) ?? [];
@@ -224,7 +224,10 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   );
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
-    <div className="mx-auto grid max-w-[max(56rem,calc(38.5rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
+    <div
+      className="mx-auto grid max-w-[max(56rem,calc(38.5rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2"
+      style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
+    >
       <Tip />
       <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
@@ -376,7 +379,9 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           </button>
         )}
       </section>
-      <div className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}>
+      <div
+        className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
+      >
         {!wide && play}
         <Ambitions game={game} />
         <Court game={game} decision={mine} choose={choose} />
@@ -386,7 +391,6 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   );
 }
 
-/** Each player's Power, most first. */
 /** A chapter's scoring as a table: each player's Power before, what each ambition gave them, and their Power after. */
 function Scores({ scoring, game, who }: { scoring: { ambition: string; after: number[]; gain: number[] }[]; game: Game; who: (s: number) => string }) {
   if (!scoring.length) return <p className="m-0 mb-2 text-sm">No ambition scored.</p>;
@@ -430,6 +434,7 @@ function Scores({ scoring, game, who }: { scoring: { ambition: string; after: nu
   );
 }
 
+/** Each player's Power, most first. */
 function Standings({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
@@ -584,72 +589,74 @@ function Seats({
   const rotated = you >= 0 ? [...game.players.slice(you + 1), ...game.players.slice(0, you + 1)] : game.players;
   return (
     <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-1 min-[900px]:content-start">
-      {rotated.filter((p) => !only || (p.seat === you) === (only === "you")).map((p) => (
-        <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
-          <div className="flex items-baseline gap-2">
-            <b className="truncate">
-              <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-              {bot(p.seat) && ` (${bot(p.seat)})`}
-              {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
-              {take && bot(p.seat) && (
-                <button className="quiet ml-2 px-1.5 py-0 align-[1px] text-xs font-normal" onClick={() => take(p.seat)}>
-                  Take seat
-                </button>
+      {rotated
+        .filter((p) => !only || (p.seat === you) === (only === "you"))
+        .map((p) => (
+          <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
+            <div className="flex items-baseline gap-2">
+              <b className="truncate">
+                <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
+                {bot(p.seat) && ` (${bot(p.seat)})`}
+                {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
+                {take && bot(p.seat) && (
+                  <button className="quiet ml-2 px-1.5 py-0 align-[1px] text-xs font-normal" onClick={() => take(p.seat)}>
+                    Take seat
+                  </button>
+                )}
+                {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
+              </b>
+              {p.outrage.length > 0 && (
+                <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
+                  <span className="opacity-75">Outrage</span>
+                  {p.outrage.map((r) => (
+                    <Resource key={r} r={r} className="ml-1 inline size-4 align-[-0.3em]" />
+                  ))}
+                </span>
               )}
-              {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
-            </b>
-            {p.outrage.length > 0 && (
-              <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
-                <span className="opacity-75">Outrage</span>
-                {p.outrage.map((r) => (
-                  <Resource key={r} r={r} className="ml-1 inline size-4 align-[-0.3em]" />
+              <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
+                {p.power}
+              </span>
+            </div>
+            {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
+            <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
+            {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
+            <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
+              <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
+                <CardBack />
+                {p.hand.length}
+                {p.hand.some((c) => c.mandate) && <span style={{ color: SUIT_COLORS.mandate }}>M</span>}
+              </span>
+              {(["ship", "starport", "agent"] as const).map((kind) => (
+                <span key={kind} className="inline-flex items-center gap-1" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
+                  {kind === "starport" ? <Building kind="starport" color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
+                  {p[`${kind}s`]}
+                </span>
+              ))}
+              <Spoils game={game} seat={p.seat} />
+            </div>
+            {p.leader && (
+              <div className="mt-1 text-xs">
+                {[p.leader, ...p.lore].map((id, i) => (
+                  <span key={id}>
+                    {i > 0 && ", "}
+                    <CourtName name={cardTitle(id)} />
+                    {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-4 align-[-0.3em]" /> : " (empty)")}
+                  </span>
                 ))}
-              </span>
+              </div>
             )}
-            <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
-              {p.power}
-            </span>
-          </div>
-          {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
-          <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
-          {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
-          <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
-            <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
-              <CardBack />
-              {p.hand.length}
-              {p.hand.some((c) => c.mandate) && <span style={{ color: SUIT_COLORS.mandate }}>M</span>}
-            </span>
-            {(["ship", "starport", "agent"] as const).map((kind) => (
-              <span key={kind} className="inline-flex items-center gap-1" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
-                {kind === "starport" ? <Building kind="starport" color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
-                {p[`${kind}s`]}
-              </span>
-            ))}
-            <Spoils game={game} seat={p.seat} />
-          </div>
-          {p.leader && (
-            <div className="mt-1 text-xs">
-              {[p.leader, ...p.lore].map((id, i) => (
-                <span key={id}>
-                  {i > 0 && ", "}
-                  <CourtName name={cardTitle(id)} />
-                  {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-4 align-[-0.3em]" /> : " (empty)")}
-                </span>
-              ))}
-            </div>
-          )}
-          {p.guild.length > 0 && (
-            <div className="mt-1 text-xs opacity-75">
-              {p.guild.map((c, i) => (
-                <span key={c.id}>
-                  {i > 0 && ", "}
-                  <CourtName name={c.name} />
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
-      ))}
+            {p.guild.length > 0 && (
+              <div className="mt-1 text-xs opacity-75">
+                {p.guild.map((c, i) => (
+                  <span key={c.id}>
+                    {i > 0 && ", "}
+                    <CourtName name={c.name} />
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
       {!only && <div ref={corner} className={`min-[640px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />}
     </div>
   );

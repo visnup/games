@@ -260,7 +260,7 @@ Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copie
 
 ## How the bots compare
 
-The bots online at arcs.visnup.com are meant to be good company: challenging, interesting and fun to play against. Hard also plays the campaigns behind the [campaign guide](GUIDE-CAMPAIGN.md).
+The bots online at arcs.place are meant to be good company: challenging, interesting and fun to play against. Hard also plays the campaigns behind the [campaign guide](GUIDE-CAMPAIGN.md).
 
 One player against the league (80,000 games each, ±0.3 points). The online Hard searches its options as it plays. That makes it slow, and I measured it on only 2,000 games (±1.3 points at most):
 

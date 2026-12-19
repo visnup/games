@@ -377,7 +377,7 @@ const ARMISTICES = ["F216", "F217"];
 export const HOARD = 8;
 export const WELL = 7;
 export const ARSENAL = 99;
-export const VAULT = 100;
+const VAULT = 100;
 /** The Young Light and The Prodigal One. */
 const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
@@ -673,7 +673,7 @@ export class Campaign extends Game {
     const fates = shuffle(FATES, rng).map((f) => f.id);
     this.offered = this.players.map((_, seat) => (o.fates ? [o.fates[seat]] : fates.slice(2 * seat, 2 * seat + 2)));
     const order = this.order();
-    const each = (t: (seat: number) => Task) => [...order].reverse().map(t);
+    const each = (t: (seat: number) => Task) => order.toReversed().map(t);
     this.stack = [
       { t: "chapter" },
       { t: "fill" },
@@ -5924,7 +5924,7 @@ export class Campaign extends Game {
         // Extortion: whoever has the most of a type, ties included, discards 1 of it
         this.courtDiscard.push(this.remove(i));
         // "most of it" counts the play area. The player picks the discard off the board, the Hoard or the Well: frozen ones and a Monopoly's supply stay.
-        for (const r of [...RESOURCES].reverse()) {
+        for (const r of RESOURCES.toReversed()) {
           const have = this.players.map((_, seat) => this.owned(seat, r));
           const most = Math.max(...have);
           if (most) for (const seat of this.order().reverse()) if (have[seat] === most) this.stack.push({ t: "extort", seat, r });

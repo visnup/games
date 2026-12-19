@@ -1,6 +1,6 @@
 # The Blighted Reach campaign
 
-`campaign.ts` holds `class Campaign extends Game`. Cards and Fate data are in `fates.ts`, from the cards repo's `blightedreach.yml`. I read objective start spaces, Faithful pips and the dice faces off arcs-ttpg's `campaign/` textures. `TODO.md` lists what isn't in yet.
+`campaign.ts` holds `class Campaign extends Game`. Cards and Fate data are in `fates.ts`, from the cards repo's `blightedreach.yml`. I read objective start spaces, Faithful pips and the dice faces off arcs-ttpg's `campaign/` textures. `RULINGS.md` lists what isn't in yet.
 
 ## Acts and Intermissions
 
