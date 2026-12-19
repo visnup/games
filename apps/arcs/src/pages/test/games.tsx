@@ -148,7 +148,9 @@ export default function Games() {
   );
   useEffect(() => void loadMore(null), [loadMore]);
   const now = Date.now();
-  const days = Map.groupBy(games ?? [], (g) => day(g.created));
+  const [played, setPlayed] = useState(false);
+  const shown = (games ?? []).filter((g) => !played || g.people > 0);
+  const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
   const most = Math.max(...[...days.values()].map((d) => d.length));
   return (
@@ -157,6 +159,12 @@ export default function Games() {
         <title>Games · Arcs</title>
       </Head>
       <h1 className="label m-0 mb-4">Games</h1>
+      <div className="mb-4 flex flex-wrap gap-4 text-sm">
+        <label className="flex items-center gap-1.5">
+          <input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />
+          A person picked at least once
+        </label>
+      </div>
       {!games ? (
         <p className="animate-pulse">Loading…</p>
       ) : (
