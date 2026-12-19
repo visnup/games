@@ -134,10 +134,7 @@ export function Prompt({
     return (
       <>
         {header("Keep moving?")}
-        <p className="hint -mx-2 mt-0 mb-2 px-2">
-          Catapult: ships that leave a Loyal starport may keep moving, and drop ships off along the way. They stop at a planet or at a gate someone else controls. Your ships reached {place(gate)}. Click a lit system to
-          move some or all of them on.
-        </p>
+        <p className="hint -mx-2 mt-0 mb-2 px-2">Keep Catapulting: click a lit neighbor.</p>
         <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
           Stop at {place(gate)}
         </button>
@@ -225,9 +222,7 @@ export function Prompt({
           {from.length > 0 && (
             <p className="hint -mx-2 my-0 px-2">
               Move ships from here: click a lit neighbor.
-              {gate === null &&
-                game.catapults(seat, at) &&
-                " Catapulting will allow you to keep moving for one action."}
+              {gate === null && game.catapults(seat, at) && " Catapulting will allow you to keep moving for one action."}
             </p>
           )}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
