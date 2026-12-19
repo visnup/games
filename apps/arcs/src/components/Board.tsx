@@ -997,7 +997,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           })}
         </ul>
       )}
-      <ul className="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0">
+      <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${Math.max(4, game.court.length)}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
           const image = cardImage(card);
           const text = card.text.replace(/\*/g, "");
