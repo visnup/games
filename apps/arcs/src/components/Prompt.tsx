@@ -227,7 +227,7 @@ export function Prompt({
               Move ships from here: click a lit neighbor.
               {gate === null &&
                 game.catapults(seat, at) &&
-                " Your starport here lets them Catapult. Once they reach a gate, they can keep moving, all for this one action. They stop at a planet or at a gate someone else controls."}
+                " Catapulting will allow you to keep moving for one action."}
             </p>
           )}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
