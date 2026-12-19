@@ -15,7 +15,7 @@ import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
-import { hitting, how, lit, pick, type Picking, type Pieces, pieces, played, Prompt } from "./Prompt";
+import { hitting, how, lit, onward, pick, type Picking, type Pieces, pieces, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
@@ -245,7 +245,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             planets={planets}
             seed={saved.seed}
             lit={lit(mine, picking)}
-            picked={mine || !last ? [picking.at, picking.to] : systems(last.choice)}
+            picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
             onPick={(s) => setPicking(pick(mine, picking, s))}
           />
         </Canvas>

@@ -412,6 +412,7 @@ export function Map({
   planets = true,
   seed = 0,
   boxes = false,
+  arrows,
 }: {
   game: Game;
   lit: Set<number>;
@@ -424,6 +425,8 @@ export function Map({
   seed?: number;
   /** Outlines each fleet's block, and dots the spot its system's fleets would rather be near. */
   boxes?: boolean;
+  /** Arrows to draw in place of a move's, from and to. */
+  arrows?: number[][];
 }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
@@ -440,7 +443,12 @@ export function Map({
     return out;
   };
   const [w, h] = [MAP_SIZE, MAP_SIZE];
+  // each system's fleets by seat, filled while the systems draw, for move arrows to start from
+  const fleetAt: Record<number, Record<number, { at: number[]; fleet: React.ReactNode; half: number[]; angle: number }>> = {};
+  const mover = (s: number) => fleetAt[s]?.[game.turn?.seat ?? -1] ?? Object.values(fleetAt[s] ?? {})[0];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
+  // a move's arrows, from the picked system to each it can reach
+  const moves = arrows ?? (picked[0] != null && picked[0] !== TWISTED ? [...lit].filter((s) => s !== picked[0] && s !== TWISTED && shown.includes(s)).map((s) => [picked[0]!, s]) : []);
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
   const cracks = clusters.flatMap((c, j) => {
     const next = clusters[(j + 1) % clusters.length];
@@ -615,11 +623,15 @@ export function Map({
               return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
             })}
             {boxes && fleets.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
-            {fleets.map((f, i) => (
-              <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
-                <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} />
-              </g>
-            ))}
+            {fleets.map((f, i) => {
+              const fleet = (
+                <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
+                  <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} />
+                </g>
+              );
+              (fleetAt[s] ??= {})[f[0].seat] = { at: where[i], fleet, half: block(f).map((v) => v / 2 + 10), angle: heading + (i % 2) * 180 };
+              return fleet;
+            })}
             {marks.map((t, i) => (
               <g key={`token${i}`} transform={`translate(${where[fleets.length + i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
@@ -652,6 +664,56 @@ export function Map({
       {corners.map((s) => (
         <path key={s} d={nick(span(s).a1)} {...RIFT} />
       ))}
+      {moves.length > 0 && (
+        <g className="pointer-events-none" fill="none" stroke="#f2efe8" strokeWidth={3} strokeLinecap="round">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+              <path d="M0 1 9 5 0 9z" fill="#f2efe8" stroke="none" />
+            </marker>
+          </defs>
+          {moves.map(([from, s]) => {
+            const [x0, y0] = mover(from)?.at ?? at(from, 0.45);
+            const polar = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)];
+            const { a0, a1, r0, r1 } = span(s);
+            const [r, a] = [Math.hypot(x0, y0), (Math.atan2(y0, x0) * 180) / Math.PI];
+            const turn = (b: number) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
+            // stop just inside the destination: past a gate's outer edge, a planet's inner edge, or a same-kind neighbor's near side
+            const [x1, y1] =
+              isGate(from) === isGate(s)
+                ? polar(Math.min(Math.max(r, r0 + 12), r1 - 12), turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
+                : isGate(s)
+                  ? polar(r1 - 14, turn((a0 + a1) / 2) < Math.abs(a1 - a0) / 2 - 6 ? a : turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
+                  : polar(r0 + 18, (a0 + a1) / 2);
+            const [dx, dy] = [x1 - x0, y1 - y0];
+            const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
+            // a same-kind neighbor bows away from the map's middle, along their ring. From a gate, head off along its ring, then turn out. From a planet, bow a little into the gate's near edge.
+            const k = my * dx - mx * dy > 0 ? 0.25 : -0.25;
+            const t = Math.atan2(y1, x1);
+            const [cx, cy] = isGate(from) === isGate(s) ? [mx - dy * k, my + dx * k] : isGate(from) ? [r * Math.cos(t), r * Math.sin(t)] : [mx - dy * k * 0.4, my + dx * k * 0.4];
+            // start where the straight line to the destination leaves the fleet's box
+            const m0 = mover(from);
+            const [c, sn] = [Math.cos(((m0?.angle ?? 0) * Math.PI) / 180), Math.sin(((m0?.angle ?? 0) * Math.PI) / 180)];
+            const [hd, hw] = m0?.half ?? [0, 0];
+            const u = Math.min(0.9, hd / Math.abs(dx * c + dy * sn), hw / Math.abs(dy * c - dx * sn));
+            const [ax, ay] = [x0 + u * dx, y0 + u * dy];
+            const [qx, qy] = [(1 - u) * cx + u * x1, (1 - u) * cy + u * y1];
+            return (
+              <path
+                key={`${from}-${s}`}
+                d={`M${ax} ${ay}Q${qx} ${qy} ${x1} ${y1}`}
+                markerEnd="url(#arrow)"
+                opacity={picked[1] == null || picked[1] === s ? 0.9 : 0.35}
+                className={picked[1] == null ? "animate-pulse" : ""}
+              />
+            );
+          })}
+        </g>
+      )}
+      <g className="pointer-events-none">
+        {[...new Set(moves.map(([from]) => from))].map((from) => (
+          <g key={from}>{mover(from)?.fleet}</g>
+        ))}
+      </g>
     </svg>
   );
 }
