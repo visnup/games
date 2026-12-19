@@ -134,7 +134,10 @@ export function Prompt({
     return (
       <>
         {header("Keep moving?")}
-        <p className="hint -mx-2 mt-0 mb-2 px-2">Catapult: ships that leave a Loyal starport may keep moving, and drop ships off along the way. They stop at a planet or at a gate someone else controls. Your ships reached {place(gate)}. Click a lit system to move some or all of them on.</p>
+        <p className="hint -mx-2 mt-0 mb-2 px-2">
+          Catapult: ships that leave a Loyal starport may keep moving, and drop ships off along the way. They stop at a planet or at a gate someone else controls. Your ships reached {place(gate)}. Click a lit system to
+          move some or all of them on.
+        </p>
         <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
           Stop at {place(gate)}
         </button>
@@ -219,7 +222,14 @@ export function Prompt({
         <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} cancel={() => setPicking({ at, to: null })} />
       ) : (
         <div className="flex flex-col gap-3">
-          {from.length > 0 && <p className="hint -mx-2 my-0 px-2">Move ships from here: click a lit neighbor.</p>}
+          {from.length > 0 && (
+            <p className="hint -mx-2 my-0 px-2">
+              Move ships from here: click a lit neighbor.
+              {gate === null &&
+                game.catapults(seat, at) &&
+                " Your starport here lets them Catapult. Once they reach a gate, they can keep moving, all for this one action. They stop at a planet or at a gate someone else controls."}
+            </p>
+          )}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
           {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
           {sources.length > 0 && (
