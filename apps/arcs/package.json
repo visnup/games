@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test 'src/**/*.test.ts' && playwright test",
-    "preflight": "node scripts/preflight.ts"
+    "preflight": "node scripts/preflight.ts",
+    "errors": "node scripts/errors.ts"
   },
   "dependencies": {
     "@observablehq/plot": "^0.6.19",
