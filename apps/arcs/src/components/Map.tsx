@@ -494,7 +494,7 @@ export function Map({
         const middle = (span(s).a0 + span(s).a1) / 2;
         const heading = !gate && Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
         const marks = tokens(game, s);
-        const [near, toward] = [planet ? planet.ships : at(s, 0.3), at(s, gate ? 0.6 : 0.12)];
+        const [near, toward] = [planet ? planet.ships : at(s, 0.5), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
         const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
@@ -629,7 +629,7 @@ export function Map({
                   <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} />
                 </g>
               );
-              (fleetAt[s] ??= {})[f[0].seat] = { at: where[i], fleet, half: block(f).map((v) => v / 2 + 10), angle: heading + (i % 2) * 180 };
+              (fleetAt[s] ??= {})[f[0].seat] = { at: where[i], fleet, half: block(f).map((v, j) => v / 2 + ART[j] + 10), angle: heading + (i % 2) * 180 };
               return fleet;
             })}
             {marks.map((t, i) => (
@@ -689,22 +689,24 @@ export function Map({
             // a same-kind neighbor bows away from the map's middle, along their ring. From a gate, head off along its ring, then turn out. From a planet, bow a little into the gate's near edge.
             const k = my * dx - mx * dy > 0 ? 0.25 : -0.25;
             const t = Math.atan2(y1, x1);
-            const [cx, cy] = isGate(from) === isGate(s) ? [mx - dy * k, my + dx * k] : isGate(from) ? [r * Math.cos(t), r * Math.sin(t)] : [mx - dy * k * 0.4, my + dx * k * 0.4];
-            // start where the straight line to the destination leaves the fleet's box
+            const [bx, by] = isGate(from) === isGate(s) ? [mx - dy * k, my + dx * k] : isGate(from) ? [r * Math.cos(t), r * Math.sin(t)] : [mx - dy * k * 0.4, my + dx * k * 0.4];
+            // how much of each curve's bow to keep
+            const [cx, cy] = [mx + (bx - mx) * 0.6, my + (by - my) * 0.6];
+            // start where the curve leaves the fleet's box
             const m0 = mover(from);
             const [c, sn] = [Math.cos(((m0?.angle ?? 0) * Math.PI) / 180), Math.sin(((m0?.angle ?? 0) * Math.PI) / 180)];
             const [hd, hw] = m0?.half ?? [0, 0];
-            const u = Math.min(0.9, hd / Math.abs(dx * c + dy * sn), hw / Math.abs(dy * c - dx * sn));
-            const [ax, ay] = [x0 + u * dx, y0 + u * dy];
+            const on = (u: number) => [(1 - u) ** 2 * x0 + 2 * u * (1 - u) * cx + u * u * x1, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * cy + u * u * y1];
+            const inside = ([x, y]: number[]) => Math.abs((x - x0) * c + (y - y0) * sn) < hd && Math.abs((y - y0) * c - (x - x0) * sn) < hw;
+            let u = 0;
+            while (u < 0.9 && inside(on(u))) u += 0.005;
+            const [ax, ay] = on(u);
             const [qx, qy] = [(1 - u) * cx + u * x1, (1 - u) * cy + u * y1];
             return (
-              <path
-                key={`${from}-${s}`}
-                d={`M${ax} ${ay}Q${qx} ${qy} ${x1} ${y1}`}
-                markerEnd="url(#arrow)"
-                opacity={picked[1] == null || picked[1] === s ? 0.9 : 0.35}
-                className={picked[1] == null ? "animate-pulse" : ""}
-              />
+              <g key={`${from}-${s}`}>
+                {boxes && <path d={`M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`} fill="none" stroke="lime" strokeWidth={2} strokeDasharray="6 4" />}
+                <path d={`M${ax} ${ay}Q${qx} ${qy} ${x1} ${y1}`} markerEnd="url(#arrow)" opacity={picked[1] == null || picked[1] === s ? 0.9 : 0.35} className={picked[1] == null ? "animate-pulse" : ""} />
+              </g>
             );
           })}
         </g>
@@ -814,6 +816,8 @@ const [ABREAST, ACROSS, ROW, APART] = [4, 21, 36, 4];
 const [LENGTH, BEAM] = [30, 13];
 /** How far a count sits off its ship's top. */
 const LABEL = 8;
+/** How far a ship's art reaches past its slot in the block: along its heading and across. */
+const ART = [5, 3];
 /** How far a count sits toward its ship's bow. */
 const BOW = 10;
 
@@ -859,7 +863,8 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
   const tops = gs.map((_, k) => gs.slice(0, k).reduce((t, g) => t + wide(g), -w / 2));
   return (
     <g transform={`rotate(${angle})`}>
-      {boxes && <Outline box={[-d / 2, -w / 2, d / 2, w / 2]} stroke="lime" />}
+      {boxes && <Outline box={[-d / 2 - ART[0], -w / 2 - ART[1], d / 2 + ART[0], w / 2 + ART[1]]} stroke="lime" />}
+      {boxes && <Outline box={[-d / 2 - ART[0] - 10, -w / 2 - ART[1] - 10, d / 2 + ART[0] + 10, w / 2 + ART[1] + 10]} stroke="cyan" />}
       {gs.map((g, k) => {
         const top = tops[k];
         return g.ships.map((f, i) => {

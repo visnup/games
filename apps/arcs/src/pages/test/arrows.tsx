@@ -23,7 +23,7 @@ export default function Arrows() {
       </Head>
       {hydrated && (
         <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
-          <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} arrows={arrows} />
+          <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} arrows={arrows} boxes />
         </Canvas>
       )}
     </main>
