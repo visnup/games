@@ -78,6 +78,19 @@ function useStored(key: string, initial = false) {
 }
 const stored = new Set<() => void>();
 
+const wideQuery = "(min-width: 900px)";
+/** Whether the screen is wide enough for the three-column layout. */
+const useWide = () =>
+  useSyncExternalStore(
+    (changed) => {
+      const q = matchMedia(wideQuery);
+      q.addEventListener("change", changed);
+      return () => q.removeEventListener("change", changed);
+    },
+    () => matchMedia(wideQuery).matches,
+    () => false,
+  );
+
 /** Orders chapters across a campaign's Acts. */
 const chapterOf = (g: Game) => (g instanceof Campaign ? g.era : 0) * 100 + g.chapter;
 const keyOf = (p: Pick) => p.act * 100 + p.chapter;
@@ -177,6 +190,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
   const [logFolded] = useStored("foldLog");
+  const wide = useWide();
 
   useEffect(() => {
     // /test/game's games aren't in Convex
@@ -202,11 +216,17 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const frame = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
+  const play = (
+    <>
+      <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
+      {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
+    </>
+  );
   const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
   return (
-    <div className="mx-auto grid max-w-[max(56rem,calc(100svh*1.9))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_20rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
+    <div className="mx-auto grid max-w-[max(56rem,calc(100svh*1.9))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2" style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}>
       <Tip />
-      <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[16.25rem_minmax(0,1fr)]">
+      <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
           <Seats
             game={game}
@@ -220,9 +240,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
             corner={corner}
             take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
           />
-          <div className="glass pointer-events-auto mt-auto hidden min-[900px]:block">
-            <Ambitions game={game} />
-          </div>
+          {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
         </div>
         <div
           ref={frame}
@@ -357,11 +375,8 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         )}
       </section>
       <div className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}>
-        <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
-        {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
-        <div className="min-[900px]:hidden">
-          <Ambitions game={game} />
-        </div>
+        {!wide && play}
+        <Ambitions game={game} />
         <Court game={game} decision={mine} choose={choose} />
         {log}
       </div>
@@ -829,7 +844,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
     else turns.push([x]);
   }
   const played = ([x, ...extra]: typeof rest, lead = false, passing = false) => (
-    <div key={`${x.seat}-${cardName(x.card)}`} className="flex flex-col items-center gap-1 text-xs">
+    <div key={`${x.seat}-${cardName(x.card)}`} className={`flex flex-col gap-1 text-xs ${lead ? "items-center" : "min-w-0 shrink-1 grow-0 basis-[4.35rem] items-start last:shrink-0 last:basis-auto"}`}>
       <span className="relative z-10 flex h-4 items-center">
         {x.seat === next && (
           <span className="flex size-5 items-center justify-center rounded-full bg-(--table)">
@@ -837,7 +852,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
           </span>
         )}
       </span>
-      <div className="relative">
+      <div className="relative w-max">
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
@@ -856,7 +871,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
                 data-card={cardImage(u.card)}
               />
             ))}
-          <div className="relative">
+          <div className="relative rounded-[0.34rem]" style={{ outline: `2px solid ${SEATS[x.seat]}` }} data-tip={who(x.seat)}>
             {x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}
             {passing && (
               <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
@@ -866,35 +881,34 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
           </div>
         </div>
       </div>
-      <span className={`max-w-16 truncate ${extra.length ? "mt-1 pl-2" : ""}`} style={{ color: SEATS[x.seat] }}>
-        {who(x.seat)}
-      </span>
     </div>
   );
-  const slot = (label: string, children: ReactNode, className = "") => (
-    <div className={`flex flex-col justify-between ${className}`}>
-      <div className="flex min-h-[8rem] items-end gap-1">{(Array.isArray(children) ? children.length : children) ? children : <div className="card mb-5 border border-dashed border-white/20" />}</div>
-      <span className="text-center text-[0.7rem] tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
+  const slot = (children: ReactNode, className = "", label = "") => (
+    <div className={`flex items-end gap-1 ${className}`}>
+      {(Array.isArray(children) ? children.length : children) ? (
+        children
+      ) : (
+        <div className="card mt-5 flex items-center justify-center border border-dashed border-white/20">
+          <span className="text-[0.7rem] tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
+        </div>
+      )}
     </div>
   );
   return (
     <section className="flex gap-1">
-      {slot("Lead", game.lead && played([game.played[0]], true))}
-      {slot("Surpass, Copy, or Pivot", [...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-3 flex-1")}
+      {slot(game.lead && played([game.played[0]], true), "", "Lead")}
+      {slot([...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-1 min-w-0 flex-1")}
       {slot(
-        "Discard",
         <div className="flex flex-col items-center gap-1 text-xs">
           <span className="h-4" />
-          <div className="card back flex items-center justify-center">
+          <div className="card back flex flex-col items-center justify-center gap-1">
             <span className="rounded-full bg-[#17142f]/85 px-2 text-lg font-bold">{game.discard.length}</span>
-          </div>
-          <span className="h-4">
             {game.split && game.faceup.length > 0 && (
-              <span data-tip={faceup(game.faceup)} data-nowrap>
+              <span className="rounded-full bg-[#17142f]/85 px-1.5 text-[0.65rem]" data-tip={faceup(game.faceup)} data-nowrap>
                 {game.faceup.length} face up
               </span>
             )}
-          </span>
+          </div>
         </div>,
       )}
     </section>

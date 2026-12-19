@@ -37,7 +37,9 @@ export function Canvas({
   const moved = useRef(false);
 
   const fit = () => {
-    const r = ref.current!.getBoundingClientRect();
+    // null while hot reload remounts the canvas
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
     const box = frame?.current?.getBoundingClientRect();
     const f = box?.width ? box : r;
     moved.current = false;
