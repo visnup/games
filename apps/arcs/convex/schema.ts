@@ -17,7 +17,11 @@ export default defineSchema({
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */
     held: v.optional(v.number()),
-  }).index("byTable", ["table"]),
+    /** When the last pick came in. */
+    last: v.optional(v.number()),
+  })
+    .index("byTable", ["table"])
+    .index("byLast", ["last"]),
   decisions: defineTable({
     game: v.id("games"),
     n: v.number(),

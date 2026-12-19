@@ -1,0 +1,24 @@
+// Before an engine push: replays production's live games, those not over with a pick in the last
+// day, on this checkout, with its bots playing any bot turn that's up. Exits 1 if any game breaks.
+// Reads only those games, through `games:live`, not an export.
+// `pnpm preflight`. `--deployment ""` reads the local backend, and `--hours` widens the window.
+import { execFileSync } from "node:child_process";
+import { parseArgs } from "node:util";
+import { campaignExpert, expert } from "../src/search.ts";
+import { check, report, type Saved } from "./export.ts";
+
+const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, hours: { type: "string", default: "24" } } });
+const live: { game: Saved; log: number[] }[] = JSON.parse(
+  execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "games:live", JSON.stringify({ hours: Number(args.hours) })], { encoding: "utf8", maxBuffer: 1 << 28 }),
+);
+const start = Date.now();
+const problems = live.flatMap(({ game, log }, k) => {
+  if (k % 10 === 0 && k) process.stderr.write(`preflight: ${k} of ${live.length} after ${Math.round((Date.now() - start) / 1e3)}s\n`);
+  return check(game, log, { hard: expert, "campaign hard": campaignExpert });
+});
+// a bot's turn the server hasn't taken yet is usually one it's taking right now
+const broken = problems.filter((p) => p.kind !== "bot turn not taken");
+const bots = problems.filter((p) => p.kind === "bot turn not taken" && !broken.some((b) => b.game === p.game)).length;
+console.log(`${live.length} live games, ${new Set(broken.map((p) => p.game._id)).size} broken, ${bots} bot turns played, in ${((Date.now() - start) / 1e3).toFixed(1)} s\n`);
+report(problems);
+process.exitCode = broken.length ? 1 : 0;

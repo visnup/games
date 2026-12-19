@@ -15,6 +15,7 @@ import { bot } from "./schema.js";
 async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, log: number[], made: number[], bot = false, held = game.held) {
   const { game: g, decision } = replay({ ...setup(game), bots: [] }, [...log, ...made]);
   for (const [i, choice] of made.entries()) await db.insert("decisions", { game: game._id, n: log.length + i, choice, bot });
+  if (made.length) await db.patch("games", game._id, { last: Date.now() });
   if (g.over) await db.patch("games", game._id, { winner: g.winner });
   if (held !== game.held) await db.patch("games", game._id, { held });
   if (held === undefined && decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.games.bots, { game: game._id, n: log.length + made.length });
@@ -52,6 +53,18 @@ export const record = internalMutation({
     const past = await log(ctx.db, id);
     if (past.length !== n || JSON.stringify(game.seats) !== seats) return;
     await play(ctx, game, past, picks, true);
+  },
+});
+
+/** Games not over with a pick in the last `hours`, and their logs, for `scripts/preflight.ts`. */
+export const live = internalQuery({
+  args: { hours: v.optional(v.number()) },
+  handler: async ({ db }, { hours = 24 }) => {
+    const games = await db
+      .query("games")
+      .withIndex("byLast", (q) => q.gt("last", Date.now() - hours * 3600e3))
+      .collect();
+    return Promise.all(games.filter((g) => g.winner === undefined).map(async (game) => ({ game, log: await log(db, game._id) })));
   },
 });
 
