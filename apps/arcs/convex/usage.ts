@@ -12,7 +12,13 @@ export const games = query({
           .query("decisions")
           .withIndex("byGame", (q) => q.eq("game", g._id))
           .collect();
-        const seats = await Promise.all(g.seats.map(async (s) => ("player" in s ? { name: (await db.get("players", s.player))?.name ?? null } : { bot: s.bot })));
+        const seats = await Promise.all(
+          g.seats.map(async (s) => {
+            if (!("player" in s)) return { bot: s.bot };
+            const p = await db.get("players", s.player);
+            return { name: p?.name ?? null, seen: p?.lastSeen ?? 0 };
+          }),
+        );
         return {
           id: g._id,
           table: g.table,
