@@ -142,3 +142,9 @@
     font-size: 1.2rem;
   }
 }
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
