@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, useSyncExternalStore, useMemo } from "react";
+import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -10,6 +11,7 @@ const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold trac
 export function Game({ table }: { table: string }) {
   const join = useMutation(api.players.join);
   const ping = useMutation(api.players.ping);
+  const rename = useMutation(api.players.rename);
   const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
   const joining = useRef(false);
   const saved = useQuery(api.games.get, { table });
@@ -27,9 +29,14 @@ export function Game({ table }: { table: string }) {
       joining.current = true;
       // kept by table, so visiting another table in this tab doesn't give up a seat at this one
       const id = (sessionStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
-      join({ table, id }).then(setPlayer);
+      join({ table, id }).then((p) => {
+        // the name picked at another table, so a seat taken mid-game isn't nameless
+        const name = localStorage.getItem("name");
+        if (p && name) rename({ id: p.id, name });
+        setPlayer(p);
+      });
     }
-  }, [join, table, player]);
+  }, [join, rename, table, player]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -37,6 +44,12 @@ export function Game({ table }: { table: string }) {
     }, 5e3);
     return () => clearInterval(interval);
   }, [ping, player]);
+
+  // the home page lists only the tables where you hold a seat
+  const seated = !!player && !!game?.seats.some((s) => "player" in s && s.player === player.id);
+  useEffect(() => {
+    if (seated) visit(table);
+  }, [seated, table]);
 
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   if (player === null)
