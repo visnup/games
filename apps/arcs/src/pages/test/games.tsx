@@ -1,10 +1,10 @@
 import Head from "next/head";
-import { usePaginatedQuery } from "convex/react";
+import { useConvex } from "convex/react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 
@@ -131,8 +131,22 @@ export const getServerSideProps: GetServerSideProps = async ({ query }) => (!pro
 
 /** The newest games online, a row each, from Convex. */
 export default function Games() {
-  const { results, status, loadMore } = usePaginatedQuery(api.usage.games, {}, { initialNumItems: 100 });
-  const games = status === "LoadingFirstPage" ? undefined : results;
+  // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
+  const convex = useConvex();
+  const [games, setGames] = useState<Row[]>();
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
+  const loadMore = useCallback(
+    async (from: string | null) => {
+      setStatus("LoadingMore");
+      const page = await convex.query(api.usage.games, { paginationOpts: { numItems: 100, cursor: from } });
+      setGames((games) => [...(from ? (games ?? []) : []), ...page.page]);
+      setCursor(page.continueCursor);
+      setStatus(page.isDone ? "Exhausted" : "CanLoadMore");
+    },
+    [convex],
+  );
+  useEffect(() => void loadMore(null), [loadMore]);
   const now = Date.now();
   const days = Map.groupBy(games ?? [], (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -184,11 +198,11 @@ export default function Games() {
         </table>
       )}
       {status === "CanLoadMore" && (
-        <button className="mx-auto mt-4 block" onClick={() => loadMore(100)}>
+        <button className="mx-auto mt-4 block" onClick={() => loadMore(cursor)}>
           Older games
         </button>
       )}
-      {status === "LoadingMore" && <p className="mt-4 animate-pulse text-center">Loading…</p>}
+      {status === "LoadingMore" && games && <p className="mt-4 animate-pulse text-center">Loading…</p>}
     </main>
   );
 }

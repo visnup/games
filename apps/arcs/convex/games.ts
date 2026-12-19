@@ -181,7 +181,15 @@ export const get = query({
       .order("desc")
       .first();
     if (!game) return game;
-    const names = await Promise.all(game.seats.map(async (s) => ("player" in s ? ((await db.get("players", s.player))?.name ?? null) : null)));
-    return { ...game, log: await log(db, game._id), names };
+    return { ...game, log: await log(db, game._id) };
+  },
+});
+
+/** The names of `game`'s people, by seat. Apart from `get`: every ping rewrites a player, and would reload the whole log. */
+export const names = query({
+  args: { game: v.id("games") },
+  handler: async ({ db }, { game }) => {
+    const g = await db.get("games", game);
+    return g ? Promise.all(g.seats.map(async (s) => ("player" in s ? ((await db.get("players", s.player))?.name ?? null) : null))) : [];
   },
 });
