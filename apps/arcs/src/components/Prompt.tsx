@@ -222,7 +222,7 @@ export function Prompt({
           {from.length > 0 && (
             <p className="hint -mx-2 my-0 px-2">
               Move ships from here: click a lit neighbor.
-              {gate === null && game.catapults(seat, at) && " Catapulting will allow you to keep moving for one action."}
+              {gate === null && game.catapults(seat, at) && " Catapult: you’ll be able to keep moving for one action."}
             </p>
           )}
           {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
