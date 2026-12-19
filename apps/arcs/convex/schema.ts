@@ -24,4 +24,14 @@ export default defineSchema({
     choice: v.number(),
     bot: v.boolean(),
   }).index("byGame", ["game", "n"]),
+  /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */
+  errors: defineTable({
+    where: v.union(v.literal("client"), v.literal("server"), v.literal("bot")),
+    message: v.string(),
+    stack: v.optional(v.string()),
+    url: v.optional(v.string()),
+    game: v.optional(v.id("games")),
+    count: v.number(),
+    last: v.number(),
+  }).index("byMessage", ["where", "message", "game"]),
 });

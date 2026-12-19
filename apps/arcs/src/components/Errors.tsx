@@ -1,0 +1,46 @@
+import { Component, type ReactNode } from "react";
+import type { ConvexReactClient } from "convex/react";
+import { randomTable } from "kit/words.ts";
+import { api } from "../../convex/_generated/api";
+
+const sent = new Set<string>();
+
+/** Saves an error to Convex, once per message a page load. */
+function report(convex: ConvexReactClient, e: unknown) {
+  const message = e instanceof Error ? e.message : String(e);
+  if (sent.has(message)) return;
+  sent.add(message);
+  convex.mutation(api.errors.report, { where: "client", message, stack: e instanceof Error ? e.stack : undefined, url: location.href }).catch(() => {});
+}
+
+/** Reports every uncaught error and rejection. A render that throws shows a way out in place of a blank page. */
+export class Errors extends Component<{ convex: ConvexReactClient; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    report(this.props.convex, e);
+  }
+  error = (e: ErrorEvent) => report(this.props.convex, e.error ?? e.message);
+  rejection = (e: PromiseRejectionEvent) => report(this.props.convex, e.reason);
+  componentDidMount() {
+    addEventListener("error", this.error);
+    addEventListener("unhandledrejection", this.rejection);
+  }
+  componentWillUnmount() {
+    removeEventListener("error", this.error);
+    removeEventListener("unhandledrejection", this.rejection);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="grid min-h-dvh place-content-center gap-4 p-4 text-center">
+        <p className="m-0 text-xl font-semibold tracking-wide opacity-80">This game broke, probably in an update. We&apos;ve logged it.</p>
+        <button className="primary mx-auto px-4 py-2" onClick={() => (location.href = `/${randomTable()}`)}>
+          Start a new table
+        </button>
+      </main>
+    );
+  }
+}
