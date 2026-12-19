@@ -135,9 +135,13 @@ export function Prompt({
       <>
         {header("Keep moving?")}
         <p className="hint -mx-2 mt-0 mb-2 px-2">Keep Catapulting: click a lit neighbor.</p>
-        <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
-          Stop at {place(gate)}
-        </button>
+        <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
+          <li>
+            <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
+              Stop at {place(gate)}
+            </button>
+          </li>
+        </ul>
       </>
     );
   if (at === null) {
