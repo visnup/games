@@ -1,5 +1,5 @@
 import Head from "next/head";
-import { useQuery } from "convex/react";
+import { usePaginatedQuery } from "convex/react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import * as Plot from "@observablehq/plot";
@@ -13,9 +13,9 @@ const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "n
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
 /** Names in seat order, a repeated name once with its count: "Player 1, Hard ×3". */
-const names = (seats: string[]) => [...Map.groupBy(seats, (s) => s)].map(([s, all]) => (all.length > 1 ? `${s} ×${all.length}` : s)).join(", ");
+const names = (seats: string[]) => [...Map.groupBy(seats, (s) => s)].map(([s, all]) => (all.length > 1 ? `${s} ×${all.length}` : s)).join(", ");
 
-type Row = FunctionReturnType<typeof api.usage.games>[number];
+type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
 const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((s) => "seen" in s && (s.seen ?? 0) <= now - window);
 const result = (g: Row, gone: boolean) => (g.winner === undefined ? (gone ? "gone" : "playing") : g.winner === null ? "ended" : `${"bot" in g.seats[g.winner] ? "bot" : "person"} won`);
@@ -131,7 +131,8 @@ export const getServerSideProps: GetServerSideProps = async ({ query }) => (!pro
 
 /** The newest games online, a row each, from Convex. */
 export default function Games() {
-  const games = useQuery(api.usage.games, {});
+  const { results, status, loadMore } = usePaginatedQuery(api.usage.games, {}, { initialNumItems: 100 });
+  const games = status === "LoadingFirstPage" ? undefined : results;
   const now = Date.now();
   const days = Map.groupBy(games ?? [], (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -182,6 +183,12 @@ export default function Games() {
           ))}
         </table>
       )}
+      {status === "CanLoadMore" && (
+        <button className="mx-auto mt-4 block" onClick={() => loadMore(100)}>
+          Older games
+        </button>
+      )}
+      {status === "LoadingMore" && <p className="mt-4 animate-pulse text-center">Loading…</p>}
     </main>
   );
 }

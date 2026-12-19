@@ -1,13 +1,14 @@
+import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { query } from "./_generated/server.js";
 
-/** The newest `limit` games, one row each: who sat where, its decisions and its first and last. */
+/** The games, newest first, a page at a time, one row each: who sat where, its decisions and its first and last. */
 export const games = query({
-  args: { limit: v.optional(v.number()) },
-  handler: async ({ db }, { limit = 50 }) => {
-    const games = await db.query("games").order("desc").take(limit);
-    return Promise.all(
-      games.map(async (g) => {
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async ({ db }, { paginationOpts }) => {
+    const page = await db.query("games").order("desc").paginate(paginationOpts);
+    const rows = await Promise.all(
+      page.page.map(async (g) => {
         const decisions = await db
           .query("decisions")
           .withIndex("byGame", (q) => q.eq("game", g._id))
@@ -33,6 +34,7 @@ export const games = query({
         };
       }),
     );
+    return { ...page, page: rows };
   },
 });
 
