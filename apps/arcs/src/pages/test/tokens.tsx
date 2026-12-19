@@ -1,3 +1,4 @@
+import Head from "next/head";
 import { Campaign } from "../../campaign.ts";
 import { Map } from "../../components/Map";
 import { mulberry32 } from "../../game.ts";
@@ -28,6 +29,9 @@ export default function Tokens() {
   g.seats[Math.floor(f / 4)] = [f, 0];
   return (
     <main className="p-6">
+      <Head>
+        <title>Tokens · Arcs</title>
+      </Head>
       <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} />
     </main>
   );

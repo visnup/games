@@ -1,3 +1,4 @@
+import Head from "next/head";
 import { useQuery } from "convex/react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
@@ -14,6 +15,9 @@ export default function Games() {
   const games = useQuery(api.usage.games, {});
   return (
     <main className="p-6">
+      <Head>
+        <title>Games · Arcs</title>
+      </Head>
       <h1 className="label m-0 mb-4">Games</h1>
       {!games ? (
         <p className="animate-pulse">Loading…</p>

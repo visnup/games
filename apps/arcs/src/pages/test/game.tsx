@@ -1,3 +1,4 @@
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -33,5 +34,12 @@ export default function TestGame() {
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
     return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, log: made.slice(0, at), names: [] };
   }, [isReady, hydrated, query, later]);
-  return <main>{saved && <Board game={saved} me={"test" as Id<"players">} />}</main>;
+  return (
+    <main>
+      <Head>
+        <title>{`Test game · seed ${query.seed ?? 1}${query.at ? ` at ${query.at}` : ""} · Arcs`}</title>
+      </Head>
+      {saved && <Board game={saved} me={"test" as Id<"players">} />}
+    </main>
+  );
 }

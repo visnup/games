@@ -1,3 +1,4 @@
+import Head from "next/head";
 import { Campaign } from "../../campaign.ts";
 import { Canvas } from "../../components/Canvas";
 import { Map, MAP_SIZE } from "../../components/Map";
@@ -67,6 +68,9 @@ export default function Ships() {
   if (gates.length > 2) ((g.damaged[gates[1]][1] = 2), (g.damaged[gates[2]][0] = 1));
   return (
     <main className="h-dvh">
+      <Head>
+        <title>Ships · Arcs</title>
+      </Head>
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
         <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes />
       </Canvas>

@@ -1,3 +1,4 @@
+import Head from "next/head";
 import { DECK, FAITHFUL } from "../../cards.ts";
 import { Card } from "../../components/Board";
 
@@ -5,6 +6,9 @@ import { Card } from "../../components/Board";
 export default function Cards() {
   return (
     <main className="flex flex-col gap-6 p-6">
+      <Head>
+        <title>Cards · Arcs</title>
+      </Head>
       <h1 className="label m-0">Action cards</h1>
       {[DECK, FAITHFUL, FAITHFUL.map((c) => ({ ...c, suit: "wisdom" as const }))].map((cards, i) => (
         <section key={i} className="flex flex-wrap gap-2">

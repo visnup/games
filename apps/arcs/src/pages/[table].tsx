@@ -12,6 +12,7 @@ export default function TablePage() {
   return (
     <main>
       <Head>
+        <title>{isReady ? `${query.table} · Arcs` : "Arcs"}</title>
         <meta name="robots" content="noindex, follow" />
       </Head>
       {isReady && <Game table={String(query.table)} />}
