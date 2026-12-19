@@ -176,6 +176,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
+  const [logFolded] = useStored("foldLog");
 
   useEffect(() => {
     // /test/game's games aren't in Convex
@@ -355,7 +356,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           </button>
         )}
       </section>
-      <div className="glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
+      <div className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}>
         <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
         {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
         <div className="min-[900px]:hidden">
@@ -481,9 +482,10 @@ const Entry = memo(function Entry({
 /** Every pick, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
 function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [folded, setFolded] = useStored("foldLog");
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
-  }, [picks.length]);
+  }, [picks.length, folded]);
   // entries only re-render when they change, so they reach the newest `view` through a ref
   const latest = useRef(view);
   useLayoutEffect(() => {
@@ -497,9 +499,21 @@ function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pic
     hands.at(-1)!.picks.push([p, i]);
   });
   return (
-    <section className="flex max-h-96 min-h-48 flex-col min-[900px]:max-h-none min-[900px]:flex-1">
-      <h2 className="label m-0 mb-1">Log</h2>
-      <div className="relative flex min-h-0 flex-1 flex-col">
+    <section className={`flex flex-col ${folded ? "" : "max-h-96 min-h-48 min-[900px]:max-h-none min-[900px]:flex-1"}`}>
+      <h2 className="label m-0 mb-1">
+        <button className="flex w-full items-center justify-between bg-transparent p-0 text-left text-inherit" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
+          Log
+          <svg viewBox="0 0 16 16" className={`block size-4 ${folded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6l5 5 5-5" />
+          </svg>
+        </button>
+      </h2>
+      {folded && picks.length > 0 && (
+        <ol className="m-0 list-none p-0 text-sm">
+          <Entry p={picks.at(-1)!} k={picks.length - 1} bold={false} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
+        </ol>
+      )}
+      <div className={`relative min-h-0 flex-1 flex-col ${folded ? "hidden" : "flex"}`}>
         {/* blurs entries scrolling under the sticky headers */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table)/60 to-transparent backdrop-blur-md [mask-image:linear-gradient(black_55%,transparent)]" />
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
