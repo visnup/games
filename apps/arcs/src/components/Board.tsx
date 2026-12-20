@@ -647,7 +647,7 @@ function Seats({
                   {p[`${kind}s`]}
                 </span>
               ))}
-              <Spoils game={game} seat={p.seat} />
+              <Spoils game={game} seat={p.seat} who={who} />
             </div>
             {p.leader && (
               <div className="mt-1 text-xs">
@@ -812,29 +812,45 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
   );
 }
 
+const count = (k: number, kind: string) => `${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`;
+
 /** `k` of a seat's pieces of a kind, outlined in its color. */
 const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number]; leads?: boolean }) => (
-  <span className="font-numbers inline-flex items-center gap-1" style={leads ? { boxShadow: `0 2px ${color}` } : undefined} title={`${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`}>
+  <span className="font-numbers inline-flex items-center gap-1" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
     <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
     {k}
   </span>
 );
 
-/** A seat's captives and trophies by owner. */
-function Spoils({ game, seat }: { game: Game; seat: number }) {
+/** A seat's captives and trophies by owner. A row too long for the board ends in an ellipsis, and its tip lists them all. */
+function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number) => string }) {
   const p = game.players[seat];
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={TROPHIES[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
+  const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
+  const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-3 [&>*]:align-middle";
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3">
+    <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3">
       {p.captives.some(Boolean) && (
-        <span className="flex items-center gap-3">
+        <span
+          className={row}
+          data-tip={tip(
+            "Captives",
+            p.captives.map((k, o) => [o, k ? [count(k, "agent")] : []]),
+          )}
+        >
           <span className="-mr-1.5 font-sans text-xs opacity-75">Captives</span>
           {p.captives.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
       {trophies.length > 0 && (
-        <span className="flex items-center gap-3">
+        <span
+          className={row}
+          data-tip={tip(
+            "Trophies",
+            p.trophies.map((t, o) => [o, t.flatMap((k, i) => (k ? [count(k, TROPHIES[i])] : []))]),
+          )}
+        >
           <span className="-mr-1.5 font-sans text-xs opacity-75">Trophies</span>
           {trophies}
         </span>
