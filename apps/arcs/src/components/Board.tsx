@@ -646,14 +646,14 @@ function Seats({
             {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
             <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
             {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
-            <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 opacity-90">
-              <span className="inline-flex items-center gap-1" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
+            <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 opacity-90">
+              <span className="inline-flex items-center gap-0.5" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                 <CardBack />
                 {p.hand.length}
                 {p.hand.some((c) => c.mandate) && <span style={{ color: SUIT_COLORS.mandate }}>M</span>}
               </span>
               {(["ship", "starport", "agent"] as const).map((kind) => (
-                <span key={kind} className="inline-flex items-center gap-1" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
+                <span key={kind} className="inline-flex items-center gap-0.5" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
                   {kind === "starport" ? <Building kind="starport" color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
                   {p[`${kind}s`]}
                 </span>
@@ -683,18 +683,14 @@ function Seats({
                       game instanceof Campaign &&
                       (game.league.length ? (
                         <span className="ml-1 inline-flex gap-0.5 align-[-0.3em]" data-tip={`${game.league.length} frozen on Merchant League`}>
-                          {game.league.map((r, k) => (
-                            <Resource key={k} r={r} className="inline size-4" />
-                          ))}
+                          <Stock rs={game.league} />
                         </span>
                       ) : (
                         " (empty)"
                       ))}
                     {cartel(c.id) && (
                       <span className="ml-1 inline-flex gap-0.5 align-[-0.3em]" data-tip={`The ${cartel(c.id)} supply, kept on ${c.name}: ${game.supply[cartel(c.id)!]}`}>
-                        {Array.from({ length: game.supply[cartel(c.id)!] }, (_, k) => (
-                          <Resource key={k} r={cartel(c.id)!} className="inline size-4" />
-                        ))}
+                        <Stock rs={Array(game.supply[cartel(c.id)!]).fill(cartel(c.id)!)} />
                         {!game.supply[cartel(c.id)!] && "(empty)"}
                       </span>
                     )}
@@ -707,6 +703,16 @@ function Seats({
       {!only && <div ref={corner} className={`min-[640px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />}
     </div>
   );
+}
+
+/** Resources grouped by type, each icon with its count, spaced like a seat's trophies. */
+function Stock({ rs }: { rs: readonly ResourceType[] }) {
+  return RESOURCES.filter((r) => rs.includes(r)).map((r, i) => (
+    <span key={r} className={`font-numbers inline-flex items-center gap-0.5 whitespace-nowrap ${i ? "ml-1" : ""}`}>
+      <Resource r={r} className="inline size-3.5" />
+      {rs.filter((x) => x === r).length}
+    </span>
+  ));
 }
 
 /** The resource whose supply a Cartel keeps, if `id` is one. */
@@ -733,8 +739,8 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
     ...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : [])),
   ];
   return (
-    <div className="mt-1 flex items-baseline gap-2 text-xs">
-      <span className="opacity-60" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
+    <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
+      <span className="whitespace-nowrap opacity-60" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
         Act {game.era}
       </span>
       {name ? (
@@ -748,19 +754,17 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       ) : (
         <span className="opacity-60">no Fate yet</span>
       )}
-      {name && <span className="font-numbers opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "objective done"}</span>}
+      {name && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "objective done"}</span>}
       {stores.map(
         ([label, rs]) =>
           rs.length > 0 && (
-            <span key={label} className="inline-flex items-center gap-0.5">
-              <span className="mr-0.5 opacity-75">{label}</span>
-              {rs.map((r, i) => (
-                <Resource key={i} r={r} className="inline size-3.5" />
-              ))}
+            <span key={label} className="inline-flex items-center gap-1 self-center" data-tip={label === "Trust" ? "The Imperial Trust" : undefined}>
+              {label === "Trust" ? null : <span className="mr-0.5 opacity-75">{label}</span>}
+              <Stock rs={rs as ResourceType[]} />
             </span>
           ),
       )}
-      <span className="ml-auto opacity-75" data-tip={game.first === seat ? "The First Regent" : undefined}>
+      <span className="ml-auto whitespace-nowrap opacity-75" data-tip={game.first === seat ? "The First Regent" : undefined}>
         {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
       </span>
     </div>
@@ -879,7 +883,7 @@ const count = (k: number, kind: string) => `${k} ${k === 1 ? kind : kind === "ci
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
 const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number]; leads?: boolean }) => (
-  <span className="font-numbers inline-flex items-center gap-1" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
+  <span className="font-numbers inline-flex items-center gap-0.5" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
     <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
     {k}
   </span>
@@ -891,7 +895,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={TROPHIES[i]} />)).filter(Boolean);
   if (!p.captives.some(Boolean) && !trophies.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
-  const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-3 [&>*]:align-middle";
+  const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>*]:align-middle";
   return (
     <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3">
       {p.captives.some(Boolean) && (
@@ -902,7 +906,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
             p.captives.map((k, o) => [o, k ? [count(k, "agent")] : []]),
           )}
         >
-          <span className="-mr-1.5 font-sans text-xs opacity-75">Captives</span>
+          <span className="-mr-0.5 font-sans text-xs opacity-75">Captives</span>
           {p.captives.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
@@ -914,7 +918,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
             p.trophies.map((t, o) => [o, t.flatMap((k, i) => (k ? [count(k, TROPHIES[i])] : []))]),
           )}
         >
-          <span className="-mr-1.5 font-sans text-xs opacity-75">Trophies</span>
+          <span className="-mr-0.5 font-sans text-xs opacity-75">Trophies</span>
           {trophies}
         </span>
       )}
@@ -1039,7 +1043,7 @@ function Ambitions({ game }: { game: Game }) {
     <section>
       <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
         <h2 className="label m-0">Supply</h2>
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           {RESOURCES.map((r) => (
             <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} data-tip={`${game.supply[r]} ${r} in the supply`}>
               <Resource r={r} className="size-4" />
