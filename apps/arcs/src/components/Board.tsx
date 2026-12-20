@@ -948,8 +948,9 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
           <div className="card back flex flex-col items-center justify-center gap-1">
             <span className="rounded-full bg-[#17142f]/85 px-2 text-lg font-bold">{game.discard.length}</span>
             {game.split && game.faceup.length > 0 && (
-              <span className="rounded-full bg-[#17142f]/85 px-1.5 text-[0.65rem]" data-tip={faceup(game.faceup)} data-nowrap>
-                {game.faceup.length} face up
+              <span className="flex flex-col items-center rounded-lg bg-[#17142f]/85 px-1.5 py-0.5 text-[0.65rem] leading-none" data-tip={faceup(game.faceup)} data-nowrap>
+                <span className="font-bold">{game.faceup.length}</span>
+                face up
               </span>
             )}
           </div>
