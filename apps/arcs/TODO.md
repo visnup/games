@@ -1,45 +1,6 @@
 # TODO
 
-## First: online play
-
-People play live since the Reddit post on 2026-12-18. These come before everything below.
-
-1. **Errors.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
-2. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `pnpm preflight` now counts the live games a push would break.
-3. **Convex I/O.** It passed the free plan's 1 GB on 2026-12-18, and `games:get` was the most of it. Convex is on a paid plan since 2026-12-19, so this is cost, not an outage. Once the I/O work ships, either go back to the free plan or keep the bill near zero. Check the usage page a week after it deploys to decide. The `logs` branch keeps each game's log as one `logs` document, in place of a `decisions` row per pick: 117 bytes plus 10 a pick, where a row is 134 bytes a pick (`getConvexSize`). Deploying it:
-   It deployed on 2026-12-20 (0ec61d1), with a backup in `dataset/production/2026-12-20` first. `games:pack` packed all 271 games with picks, and each log matches its rows. Left:
-   1. A day later, compare `games:get`'s Database I/O on the usage page.
-   2. Later, drop the `decisions` fallback in `load`, then clear the table and remove it from the schema.
-
-   Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
-4. **New players bounce.** Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, then write the guide for new players.
-5. **A way to send feedback** from the game. A "Send feedback" item in the board's settings menu, and an optional 👍 👎 with a comment at a game's end. Each saves to a `feedback` table with its game, pick, seat and device, so the replay opens where they mean. A Feedback tab on `/-/dashboard` lists them. About 60 lines, with no third-party script: hosted widgets can't link a report to its replay.
-6. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then log the game. `games.last` and its `byLast` index keep its reads small.
-7. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
-8. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
-   - Progress: the time each game takes to reach each chapter. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
-   - Bots: how fast the bots answer, from a person's pick to the bot's reply. The `bots` action logs it but doesn't save it. Also how often people use Replace and Take seat.
-   - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
-
-9. **The Magnate bot always stops its Summits.** A player saw it pick Stop in every Summit of a whole campaign. It proposes only trades its 2-deal outlook scores as good for both seats (`fated.ts`, the Summit step), and that rarely finds one. A Summit with a person then does nothing. Next: count how often each Summit ends with no trade, in bots' campaigns and online. Then offer the trade its guide names: resources toward a Monopoly for Favors.
-10. **Campaign pieces the board doesn't draw.** The engine tracks each of these. The board shows none of them.
-    - On the ambition boxes: the Believer's Ideals (`ideals`), the Commonwealth marker (`commonwealth`), the Sponsored token (`sponsored`), and the 2-player resources (`boxed`).
-    - On the map: the Planet Hammer token (`hammer`).
-    - On Fate cards: the Commonwealth's Members (`members`), the Faithful stack's size (`faith`), and the buildings on Breaking Worlds (`rubble`).
-11. **A prettier Twisted Passage.** The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
-
-Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
-
-## Today, 2026-12-16: find and fix engine bugs
-
-Across the base game, Leaders & Lore and the campaign. The 5-player and Kit One content stay out. The judge is `scripts/judge.sh`.
-
-1. **Every ability has a test.** The base game and Leaders & Lore are done (`HISTORY.md`). The campaign is next. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first.
-2. **Evening and overnight.** Rerun the baselines once with the kit off (the last checkpoint: 1.022× ±0.040, after step 0). The invariant fuzz overnight.
-
-Not today: the capture–recapture pilot, the HRF comparison and the knockout.
-
-What's next, and what's still wrong, by area. Finished work and its results go to `HISTORY.md`. Results a player would read go to the guides, `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md`. Keep this file short. When work turns up a deficiency, add it to its area with the follow-up it needs.
+The plan and the known gaps, in priority order: each section before the next, and each list in order. Finished work and its results go to `HISTORY.md`. Results a player would read go to the guides, `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md`.
 
 Prune it whenever you touch it:
 
@@ -49,7 +10,84 @@ Prune it whenever you touch it:
 - Replace a stale number. Don't keep a trail of old ones.
 - Delete a gap that has no follow-up.
 
-## The goals
+## 1. Online play: now
+
+People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
+
+1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). Every fix in section 2 does. A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `pnpm preflight` counts the live games a push would break. Next: see whether pushing at a quiet hour breaks few enough games for section 2's batch. If not, rebase the patch onto `logs`.
+2. **Convex I/O.** Convex is on a paid plan since 2026-12-19. The `logs` table deployed on 2026-12-20 (`history/online.md`).
+   1. On 2026-12-21, compare `games:get`'s Database I/O on the usage page. A week after, decide between the free plan and the paid one.
+   2. Then drop the `decisions` fallback in `load`, clear the table and remove it from the schema.
+
+   Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
+3. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. `bots` saves nothing if `replay` throws. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then fall back to `fated`'s pick and log the game. `games.last` and its `byLast` index keep its reads small. Check production logs for bots that threw. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
+   - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1519). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
+4. **Time the bots where they run.** `bots` logs each batch's milliseconds. Save the wait a person feels, from their pick to the bot's reply, per decision and per batch, where `/-/dashboard` can show it. The stuck-game cron's threshold needs it. Play one campaign against three Hard bots on production and read `convex logs`. The target: 95% of waits under 5 seconds. If Convex misses it, save each bot's pick as it's made.
+5. **Errors.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
+6. **A way to send feedback** from the game. A "Send feedback" item in the board's settings menu, and an optional 👍 👎 with a comment at a game's end. Each saves to a `feedback` table with its game, pick, seat and device, so the replay opens where they mean. A Feedback tab on `/-/dashboard` lists them. About 60 lines, with no third-party script: hosted widgets can't link a report to its replay.
+7. **New players bounce.** Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, then write the guide for new players.
+8. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
+
+## 2. Engine correctness
+
+Each fix changes what live games replay, so these wait on section 1's first item or go out with `pnpm preflight`. Fix them in one batch before the next baseline, so one rerun covers them all. Each gets a test first.
+
+1. **Missing rules.** The Judge's Chosen doesn't use the Judge's Flagship board. Two rulings agree the Chosen takes any action with the Judge's pieces, uses the Flagship's Upgrades, and moves the Flagship only by choice (R83.b–d). The Caretaker's grand scraps are mandatory, but the card says "may" (R75.a). A Green Vault that changes hands should leave its resources with the old holder as unfrozen Captives (R110.b). A shipless player places 3 gate ships in Intermission step D, by the FAQ on 20.1.1, not at the Flagship's setup (R33.b). Breaking Gates at setup resolves only step 3, so ships and Blight stay on the blocked gate out of play (R89.a). The engine moves them to the Twisted Passage. Galactic Bards always asks about seizing before declaring, but its FAQ lets the player pick either order. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. `scripts/reach.ts` counted them on 2026-12-16 (`history/rulings.md`). Fix in order of reach: The Arbiter's chapter end (39% of campaigns), laws of a Fate nobody holds (33%), the Judge's Chosen (6%) and Golems in closed slots (3%). Three never came up in 1,500 campaigns.
+2. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
+3. **A bug pass for random choices and leaked hidden state.**
+   - Every `rng()` in `campaign.ts` and `game.ts`, checked against the card text. A draw where the card says a player chooses is a bug.
+   - Every field `clone()` copies, marked public, one seat's, or nobody's. `redeal` must redraw every field a seat can't see. Then a test: two campaigns that differ only in hidden state give the search the same picks.
+   - The Flagship board's back. Its text isn't in `blightedreach.yml`.
+   - Options nobody takes: Feudal Courts' token, Outrage Spreads' type, the Believer's Doctrine flip, the Admiral's Foundries alone, Command Chaos's enlist, Rivals declaring Edenguard and Blightkin, and card abilities never offered.
+4. **The Leaders & Lore pack's gaps.** The pack's 8 leaders and 14 lore are in, with a test each in `src/cards/<id>.test.ts`. The user ruled on its 7 open readings on 2026-12-17. `RULINGS.md` has each.
+   - Empath's Vision rerolls only battle and Galactic Rifles dice. The campaign's other rolls ignore it: crisis rolls, Blight and the Planet Breaker. Give each roll a reroll window.
+   - Force Beams and Survival Overrides move and destroy players' and Imperial ships, not Blight. Rule whether Blight count as ships for them.
+   - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
+   - `WORTH` guesses 0 for the pack's 22 cards. Run `scripts/lore.ts` for them. Medium has no step for Guide, Martyr, Annex, Mythic or Charm. It takes them only at random.
+
+### Finding bugs
+
+Two audits found about 85 misreadings, so more are likely. These steps make the search systematic, in this order. The judge is `scripts/judge.sh`. The 5-player and Kit One content stay out.
+
+1. **Rulings from the texts.** Run the `ruling` skill on each new reading, and before a fix changes a test's expected value. Each new fix in `history/rulings.md` names its source and adds to the table there.
+2. **Every ability has a test.** About 400 to 450 abilities across the engine's 246 card ids. A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. The base game and Leaders & Lore are done (`HISTORY.md`). The campaign is next. One judge writes specs per ability from the corpus, each FAQ answer on it included. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first. Then each ability without a test, written from a ruling before the test runs against the engine.
+3. **A guard on `stop`.** `src/stop.test.ts` lists 19 option kinds `fated` always stops on, beside `stop`. Shrink that list.
+4. **Invariants under fuzz.** The census runs after every step, not every 50th, and also counts resources, cards, agents, Power and Favors. A clone, a redeal of public state and a replay each match the original. Drive it with `fated`, forced Fates, the Kit and random choices mixed in, since `fated` never takes 27 option kinds. 100,000 campaigns take about 42 minutes on 20 cores, before the census's own cost. Measure `campaign.ts`'s line coverage under it, and give each unreached ability a forced setup. Run it overnight.
+
+## 3. Online play: next
+
+1. **Campaign pieces the board doesn't draw.** The engine tracks each of these. The board shows none of them.
+   - On the ambition boxes: the Believer's Ideals (`ideals`), the Commonwealth marker (`commonwealth`), the Sponsored token (`sponsored`), and the 2-player resources (`boxed`).
+   - On the map: the Planet Hammer token (`hammer`).
+   - On Fate cards: the Commonwealth's Members (`members`), the Faithful stack's size (`faith`), and the buildings on Breaking Worlds (`rubble`).
+   - Sleeping Golems: the search redeals their kinds, but option labels may name a sleeping Golem. Check them since 1b200cc renamed arrange options.
+2. **The board's rough edges.**
+   - A prettier Twisted Passage. The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
+   - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
+   - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
+   - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
+   - The test pages log a hydration mismatch. The server's and the browser's floats differ in the last digits on `/-/test/ships` and `/-/test/game`. Round the map's coordinates if it ever shows on a real table.
+3. **Levels.** The lobby seats two Hard bots by default, and Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, default to Medium and add a level between.
+4. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
+5. **The Magnate bot always stops its Summits.** A player saw it pick Stop in every Summit of a whole campaign. It proposes only trades its 2-deal outlook scores as good for both seats (`fated.ts`, the Summit step), and that rarely finds one. A Summit with a person then does nothing. Next: count how often each Summit ends with no trade, in bots' campaigns and online. Then offer the trade its guide names: resources toward a Monopoly for Favors.
+6. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
+   - Progress: the time each game takes to reach each chapter, abandoned games, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
+   - Bots: how often people use Replace and Take seat.
+   - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
+7. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
+8. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
+
+## 4. Bug hunts
+
+Open-ended programs, after section 3.
+
+1. **A second implementation.** Haunt Roll Fail's Arcs (`../../../haunt-roll-fail/haunt-roll-fail/arcs`, about 21,600 lines of Scala, a file per Fate) is evidence. It's not an authority: its Guardian start contradicts the printed card. Compare readings ability by ability, and send each difference through the `ruling` skill.
+2. **How many remain: a pilot.** Capture–recapture on one card set at one commit, by different methods so they don't share blind spots: one reads text to code, one code to text, and the tests from section 2's step 2 count as a third. Their overlap estimates the set's total (10 found by each, 5 by both, means about 20). The two past audits can't serve: the second ran after the first's fixes.
+3. **A knockout.** Turn each card off in `has()`, and require a test naming it to fail. That's 246 suite runs.
+
+## 5. The campaign guide and its bots
+
+### The goals
 
 1. Since 2026-12-08: a campaign strategy guide in `GUIDE-CAMPAIGN.md` covering all 24 Fates. It says which Fates to pick, how to play each Act and each Fate, and what the Summit, the Council and the Flagship are worth. Hard's campaigns back each claim.
 2. Bots that are challenging, interesting and fun for people online. Hard isn't only the guide's simulator.
@@ -69,49 +107,17 @@ People's numbers are a gut check, never a target. They're about 200 HRF campaign
 
 When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: every Fate's completion among Hard bots, with people's interval beside it.
 
-## First: before the next bot experiment
+### Before the next bot experiment
 
-Every number below depends on these. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds.
+Every number below depends on these, and on section 2's batch. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds.
 
-1. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in `README.md` from those runs, and rerun the ones a decision rests on.
-2. **Forced and every-seat numbers disagree.** Forced into one seat (2026-12-10), `fated` completed the Magnate 0.2%, the Founder 0% and the Advocate 12%. In every seat after the audit (2026-12-15), it completed them 40.5%, 28.8% and 35.0%. Rerun the forced A Fates on today's commit, and say in `HISTORY.md` which measure each claim uses.
-3. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`history/rulings.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
-4. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-10, Hard in every seat had 20 of 39 numbers past 2 standard errors, and `fated` 22 of 40. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
+1. **Rerun the baselines** once with the kit off, after section 2's batch (the last checkpoint: 1.022× ±0.040).
+2. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in `README.md` from those runs, and rerun the ones a decision rests on.
+3. **Forced and every-seat numbers disagree.** Forced into one seat (2026-12-10), `fated` completed the Magnate 0.2%, the Founder 0% and the Advocate 12%. In every seat after the audit (2026-12-15), it completed them 40.5%, 28.8% and 35.0%. Rerun the forced A Fates on today's commit, and say in `HISTORY.md` which measure each claim uses.
+4. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`history/rulings.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
+5. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-10, Hard in every seat had 20 of 39 numbers past 2 standard errors, and `fated` 22 of 40. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
 
-## Finding bugs
-
-Two audits found about 85 misreadings, so more are likely. These steps make the search systematic, in this order.
-
-0. **Rulings from the texts.** Done 2026-12-16 for every reading in `RULINGS.md` (`history/rulings.md`). Run the `ruling` skill on each new reading, and before a fix changes a test's expected value.
-1. **Where bugs come from.** Each new fix in `history/rulings.md` names its source and adds to the table there.
-2. **A guard on `stop`.** `src/stop.test.ts` lists 19 option kinds `fated` always stops on, beside `stop`. Shrink that list.
-3. **How many remain: a pilot.** Capture–recapture on one card set at one commit, by different methods so they don't share blind spots: one reads text to code, one code to text, and the tests from step 4 count as a third. Their overlap estimates the set's total (10 found by each, 5 by both, means about 20). The two past audits can't serve: the second ran after the first's fixes.
-4. **Every ability has a test.** A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. About 400 to 450 abilities across the engine's 246 card ids. Order:
-   1. By content, base game first: the base Court, then the base rules by section, the action cards and the ambitions, then Leaders & Lore, then the campaign. One judge writes specs per ability from the corpus, each FAQ answer on it included. The 5-player and Kit One texts stay out for now.
-   2. Then each ability without a test, written from a ruling before the test runs against the engine.
-   3. Later, a knockout: turn each card off in `has()`, and require a test naming it to fail. That's 246 suite runs.
-5. **A second implementation.** Haunt Roll Fail's Arcs (`../../../haunt-roll-fail/haunt-roll-fail/arcs`, about 21,600 lines of Scala, a file per Fate) is evidence. It's not an authority: its Guardian start contradicts the printed card. Compare readings ability by ability, and send each difference through the `ruling` skill.
-6. **Invariants under fuzz.** The census runs after every step, not every 50th, and also counts resources, cards, agents, Power and Favors. A clone, a redeal of public state and a replay each match the original. Drive it with `fated`, forced Fates, the Kit and random choices mixed in, since `fated` never takes 27 option kinds. 100,000 campaigns take about 42 minutes on 20 cores, before the census's own cost. Measure `campaign.ts`'s line coverage under it, and give each unreached ability a forced setup.
-
-## Engine correctness
-
-Fix these before the next baseline, so one rerun covers them all. Each gets a test first.
-
-1. **A bug pass for random choices and leaked hidden state.**
-   - Every `rng()` in `campaign.ts` and `game.ts`, checked against the card text. A draw where the card says a player chooses is a bug.
-   - Every field `clone()` copies, marked public, one seat's, or nobody's. `redeal` must redraw every field a seat can't see. Then a test: two campaigns that differ only in hidden state give the search the same picks.
-   - The Flagship board's back. Its text isn't in `blightedreach.yml`.
-   - Options nobody takes: Feudal Courts' token, Outrage Spreads' type, the Believer's Doctrine flip, the Admiral's Foundries alone, Command Chaos's enlist, Rivals declaring Edenguard and Blightkin, and card abilities never offered.
-2. **The funnel fires chapter-end triggers twice while someone holds The Arbiter,** since `endChapter` runs twice. The F24 sheet works around it. Fire a trigger once per chapter.
-3. **Missing rules.** The Judge's Chosen doesn't use the Judge's Flagship board. Two rulings agree the Chosen takes any action with the Judge's pieces, uses the Flagship's Upgrades, and moves the Flagship only by choice (R83.b–d in step 0). The Caretaker's grand scraps are mandatory, but the card says "may" (R75.a). A Green Vault that changes hands should leave its resources with the old holder as unfrozen Captives (R110.b). A shipless player places 3 gate ships in Intermission step D, by the FAQ on 20.1.1, not at the Flagship's setup (R33.b). Breaking Gates at setup resolves only step 3, so ships and Blight stay on the blocked gate out of play (R89.a). The engine moves them to the Twisted Passage. Galactic Bards always asks about seizing before declaring, but its FAQ lets the player pick either order. A completed Pirate can't spend Hoard resources for Prelude actions first. The alt ambition marker sits in the Tycoon or Empath box until scoring. Golems past the open slots leave play. Laws of a Fate nobody holds stay in `laws`. `RULINGS.md`'s "Not in the engine yet" lists the rest. `scripts/reach.ts` counted them on 2026-12-16 (`history/rulings.md`). Fix in order of reach: The Arbiter's chapter end (39% of campaigns), laws of a Fate nobody holds (33%), the Judge's Chosen (6%) and Golems in closed slots (3%). Three never came up in 1,500 campaigns.
-4. **The Leaders & Lore pack's gaps.** The pack's 8 leaders and 14 lore are in, with a test each in `src/cards/<id>.test.ts`. The user ruled on its 7 open readings on 2026-12-17. `RULINGS.md` has each.
-   - Empath's Vision rerolls only battle and Galactic Rifles dice. The campaign's other rolls ignore it: crisis rolls, Blight and the Planet Breaker. Give each roll a reroll window.
-   - Force Beams and Survival Overrides move and destroy players' and Imperial ships, not Blight. Rule whether Blight count as ships for them.
-   - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
-   - `WORTH` guesses 0 for the pack's 22 cards. Run `scripts/lore.ts` for them. Medium has no step for Guide, Martyr, Annex, Mythic or Charm. It takes them only at random.
-5. **Campaigns stall.** With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1519). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
-
-## The campaign: each Fate
+### Each Fate
 
 The method: the funnel finds where an engine breaks, `differ.ts` finds where the search parts from `fated`, and a hand-written step goes in only if its A/B (4,000 campaigns a side) shows its holder's wins don't fall past the noise. A step that completes more and costs wins needs a trigger: find when the play pays, and take it only then. Run on `fated` first. Hard's hours come after.
 
@@ -143,7 +149,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - People's C completion (39% pooled) likely counts campaigns a C Fate ended, not seats (hypothesis, from the numbers alone).
    - Too many C Fates. Among bots, 94% of 4-player campaigns reach Act III with two or more C Fates, and a C Fate wins 70% of those. One group of people reached that in 13 of 31 ([r/Arcs](https://www.reddit.com/r/Arcs/s/NfPhrDBMho)). They help each other finish Act II to avoid it. Next: an Act II step for the leader that helps a Rival complete a B Fate when the table already has a C Fate coming. Measure the C Fates' wins and the leader's.
 
-## The campaign: the guide
+### The guide
 
 1. **Realism that needs no new data.**
    - What the rules reward: each Fate's progress by source, and which of its own cards no bot plays. The Magnate's Summits and the Admiral's Foundries are known ones.
@@ -159,7 +165,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - Completion worth (20). The fork gives a seat its objective without the board. Give `worth.ts` a `--field`, and run the A Fates pooled at 400 pairs with Hard in every seat.
    - Court card worths per Fate (40). It closes none of the gap, so it goes last.
 
-### Claims that are the bots' alone
+#### Claims that are the bots' alone
 
 Until a step backs one, the guide says "among bots" beside it.
 
@@ -173,7 +179,7 @@ Until a step backs one, the guide says "among bots" beside it.
 
 Two claims agree with people: the B list's bottom two (the Planet Breaker and the Pirate) and top three, and the Conspirator leading the C Fates.
 
-## Bots' sophistication
+### Bots' sophistication
 
 On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots about 4. The loop that works is `differ.ts`, then a hand-written step, then an A/B run. Learned gates add nothing at today's label noise, and denial is dead as a rung (`HISTORY.md`).
 
@@ -183,22 +189,7 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 4. **A Rival's Fate.** `value` sees only Rivals' fewest and mean spaces left. Add a Rival's-Fate feature with its refit.
 5. **Expert iteration over the whole campaign** (rung 5, the target since 2026-12-12). Paused on today's features. Its first step is option descriptors: 89% of options leave all 39 of `value`'s features unchanged. Each option needs its own: the card's suit, number and pips, systems controlled before and after, ships beside the objective's sources, and `fated`'s rank. The later steps, and why AlphaZero proper isn't planned, are in `HISTORY.md` (Rung 5's steps and AlphaZero).
 
-## Online play
-
-1. **Time the bots where they run.** Log `Date.now()` around `replay` in `convex/games.ts`'s `bots`, per decision and per batch. Play one campaign against three Hard bots on production and read `convex logs`. The target: 95% of waits under 5 seconds. If Convex misses it, save each bot's pick as it's made.
-2. **A bot that throws must not stall the table.** `bots` saves nothing if `replay` throws. Check production logs, then fall back to `fated`'s pick. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
-3. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
-4. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
-5. **A measure of fun.** Count abandoned games and time per turn from Convex, beside wins.
-6. **Levels.** The lobby seats two Hard bots by default, and Hard wins 2.9× a fair share against Medium in campaigns. Count finished online games by who won. If people rarely beat Hard, default to Medium and add a level between.
-7. **Auto-zoom the map to the decision.** When a decision lights systems, fit them. When it lights none, fit the whole map.
-8. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing.
-9. **The review judges a plan by how Medium would finish it.** At /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
-10. **Sleeping Golems.** The search redeals their kinds, but option labels name a sleeping Golem, and the boards don't draw a held one.
-11. **More decisions on the play area,** where they take effect, as moves, battles and Court cards are.
-12. **The test pages log a hydration mismatch.** The server's and the browser's floats differ in the last digits on `/-/test/ships` and `/-/test/game`. Round the map's coordinates if it ever shows on a real table.
-
-## Beyond the Reach
+## 6. Beyond the Reach
 
 The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in behind `KIT=1`, off by default (`HISTORY.md`). Today's cards stay the default until the next kit that updates the Fates.
 
