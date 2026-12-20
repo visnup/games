@@ -342,6 +342,37 @@ export const RESOLUTION2: Record<string, { done: readonly Court[]; failed: reado
   F14: { done: [], failed: [{ ...LIAISONS[4], print: "F1405" }, EMPATHS("F1406"), EMPATHS("F1407")] },
   F16: { done: [], failed: [base("Skirmishers", "F1615"), base("Sworn Guardians", "F1616")] },
 };
+/** The names of the Fate cards a player can hold as Lore, from `rules/corpus.md`. */
+export const LORE_NAMES: Record<string, string> = {
+  F102: "Imperial Authority",
+  F204: "Book of Liberation",
+  F224: "Spirit of Freedom",
+  F424: "Guild Loyalty",
+  F502: "Golem Beacon",
+  F503: "Golem Hearth",
+  F603: "Partisan Seizing",
+  F617: "People's Hero",
+  F625: "Sower of Division",
+  F803: "Spreading the Faith",
+  F1002: "Planting Banners",
+  F1004: "Song of the Banner",
+  F1104: "Planet Hammer",
+  F1202: "Pirate Hoard",
+  F1304: "Blight Fury",
+  F1313: "Blight Hunger",
+  F1402: "Witnesses",
+  F1403: "Well of Empathy",
+  F1502: "Oath of Peace",
+  F1602: "Claims of Nobility",
+  F1612: "Warden's Levy",
+  F1802: "Vow of Survival",
+  F1902: "Ire of the Keepers",
+  F2002: "Green Vault",
+  F2003: "Ire of the Tycoons",
+  F2102: "Blight Society",
+  F2202: "Catapult Overdrive",
+  F2402: "Vow of Fairness",
+};
 /** The Fate cards tagged Lore in the cards repo's `blightedreach.yml`. */
 const FATE_LORE: ReadonlySet<string> = new Set([
   "F102",

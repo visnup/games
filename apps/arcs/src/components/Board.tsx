@@ -6,11 +6,11 @@ import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
-import { Campaign, UPGRADES } from "../campaign.ts";
+import { Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADES } from "../campaign.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
-import { type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
@@ -658,13 +658,14 @@ function Seats({
               ))}
               <Spoils game={game} seat={p.seat} who={who} />
             </div>
-            {p.leader && (
+            {(p.leader || p.lore.length > 0) && (
               <div className="mt-1 text-xs">
-                {[p.leader, ...p.lore].map((id, i) => (
+                {[...(p.leader ? [p.leader] : []), ...p.lore].map((id, i) => (
                   <span key={id}>
                     {i > 0 && ", "}
-                    <CourtName name={cardTitle(id)} />
+                    <CourtName name={cardTitle(id)} id={id} />
                     {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-4 align-[-0.3em]" /> : " (empty)")}
+                    {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
                   </span>
                 ))}
               </div>
@@ -675,6 +676,25 @@ function Seats({
                   <span key={c.id}>
                     {i > 0 && ", "}
                     <CourtName name={c.name} />
+                    {c.id === "F302" &&
+                      game instanceof Campaign &&
+                      (game.league.length ? (
+                        <span className="ml-1 inline-flex gap-0.5 align-[-0.3em]" data-tip={`${game.league.length} frozen on Merchant League`}>
+                          {game.league.map((r, k) => (
+                            <Resource key={k} r={r} className="inline size-4" />
+                          ))}
+                        </span>
+                      ) : (
+                        " (empty)"
+                      ))}
+                    {cartel(c.id) && (
+                      <span className="ml-1 inline-flex gap-0.5 align-[-0.3em]" data-tip={`The ${cartel(c.id)} supply, kept on ${c.name}: ${game.supply[cartel(c.id)!]}`}>
+                        {Array.from({ length: game.supply[cartel(c.id)!] }, (_, k) => (
+                          <Resource key={k} r={cartel(c.id)!} className="inline size-4" />
+                        ))}
+                        {!game.supply[cartel(c.id)!] && "(empty)"}
+                      </span>
+                    )}
                   </span>
                 ))}
               </div>
@@ -686,6 +706,17 @@ function Seats({
   );
 }
 
+/** The resource whose supply a Cartel keeps, if `id` is one. */
+const cartel = (id: string): ResourceType | undefined => BASE_CARTELS[id] ?? FATE_CARTELS[id];
+
+/** The Golems on Golem Hearth, by name: "the Warrior, 1 sleeping". */
+function hearth(game: Campaign, seat: number) {
+  const here = game.golems.filter((g) => g.seat === seat && g.slot === null && g.system === null);
+  const awake = here.filter((g) => g.awake).map((g) => `the ${GOLEMS[g.kind]}`);
+  const asleep = here.length - awake.length;
+  return [...awake, ...(asleep ? [`${asleep} sleeping`] : [])].join(", ") || "no Golems";
+}
+
 /** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
@@ -695,6 +726,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
     ["Well", fate === "F14" ? Array(game.well).fill("psionic") : []],
     ["Arsenal", game.has(game.players[seat], "F1503") ? Array(game.arsenal).fill("weapon") : []],
     ["Vault", fate === "F20" ? game.vault : []],
+    ...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : [])),
   ];
   return (
     <div className="mt-1 flex items-baseline gap-2 text-xs">
@@ -813,6 +845,22 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
           <circle key={i} cx={col(i) + 12} cy={26} r={9.5} className={`fill-none ${i < open ? "stroke-white/50" : "stroke-white/10"}`} />
         ),
       )}
+      {game instanceof Campaign &&
+        game.golems.map(
+          (g, k) =>
+            g.seat === seat &&
+            g.slot !== null &&
+            g.slot < 6 && (
+              // the token sheet's Golems are cells 3 to 6, their backs on the back sheet
+              <svg key={`golem${k}`} x={col(g.slot) + 1} y={15} width={22} height={22} viewBox={`${((g.awake ? 3 + g.kind : 3) % 6) * 137} ${Math.floor((g.awake ? 3 + g.kind : 3) / 6) * 137} 137 137`}>
+                <title>{g.awake ? `The ${GOLEMS[g.kind]} Golem, filling this slot` : "A sleeping Golem, filling this slot"}</title>
+                <clipPath id={`golem-${seat}-${k}`}>
+                  <circle cx={((g.awake ? 3 + g.kind : 3) % 6) * 137 + 68.5} cy={Math.floor((g.awake ? 3 + g.kind : 3) / 6) * 137 + 68.5} r={67.5} />
+                </clipPath>
+                <image href={`/tokens/${g.awake ? "set" : "set-back"}.jpg`} width={822} height={822} clipPath={`url(#golem-${seat}-${k})`} />
+              </svg>
+            ),
+        )}
       {CITIES.map((c, i) => {
         const here = i >= 5 - p.cities;
         return (here || i >= 3) && <Building key={i} kind="city" color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;

@@ -3,7 +3,6 @@ import { useRouter } from "next/router";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { Board } from "../../../components/Board";
-import { replay } from "../../../replay.ts";
 
 /** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders` and `?split` set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. */
 export default function TestGame() {
@@ -20,26 +19,48 @@ export default function TestGame() {
     const timeout = setTimeout(() => setLater(true), 1000);
     return () => clearTimeout(timeout);
   }, [query.then]);
-  const saved = useMemo(() => {
+  const setup = useMemo(() => {
     if (!isReady || !hydrated) return null;
     const on = (k: string) => k in query && query[k] !== "0";
     const campaign = on("campaign");
     const players = Number(query.players ?? 3);
-    const seed = Number(query.seed ?? 1);
-    const seats = Array.from({ length: players }, () => ({ bot: "default" as const }));
-    const setup = { players, seed, bots: seats.map((s) => s.bot), campaign, leaders: !campaign && on("leaders"), split: on("split") };
-    const { made } = replay(setup, []);
+    return { players, seed: Number(query.seed ?? 1), bots: Array.from({ length: players }, () => "default" as const), campaign, leaders: !campaign && on("leaders"), split: on("split") };
+  }, [isReady, hydrated, query]);
+  // the bots play the whole game in a worker, and the page shows how far they've got
+  const [played, setPlayed] = useState<{ key: string; made?: number[]; n?: number; chapter?: number; act?: number }>();
+  const key = JSON.stringify(setup);
+  useEffect(() => {
+    if (!setup) return;
+    const worker = new Worker(new URL("../../../components/test.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }) => setPlayed({ key, ...data });
+    worker.postMessage(setup);
+    return () => worker.terminate();
+  }, [setup, key]);
+  const saved = useMemo(() => {
+    if (!setup || played?.key !== key || !played.made) return null;
+    const { made } = played;
+    const seats = setup.bots.map((bot) => ({ bot }));
+    const seed = setup.seed;
+    const campaign = setup.campaign;
     const at = Math.min(Number((later && query.then) || query.at) || made.length, made.length);
     const you = query.seat === undefined ? -1 : Number(query.seat);
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
     return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, log: made.slice(0, at), names: [] };
-  }, [isReady, hydrated, query, later]);
+  }, [setup, played, key, query, later]);
   return (
     <main>
       <Head>
         <title>{`Test game · seed ${query.seed ?? 1}${query.at ? ` at ${query.at}` : ""} · Arcs`}</title>
       </Head>
-      {saved && <Board game={saved} me={"test" as Id<"players">} />}
+      {saved ? (
+        <Board game={saved} me={"test" as Id<"players">} />
+      ) : (
+        <p className="animate-pulse p-6">
+          {setup
+            ? `Medium bots are playing ${setup.campaign ? "a campaign" : "a game"} for ${setup.players} to set up the board…${played?.key === key && played.n ? ` pick ${played.n}, ${played.act ? `Act ${played.act}, ` : ""}chapter ${played.chapter}` : ""}`
+            : "Loading…"}
+        </p>
+      )}
     </main>
   );
 }

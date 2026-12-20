@@ -146,8 +146,14 @@ export const objectiveImage = (fate: string, era: number) => cardImage({ id: `F$
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
 
 /** A Court card's name after its suit, or a leader's or lore card's name, with its text on hover. */
-export function CourtName({ name }: { name: string }) {
+export function CourtName({ name, id }: { name: string; id?: string }) {
   const c = BY_NAME.get(name);
+  if (!c && id)
+    return (
+      <span data-tip={name} data-card={cardImage({ id })} className="cursor-help whitespace-nowrap underline decoration-dotted underline-offset-2">
+        {name}
+      </span>
+    );
   if (!c) return <span className="whitespace-nowrap">{name}</span>;
   return (
     <span data-tip={c.text.replace(/\*/g, "")} data-card={cardImage(c)} className="cursor-help whitespace-nowrap">

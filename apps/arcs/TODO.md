@@ -16,6 +16,8 @@ People play live since the Reddit post on 2026-12-18. These come before everythi
    - Bots: how fast the bots answer, from a person's pick to the bot's reply. The `bots` action logs it but doesn't save it. Also how often people use Replace and Take seat.
    - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
 
+9. **The Magnate bot always stops its Summits.** A player saw it pick Stop in every Summit of a whole campaign. It proposes only trades its 2-deal outlook scores as good for both seats (`fated.ts`, the Summit step), and that rarely finds one. A Summit with a person then does nothing. Next: count how often each Summit ends with no trade, in bots' campaigns and online. Then offer the trade its guide names: resources toward a Monopoly for Favors.
+
 Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 
 ## Today, 2026-12-16: find and fix engine bugs

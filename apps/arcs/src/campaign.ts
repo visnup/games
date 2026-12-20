@@ -372,7 +372,7 @@ function highest(hand: readonly Card[]) {
 const BURIED = ["F702", "F106", "F706", "F707"];
 const ROGUES = ["F706", "F707"];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
-const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
+export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
 export const HOARD = 8;
 export const WELL = 7;
