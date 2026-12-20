@@ -29,7 +29,6 @@ const CHAPTER: Record<string, (g: Campaign) => boolean> = {
     return g.era === 3 && s >= 0 && g.fresh.length > TWISTED && g.fresh[TWISTED][g.B] > 0 && g.holds(TWISTED, s);
   },
   "the Judge with Edenguard or Blightkin declared at an Act III chapter's end": (g) => g.era === 3 && g.fate.includes("F24") && (g.eden[0] || g.kin[0]),
-  "a law of a Fate nobody holds at a chapter's end": (g) => g.laws.some((id) => /^F\d+$/.test(id) && !g.fate.includes(id.slice(0, -2))),
 };
 
 export function reach(seed: number, n: number) {

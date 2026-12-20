@@ -852,6 +852,22 @@ test("Intermission: a completed objective draws 1 B Fate and a failed one 2; swi
   g.players.forEach((p, seat) => assert.equal(!!g.flagship[seat], ["F9", "F10", "F11", "F12"].includes(g.fate[seat]!)));
 });
 
+// 21.6.2.1: "Scrap the rest of your Fate Set that is not in play. Don't scrap anything that is in play." The rules booklet's cards are in play (RULINGS.md).
+test("Switching Fates keeps the old Fate's laws in the rules booklet", () => {
+  const g = start();
+  const old = g.fate[0]!;
+  const law = `${old}08`;
+  g.laws = [law];
+  g.objective = [0, 5, 5];
+  g.chapter = 4;
+  g.turn = null;
+  g.stack = [{ t: "intermission" }];
+  for (let d = g.decision()!; g.stack.at(-1)!.t === "fate"; d = g.decision()!) g.apply(d.options.find((c) => c.kind === "fate" && c.fate !== old) ?? d.options[0]);
+  assert.notEqual(g.fate[0], old);
+  assert.ok(!g.fate.includes(old));
+  assert.ok(g.laws.includes(law));
+});
+
 /** `start()` with a Flagship for `seat`, in a system they have a building in. */
 function embark(seat: number) {
   const g = start();

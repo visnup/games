@@ -363,6 +363,10 @@ The second audit added these readings. Nobody has confirmed them:
 - Blight Society ignores Psionic Outrage. Rebuke of the Empaths spares the Hoard and the Arsenal, as frozen.
 - Shatter the Relics against the Relic Cartel: the initiative holder picks which resolves first (card FAQ).
 
+## Readings from the texts, 2026-12-20
+
+- A Fate's laws stay in the rules booklet after its player switches Fates or fails, even when nobody holds that Fate. They leave only when a Resolution or Setup card scraps them "from the rules booklet", or by their own scrap clause (21.6.2.1: "Scrap the rest of your Fate Set that is not in play. Don't scrap anything that is in play"; 12.9: the booklet's rules "affect everyone").
+
 ## Not in the engine yet
 
 - A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row.
