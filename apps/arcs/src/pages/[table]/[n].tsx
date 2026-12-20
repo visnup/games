@@ -30,7 +30,7 @@ export default function NthGame() {
           <p className="m-0 pt-[0.8em] text-center text-sm opacity-80">
             Game {n} at this table. <Link href={`/${table}`}>Go to the table</Link>
           </p>
-          <Board key={game._id} game={game} />
+          <Board key={game._id} game={game} at={query.at === undefined ? undefined : Number(query.at)} />
         </>
       )}
     </main>

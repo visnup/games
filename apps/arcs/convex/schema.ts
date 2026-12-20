@@ -64,4 +64,13 @@ export default defineSchema({
     count: v.number(),
     last: v.number(),
   }).index("byMessage", ["where", "message", "game"]),
+  /** What people send from a game's menu or its end, with the pick on screen. */
+  feedback: defineTable({
+    text: v.string(),
+    rating: v.optional(v.union(v.literal("up"), v.literal("down"))),
+    game: v.optional(v.id("games")),
+    seat: v.optional(v.number()),
+    pick: v.optional(v.number()),
+    url: v.string(),
+  }),
 });

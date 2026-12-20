@@ -221,7 +221,7 @@ function Tables({ games }: { games: Row[] }) {
 // observable10's first three, as the day rows' kind bars show them
 const COLORS: Record<string, string> = { Base: "#4269d0", "Leaders & Lore": "#efb118", Campaign: "#ff725c" };
 
-const TABS = { games: "Games", progress: "Progress", bots: "Bots", devices: "Devices", errors: "Errors" };
+const TABS = { games: "Games", progress: "Progress", bots: "Bots", devices: "Devices", errors: "Errors", feedback: "Feedback" };
 type Tab = keyof typeof TABS;
 
 /** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
@@ -418,6 +418,25 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
   );
 }
 
+/** What people sent, the newest first, each with its device and a link to its game at the pick. */
+function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedback.list> }) {
+  if (!feedback) return <p className="animate-pulse">Loading…</p>;
+  if (!feedback.length) return <p className="opacity-60">None yet.</p>;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
+      {feedback.map((f) => (
+        <li key={f._id}>
+          <div className="opacity-60">
+            {new Date(f._creationTime).toLocaleString()} {f.rating && (f.rating === "up" ? "👍" : "👎")} {f.link ? <Link href={f.link}>{f.link}</Link> : f.url}
+            {f.device && ` · ${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}
+          </div>
+          {f.text && <p className="m-0 whitespace-pre-wrap">{f.text}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The newest games online, a row each, from Convex, with summaries and errors in tabs. */
 export default function Dashboard() {
   // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
@@ -443,6 +462,10 @@ export default function Dashboard() {
   useEffect(() => {
     if (tab === "errors" && !errors) void convex.query(api.errors.list, {}).then(setErrors);
   }, [tab, errors, convex]);
+  const [feedback, setFeedback] = useState<FunctionReturnType<typeof api.feedback.list>>();
+  useEffect(() => {
+    if (tab === "feedback" && !feedback) void convex.query(api.feedback.list, {}).then(setFeedback);
+  }, [tab, feedback, convex]);
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -467,6 +490,8 @@ export default function Dashboard() {
       </nav>
       {tab === "errors" ? (
         <Errors errors={errors} />
+      ) : tab === "feedback" ? (
+        <Feedback feedback={feedback} />
       ) : !games ? (
         <p className="animate-pulse">Loading…</p>
       ) : (

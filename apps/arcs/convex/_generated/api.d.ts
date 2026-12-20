@@ -9,6 +9,7 @@
  */
 
 import type * as errors from "../errors.js";
+import type * as feedback from "../feedback.js";
 import type * as games from "../games.js";
 import type * as players from "../players.js";
 import type * as usage from "../usage.js";
@@ -21,6 +22,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   errors: typeof errors;
+  feedback: typeof feedback;
   games: typeof games;
   players: typeof players;
   usage: typeof usage;

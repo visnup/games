@@ -22,6 +22,7 @@ import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
+import { Feedback } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
@@ -103,7 +104,7 @@ const previous = new globalThis.Map<string, Pick[]>();
 const same = (a: Pick, b: Pick) =>
   a.seat === b.seat && a.text === b.text && a.act === b.act && a.chapter === b.chapter && a.hand === b.hand && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
 
-export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"players">; onNewGame?: () => void }) {
+export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   useDevice(saved._id, seat >= 0 ? me : undefined);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
@@ -163,7 +164,8 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   }, [at, end, picks, step, seat]);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
   // the pick whose state the board shows, from a click in the log
-  const [viewing, setViewing] = useState<number | null>(null);
+  const [viewing, setViewing] = useState<number | null>(opened ?? null);
+  const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
   const { decision, n } = replayed;
   const game = past ?? replayed.game;
@@ -232,7 +234,9 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
     </>
   );
-  const log = <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} />;
+  const log = (
+    <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} onFeedback={() => setFeedback(true)} />
+  );
   return (
     <div
       className="mx-auto grid max-w-[max(56rem,calc(38.5rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2"
@@ -292,6 +296,17 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
           />
         </Canvas>
       </div>
+      {feedback && (
+        <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="label m-0">Feedback</h2>
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setFeedback(false)} title="Close">
+              ✕
+            </button>
+          </div>
+          <Feedback game={saved._id} me={me} pick={viewing ?? saved.log.length - 1} focus prompt="It's saved with this game and this decision." onSent={() => setTimeout(() => setFeedback(false), 1500)} />
+        </div>
+      )}
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? n : undefined}
@@ -348,6 +363,11 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
               <button className="primary mt-3 w-full py-1.5" onClick={onNewGame}>
                 Start a new game
               </button>
+            )}
+            {seat >= 0 && (
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <Feedback game={saved._id} me={me} pick={saved.log.length - 1} rate prompt="How was it?" />
+              </div>
             )}
             {seat >= 0 && !saved.campaign && <Review setup={setup(saved)} log={saved.log} seat={seat} names={saved.seats.map((_, s) => who(s))} show={(k) => setViewing(Math.max(0, k - 1))} />}
           </>
@@ -528,7 +548,7 @@ const Entry = memo(function Entry({
 });
 
 /** Every pick, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
-function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void }) {
+function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void; onFeedback: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
   useEffect(() => {
@@ -548,9 +568,14 @@ function Log({ game, picks, who, back, viewing, view }: { game: Game; picks: Pic
   });
   return (
     <section className={`flex flex-col ${folded ? "" : "max-h-96 min-h-48 min-[900px]:max-h-none min-[900px]:flex-1"}`}>
-      <h2 className="label m-0 mb-1">
-        <button className="flex w-full items-center justify-between bg-transparent p-0 text-left text-inherit" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
+      <h2 className="label m-0 mb-1 flex items-center gap-3">
+        <button className="flex-1 bg-transparent p-0 text-left text-inherit" onClick={() => setFolded(!folded)}>
           Log
+        </button>
+        <button className="bg-transparent p-0 text-xs text-inherit normal-case opacity-75 [font-variant-caps:normal] hover:opacity-100" onClick={onFeedback}>
+          Send feedback
+        </button>
+        <button className="bg-transparent p-0 text-inherit" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
           <svg viewBox="0 0 16 16" className={`block size-4 ${folded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 6l5 5 5-5" />
           </svg>
