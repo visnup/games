@@ -295,7 +295,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? n : undefined}
-        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
+        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
@@ -635,7 +635,7 @@ function Seats({
                 <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
                   <span className="opacity-75">Outrage</span>
                   {p.outrage.map((r) => (
-                    <Resource key={r} r={r} className="ml-1 inline size-4 align-[-0.3em]" />
+                    <Resource key={r} r={r} className="ml-1 inline size-3.5 align-[-0.25em]" />
                   ))}
                 </span>
               )}
@@ -646,7 +646,7 @@ function Seats({
             {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
             <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
             {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
-            <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 opacity-90">
+            <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="inline-flex items-center gap-0.5" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                 <CardBack />
                 {p.hand.length}
@@ -667,7 +667,7 @@ function Seats({
                     {i > 0 && ", "}
                     {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
                     {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
-                    {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-4 align-[-0.3em]" /> : " (empty)")}
+                    {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : " (empty)")}
                     {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
                   </span>
                 ))}
@@ -740,7 +740,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   ];
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
-      <span className="whitespace-nowrap opacity-60" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
+      <span className="whitespace-nowrap opacity-75" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
         Act {game.era}
       </span>
       {name ? (
@@ -1156,7 +1156,7 @@ function Empire({ game }: { game: Campaign }) {
       </h2>
       {(game.laws.length > 0 || game.doctrine) && (
         <div className="text-xs">
-          <span className="opacity-60">Laws </span>
+          <span className="opacity-75">Laws </span>
           {/* two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side */}
           {game.laws.includes("F327") && game.fate.indexOf("F3") >= 0 && (
             <>
@@ -1509,7 +1509,7 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
         {side(attacker)}
         {(down || up) && (
           <>
-            <span className="opacity-70">Rolled</span>
+            <span className="opacity-75">Rolled</span>
             <div className="flex flex-wrap justify-center gap-x-4 opacity-70">
               {down && <span>{down} ↓</span>}
               {up && <span>↑ {up}</span>}
