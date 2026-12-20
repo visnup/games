@@ -9,7 +9,7 @@ import type { bot } from "../../convex/schema";
 import { Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADES } from "../campaign.ts";
 import { DEMAND, type Govern } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
-import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, SUITS } from "../cards.ts";
+import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
@@ -1214,14 +1214,30 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${Math.max(4, game.court.length)}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
           const image = cardImage(card);
+          const peeks = game instanceof Campaign ? Math.max(0, ...game.court.map((c) => game.attachments.filter((a) => a.under === c.card).length)) : 0;
           const text = card.text.replace(/\*/g, "");
+          const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];
           return (
-            <li key={i} className="flex min-w-0 flex-col gap-1 text-xs">
+            <li key={i} className="flex min-w-0 flex-col gap-1 text-xs" style={peeks ? { paddingTop: `${1.1 * peeks}em` } : undefined}>
               <div className="relative">
+                {/* attached cards peek out above the card they're under, the way a union shows on a played card */}
+                {attached.map(({ card: a }, k) => {
+                  const src = cardImage(a);
+                  const tip = `Attached: ${a.name}. ${a.text.replace(/\*/g, "")}`;
+                  const style = { top: `${-1.1 * (k + 1)}em` };
+                  return src ? (
+                    <img key={k} src={src} alt={tip} data-tip={tip} data-card={src} className="absolute left-0 aspect-[744/1039] w-full rounded-[6%/4.3%] object-cover" style={style} />
+                  ) : (
+                    // a Faithful action card, drawn as it shows in a hand, sized to the Court card
+                    <div key={k} data-tip={tip} className="absolute left-0 w-full [container-type:inline-size] [&_.card]:text-[calc(100cqw/4.5)]" style={style}>
+                      <Card card={FAITHFUL[Number(a.id.slice(5)) - 1]} />
+                    </div>
+                  );
+                })}
                 {image ? (
-                  <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
+                  <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="relative aspect-[744/1039] w-full rounded-[6%/4.3%]" />
                 ) : (
-                  <div>
+                  <div className="relative">
                     <div className="flex items-center gap-2">
                       <CourtSuit suit={card.suit} className="-mr-1 size-4 shrink-0" />
                       <b>{card.name}</b>

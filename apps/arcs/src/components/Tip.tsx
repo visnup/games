@@ -72,13 +72,13 @@ export function Tip() {
           .replace(/\.webp$/, "")
       ]
     : undefined;
-  // beside the card where there's room, under it on a phone
+  // beside the card where there's room, on the side toward the middle of the screen, and under it on a phone
   const beside = !!notes && window.innerWidth >= width + NOTE + 24;
   const half = tip.card ? (width + (beside ? NOTE + 4 : 0)) / 2 + 8 : 152;
   const style = { left: Math.min(Math.max(tip.x, half), window.innerWidth - half), top: tip.y, transform: `translate(-50%, ${tip.below ? "0" : "-100%"})` };
   if (tip.card)
     return (
-      <div data-preview className={`pointer-events-none fixed z-50 flex gap-1 ${beside ? "flex-row items-start" : "flex-col"}`} style={{ ...style, width: beside ? width + NOTE + 4 : width }}>
+      <div data-preview className={`pointer-events-none fixed z-50 flex gap-1 ${beside ? (tip.x > window.innerWidth / 2 ? "flex-row-reverse items-start" : "flex-row items-start") : "flex-col"}`} style={{ ...style, width: beside ? width + NOTE + 4 : width }}>
         <div className="flex flex-col gap-1" style={{ width }}>
           <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
           {tip.caption && <div className="self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg">{tip.caption}</div>}
