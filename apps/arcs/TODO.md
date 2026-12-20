@@ -20,10 +20,7 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
    2. Then drop the `decisions` fallback in `load`, clear the table and remove it from the schema.
 
    Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
-3. **Time the bots where they run.** `bots` logs each batch's milliseconds. Save the wait a person feels, from their pick to the bot's reply, per decision and per batch, where `/-/dashboard` can show it. The stuck-games check needs it. Play one campaign against three Hard bots on production and read `convex logs`. The target: 95% of waits under 5 seconds. If Convex misses it, save each bot's pick as it's made.
-4. **Errors.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
-5. **New players bounce.** Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
-6. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
+3. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
 
 ## 2. Engine correctness
 
@@ -76,6 +73,10 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 9. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
    - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1519). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
+
+10. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
+
+11. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
 ## 4. Bug hunts
 
