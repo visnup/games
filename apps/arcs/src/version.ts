@@ -3,8 +3,8 @@
 // to the engine changes what a saved game of that kind replays to. next.config.ts reads it.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { Campaign } from "../src/campaign.ts";
-import { Game, mulberry32 } from "../src/game.ts";
+import { Campaign } from "./campaign.ts";
+import { Game, mulberry32 } from "./game.ts";
 
 function engine(kind: "base" | "leaders" | "campaign", games: number) {
   const hash = createHash("sha256");

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
 
 // baked into both bundles, so a page compares the versions it was built with to /api/version's
-const versions = execFileSync("node", ["scripts/version.ts"], { encoding: "utf8" }).trim();
+const versions = execFileSync("node", ["src/version.ts"], { encoding: "utf8" }).trim();
 
 export default {
   devIndicators: false,
