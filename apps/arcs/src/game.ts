@@ -330,6 +330,8 @@ export class Game {
   mythic: (Resource | null)[] | null = null;
 
   chapter = 1;
+  /** The chapter's round, from 1 at its first lead. */
+  round = 0;
   initiative!: number;
   lead: Card | null = null;
   /** The lead card's number, 0 once the zero marker covers it. */
@@ -1546,6 +1548,7 @@ export class Game {
       case "chapter": {
         const cards = shuffle(this.cards(), this.rng);
         for (const p of this.players) p.hand = this.n === 5 ? [...cards.splice(0, 5), MANDATE] : cards.splice(0, 6);
+        this.round = 0;
         this.passes = 0;
         this.log?.(`chapter ${this.chapter}, initiative ${this.initiative}`);
         this.stack.push({ t: "lead" });
@@ -1722,6 +1725,7 @@ export class Game {
         const p = this.players[seat];
         p.hand = p.hand.filter((x) => !same(x, c.card));
         this.lead = c.card;
+        this.round++;
         this.leadNumber = c.card.number;
         this.played.push({ seat, card: c.card, up: true });
         this.seen.push(c.card);

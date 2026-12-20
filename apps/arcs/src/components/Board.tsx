@@ -19,6 +19,7 @@ import { hitting, how, lit, onward, pick, type Picking, type Pieces, pieces, pla
 import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
+import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
 
@@ -103,6 +104,7 @@ const same = (a: Pick, b: Pick) =>
 
 export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"players">; onNewGame?: () => void }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
+  useDevice(saved._id, seat >= 0 ? me : undefined);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
   // by value, since every update from the server brings new arrays
   const roster = JSON.stringify([saved.names, saved.seats]);

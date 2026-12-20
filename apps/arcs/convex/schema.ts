@@ -19,6 +19,10 @@ export default defineSchema({
     held: v.optional(v.number()),
     /** When the last pick came in. */
     last: v.optional(v.number()),
+    /** How far the game got: its act in a campaign, its chapter, and the chapter's round. */
+    progress: v.optional(v.object({ act: v.optional(v.number()), chapter: v.number(), round: v.number() })),
+    /** Each seat's Power. */
+    power: v.optional(v.array(v.number())),
   })
     .index("byTable", ["table"])
     .index("byLast", ["last"]),
@@ -28,6 +32,19 @@ export default defineSchema({
     choice: v.number(),
     bot: v.boolean(),
   }).index("byGame", ["game", "n"]),
+  /** The device each person plays a game on, as of their last visit or resize. Kept off `games`, so an update doesn't rerun `games:get` for everyone watching. */
+  devices: defineTable({
+    game: v.id("games"),
+    seat: v.number(),
+    width: v.number(),
+    height: v.number(),
+    screen: v.array(v.number()),
+    ratio: v.number(),
+    coarse: v.boolean(),
+    hover: v.boolean(),
+    /** The last pointer used on the board: touch, mouse or pen. */
+    input: v.optional(v.string()),
+  }).index("byGame", ["game", "seat"]),
   /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */
   errors: defineTable({
     where: v.union(v.literal("client"), v.literal("server"), v.literal("bot")),

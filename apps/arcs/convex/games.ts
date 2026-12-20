@@ -15,11 +15,43 @@ import { bot } from "./schema.js";
 async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, log: number[], made: number[], bot = false, held = game.held) {
   const { game: g, decision } = replay({ ...setup(game), bots: [] }, [...log, ...made]);
   for (const [i, choice] of made.entries()) await db.insert("decisions", { game: game._id, n: log.length + i, choice, bot });
-  if (made.length) await db.patch("games", game._id, { last: Date.now() });
-  if (g.over) await db.patch("games", game._id, { winner: g.winner });
-  if (held !== game.held) await db.patch("games", game._id, { held });
+  const { progress, power } = standing(g);
+  const changes = {
+    ...(made.length && { last: Date.now() }),
+    ...(g.over && { winner: g.winner }),
+    ...(held !== game.held && { held }),
+    ...(JSON.stringify(progress) !== JSON.stringify(game.progress) && { progress }),
+    ...(String(power) !== String(game.power) && { power }),
+  };
+  if (Object.keys(changes).length) await db.patch("games", game._id, changes);
   if (held === undefined && decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.games.bots, { game: game._id, n: log.length + made.length });
 }
+
+/** How far `g` got, and each seat's Power. */
+const standing = (g: ReturnType<typeof replay>["game"]) => ({
+  progress: { ...("era" in g && { act: g.era as number }), chapter: g.chapter, round: g.round },
+  power: g.players.map((p) => p.power),
+});
+
+/** Saves `progress` and `power` on games from before they were kept, a page at a time. Games whose replay breaks keep neither. */
+export const backfill = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async ({ db, scheduler }, { cursor = null }) => {
+    const page = await db.query("games").paginate({ cursor, numItems: 20 });
+    let saved = 0;
+    for (const game of page.page) {
+      if (game.progress) continue;
+      try {
+        await db.patch("games", game._id, standing(replay({ ...setup(game), bots: [] }, await log(db, game._id)).game));
+        saved++;
+      } catch {
+        // decision N has no option M: an engine change broke it
+      }
+    }
+    console.log(`backfill: ${saved} of ${page.page.length}`);
+    if (!page.isDone) await scheduler.runAfter(0, internal.games.backfill, { cursor: page.continueCursor });
+  },
+});
 
 export const state = internalQuery({
   args: { game: v.id("games") },
@@ -158,6 +190,26 @@ export const nudge = mutation({
   handler: async (ctx, { game: id }) => {
     const game = (await ctx.db.get("games", id))!;
     if (game.winner === undefined) await play(ctx, game, await log(ctx.db, id), []);
+  },
+});
+
+/** Saves the device `player` plays on, at their seat. */
+export const device = mutation({
+  args: {
+    game: v.id("games"),
+    player: v.id("players"),
+    device: v.object({ width: v.number(), height: v.number(), screen: v.array(v.number()), ratio: v.number(), coarse: v.boolean(), hover: v.boolean(), input: v.optional(v.string()) }),
+  },
+  handler: async ({ db }, { game: id, player, device }) => {
+    const game = await db.get("games", id);
+    const seat = game?.seats.findIndex((s) => "player" in s && s.player === player) ?? -1;
+    if (seat < 0) return;
+    const had = await db
+      .query("devices")
+      .withIndex("byGame", (q) => q.eq("game", id).eq("seat", seat))
+      .unique();
+    if (had) await db.patch("devices", had._id, device);
+    else await db.insert("devices", { game: id, seat, ...device });
   },
 });
 

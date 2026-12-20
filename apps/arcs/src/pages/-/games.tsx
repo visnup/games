@@ -41,7 +41,7 @@ const histogram = (values: number[], domain: [number, number], unit: string) => 
     ...small,
     width,
     x: { domain, axis: null, label: unit },
-    y: { axis: null, label: "games" },
+    y: { type: "sqrt", axis: null, label: "games" },
     marks: [
       Plot.rectY(values, {
         ...Plot.binX({ y: "count" }, { x: (d: number) => Math.min(d, domain[1] - 1e-6), thresholds: Array.from({ length: 13 }, (_, i) => domain[0] + ((domain[1] - domain[0]) * i) / 12) }),
