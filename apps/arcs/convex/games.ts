@@ -124,36 +124,6 @@ async function save(db: MutationCtx["db"], game: Id<"games">, log: Log, picks: n
   else await db.insert("logs", { game, picks, bots });
 }
 
-/** Deletes `games` with their log, rows and devices. With `dry`, the default, only counts them. */
-export const remove = internalMutation({
-  args: { games: v.array(v.id("games")), dry: v.optional(v.boolean()) },
-  handler: async ({ db }, { games, dry = true }) =>
-    Promise.all(
-      games.map(async (id) => {
-        const game = await db.get("games", id);
-        const rows = await db
-          .query("decisions")
-          .withIndex("byGame", (q) => q.eq("game", id))
-          .collect();
-        const logs = await db
-          .query("logs")
-          .withIndex("byGame", (q) => q.eq("game", id))
-          .collect();
-        const devices = await db
-          .query("devices")
-          .withIndex("byGame", (q) => q.eq("game", id))
-          .collect();
-        if (!dry) {
-          for (const x of rows) await db.delete("decisions", x._id);
-          for (const x of logs) await db.delete("logs", x._id);
-          for (const x of devices) await db.delete("devices", x._id);
-          if (game) await db.delete("games", id);
-        }
-        return { table: game?.table ?? null, rows: rows.length, logs: logs.length, devices: devices.length, deleted: !dry };
-      }),
-    ),
-});
-
 /** Copies each game's rows in `decisions` into a `logs` document, 5 games at a time: a long campaign is over 1,000 rows. */
 export const pack = internalMutation({
   args: { cursor: v.optional(v.union(v.string(), v.null())) },
