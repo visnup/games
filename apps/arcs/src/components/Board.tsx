@@ -928,16 +928,18 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
 
 /** The face-up discard pile by suit, every base suit listed even when it has none. */
 const faceup = (cards: CardType[]) => {
-  const bySuit: Partial<Record<string, CardType[]>> = Object.groupBy(cards, (c) => (c.mandate ? "mandate" : c.suit));
+  const bySuit: Partial<Record<string, CardType[]>> = Object.groupBy(cards, (c) => (c.event ? "events" : c.mandate ? "mandate" : c.suit));
   return [...new Set([...SUITS, ...Object.keys(bySuit)])]
     .toSorted((a, b) => a.localeCompare(b))
     .map(
       (suit) =>
         `${suit}: ${
-          (bySuit[suit] ?? [])
-            .toSorted((a, b) => a.number - b.number)
-            .map((c) => (c.mandate ? "M" : c.number))
-            .join(" ") || "–"
+          suit === "events" || suit === "mandate"
+            ? bySuit[suit]!.length
+            : (bySuit[suit] ?? [])
+                .toSorted((a, b) => a.number - b.number)
+                .map((c) => c.number)
+                .join(" ") || "–"
         }`,
     )
     .join("\n");
