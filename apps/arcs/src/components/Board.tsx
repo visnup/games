@@ -1115,10 +1115,11 @@ function Ambitions({ game }: { game: Game }) {
   );
 }
 
-/** The Empire in a campaign: the Policies and the Laws in the rules booklet. */
+/** The Empire in a campaign: the Policies, the one in force with its Govern edict card on hover, and the Laws in the rules booklet. Govern with Authority replaces Govern the Imperial Reach in the Steward's Act III. */
 function Empire({ game }: { game: Campaign }) {
   const name = (g: Govern) => `${g[0].toUpperCase()}${g.slice(1)}`;
   const [now, ...rest] = game.govern;
+  const edict = (g: Govern) => cardImage({ id: (game.laws.includes("F124") ? { war: "F124", escalation: "F125", peace: "F126" } : { war: "AID03", peace: "AID04", escalation: "AID05" })[g] });
   return (
     <section className="flex flex-col gap-1 text-sm">
       <h2 className="label m-0 mb-1">
@@ -1126,8 +1127,26 @@ function Empire({ game }: { game: Campaign }) {
         {now && (
           <>
             {" · "}
-            <span data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : DEMAND[now].join(" or ")}.`}>{name(now)}</span>
-            {rest.length > 0 && <span className="opacity-60"> · then {rest.map(name).join(", ")}</span>}
+            <span
+              className="cursor-help underline decoration-dotted underline-offset-2"
+              data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : DEMAND[now].join(" or ")}.`}
+              data-card={edict(now)}
+            >
+              {name(now)}
+            </span>
+            {rest.length > 0 && (
+              <span className="opacity-60">
+                {" · then "}
+                {rest.map((g, k) => (
+                  <span key={g}>
+                    {k > 0 && ", "}
+                    <span className="cursor-help underline decoration-dotted underline-offset-2" data-tip={`A Policy the First Regent can change to`} data-card={edict(g)}>
+                      {name(g)}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            )}
           </>
         )}
       </h2>
