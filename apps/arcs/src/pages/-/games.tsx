@@ -148,7 +148,7 @@ export default function Games() {
   );
   useEffect(() => void loadMore(null), [loadMore]);
   const [now] = useState(Date.now);
-  const [played, setPlayed] = useState(false);
+  const [played, setPlayed] = useState(true);
   const shown = (games ?? []).filter((g) => !played || g.people > 0);
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
