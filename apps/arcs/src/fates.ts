@@ -356,6 +356,7 @@ export const LORE_NAMES: Record<string, string> = {
   F803: "Spreading the Faith",
   F1002: "Planting Banners",
   F1004: "Song of the Banner",
+  F1103: "Hammer Fragments",
   F1104: "Planet Hammer",
   F1202: "Pirate Hoard",
   F1304: "Blight Fury",

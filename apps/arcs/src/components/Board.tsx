@@ -663,7 +663,8 @@ function Seats({
                 {[...(p.leader ? [p.leader] : []), ...p.lore].map((id, i) => (
                   <span key={id}>
                     {i > 0 && ", "}
-                    <CourtName name={cardTitle(id)} id={id} />
+                    {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
+                    {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
                     {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-4 align-[-0.3em]" /> : " (empty)")}
                     {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
                   </span>
