@@ -10,6 +10,9 @@ import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
 
+// Plot draws its tips on --plot-background, white unless set
+const dark = "background: transparent; --plot-background: var(--table)";
+
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
@@ -63,7 +66,7 @@ function Windows({ devices }: { devices: { width: number; height: number }[] }) 
         width: 320,
         height: 240,
         marginLeft: 40,
-        style: "background: transparent",
+        style: dark,
         x: { label: "width", domain: [0, 2600] },
         y: { label: "height", domain: [0, 1600] },
         color: { scheme: "blues", type: "sqrt", legend: false },
@@ -109,7 +112,7 @@ function Retention({ title, games, by = kind }: { title: string; games: Row[]; b
         Plot.plot({
           width: el.clientWidth,
           height: 220,
-          style: "background: transparent",
+          style: dark,
           x: { label: "round", domain: [0, end], ticks: chapters.map((_, i) => i * 6), tickFormat: label },
           y: { label: "games", grid: true, zero: true },
           color: kinds.every((k) => COLORS[k]) ? { domain: kinds, range: kinds.map((k) => COLORS[k]), legend: kinds.length > 1 } : { domain: kinds, scheme: "observable10", legend: true },
@@ -148,7 +151,7 @@ function Margins({ margins }: { margins: { level: string; margin: number }[] }) 
       Plot.plot({
         width: 420,
         height: 200,
-        style: "background: transparent",
+        style: dark,
         x: { label: "Power margin", domain: [-40, 40] },
         y: { label: "games", grid: true },
         color: { domain: ["Medium", "Hard"], range: ["#3ca951", "#ff8ab7"], legend: true },
@@ -308,7 +311,7 @@ function Chart({ plot }: { plot: (width: number) => Element }) {
   return <div ref={ref} className="relative h-6 w-full font-sans font-normal tracking-normal normal-case [font-variant-caps:normal] hover:z-20" />;
 }
 
-const small = { height: 24, margin: 0, marginBottom: 1, style: "background: transparent; overflow: visible; --plot-background: var(--table)" };
+const small = { height: 24, margin: 0, marginBottom: 1, style: `${dark}; overflow: visible` };
 /** How `values` spread, as a histogram with `[lo, hi]` fixed so days compare. */
 const histogram = (values: number[], domain: [number, number], unit: string) => (width: number) =>
   Plot.plot({
@@ -449,7 +452,6 @@ export default function Dashboard() {
       <Head>
         <title>Dashboard · Arcs</title>
       </Head>
-      <h1 className="label m-0 mb-4">Dashboard</h1>
       <nav className="mb-4 flex gap-1 border-b border-white/10 text-sm">
         {Object.entries(TABS).map(([t, name]) => (
           <Link
