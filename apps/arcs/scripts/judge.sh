@@ -10,7 +10,7 @@ for q in "$@"; do
   out="${q%.md}.ruling.md"
   # no tools, and no CLAUDE.md, skills or memory that describe the engine
   printf '%s\n\n# The corpus\n\n%s\n\n# The question\n\n%s\n' "$prompt" "$corpus" "$(cat "$q")" |
-    (cd "$(mktemp -d)" && claude -p --model "${MODEL:-haiku}" --safe-mode --tools "" --no-session-persistence) >"$out" &
+    (cd "$(mktemp -d)" && claude -p --model "${MODEL:-sonnet}" --safe-mode --tools "" --no-session-persistence) >"$out" &
   # the first call alone writes the corpus to the prompt cache, so the rest read it at about a twentieth of the cost
   [ "$q" = "$1" ] && wait
 done
