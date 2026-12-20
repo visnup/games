@@ -26,16 +26,17 @@ export default function TestGame() {
     const players = Number(query.players ?? 3);
     return { players, seed: Number(query.seed ?? 1), bots: Array.from({ length: players }, () => "default" as const), campaign, leaders: !campaign && on("leaders"), split: on("split") };
   }, [isReady, hydrated, query]);
-  // the bots play the whole game in a worker, and the page shows how far they've got
+  // the bots play in a worker, up to `?at=` or `?then=`, and the page shows how far they've got
   const [played, setPlayed] = useState<{ key: string; made?: number[]; n?: number; chapter?: number; act?: number }>();
-  const key = JSON.stringify(setup);
+  const stop = query.at ? Math.max(Number(query.at), Number(query.then ?? 0)) : undefined;
+  const key = JSON.stringify([setup, stop]);
   useEffect(() => {
     if (!setup) return;
     const worker = new Worker(new URL("../../../components/test.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => setPlayed({ key, ...data });
-    worker.postMessage(setup);
+    worker.postMessage([setup, stop]);
     return () => worker.terminate();
-  }, [setup, key]);
+  }, [setup, stop, key]);
   const saved = useMemo(() => {
     if (!setup || played?.key !== key || !played.made) return null;
     const { made } = played;
@@ -57,7 +58,7 @@ export default function TestGame() {
       ) : (
         <p className="animate-pulse p-6">
           {setup
-            ? `Medium bots are playing ${setup.campaign ? "a campaign" : "a game"} for ${setup.players} to set up the board…${played?.key === key && played.n ? ` pick ${played.n}, ${played.act ? `Act ${played.act}, ` : ""}chapter ${played.chapter}` : ""}`
+            ? `Medium bots are playing ${setup.campaign ? "a campaign" : "a game"} for ${setup.players}${stop ? ` to pick ${stop}` : ""} to set up the board…${played?.key === key && played.n ? ` pick ${played.n}, ${played.act ? `Act ${played.act}, ` : ""}chapter ${played.chapter}` : ""}`
             : "Loading…"}
         </p>
       )}

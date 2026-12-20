@@ -7,6 +7,7 @@ import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADES } from "../campaign.ts";
+import { DEMAND, type Govern } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
@@ -408,6 +409,7 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       >
         {!wide && play}
         <Ambitions game={game} />
+        {game instanceof Campaign && <Empire game={game} />}
         <Court game={game} decision={mine} choose={choose} />
         {log}
       </div>
@@ -710,10 +712,10 @@ function Seats({
 /** The resource whose supply a Cartel keeps, if `id` is one. */
 const cartel = (id: string): ResourceType | undefined => BASE_CARTELS[id] ?? FATE_CARTELS[id];
 
-/** The Golems on Golem Hearth, by name: "the Warrior, 1 sleeping". */
+/** The Golems on Golem Hearth, by name: "Warrior, Seeker, 1 sleeping". */
 function hearth(game: Campaign, seat: number) {
   const here = game.golems.filter((g) => g.seat === seat && g.slot === null && g.system === null);
-  const awake = here.filter((g) => g.awake).map((g) => `the ${GOLEMS[g.kind]}`);
+  const awake = here.filter((g) => g.awake).map((g) => GOLEMS[g.kind]);
   const asleep = here.length - awake.length;
   return [...awake, ...(asleep ? [`${asleep} sleeping`] : [])].join(", ") || "no Golems";
 }
@@ -727,6 +729,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
     ["Well", fate === "F14" ? Array(game.well).fill("psionic") : []],
     ["Arsenal", game.has(game.players[seat], "F1503") ? Array(game.arsenal).fill("weapon") : []],
     ["Vault", fate === "F20" ? game.vault : []],
+    ["Trust", game.first === seat ? game.trust : []],
     ...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : [])),
   ];
   return (
@@ -757,7 +760,9 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
             </span>
           ),
       )}
-      <span className="ml-auto opacity-75">{game.regent[seat] ? "Regent" : "Outlaw"}</span>
+      <span className="ml-auto opacity-75" data-tip={game.first === seat ? "The First Regent" : undefined}>
+        {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
+      </span>
     </div>
   );
 }
@@ -973,6 +978,17 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
                 data-card={cardImage(u.card)}
               />
             ))}
+          {game instanceof Campaign && game.tucked === x.seat && game.played.findIndex((y) => y.seat === x.seat) === game.played.indexOf(x) && (
+            <img
+              src={cardImage({ id: "AID01B" })}
+              alt="Imperial Council Decided"
+              className="card absolute left-0 object-cover"
+              style={{ top: `${-1.4 * (game.unions.filter((u) => u.target === game.played.indexOf(x)).length + 1)}em`, outline: `2px solid ${SEATS[x.seat]}` }}
+              data-tip="Imperial Council Decided"
+              data-caption={`Tucked under ${who(x.seat)}’s card until the round ends`}
+              data-card={cardImage({ id: "AID01B" })}
+            />
+          )}
           <div className="relative rounded-[0.34rem]" style={{ outline: `2px solid ${SEATS[x.seat]}` }} data-tip={who(x.seat)}>
             {x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}
             {passing && (
@@ -1095,6 +1111,50 @@ function Ambitions({ game }: { game: Game }) {
           })}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+/** The Empire in a campaign: the Policies and the Laws in the rules booklet. */
+function Empire({ game }: { game: Campaign }) {
+  const name = (g: Govern) => `${g[0].toUpperCase()}${g.slice(1)}`;
+  const [now, ...rest] = game.govern;
+  return (
+    <section className="flex flex-col gap-1 text-sm">
+      <h2 className="label m-0 mb-1">
+        Empire
+        {now && (
+          <>
+            {" · "}
+            <span data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : DEMAND[now].join(" or ")}.`}>{name(now)}</span>
+            {rest.length > 0 && <span className="opacity-60"> · then {rest.map(name).join(", ")}</span>}
+          </>
+        )}
+      </h2>
+      {(game.laws.length > 0 || game.doctrine) && (
+        <div className="text-xs">
+          <span className="opacity-60">Laws </span>
+          {/* two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side */}
+          {game.laws.includes("F327") && game.fate.indexOf("F3") >= 0 && (
+            <>
+              {game.regent[game.fate.indexOf("F3")] ? <CourtName name="Closed Economy" id="F326A" /> : <CourtName name="Open Economy" id="F326B" />}
+              {", "}
+            </>
+          )}
+          {game.doctrine && (
+            <>
+              {game.doctrine === "zeal" ? <CourtName name="Doctrine of Zeal" id="F822A" /> : <CourtName name="Doctrine of Wisdom" id="F822B" />}
+              {", "}
+            </>
+          )}
+          {game.laws.map((id, i) => (
+            <span key={id}>
+              {i > 0 && ", "}
+              <CourtName name={cardTitle(id)} id={id} />
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

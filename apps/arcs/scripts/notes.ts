@@ -1,5 +1,6 @@
 /**
  * Writes `src/notes.json`: each card's errata and FAQ from the cards repo, by the id its image has, for the card previews.
+ * Also writes `src/names.json`: each Blighted Reach card's name by id, for the cards the engine knows only by id.
  * `node scripts/notes.ts`
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -34,4 +35,6 @@ for (const kind of ["errata", "faq"] as const)
         else (notes.faq ??= []).push(...block.faq!.map((e): [string, string] => [clean(e.q), clean(e.a)]));
       }
 writeFileSync(`${ARCS}src/notes.json`, JSON.stringify(out) + "\n");
+const names = Object.fromEntries(read<Card[]>(`${CARDS}/card-data/arcs/en-US/blightedreach.yml`).map((c) => [c.id.replace(/^ARCS-/, ""), c.name]));
+writeFileSync(`${ARCS}src/names.json`, JSON.stringify(names) + "\n");
 console.log(`${Object.keys(out).length} cards with notes`);

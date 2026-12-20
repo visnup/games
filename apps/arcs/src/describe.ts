@@ -1,7 +1,8 @@
 import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, hidden, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
-import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS, LORE_NAMES } from "./fates.ts";
+import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
+import NAMES from "./names.json" with { type: "json" };
 import { type Choice, type Game, RAID, type Target, TROPHIES } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, symbol, TYPE } from "./map.ts";
@@ -30,7 +31,7 @@ export function faceDown(c: Choice): string | null {
 }
 
 /** A leader's or lore card's name. */
-export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? LORE_NAMES[id] ?? id;
+export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? (NAMES as Record<string, string>)[id] ?? id;
 
 /** A Court card's name by id, from wherever it is in `g`. */
 const named = (g: Game, id: string) => [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
