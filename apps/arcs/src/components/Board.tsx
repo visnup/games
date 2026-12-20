@@ -754,7 +754,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       ) : (
         <span className="opacity-60">no Fate yet</span>
       )}
-      {name && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "objective done"}</span>}
+      {name && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
       {stores.map(
         ([label, rs]) =>
           rs.length > 0 && (
