@@ -18,6 +18,8 @@ import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from 
 import { hitting, how, lit, onward, pick, type Picking, type Pieces, pieces, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
+import { useUpdate } from "./update";
+import { showing } from "./Errors";
 import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
@@ -180,6 +182,11 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
   const held = caught ? saved.held : undefined;
   const confirm = useMutation(api.games.confirm);
   const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
+  useEffect(() => {
+    showing(saved._id);
+    return () => showing();
+  }, [saved._id]);
+  const stale = useUpdate(saved.campaign ? "campaign" : saved.leaders ? "leaders" : "base", seat >= 0 && caught && (held === undefined ? decision?.seat === seat : held === seat), saved.log.length);
   const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
   const chooseAll = (picks: number[]) => decide({ game: saved._id, player: me!, n, choice: picks[0], then: picks.slice(1) });
   const [open, setOpen] = useState(true);
@@ -229,6 +236,14 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
       style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
     >
       <Tip />
+      {stale && (
+        <div className="glass fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 p-2 text-sm">
+          The game updated. Reload before you pick.
+          <button className="primary px-3 py-1" onClick={() => location.reload()}>
+            Reload
+          </button>
+        </div>
+      )}
       <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
           <Seats

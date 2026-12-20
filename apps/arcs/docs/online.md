@@ -25,6 +25,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The log, in the right column, says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.
 - The map lights the last pick's systems. Bots go by their seat's color.
 - The map draws campaign tokens from arcs-ttpg's token sheets (`set.jpg` and `set-back.jpg`), at half size in `public/tokens/`. It sizes them against cities as arcs-ttpg's templates do.
+- An open page reloads after a deploy. `scripts/version.ts` hashes the option lists along seeded random-pick games of each kind (base, Leaders & Lore, campaign). `next.config.ts` bakes those hashes and the git commit into both bundles. `/api/version` serves the live ones. `useUpdate` checks on focus and after each pick. When the engine for the page's kind of game changed, it reloads at once, or after your turn, with a banner during it. When only the site changed, it reloads the next time the tab hides between turns.
 - `/-/games?k=` lists every game, and `/-/errors?k=` the errors that browsers, Next's server and the bots reported.
 - `/-/test/*` pages are diagnostics. `/-/test/tokens` lays out every token. `/-/test/ships` packs fleets, with `?out=` for clusters out of play. `/-/test/game?seed=n` replays a game of Medium bots. `/-/test/cards` shows every card, `/-/test/arrows` the move arrows and `/-/test/planets` the planets.
 

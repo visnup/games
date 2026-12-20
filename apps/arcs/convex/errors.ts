@@ -28,8 +28,23 @@ export const report = mutation({
 
 export const bot = internalMutation({ args: error, handler: (ctx, e) => add(ctx, "bot", e) });
 
-/** The newest errors. */
+/** The newest errors, each with a link to its game: `/<table>/<n>`. */
 export const list = query({
   args: {},
-  handler: async ({ db }) => (await db.query("errors").order("desc").take(200)).sort((a, b) => b.last - a.last),
+  handler: async ({ db }) =>
+    Promise.all(
+      (await db.query("errors").order("desc").take(200))
+        .sort((a, b) => b.last - a.last)
+        .map(async (e) => {
+          const g = e.game && (await db.get("games", e.game));
+          if (!g) return { ...e, link: undefined };
+          const n = (
+            await db
+              .query("games")
+              .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
+              .collect()
+          ).length;
+          return { ...e, link: `/${g.table}/${n}` };
+        }),
+    ),
 });

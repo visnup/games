@@ -2,15 +2,19 @@ import { Component, type ReactNode } from "react";
 import type { ConvexReactClient } from "convex/react";
 import { randomTable } from "kit/words.ts";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 
 const sent = new Set<string>();
+let onScreen: Id<"games"> | undefined;
+/** Names the game on screen, so a report links to it. */
+export const showing = (game?: Id<"games">) => void (onScreen = game);
 
 /** Saves an error to Convex, once per message a page load. */
 function report(convex: ConvexReactClient, e: unknown) {
   const message = e instanceof Error ? e.message : String(e);
   if (sent.has(message)) return;
   sent.add(message);
-  convex.mutation(api.errors.report, { where: "client", message, stack: e instanceof Error ? e.stack : undefined, url: location.href }).catch(() => {});
+  convex.mutation(api.errors.report, { where: "client", message, stack: e instanceof Error ? e.stack : undefined, url: location.href, game: onScreen }).catch(() => {});
 }
 
 /** Reports every uncaught error and rejection. A render that throws shows a way out in place of a blank page. */

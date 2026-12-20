@@ -27,7 +27,7 @@ export default function Errors() {
             <li key={e._id}>
               <details>
                 <summary className="cursor-pointer">
-                  {new Date(e.last).toLocaleString()} · {e.where} · ×{e.count} · <b>{e.message}</b> {e.url && <span className="opacity-60">{e.url}</span>} {e.game && <span className="opacity-60">game {e.game}</span>}
+                  {new Date(e.last).toLocaleString()} · {e.where} · ×{e.count} · <b>{e.message}</b> {e.url && <span className="opacity-60">{e.url}</span>} {e.link && <a href={e.link}>{e.link}</a>}
                 </summary>
                 {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
               </details>

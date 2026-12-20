@@ -11,7 +11,6 @@ People play live since the Reddit post on 2026-12-18. These come before everythi
 5. **A way to send feedback** from the game.
 6. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then log the game. `games.last` and its `byLast` index keep its reads small.
 7. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/games`.
-8. **Reload clients after a deploy.** An open tab keeps the old bundle. It replays the log with the old engine against a server on the new one. The site could bake `VERCEL_GIT_COMMIT_SHA` into the client and serve the live sha from a small API route. That route costs no Convex I/O. The client checks it on focus and after each pick, then reloads at a quiet moment, never mid-turn.
 
 Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 
