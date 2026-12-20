@@ -3,7 +3,7 @@
 // doesn't reach. `pnpm exec convex export --deployment visnup:arcs:prod --path dataset/production/<date>.zip`
 // (Convex's production flag reads the local backend here), unzip it beside the zip, then
 // `node scripts/export.ts dataset/production/<date>`. `scripts/preflight.ts` checks only the live games.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { Policy } from "../src/game.ts";
 import { replay, setup } from "../src/replay.ts";
 
@@ -70,12 +70,15 @@ if (import.meta.main) {
   const dir = process.argv[2];
   if (!dir) throw new Error("usage: node scripts/export.ts <unzipped export>");
   const rows = <T>(table: string): T[] =>
-    readFileSync(`${dir}/${table}/documents.jsonl`, "utf8")
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l));
+    !existsSync(`${dir}/${table}`)
+      ? []
+      : readFileSync(`${dir}/${table}/documents.jsonl`, "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.parse(l));
   const games = rows<Saved>("games");
   const logs = Map.groupBy(rows<{ game: string; n: number; choice: number }>("decisions"), (d) => d.game);
+  const packed = new Map(rows<{ game: string; picks: number[] }>("logs").map((l) => [l.game, l.picks]));
   const problems: Problem[] = [];
   const kinds = new Map<string, number>();
   const start = Date.now();
@@ -84,14 +87,11 @@ if (import.meta.main) {
     kinds.set(kindOf(g), (kinds.get(kindOf(g)) ?? 0) + 1);
     const ds = (logs.get(g._id) ?? []).sort((a, b) => a.n - b.n);
     const gaps = ds.filter((d, i) => d.n !== i);
-    if (gaps.length) problems.push({ kind: "gaps", game: g, detail: `first at ${gaps[0].n}, ${ds.length} decisions` });
-    problems.push(
-      ...check(
-        g,
-        ds.map((d) => d.choice),
-      ),
-    );
+    if (gaps.length && !packed.has(g._id)) problems.push({ kind: "gaps", game: g, detail: `first at ${gaps[0].n}, ${ds.length} decisions` });
+    problems.push(...check(g, packed.get(g._id) ?? ds.map((d) => d.choice)));
   }
-  console.log(`${games.length} games (${[...kinds].map(([k, n]) => `${n} ${k}`).join(", ")}), ${[...logs.values()].reduce((t, l) => t + l.length, 0)} decisions, in ${((Date.now() - start) / 1e3).toFixed(1)} s\n`);
+  console.log(
+    `${games.length} games (${[...kinds].map(([k, n]) => `${n} ${k}`).join(", ")}), ${games.reduce((t, g) => t + (packed.get(g._id)?.length ?? logs.get(g._id)?.length ?? 0), 0)} decisions, in ${((Date.now() - start) / 1e3).toFixed(1)} s\n`,
+  );
   report(problems);
 }

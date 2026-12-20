@@ -28,6 +28,13 @@ export default defineSchema({
   })
     .index("byTable", ["table"])
     .index("byLast", ["last"]),
+  /** A game's picks in order, and whether each was a bot's. One document a game, so reading the log is one read. */
+  logs: defineTable({
+    game: v.id("games"),
+    picks: v.array(v.number()),
+    bots: v.array(v.boolean()),
+  }).index("byGame", ["game"]),
+  /** The log, a pick a row, before `logs`. A game without a `logs` document still reads it. */
   decisions: defineTable({
     game: v.id("games"),
     n: v.number(),
