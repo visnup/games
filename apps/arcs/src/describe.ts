@@ -8,7 +8,7 @@ import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, symbol, TYPE } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". With `symbols`, a planet's ID symbol follows, for the campaign. */
-export const place = (s: number, symbols = false) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${TYPE[s] ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`);
+export const place = (s: number, symbols = false, g?: Game) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
 export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
@@ -55,7 +55,7 @@ const of = (k: [number, number] | undefined, whose: string) => (k ?? [0, 0]).map
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   const k = "rolled" in g ? (g as Campaign) : null;
-  const at = (s: number) => place(s, !!k);
+  const at = (s: number) => place(s, !!k, g);
   const whom = (s: number) => (s < g.players.length ? who(s) : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
   switch (c.kind) {
     case "lead":
@@ -299,7 +299,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "requisition":
       return `Requisition an Imperial ship at ${at(c.system)}`;
     case "plunder":
-      return `Plunder ${TYPE[g.battle?.system ?? -1] ?? "the planet"}`;
+      return `Plunder ${(g.battle ? g.planet(g.battle.system) : null) ?? "the planet"}`;
     case "place":
       return `Place an agent on ${court(c.card)}`;
     case "drop":

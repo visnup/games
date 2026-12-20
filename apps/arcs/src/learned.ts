@@ -2,7 +2,7 @@ import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
 import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import { type Choice, type Decision, type Game, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
-import { isGate, RESOURCES, SLOTS, TYPE } from "./map.ts";
+import { isGate, RESOURCES, SLOTS } from "./map.ts";
 import { defaultPolicy, inverted, want } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
@@ -126,7 +126,7 @@ function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
   const buildings = s < 0 ? [] : g.buildings[s];
   const from = c.kind === "move" ? c.from : -1;
   const card = c.kind === "influence" || c.kind === "secure" ? g.court[c.card] : null;
-  const resource = c.kind === "tax" ? (c.as ?? TYPE[c.system]) : c.kind === "spend" ? p.slots[c.slot] : null;
+  const resource = c.kind === "tax" ? (c.as ?? g.planet(c.system)) : c.kind === "spend" ? p.slots[c.slot] : null;
   return [
     KINDS.indexOf(c.kind),
     s >= 0 ? g.ships(s, seat) : -1,
@@ -139,7 +139,7 @@ function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
     buildings.filter((b) => b && b.owner !== seat && b.kind === "starport").length,
     s >= 0 ? (SLOTS[s] ? buildings.filter((b) => !b).length : -1) : -1,
     s >= 0 ? +isGate(s) : -1,
-    s >= 0 && TYPE[s] ? want(g, TYPE[s]!) : 0,
+    s >= 0 && g.planet(s) ? want(g, g.planet(s)!) : 0,
     c.kind === "move" ? c.fresh : -1,
     c.kind === "move" ? c.damaged : -1,
     c.kind === "move" ? +(c.fresh === g.fresh[from][seat]) : -1,

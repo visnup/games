@@ -128,7 +128,8 @@ export function Prompt({
   const rerolls = of(options, "reroll");
   if (rerolls.length === options.length && rerolls.length > 1) return <Reroll header={header("Reroll skirmish dice?")} options={rerolls} choose={choose} />;
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
-  if (at === null && slip !== null) return <Move key={`slip-${slip}`} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
+  if (at === null && slip !== null)
+    return <Move key={`slip-${slip}`} game={game} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
   const gate = onward(decision);
   if (gate !== null && at === null)
     return (
@@ -138,7 +139,7 @@ export function Prompt({
         <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           <li>
             <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
-              Stop at {place(gate)}
+              Stop at {place(gate, false, game)}
             </button>
           </li>
         </ul>
@@ -185,7 +186,7 @@ export function Prompt({
           {[...settles].map(([system, places]) => (
             <li key={`settle-${system}`} className="flex flex-wrap items-center gap-1">
               <span className="mr-auto pl-2 text-sm">
-                <WithIcons text={place(system)} color={SEATS[seat]} />
+                <WithIcons text={place(system, false, game)} color={SEATS[seat]} />
               </span>
               {places.map(({ c, i }) => (
                 <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
@@ -197,7 +198,7 @@ export function Prompt({
           {[...slips.keys()].map((to) => (
             <li key={`slip-${to}`}>
               <button className="option w-full px-2 text-left" onClick={() => setSlip(to)}>
-                <WithIcons text={`Slipstream to ${place(to)}…`} color={SEATS[seat]} />
+                <WithIcons text={`Slipstream to ${place(to, false, game)}…`} color={SEATS[seat]} />
               </button>
             </li>
           ))}
@@ -214,13 +215,13 @@ export function Prompt({
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2 pr-14">
-        <h2 className="label m-0">{place(at)}</h2>
+        <h2 className="label m-0">{place(at, false, game)}</h2>
         <button className="quiet text-sm" onClick={() => setPicking(to === null ? { at: null, to: null } : { at, to: null })}>
           Back
         </button>
       </div>
       {to !== null ? (
-        <Move key={`${at}-${to}`} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} />
+        <Move key={`${at}-${to}`} game={game} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} />
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
@@ -236,7 +237,7 @@ export function Prompt({
               {sources.map((s) => (
                 <li key={s}>
                   <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: s, to: at })}>
-                    Move ships in from {place(s)}
+                    Move ships in from {place(s, false, game)}
                   </button>
                 </li>
               ))}
@@ -328,12 +329,12 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
 }
 
 /** How many fresh and damaged ships to move to `to`. */
-function Move({ options, to, verb = "Move", choose, cancel }: { options: { c: Of<"move">; i: number }[]; to: number; verb?: string; choose: (i: number) => void; cancel?: () => void }) {
+function Move({ game, options, to, verb = "Move", choose, cancel }: { game: Game; options: { c: Of<"move">; i: number }[]; to: number; verb?: string; choose: (i: number) => void; cancel?: () => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
   const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
     <div className="flex flex-col gap-2">
-      <p className="m-0 text-sm">To {place(to)}:</p>
+      <p className="m-0 text-sm">To {place(to, false, game)}:</p>
       {steppers}
       <div className="flex gap-2">
         <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>

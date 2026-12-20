@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
+import { place } from "../describe.ts";
 import type { Choice } from "../game.ts";
 import { RESOURCES, TYPE } from "../map.ts";
 import { blank, fleet, leads, s, turn } from "../test.ts";
@@ -37,6 +38,7 @@ test("LEAD14 Mythic: the placed resource becomes the planet's type", () => {
   g.decision();
   // "From now on, its planet type is the placed resource"
   assert.equal(g.planet(sys), other);
+  assert.equal(place(sys, false, g), `1 ${other}`);
 });
 
 test("LEAD14 Mythic: a planet's type cannot be changed again with Mythic", () => {

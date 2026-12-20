@@ -12,7 +12,7 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
-import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
+import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
@@ -55,7 +55,7 @@ const EMPIRE = "#a58cf0";
 const AMBITION_OF: Record<ResourceType, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
 /** 2 players: the out-of-play planets' resources, which sit on the ambition boxes. */
 const removed = (game: Game) =>
-  Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? TYPE[s] : null))
+  Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? game.planet(s) : null))
     .filter((r) => r !== null)
     .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */

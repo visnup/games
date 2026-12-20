@@ -545,7 +545,7 @@ export function Map({
               </radialGradient>
             )}
             <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
-              {control !== null && <title>{`${seatName(game, control)} controls ${place(s)}`}</title>}
+              {control !== null && <title>{`${seatName(game, control)} controls ${place(s, false, game)}`}</title>}
             </path>
             {planet && (
               <>
@@ -592,7 +592,7 @@ export function Map({
               fill="none"
               strokeWidth={1.6}
               strokeLinejoin="round"
-              style={{ stroke: planet ? `color-mix(in oklab, ${RESOURCE_COLORS[TYPE[s]!]} 55%, #e8e2d4)` : "#bdb8c6" }}
+              style={{ stroke: planet ? `color-mix(in oklab, ${RESOURCE_COLORS[game.planet(s)!]} 55%, #e8e2d4)` : "#bdb8c6" }}
               strokeOpacity={0.6}
               className="pointer-events-none"
             />
@@ -612,7 +612,7 @@ export function Map({
                 </text>
               </g>
             ) : (
-              <Resource r={TYPE[s]!} x={tx - 11} y={ty - 11} width={22} height={22} />
+              <Resource r={game.planet(s)!} x={tx - 11} y={ty - 11} width={22} height={22} />
             )}
             {buildings.map(([bx, by], i) => {
               const b = game.buildings[s][i];

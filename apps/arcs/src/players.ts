@@ -1,6 +1,6 @@
 import type { Ambition } from "./cards.ts";
 import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
-import { isGate, type Resource, SLOTS, TYPE } from "./map.ts";
+import { isGate, type Resource, SLOTS } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
 export type Step = (game: Game, d: Decision) => number | undefined;
@@ -243,7 +243,7 @@ export const STEPS = {
   },
   /** Build a city, on the planet whose resource we want most. */
   city(g, d) {
-    return best(d, "build", (c) => (c.piece === "city" ? want(g, TYPE[c.system]!) : null));
+    return best(d, "build", (c) => (c.piece === "city" ? want(g, g.planet(c.system)!) : null));
   },
   /**
    * Battle a Rival with fewer ships, a Rival who alone leads a declared resource ambition first, then
@@ -292,7 +292,7 @@ export const STEPS = {
   nurture(g, d) {
     const p = g.players[d.seat];
     return best(d, "nurture", (c) => {
-      const r = c.as ?? TYPE[c.system]!;
+      const r = c.as ?? g.planet(c.system)!;
       return g.supply[r] && g.empty(p) ? want(g, r) : null;
     });
   },
@@ -367,7 +367,7 @@ export const STEPS = {
    */
   prune(g, d) {
     return best(d, "prune", (c) => {
-      const r = TYPE[c.system];
+      const r = g.planet(c.system);
       return g.buildings[c.system][c.slot]?.kind === "starport" && r ? want(g, r) : null;
     });
   },
