@@ -387,7 +387,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       const eden = k.markers[t.marker].box === "tycoon";
       const count = (s: number) => (eden ? k.edenguard(s) : k.blightkin(s));
       const seats = g.players.map((p) => p.seat).sort((a, b) => count(b) - count(a));
-      return `Declare ${eden ? "Edenguard" : "Blightkin"} instead (${seats.map((s) => `${s === seat ? "you" : who(s)} ${count(s)}`).join(", ")})`;
+      return `Declare ${eden ? "Edenguard" : "Blightkin"} instead (${seats.map((s) => `${who(s)} ${count(s)}`).join(", ")})`;
     }
     case "seed":
       return "Seed the Blight";

@@ -1124,6 +1124,15 @@ function Ambitions({ game }: { game: Game }) {
   );
 }
 
+/** A Faithful action card in the Court, drawn as it shows in a hand, sized to the Court's cards. */
+function Faithful({ id, tip, className = "relative", style }: { id: string; tip: string; className?: string; style?: React.CSSProperties }) {
+  return (
+    <div data-tip={tip} className={`w-full [container-type:inline-size] [&_.card]:text-[calc(100cqw/4.5)] ${className}`} style={style}>
+      <Card card={FAITHFUL[Number(id.slice(5)) - 1]} />
+    </div>
+  );
+}
+
 /** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
 const ALTS = [
   { box: "tycoon", law: "F2004", name: "Edenguard", what: "Control the most Fuel and Material planets", count: (g: Campaign, s: number) => g.edenguard(s) },
@@ -1274,14 +1283,13 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                   return src ? (
                     <img key={k} src={src} alt={tip} data-tip={tip} data-card={src} className="absolute left-0 aspect-[744/1039] w-full rounded-[6%/4.3%] object-cover" style={style} />
                   ) : (
-                    // a Faithful action card, drawn as it shows in a hand, sized to the Court card
-                    <div key={k} data-tip={tip} className="absolute left-0 w-full [container-type:inline-size] [&_.card]:text-[calc(100cqw/4.5)]" style={style}>
-                      <Card card={FAITHFUL[Number(a.id.slice(5)) - 1]} />
-                    </div>
+                    <Faithful key={k} id={a.id} tip={tip} className="absolute left-0" style={style} />
                   );
                 })}
                 {image ? (
                   <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="relative aspect-[744/1039] w-full rounded-[6%/4.3%]" />
+                ) : card.id.startsWith("FAITH") ? (
+                  <Faithful id={card.id} tip={`${card.name}. ${text}`} />
                 ) : (
                   <div className="relative">
                     <div className="flex items-center gap-2">
