@@ -436,7 +436,6 @@ export default function Games() {
           </Link>
         ))}
       </nav>
-      <div className="mb-4 flex flex-wrap gap-4 text-sm">{games && tab !== "games" && <span className="opacity-60">From the newest {games.length} games. Load older ones below.</span>}</div>
       {!games ? (
         <p className="animate-pulse">Loading…</p>
       ) : (

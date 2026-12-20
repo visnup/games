@@ -1,10 +1,15 @@
-// Prints this checkout's versions as JSON: the git commit, and for each kind of game a hash of
-// the option lists along seeded games of random picks. An engine hash changes only when a change
-// to the engine changes what a saved game of that kind replays to. next.config.ts reads it.
+// Prints this checkout's versions as JSON: the git commit, for each kind of game a hash of the
+// option lists along seeded games of random picks, and for each bot online a hash of its picks. An
+// engine hash changes only when a change to the engine changes what a saved game of that kind
+// replays to. A bot's hash changes when it picks differently. `--no-hard` skips Hard's, which take
+// seconds. next.config.ts reads it.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { Campaign } from "./campaign.ts";
-import { Game, mulberry32 } from "./game.ts";
+import { fated } from "./fated.ts";
+import { type Decision, Game, mulberry32 } from "./game.ts";
+import { defaultPolicy } from "./players.ts";
+import { campaignExpert, expert } from "./search.ts";
 
 function engine(kind: "base" | "leaders" | "campaign", games: number) {
   const hash = createHash("sha256");
@@ -25,6 +30,23 @@ function engine(kind: "base" | "leaders" | "campaign", games: number) {
   return hash.digest("hex").slice(0, 12);
 }
 
+/** A hash of the picks `policy` makes in every seat of seeded games, up to `picks` of them. Hard's searches cost about 13 ms a pick, and the campaign's about 110 ms. */
+function bot(policy: { choose(g: Game, d: Decision): number }, campaign: boolean, picks: number) {
+  const hash = createHash("sha256");
+  let n = 0;
+  for (let seed = 1; n < picks; seed++) {
+    const rng = mulberry32(seed);
+    const players = 2 + (seed % 3);
+    const g = campaign ? new Campaign({ players, rng }) : new Game({ players, rng, leaders: seed % 4 === 0 });
+    for (let d = g.decision(); d && n < picks; d = g.decision(), n++) {
+      const i = policy.choose(g.clone(), d);
+      hash.update(`${i};`);
+      g.apply(d.options[i]);
+    }
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+
 const git = (() => {
   try {
     return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim();
@@ -32,4 +54,14 @@ const git = (() => {
     return "";
   }
 })();
-console.log(JSON.stringify({ git: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || git, base: engine("base", 60), leaders: engine("leaders", 60), campaign: engine("campaign", 10) }));
+console.log(
+  JSON.stringify({
+    git: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || git,
+    base: engine("base", 60),
+    leaders: engine("leaders", 60),
+    campaign: engine("campaign", 10),
+    medium: bot(defaultPolicy, false, 4000),
+    "campaign medium": bot(fated(), true, 300),
+    ...(!process.argv.includes("--no-hard") && { hard: bot(expert, false, 60), "campaign hard": bot(campaignExpert, true, 15) }),
+  }),
+);

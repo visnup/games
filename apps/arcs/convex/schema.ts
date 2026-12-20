@@ -21,6 +21,8 @@ export default defineSchema({
     last: v.optional(v.number()),
     /** How far the game got: its act in a campaign, its chapter, and the chapter's round. */
     progress: v.optional(v.object({ act: v.optional(v.number()), chapter: v.number(), round: v.number() })),
+    /** The versions the starting page was built with: its git commit, and its engine and bot hashes (`src/version.ts`). */
+    versions: v.optional(v.record(v.string(), v.string())),
     /** Each seat's Power. */
     power: v.optional(v.array(v.number())),
   })

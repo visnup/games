@@ -184,7 +184,11 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
             <option value="off">Off</option>
           </select>
         </label>
-        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2 || (campaign && total > 4)} onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split })}>
+        <button
+          className="primary mt-5 w-full py-2 text-lg"
+          disabled={total < 2 || (campaign && total > 4)}
+          onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, versions: JSON.parse(process.env.VERSIONS!) })}
+        >
           Deal {total} players
         </button>
       </section>
