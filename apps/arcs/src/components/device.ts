@@ -7,7 +7,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 export function useDevice(game: Id<"games">, me?: Id<"players">) {
   const save = useMutation(api.games.device);
   useEffect(() => {
-    if (!me) return;
+    if (!me || game === "test") return;
     let input: string | undefined;
     let sent = "";
     const send = () => {

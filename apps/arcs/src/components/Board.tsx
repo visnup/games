@@ -335,6 +335,13 @@ export function Board({ game: saved, me, onNewGame }: { game: Saved; me?: Id<"pl
         ) : game.over ? (
           <>
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
+            {!(game instanceof Campaign) && game.winner !== null && (
+              <p className="m-0 text-sm opacity-80">
+                {game.players[game.winner].power >= TARGET[game.n]
+                  ? `${who(game.winner)} reached ${game.players[game.winner].power} Power, ${game.players[game.winner].power > TARGET[game.n] ? `past the ${game.n}-player target of ${TARGET[game.n]}` : `the ${game.n}-player target`}.`
+                  : `Nobody reached the ${game.n}-player target of ${TARGET[game.n]} Power by the last chapter.`}
+              </p>
+            )}
             <Standings game={game} who={who} />
             {onNewGame && (
               <button className="primary mt-3 w-full py-1.5" onClick={onNewGame}>
