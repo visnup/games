@@ -14,7 +14,13 @@ import { bot } from "./schema.js";
  */
 async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Log, made: number[], bot = false, held = game.held) {
   const log = past.picks;
-  const { game: g, decision } = replay({ ...setup(game), bots: [] }, [...log, ...made]);
+  let replayed;
+  try {
+    replayed = replay({ ...setup(game), bots: [] }, [...log, ...made]);
+  } catch (e) {
+    throw new ConvexError(String(e)); // else the client sees only "Server Error"
+  }
+  const { game: g, decision } = replayed;
   if (made.length) await save(db, game._id, past, [...log, ...made], [...past.bots, ...made.map(() => bot)]);
   const { progress, power } = standing(g);
   const changes = {
@@ -150,7 +156,7 @@ export const start = mutation({
   handler: async (ctx, { table, players, bots, leaders, campaign, split, versions }) => {
     const { db } = ctx;
     const seats = shuffle([...players.map((player) => ({ player })), ...bots.map((bot) => ({ bot }))], Math.random);
-    if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new Error(campaign ? "2 to 4 players" : "2 to 5 players");
+    if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
     const id = await db.insert("games", { table, seed, seats, split, versions, ...(campaign ? { campaign } : { leaders }) });
     await play(ctx, (await db.get("games", id))!, { picks: [], bots: [] }, []);
@@ -172,6 +178,7 @@ export const decide = mutation({
     const { game: g, decision } = replay(setup(game), past);
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (!decision || decision.seat !== seat) throw new ConvexError("not your decision");
+    if (!decision.options[choice]) throw new ConvexError(`decision ${n} has no option ${choice}`);
     // picks in a row, like a battle's hits, each the same seat's
     if (then.length) {
       const h = g.clone();
@@ -213,7 +220,7 @@ export const undo = mutation({
     const past = loaded.picks;
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     const { bots } = setup(game);
-    if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past), seat, bots).includes(to)) throw new Error("that pick can't be taken back");
+    if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
     await save(db, id, loaded, past.slice(0, to), loaded.bots.slice(0, to));
     if (game.held !== undefined) await db.patch("games", id, { held: undefined });
   },
