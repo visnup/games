@@ -285,7 +285,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - A Rival who secures a Vox card with another Vox card attached guesses once for each, as HRF does.
 - The Overlord's setup Outrage goes on any planet type, and its 2 ships on any planet of that type.
 - A Psionic Monopoly holder who must consent to the forced Forgive and hasn't been forced blocks it.
-- Judge's Chosen: nobody holds it until the first Judge Sets Agenda. The Chosen moves, battles with and repairs the Judge's ships the way a Regent does Imperial ships, without Loyal ships of their own. The Judge's Flagship rolls its die and moves with the last of the Judge's fresh ships that leave its system. The Chosen doesn't use the Flagship's board or take hits on it. A Chosen who is also a Regent acts with both fleets. Choices carry the Judge's ships in `judged`, apart from `imperial`. The Judge's ships ignore the Movement Law.
+- Judge's Chosen: nobody holds it until the first Judge Sets Agenda. The Chosen moves, battles with and repairs the Judge's ships the way a Regent does Imperial ships, without Loyal ships of their own. The Judge's Flagship rolls its die. It moves only when the Chosen picks it (the 2026-12-20 reading below). A Chosen who is also a Regent acts with both fleets. Choices carry the Judge's ships in `judged`, apart from `imperial`. The Judge's ships ignore the Movement Law.
 - Each Rival of the Pirate guesses the Haven among the planets they control, in turn order, before the winner is named. A Rival who controls no planet doesn't guess.
 - The Redeemer's Relic scrap and the Haven guesses come after the chapter's other scoring. A completed objective is checked after the Relic scrap (`verdict`).
 - Resettling is offered at the start of Act III's first chapter, to each C Fate with a Flagship.
@@ -366,8 +366,12 @@ The second audit added these readings. Nobody has confirmed them:
 ## Readings from the texts, 2026-12-20
 
 - A Fate's laws stay in the rules booklet after its player switches Fates or fails, even when nobody holds that Fate. They leave only when a Resolution or Setup card scraps them "from the rules booklet", or by their own scrap clause (21.6.2.1: "Scrap the rest of your Fate Set that is not in play. Don't scrap anything that is in play"; 12.9: the booklet's rules "affect everyone").
+- Judge's Chosen moves the Judge's Flagship like any of the Judge's Loyal ships, or leaves it behind. Nothing moves it unless the mover picks it (F2404 FAQ: "The Judge's Flagship is indeed their Loyal ship"; 7.3.1: "Move any number of Loyal ships").
+- A Golem past its holder's open slots is discarded, and the holder picks which pieces to keep (9.2.1.1: "rearrange and discard resources as described in 9.2.1"; F505: Golems "can be discarded, rearranged, and spent for actions like resources"). It flips to Sleeping and goes to a Rival's empty slot or Golem Hearth (F505). A Hearth holder moves it onto their own Hearth instead. With no Rival slot and nobody holding the Hearth, the holder keeps it (F505: "If there are none, you keep it"). The user ruled on 2026-12-20 that it stays in its slot.
 
 ## Not in the engine yet
+
+- Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
 
 - A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row.
 - Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above.

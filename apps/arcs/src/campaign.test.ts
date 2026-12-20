@@ -182,6 +182,40 @@ test("F505 Golems", () => {
   assert.deepEqual([g.golems[0].seat, g.golems[0].awake, [...p.slots, ...p.extra].filter(Boolean).sort()], [1, false, ["fuel", "material"]]);
 });
 
+test("F505 Golems: a Golem past the open slots is discarded to a Rival's empty slot, or onto its holder's Hearth", () => {
+  // 9.2.1.1: "rearrange and discard resources as described in 9.2.1". F505: "When a Golem is spent or discarded, flip it to Sleeping and place it in a Rival's empty resource slot."
+  const g = fated("F5");
+  const [p, q] = g.players;
+  g.golems.forEach((x) => Object.assign(x, { system: null, seat: null, slot: null }));
+  p.cities = 3;
+  p.slots = p.slots.map(() => null);
+  g.golems[0] = { kind: 0, awake: true, system: null, seat: 0, slot: 2 };
+  g.golems[1] = { kind: 1, awake: true, system: null, seat: 0, slot: 3 };
+  g.golems[2] = { kind: 2, awake: true, system: null, seat: 0, slot: 0 };
+  g.golems[3] = { kind: 3, awake: true, system: null, seat: 0, slot: 1 };
+  q.slots = q.slots.map(() => null);
+  g.stack = [];
+  p.cities++;
+  g.fit(0);
+  const d = g.decision()!;
+  assert.deepEqual(d.options.map((c) => c.kind === "shed" && c.golem).sort(), [0, 1, 2, 3]);
+  g.apply({ kind: "shed", golem: 1 });
+  g.apply(g.decision()!.options.find((c) => c.kind === "lodge" && c.to === 1)!);
+  assert.deepEqual([g.golems[1].seat, g.golems[1].awake, g.decision()], [1, false, null]);
+  assert.ok(g.golems.filter((x) => x.seat === 0).every((x) => x.slot! < g.open(p)));
+
+  const h = fated("F5");
+  h.golems.forEach((x) => Object.assign(x, { system: null, seat: null, slot: null }));
+  h.players[0].cities = 3;
+  h.players[0].slots = h.players[0].slots.map(() => null);
+  h.players[0].lore.push("F503");
+  for (let k = 0; k < 4; k++) h.golems[k] = { kind: k, awake: true, system: null, seat: 0, slot: k };
+  h.stack = [];
+  h.players[0].cities++;
+  h.fit(0);
+  assert.deepEqual([h.decision(), h.golems[3].seat, h.golems[3].slot], [null, 0, null]);
+});
+
 test("F505 Golems in setup", () => {
   // F505, a Law: "In Act II/III setup, Golems flip to Awake." 21.7.2.5: "Keep all of the cards in the rules booklet."
   const g = start("F5");
@@ -3981,6 +4015,32 @@ test("Judge's Chosen: the Judge names a Rival after Judge Sets Agenda, who moves
   assert.equal(g.damaged[s][0], 1);
   g.battle = null;
   assert.ok(g.actions(1, ["repair"]).some((c) => c.kind === "repair" && c.system === s && c.piece === "judged"));
+  census(g);
+});
+
+test("F2404 Judge's Chosen: the Chosen moves the Judge's Flagship only by picking it", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  g.chosen = 1;
+  g.regent.fill(false);
+  const s = g.fresh.findIndex((row, s) => s < SYSTEMS && !isGate(s) && row[0] > 0);
+  g.flagship[0] = { system: s, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
+  // "The Judge's Flagship is indeed their Loyal ship": the Flagship and 2 other fresh ships
+  g.players[0].ships += g.fresh[s][0] + g.damaged[s][0] - 2; // the Flagship isn't from the supply
+  [g.fresh[s][0], g.damaged[s][0]] = [3, 0];
+  const to = g.adj[s][0];
+  const moves = g.actions(1, ["move"]).filter((c) => c.kind === "move" && c.from === s && c.to === to && c.judged);
+  assert.ok(moves.some((c) => c.kind === "move" && c.judged![0] === 2 && !c.judged![2]));
+  assert.ok(moves.some((c) => c.kind === "move" && c.judged![0] === 1 && c.judged![2]));
+  assert.ok(!moves.some((c) => c.kind === "move" && c.judged![0] === 3 && !c.judged![2]));
+  g.stack = [{ t: "act", seat: 1 }];
+  g.hop(1, { kind: "move", from: s, to, fresh: 0, damaged: 0, judged: [2, 0] }, false, 0);
+  assert.equal(g.flagship[0]!.system, s);
+  assert.deepEqual([g.fresh[s][0], g.fresh[to][0]], [1, 2]);
+  g.hop(1, { kind: "move", from: s, to, fresh: 0, damaged: 0, judged: [1, 0, true] }, false, 0);
+  assert.equal(g.flagship[0]!.system, to);
   census(g);
 });
 

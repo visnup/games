@@ -114,7 +114,7 @@ export type Choice =
   | { kind: "tax"; system: number; slot: number; as?: Resource; loyal?: true }
   | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true }
   | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
-  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number]; flagship?: true }
+  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true }
   | { kind: "influence"; card: number }
   | { kind: "secure"; card: number }
@@ -196,7 +196,7 @@ export type Task =
       hops: number;
       sprint: Moved | null;
       imperial?: [fresh: number, damaged: number];
-      judged?: [fresh: number, damaged: number];
+      judged?: [fresh: number, damaged: number, flagship?: true];
       flagship?: boolean;
     }
   | { t: "sprint"; seat: number; moved: Moved }

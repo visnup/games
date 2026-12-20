@@ -138,7 +138,7 @@ export type CampaignChoice =
   | { kind: "upgrade"; slot: number; armor: boolean; piece: "city" | "starport" }
   | { kind: "refit"; slot: number; armor: boolean }
   | { kind: "salve"; owner: number; system: number }
-  | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number] }
+  | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true] }
   | { kind: "collect"; board: boolean }
   | { kind: "calm"; resource: Resource }
   | { kind: "enlist" }
@@ -258,6 +258,7 @@ export type CampaignTask =
   | { t: "inform"; seat: number; to: number }
   | { t: "golemAct"; seat: number; golem: number }
   | { t: "lodge"; seat: number; golem: number }
+  | { t: "shed"; seat: number }
   | { t: "speakers"; seat: number }
   | { t: "liaison"; seat: number; resource: Resource }
   /** Campaign Kit One's Stone-Speakers rolled Edicts: steal an Awake Golem. */
@@ -450,7 +451,7 @@ export class Campaign extends Game {
   scrapped: Court[] = [];
   /** Imperial ships moving with the Loyal ships in the hop under way, and a Catapult's limit on them. */
   moving = 0;
-  cap: { imperial: [number, number]; judged: [number, number] } | null = null;
+  cap: { imperial: [number, number]; judged: [number, number, true?] } | null = null;
   warlord = false;
   /** Fate cards gained in setup, which the Court deck's count grows by. */
   issued = 0;
@@ -838,12 +839,18 @@ export class Campaign extends Game {
     const mine = this.golems?.filter((g) => g.seat === seat && g.slot !== null) ?? [];
     if (!mine.length) return super.fit(seat);
     const open = this.open(p);
+    let stuck = false;
     for (const g of mine) {
       if (g.slot! < open || g.slot === 6) continue;
       const taken = this.filled(p);
       const free = Array.from({ length: open }, (_, i) => i).filter((i) => !taken.includes(i));
-      g.slot = free.find((i) => !p.slots[i]) ?? free[0] ?? g.slot;
+      const to = free.find((i) => !p.slots[i]) ?? free[0];
+      if (to !== undefined) g.slot = to;
+      else if (seat === this.hearth()) g.slot = null;
+      else stuck = true;
     }
+    // a Golem past the open slots is discarded (9.2.1.1), to a Rival's empty slot or the Hearth (F505)
+    if (stuck && this.lodgings(seat).length && !this.stack.some((t) => t.t === "shed" && t.seat === seat)) this.stack.push({ t: "shed", seat });
     const taken = this.filled(p);
     for (let i = 0; i < 6; i++) if (p.slots[i] && (i >= open || taken.includes(i))) [p.extra, p.slots[i]] = [[...p.extra, p.slots[i]!], null];
     for (let i = 0; i < open && p.extra.length; i++) if (!p.slots[i] && !taken.includes(i)) p.slots[i] = p.extra.shift()!;
@@ -919,6 +926,14 @@ export class Campaign extends Game {
   /** `seat`'s fresh ships in `s` other than their Flagship, which nothing removes. */
   loose(s: number, seat: number) {
     return this.fresh[s][seat] - (this.aboard(s, seat) ? 1 : 0);
+  }
+  /** The Judge's fleets the Chosen may move from `s`, up to `f` fresh and `d` damaged. Their Flagship, counted in `f`, moves only if picked (F2404 FAQ). */
+  judgedFleets(s: number, o: number, f: number, d: number, flagship = true): [number, number, true?][] {
+    const out: [number, number, true?][] = [];
+    const ship = flagship && this.aboard(s, o) ? 1 : 0;
+    for (let a = 0; a <= f - ship; a++) for (let b = 0; b <= d; b++) if (a || b) out.push([a, b]);
+    if (ship) for (let a = 1; a <= f; a++) for (let b = 0; b <= d; b++) out.push([a, b, true]);
+    return out;
   }
   /** `seat`'s Loyal starports in `s`, the Flagship's Upgrades and Armor included (rule 20.6.1). */
   starports(s: number, seat: number) {
@@ -1913,7 +1928,11 @@ export class Campaign extends Game {
           if (o >= 0)
             for (let from = 0; from < SYSTEMS; from++) {
               const [f, d] = [this.fresh[from][o], this.damaged[from][o]];
-              if (f + d) for (const to of this.adj[from]) for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, [key]: [x, y] });
+              if (!(f + d)) continue;
+              const fleets = key === "judged" ? this.judgedFleets(from, o, f, d) : null;
+              for (const to of this.adj[from])
+                if (fleets) for (const fleet of fleets) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, judged: fleet });
+                else for (let x = 0; x <= f; x++) for (let y = 0; y <= d; y++) if (x || y) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, imperial: [x, y] });
             }
         // Guild Investigators
         if (this.has(p, "F402") && this.courtDiscard.some((c) => c.kind === "guild"))
@@ -2176,8 +2195,9 @@ export class Campaign extends Game {
     }
     const o = this.judge(seat);
     if (o < 0) return;
-    const [f, d] = this.cap?.judged ?? [this.fresh[from][o], this.damaged[from][o]];
-    for (let i = start, end = out.length; i < end; i++) for (let a = 0; a <= f; a++) for (let b = 0; b <= d; b++) if (a || b) out.push({ ...(out[i] as Of<"move">), judged: [a, b] });
+    const cap = this.cap?.judged;
+    const fleets = this.judgedFleets(from, o, cap ? cap[0] : this.fresh[from][o], cap ? cap[1] : this.damaged[from][o], cap ? !!cap[2] : true);
+    for (let i = start, end = out.length; i < end; i++) for (const judged of fleets) out.push({ ...(out[i] as Of<"move">), judged });
   }
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: [number, number][] | null = null) {
     for (const [o, fleet] of [
@@ -2190,8 +2210,7 @@ export class Campaign extends Game {
       this.fresh[c.to][o] += fleet[0];
       this.damaged[c.to][o] += fleet[1];
       if (o === this.E) this.moving = fleet[0] + fleet[1];
-      // the Judge's Flagship goes with the last of their fresh ships
-      if (o < this.n && this.flagship[o]?.system === c.from && !this.fresh[c.from][o]) this.flagship[o]!.system = c.to;
+      if (o < this.n && fleet[2]) this.flagship[o]!.system = c.to;
     }
     // Witnesses ride along with Loyal ships from where the Pacifist controls them
     const riders = this.witnesses.length && this.knows(seat, "F1402") && this.controls(c.from, seat) ? this.witnesses.filter((s) => s === c.from).length : 0;
@@ -2563,6 +2582,8 @@ export class Campaign extends Game {
         const out = this.lodgings(t.seat);
         return out.length ? out : null;
       }
+      case "shed":
+        return this.golems.flatMap((g, golem) => (g.seat === t.seat && g.slot !== null && g.slot !== 6 ? [{ kind: "shed" as const, golem }] : []));
       case "overflow": {
         // a Golem can be discarded like a resource, if it has somewhere to go
         const out = super.options(t);
@@ -3610,6 +3631,7 @@ export class Campaign extends Game {
       case "summon":
       case "golemAct":
       case "lodge":
+      case "shed":
       case "bargain":
       case "inform":
       case "parade":
@@ -3973,8 +3995,9 @@ export class Campaign extends Game {
         const { seat } = t as { seat: number };
         const g = this.golems[c.golem];
         [g.awake, g.slot] = [false, null];
+        if (t.t === "shed") this.stack.splice(this.stack.lastIndexOf(t), 1);
         this.fit(seat);
-        if (!this.players[seat].extra.length) this.stack.splice(this.stack.lastIndexOf(t), 1);
+        if (t.t === "overflow" && !this.players[seat].extra.length) this.stack.splice(this.stack.lastIndexOf(t), 1);
         this.stack.push({ t: "lodge", seat, golem: c.golem });
         return;
       }
@@ -5233,7 +5256,7 @@ export class Campaign extends Game {
             const o = this.judge(seat);
             if (o >= 0)
               for (let k = start, end = out.length; k < end; k++)
-                for (let a = 0; a <= this.fresh[f.system][o]; a++) for (let b = 0; b <= this.damaged[f.system][o]; b++) if (a || b) out.push({ ...(out[k] as Of<"slipstream">), judged: [a, b] });
+                for (const judged of this.judgedFleets(f.system, o, this.fresh[f.system][o], this.damaged[f.system][o])) out.push({ ...(out[k] as Of<"slipstream">), judged });
           }
       }
     const p = this.players[seat];

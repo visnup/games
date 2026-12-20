@@ -46,9 +46,11 @@ const TARGETS: Partial<Record<Target, string>> = {
 };
 const REPAIRS: Record<string, string> = { imperial: "Imperial ship", judged: "Judge's ship", blight: "Blight ship", bunker: "Bunker", banner: "Banner" };
 /** Ships moving: Loyal ones as the base game says them, then Imperial ones and the Judge's. */
-function ships(c: { fresh: number; damaged: number; imperial?: [number, number]; judged?: [number, number] }) {
+function ships(c: { fresh: number; damaged: number; imperial?: [number, number]; judged?: [number, number, true?] }) {
   const loyal = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
-  return [loyal, ...of(c.imperial, "Imperial"), ...of(c.judged, "Judge's")].filter(Boolean).join(", ");
+  // the Judge's fresh count includes their Flagship when it moves
+  const judged = c.judged && ([c.judged[0] - (c.judged[2] ? 1 : 0), c.judged[1]] as [number, number]);
+  return [loyal, ...of(c.imperial, "Imperial"), ...of(judged, "Judge's"), c.judged?.[2] && "the Judge's Flagship"].filter(Boolean).join(", ");
 }
 const of = (k: [number, number] | undefined, whose: string) => (k ?? [0, 0]).map((n, i) => n && `${n} ${i ? "damaged " : ""}${whose} ship${n > 1 ? "s" : ""}`);
 
