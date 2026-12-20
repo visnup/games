@@ -4,18 +4,17 @@
 
 People play live since the Reddit post on 2026-12-18. These come before everything below.
 
-1. **Errors.** `/-/errors` and `pnpm errors` list them, but nothing alerts us yet. Run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
+1. **Errors.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 2. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `pnpm preflight` now counts the live games a push would break.
 3. **Convex I/O.** It passed the free plan's 1 GB on 2026-12-18, and `games:get` was the most of it. Convex is on a paid plan since 2026-12-19, so this is cost, not an outage. Once the I/O work ships, either go back to the free plan or keep the bill near zero. Check the usage page a week after it deploys to decide. The `logs` branch keeps each game's log as one `logs` document, in place of a `decisions` row per pick. After it deploys, run `pnpm exec convex run games:pack --deployment visnup:arcs:prod` once to pack the old games. Then drop the `decisions` fallback in `load` and the table. Each pick still reads the whole log about four times on the server (`decide`, `state`, `record`), plus once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
 4. **New players bounce.** Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, then write the guide for new players.
 5. **A way to send feedback** from the game.
 6. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then log the game. `games.last` and its `byLast` index keep its reads small.
-7. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/games`.
-8. **More on `/-/games`.** Each needs data the page doesn't load yet.
+7. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
+8. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
    - Progress: the time each game takes to reach each chapter. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
    - Bots: how fast the bots answer, from a person's pick to the bot's reply. The `bots` action logs it but doesn't save it. Also how often people use Replace and Take seat.
    - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
-   - An Errors tab in place of `/-/errors`, each error linked to its game.
 
 Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 

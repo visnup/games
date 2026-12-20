@@ -33,7 +33,7 @@ People play at arcs.place since a Reddit post on 2026-12-18: 132 games in its fi
 - A push to `main` goes live at once, Convex included. Batch pushes.
 - A saved game is its seed and the option index of each pick. A change to a decision's options breaks every game in progress: its replay throws "decision N has no option M". Before pushing an engine or rules change, run `pnpm preflight`. It replays production's live games on this checkout, with its bots playing any bot turn that's up. It reads only those games, through `games:live`. Say in the commit how many live games it breaks. `scripts/export.ts` checks a whole export the same way.
 - Convex is on a paid plan since 2026-12-19, after database I/O passed the free plan's 1 GB a month on 2026-12-18. I/O still costs money. `games:get` reruns for every viewer on every pick, and reads the game's whole log. Don't add reads to `games:get`, and keep admin pages off live queries.
-- `/-/games?k=` lists the games. `/-/errors?k=` lists the errors from browsers, Next's server and the bots, each once with its count. `pnpm errors` prints the last day's.
+- `/-/dashboard?k=` lists the games, with summaries in tabs. Its Errors tab lists the errors from browsers, Next's server and the bots, each once with its count. `pnpm errors` prints the last day's.
 
 ## Conventions
 

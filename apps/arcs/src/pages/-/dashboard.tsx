@@ -117,13 +117,16 @@ function Retention({ title, games, by = kind }: { title: string; games: Row[]; b
         }),
       );
     let width = 0;
+    let frame = 0;
+    // a redraw inside the callback resizes what it observes: "ResizeObserver loop completed with undelivered notifications"
     const resized = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
-      draw();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
     });
     resized.observe(el);
-    return () => resized.disconnect();
+    return () => (cancelAnimationFrame(frame), resized.disconnect());
   }, [games, by]);
   return (
     <div className="min-w-0">
@@ -215,7 +218,7 @@ function Tables({ games }: { games: Row[] }) {
 // observable10's first three, as the day rows' kind bars show them
 const COLORS: Record<string, string> = { Base: "#4269d0", "Leaders & Lore": "#efb118", Campaign: "#ff725c" };
 
-const TABS = { games: "Games", progress: "Progress", bots: "Bots", devices: "Devices" };
+const TABS = { games: "Games", progress: "Progress", bots: "Bots", devices: "Devices", errors: "Errors" };
 type Tab = keyof typeof TABS;
 
 /** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
@@ -393,8 +396,27 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
 /** Without `?k=` matching `SECRET`, a 404. With no `SECRET` set, the page is public. */
 export const getServerSideProps: GetServerSideProps = async ({ query }) => (!process.env.SECRET || query.k === process.env.SECRET ? { props: {} } : { notFound: true });
 
-/** The newest games online, a row each, from Convex. */
-export default function Games() {
+/** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. */
+function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list> }) {
+  if (!errors) return <p className="animate-pulse">Loading…</p>;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
+      {errors.map((e) => (
+        <li key={e._id}>
+          <details>
+            <summary className="cursor-pointer">
+              {new Date(e.last).toLocaleString()} · {e.where} · ×{e.count} · <b>{e.message}</b> {e.url && <span className="opacity-60">{e.url}</span>} {e.link && <Link href={e.link}>{e.link}</Link>}
+            </summary>
+            {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The newest games online, a row each, from Convex, with summaries and errors in tabs. */
+export default function Dashboard() {
   // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
   const convex = useConvex();
   const [games, setGames] = useState<Row[]>();
@@ -413,6 +435,11 @@ export default function Games() {
   const [now] = useState(Date.now);
   const router = useRouter();
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
+  // fetched the first time the tab opens
+  const [errors, setErrors] = useState<FunctionReturnType<typeof api.errors.list>>();
+  useEffect(() => {
+    if (tab === "errors" && !errors) void convex.query(api.errors.list, {}).then(setErrors);
+  }, [tab, errors, convex]);
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -420,9 +447,9 @@ export default function Games() {
   return (
     <main className="p-6">
       <Head>
-        <title>Games · Arcs</title>
+        <title>Dashboard · Arcs</title>
       </Head>
-      <h1 className="label m-0 mb-4">Games</h1>
+      <h1 className="label m-0 mb-4">Dashboard</h1>
       <nav className="mb-4 flex gap-1 border-b border-white/10 text-sm">
         {Object.entries(TABS).map(([t, name]) => (
           <Link
@@ -436,7 +463,9 @@ export default function Games() {
           </Link>
         ))}
       </nav>
-      {!games ? (
+      {tab === "errors" ? (
+        <Errors errors={errors} />
+      ) : !games ? (
         <p className="animate-pulse">Loading…</p>
       ) : (
         <>
@@ -483,7 +512,7 @@ export default function Games() {
           )}
         </>
       )}
-      {status === "CanLoadMore" && (
+      {status === "CanLoadMore" && tab !== "errors" && (
         <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>
           Older games
         </button>
