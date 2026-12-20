@@ -204,6 +204,21 @@ export const get = query({
   },
 });
 
+/** The `n`th game at `table`, counting from 1, with its log. */
+export const nth = query({
+  args: { table: v.string(), n: v.number() },
+  handler: async ({ db }, { table, n }) => {
+    if (!Number.isInteger(n) || n < 1 || n > 1000) return null;
+    const game = (
+      await db
+        .query("games")
+        .withIndex("byTable", (q) => q.eq("table", table))
+        .take(n)
+    )[n - 1];
+    return game ? { ...game, log: await log(db, game._id) } : null;
+  },
+});
+
 /** The names of `game`'s people, by seat. Apart from `get`: every ping rewrites a player, and would reload the whole log. */
 export const names = query({
   args: { game: v.id("games") },

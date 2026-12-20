@@ -189,7 +189,8 @@ export default function Games() {
                   <tr key={g.id}>
                     <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
                     <td>
-                      <Link href={`/${g.table}`}>{g.table}</Link>
+                      <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
+                      {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
                     </td>
                     <td>{kind(g)}</td>
                     <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${i + 1}`))))}</td>

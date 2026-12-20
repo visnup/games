@@ -23,6 +23,13 @@ export const games = query({
         return {
           id: g._id,
           table: g.table,
+          // which game at its table this is, from 1, for its link
+          n: (
+            await db
+              .query("games")
+              .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
+              .collect()
+          ).length,
           created: g._creationTime,
           last: decisions.at(-1)?._creationTime ?? null,
           seats,
