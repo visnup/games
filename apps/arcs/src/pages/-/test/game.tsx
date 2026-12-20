@@ -29,14 +29,15 @@ export default function TestGame() {
   // the bots play in a worker, up to `?at=` or `?then=`, and the page shows how far they've got
   const [played, setPlayed] = useState<{ key: string; made?: number[]; n?: number; chapter?: number; act?: number }>();
   const stop = query.at ? Math.max(Number(query.at), Number(query.then ?? 0)) : undefined;
-  const key = JSON.stringify([setup, stop]);
+  const take = typeof query.take === "string" ? query.take : "";
+  const key = JSON.stringify([setup, stop, take]);
   useEffect(() => {
     if (!setup) return;
     const worker = new Worker(new URL("../../../components/test.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => setPlayed({ key, ...data });
-    worker.postMessage([setup, stop]);
+    worker.postMessage([setup, stop, take ? take.split(",") : []]);
     return () => worker.terminate();
-  }, [setup, stop, key]);
+  }, [setup, stop, take, key]);
   const saved = useMemo(() => {
     if (!setup || played?.key !== key || !played.made) return null;
     const { made } = played;

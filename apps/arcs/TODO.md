@@ -18,7 +18,7 @@ People play live since the Reddit post on 2026-12-18. These come before everythi
 
 9. **The Magnate bot always stops its Summits.** A player saw it pick Stop in every Summit of a whole campaign. It proposes only trades its 2-deal outlook scores as good for both seats (`fated.ts`, the Summit step), and that rarely finds one. A Summit with a person then does nothing. Next: count how often each Summit ends with no trade, in bots' campaigns and online. Then offer the trade its guide names: resources toward a Monopoly for Favors.
 10. **Campaign pieces the board doesn't draw.** The engine tracks each of these. The board shows none of them.
-    - On the ambition boxes: the Edenguard and Blightkin markers (`alts`, `eden`, `kin`), the Believer's Ideals (`ideals`), the Commonwealth marker (`commonwealth`), the Sponsored token (`sponsored`), and the 2-player resources (`boxed`). Check how Edenguard and Blightkin declare and score against the rules too.
+    - On the ambition boxes: the Believer's Ideals (`ideals`), the Commonwealth marker (`commonwealth`), the Sponsored token (`sponsored`), and the 2-player resources (`boxed`).
     - On the map: the Planet Hammer token (`hammer`).
     - On Fate cards: the Commonwealth's Members (`members`), the Faithful stack's size (`faith`), and the buildings on Breaking Worlds (`rubble`).
 11. **A prettier Twisted Passage.** The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).

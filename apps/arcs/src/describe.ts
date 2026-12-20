@@ -106,8 +106,11 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     }
     case "done":
       return "End my turn";
-    case "stop":
+    case "stop": {
+      const t = g.stack.at(-1) as { t: string; marker: number } | undefined;
+      if (t?.t === "alt" && k) return `Keep ${k.markers[t.marker].box === "tycoon" ? "Tycoon" : "Empath"}`;
       return "Stop";
+    }
     case "titles":
       return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
     case "hit": {
@@ -378,8 +381,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return c.k ? `Return ${c.k} Relic${c.k > 1 ? "s" : ""}` : "Keep my Relics";
     case "guess":
       return `Guess the Haven is at ${at(c.system)}`;
-    case "alt":
-      return "Declare the alternate ambition";
+    case "alt": {
+      const t = g.stack.at(-1) as { marker: number };
+      const k = g as Campaign;
+      const eden = k.markers[t.marker].box === "tycoon";
+      const count = (s: number) => (eden ? k.edenguard(s) : k.blightkin(s));
+      const seats = g.players.map((p) => p.seat).sort((a, b) => count(b) - count(a));
+      return `Declare ${eden ? "Edenguard" : "Blightkin"} instead (${seats.map((s) => `${s === seat ? "you" : who(s)} ${count(s)}`).join(", ")})`;
+    }
     case "seed":
       return "Seed the Blight";
     case "seeded":

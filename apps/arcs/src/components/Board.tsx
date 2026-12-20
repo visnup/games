@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
@@ -1069,53 +1069,99 @@ function Ambitions({ game }: { game: Game }) {
       <table className="w-full text-sm">
         <tbody>
           {AMBITIONS.map((a) => {
-            const markers = game.markers.filter((m) => m.box === a);
+            const alts = game instanceof Campaign ? game.alts : [];
+            const markers = game.markers.filter((m, i) => m.box === a && !alts.includes(i));
             const place = markers.length ? game.places(a) : [];
+            const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
             return (
-              <tr key={a}>
-                <td className="w-1/3 py-0.5 whitespace-nowrap capitalize">
-                  <AmbitionIcon a={a} className="size-4" /> {a}
-                </td>
-                <td className="w-1/2 pl-3 text-xs opacity-80">
-                  {markers.map((m, i) => (
-                    <span key={i}>
-                      {i > 0 && " + "}
-                      <Payout m={m} n={game.n} />
-                    </span>
-                  ))}
-                  {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
-                    <span className="ml-1" data-tip="Facedown Conspiracies">
-                      {game.plots.filter((x) => x.box === a).length} ⧉
-                    </span>
-                  )}
-                </td>
-                {game.neutral && (
-                  <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
-                    {game.neutral[a] > 0 && (
-                      <>
-                        {removed(game)
-                          .filter((r) => AMBITION_OF[r] === a)
-                          .map((r, i) => (
-                            <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-80" />
-                          ))}{" "}
-                        <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
-                      </>
+              <Fragment key={a}>
+                <tr>
+                  <td className="w-1/3 py-0.5 whitespace-nowrap capitalize">
+                    <AmbitionIcon a={a} className="size-4" /> {a}
+                  </td>
+                  <td className="w-1/2 pl-3 text-xs opacity-80">
+                    {markers.map((m, i) => (
+                      <span key={i}>
+                        {i > 0 && " + "}
+                        <Payout m={m} n={game.n} />
+                      </span>
+                    ))}
+                    {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
+                      <span className="ml-1" data-tip="Facedown Conspiracies">
+                        {game.plots.filter((x) => x.box === a).length} ⧉
+                      </span>
                     )}
                   </td>
-                )}
-                {game.players
-                  .toSorted((p, q) => game.count(a, q) - game.count(a, p))
-                  .map((p) => (
-                    <td key={p.seat} className="font-numbers pl-4 text-right last:pr-2" style={{ color: SEATS[p.seat] }}>
-                      <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p) || ""}</span>
+                  {game.neutral && (
+                    <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
+                      {game.neutral[a] > 0 && (
+                        <>
+                          {removed(game)
+                            .filter((r) => AMBITION_OF[r] === a)
+                            .map((r, i) => (
+                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-80" />
+                            ))}{" "}
+                          <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
+                        </>
+                      )}
                     </td>
-                  ))}
-              </tr>
+                  )}
+                  {game.players
+                    .toSorted((p, q) => game.count(a, q) - game.count(a, p))
+                    .map((p) => (
+                      <td key={p.seat} className="font-numbers pl-4 text-right last:pr-2" style={{ color: SEATS[p.seat] }}>
+                        <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p) || ""}</span>
+                      </td>
+                    ))}
+                </tr>
+                {alt && game instanceof Campaign && <AltRow game={game} alt={alt} />}
+              </Fragment>
             );
           })}
         </tbody>
       </table>
     </section>
+  );
+}
+
+/** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
+const ALTS = [
+  { box: "tycoon", law: "F2004", name: "Edenguard", what: "Control the most Fuel and Material planets", count: (g: Campaign, s: number) => g.edenguard(s) },
+  { box: "empath", law: "F2104", name: "Blightkin", what: "Control the most systems with fresh Blight", count: (g: Campaign, s: number) => g.blightkin(s) },
+] as const;
+
+/** An alternate ambition's row, under the ambition it's declared in place of: its markers and each player's count. */
+function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
+  const markers = game.alts.map((i) => game.markers[i]).filter((m) => m.box === alt.box);
+  const counts = game.players.map((p) => alt.count(game, p.seat));
+  // places as the alternate ambition scores them: the most is first, the next most second
+  const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);
+  const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
+  return (
+    <tr>
+      <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap">
+        <span className="opacity-60">↳ </span>
+        <span className="cursor-help underline decoration-dotted underline-offset-2" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
+          {alt.name}
+        </span>
+      </td>
+      <td className="w-1/2 pl-3 text-xs opacity-80">
+        {markers.map((m, i) => (
+          <span key={i}>
+            {i > 0 && " + "}
+            <Payout m={m} n={game.n} />
+          </span>
+        ))}
+      </td>
+      {game.neutral && <td />}
+      {game.players
+        .toSorted((p, q) => counts[q.seat] - counts[p.seat])
+        .map((p) => (
+          <td key={p.seat} className="font-numbers pl-4 text-right last:pr-2" style={{ color: SEATS[p.seat] }}>
+            <span className={UNDERLINES[Math.min(place(p.seat), 3)]}>{counts[p.seat] || ""}</span>
+          </td>
+        ))}
+    </tr>
   );
 }
 

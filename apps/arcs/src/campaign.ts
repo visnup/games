@@ -6124,14 +6124,19 @@ export class Campaign extends Game {
       for (const m of ms) m.box = null;
       if (!ms.length) return [false, null];
       const all = this.players.map((_, seat) => count(seat));
+      const before = this.players.map((p) => p.power);
+      const logged = (r: [boolean, number | null]) => (
+        this.log?.(`${box === "tycoon" ? "edenguard" : "blightkin"}: ${all.join(" ")} → ${this.players.map((p) => p.power).join(" ")} +${this.players.map((p, i) => p.power - before[i]).join(" ")}`),
+        r
+      );
       const top = Math.max(...all);
       const firsts = all.flatMap((k, i) => (k === top ? [i] : []));
-      if (!top) return [true, null];
+      if (!top) return logged([true, null]);
       const [first, second] = [ms.reduce((x, m) => x + m.first, 0), ms.reduce((x, m) => x + m.second, 0)];
       if (firsts.length > 1) {
         tied++;
         for (const i of firsts) this.players[i].power += second;
-        return [true, null];
+        return logged([true, null]);
       }
       // Vow of Survival: second place's Power for a win
       const gain = this.knows(firsts[0], "F1802") ? second : first + this.bonus(this.players[firsts[0]]);
@@ -6140,12 +6145,10 @@ export class Campaign extends Game {
       const seconds = all.flatMap((k, i) => (i !== firsts[0] && k === runner ? [i] : []));
       if (runner > 0 && seconds.length === 1) this.players[seconds[0]].power += second;
       this.won(firsts[0], box, gain);
-      return [true, firsts[0]];
+      return logged([true, firsts[0]]);
     };
-    // the Twisted Passage is a gate, so a system
-    const planets = (seat: number, on: (s: number) => boolean) => Array.from({ length: this.fresh.length }, (_, s) => s).filter((s) => on(s) && this.holds(s, seat)).length;
-    this.eden = alt("tycoon", (seat) => planets(seat, (s) => TYPE[s] === "material" || TYPE[s] === "fuel"));
-    this.kin = alt("empath", (seat) => planets(seat, (s) => this.fresh[s][this.B] > 0));
+    this.eden = alt("tycoon", (seat) => this.edenguard(seat));
+    this.kin = alt("empath", (seat) => this.blightkin(seat));
     this.alts = [];
     this.ties = tied + AMBITIONS.filter((a) => this.markers.some((m) => m.box === a) && super.places(a).some(Boolean) && !super.places(a).includes(1)).length;
     this.called = AMBITIONS.map((a) => this.markers.some((m) => m.box === a) && (!HRF || this.places(a).some(Boolean)));
@@ -7171,6 +7174,18 @@ export class Campaign extends Game {
     return out;
   }
   /** `seat` won ambition `a`, first place and not tied, for `power` Power. */
+  /** The Edenguard Ambition's count: the Fuel and Material planets `seat` controls. The Twisted Passage is a gate, so a system. */
+  edenguard(seat: number) {
+    let k = 0;
+    for (let s = 0; s < this.fresh.length; s++) if ((TYPE[s] === "material" || TYPE[s] === "fuel") && this.holds(s, seat)) k++;
+    return k;
+  }
+  /** The Blightkin Ambition's count: the systems with fresh Blight `seat` controls. */
+  blightkin(seat: number) {
+    let k = 0;
+    for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.B] > 0 && this.holds(s, seat)) k++;
+    return k;
+  }
   won(seat: number, a: Ambition, power: number) {
     const p = this.players[seat];
     this.victors[seat] = true;
