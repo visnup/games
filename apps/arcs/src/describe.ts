@@ -10,7 +10,7 @@ import { cluster, id, symbol, TYPE } from "./map.ts";
 export const place = (s: number, symbols = false) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${TYPE[s] ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
-export const cardName = (c: Card) => `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`;
+export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
 
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");

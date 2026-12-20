@@ -890,7 +890,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
     else turns.push([x]);
   }
   const played = ([x, ...extra]: typeof rest, lead = false, passing = false) => (
-    <div key={`${x.seat}-${cardName(x.card)}`} className={`flex flex-col gap-1 text-xs ${lead ? "items-center" : "min-w-0 shrink-1 grow-0 basis-[4.35rem] items-start last:shrink-0 last:basis-auto"}`}>
+    <div key={`${x.seat}-${x.card.suit}${x.card.number}`} className={`flex flex-col gap-1 text-xs ${lead ? "items-center" : "min-w-0 shrink-1 grow-0 basis-[4.35rem] items-start last:shrink-0 last:basis-auto"}`}>
       <span className="relative z-10 flex h-4 items-center">
         {x.seat === next && (
           <span className="flex size-5 items-center justify-center rounded-full bg-(--table)">
@@ -1143,7 +1143,7 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
             const mine = plays[name];
             return (
               <div
-                key={name}
+                key={`${c.suit}${c.number}`}
                 role={mine && !seizing ? "button" : undefined}
                 className={`relative min-w-0 shrink-1 grow-0 basis-[4.35rem] transition-transform last:shrink-0 last:basis-auto ${mine && !seizing ? "cursor-pointer hover:-translate-y-1" : ""} ${open === name ? "z-10 -translate-y-2!" : ""}`}
                 onClick={() => mine && !seizing && setOpen(open === name ? null : name)}
@@ -1225,8 +1225,24 @@ function CardBack() {
   );
 }
 
+const EVENT = "#5b4a7a";
+
 /** An action card, under the "0 Ambition Declared" tile when `declared`. */
 export function Card({ card, declared }: { card: CardType; declared?: boolean }) {
+  if (card.event)
+    return (
+      <div
+        className="card relative flex overflow-hidden"
+        style={{ color: EVENT, background: `linear-gradient(to right, ${EVENT} 1.32em, white 1.32em)` }}
+        data-tip="Event card: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it."
+      >
+        <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">Event</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black">
+          <span>Trigger an event.</span>
+          <span>Take actions like the lead card.</span>
+        </span>
+      </div>
+    );
   return (
     // the card paints the suit stripe itself: a child's color over white leaves a white fringe on the card's edges
     <div
