@@ -747,6 +747,7 @@ function tokens(game: Game, s: number): Token[] {
     ...each(game.pilgrims, { title: "Pilgrim", cell: 9 }),
     ...each(game.banners, { title: "Banner", cell: 11 }),
     ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
+    ...(game.hammer === s ? [{ title: "Hammer token, Prepared", cell: 12, back: true }] : []),
     ...each(game.broken, { title: "Broken World", cell: 12 }),
     ...game.rumors.filter((r) => r.system === s).map((r) => (r.up ? { title: r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`, cell: says[r.says] } : { title: "A Rumor", cell: 13, back: true })),
     ...each(game.bunkers, { title: "Bunker", cell: 30 }),

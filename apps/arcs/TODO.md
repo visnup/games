@@ -46,32 +46,28 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 ## 3. Online play: next
 
-1. **Campaign pieces the board doesn't draw.** The engine tracks each of these. The board shows none of them.
-   - On the ambition boxes: the Believer's Ideals (`ideals`), the Commonwealth marker (`commonwealth`), the Sponsored token (`sponsored`), and the 2-player resources (`boxed`).
-   - On the map: the Planet Hammer token (`hammer`).
-   - On Fate cards: the Commonwealth's Members (`members`), the Faithful stack's size (`faith`), and the buildings on Breaking Worlds (`rubble`).
-2. **The board's rough edges.**
+1. **The board's rough edges.**
    - A prettier Twisted Passage. The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
    - The test pages log a hydration mismatch. The server's and the browser's floats differ in the last digits on `/-/test/ships` and `/-/test/game`. Round the map's coordinates if it ever shows on a real table.
-3. **Levels.** The lobby seats two Medium bots by default (`Game.tsx`). Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, add a level between.
-4. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
-5. **The Magnate bot always stops its Summits.** A player saw it pick Stop in every Summit of a whole campaign. It proposes only trades its 2-deal outlook scores as good for both seats (`fated.ts`, the Summit step), and that rarely finds one. A Summit with a person then does nothing. Next: count how often each Summit ends with no trade, in bots' campaigns and online. Then offer the trade its guide names: resources toward a Monopoly for Favors.
-6. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
+2. **Levels.** The lobby seats two Medium bots by default (`Game.tsx`). Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, add a level between.
+3. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
+4. **The Magnate bot always stops its Summits.** A player saw it pick Stop in every Summit of a whole campaign. It proposes only trades its 2-deal outlook scores as good for both seats (`fated.ts`, the Summit step), and that rarely finds one. A Summit with a person then does nothing. Next: count how often each Summit ends with no trade, in bots' campaigns and online. Then offer the trade its guide names: resources toward a Monopoly for Favors.
+5. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
    - Progress: the time each game takes to reach each chapter, abandoned games, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
    - Bots: how often people use Replace and Take seat.
    - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
-7. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
-8. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
+6. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
+7. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
 
-9. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
+8. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
    - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1523). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
-10. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
+9. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
-11. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
+10. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
 ## 4. Bug hunts
 

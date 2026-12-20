@@ -53,11 +53,32 @@ const Payout = ({ m, n }: { m: { first: number; second: number; third: number };
 /** The Empire's purple, for the 2-player game's out-of-play resources. */
 const EMPIRE = "#a58cf0";
 const AMBITION_OF: Record<ResourceType, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
-/** 2 players: the out-of-play planets' resources, which sit on the ambition boxes. */
+/** 2 players: the resources on the ambition boxes, the out-of-play planets' in the base game. */
 const removed = (game: Game) =>
-  Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? game.planet(s) : null))
-    .filter((r) => r !== null)
-    .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
+  (game instanceof Campaign ? game.boxed : Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? game.planet(s) : null))).filter((r) => r !== null).sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
+
+/** A campaign token from arcs-ttpg's `set.jpg`, by its cell, 6 by 6, or its back's. */
+function Token({ cell, back, tip }: { cell: number; back?: boolean; tip: string }) {
+  return (
+    <span
+      data-tip={tip}
+      className="ml-1 inline-block size-4 rounded-full align-[-0.2em]"
+      style={{ backgroundImage: `url(/tokens/${back ? "set-back" : "set"}.jpg)`, backgroundSize: "600%", backgroundPosition: `${(cell % 6) * 20}% ${Math.floor(cell / 6) * 20}%` }}
+    />
+  );
+}
+
+/** The campaign's tokens on an ambition box: the Believer's Ideal, the Commonwealth's marker and the Sponsored token. */
+function BoxTokens({ game, a }: { game: Campaign; a: Ambition }) {
+  const ideal = game.ideals[AMBITIONS.indexOf(a)];
+  return (
+    <>
+      {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
+      {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
+      {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
+    </>
+  );
+}
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
@@ -751,6 +772,12 @@ function hearth(game: Campaign, seat: number) {
   return [...awake, ...(asleep ? [`${asleep} sleeping`] : [])].join(", ") || "no Golems";
 }
 
+/** The buildings on Breaking Worlds: "2 cities, 1 starport". */
+function rubble(game: Campaign) {
+  const n = (kind: string) => game.rubble.filter((b) => b.kind === kind).length;
+  return [n("city") && `${n("city")} ${n("city") > 1 ? "cities" : "city"}`, n("starport") && `${n("starport")} starport${n("starport") > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+}
+
 /** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
@@ -788,6 +815,21 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
               <Stock rs={rs as ResourceType[]} />
             </span>
           ),
+      )}
+      {fate === "F8" && game.faith.length > 0 && (
+        <span className="font-numbers whitespace-nowrap" data-tip="The Faithful action card stack">
+          <span className="opacity-75">Faithful</span> {game.faith.length}
+        </span>
+      )}
+      {fate === "F11" && game.rubble.length > 0 && (
+        <span className="font-numbers whitespace-nowrap" data-tip="The buildings on the Breaking Worlds card" data-card={cardImage({ id: "F1103B" })}>
+          <span className="opacity-75">Breaking Worlds</span> {rubble(game)}
+        </span>
+      )}
+      {game.members[seat] && (
+        <span className="whitespace-nowrap opacity-75" data-tip="A Member of the Commonwealth">
+          Member
+        </span>
       )}
       <span className="ml-auto whitespace-nowrap opacity-75" data-tip={game.first === seat ? "The First Regent" : undefined}>
         {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
@@ -1118,6 +1160,7 @@ function Ambitions({ game }: { game: Game }) {
                         {game.plots.filter((x) => x.box === a).length} ⧉
                       </span>
                     )}
+                    {game instanceof Campaign && <BoxTokens game={game} a={a} />}
                   </td>
                   {game.neutral && (
                     <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
