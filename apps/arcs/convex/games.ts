@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { shuffle } from "../src/game.ts";
 import { campaignExpert, expert } from "../src/search.ts";
 import { replay, setup, undoTo } from "../src/replay.ts";
@@ -135,20 +135,20 @@ export const decide = mutation({
   handler: async (ctx, { game: id, player, n, choice, then = [] }) => {
     const { db } = ctx;
     const game = (await db.get("games", id))!;
-    if (game.winner !== undefined) throw new Error("the game is over");
+    if (game.winner !== undefined) throw new ConvexError("the game is over");
     const past = await log(db, id);
-    if (n !== past.length) throw new Error("that decision has been made");
-    if (game.held !== undefined) throw new Error("the last turn isn't confirmed");
+    if (n !== past.length) throw new ConvexError("that decision has been made");
+    if (game.held !== undefined) throw new ConvexError("the last turn isn't confirmed");
     const { game: g, decision } = replay(setup(game), past);
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
-    if (!decision || decision.seat !== seat) throw new Error("not your decision");
+    if (!decision || decision.seat !== seat) throw new ConvexError("not your decision");
     // picks in a row, like a battle's hits, each the same seat's
     if (then.length) {
       const h = g.clone();
       h.apply(decision.options[choice]);
       for (const t of then) {
         const d = h.decision();
-        if (!d || d.seat !== seat || !d.options[t]) throw new Error("not your decision");
+        if (!d || d.seat !== seat || !d.options[t]) throw new ConvexError("not your decision");
         h.apply(d.options[t]);
       }
     }
