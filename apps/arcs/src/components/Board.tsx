@@ -1005,13 +1005,13 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
       </div>
     </div>
   );
-  const slot = (children: ReactNode, className = "", label = "") => (
+  const slot = (children: ReactNode, className = "", label = "", wide = false) => (
     <div className={`flex items-end gap-1 ${className}`}>
       {(Array.isArray(children) ? children.length : children) ? (
         children
       ) : (
-        <div className="card mt-5 flex items-center justify-center border border-dashed border-white/20">
-          <span className="text-[0.7rem] tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
+        <div className={`card mt-5 flex items-center justify-center border border-dashed border-white/20 ${wide ? "w-full! px-2 text-center" : ""}`}>
+          <span className="text-[0.7rem] leading-tight tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
         </div>
       )}
     </div>
@@ -1019,7 +1019,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   return (
     <section className="flex gap-1">
       {slot(game.lead && played([game.played[0]], true), "", "Lead")}
-      {slot([...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-1 min-w-0 flex-1")}
+      {slot([...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-1 min-w-0 flex-1", "Surpass, Copy, or Pivot", true)}
       {slot(
         <div className="flex flex-col items-center gap-1 text-xs">
           <span className="h-4" />
