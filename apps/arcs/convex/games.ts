@@ -124,11 +124,11 @@ async function save(db: MutationCtx["db"], game: Id<"games">, log: Log, picks: n
   else await db.insert("logs", { game, picks, bots });
 }
 
-/** Copies each game's rows in `decisions` into a `logs` document, a page of games at a time. */
+/** Copies each game's rows in `decisions` into a `logs` document, 5 games at a time: a long campaign is over 1,000 rows. */
 export const pack = internalMutation({
   args: { cursor: v.optional(v.union(v.string(), v.null())) },
   handler: async ({ db, scheduler }, { cursor = null }) => {
-    const page = await db.query("games").paginate({ cursor, numItems: 20 });
+    const page = await db.query("games").paginate({ cursor, numItems: 5 });
     for (const game of page.page) {
       const log = await load(db, game._id);
       if (!log._id && log.picks.length) await save(db, game._id, log, log.picks, log.bots);
