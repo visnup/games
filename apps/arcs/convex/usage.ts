@@ -2,24 +2,24 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { query } from "./_generated/server.js";
 
-/** The games, newest first, a page at a time, one row each: who sat where, its decisions and its first and last. */
+/** The games, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. */
 export const games = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async ({ db }, { paginationOpts }) => {
     const page = await db.query("games").order("desc").paginate(paginationOpts);
     const rows = await Promise.all(
       page.page.map(async (g) => {
-        const decisions = await db
-          .query("decisions")
-          .withIndex("byGame", (q) => q.eq("game", g._id))
-          .collect();
         const seats = await Promise.all(
           g.seats.map(async (s) => {
             if (!("player" in s)) return { bot: s.bot };
             const p = await db.get("players", s.player);
-            return { name: p?.name ?? null, seen: p?.lastSeen ?? 0 };
+            return { id: s.player, name: p?.name ?? null, seen: p?.lastSeen ?? 0 };
           }),
         );
+        const devices = await db
+          .query("devices")
+          .withIndex("byGame", (q) => q.eq("game", g._id))
+          .collect();
         return {
           id: g._id,
           table: g.table,
@@ -31,13 +31,14 @@ export const games = query({
               .collect()
           ).length,
           created: g._creationTime,
-          last: decisions.at(-1)?._creationTime ?? null,
+          last: g.last ?? null,
           seats,
           campaign: !!g.campaign,
           leaders: !!g.leaders,
-          people: decisions.filter((d) => !d.bot).length,
-          bots: decisions.filter((d) => d.bot).length,
           winner: g.winner,
+          progress: g.progress,
+          power: g.power,
+          devices: devices.map(({ seat, width, height, coarse, input }) => ({ seat, width, height, coarse, input })),
         };
       }),
     );

@@ -2,6 +2,7 @@ import Head from "next/head";
 import { useConvex } from "convex/react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,6 +23,276 @@ const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((
 const result = (g: Row, gone: boolean) => (g.winner === undefined ? (gone ? "gone" : "playing") : g.winner === null ? "ended" : `${"bot" in g.seats[g.winner] ? "bot" : "person"} won`);
 const people = (g: Row) => g.seats.filter((s) => !("bot" in s)).length;
 const minutes = (g: Row) => (g.last ? (g.last - g.created) / 60e3 : 0);
+const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `Act ${g.progress.act}, chapter ${g.progress.chapter}` : `Chapter ${g.progress.chapter}`);
+const pct = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)}%` : "—");
+
+/** A small table of counts: a header row, then a row per key. */
+function Counts({ title, columns, rows }: { title: string; columns: string[]; rows: [string, ...(string | number)[]][] }) {
+  if (!rows.length) return null;
+  return (
+    <table className="text-sm [&_td]:px-2 [&_td]:py-0.5 [&_td:first-child]:pl-0 [&_td:not(:first-child)]:text-right [&_td]:tabular-nums [&_th]:px-2 [&_th]:py-0.5 [&_th:first-child]:pl-0 [&_th:not(:first-child)]:text-right [&_th]:font-semibold">
+      <thead>
+        <tr>
+          <th className="label text-left">{title}</th>
+          {columns.map((c) => (
+            <th key={c}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([key, ...cells]) => (
+          <tr key={key}>
+            <td>{key}</td>
+            {cells.map((c, i) => (
+              <td key={i}>{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** People's window sizes, as a heatmap of width by height in 100-pixel cells. */
+function Windows({ devices }: { devices: { width: number; height: number }[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const cells = Array.from({ length: 27 }, (_, i) => i * 100);
+    ref.current!.replaceChildren(
+      Plot.plot({
+        width: 320,
+        height: 240,
+        marginLeft: 40,
+        style: "background: transparent",
+        x: { label: "width", domain: [0, 2600] },
+        y: { label: "height", domain: [0, 1600] },
+        color: { scheme: "blues", type: "sqrt", legend: false },
+        marks: [
+          Plot.rect(devices, { ...Plot.bin({ fill: "count" }, { x: { value: "width", thresholds: cells }, y: { value: "height", thresholds: cells } }), inset: 0.5, tip: true }),
+          Plot.ruleX([640, 900], { stroke: "currentColor", strokeOpacity: 0.2 }),
+        ],
+      }),
+    );
+  }, [devices]);
+  return (
+    <div>
+      <div className="label text-sm font-semibold">Windows</div>
+      <div ref={ref} />
+    </div>
+  );
+}
+
+/**
+ * How many games got to each round, a line per kind of game or per `by`: a retention curve. A finished
+ * game counts all the way across, so the lines fall only where people left. The x axis runs six
+ * rounds to a chapter, and in campaigns, through each act's chapters that some game reached.
+ */
+function Retention({ title, games, by = kind }: { title: string; games: Row[]; by?: (g: Row) => string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const known = games.filter((g) => g.progress);
+    const chapters = [...new Set(known.map((g) => `${g.progress!.act ?? 0} ${g.progress!.chapter}`))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const at = (g: Row) => chapters.indexOf(`${g.progress!.act ?? 0} ${g.progress!.chapter}`) * 6 + Math.min(g.progress!.round, 6);
+    const end = chapters.length * 6;
+    const points = [...Map.groupBy(known, by)].flatMap(([k, gs]) => {
+      const reached = gs.map((g) => (over(g) ? end : at(g)));
+      return Array.from({ length: Math.max(...reached) + 1 }, (_, x) => ({ kind: k, x, games: reached.filter((r) => r >= x).length }));
+    });
+    const kinds = [...new Set(points.map((p) => p.kind))].sort((a, b) => (COLORS[a] && COLORS[b] ? Object.keys(COLORS).indexOf(a) - Object.keys(COLORS).indexOf(b) : a.localeCompare(b)));
+    const label = (x: number) => {
+      const [act, chapter] = (chapters[x / 6] ?? "").split(" ");
+      return act === "0" ? `Ch ${chapter}` : act ? `Act ${act} ch ${chapter}` : "";
+    };
+    const el = ref.current!;
+    const draw = () =>
+      el.replaceChildren(
+        Plot.plot({
+          width: el.clientWidth,
+          height: 220,
+          style: "background: transparent",
+          x: { label: "round", domain: [0, end], ticks: chapters.map((_, i) => i * 6), tickFormat: label },
+          y: { label: "games", grid: true, zero: true },
+          color: kinds.every((k) => COLORS[k]) ? { domain: kinds, range: kinds.map((k) => COLORS[k]), legend: kinds.length > 1 } : { domain: kinds, scheme: "observable10", legend: true },
+          marks: [Plot.line(points, { x: "x", y: "games", stroke: "kind", curve: "step-after", tip: true })],
+        }),
+      );
+    let width = 0;
+    const resized = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      draw();
+    });
+    resized.observe(el);
+    return () => resized.disconnect();
+  }, [games, by]);
+  return (
+    <div className="min-w-0">
+      <div className="label text-sm font-semibold">{title}</div>
+      <div ref={ref} />
+    </div>
+  );
+}
+
+const over = (g: Row) => g.winner !== undefined;
+const bySeats = (g: Row) => `${g.seats.length} seats`;
+const strongest = (g: Row) => (g.seats.some((s) => s.bot === "hard") ? "Hard" : g.seats.some((s) => s.bot) ? "Medium" : "No bots");
+
+/** Each finished base or Leaders & Lore game's best person's Power minus its best bot's, by the table's strongest bot. */
+function Margins({ margins }: { margins: { level: string; margin: number }[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current!.replaceChildren(
+      Plot.plot({
+        width: 420,
+        height: 200,
+        style: "background: transparent",
+        x: { label: "Power margin", domain: [-40, 40] },
+        y: { label: "games", grid: true },
+        color: { domain: ["Medium", "Hard"], range: ["#3ca951", "#ff8ab7"], legend: true },
+        marks: [
+          Plot.rectY(
+            margins.map((d) => ({ ...d, margin: Math.max(-40, Math.min(d.margin, 39.9)) })),
+            Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "margin", fill: "level", thresholds: Array.from({ length: 17 }, (_, i) => -40 + i * 5), inset: 0.5, tip: true }),
+          ),
+          Plot.ruleX([0], { stroke: "currentColor", strokeOpacity: 0.5 }),
+          Plot.ruleY([0], { strokeOpacity: 0.3 }),
+        ],
+      }),
+    );
+  }, [margins]);
+  return (
+    <div hidden={!margins.length}>
+      <div className="label text-sm font-semibold">Power margin</div>
+      <div ref={ref} />
+    </div>
+  );
+}
+
+/** Games by how many people sat at them (rows) and how many seats they had (columns): started · finished. */
+function Tables({ games }: { games: Row[] }) {
+  const cell = Map.groupBy(games, (g) => `${people(g)} ${g.seats.length}`);
+  const seats = [2, 3, 4, 5];
+  const most = Math.max(1, ...[...cell.values()].map((gs) => gs.length));
+  return (
+    <table className="text-sm whitespace-nowrap [&_td]:px-2 [&_td]:py-0.5 [&_td]:text-right [&_td]:tabular-nums [&_th]:px-2 [&_th]:py-0.5 [&_th]:text-right [&_th]:font-semibold">
+      <thead>
+        <tr>
+          <th className="label text-left!">Tables</th>
+          {seats.map((n) => (
+            <th key={n}>{n} seats</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {[1, 2, 3, 4, 5].map((k) => (
+          <tr key={k}>
+            <th className="font-normal!">
+              {k} {k === 1 ? "person" : "people"}
+            </th>
+            {seats.map((n) => {
+              const gs = cell.get(`${k} ${n}`) ?? [];
+              return (
+                // shaded by games started, on a square-root scale like the histograms
+                <td key={n} style={gs.length ? { background: `rgb(66 105 208 / ${Math.sqrt(gs.length / most) * 0.8})` } : undefined}>
+                  {k > n ? (
+                    ""
+                  ) : gs.length ? (
+                    <>
+                      {gs.length} <span className="opacity-60">· {gs.filter(over).length}</span>
+                    </>
+                  ) : (
+                    <span className="opacity-30">0</span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+// observable10's first three, as the day rows' kind bars show them
+const COLORS: Record<string, string> = { Base: "#4269d0", "Leaders & Lore": "#efb118", Campaign: "#ff725c" };
+
+const TABS = { games: "Games", progress: "Progress", bots: "Bots", devices: "Devices" };
+type Tab = keyof typeof TABS;
+
+/** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
+function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
+  // a person against bots, decided by a winner
+  const contests = games.filter((g) => typeof g.winner === "number" && g.seats.some((s) => "bot" in s));
+  const byBot = Map.groupBy(contests, strongest);
+  const bests = (g: Row, bot: boolean) => Math.max(...g.seats.flatMap((s, i) => (!!s.bot === bot ? [g.power![i]] : [])));
+  const devices = games.flatMap((g) => g.devices.map((d) => ({ ...d, over: over(g) })));
+  const rates = (groups: Map<string, { over: boolean }[]>): [string, ...(string | number)[]][] =>
+    [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ds]) => [k, ds.length, ds.filter((d) => d.over).length, pct(ds.filter((d) => d.over).length, ds.length)]);
+  // each person's games, by player id
+  const players = [
+    ...Map.groupBy(
+      games.flatMap((g) => g.seats.flatMap((s) => (s.id ? [[s.id, g] as const] : []))),
+      ([id]) => id,
+    ),
+  ].map(([id, pairs]) => [id, pairs.map(([, g]) => g)] as const);
+  const byInput = Map.groupBy(devices, (d) => d.input ?? (d.coarse ? "touch screen, no taps yet" : "mouse, no clicks yet"));
+  return (
+    <div className="mb-6 flex flex-wrap items-start gap-x-10 gap-y-6">
+      {tab === "progress" && (
+        <>
+          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
+            <Retention title="Base and Leaders & Lore" games={games.filter((g) => !g.campaign)} />
+            <Retention title="Campaigns" games={games.filter((g) => g.campaign)} />
+            <Retention title="Base and Leaders & Lore by seats" games={games.filter((g) => !g.campaign)} by={bySeats} />
+            <Retention title="Base and Leaders & Lore by bot" games={games.filter((g) => !g.campaign)} by={strongest} />
+          </div>
+          <Tables games={games} />
+          <Counts
+            title="Players"
+            columns={["people", "came back another day"]}
+            rows={[...Map.groupBy(players, ([, gs]) => (gs.length >= 6 ? "6 or more games" : gs.length >= 3 ? "3 to 5 games" : gs.length === 2 ? "2 games" : "1 game"))]
+              .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+              .map(([k, ps]) => [k, ps.length, ps.filter(([, gs]) => new Set(gs.map((g) => day(g.created))).size > 1).length])}
+          />
+        </>
+      )}
+      {tab === "bots" && (
+        <>
+          <Counts
+            title="People against bots"
+            columns={["finished", "people won", "fair share"]}
+            rows={[...byBot].map(([level, gs]) => {
+              const won = gs.filter((g) => !g.seats[g.winner as number].bot).length;
+              const fair = gs.reduce((x, g) => x + people(g) / g.seats.length, 0) / gs.length;
+              return [level, gs.length, pct(won, gs.length), pct(fair * gs.length, gs.length)];
+            })}
+          />
+          <Counts
+            title="People's finishing place"
+            columns={["1st", "2nd", "3rd", "4th", "5th"]}
+            rows={[...byBot].map(([level, gs]) => {
+              const places = gs
+                .filter((g) => g.power && !g.campaign)
+                .flatMap((g) => g.seats.flatMap((s, i) => (s.bot ? [] : [i === g.winner ? 1 : 1 + g.power!.filter((p, j) => j !== i && (j === g.winner || p > g.power![i])).length])));
+              return [level, ...[1, 2, 3, 4, 5].map((n) => places.filter((p) => p === n).length || "")];
+            })}
+          />
+          <Margins margins={[...byBot].flatMap(([level, gs]) => gs.filter((g) => g.power && !g.campaign).map((g) => ({ level, margin: bests(g, false) - bests(g, true) })))} />
+        </>
+      )}
+      {tab === "devices" && (
+        <>
+          {devices.length > 0 && <Windows devices={devices} />}
+          <Counts
+            title="Window"
+            columns={["people", "finished", "finish rate"]}
+            rows={rates(Map.groupBy(devices, (d) => (d.width < 640 ? "Phone, under 640" : d.width < 1024 ? "Tablet, 640 to 1024" : "Desktop, 1024 and up")))}
+          />
+          <Counts title="Pointer" columns={["people", "finished", "finish rate"]} rows={rates(byInput)} />
+        </>
+      )}
+    </div>
+  );
+}
 
 /** A small Plot, drawn into its cell at the cell's width. */
 function Chart({ plot }: { plot: (width: number) => Element }) {
@@ -93,25 +364,17 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
         />
       </th>
       <th>
-        <Chart
-          plot={histogram(
-            games.map((g) => g.people),
-            [0, 300],
-            "picks",
-          )}
-        />
-      </th>
-      <th>
-        <Chart
-          plot={histogram(
-            games.map((g) => g.bots),
-            [0, 600],
-            "picks",
-          )}
-        />
-      </th>
-      <th>
         <Chart plot={histogram(games.map(minutes), [0, 120], "min")} />
+      </th>
+      <th>
+        <Chart
+          plot={segments(
+            games.map((g) => (g.progress ? (g.campaign ? `act ${g.progress.act}` : `chapter ${g.progress.chapter}`) : "unknown")),
+            ["chapter 1", "chapter 2", "chapter 3", "chapter 4", "chapter 5", "chapter 6", "act 1", "act 2", "act 3", "unknown"],
+            "reached",
+            most,
+          )}
+        />
       </th>
       <th>
         <Chart
@@ -139,7 +402,7 @@ export default function Games() {
   const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
   const loadMore = useCallback(
     (from: string | null) =>
-      convex.query(api.usage.games, { paginationOpts: { numItems: 100, cursor: from } }).then((page) => {
+      convex.query(api.usage.games, { paginationOpts: { numItems: 1000, cursor: from } }).then((page) => {
         setGames((games) => [...(from ? (games ?? []) : []), ...page.page]);
         setCursor(page.continueCursor);
         setStatus(page.isDone ? "Exhausted" : "CanLoadMore");
@@ -148,8 +411,9 @@ export default function Games() {
   );
   useEffect(() => void loadMore(null), [loadMore]);
   const [now] = useState(Date.now);
-  const [played, setPlayed] = useState(true);
-  const shown = (games ?? []).filter((g) => !played || g.people > 0);
+  const router = useRouter();
+  const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
+  const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
   const most = Math.max(...[...days.values()].map((d) => d.length));
@@ -159,51 +423,66 @@ export default function Games() {
         <title>Games · Arcs</title>
       </Head>
       <h1 className="label m-0 mb-4">Games</h1>
-      <div className="mb-4 flex flex-wrap gap-4 text-sm">
-        <label className="flex items-center gap-1.5">
-          <input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />A person picked at least once
-        </label>
-      </div>
+      <nav className="mb-4 flex gap-1 border-b border-white/10 text-sm">
+        {Object.entries(TABS).map(([t, name]) => (
+          <Link
+            key={t}
+            href={{ query: { ...router.query, tab: t } }}
+            shallow
+            replace
+            className={`-mb-px border-b-2 px-3 py-1.5 no-underline ${t === tab ? "border-current font-semibold" : "border-transparent opacity-60"}`}
+          >
+            {name}
+          </Link>
+        ))}
+      </nav>
+      <div className="mb-4 flex flex-wrap gap-4 text-sm">{games && tab !== "games" && <span className="opacity-60">From the newest {games.length} games. Load older ones below.</span>}</div>
       {!games ? (
         <p className="animate-pulse">Loading…</p>
       ) : (
-        <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
-          <thead>
-            <tr>
-              <th className="text-right!">Started</th>
-              <th>Table</th>
-              <th>Game</th>
-              <th>Seats</th>
-              <th className="text-right!">People&apos;s picks</th>
-              <th className="text-right!">Bots&apos; picks</th>
-              <th className="text-right!">Lasted</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          {[...days].map(([d, games]) => (
-            <tbody key={d}>
-              <Summary day={d} games={games} now={now} most={most} />
-              {games.map((g) => {
-                const gone = isGone(g, now);
-                return (
-                  <tr key={g.id}>
-                    <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
-                    <td>
-                      <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
-                      {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
-                    </td>
-                    <td>{kind(g)}</td>
-                    <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${i + 1}`))))}</td>
-                    <td className="text-right tabular-nums">{g.people}</td>
-                    <td className="text-right tabular-nums">{g.bots}</td>
-                    <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
-                    <td>{result(g, gone)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          ))}
-        </table>
+        <>
+          {tab !== "games" && <Overview games={shown} tab={tab} />}
+          {tab === "games" && (
+            <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
+              <thead>
+                <tr>
+                  <th className="text-right!">Started</th>
+                  <th>Table</th>
+                  <th>Game</th>
+                  <th>Seats</th>
+                  <th className="text-right!">Lasted</th>
+                  <th>Reached</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              {[...days].map(([d, games]) => (
+                <tbody key={d}>
+                  <Summary day={d} games={games} now={now} most={most} />
+                  {games.map((g) => {
+                    const gone = isGone(g, now);
+                    return (
+                      <tr key={g.id}>
+                        <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
+                        <td>
+                          <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
+                          {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
+                        </td>
+                        <td>{kind(g)}</td>
+                        <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${i + 1}`))))}</td>
+                        <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
+                        <td className="whitespace-nowrap">{reached(g)}</td>
+                        <td>
+                          {result(g, gone)}
+                          {g.power && <span className="opacity-60"> {g.power.join("–")}</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              ))}
+            </table>
+          )}
+        </>
       )}
       {status === "CanLoadMore" && (
         <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>

@@ -11,6 +11,11 @@ People play live since the Reddit post on 2026-12-18. These come before everythi
 5. **A way to send feedback** from the game.
 6. **Stuck games.** A bot that throws or never answers leaves its table waiting, and nobody hears of it. A Convex cron could find games where a bot is up and no pick came in several minutes, retry the bot once, then log the game. `games.last` and its `byLast` index keep its reads small.
 7. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/games`.
+8. **More on `/-/games`.** Each needs data the page doesn't load yet.
+   - Progress: the time each game takes to reach each chapter. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
+   - Bots: how fast the bots answer, from a person's pick to the bot's reply. The `bots` action logs it but doesn't save it. Also how often people use Replace and Take seat.
+   - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
+   - An Errors tab in place of `/-/errors`, each error linked to its game.
 
 Later: the bots against people, once more games finish. On 2026-12-18, people won 7 of 13 finished games against Medium. Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 
