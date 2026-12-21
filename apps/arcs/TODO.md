@@ -33,7 +33,6 @@ Each fix changes what live games replay, so these wait on section 1's first item
 3. **The Leaders & Lore pack's gaps.** The pack's 8 leaders and 14 lore are in, with a test each in `src/cards/<id>.test.ts`. The user ruled on its 7 open readings on 2026-12-17. `RULINGS.md` has each.
    - Empath's Vision rerolls only battle and Galactic Rifles dice. The campaign's other rolls ignore it: crisis rolls, Blight and the Planet Breaker. Give each roll a reroll window.
    - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
-   - Medium has no step for Guide, Martyr, Annex, Mythic or Charm. It takes them only at random.
 
 ### Finding bugs
 

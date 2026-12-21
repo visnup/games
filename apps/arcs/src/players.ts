@@ -1,6 +1,6 @@
 import type { Ambition } from "./cards.ts";
 import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
-import { isGate, type Resource, SLOTS } from "./map.ts";
+import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
 export type Step = (game: Game, d: Decision) => number | undefined;
@@ -220,6 +220,17 @@ export const STEPS = {
     });
   },
   /**
+   * Tycoon's Charm, while Tycoon is declared: trade each Material or Fuel for a resource we want more.
+   * Holding it, against the table at 4, 3 and 2 players: -0.9, -0.7 and +0.2 points to +0.1, -0.9 and
+   * +0.0 (100,000 games each). The five card steps here measured the same way.
+   */
+  charm(g, d) {
+    const p = g.players[d.seat];
+    const gains = (give: Resource) => Math.max(...RESOURCES.filter((r) => g.supply[r]).map((r) => want(g, r))) > want(g, give);
+    if (top(g)?.t === "charm") return best(d, "charm", (c) => (want(g, c.gain) > want(g, c.give) ? want(g, c.gain) - want(g, c.give) : null));
+    return best(d, "prelude", (c) => (c.card === "L28" && !c.clear && p.slots.some((r) => (r === "material" || r === "fuel") && gains(r)) ? 1 : null));
+  },
+  /**
    * In the Prelude, spend a resource whose ambition isn't declared for a secure, a city, a battle or
    * a move these steps would take: +2.3 points (40,000 games of 4). Spending one whose ambition is
    * declared lost 3.9 points, and spending only for a secure or a city gained 1.0 point less.
@@ -241,9 +252,25 @@ export const STEPS = {
       return rivals + (card.kind === "guild" && card.suit ? 5 * (want(g, card.suit) - 1) : 0);
     });
   },
+  /**
+   * Tyrant's Authority's Annex: replace a Rival's city we control with ours, a starport only when no
+   * city is offered. -1.1, -1.2 and -1.2 points to -1.6, -1.9 and +0.6.
+   */
+  annex(g, d) {
+    return best(d, "annex", (c) => (g.buildings[c.system][c.slot]!.kind === "city" ? 2 : 1));
+  },
   /** Build a city, on the planet whose resource we want most. */
   city(g, d) {
     return best(d, "build", (c) => (c.piece === "city" ? want(g, g.planet(c.system)!) : null));
+  },
+  /**
+   * Survival Overrides' Martyr: trade a fresh ship for a Rival's fresh one, as a Trophy, while Warlord
+   * is declared. -1.6 and -2.5 points at 4 and 3 players to -1.5 and -1.7. Also where we kept a fresh
+   * ship: -4.2 and -5.4.
+   */
+  martyr(g, d) {
+    const warlord = declared(g).includes("warlord");
+    return best(d, "martyr", (c) => (c.owner !== undefined && c.owner < g.n && !c.damaged && warlord ? g.fresh[c.system][c.owner] : null));
   },
   /**
    * Battle a Rival with fewer ships, a Rival who alone leads a declared resource ambition first, then
@@ -297,6 +324,15 @@ export const STEPS = {
     });
   },
   /**
+   * Shaper's Mythic: from a Cartel, make the taxed planet a type we want more than its own. +3.1 and
+   * +1.2 points at 4 and 3 players to +2.6 and +1.2. From our own resources too: -4.3 and -4.7.
+   */
+  mythic(g, d) {
+    const t = top(g) as { system: number };
+    const own = want(g, g.planet(t.system)!);
+    return best(d, "mythic", (c) => (c.cartel && want(g, c.resource) > own ? want(g, c.resource) : null));
+  },
+  /**
    * Demagogue's Bold influences every card it can. Holding Demagogue went from -2.2, -4.1 and -2.2
    * points against the table to -0.9, -1.1 and +2.2 at 4, 3 and 2 players (200,000 games each).
    * Influencing none lost 2.5 to 4.7.
@@ -332,6 +368,18 @@ export const STEPS = {
    */
   sprint(g, d) {
     return g.stack.at(-1)?.t === "sprint" ? best(d, "stop", () => 0) : undefined;
+  },
+  /**
+   * Force Beams' Guide: push every Rival ship out of a system with our fresh starport, where they'd
+   * take control from us. -1.6, -1.8 and -1.1 points to -1.3, -1.5 and -1.1.
+   */
+  guide(g, d) {
+    if (top(g)?.t === "guide") return best(d, "guide", (c) => (c.owner === d.seat ? (c.fresh || c.damaged ? null : 0) : c.fresh! + c.damaged!));
+    return best(d, "guide", (c) => {
+      if (!g.port(d.seat, c.from)) return null;
+      const rivals = g.players.reduce((x, q) => x + (q.seat === d.seat ? 0 : g.fresh[c.from][q.seat] + g.damaged[c.from][q.seat]), 0);
+      return rivals && g.controller(c.from) !== d.seat ? rivals : null;
+    });
   },
   /**
    * Move every fresh ship to take control of a planet with a Rival city to tax or room to build.
@@ -442,16 +490,21 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   interests: ["prelude"],
   silver: ["prelude"],
   fence: ["prelude"],
+  charm: ["prelude", "charm"],
   spend: ["spend"],
   secure: ["secure"],
+  annex: ["annex"],
   city: ["build"],
+  martyr: ["martyr"],
   battle: ["battle"],
   tax: ["tax"],
   nurture: ["nurture"],
+  mythic: ["mythic"],
   bold: ["influence"],
   influence: ["influence"],
   ship: ["build"],
   sprint: ["stop"],
+  guide: ["guide"],
   move: ["move"],
   gate: ["move"],
   prune: ["prune"],
