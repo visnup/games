@@ -369,8 +369,11 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   ].map((pairs) => {
     const days = pairs.flatMap(([, g]) => [g.created, g.last ?? g.created]).map((t) => new Date(t).setHours(0, 0, 0, 0));
     const first = Math.min(...days);
-    return { first, back: days.some((d) => d > first) };
+    return { first, after: new Set(days.map((d) => Math.round((d - first) / 864e5))) };
   });
+  const today = new Date().setHours(0, 0, 0, 0);
+  const age = (first: number) => Math.round((today - first) / 864e5);
+  const span = cohorts.length ? age(Math.min(...cohorts.map((c) => c.first))) : 0;
   const byInput = Map.groupBy(devices, (d) => d.input ?? (d.coarse ? "touch screen, no taps yet" : "mouse, no clicks yet"));
   return (
     <div className="mb-6 flex flex-wrap items-start gap-x-10 gap-y-6">
@@ -387,8 +390,10 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
           />
           <Counts
             title="Came back"
-            columns={["people", "came back another day", "rate"]}
-            rows={[...Map.groupBy(cohorts, (c) => c.first)].sort(([a], [b]) => b - a).map(([first, cs]) => [day(first), cs.length, cs.filter((c) => c.back).length, pct(cs.filter((c) => c.back).length, cs.length)])}
+            columns={["people", ...Array.from({ length: span }, (_, k) => `day ${k + 1}`)]}
+            rows={[...Map.groupBy(cohorts, (c) => c.first)]
+              .sort(([a], [b]) => b - a)
+              .map(([first, cs]) => [day(first), cs.length, ...Array.from({ length: span }, (_, k) => (k < age(first) ? pct(cs.filter((c) => c.after.has(k + 1)).length, cs.length) : ""))])}
           />
         </>
       )}
