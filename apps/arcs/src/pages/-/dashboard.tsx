@@ -15,6 +15,22 @@ const dark = "background: transparent; --plot-background: var(--table)";
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" }).replace(",", "");
 const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (_, m) => m.toLowerCase());
+/** The games, errors and feedback lists' table, and their sticky day headers. */
+const LIST =
+  "w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10";
+const STICKY = "sticky top-0 z-10 bg-(--table)";
+/** A list's header for `day`: `before` empty columns, the day, then `children` across `after` columns. */
+function Day({ day, before = 0, after, children }: { day: string; before?: number; after: number; children: React.ReactNode }) {
+  return (
+    <tr className={STICKY}>
+      {before > 0 && <th colSpan={before} />}
+      <th className="label text-right! whitespace-nowrap">{day}</th>
+      <th colSpan={after} className="font-normal! opacity-70">
+        {children}
+      </th>
+    </tr>
+  );
+}
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
 /** Names in seat order, a repeated name once with its count: "Player 1, H ×3". */
@@ -348,7 +364,7 @@ const segments = (values: string[], domain: string[], label: string, most: numbe
 function Summary({ day, games, now, most }: { day: string; games: Row[]; now: number; most: number }) {
   const hour = (t: number) => new Date(t).getHours() + new Date(t).getMinutes() / 60;
   return (
-    <tr className="sticky top-0 z-10 bg-(--table) align-bottom">
+    <tr className={`${STICKY} align-bottom`}>
       <th className="label text-right! whitespace-pre-line">
         {day.replace(" ", "\n")}
         <Chart
@@ -439,7 +455,7 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
           </button>
         )}
       </div>
-      <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
+      <table className={LIST}>
         <thead>
           <tr>
             <th>
@@ -454,13 +470,9 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
         </thead>
         {[...Map.groupBy(shown, (e) => day(e.last))].map(([d, rows]) => (
           <tbody key={d}>
-            <tr className="sticky top-0 z-10 bg-(--table)">
-              <th />
-              <th className="label text-right! whitespace-nowrap">{d}</th>
-              <th colSpan={4} className="font-normal! opacity-70">
-                {rows.length} {rows.length === 1 ? "error" : "errors"}
-              </th>
-            </tr>
+            <Day day={d} after={4} before={1}>
+              {rows.length} {rows.length === 1 ? "error" : "errors"}
+            </Day>
             {rows.map((e) => (
               <tr key={e._id} className={isFixed(e) ? "opacity-50" : undefined}>
                 <td>
@@ -529,23 +541,41 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
   );
 }
 
-/** What people sent, the newest first, each with its device and a link to its game at the pick. */
+/** What people sent, the newest first and by day, each with its device and a link to its game at the pick. */
 function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedback.list> }) {
   if (!feedback) return <p className="animate-pulse">Loading…</p>;
   if (!feedback.length) return <p className="opacity-60">None yet.</p>;
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-      {feedback.map((f) => (
-        <li key={f._id}>
-          <div className="opacity-60">
-            {new Date(f._creationTime).toLocaleString()} {f.rating && (f.rating === "up" ? "👍" : "👎")} {f.link ? <Link href={f.link}>{f.link}</Link> : f.url}
-            {f.device && ` · ${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}
-          </div>
-          {f.text && <p className="m-0 whitespace-pre-wrap">{f.text}</p>}
-          <Reply f={f} />
-        </li>
+    <table className={LIST}>
+      <thead>
+        <tr>
+          <th className="w-px text-right!">Sent</th>
+          <th className="w-px" />
+          <th>Feedback</th>
+          <th>Device</th>
+          <th>Game</th>
+        </tr>
+      </thead>
+      {[...Map.groupBy(feedback, (f) => day(f._creationTime))].map(([d, rows]) => (
+        <tbody key={d}>
+          <Day day={d} after={4}>
+            {rows.length} sent{rows.some((f) => !f.reply) && `, ${rows.filter((f) => !f.reply).length} without a reply`}
+          </Day>
+          {rows.map((f) => (
+            <tr key={f._id}>
+              <td className="text-right whitespace-nowrap tabular-nums">{time(f._creationTime)}</td>
+              <td>{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
+              <td className="w-full max-w-0">
+                {f.text && <p className="m-0 break-words whitespace-pre-wrap">{f.text}</p>}
+                <Reply f={f} />
+              </td>
+              <td className="whitespace-nowrap tabular-nums opacity-70">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
+              <td className="whitespace-nowrap">{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
+            </tr>
+          ))}
+        </tbody>
       ))}
-    </ul>
+    </table>
   );
 }
 
@@ -610,7 +640,7 @@ export default function Dashboard() {
         <>
           {tab !== "games" && <Overview games={shown} tab={tab} />}
           {tab === "games" && (
-            <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
+            <table className={LIST}>
               <thead>
                 <tr>
                   <th className="w-px text-right!">Started</th>
