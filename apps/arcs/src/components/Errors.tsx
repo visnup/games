@@ -18,7 +18,7 @@ function report(convex: ConvexReactClient, e: unknown) {
   // a script from another origin, whose details the browser hides
   if (message === "Script error." || sent.has(message)) return;
   sent.add(message);
-  convex.mutation(api.errors.report, { where: "client", message, stack: e instanceof Error ? e.stack : undefined, url: location.href, game: onScreen }).catch(() => {});
+  convex.mutation(api.errors.report, { where: "client", message, stack: e instanceof Error ? e.stack : undefined, url: location.href, game: onScreen, built: Number(process.env.BUILT) }).catch(() => {});
 }
 
 /** Reports every uncaught error and rejection. A render that throws shows a way out in place of a blank page. */

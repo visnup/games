@@ -403,21 +403,48 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
 /** Without `?k=` matching `SECRET`, a 404. With no `SECRET` set, the page is public. */
 export const getServerSideProps: GetServerSideProps = async ({ query }) => (!process.env.SECRET || query.k === process.env.SECRET ? { props: {} } : { notFound: true });
 
-/** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. */
+/** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. Resolved ones hide until asked for. */
 function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list> }) {
+  const resolve = useMutation(api.errors.resolve);
+  const router = useRouter();
+  const [fixed, setFixed] = useState<Record<string, boolean>>({});
+  const [all, setAll] = useState(false);
   if (!errors) return <p className="animate-pulse">Loading…</p>;
+  const isFixed = (e: (typeof errors)[number]) => fixed[e._id] ?? e.resolved !== undefined;
+  const done = errors.filter(isFixed).length;
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-      {errors.map((e) => (
-        <li key={e._id}>
-          <details>
-            <summary className="cursor-pointer">
-              {new Date(e.last).toLocaleString()} · {e.where} · ×{e.count} · <b>{e.message}</b> {e.url && <span className="opacity-60">{e.url}</span>} {e.link && <Link href={e.link}>{e.link}</Link>}
-            </summary>
-            {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
-          </details>
+      {done > 0 && (
+        <li>
+          <button className="px-2 py-0.5 text-xs" onClick={() => setAll(!all)}>
+            {all ? "Hide" : "Show"} {done} resolved
+          </button>
         </li>
-      ))}
+      )}
+      {errors.map(
+        (e) =>
+          (all || !isFixed(e)) && (
+            <li key={e._id} className={isFixed(e) ? "opacity-50" : ""}>
+              <details>
+                <summary className="cursor-pointer">
+                  {new Date(e.last).toLocaleString()} · {e.where} · ×{e.count} · {e.reopened && !isFixed(e) && <span className="text-accent">reopened · </span>}
+                  <b>{e.message}</b> {e.url && <span className="opacity-60">{e.url}</span>} {e.link && <Link href={e.link}>{e.link}</Link>}{" "}
+                  <button
+                    className="px-2 py-0.5 text-xs"
+                    onClick={(ev) => {
+                      ev.preventDefault();
+                      const to = !isFixed(e);
+                      void resolve({ id: e._id, fixed: to, k: String(router.query.k ?? "") }).then(() => setFixed((f) => ({ ...f, [e._id]: to })));
+                    }}
+                  >
+                    {isFixed(e) ? "Reopen" : "Resolve"}
+                  </button>
+                </summary>
+                {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
+              </details>
+            </li>
+          ),
+      )}
     </ul>
   );
 }

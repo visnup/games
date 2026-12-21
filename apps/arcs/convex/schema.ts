@@ -63,6 +63,10 @@ export default defineSchema({
     game: v.optional(v.id("games")),
     count: v.number(),
     last: v.number(),
+    /** When it was marked fixed. A report from a build made after then reopens it. */
+    resolved: v.optional(v.number()),
+    /** When a report reopened it. */
+    reopened: v.optional(v.number()),
   }).index("byMessage", ["where", "message", "game"]),
   /** What people send from a game's menu or its end, with the pick on screen. */
   feedback: defineTable({

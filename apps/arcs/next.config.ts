@@ -10,5 +10,5 @@ export default (phase: string): NextConfig => ({
   allowedDevOrigins: ["box.home.arpa"],
   transpilePackages: ["kit"],
   typescript: { tsconfigPath: "tsconfig.build.json" },
-  env: { VERSIONS: versions(phase) },
+  env: { VERSIONS: versions(phase), BUILT: String(Date.now()) },
 });

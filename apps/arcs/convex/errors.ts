@@ -6,6 +6,8 @@ const error = {
   stack: v.optional(v.string()),
   url: v.optional(v.string()),
   game: v.optional(v.id("games")),
+  /** When the reporting page or server was built. Bots run the deployed code, so theirs is now. */
+  built: v.optional(v.number()),
 };
 const shape = v.object(error);
 const clip = (s: string | undefined, n: number) => s?.slice(0, n);
@@ -17,7 +19,9 @@ async function add({ db }: MutationCtx, where: "client" | "server" | "bot", e: I
     .query("errors")
     .withIndex("byMessage", (q) => q.eq("where", where).eq("message", message).eq("game", e.game))
     .first();
-  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now() });
+  // a page left open on a build from before the fix doesn't reopen it
+  const again = seen?.resolved !== undefined && (e.built ?? Date.now()) > seen.resolved;
+  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...(again && { resolved: undefined, reopened: Date.now() }) });
   await db.insert("errors", { where, message, stack: clip(e.stack, 4000), url: clip(e.url, 300), game: e.game, count: 1, last: Date.now() });
 }
 
@@ -27,6 +31,15 @@ export const report = mutation({
 });
 
 export const bot = internalMutation({ args: error, handler: (ctx, e) => add(ctx, "bot", e) });
+
+/** Marks error `id` fixed, or open again, with `?k=`. */
+export const resolve = mutation({
+  args: { id: v.id("errors"), fixed: v.boolean(), k: v.string() },
+  handler: async ({ db }, { id, fixed, k }) => {
+    if (!process.env.SECRET || k !== process.env.SECRET) throw new Error("Not allowed");
+    await db.patch("errors", id, { resolved: fixed ? Date.now() : undefined, reopened: undefined });
+  },
+});
 
 /** The newest errors, each with a link to its game: `/<table>/<n>`. */
 export const list = query({
