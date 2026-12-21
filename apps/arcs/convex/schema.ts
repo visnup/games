@@ -10,7 +10,8 @@ export default defineSchema({
   games: defineTable({
     table: v.string(),
     seed: v.number(),
-    seats: v.array(v.union(v.object({ player: v.id("players") }), v.object({ bot: bot }))),
+    /** A person's seat keeps their name, so a page needn't read `players`: a ping rewrites a player every 5 seconds. */
+    seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()) }), v.object({ bot: bot }))),
     leaders: v.optional(v.boolean()),
     split: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),

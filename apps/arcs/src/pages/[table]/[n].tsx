@@ -2,7 +2,6 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useQuery } from "convex/react";
-import { useMemo } from "react";
 import { api } from "../../../convex/_generated/api";
 import { Board } from "../../components/Board";
 
@@ -12,9 +11,7 @@ const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold trac
 export default function NthGame() {
   const { query, isReady } = useRouter();
   const [table, n] = [String(query.table), Number(query.n)];
-  const saved = useQuery(api.games.nth, isReady ? { table, n } : "skip");
-  const names = useQuery(api.games.names, saved ? { game: saved._id } : "skip");
-  const game = useMemo(() => saved && { ...saved, names: names ?? [] }, [saved, names]);
+  const game = useQuery(api.games.nth, isReady ? { table, n } : "skip");
   return (
     <main>
       <Head>

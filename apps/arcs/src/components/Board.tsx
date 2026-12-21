@@ -33,7 +33,7 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 
 const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b", zeal: "#c22530", wisdom: "#3d4483", mandate: "#d9579c" };
 
-type Saved = Doc<"games"> & { log: number[]; names: (string | null)[] };
+type Saved = Doc<"games"> & { log: number[] };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
 type Pick = { seat: number; choice: Choice; text: string; lines: string[]; act: number; chapter: number; hand: number };
 
@@ -134,10 +134,10 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   useDevice(saved._id, seat >= 0 ? me : undefined);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
   // by value, since every update from the server brings new arrays
-  const roster = JSON.stringify([saved.names, saved.seats]);
+  const roster = JSON.stringify(saved.seats);
   const who = useMemo(() => {
-    const [names, seats]: [Saved["names"], Saved["seats"]] = JSON.parse(roster);
-    return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : (names[s] ?? ("bot" in seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`)));
+    const seats: Saved["seats"] = JSON.parse(roster);
+    return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`));
   }, [roster]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const { picks, now } = useMemo(() => {

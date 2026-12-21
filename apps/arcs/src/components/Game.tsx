@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef, useState, useSyncExternalStore, useMemo } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
@@ -14,9 +14,7 @@ export function Game({ table }: { table: string }) {
   const rename = useMutation(api.players.rename);
   const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
   const joining = useRef(false);
-  const saved = useQuery(api.games.get, { table });
-  const names = useQuery(api.games.names, saved ? { game: saved._id } : "skip");
-  const game = useMemo(() => saved && { ...saved, names: names ?? [] }, [saved, names]);
+  const game = useQuery(api.games.get, { table });
   // the finished game whose player asked for a new one
   const [fresh, setFresh] = useState<string>();
 

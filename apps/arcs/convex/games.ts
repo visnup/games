@@ -80,9 +80,12 @@ export const bots = internalAction({
       throw e;
     }
     console.log(`bots: ${made.length} picks in ${Date.now() - start} ms${game.campaign ? ", campaign" : ""}`);
-    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made, seats: JSON.stringify(game.seats) });
+    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made, seats: sitting(game.seats) });
   },
 });
+
+/** Who sits in `seats`, apart from their names: a rename mustn't drop the bots' picks. */
+const sitting = (seats: Doc<"games">["seats"]) => JSON.stringify(seats.map((s) => ("player" in s ? s.player : s.bot)));
 
 /** Saves the bots' `picks` from decision `n`, unless the game has moved on since or someone took a seat. */
 export const record = internalMutation({
@@ -90,7 +93,7 @@ export const record = internalMutation({
   handler: async (ctx, { game: id, n, picks, seats }) => {
     const game = (await ctx.db.get("games", id))!;
     const past = await load(ctx.db, id);
-    if (past.picks.length !== n || JSON.stringify(game.seats) !== seats) return;
+    if (past.picks.length !== n || sitting(game.seats) !== seats) return;
     await play(ctx, game, past, picks, true);
   },
 });
@@ -155,7 +158,8 @@ export const start = mutation({
   },
   handler: async (ctx, { table, players, bots, leaders, campaign, split, versions }) => {
     const { db } = ctx;
-    const seats = shuffle([...players.map((player) => ({ player })), ...bots.map((bot) => ({ bot }))], Math.random);
+    const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
+    const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
     const id = await db.insert("games", { table, seed, seats, split, versions, ...(campaign ? { campaign } : { leaders }) });
@@ -281,7 +285,8 @@ export const take = mutation({
   handler: async (ctx, { game: id, player, seat }) => {
     const game = (await ctx.db.get("games", id))!;
     if (game.seats.some((s) => "player" in s && s.player === player) || game.winner !== undefined || !game.seats[seat] || !("bot" in game.seats[seat] || (await gone(ctx, game, seat)))) return;
-    await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player } : s)) });
+    const name = (await ctx.db.get("players", player))?.name;
+    await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player, name } : s)) });
   },
 });
 
@@ -313,11 +318,20 @@ export const nth = query({
   },
 });
 
-/** The names of `game`'s people, by seat. Apart from `get`: every ping rewrites a player, and would reload the whole log. */
+// TODO: drop after 2026-12-28. Pages loaded before 2026-12-21 still ask for it.
 export const names = query({
   args: { game: v.id("games") },
-  handler: async ({ db }, { game }) => {
-    const g = await db.get("games", game);
-    return g ? Promise.all(g.seats.map(async (s) => ("player" in s ? ((await db.get("players", s.player))?.name ?? null) : null))) : [];
+  handler: async ({ db }, { game }) => (await db.get("games", game))?.seats.map((s) => ("player" in s ? (s.name ?? null) : null)) ?? [],
+});
+
+// TODO: drop after running it in production. Games dealt before 2026-12-21 have no names on their seats.
+export const named = internalMutation({
+  args: {},
+  handler: async ({ db }) => {
+    for (const game of await db.query("games").collect()) {
+      if (game.winner !== undefined || !game.seats.some((s) => "player" in s)) continue;
+      const seats = await Promise.all(game.seats.map(async (s) => ("player" in s ? { ...s, name: (await db.get("players", s.player))?.name } : s)));
+      await db.patch("games", game._id, { seats });
+    }
   },
 });

@@ -47,7 +47,7 @@ export default function TestGame() {
     const at = Math.min(Number((later && query.then) || query.at) || made.length, made.length);
     const you = query.seat === undefined ? -1 : Number(query.seat);
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
-    return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, log: made.slice(0, at), names: [] };
+    return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, log: made.slice(0, at) };
   }, [setup, played, key, query, later]);
   return (
     <main>
