@@ -666,7 +666,7 @@ function Seats({
 }) {
   const rotated = you >= 0 ? [...game.players.slice(you + 1), ...game.players.slice(0, you + 1)] : game.players;
   return (
-    <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-1 min-[900px]:content-start">
+    <div className="grid gap-2 min-[900px]:content-start">
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
