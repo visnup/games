@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, or above `cover`, which covers them. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner, or at `corner`'s top right when that shows. */
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, or above `cover`, which covers them. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. */
 export function Canvas({
   width,
   height,
@@ -11,7 +11,6 @@ export function Canvas({
   clear = 0,
   cover,
   frame,
-  corner: at,
   className = "",
   invert = false,
 }: {
@@ -23,7 +22,6 @@ export function Canvas({
   /** What covers the bottom: fitting centers above its top, in place of `clear`. */
   cover?: React.RefObject<HTMLElement | null>;
   frame?: React.RefObject<HTMLElement | null>;
-  corner?: React.RefObject<HTMLElement | null>;
   className?: string;
   /** Flips which way Shift-scrolling zooms. */
   invert?: boolean;
@@ -47,9 +45,7 @@ export function Canvas({
     const below = over?.height ? Math.max(0, f.bottom - over.top) : clear;
     const s = Math.min(f.width / width, f.height / height, 1.5);
     setView({ s, x: f.left - r.left + (f.width - width * s) / 2, y: f.top - r.top + (f.height - below - height * s) / 2 });
-    const c = at?.current?.getBoundingClientRect();
-    const k = c?.width ? c : f;
-    setCorner({ top: k.top - r.top, right: r.right - k.right });
+    setCorner({ top: f.top - r.top, right: r.right - f.right });
   };
   const refit = useEffectEvent(fit);
   useLayoutEffect(() => refit(), [width, height, clear]);

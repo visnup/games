@@ -253,7 +253,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
 
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
-  const corner = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
   const play = (
     <>
@@ -289,12 +288,12 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             gone={gone}
             decision={mine}
             choose={choose}
-            corner={corner}
+           
             take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
             only={wide && seat >= 0 ? "others" : undefined}
           />
           {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
-          {wide && seat >= 0 && <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} corner={corner} only="you" />}
+          {wide && seat >= 0 && <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} only="you" />}
         </div>
         {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
         <div className="relative -mx-2 h-[min(100vw,75svh)] min-[640px]:contents">
@@ -308,7 +307,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             clear={phone ? 0 : 280}
             cover={phone ? undefined : box}
             frame={frame}
-            corner={corner}
+           
             className="pointer-events-auto absolute! inset-0 min-[640px]:fixed!"
             invert={invert}
             controls={
@@ -652,7 +651,6 @@ function Seats({
   gone,
   decision,
   choose,
-  corner,
   take,
   only,
 }: {
@@ -664,7 +662,6 @@ function Seats({
   gone: number[];
   decision: Decision | null;
   choose: (i: number) => void;
-  corner: React.RefObject<HTMLDivElement | null>;
   /** A watcher's way to take a bot's seat. */
   take?: (seat: number) => void;
   /** Just your seat, or everyone else's. */
@@ -761,7 +758,6 @@ function Seats({
             )}
           </section>
         ))}
-      {!only && <div ref={corner} className={`min-[640px]:hidden ${game.players.length % 2 ? "" : "col-span-2 h-0"}`} />}
     </div>
   );
 }
