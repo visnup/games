@@ -18,7 +18,8 @@ export default function App({ Component, pageProps, router }: AppProps) {
         <meta name="theme-color" content="#14112a" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
-      <Errors key={router.asPath} convex={convex}>
+      {/* a new page resets a crash; a new query, like the dashboard's tab, keeps the page */}
+      <Errors key={router.asPath.split(/[?#]/)[0]} convex={convex}>
         <Component {...pageProps} />
       </Errors>
       <Analytics />
