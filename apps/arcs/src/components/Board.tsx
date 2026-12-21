@@ -811,9 +811,13 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       {stores.map(
         ([label, rs]) =>
           (rs.length > 0 || (label === "Trust" && game.first === seat)) && (
-            <span key={label} className="inline-flex items-center gap-1 self-center" data-tip={label === "Trust" ? "The Imperial Trust" : undefined}>
+            <span
+              key={label}
+              className="inline-flex items-center gap-1 self-center"
+              data-tip={label !== "Trust" ? undefined : rs.length ? "The Imperial Trust. Resources kept here are frozen." : "The Imperial Trust, currently empty."}
+            >
               <span className="mr-0.5 opacity-75">{label}</span>
-              {rs.length > 0 ? <Stock rs={rs as ResourceType[]} /> : <span className="opacity-50">empty</span>}
+              {rs.length > 0 ? <Stock rs={rs as ResourceType[]} /> : <span className="opacity-50">—</span>}
             </span>
           ),
       )}
