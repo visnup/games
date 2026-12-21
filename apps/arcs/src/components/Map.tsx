@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
-import { cluster, isGate, name, SLOTS, SYSTEMS, TYPE } from "../map.ts";
+import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
 import { Building, FIELDS, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
@@ -345,6 +345,18 @@ const layout = remember((clusters: number[]) => {
   };
 });
 
+/** Planet `s`'s ID symbol on a pale tab, as printed: on the gates' ring at angle `a`, turned to point out. */
+function IdTab({ s, a }: { s: number; a: number }) {
+  const [x, y] = ringAt(GATES, a);
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${a + 90})`} className="pointer-events-none">
+      <title>{`Planet ID ${["", "arrow", "crescent", "hex"][s % 4]}`}</title>
+      <path d="M-8,3V-7L0,-13L8,-7V3Z" fill="#d8ccb8" />
+      <Icon name={symbol(s)} color="#1c1a28" field="#1c1a28" x={-5.5} y={-9.5} width={11} height={11} />
+    </g>
+  );
+}
+
 /** `f`, remembering its answers by its arguments. The map draws the same borders, rifts and packings on every render. */
 function remember<A extends unknown[], R>(f: (...args: A) => R) {
   const seen = new globalThis.Map<string, R>();
@@ -597,6 +609,7 @@ export function Map({
               className="pointer-events-none"
             />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
+            {planet && game instanceof Campaign && <IdTab s={s} a={(span(s).a0 + span(s).a1) / 2} />}
             {(lit.has(s) || picked.includes(s)) && <path d={wedge(s, planet ? 2 * RIM : undefined)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />}
             {game.battle?.system === s && (
               <g className="pointer-events-none animate-pulse" fill="none" strokeWidth={5}>
