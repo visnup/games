@@ -780,7 +780,7 @@ function rubble(game: Campaign) {
 }
 
 const TRUST =
-  "The Imperial Trust, on the First Regent tile: the resources the First Regent collects from Regents as Imperial Demand. A Regent who becomes First Regent takes it, resources and all. An Outlaw who secures the Imperial Council steals from it.";
+  "The Imperial Trust, on the First Regent tile: the resources the First Regent collects from Regents as Imperial Demand. They're frozen. A Regent who becomes First Regent takes it, resources and all. An Outlaw who secures the Imperial Council steals from it.";
 
 /** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
