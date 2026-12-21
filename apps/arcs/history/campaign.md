@@ -118,3 +118,12 @@ A Fable review on 2026-12-12 reordered these steps so that the cheapest tests th
 ## Step names shared between tables (2026-12-19)
 
 `fated(drop)` dropped a step by name from every table at once. So `fated(PLAYER)`, `outlook`'s playouts, dropped the Conspirator's FATED `scheme` along with TRY's. And `fated(SLOW)`, Hard's rollouts, dropped the Pacifist's FATED `guard` along with TRY's. I renamed the FATED steps and deleted TRY's `guard`. With the Conspirator seated, `fated` in every seat, 6,000 campaigns each way, nothing moved past the noise. The test seat's Conspirator won 64.7% before and 63.7% after (about 1,210 holders each). The field's won 60.0% and 60.8% (about 2,200). `fated` won 1.016× and 1.015× a fair share (±0.037). Nobody measured the Pacifist under Hard: its fix changes only Hard's rollouts, at about 50 s a campaign.
+
+## Summit proposals people refuse (2026-12-20)
+
+A player saw the Magnate bot pick Stop in every Summit of a campaign. Production's export of 2026-12-20 told a different story: 56 campaigns. In them, Medium Magnates made 9 proposals, 3 exports and 15 Stops. A Stop closes each seat's talks, so every Summit ends with Stops.
+
+- What people refused. People accepted 2 of 19 bots' proposals. 10 of them asked for something for nothing, and people accepted 1. Bots also repeated a refused proposal: one Magnate asked the same person for the same resource three times.
+- The change. `plan` now proposes only trades that give something, and never one this Summit's talks already refused. The talks task records each refusal.
+- With Medium in every seat (400 campaigns each): proposals 4,081 to 3,426, and Rivals accepted 27% to 39%. The Magnate's proposals: 997 to 843, accepted 24% to 32%.
+- The old proposals in one seat against the new in the rest: 0.979× a fair share (±0.036, 6,000 campaigns). That's within the noise.

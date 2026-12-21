@@ -211,7 +211,7 @@ export type CampaignTask =
   | { t: "finish"; seats: number[] }
   | { t: "dice"; seat: number }
   | { t: "order"; seat: number; left: boolean; revived: boolean }
-  | { t: "talks"; seat: number; passes: number; made: number[] }
+  | { t: "talks"; seat: number; passes: number; made: number[]; refused?: string[] }
   | { t: "ask"; seat: number; to: number; give: Deal | null }
   | { t: "answer"; seat: number; from: number; give: Deal | null; get: Deal | null }
   | { t: "crises"; seat: number; rolled: boolean; asked?: true }
@@ -350,6 +350,8 @@ export type CampaignTask =
 
 /** Proposals a player may make in one Summit's Negotiations. */
 const PROPOSALS = 3;
+/** A Summit proposal, as the talks task records the refused ones. */
+export const proposal = (from: number, to: number, give: Deal | null, get: Deal | null) => `${from}>${to} ${JSON.stringify(give)} ${JSON.stringify(get)}`;
 const AUTHORITY: Court = {
   id: "F102",
   name: "Imperial Authority",
@@ -4396,7 +4398,12 @@ export class Campaign extends Game {
       case "answer": {
         const a = t.t === "consent" ? { ...t, seat: t.to } : (t as Extract<Task, { t: "answer" }>);
         this.stack.pop();
-        if (!c.accept) return;
+        if (!c.accept) {
+          // a clone shares its tasks' arrays
+          const talks = this.stack.findLast((x) => x.t === "talks");
+          if (talks) talks.refused = [...(talks.refused ?? []), proposal(a.from, a.seat, a.give, a.get)];
+          return;
+        }
         const holders = t.t === "consent" ? t.rest : this.consents(a.from, a.seat, a.give, a.get);
         if (holders.length) {
           this.stack.push({ t: "consent", seat: holders[0], rest: holders.slice(1), from: a.from, to: a.seat, give: a.give, get: a.get });

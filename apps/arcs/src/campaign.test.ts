@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, GOLEMS, HOARD, TWISTED, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TWISTED, WELL } from "./campaign.ts";
+import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, say } from "./describe.ts";
@@ -344,6 +345,34 @@ test("Magnate: Merchant League gains 2 resources on a declare and loses them in 
   const out = g.options(g.stack[0])!.find((c) => c.kind === "export")!;
   g.apply(out);
   assert.deepEqual([g.objective[0], g.supply.fuel], [6, 5]);
+});
+
+test("Summit: the talks remember each refused proposal", () => {
+  const g = start("F3");
+  const get = { a: "resource", slot: 0 } as const;
+  g.stack = [
+    { t: "talks", seat: 1, passes: 0, made: [1, 0, 0] },
+    { t: "answer", seat: 1, from: 0, give: { a: "favor" }, get },
+  ];
+  g.apply({ kind: "answer", accept: false });
+  assert.deepEqual((g.stack[0] as { refused?: string[] }).refused, [proposal(0, 1, { a: "favor" }, get)]);
+});
+
+test("Magnate bot: in a Summit, offers a Favor for the resource it holds most of, and asks for it", () => {
+  const g = start("F3", "F2", "F6");
+  g.players[0].slots = ["fuel", "fuel", null, null, null, null];
+  g.players[1].slots = ["material", null, null, null, null, null];
+  g.players[2].slots = ["relic", "fuel", null, null, null, null];
+  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [0, 0, 0] }];
+  const d = g.decision()!;
+  const offer = d.options[TRY.monopoly(g, d)!];
+  assert.deepEqual(offer, { kind: "offer", to: 2, deal: { a: "favor" } });
+  g.apply(offer);
+  const e = g.decision()!;
+  assert.deepEqual(e.options[TRY.monopoly(g, e)!], { kind: "ask", deal: { a: "resource", slot: 1 } });
+  // refused, it doesn't offer again
+  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [1, 0, 0], refused: [proposal(0, 2, { a: "favor" }, { a: "resource", slot: 1 })] }];
+  assert.equal(TRY.monopoly(g, g.decision()!), undefined);
 });
 
 test("Advocate: Guild Overseers allows Guild actions only in first or second place; Recover attaches a discarded Guild card, and a secure takes both", () => {

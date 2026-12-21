@@ -1,5 +1,5 @@
 import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
-import { type Campaign, type Deal, KIT } from "./campaign.ts";
+import { type Campaign, type Deal, KIT, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
@@ -827,6 +827,25 @@ Object.assign(TRY, {
     const get = JSON.stringify(plans.get(key));
     return first(d, "ask", (o) => JSON.stringify(o.deal) === get);
   },
+  /**
+   * The Magnate offers a Rival a Favor for a resource of the type it holds most of without its
+   * Monopoly. A Rival's resource advances it 2 in Act I, and the type nears a Monopoly in Act II.
+   */
+  monopoly(g, d) {
+    const c = g as Campaign;
+    const me = d.seat;
+    const types = RESOURCES.filter((r, i) => c.monopolies[i] !== me && !c.retired.includes(i));
+    const r = types.reduce<Resource | undefined>((a, b) => (a === undefined || c.owned(me, b) > c.owned(me, a) ? b : a), undefined);
+    if (!r) return;
+    const t = c.stack.at(-1) as { t: string; to: number; give: Deal | null };
+    if (t.t === "ask") return t.give?.a === "favor" ? first(d, "ask", (o) => o.deal?.a === "resource" && c.players[t.to].slots[o.deal.slot] === r) : undefined;
+    const refused = (c.stack.findLast((x) => x.t === "talks") as { refused?: string[] }).refused ?? [];
+    return first(d, "offer", (o) => {
+      if (o.deal?.a !== "favor") return false;
+      const slot = c.players[o.to].slots.indexOf(r);
+      return slot >= 0 && !refused.includes(proposal(me, o.to, o.deal, { a: "resource", slot }));
+    });
+  },
   /** Foil a Conspiracy only when the guess is right, seeing the facedown token: the bound people can't beat. */
   nest(g, d) {
     const c = g as Campaign;
@@ -1292,6 +1311,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   investigate: ["secure", "influence"],
   sedition: ["outrage"],
   propose: ["offer", "ask"],
+  monopoly: ["offer", "ask"],
   escalate: ["enforce", "policy"],
   recover2: ["recover"],
   balance: ["bestow", "stop"],
@@ -1366,6 +1386,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
   const me = d.seat;
   const offers = new Map<string, number>();
   d.options.forEach((o, i) => o.kind === "offer" && offers.set(`${o.to} ${JSON.stringify(o.deal)}`, i));
+  const refused = (c0.stack.findLast((t) => t.t === "talks") as { refused?: string[] } | undefined)?.refused ?? [];
   const base = new Map<number, number[][]>();
   const scored: { to: number; give: Deal | null; get: Deal | null; mine: number; theirs: number }[] = [];
   for (let to = 0; to < c0.n; to++) {
@@ -1375,7 +1396,8 @@ function plan(c0: Campaign, d: Decision): number | undefined {
     for (const give of tradable(c0, me, to)) {
       if (!offers.has(`${to} ${JSON.stringify(give)}`)) continue;
       for (const get of tradable(c0, to, me)) {
-        if ((!give && !get) || c0.consents(me, to, give, get).length) continue;
+        // online, people accepted 1 of 10 bots' proposals that asked for something for nothing, and bots repeated refused ones
+        if (!give || refused.includes(proposal(me, to, give, get)) || c0.consents(me, to, give, get).length) continue;
         const c = c0.clone() as Campaign;
         c.talking = true;
         try {
@@ -1546,6 +1568,7 @@ const OWN: Record<string, string> = {
   throne: "F1",
 };
 const TRY_OWN: Record<string, string> = {
+  monopoly: "F3",
   pledge: "F14",
   tribute: "F1",
   rally: "F6",
