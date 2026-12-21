@@ -510,14 +510,14 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <div className="mt-1 flex gap-2 text-xs">
+      <div className="mt-1 flex items-baseline gap-2 text-xs">
         {saved && (
           <p className="m-0 border-l-2 border-white/30 pl-2 whitespace-pre-wrap">
             {saved}
             <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
           </p>
         )}
-        <button className="shrink-0 self-start px-2 py-0.5 text-xs" onClick={() => setOpen(true)}>
+        <button className="shrink-0 px-2 py-0.5 text-xs" onClick={() => setOpen(true)}>
           {saved ? "Edit" : "Reply"}
         </button>
       </div>
