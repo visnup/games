@@ -779,6 +779,9 @@ function rubble(game: Campaign) {
   return [n("city") && `${n("city")} ${n("city") > 1 ? "cities" : "city"}`, n("starport") && `${n("starport")} starport${n("starport") > 1 ? "s" : ""}`].filter(Boolean).join(", ");
 }
 
+const TRUST =
+  "The Imperial Trust, on the First Regent tile: the resources the First Regent collects from Regents as Imperial Demand. A Regent who becomes First Regent takes it, resources and all. An Outlaw who secures the Imperial Council steals from it.";
+
 /** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
@@ -810,10 +813,10 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       {name && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
       {stores.map(
         ([label, rs]) =>
-          rs.length > 0 && (
-            <span key={label} className="inline-flex items-center gap-1 self-center" data-tip={label === "Trust" ? "The Imperial Trust" : undefined}>
-              {label === "Trust" ? null : <span className="mr-0.5 opacity-75">{label}</span>}
-              <Stock rs={rs as ResourceType[]} />
+          (rs.length > 0 || (label === "Trust" && game.first === seat)) && (
+            <span key={label} className="inline-flex items-center gap-1 self-center" data-tip={label === "Trust" ? TRUST : undefined}>
+              <span className="mr-0.5 opacity-75">{label}</span>
+              {rs.length > 0 ? <Stock rs={rs as ResourceType[]} /> : <span className="opacity-50">empty</span>}
             </span>
           ),
       )}
@@ -832,7 +835,11 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
           Member
         </span>
       )}
-      <span className="ml-auto whitespace-nowrap opacity-75" data-tip={game.first === seat ? "The First Regent" : undefined}>
+      <span
+        className="ml-auto whitespace-nowrap opacity-75"
+        data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"}
+        data-card={cardImage({ id: game.regent[seat] ? "AID06A" : "AID06B" })}
+      >
         {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
       </span>
     </div>
