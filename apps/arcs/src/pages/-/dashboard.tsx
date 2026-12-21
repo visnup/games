@@ -130,6 +130,7 @@ function Progress({ games }: { games: Row[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const group: Group = String(router.query.group) in GROUPS ? (String(router.query.group) as Group) : "none";
+  const percent = router.query.percent !== undefined;
   useEffect(() => {
     const by = { none: () => "All games", kind, seats: bySeats, bots: strongest, day: ago }[group];
     const sides = [-1, 1].map((side) => {
@@ -140,7 +141,13 @@ function Progress({ games }: { games: Row[] }) {
       // each side spans 0 to 1 of its half, whatever its length
       const points = [...Map.groupBy(known, by)].flatMap(([k, gs]) => {
         const reached = gs.map(at);
-        return Array.from({ length: Math.max(...reached) + 1 }, (_, x) => ({ key: k, line: `${side} ${k}`, x: (side * x) / end, games: reached.filter((r) => r >= x).length }));
+        return Array.from({ length: Math.max(...reached) + 1 }, (_, x) => ({
+          key: k,
+          line: `${side} ${k}`,
+          x: (side * x) / end,
+          games: reached.filter((r) => r >= x).length,
+          percent: reached.filter((r) => r >= x).length / reached.length,
+        }));
       });
       const ticks = chapters.flatMap((c, i) => {
         const [act, chapter] = c.split(" ");
@@ -162,16 +169,24 @@ function Progress({ games }: { games: Row[] }) {
           marginBottom: 44,
           style: dark,
           x: { domain: [-1, 1], axis: null },
-          y: { grid: true, zero: true, axis: null },
+          y: percent ? { grid: true, domain: [0, 1], axis: null } : { grid: true, zero: true, axis: null },
           color: keys.every((k) => COLORS[k]) ? { domain: keys, range: keys.map((k) => COLORS[k]), legend: true } : { domain: keys, scheme: group === "day" ? "warm" : "observable10", legend: true },
           marks: [
             Plot.gridY({ strokeOpacity: 0.1 }),
-            Plot.axisY({ x: 0, anchor: "left", label: "games", labelAnchor: "top", tickSize: 0, dx: -4 }),
+            Plot.axisY({ x: 0, anchor: "left", label: percent ? "% of games" : "games", labelAnchor: "top", tickSize: 0, dx: -4, tickFormat: percent ? "%" : undefined }),
             Plot.ruleX([0], { strokeOpacity: 0.4 }),
             Plot.axisX({ ticks: ticks.map((t) => t.x), tickFormat: (x: number) => (x === 0 ? "start" : (ticks.find((t) => t.x === x)?.label ?? "")), label: null }),
             Plot.text(["← Campaigns"], { x: -1, frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
             Plot.text(["Base and Leaders & Lore →"], { x: 1, frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
-            Plot.line(points, { x: "x", y: "games", z: "line", stroke: "key", curve: "step-after", tip: true }),
+            Plot.line(points, {
+              x: "x",
+              y: percent ? "percent" : "games",
+              z: "line",
+              stroke: "key",
+              curve: "step-after",
+              tip: { format: { x: false, percent: ".0%", games: true } },
+              channels: { games: "games", percent: "percent" },
+            }),
           ],
         }),
       );
@@ -186,7 +201,7 @@ function Progress({ games }: { games: Row[] }) {
     });
     resized.observe(el);
     return () => (cancelAnimationFrame(frame), resized.disconnect());
-  }, [games, group]);
+  }, [games, group, percent]);
   return (
     <div className="w-full min-w-0">
       <div className="flex items-baseline gap-3 text-sm">
@@ -200,6 +215,18 @@ function Progress({ games }: { games: Row[] }) {
               </option>
             ))}
           </select>
+        </label>
+        <label className="opacity-80">
+          <input
+            type="checkbox"
+            checked={percent}
+            onChange={(e) => {
+              const query = { ...router.query, percent: "" };
+              if (!e.target.checked) delete query.percent;
+              void router.replace({ query }, undefined, { shallow: true });
+            }}
+          />{" "}
+          %
         </label>
       </div>
       <div ref={ref} />
