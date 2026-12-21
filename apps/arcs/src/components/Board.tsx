@@ -824,7 +824,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         ([label, rs]) =>
           rs.length > 0 && (
             <span key={label} className="inline-flex items-center gap-1 self-center">
-              <span className="mr-0.5 opacity-75">{label}</span>
+              <span className="opacity-75">{label}</span>
               <Stock rs={rs as ResourceType[]} />
             </span>
           ),
@@ -847,7 +847,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       <span className="ml-auto inline-flex items-center gap-2 self-center whitespace-nowrap">
         {game.first === seat && (
           <span className="inline-flex items-center gap-1" data-tip={game.trust.length ? "The Imperial Trust. Resources kept here are frozen." : "The Imperial Trust, currently empty."}>
-            <span className="mr-0.5 opacity-75">Trust</span>
+            <span className="opacity-75">Trust</span>
             {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <Empty className="" />}
           </span>
         )}
