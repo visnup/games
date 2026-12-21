@@ -1,8 +1,7 @@
 // Before an engine push: replays production's live games, those not over with a pick in the last
 // day, on this checkout, with its bots playing any bot turn that's up. Exits 1 if any game breaks.
 // Reads only those games, through `games:live`, not an export.
-// `pnpm preflight`. `--deployment ""` reads the deployment the CLI picks: the local backend here, and production
-// through the deploy key in Vercel's build, which runs this before `convex deploy`. `--hours` widens the window.
+// `pnpm preflight`. `--deployment ""` reads the local backend, and `--hours` widens the window.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { campaignExpert, expert } from "../src/search.ts";
