@@ -56,10 +56,12 @@ export const reply = mutation({
 
 /** Replies not yet dismissed: to feedback sent from this browser, and to older feedback, sent before browsers had an id, from `game` or any game at `tables`. */
 export const replies = query({
-  args: { from: v.optional(v.string()), game: v.optional(v.id("games")), tables: v.optional(v.array(v.string())) },
+  // `game` is a string: the test pages pass "test"
+  args: { from: v.optional(v.string()), game: v.optional(v.string()), tables: v.optional(v.array(v.string())) },
   handler: async ({ db }, { from, game, tables = [] }) => {
+    const id = game && db.normalizeId("games", game);
     const games = [
-      ...(game ? [game] : []),
+      ...(id ? [id] : []),
       ...(
         await Promise.all(
           tables.slice(0, 20).map((table) =>

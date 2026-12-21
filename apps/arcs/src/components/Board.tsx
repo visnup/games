@@ -1205,6 +1205,13 @@ function Faithful({ id, tip, className = "relative", style }: { id: string; tip:
 }
 
 /** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
+/** The rules booklet's cards by the type printed on them. The Laws row takes the rest. */
+const BOOKLET = {
+  Edicts: new Set(["F113", "F123", "F124", "F1412", "F1509", "F1510", "F1619", "F1703", "F1805", "F1903", "F215", "F226", "F2405", "F318", "F413", "F521", "F619", "F703", "F827"]),
+  Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514"]),
+  Laws: new Set<string>(),
+};
+
 const ALTS = [
   { box: "tycoon", law: "F2004", name: "Edenguard", what: "Control the most Fuel and Material planets", count: (g: Campaign, s: number) => g.edenguard(s) },
   { box: "empath", law: "F2104", name: "Blightkin", what: "Control the most systems with fresh Blight", count: (g: Campaign, s: number) => g.blightkin(s) },
@@ -1282,26 +1289,33 @@ function Empire({ game }: { game: Campaign }) {
       </h2>
       {(game.laws.length > 0 || game.doctrine) && (
         <div className="text-xs">
-          <span className="opacity-75">Laws </span>
-          {/* two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side */}
-          {game.laws.includes("F327") && game.fate.indexOf("F3") >= 0 && (
-            <>
-              {game.regent[game.fate.indexOf("F3")] ? <CourtName name="Closed Economy" id="F326A" /> : <CourtName name="Open Economy" id="F326B" />}
-              {", "}
-            </>
-          )}
-          {game.doctrine && (
-            <>
-              {game.doctrine === "zeal" ? <CourtName name="Doctrine of Zeal" id="F822A" /> : <CourtName name="Doctrine of Wisdom" id="F822B" />}
-              {", "}
-            </>
-          )}
-          {game.laws.map((id, i) => (
-            <span key={id}>
-              {i > 0 && ", "}
-              <CourtName name={cardTitle(id)} id={id} />
-            </span>
-          ))}
+          {Object.entries(BOOKLET).map(([side, ids]) => {
+            const cards = game.laws.filter((id) => (side === "Laws" ? !Object.values(BOOKLET).some((x) => x.has(id)) : ids.has(id)));
+            // two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side
+            const states =
+              side !== "Laws"
+                ? []
+                : [
+                    ...(game.laws.includes("F327") && game.fate.indexOf("F3") >= 0
+                      ? [game.regent[game.fate.indexOf("F3")] ? <CourtName key="F326" name="Closed Economy" id="F326A" /> : <CourtName key="F326" name="Open Economy" id="F326B" />]
+                      : []),
+                    ...(game.doctrine ? [game.doctrine === "zeal" ? <CourtName key="F822" name="Doctrine of Zeal" id="F822A" /> : <CourtName key="F822" name="Doctrine of Wisdom" id="F822B" />] : []),
+                  ];
+            const all = [...states, ...cards.map((id) => <CourtName key={id} name={cardTitle(id)} id={id} />)];
+            return (
+              all.length > 0 && (
+                <div key={side}>
+                  <span className="opacity-75">{side} </span>
+                  {all.map((c, i) => (
+                    <span key={c.key}>
+                      {i > 0 && ", "}
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              )
+            );
+          })}
         </div>
       )}
     </section>

@@ -454,7 +454,7 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
         });
       }}
     >
-      <textarea autoFocus className="min-h-16 rounded bg-black/30 p-2" value={text} onChange={(e) => setText(e.target.value)} />
+      <textarea autoFocus className="min-h-16 rounded bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} />
       <button type="submit" className="primary self-start px-3 py-1">
         Send reply
       </button>
