@@ -91,6 +91,15 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 11. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
+12. **Study, replay and analysis, like chess sites.** The user asked on 2026-12-21. Today the base game's end has a review (`Review.tsx`), and a replay steps through picks. Ideas, cheapest first:
+   - Fork any pick into a new game against bots: as it was, or with what that seat couldn't see redealt (hands, the Court deck, dice), as playouts do.
+   - A seat's view and an all-seeing view in replays: every hand shown, or only what that seat knew.
+   - A win-chance line over the whole game, from playouts on redeals at each pick, marking the picks where it swung.
+   - "What would Hard pick" at any pick in a replay, with how much each option is worth.
+   - An opening explorer: each first lead across online games, with how often it went on to win.
+   - Puzzles: picks from real games where one option beats the rest by a wide margin.
+   - Notes on picks, saved with the game, to share an annotated replay.
+
 
 ## 4. Bug hunts
 
