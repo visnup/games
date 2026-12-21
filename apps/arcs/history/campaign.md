@@ -127,3 +127,4 @@ A player saw the Magnate bot pick Stop in every Summit of a campaign. Production
 - The change. `plan` now proposes only trades that give something, and never one this Summit's talks already refused. The talks task records each refusal.
 - With Medium in every seat (400 campaigns each): proposals 4,081 to 3,426, and Rivals accepted 27% to 39%. The Magnate's proposals: 997 to 843, accepted 24% to 32%.
 - The old proposals in one seat against the new in the rest: 0.979× a fair share (±0.036, 6,000 campaigns). That's within the noise.
+- The Magnate's `monopoly` step, on trial: a Favor for a resource of the type it holds most of without its Monopoly. Act I with the Magnate dealt to one seat, about 1,750 campaigns a side: complete 48.2% to 50.0% (±1.2), and its share of the wins 0.415 to 0.416 (±0.005). The run died with neither half finished. The halves also ran on different commits: Medium's card steps came between them. The step stays in `TRY`.
