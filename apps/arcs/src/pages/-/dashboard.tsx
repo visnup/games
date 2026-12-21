@@ -13,8 +13,8 @@ import { LEVELS } from "../../components/Board";
 // Plot draws its tips on --plot-background, white unless set
 const dark = "background: transparent; --plot-background: var(--table)";
 
-const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" }).replace(",", "");
+const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (_, m) => m.toLowerCase());
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
 /** Names in seat order, a repeated name once with its count: "Player 1, H ×3". */
@@ -349,8 +349,8 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
   const hour = (t: number) => new Date(t).getHours() + new Date(t).getMinutes() / 60;
   return (
     <tr className="sticky top-0 z-10 bg-(--table) align-bottom">
-      <th className="label text-right! whitespace-nowrap">
-        {day}
+      <th className="label text-right! whitespace-pre-line">
+        {day.replace(" ", "\n")}
         <Chart
           plot={histogram(
             games.map((g) => hour(g.created)),
@@ -505,7 +505,7 @@ export default function Dashboard() {
             <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
               <thead>
                 <tr>
-                  <th className="text-right!">Started</th>
+                  <th className="w-px text-right!">Started</th>
                   <th>Table</th>
                   <th>Game</th>
                   <th>Seats</th>
