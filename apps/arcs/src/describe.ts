@@ -516,7 +516,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "dread":
       return `Provoke ${c.resource} Outrage for 2 ships at ${at(c.system)}`;
     case "scheme":
-      return `Scheme with ${guild(c.card)} toward ${c.box}`;
+      return `Refill the Court with ${guild(c.card)} to place a Conspiracy on ${c.box}`;
     case "sow":
       return `Sow ${c.resource} Outrage on ${who(c.rival)}`;
     case "court":
