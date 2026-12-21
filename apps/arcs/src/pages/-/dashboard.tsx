@@ -360,6 +360,17 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
       ([id]) => id,
     ),
   ].map(([id, pairs]) => [id, pairs.map(([, g]) => g)] as const);
+  // people known by their browser's id, by the day they first played: the days each started or last played a game
+  const cohorts = [
+    ...Map.groupBy(
+      games.flatMap((g) => g.devices.flatMap((d) => (d.browser ? [[d.browser, g] as const] : []))),
+      ([b]) => b,
+    ).values(),
+  ].map((pairs) => {
+    const days = pairs.flatMap(([, g]) => [g.created, g.last ?? g.created]).map((t) => new Date(t).setHours(0, 0, 0, 0));
+    const first = Math.min(...days);
+    return { first, back: days.some((d) => d > first) };
+  });
   const byInput = Map.groupBy(devices, (d) => d.input ?? (d.coarse ? "touch screen, no taps yet" : "mouse, no clicks yet"));
   return (
     <div className="mb-6 flex flex-wrap items-start gap-x-10 gap-y-6">
@@ -373,6 +384,11 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
             rows={[...Map.groupBy(players, ([, gs]) => (gs.length >= 6 ? "6 or more games" : gs.length >= 3 ? "3 to 5 games" : gs.length === 2 ? "2 games" : "1 game"))]
               .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
               .map(([k, ps]) => [k, ps.length, ps.filter(([, gs]) => new Set(gs.map((g) => day(g.created))).size > 1).length])}
+          />
+          <Counts
+            title="Came back"
+            columns={["people", "came back another day", "rate"]}
+            rows={[...Map.groupBy(cohorts, (c) => c.first)].sort(([a], [b]) => b - a).map(([first, cs]) => [day(first), cs.length, cs.filter((c) => c.back).length, pct(cs.filter((c) => c.back).length, cs.length)])}
           />
         </>
       )}
