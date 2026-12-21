@@ -70,7 +70,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 2. **The board's rough edges.**
    - A prettier Twisted Passage. The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
-   - Golem Hearth shows its Golem tokens, as the map draws them, where today it says "(1 sleeping)". Breaking Worlds shows each city and starport on it, in its owner's color, where today it says "(2 cities)".
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.

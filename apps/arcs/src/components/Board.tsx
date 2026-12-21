@@ -288,7 +288,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             gone={gone}
             decision={mine}
             choose={choose}
-           
+
             take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
             only={wide && seat >= 0 ? "others" : undefined}
           />
@@ -307,7 +307,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             clear={phone ? 0 : 280}
             cover={phone ? undefined : box}
             frame={frame}
-           
+
             className="pointer-events-auto absolute! inset-0 min-[640px]:fixed!"
             invert={invert}
             controls={
@@ -723,8 +723,8 @@ function Seats({
                     {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
                     {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
                     {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
-                    {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
-                    {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && (game.rubble.length ? ` (${rubble(game)})` : <Empty />)}
+                    {id === "F503" && game instanceof Campaign && <Hearth game={game} seat={p.seat} />}
+                    {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && <Rubble game={game} />}
                     <Kept game={game} id={id} />
                   </span>
                 ))}
@@ -775,18 +775,27 @@ function Stock({ rs }: { rs: readonly ResourceType[] }) {
 /** The resource whose supply a Cartel keeps, if `id` is one. */
 const cartel = (id: string): ResourceType | undefined => BASE_CARTELS[id] ?? FATE_CARTELS[id];
 
-/** The Golems on Golem Hearth, by name: "Warrior, Seeker, 1 sleeping". */
-function hearth(game: Campaign, seat: number) {
+/** The Golems on Golem Hearth, as their tokens: face up when awake. */
+function Hearth({ game, seat }: { game: Campaign; seat: number }) {
   const here = game.golems.filter((g) => g.seat === seat && g.slot === null && g.system === null);
-  const awake = here.filter((g) => g.awake).map((g) => GOLEMS[g.kind]);
-  const asleep = here.length - awake.length;
-  return [...awake, ...(asleep ? [`${asleep} sleeping`] : [])].join(", ") || "no Golems";
+  return here.length ? (
+    <span className="inline-flex align-[-0.05em]">{here.map((g, k) => (g.awake ? <Token key={k} cell={3 + g.kind} tip={`The ${GOLEMS[g.kind]} Golem`} /> : <Token key={k} cell={3} back tip="A sleeping Golem" />))}</span>
+  ) : (
+    <Empty />
+  );
 }
 
-/** The buildings on Breaking Worlds: "2 cities, 1 starport". */
-function rubble(game: Campaign) {
-  const n = (kind: string) => game.rubble.filter((b) => b.kind === kind).length;
-  return [n("city") && `${n("city")} ${n("city") > 1 ? "cities" : "city"}`, n("starport") && `${n("starport")} starport${n("starport") > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+/** The cities and starports on Breaking Worlds, each in its owner's color. */
+function Rubble({ game }: { game: Campaign }) {
+  return game.rubble.length ? (
+    <span className="ml-1 inline-flex gap-0.5 align-[-0.2em]">
+      {game.rubble.map((b, k) => (
+        <Building key={k} kind={b.kind} color={tint(game, b.owner)} className="inline size-3.5" />
+      ))}
+    </span>
+  ) : (
+    <Empty />
+  );
 }
 
 /** Marks a card or store with nothing on it. */
