@@ -178,6 +178,8 @@ function Progress({ games }: { games: Row[] }) {
     const ticks = sides.flatMap((d) => d.ticks);
     // each line's farthest point: how many finished, or got as far as any did
     const ends = [...Map.groupBy(points, (p) => p.line).values()].map((ps) => ps.reduce((a, b) => (Math.abs(b.x) > Math.abs(a.x) ? b : a)));
+    const milestones = new Set(ticks.filter((t) => /^(Ch [2-5]|Act [23])$/.test(t.label)).map((t) => t.x));
+    const label = (d: (typeof points)[number]) => (percent ? `${Math.round(100 * d.percent)}%` : String(d.games));
     const keys = [...new Set(points.map((p) => p.key))].sort((a, b) =>
       COLORS[a] && COLORS[b] ? Object.keys(COLORS).indexOf(a) - Object.keys(COLORS).indexOf(b) : group === "day" ? parseInt(b) - parseInt(a) || (a === "today" ? 1 : -1) : a.localeCompare(b, undefined, { numeric: true }),
     );
@@ -199,12 +201,6 @@ function Progress({ games }: { games: Row[] }) {
             Plot.axisX({ ticks: ticks.map((t) => t.x), tickFormat: (x: number) => (x === 0 ? "start" : (ticks.find((t) => t.x === x)?.label ?? "")), label: null }),
             Plot.text(["← Campaigns"], { x: -1, frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
             Plot.text(["Base and Leaders & Lore →"], { x: 1, frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
-            ...(["start", "end"] as const).map((anchor) =>
-              Plot.text(
-                ends.filter((d) => d.x < 0 === (anchor === "start")),
-                { x: "x", y: percent ? "percent" : "games", text: (d) => (percent ? `${Math.round(100 * d.percent)}%` : d.games), fill: "key", dy: -7, textAnchor: anchor },
-              ),
-            ),
             Plot.line(points, {
               x: "x",
               y: percent ? "percent" : "games",
@@ -214,6 +210,16 @@ function Progress({ games }: { games: Row[] }) {
               tip: { format: { x: false, percent: ".0%", games: true } },
               channels: { games: "games", percent: "percent" },
             }),
+            ...(["start", "end"] as const).map((anchor) =>
+              Plot.text(
+                ends.filter((d) => d.x < 0 === (anchor === "start")),
+                { x: "x", y: percent ? "percent" : "games", text: label, fill: "key", dy: -7, stroke: "#14112a", strokeWidth: 3, textAnchor: anchor },
+              ),
+            ),
+            Plot.text(
+              points.filter((d) => milestones.has(d.x)),
+              { x: "x", y: percent ? "percent" : "games", text: label, fill: "key", dy: -7, stroke: "#14112a", strokeWidth: 3 },
+            ),
           ],
         }),
       );
