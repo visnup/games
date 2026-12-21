@@ -1,4 +1,6 @@
 dataset
 rules
 test-results
-scripts
+scripts/*
+!scripts/preflight.ts
+!scripts/export.ts
