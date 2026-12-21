@@ -779,7 +779,7 @@ const cartel = (id: string): ResourceType | undefined => BASE_CARTELS[id] ?? FAT
 function Hearth({ game, seat }: { game: Campaign; seat: number }) {
   const here = game.golems.filter((g) => g.seat === seat && g.slot === null && g.system === null);
   return here.length ? (
-    <span className="inline-flex align-[-0.05em]">{here.map((g, k) => (g.awake ? <Token key={k} cell={3 + g.kind} tip={`The ${GOLEMS[g.kind]} Golem`} /> : <Token key={k} cell={3} back tip="A sleeping Golem" />))}</span>
+    <span className="inline-flex align-[-0.2em]">{here.map((g, k) => (g.awake ? <Token key={k} cell={3 + g.kind} tip={`The ${GOLEMS[g.kind]} Golem`} /> : <Token key={k} cell={3} back tip="A sleeping Golem" />))}</span>
   ) : (
     <Empty />
   );
