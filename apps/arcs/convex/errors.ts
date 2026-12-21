@@ -32,12 +32,12 @@ export const report = mutation({
 
 export const bot = internalMutation({ args: error, handler: (ctx, e) => add(ctx, "bot", e) });
 
-/** Marks error `id` fixed, or open again, with `?k=`. */
+/** Marks errors `ids` fixed, or open again, with `?k=`. */
 export const resolve = mutation({
-  args: { id: v.id("errors"), fixed: v.boolean(), k: v.string() },
-  handler: async ({ db }, { id, fixed, k }) => {
+  args: { ids: v.array(v.id("errors")), fixed: v.boolean(), k: v.string() },
+  handler: async ({ db }, { ids, fixed, k }) => {
     if (!process.env.SECRET || k !== process.env.SECRET) throw new Error("Not allowed");
-    await db.patch("errors", id, { resolved: fixed ? Date.now() : undefined, reopened: undefined });
+    for (const id of ids) await db.patch("errors", id, { resolved: fixed ? Date.now() : undefined, reopened: undefined });
   },
 });
 

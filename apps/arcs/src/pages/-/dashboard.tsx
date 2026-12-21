@@ -408,44 +408,84 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
   const resolve = useMutation(api.errors.resolve);
   const router = useRouter();
   const [fixed, setFixed] = useState<Record<string, boolean>>({});
+  const [checked, setChecked] = useState(new Set<string>());
   const [all, setAll] = useState(false);
   if (!errors) return <p className="animate-pulse">Loading…</p>;
   const isFixed = (e: (typeof errors)[number]) => fixed[e._id] ?? e.resolved !== undefined;
   const done = errors.filter(isFixed).length;
+  const shown = errors.filter((e) => all || !isFixed(e));
+  const picked = shown.filter((e) => checked.has(e._id));
+  const mark = (to: boolean) => {
+    const ids = picked.filter((e) => isFixed(e) !== to).map((e) => e._id);
+    void resolve({ ids, fixed: to, k: String(router.query.k ?? "") }).then(() => {
+      setFixed((f) => ({ ...f, ...Object.fromEntries(ids.map((id) => [id, to])) }));
+      setChecked(new Set());
+    });
+  };
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-      {done > 0 && (
-        <li>
-          <button className="px-2 py-0.5 text-xs" onClick={() => setAll(!all)}>
+    <div className="text-sm">
+      <div className="mb-3 flex items-center gap-2">
+        <button className="px-2 py-0.5 text-xs" disabled={!picked.some((e) => !isFixed(e))} onClick={() => mark(true)}>
+          Resolve{picked.length ? ` ${picked.filter((e) => !isFixed(e)).length}` : ""}
+        </button>
+        {all && (
+          <button className="px-2 py-0.5 text-xs" disabled={!picked.some(isFixed)} onClick={() => mark(false)}>
+            Reopen
+          </button>
+        )}
+        {done > 0 && (
+          <button className="ml-auto px-2 py-0.5 text-xs" onClick={() => setAll(!all)}>
             {all ? "Hide" : "Show"} {done} resolved
           </button>
-        </li>
-      )}
-      {errors.map(
-        (e) =>
-          (all || !isFixed(e)) && (
-            <li key={e._id} className={isFixed(e) ? "opacity-50" : ""}>
-              <details>
-                <summary className="cursor-pointer">
-                  {new Date(e.last).toLocaleString()} · {e.where} · ×{e.count} · {e.reopened && !isFixed(e) && <span className="text-accent">reopened · </span>}
-                  <b>{e.message}</b> {e.url && <span className="opacity-60">{e.url}</span>} {e.link && <Link href={e.link}>{e.link}</Link>}{" "}
-                  <button
-                    className="px-2 py-0.5 text-xs"
-                    onClick={(ev) => {
-                      ev.preventDefault();
-                      const to = !isFixed(e);
-                      void resolve({ id: e._id, fixed: to, k: String(router.query.k ?? "") }).then(() => setFixed((f) => ({ ...f, [e._id]: to })));
-                    }}
-                  >
-                    {isFixed(e) ? "Reopen" : "Resolve"}
-                  </button>
-                </summary>
-                {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
-              </details>
-            </li>
-          ),
-      )}
-    </ul>
+        )}
+      </div>
+      <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10">
+        <thead>
+          <tr>
+            <th>
+              <input type="checkbox" aria-label="Check all" checked={picked.length > 0 && picked.length === shown.length} onChange={(ev) => setChecked(new Set(ev.target.checked ? shown.map((e) => e._id) : []))} />
+            </th>
+            <th className="w-px text-right!">Last</th>
+            <th>Where</th>
+            <th className="text-right!">Count</th>
+            <th>Error</th>
+            <th>Game</th>
+          </tr>
+        </thead>
+        {[...Map.groupBy(shown, (e) => day(e.last))].map(([d, rows]) => (
+          <tbody key={d}>
+            <tr className="sticky top-0 z-10 bg-(--table)">
+              <th />
+              <th className="label text-right! whitespace-nowrap">{d}</th>
+              <th colSpan={4} className="font-normal! opacity-70">
+                {rows.length} {rows.length === 1 ? "error" : "errors"}
+              </th>
+            </tr>
+            {rows.map((e) => (
+              <tr key={e._id} className={isFixed(e) ? "opacity-50" : undefined}>
+                <td>
+                  <input type="checkbox" aria-label="Check" checked={checked.has(e._id)} onChange={(ev) => setChecked((c) => (ev.target.checked ? new Set(c).add(e._id) : new Set([...c].filter((id) => id !== e._id))))} />
+                </td>
+                <td className="text-right whitespace-nowrap tabular-nums">{time(e.last)}</td>
+                <td>{e.where}</td>
+                <td className="text-right tabular-nums">{e.count}</td>
+                <td className="w-full max-w-0">
+                  <details>
+                    <summary className="cursor-pointer break-words">
+                      {e.reopened && !isFixed(e) && <span className="text-accent">reopened · </span>}
+                      <b>{e.message}</b>
+                    </summary>
+                    {e.url && <p className="m-0 text-xs break-all opacity-60">{e.url}</p>}
+                    {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
+                  </details>
+                </td>
+                <td className="whitespace-nowrap">{e.link && <Link href={e.link}>{e.link}</Link>}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
   );
 }
 
