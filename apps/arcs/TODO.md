@@ -59,7 +59,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
      - The Peacekeeper's Ceasefire tokens (`peace`).
      - The Pirate's own Haven (`haven`), and the Rumors' faces for the Pirate, and Rumors' agents.
      - The Portal, to the player who hid it.
-     - The Conspirator's own token colors, and token numbers that its Foil options name.
      - The Judge's Chosen (`chosen`).
      - Blight Hunger (`hunger`), and the Pathfinder's delivered Pilgrims (`delivered`).
      - The Dead Live (`dead`), and the Twisted Passage's symbol (`twist`).

@@ -68,14 +68,19 @@ function Token({ cell, back, tip }: { cell: number; back?: boolean; tip: string 
   );
 }
 
-/** The campaign's tokens on an ambition box: the Believer's Ideal, the Commonwealth's marker and the Sponsored token. */
-function BoxTokens({ game, a }: { game: Campaign; a: Ambition }) {
+/** Each seat's Conspiracy token on `set.jpg`: Red, Teal, Gold and White. */
+const PLOTS = [33, 32, 31, 34];
+
+/** The campaign's tokens on an ambition box: the Believer's Ideal, the Commonwealth's marker, the Sponsored token and the Conspiracies, face up only to the Conspirator. */
+function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number }) {
+  const mine = you >= 0 && game.fate[you] === "F23";
   const ideal = game.ideals[AMBITIONS.indexOf(a)];
   return (
     <>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
+      {game.plots.map((x, k) => x.box === a && <Token key={k} cell={mine ? PLOTS[x.of] : 31} back={!mine} tip={`Conspiracy ${k + 1}${mine ? "" : ", facedown"}`} />)}
     </>
   );
 }
@@ -450,7 +455,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
       >
         {!wide && play}
-        <Ambitions game={game} />
+        <Ambitions game={game} you={seat} />
         {game instanceof Campaign && <Empire game={game} />}
         <Court game={game} decision={mine} choose={choose} />
         {log}
@@ -1125,7 +1130,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   );
 }
 
-function Ambitions({ game }: { game: Game }) {
+function Ambitions({ game, you }: { game: Game; you: number }) {
   return (
     <section>
       <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
@@ -1173,12 +1178,7 @@ function Ambitions({ game }: { game: Game }) {
                         <Payout m={m} n={game.n} />
                       </span>
                     ))}
-                    {game instanceof Campaign && game.plots.some((x) => x.box === a) && (
-                      <span className="ml-1" data-tip="Facedown Conspiracies">
-                        {game.plots.filter((x) => x.box === a).length} ⧉
-                      </span>
-                    )}
-                    {game instanceof Campaign && <BoxTokens game={game} a={a} />}
+                    {game instanceof Campaign && <BoxTokens game={game} a={a} you={you} />}
                   </td>
                   {game.neutral && (
                     <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
