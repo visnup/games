@@ -714,7 +714,7 @@ function Seats({
                     {i > 0 && ", "}
                     {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
                     {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
-                    {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : " (empty)")}
+                    {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
                     {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
                     <Kept game={game} id={id} />
                   </span>
@@ -735,12 +735,12 @@ function Seats({
                           <Stock rs={game.league} />
                         </span>
                       ) : (
-                        " (empty)"
+                        <Empty />
                       ))}
                     {cartel(c.id) && (
                       <span className="ml-1 inline-flex gap-0.5 align-[-0.3em]" data-tip={`The ${cartel(c.id)} supply, kept on ${c.name}: ${game.supply[cartel(c.id)!]}`}>
                         <Stock rs={Array(game.supply[cartel(c.id)!]).fill(cartel(c.id)!)} />
-                        {!game.supply[cartel(c.id)!] && "(empty)"}
+                        {!game.supply[cartel(c.id)!] && <span className="opacity-50">—</span>}
                       </span>
                     )}
                   </span>
@@ -781,6 +781,9 @@ function rubble(game: Campaign) {
   return [n("city") && `${n("city")} ${n("city") > 1 ? "cities" : "city"}`, n("starport") && `${n("starport")} starport${n("starport") > 1 ? "s" : ""}`].filter(Boolean).join(", ");
 }
 
+/** Marks a card or store with nothing on it. */
+const Empty = () => <span className="ml-1 opacity-50">—</span>;
+
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
   if (!(game instanceof Campaign)) return null;
@@ -791,7 +794,7 @@ function Kept({ game, id }: { game: Game; id: string }) {
       <Stock rs={rs} />
     </span>
   ) : (
-    " (empty)"
+    <Empty />
   );
 }
 
@@ -845,7 +848,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         {game.first === seat && (
           <span className="inline-flex items-center gap-1" data-tip={game.trust.length ? "The Imperial Trust. Resources kept here are frozen." : "The Imperial Trust, currently empty."}>
             <span className="mr-0.5 opacity-75">Trust</span>
-            {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <span className="opacity-50">—</span>}
+            {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <Empty />}
           </span>
         )}
         <span className="opacity-75" data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"} data-card={cardImage({ id: game.regent[seat] ? "AID06A" : "AID06B" })}>
