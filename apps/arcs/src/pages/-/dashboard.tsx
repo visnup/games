@@ -111,6 +111,24 @@ function Windows({ devices }: { devices: { width: number; height: number }[] }) 
 /** Every chapter a game can reach, as `act chapter`: a base game's 5, and a campaign's 3, 3 and 4 by act. */
 const BASE_CHAPTERS = [1, 2, 3, 4, 5].map((c) => `0 ${c}`);
 const CAMPAIGN_CHAPTERS = [1, 2, 3].flatMap((act) => Array.from({ length: act < 3 ? 3 : 4 }, (_, c) => `${act} ${c + 1}`));
+/** A checkbox kept in the URL's query, as `&name`. */
+function Toggle({ name, label }: { name: string; label: string }) {
+  const router = useRouter();
+  return (
+    <label className="opacity-80">
+      <input
+        type="checkbox"
+        checked={router.query[name] !== undefined}
+        onChange={(e) => {
+          const query = Object.fromEntries(Object.entries(router.query).filter(([k]) => k !== name));
+          void router.replace({ query: e.target.checked ? { ...query, [name]: "" } : query }, undefined, { shallow: true });
+        }}
+      />{" "}
+      {label}
+    </label>
+  );
+}
+
 /** How many calendar days ago a game started: "today", "1 day ago", "2 days ago". */
 const ago = (g: Row) => {
   const n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(g.created).setHours(0, 0, 0, 0)) / 864e5);
@@ -131,10 +149,11 @@ function Progress({ games }: { games: Row[] }) {
   const router = useRouter();
   const group: Group = String(router.query.group) in GROUPS ? (String(router.query.group) as Group) : "none";
   const percent = router.query.percent !== undefined;
+  const started = router.query.started !== undefined;
   useEffect(() => {
     const by = { none: () => "All games", kind, seats: bySeats, bots: strongest, day: ago }[group];
     const sides = [-1, 1].map((side) => {
-      const known = games.filter((g) => g.progress && !!g.campaign === side < 0);
+      const known = games.filter((g) => g.progress && !!g.campaign === side < 0 && (!started || over(g) || g.progress.round > 1 || g.progress.chapter > 1 || (g.progress.act ?? 1) > 1));
       const chapters = side < 0 ? CAMPAIGN_CHAPTERS : BASE_CHAPTERS;
       const end = chapters.length * 6;
       const at = (g: Row) => (over(g) ? end : chapters.indexOf(`${g.progress!.act ?? 0} ${g.progress!.chapter}`) * 6 + Math.min(g.progress!.round, 6));
@@ -209,7 +228,7 @@ function Progress({ games }: { games: Row[] }) {
     });
     resized.observe(el);
     return () => (cancelAnimationFrame(frame), resized.disconnect());
-  }, [games, group, percent]);
+  }, [games, group, percent, started]);
   return (
     <div className="w-full min-w-0">
       <div className="flex items-baseline gap-3 text-sm">
@@ -224,17 +243,8 @@ function Progress({ games }: { games: Row[] }) {
             ))}
           </select>
         </label>
-        <label className="opacity-80">
-          <input
-            type="checkbox"
-            checked={percent}
-            onChange={(e) => {
-              const query = Object.fromEntries(Object.entries(router.query).filter(([k]) => k !== "percent"));
-              void router.replace({ query: e.target.checked ? { ...query, percent: "" } : query }, undefined, { shallow: true });
-            }}
-          />{" "}
-          %
-        </label>
+        <Toggle name="percent" label="%" />
+        <Toggle name="started" label="Past round 1" />
       </div>
       <div ref={ref} />
     </div>
