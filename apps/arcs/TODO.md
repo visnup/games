@@ -45,7 +45,29 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 ## 3. Online play: next
 
-1. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey covers each Fate's pieces and cards, the Summit, the Council, the Edicts and Laws, Intermissions between Acts, and saving and resuming a campaign. List each gap here with where it goes on the board.
+1. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
+   - **Seats across days.** `Game.tsx` keeps the player id in `sessionStorage`, so a closed tab or another device returns as a watcher. A person gets the seat back only while the game waits on them and they've been gone 30 s. Anyone with the address can `take` a gone person's seat or a bot's. Keep the id in `localStorage`, and mark whose seat a bot holds.
+   - **Whose turn.** Nothing outside an open tab says it's your turn: no tab title, sound or notification. "Your tables" on the home page is per browser and shows no Act, chapter or turn.
+   - **Kit One.** Only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game.
+   - **Two options read as engine ids.** `break` (the Gate Wraith's launchers) and `precede` (the Redeemer beside the Relic Cartel) have no case in `describe.ts`.
+   - **"Stop" and the prompt's header.** About 60 tasks offer a bare "Stop", and the header never names the step: the Summit, Call to Order, Negotiations, Imperial Demand. Word both from `game.stack.at(-1).t`.
+   - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after. The campaign's end says only the winner and Power.
+   - **Act III.** A kept A or B Fate reads "done" all Act (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met. Grand Power is missing from the chapter's scoring table, so its Power column differs from the seats'.
+   - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching. Picks show to later seats, where rule 21 F has everyone choose secretly: add `fate` to `faceDown`.
+   - **Favors.** No component shows `game.favors`, and Call to Order's force doesn't say its price. Put each seat's Favors held in its `Fate()` row.
+   - **Hidden state the table shows.** No component reads it:
+     - The Peacekeeper's Ceasefire tokens (`peace`).
+     - The Pirate's own Haven (`haven`), and the Rumors' faces for the Pirate, and Rumors' agents.
+     - The Portal, to the player who hid it.
+     - The Conspirator's own token colors, and token numbers that its Foil options name.
+     - The Judge's Chosen (`chosen`).
+     - Blight Hunger (`hunger`), and the Pathfinder's delivered Pilgrims (`delivered`).
+     - The Dead Live (`dead`), and the Twisted Passage's symbol (`twist`).
+     - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies.
+     - The Warden's Levy (`levy`), the Planet Breaker's Fragments (`hammers`), Witnesses flipped (`minted`).
+     - The event dice (`game.rolled`), and the Imperial Council's Decided face (`session`, `AID01B`).
+     - The Imperial and Blight supplies.
+   - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No lobby or table link to the rules or guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 2. **The board's rough edges.**
    - A prettier Twisted Passage. The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
