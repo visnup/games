@@ -1,3 +1,4 @@
+import Head from "next/head";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
@@ -15,6 +16,13 @@ export default function Home() {
   const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
   return (
     <main className="grid min-h-dvh justify-items-center p-4 pt-[max(1rem,calc(50dvh-14rem))]">
+      <Head>
+        <title>Arcs Online: Play the Board Game with Friends or Bots</title>
+        <meta
+          name="description"
+          content="Play Arcs, the board game of fleets, cities and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
+        />
+      </Head>
       <section className="panel h-fit w-full max-w-sm px-6 pt-10 pb-6 text-center">
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-4xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>

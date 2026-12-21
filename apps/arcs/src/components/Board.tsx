@@ -3,6 +3,7 @@ import type { Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import Head from "next/head";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
@@ -268,6 +269,11 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       className="mx-auto grid max-w-[max(56rem,calc(38.5rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2"
       style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
     >
+      {me && (
+        <Head>
+          <title>{`${game.over ? "Game over" : mine || held === seat ? "Your turn" : `Waiting on ${waiting}`} · ${saved.table} · Arcs`}</title>
+        </Head>
+      )}
       <Tip />
       {stale && (
         <div className="glass fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 p-2 text-sm">
