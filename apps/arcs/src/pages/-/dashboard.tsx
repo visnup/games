@@ -734,14 +734,14 @@ export default function Dashboard() {
       <Head>
         <title>Dashboard · Arcs</title>
       </Head>
-      <nav className="mb-4 flex gap-1 border-b border-white/10 text-sm">
+      <nav className="mb-4 flex gap-1 overflow-x-auto text-sm shadow-[inset_0_-1px_0_rgb(255_255_255/0.1)]">
         {Object.entries(TABS).map(([t, name]) => (
           <Link
             key={t}
             href={{ query: { ...router.query, tab: t } }}
             shallow
             replace
-            className={`-mb-px border-b-2 px-3 py-1.5 no-underline ${t === tab ? "border-current font-semibold" : "border-transparent opacity-60"}`}
+            className={`shrink-0 border-b-2 px-3 py-1.5 whitespace-nowrap no-underline ${t === tab ? "border-current font-semibold" : "border-transparent opacity-60"}`}
           >
             {name}
           </Link>
