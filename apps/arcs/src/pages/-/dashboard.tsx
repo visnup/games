@@ -1,5 +1,5 @@
 import Head from "next/head";
-import { useConvex } from "convex/react";
+import { useConvex, useMutation } from "convex/react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -422,6 +422,46 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
   );
 }
 
+/** Your reply to `f`, saved with `?k=`. The sender sees it on their next visit, until they dismiss it. */
+function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] }) {
+  const send = useMutation(api.feedback.reply);
+  const router = useRouter();
+  const [text, setText] = useState(f.reply ?? "");
+  const [saved, setSaved] = useState(f.reply);
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <div className="mt-1 flex gap-2 text-xs">
+        {saved && (
+          <p className="m-0 border-l-2 border-white/30 pl-2 whitespace-pre-wrap">
+            {saved}
+            <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
+          </p>
+        )}
+        <button className="bg-transparent p-0 text-xs underline opacity-60 hover:opacity-100" onClick={() => setOpen(true)}>
+          {saved ? "Edit" : "Reply"}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      className="mt-1 flex max-w-xl flex-col gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send({ id: f._id, text, k: String(router.query.k ?? "") }).then(() => {
+          setSaved(text.trim() || undefined);
+          setOpen(false);
+        });
+      }}
+    >
+      <textarea autoFocus className="min-h-16 rounded bg-black/30 p-2" value={text} onChange={(e) => setText(e.target.value)} />
+      <button type="submit" className="primary self-start px-3 py-1">
+        Send reply
+      </button>
+    </form>
+  );
+}
+
 /** What people sent, the newest first, each with its device and a link to its game at the pick. */
 function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedback.list> }) {
   if (!feedback) return <p className="animate-pulse">Loading…</p>;
@@ -435,6 +475,7 @@ function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedb
             {f.device && ` · ${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}
           </div>
           {f.text && <p className="m-0 whitespace-pre-wrap">{f.text}</p>}
+          <Reply f={f} />
         </li>
       ))}
     </ul>

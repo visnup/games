@@ -1,17 +1,24 @@
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
+/** This browser's id for the feedback it sends, made on first send. */
+function sender(make: boolean) {
+  let id = localStorage.getItem("sender") ?? undefined;
+  if (!id && make) localStorage.setItem("sender", (id = crypto.randomUUID()));
+  return id;
+}
+
 /** A comment, and with `rate` a 👍 or 👎, saved with the game and the pick on screen. */
-export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game: Id<"games">; me?: Id<"players">; pick?: number; rate?: boolean; focus?: boolean; prompt: string; onSent?: () => void }) {
+export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game?: Id<"games">; me?: Id<"players">; pick?: number; rate?: boolean; focus?: boolean; prompt: string; onSent?: () => void }) {
   const send = useMutation(api.feedback.send);
   const [text, setText] = useState("");
   const [rating, setRating] = useState<"up" | "down">();
   const [sent, setSent] = useState(false);
-  if (sent) return <p className="m-0 text-sm opacity-80">Thanks, it&apos;s sent.</p>;
+  if (sent) return <p className="m-0 text-sm opacity-80">Thanks, it&apos;s sent. A reply will show here on the site.</p>;
   const submit = () =>
-    send({ text, rating, game, player: me, pick, url: location.href }).then(() => {
+    send({ text, rating, game, player: me, pick, url: location.href, from: sender(true) }).then(() => {
       setSent(true);
       onSent?.();
     });
@@ -44,5 +51,38 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
         Send
       </button>
     </form>
+  );
+}
+
+/** Replies to this browser's feedback, or to `seat`'s at `game`, one at a time until dismissed. Answering sends new feedback. */
+export function Replies({ game, seat }: { game?: Id<"games">; seat?: number }) {
+  const [from] = useState(() => (typeof window === "undefined" ? undefined : sender(false)));
+  const replies = useQuery(api.feedback.replies, { from, game, seat });
+  const dismiss = useMutation(api.feedback.dismiss);
+  const [answering, setAnswering] = useState(false);
+  const r = replies?.[0];
+  if (!r) return null;
+  const close = () => {
+    setAnswering(false);
+    void dismiss({ id: r._id });
+  };
+  return (
+    <div role="dialog" aria-label="A reply to your feedback" className="panel fixed top-1/2 left-1/2 z-40 w-[24rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 text-left text-sm shadow-2xl">
+      <h2 className="label mt-0 mb-2">A reply to your feedback</h2>
+      {r.text && <blockquote className="m-0 mb-2 border-l-2 border-white/30 pl-2 whitespace-pre-wrap opacity-60">{r.text}</blockquote>}
+      <p className="m-0 mb-3 whitespace-pre-wrap">{r.reply}</p>
+      {answering ? (
+        <Feedback game={game} focus prompt="Your answer:" onSent={() => setTimeout(close, 1500)} />
+      ) : (
+        <div className="flex gap-2">
+          <button className="primary flex-1 py-1.5" onClick={close}>
+            Got it
+          </button>
+          <button className="flex-1 py-1.5" onClick={() => setAnswering(true)}>
+            Answer
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

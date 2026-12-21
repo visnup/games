@@ -72,5 +72,13 @@ export default defineSchema({
     seat: v.optional(v.number()),
     pick: v.optional(v.number()),
     url: v.string(),
-  }),
+    /** The sender's browser, a random id it keeps in localStorage, so a reply finds them on any page. */
+    from: v.optional(v.string()),
+    reply: v.optional(v.string()),
+    replied: v.optional(v.number()),
+    /** When the sender dismissed the reply. */
+    seen: v.optional(v.number()),
+  })
+    .index("byFrom", ["from"])
+    .index("byGame", ["game", "seat"]),
 });

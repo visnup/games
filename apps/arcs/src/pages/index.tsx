@@ -7,6 +7,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
 import { snapshot, subscribe, visits } from "../tables.ts";
+import { Replies } from "../components/Feedback";
 
 export default function Home() {
   const router = useRouter();
@@ -51,6 +52,7 @@ export default function Home() {
           </>
         )}
       </section>
+      <Replies />
     </main>
   );
 }

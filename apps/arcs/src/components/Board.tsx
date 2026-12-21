@@ -22,7 +22,7 @@ import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
-import { Feedback } from "./Feedback";
+import { Feedback, Replies } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
@@ -317,6 +317,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           />
         </Canvas>
       </div>
+      <Replies game={saved._id} seat={seat} />
       {feedback && (
         <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">

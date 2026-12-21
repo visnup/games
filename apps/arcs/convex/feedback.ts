@@ -9,12 +9,13 @@ export const send = mutation({
     player: v.optional(v.id("players")),
     pick: v.optional(v.number()),
     url: v.string(),
+    from: v.optional(v.string()),
   },
-  handler: async ({ db }, { text, rating, game: id, player, pick, url }) => {
+  handler: async ({ db }, { text, rating, game: id, player, pick, url, from }) => {
     if (!text.trim() && !rating) return;
     const game = id && (await db.get("games", id));
     const seat = game?.seats.findIndex((s) => "player" in s && s.player === player);
-    await db.insert("feedback", { text: text.slice(0, 4000), rating, game: id, seat: seat !== undefined && seat >= 0 ? seat : undefined, pick, url: url.slice(0, 300) });
+    await db.insert("feedback", { text: text.slice(0, 4000), rating, game: id, seat: seat !== undefined && seat >= 0 ? seat : undefined, pick, url: url.slice(0, 300), from: from?.slice(0, 64) });
   },
 });
 
@@ -42,4 +43,41 @@ export const list = query({
         return { ...f, link: `/${g.table}/${n}${f.pick === undefined ? "" : `?at=${f.pick}`}`, device: device ?? undefined };
       }),
     ),
+});
+
+/** Answers `id` as the site's owner, whose `k` matches Convex's `SECRET`. The sender sees it until they dismiss it. */
+export const reply = mutation({
+  args: { id: v.id("feedback"), text: v.string(), k: v.string() },
+  handler: async ({ db }, { id, text, k }) => {
+    if (!process.env.SECRET || k !== process.env.SECRET) throw new Error("Not allowed");
+    await db.patch("feedback", id, { reply: text.trim() || undefined, replied: Date.now(), seen: undefined });
+  },
+});
+
+/** Replies not yet dismissed, to feedback sent from this browser or, before browsers had an id, from `seat` of `game`. */
+export const replies = query({
+  args: { from: v.optional(v.string()), game: v.optional(v.id("games")), seat: v.optional(v.number()) },
+  handler: async ({ db }, { from, game, seat }) => {
+    const mine = [
+      ...(from
+        ? await db
+            .query("feedback")
+            .withIndex("byFrom", (q) => q.eq("from", from))
+            .collect()
+        : []),
+      ...(game && seat !== undefined && seat >= 0
+        ? await db
+            .query("feedback")
+            .withIndex("byGame", (q) => q.eq("game", game).eq("seat", seat))
+            .collect()
+        : []),
+    ];
+    const open = new Map(mine.filter((f) => f.reply && !f.seen).map((f) => [f._id, { _id: f._id, text: f.text, reply: f.reply!, replied: f.replied! }]));
+    return [...open.values()];
+  },
+});
+
+export const dismiss = mutation({
+  args: { id: v.id("feedback") },
+  handler: ({ db }, { id }) => db.patch("feedback", id, { seen: Date.now() }),
 });
