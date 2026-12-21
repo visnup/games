@@ -80,12 +80,9 @@ export const bots = internalAction({
       throw e;
     }
     console.log(`bots: ${made.length} picks in ${Date.now() - start} ms${game.campaign ? ", campaign" : ""}`);
-    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made, seats: sitting(game.seats) });
+    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made, seats: JSON.stringify(game.seats) });
   },
 });
-
-/** Who sits in `seats`, apart from their names: a rename mustn't drop the bots' picks. */
-const sitting = (seats: Doc<"games">["seats"]) => JSON.stringify(seats.map((s) => ("player" in s ? s.player : s.bot)));
 
 /** Saves the bots' `picks` from decision `n`, unless the game has moved on since or someone took a seat. */
 export const record = internalMutation({
@@ -93,7 +90,7 @@ export const record = internalMutation({
   handler: async (ctx, { game: id, n, picks, seats }) => {
     const game = (await ctx.db.get("games", id))!;
     const past = await load(ctx.db, id);
-    if (past.picks.length !== n || sitting(game.seats) !== seats) return;
+    if (past.picks.length !== n || JSON.stringify(game.seats) !== seats) return;
     await play(ctx, game, past, picks, true);
   },
 });
