@@ -109,16 +109,15 @@ function useStored(key: string, initial = false) {
 }
 const stored = new Set<() => void>();
 
-const wideQuery = "(min-width: 900px)";
-/** Whether the screen is wide enough for the three-column layout. */
-const useWide = () =>
+/** Whether the screen matches `query`. */
+const useMedia = (query: string) =>
   useSyncExternalStore(
     (changed) => {
-      const q = matchMedia(wideQuery);
+      const q = matchMedia(query);
       q.addEventListener("change", changed);
       return () => q.removeEventListener("change", changed);
     },
-    () => matchMedia(wideQuery).matches,
+    () => matchMedia(query).matches,
     () => false,
   );
 
@@ -228,7 +227,9 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
   const [logFolded] = useStored("foldLog");
-  const wide = useWide();
+  // wide enough for three columns; a phone puts the map in a box under the seats
+  const wide = useMedia("(min-width: 900px)");
+  const phone = useMedia("(max-width: 639.98px)");
 
   useEffect(() => {
     // /-/test/game's games aren't in Convex
@@ -277,8 +278,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </button>
         </div>
       )}
-      <div className="relative flex min-h-[calc(100svh-1rem)] flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
-        <div className="pointer-events-none relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:pointer-events-auto min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
+      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
+        <div className="relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
           <Seats
             game={game}
             who={who}
@@ -295,32 +296,37 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
           {wide && seat >= 0 && <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} corner={corner} only="you" />}
         </div>
-        <div
-          ref={frame}
-          className="-mx-2 min-h-0 flex-1 min-[640px]:mx-0 min-[640px]:max-[900px]:sticky min-[640px]:max-[900px]:top-2 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-span-2 min-[640px]:max-[900px]:row-start-1 min-[640px]:max-[900px]:h-[calc(100svh-1rem)]"
-        />
-        <Canvas
-          width={MAP_SIZE}
-          height={MAP_SIZE}
-          clear={280}
-          cover={box}
-          frame={frame}
-          corner={corner}
-          className="pointer-events-auto absolute! -inset-x-2 -top-2 bottom-0 min-[640px]:fixed! min-[640px]:inset-0"
-          invert={invert}
-          controls={<MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} planets={planets} setPlanets={setPlanets} />}
-        >
-          <Map
-            game={game}
-            all={all}
-            counts={counts}
-            planets={planets}
-            seed={saved.seed}
-            lit={lit(mine, picking)}
-            picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
-            onPick={(s) => setPicking(pick(mine, picking, s))}
+        {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
+        <div className="relative -mx-2 h-[min(100vw,75svh)] min-[640px]:contents">
+          <div
+            ref={frame}
+            className="min-h-0 max-[640px]:h-full min-[640px]:flex-1 min-[640px]:max-[900px]:sticky min-[640px]:max-[900px]:top-2 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-span-2 min-[640px]:max-[900px]:row-start-1 min-[640px]:max-[900px]:h-[calc(100svh-1rem)]"
           />
-        </Canvas>
+          <Canvas
+            width={MAP_SIZE}
+            height={MAP_SIZE}
+            clear={phone ? 0 : 280}
+            cover={phone ? undefined : box}
+            frame={frame}
+            corner={corner}
+            className="pointer-events-auto absolute! inset-0 min-[640px]:fixed!"
+            invert={invert}
+            controls={
+              <MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} planets={planets} setPlanets={setPlanets} />
+            }
+          >
+            <Map
+              game={game}
+              all={all}
+              counts={counts}
+              planets={planets}
+              seed={saved.seed}
+              lit={lit(mine, picking)}
+              picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
+              onPick={(s) => setPicking(pick(mine, picking, s))}
+            />
+          </Canvas>
+        </div>
       </div>
       <Replies game={saved._id} />
       {feedback && (
