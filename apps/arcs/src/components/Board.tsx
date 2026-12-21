@@ -779,9 +779,6 @@ function rubble(game: Campaign) {
   return [n("city") && `${n("city")} ${n("city") > 1 ? "cities" : "city"}`, n("starport") && `${n("starport")} starport${n("starport") > 1 ? "s" : ""}`].filter(Boolean).join(", ");
 }
 
-const TRUST =
-  "The Imperial Trust, on the First Regent tile: the resources the First Regent collects from Regents as Imperial Demand. They're frozen. A Regent who becomes First Regent takes it, resources and all. An Outlaw who secures the Imperial Council steals from it.";
-
 /** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
@@ -814,7 +811,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       {stores.map(
         ([label, rs]) =>
           (rs.length > 0 || (label === "Trust" && game.first === seat)) && (
-            <span key={label} className="inline-flex items-center gap-1 self-center" data-tip={label === "Trust" ? TRUST : undefined}>
+            <span key={label} className="inline-flex items-center gap-1 self-center" data-tip={label === "Trust" ? "The Imperial Trust" : undefined}>
               <span className="mr-0.5 opacity-75">{label}</span>
               {rs.length > 0 ? <Stock rs={rs as ResourceType[]} /> : <span className="opacity-50">empty</span>}
             </span>
