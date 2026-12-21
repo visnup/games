@@ -53,7 +53,8 @@ const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `Act ${g.pro
 const pct = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)}%` : "—");
 
 /** A small table of counts: a header row, then a row per key. */
-function Counts({ title, columns, rows }: { title: string; columns: string[]; rows: [string, ...(string | number)[]][] }) {
+/** A table of counts by key. With `heat`, each percentage cell shades by its value. */
+function Counts({ title, columns, rows, heat }: { title: string; columns: string[]; rows: [string, ...(string | number)[]][]; heat?: boolean }) {
   if (!rows.length) return null;
   return (
     <table className="text-sm [&_td]:px-2 [&_td]:py-0.5 [&_td:first-child]:pl-0 [&_td:not(:first-child)]:text-right [&_td]:tabular-nums [&_th]:px-2 [&_th]:py-0.5 [&_th:first-child]:pl-0 [&_th:not(:first-child)]:text-right [&_th]:font-semibold">
@@ -70,7 +71,9 @@ function Counts({ title, columns, rows }: { title: string; columns: string[]; ro
           <tr key={key}>
             <td>{key}</td>
             {cells.map((c, i) => (
-              <td key={i}>{c}</td>
+              <td key={i} style={heat && typeof c === "string" && c.endsWith("%") ? { background: `rgb(66 146 198 / ${parseInt(c) / 100})` } : undefined}>
+                {c}
+              </td>
             ))}
           </tr>
         ))}
@@ -390,6 +393,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
           />
           <Counts
             title="Came back"
+            heat
             columns={["people", ...Array.from({ length: span }, (_, k) => `day ${k + 1}`)]}
             rows={[...Map.groupBy(cohorts, (c) => c.first)]
               .sort(([a], [b]) => b - a)
