@@ -211,9 +211,10 @@ function Margins({ margins }: { margins: { level: string; margin: number }[] }) 
     ref.current!.replaceChildren(
       Plot.plot({
         width: 420,
-        height: 200,
+        height: 210,
+        marginBottom: 44,
         style: dark,
-        x: { label: "Power margin", domain: [-40, 40] },
+        x: { label: null, domain: [-40, 40] },
         y: { label: "games", grid: true },
         color: { domain: ["Medium", "Hard"], range: ["#3ca951", "#ff8ab7"], legend: true },
         marks: [
@@ -223,6 +224,8 @@ function Margins({ margins }: { margins: { level: string; margin: number }[] }) 
           ),
           Plot.ruleX([0], { stroke: "currentColor", strokeOpacity: 0.5 }),
           Plot.ruleY([0], { strokeOpacity: 0.3 }),
+          Plot.text(["← Bot wins"], { x: -40, frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
+          Plot.text(["Player wins →"], { x: 40, frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
         ],
       }),
     );
