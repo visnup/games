@@ -54,10 +54,25 @@ export const reply = mutation({
   },
 });
 
-/** Replies not yet dismissed, to feedback sent from this browser or, before browsers had an id, from `seat` of `game`. */
+/** Replies not yet dismissed: to feedback sent from this browser, and to older feedback, sent before browsers had an id, from `game` or any game at `tables`. */
 export const replies = query({
-  args: { from: v.optional(v.string()), game: v.optional(v.id("games")), seat: v.optional(v.number()) },
-  handler: async ({ db }, { from, game, seat }) => {
+  args: { from: v.optional(v.string()), game: v.optional(v.id("games")), tables: v.optional(v.array(v.string())) },
+  handler: async ({ db }, { from, game, tables = [] }) => {
+    const games = [
+      ...(game ? [game] : []),
+      ...(
+        await Promise.all(
+          tables.slice(0, 20).map((table) =>
+            db
+              .query("games")
+              .withIndex("byTable", (q) => q.eq("table", table))
+              .collect(),
+          ),
+        )
+      )
+        .flat()
+        .map((g) => g._id),
+    ];
     const mine = [
       ...(from
         ? await db
@@ -65,12 +80,18 @@ export const replies = query({
             .withIndex("byFrom", (q) => q.eq("from", from))
             .collect()
         : []),
-      ...(game && seat !== undefined && seat >= 0
-        ? await db
-            .query("feedback")
-            .withIndex("byGame", (q) => q.eq("game", game).eq("seat", seat))
-            .collect()
-        : []),
+      ...(
+        await Promise.all(
+          games.map((g) =>
+            db
+              .query("feedback")
+              .withIndex("byGame", (q) => q.eq("game", g))
+              .collect(),
+          ),
+        )
+      )
+        .flat()
+        .filter((f) => f.from === undefined),
     ];
     const open = new Map(mine.filter((f) => f.reply && !f.seen).map((f) => [f._id, { _id: f._id, text: f.text, reply: f.reply!, replied: f.replied! }]));
     return [...open.values()];

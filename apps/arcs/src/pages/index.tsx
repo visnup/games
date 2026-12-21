@@ -52,7 +52,7 @@ export default function Home() {
           </>
         )}
       </section>
-      <Replies />
+      <Replies tables={tables.slice(0, 20).map((t) => t.table)} />
     </main>
   );
 }

@@ -54,10 +54,10 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
   );
 }
 
-/** Replies to this browser's feedback, or to `seat`'s at `game`, one at a time until dismissed. Answering sends new feedback. */
-export function Replies({ game, seat }: { game?: Id<"games">; seat?: number }) {
+/** Replies to this browser's feedback, and to older feedback from `game` or `tables`, one at a time until dismissed. Answering sends new feedback. */
+export function Replies({ game, tables }: { game?: Id<"games">; tables?: string[] }) {
   const [from] = useState(() => (typeof window === "undefined" ? undefined : sender(false)));
-  const replies = useQuery(api.feedback.replies, { from, game, seat });
+  const replies = useQuery(api.feedback.replies, { from, game, tables });
   const dismiss = useMutation(api.feedback.dismiss);
   const [answering, setAnswering] = useState(false);
   const r = replies?.[0];
