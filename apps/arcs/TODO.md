@@ -69,7 +69,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 10. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
-11. **Preflight in Vercel's build.** The user will give Vercel's `CONVEX_DEPLOY_KEY` the `deployment:functions:runInternalQueries` permission. Without it, `convex run games:live` fails the build. Then restore 3202363's build command: `node scripts/preflight.ts --deployment '' && pnpm convex deploy --cmd 'pnpm build'`. `.vercelignore` already uploads `preflight.ts` and `export.ts`.
 
 ## 4. Bug hunts
 
