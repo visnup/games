@@ -109,7 +109,7 @@ function Windows({ devices }: { devices: { width: number; height: number }[] }) 
 }
 
 /** How to split the progress chart's lines. */
-const GROUPS = { kind: "Game", seats: "Seats", bots: "Bots" };
+const GROUPS = { none: "None", kind: "Game", seats: "Seats", bots: "Bots" };
 type Group = keyof typeof GROUPS;
 
 /**
@@ -123,7 +123,7 @@ function Progress({ games }: { games: Row[] }) {
   const router = useRouter();
   const group: Group = String(router.query.group) in GROUPS ? (String(router.query.group) as Group) : "kind";
   useEffect(() => {
-    const by = { kind, seats: bySeats, bots: strongest }[group];
+    const by = { none: () => "All games", kind, seats: bySeats, bots: strongest }[group];
     const sides = [-1, 1].map((side) => {
       const known = games.filter((g) => g.progress && !!g.campaign === side < 0);
       const chapters = [...new Set(known.map((g) => `${g.progress!.act ?? 0} ${g.progress!.chapter}`))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -136,8 +136,7 @@ function Progress({ games }: { games: Row[] }) {
       });
       const ticks = chapters.flatMap((c, i) => {
         const [act, chapter] = c.split(" ");
-        // a campaign labels each act's first chapter, since its half has room for few
-        return act === "0" ? [{ x: (side * i * 6) / end, label: `Ch ${chapter}` }] : [{ x: (side * i * 6) / end, label: chapter === "1" ? `Act ${act}` : "" }];
+        return act === "0" ? [{ x: (side * i * 6) / end, label: `Ch ${chapter}` }] : [{ x: (side * i * 6) / end, label: chapter === "1" ? `Act ${act}` : `ch ${chapter}` }];
       });
       return { points, ticks };
     });
@@ -149,7 +148,8 @@ function Progress({ games }: { games: Row[] }) {
       el.replaceChildren(
         Plot.plot({
           width: el.clientWidth,
-          height: 280,
+          height: 300,
+          marginBottom: 44,
           style: dark,
           x: { domain: [-1, 1], axis: null },
           y: { grid: true, zero: true, axis: null },
@@ -159,8 +159,8 @@ function Progress({ games }: { games: Row[] }) {
             Plot.axisY({ x: 0, anchor: "left", label: "games", labelAnchor: "top", tickSize: 0, dx: -4 }),
             Plot.ruleX([0], { strokeOpacity: 0.4 }),
             Plot.axisX({ ticks: ticks.map((t) => t.x), tickFormat: (x: number) => (x === 0 ? "start" : (ticks.find((t) => t.x === x)?.label ?? "")), label: null }),
-            Plot.text(["← campaigns"], { x: -1, frameAnchor: "top", textAnchor: "start", fillOpacity: 0.6 }),
-            Plot.text(["base and Leaders & Lore →"], { x: 1, frameAnchor: "top", textAnchor: "end", fillOpacity: 0.6 }),
+            Plot.text(["← campaigns"], { x: -1, frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
+            Plot.text(["base and Leaders & Lore →"], { x: 1, frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
             Plot.line(points, { x: "x", y: "games", z: "line", stroke: "key", curve: "step-after", tip: true }),
           ],
         }),
