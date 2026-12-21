@@ -189,6 +189,13 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
         >
           Deal {total} players
         </button>
+        <p className="mt-3 mb-0 text-center text-sm opacity-70">
+          New to Arcs? Read the{" "}
+          <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="underline">
+            rules
+          </a>
+          .
+        </p>
       </section>
     </div>
   );

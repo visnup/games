@@ -30,6 +30,13 @@ export default function Home() {
         <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
+        <p className="mt-3 mb-0 text-sm opacity-70">
+          New to Arcs? Read the{" "}
+          <a href="https://buriedgiant.visnup.com/arcs" className="underline">
+            rules
+          </a>
+          .
+        </p>
         <p className="mt-3 mb-0 text-xs text-balance opacity-50">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>
         {tables.length > 0 && (
           <>

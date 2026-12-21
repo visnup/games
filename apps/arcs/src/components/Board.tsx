@@ -610,6 +610,9 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
         <button className="flex-1 bg-transparent p-0 text-left text-inherit" onClick={() => setFolded(!folded)}>
           Log
         </button>
+        <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="text-xs text-inherit normal-case no-underline opacity-75 [font-variant-caps:normal] hover:opacity-100">
+          Rules
+        </a>
         <button className="bg-transparent p-0 text-xs text-inherit normal-case opacity-75 [font-variant-caps:normal] hover:opacity-100" onClick={onFeedback}>
           Send feedback
         </button>
