@@ -438,7 +438,7 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
             <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
           </p>
         )}
-        <button className="bg-transparent p-0 text-xs underline opacity-60 hover:opacity-100" onClick={() => setOpen(true)}>
+        <button className="shrink-0 self-start px-2 py-0.5 text-xs" onClick={() => setOpen(true)}>
           {saved ? "Edit" : "Reply"}
         </button>
       </div>
