@@ -124,7 +124,7 @@ type Group = keyof typeof GROUPS;
 function Progress({ games }: { games: Row[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const group: Group = String(router.query.group) in GROUPS ? (String(router.query.group) as Group) : "kind";
+  const group: Group = String(router.query.group) in GROUPS ? (String(router.query.group) as Group) : "none";
   useEffect(() => {
     const by = { none: () => "All games", kind, seats: bySeats, bots: strongest }[group];
     const sides = [-1, 1].map((side) => {
