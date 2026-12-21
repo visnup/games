@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import type { ConvexReactClient } from "convex/react";
+import { ConvexError } from "convex/values";
 import { randomTable } from "kit/words.ts";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -11,7 +12,9 @@ export const showing = (game?: Id<"games">) => void (onScreen = game);
 
 /** Saves an error to Convex, once per message a page load. */
 function report(convex: ConvexReactClient, e: unknown) {
-  const message = e instanceof Error ? e.message : String(e);
+  // production's ConvexErrors read "[Request ID: …] Server Error", with what was thrown in `data`
+  const message =
+    e instanceof ConvexError ? `${e.message.split("\n")[0].replace(/ \[Request ID: \w+\]/, "")}: ${typeof e.data === "string" ? e.data : JSON.stringify(e.data)}` : e instanceof Error ? e.message : String(e);
   // a script from another origin, whose details the browser hides
   if (message === "Script error." || sent.has(message)) return;
   sent.add(message);
