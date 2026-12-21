@@ -788,7 +788,6 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
     ["Well", fate === "F14" ? Array(game.well).fill("psionic") : []],
     ["Arsenal", game.has(game.players[seat], "F1503") ? Array(game.arsenal).fill("weapon") : []],
     ["Vault", fate === "F20" ? game.vault : []],
-    ["Trust", game.first === seat ? game.trust : []],
     ...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : [])),
   ];
   return (
@@ -810,14 +809,10 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       {name && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
       {stores.map(
         ([label, rs]) =>
-          (rs.length > 0 || (label === "Trust" && game.first === seat)) && (
-            <span
-              key={label}
-              className="inline-flex items-center gap-1 self-center"
-              data-tip={label !== "Trust" ? undefined : rs.length ? "The Imperial Trust. Resources kept here are frozen." : "The Imperial Trust, currently empty."}
-            >
+          rs.length > 0 && (
+            <span key={label} className="inline-flex items-center gap-1 self-center">
               <span className="mr-0.5 opacity-75">{label}</span>
-              {rs.length > 0 ? <Stock rs={rs as ResourceType[]} /> : <span className="opacity-50">—</span>}
+              <Stock rs={rs as ResourceType[]} />
             </span>
           ),
       )}
@@ -836,12 +831,16 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
           Member
         </span>
       )}
-      <span
-        className="ml-auto whitespace-nowrap opacity-75"
-        data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"}
-        data-card={cardImage({ id: game.regent[seat] ? "AID06A" : "AID06B" })}
-      >
-        {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
+      <span className="ml-auto inline-flex items-center gap-2 self-center whitespace-nowrap">
+        {game.first === seat && (
+          <span className="inline-flex items-center gap-1" data-tip={game.trust.length ? "The Imperial Trust. Resources kept here are frozen." : "The Imperial Trust, currently empty."}>
+            <span className="mr-0.5 opacity-75">Trust</span>
+            {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <span className="opacity-50">—</span>}
+          </span>
+        )}
+        <span className="opacity-75" data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"} data-card={cardImage({ id: game.regent[seat] ? "AID06A" : "AID06B" })}>
+          {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
+        </span>
       </span>
     </div>
   );
