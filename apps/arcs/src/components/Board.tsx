@@ -716,6 +716,7 @@ function Seats({
                     {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
                     {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : " (empty)")}
                     {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
+                    <Kept game={game} id={id} />
                   </span>
                 ))}
               </div>
@@ -726,6 +727,7 @@ function Seats({
                   <span key={c.id}>
                     {i > 0 && ", "}
                     <CourtName name={c.name} />
+                    <Kept game={game} id={c.id} />
                     {c.id === "F302" &&
                       game instanceof Campaign &&
                       (game.league.length ? (
@@ -779,17 +781,25 @@ function rubble(game: Campaign) {
   return [n("city") && `${n("city")} ${n("city") > 1 ? "cities" : "city"}`, n("starport") && `${n("starport")} starport${n("starport") > 1 ? "s" : ""}`].filter(Boolean).join(", ");
 }
 
+/** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
+function Kept({ game, id }: { game: Game; id: string }) {
+  if (!(game instanceof Campaign)) return null;
+  const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), F2002: game.vault }[id] as ResourceType[] | undefined;
+  if (!rs) return null;
+  return rs.length ? (
+    <span className="ml-1 inline-flex gap-0.5 align-[-0.3em]">
+      <Stock rs={rs} />
+    </span>
+  ) : (
+    " (empty)"
+  );
+}
+
 /** A campaign seat's Fate, its objective's distance from done, and its standing with the Empire. */
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
   const name = fate && FATE_NAMES[fate];
-  const stores: [string, string[]][] = [
-    ["Hoard", fate === "F12" ? game.hoard : []],
-    ["Well", fate === "F14" ? Array(game.well).fill("psionic") : []],
-    ["Arsenal", game.has(game.players[seat], "F1503") ? Array(game.arsenal).fill("weapon") : []],
-    ["Vault", fate === "F20" ? game.vault : []],
-    ...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : [])),
-  ];
+  const stores: [string, string[]][] = [...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : []))];
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
       <span className="whitespace-nowrap opacity-75" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
