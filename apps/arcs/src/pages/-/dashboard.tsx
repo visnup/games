@@ -17,16 +17,21 @@ const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: 
 const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
-/** Names in seat order, a repeated name once with its count: "Player 1, Hard ×3". */
+/** Names in seat order, a repeated name once with its count: "Player 1, H ×3". */
 const names = (seats: string[]) => [...Map.groupBy(seats, (s) => s)].map(([s, all]) => (all.length > 1 ? `${s} ×${all.length}` : s)).join(", ");
 
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
 const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((s) => "seen" in s && (s.seen ?? 0) <= now - window);
+/** The best person's Power minus the best bot's, in a game with both. */
+const margin = (g: Row) => {
+  const best = (bot: boolean) => Math.max(...g.seats.flatMap((s, i) => (!!s.bot === bot ? [g.power![i]] : [])));
+  return g.power && g.seats.some((s) => s.bot) && g.seats.some((s) => !s.bot) ? best(false) - best(true) : undefined;
+};
 const result = (g: Row, gone: boolean) => (g.winner === undefined ? (gone ? "gone" : "playing") : g.winner === null ? "ended" : `${"bot" in g.seats[g.winner] ? "bot" : "person"} won`);
 const people = (g: Row) => g.seats.filter((s) => !("bot" in s)).length;
 const minutes = (g: Row) => (g.last ? (g.last - g.created) / 60e3 : 0);
-const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `Act ${g.progress.act}, chapter ${g.progress.chapter}` : `Chapter ${g.progress.chapter}`);
+const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `Act ${g.progress.act}, ch ${g.progress.chapter}` : `Ch ${g.progress.chapter}`);
 const pct = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)}%` : "—");
 
 /** A small table of counts: a header row, then a row per key. */
@@ -229,7 +234,6 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   // a person against bots, decided by a winner
   const contests = games.filter((g) => typeof g.winner === "number" && g.seats.some((s) => "bot" in s));
   const byBot = Map.groupBy(contests, strongest);
-  const bests = (g: Row, bot: boolean) => Math.max(...g.seats.flatMap((s, i) => (!!s.bot === bot ? [g.power![i]] : [])));
   const devices = games.flatMap((g) => g.devices.map((d) => ({ ...d, over: over(g) })));
   const rates = (groups: Map<string, { over: boolean }[]>): [string, ...(string | number)[]][] =>
     [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ds]) => [k, ds.length, ds.filter((d) => d.over).length, pct(ds.filter((d) => d.over).length, ds.length)]);
@@ -282,7 +286,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
               return [level, ...[1, 2, 3, 4, 5].map((n) => places.filter((p) => p === n).length || "")];
             })}
           />
-          <Margins margins={[...byBot].flatMap(([level, gs]) => gs.filter((g) => g.power && !g.campaign).map((g) => ({ level, margin: bests(g, false) - bests(g, true) })))} />
+          <Margins margins={[...byBot].flatMap(([level, gs]) => gs.filter((g) => !g.campaign && margin(g) !== undefined).map((g) => ({ level, margin: margin(g)! })))} />
         </>
       )}
       {tab === "devices" && (
@@ -375,8 +379,8 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
       <th>
         <Chart
           plot={segments(
-            games.map((g) => (g.progress ? (g.campaign ? `act ${g.progress.act}` : `chapter ${g.progress.chapter}`) : "unknown")),
-            ["chapter 1", "chapter 2", "chapter 3", "chapter 4", "chapter 5", "chapter 6", "act 1", "act 2", "act 3", "unknown"],
+            games.map((g) => (g.progress ? (g.campaign ? `act ${g.progress.act}` : `ch ${g.progress.chapter}`) : "unknown")),
+            ["ch 1", "ch 2", "ch 3", "ch 4", "ch 5", "ch 6", "act 1", "act 2", "act 3", "unknown"],
             "reached",
             most,
           )}
@@ -523,12 +527,18 @@ export default function Dashboard() {
                           {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
                         </td>
                         <td>{kind(g)}</td>
-                        <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${i + 1}`))))}</td>
+                        <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name[0] : (s.name ?? `Player ${i + 1}`))))}</td>
                         <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
                         <td className="whitespace-nowrap">{reached(g)}</td>
                         <td>
                           {result(g, gone)}
-                          {g.power && <span className="opacity-60"> {g.power.join("–")}</span>}
+                          {margin(g) !== undefined && (
+                            <span className="opacity-60 tabular-nums">
+                              {" "}
+                              {margin(g)! > 0 ? "+" : ""}
+                              {String(margin(g)).replace("-", "−")}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     );
