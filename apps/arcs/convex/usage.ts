@@ -38,7 +38,7 @@ export const games = query({
           winner: g.winner,
           progress: g.progress,
           power: g.power,
-          devices: devices.map(({ seat, width, height, coarse, input }) => ({ seat, width, height, coarse, input })),
+          devices: devices.map(({ seat, width, height, coarse, input, browser }) => ({ seat, width, height, coarse, input, browser })),
         };
       }),
     );

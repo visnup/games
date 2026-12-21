@@ -2,13 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-
-/** This browser's id for the feedback it sends, made on first send. */
-function sender(make: boolean) {
-  let id = localStorage.getItem("sender") ?? undefined;
-  if (!id && make) localStorage.setItem("sender", (id = crypto.randomUUID()));
-  return id;
-}
+import { browser } from "../browser.ts";
 
 /** A comment, and with `rate` a 👍 or 👎, saved with the game and the pick on screen. */
 export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game?: Id<"games">; me?: Id<"players">; pick?: number; rate?: boolean; focus?: boolean; prompt: string; onSent?: () => void }) {
@@ -18,7 +12,7 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
   const [sent, setSent] = useState(false);
   if (sent) return <p className="m-0 text-sm opacity-80">Thanks, it&apos;s sent. A reply will show here on the site.</p>;
   const submit = () =>
-    send({ text, rating, game, player: me, pick, url: location.href, from: sender(true) }).then(() => {
+    send({ text, rating, game, player: me, pick, url: location.href, from: browser() }).then(() => {
       setSent(true);
       onSent?.();
     });
@@ -56,7 +50,7 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
 
 /** Replies to this browser's feedback, and to older feedback from `game` or `tables`, one at a time until dismissed. Answering sends new feedback. */
 export function Replies({ game, tables }: { game?: Id<"games">; tables?: string[] }) {
-  const [from] = useState(() => (typeof window === "undefined" ? undefined : sender(false)));
+  const [from] = useState(() => (typeof window === "undefined" ? undefined : browser(false)));
   const replies = useQuery(api.feedback.replies, { from, game, tables });
   const dismiss = useMutation(api.feedback.dismiss);
   const [answering, setAnswering] = useState(false);

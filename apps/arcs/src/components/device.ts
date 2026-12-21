@@ -2,6 +2,7 @@ import { useMutation } from "convex/react";
 import { useEffect } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { browser } from "../browser.ts";
 
 /** Reports the device `me` plays `game` on: once on arrival, then after a resize settles or the pointer changes. */
 export function useDevice(game: Id<"games">, me?: Id<"players">) {
@@ -19,6 +20,7 @@ export function useDevice(game: Id<"games">, me?: Id<"players">) {
         coarse: matchMedia("(pointer: coarse)").matches,
         hover: matchMedia("(hover: hover)").matches,
         input,
+        browser: browser(),
       };
       if (JSON.stringify(device) === sent) return;
       sent = JSON.stringify(device);

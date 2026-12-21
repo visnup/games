@@ -240,7 +240,7 @@ export const device = mutation({
   args: {
     game: v.id("games"),
     player: v.id("players"),
-    device: v.object({ width: v.number(), height: v.number(), screen: v.array(v.number()), ratio: v.number(), coarse: v.boolean(), hover: v.boolean(), input: v.optional(v.string()) }),
+    device: v.object({ width: v.number(), height: v.number(), screen: v.array(v.number()), ratio: v.number(), coarse: v.boolean(), hover: v.boolean(), input: v.optional(v.string()), browser: v.optional(v.string()) }),
   },
   handler: async ({ db }, { game: id, player, device }) => {
     const game = await db.get("games", id);

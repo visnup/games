@@ -53,6 +53,8 @@ export default defineSchema({
     hover: v.boolean(),
     /** The last pointer used on the board: touch, mouse or pen. */
     input: v.optional(v.string()),
+    /** The browser's id (`src/browser.ts`), to count a person's games across tables. */
+    browser: v.optional(v.string()),
   }).index("byGame", ["game", "seat"]),
   /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */
   errors: defineTable({

@@ -353,10 +353,10 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   const devices = games.flatMap((g) => g.devices.map((d) => ({ ...d, over: over(g) })));
   const rates = (groups: Map<string, { over: boolean }[]>): [string, ...(string | number)[]][] =>
     [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ds]) => [k, ds.length, ds.filter((d) => d.over).length, pct(ds.filter((d) => d.over).length, ds.length)]);
-  // each person's games, by player id
+  // each person's games, by browser, or by seat where no device reported one
   const players = [
     ...Map.groupBy(
-      games.flatMap((g) => g.seats.flatMap((s) => (s.id ? [[s.id, g] as const] : []))),
+      games.flatMap((g) => g.seats.flatMap((s, i) => (s.id ? [[g.devices.find((d) => d.seat === i)?.browser ?? s.id, g] as const] : []))),
       ([id]) => id,
     ),
   ].map(([id, pairs]) => [id, pairs.map(([, g]) => g)] as const);

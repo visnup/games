@@ -21,14 +21,14 @@ export function Game({ table }: { table: string }) {
   const [fresh, setFresh] = useState<string>();
 
   useEffect(() => {
-    if (player) sessionStorage.setItem(`player ${table}`, player.id);
+    if (player) localStorage.setItem(`player ${table}`, player.id);
   }, [player, table]);
 
   useEffect(() => {
     if (!player && !joining.current) {
       joining.current = true;
-      // kept by table, so visiting another table in this tab doesn't give up a seat at this one
-      const id = (sessionStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
+      // kept by table, so visiting another table doesn't give up a seat at this one, and a closed tab or another day keeps it
+      const id = (localStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
       join({ table, id }).then((p) => {
         // the name picked at another table, so a seat taken mid-game isn't nameless
         const name = localStorage.getItem("name");
