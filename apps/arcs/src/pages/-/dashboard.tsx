@@ -108,6 +108,9 @@ function Windows({ devices }: { devices: { width: number; height: number }[] }) 
   );
 }
 
+/** Every chapter a game can reach, as `act chapter`: a base game's 5, and a campaign's 3, 3 and 4 by act. */
+const BASE_CHAPTERS = [1, 2, 3, 4, 5].map((c) => `0 ${c}`);
+const CAMPAIGN_CHAPTERS = [1, 2, 3].flatMap((act) => Array.from({ length: act < 3 ? 3 : 4 }, (_, c) => `${act} ${c + 1}`));
 /** How to split the progress chart's lines. */
 const GROUPS = { none: "None", kind: "Game", seats: "Seats", bots: "Bots" };
 type Group = keyof typeof GROUPS;
@@ -115,8 +118,8 @@ type Group = keyof typeof GROUPS;
 /**
  * How many games got to each round, a line per group: a retention curve. Campaigns run left from the
  * middle and the other games right, each side scaled to its own length. A finished game counts all
- * the way out, so the lines fall only where people left. Each side runs six rounds to a chapter, and
- * in campaigns, through each act's chapters that some game reached.
+ * the way out, so the lines fall only where people left. Each side runs six rounds to a chapter,
+ * through every chapter a game can reach.
  */
 function Progress({ games }: { games: Row[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -126,7 +129,7 @@ function Progress({ games }: { games: Row[] }) {
     const by = { none: () => "All games", kind, seats: bySeats, bots: strongest }[group];
     const sides = [-1, 1].map((side) => {
       const known = games.filter((g) => g.progress && !!g.campaign === side < 0);
-      const chapters = [...new Set(known.map((g) => `${g.progress!.act ?? 0} ${g.progress!.chapter}`))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const chapters = side < 0 ? CAMPAIGN_CHAPTERS : BASE_CHAPTERS;
       const end = chapters.length * 6;
       const at = (g: Row) => (over(g) ? end : chapters.indexOf(`${g.progress!.act ?? 0} ${g.progress!.chapter}`) * 6 + Math.min(g.progress!.round, 6));
       // each side spans 0 to 1 of its half, whatever its length
