@@ -31,6 +31,8 @@ function Day({ day, before = 0, after, children }: { day: string; before?: numbe
     </tr>
   );
 }
+/** A small button, for the lists' actions. */
+const Action = ({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={`px-2 py-0.5 text-xs ${className}`} {...props} />;
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
 /** Names in seat order, a repeated name once with its count: "Player 1, H ×3". */
@@ -441,18 +443,18 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
   return (
     <div className="text-sm">
       <div className="mb-3 flex items-center gap-2">
-        <button className="px-2 py-0.5 text-xs" disabled={!picked.some((e) => !isFixed(e))} onClick={() => mark(true)}>
+        <Action disabled={!picked.some((e) => !isFixed(e))} onClick={() => mark(true)}>
           Resolve{picked.length ? ` ${picked.filter((e) => !isFixed(e)).length}` : ""}
-        </button>
+        </Action>
         {all && (
-          <button className="px-2 py-0.5 text-xs" disabled={!picked.some(isFixed)} onClick={() => mark(false)}>
+          <Action disabled={!picked.some(isFixed)} onClick={() => mark(false)}>
             Reopen
-          </button>
+          </Action>
         )}
         {done > 0 && (
-          <button className="ml-auto px-2 py-0.5 text-xs" onClick={() => setAll(!all)}>
+          <Action className="ml-auto" onClick={() => setAll(!all)}>
             {all ? "Hide" : "Show"} {done} resolved
-          </button>
+          </Action>
         )}
       </div>
       <table className={LIST}>
@@ -501,43 +503,50 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
   );
 }
 
-/** Your reply to `f`, saved with `?k=`. The sender sees it on their next visit, until they dismiss it. */
+/** `f`'s text and your reply to it. Click either to write or edit the reply, saved with `?k=`. The sender sees it on their next visit, until they dismiss it. */
 function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] }) {
   const send = useMutation(api.feedback.reply);
   const router = useRouter();
   const [text, setText] = useState(f.reply ?? "");
   const [saved, setSaved] = useState(f.reply);
   const [open, setOpen] = useState(false);
-  if (!open)
-    return (
-      <div className="mt-1 flex items-baseline gap-2 text-xs">
-        {saved && (
-          <p className="m-0 border-l-2 border-white/30 pl-2 whitespace-pre-wrap">
-            {saved}
-            <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
-          </p>
-        )}
-        <button className="shrink-0 px-2 py-0.5 text-xs" onClick={() => setOpen(true)}>
-          {saved ? "Edit" : "Reply"}
-        </button>
-      </div>
-    );
   return (
-    <form
-      className="mt-1 flex max-w-xl flex-col gap-1"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send({ id: f._id, text, k: String(router.query.k ?? "") }).then(() => {
-          setSaved(text.trim() || undefined);
-          setOpen(false);
-        });
-      }}
-    >
-      <textarea autoFocus className="min-h-16 rounded bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} />
-      <button type="submit" className="primary self-start px-3 py-1">
-        Send reply
-      </button>
-    </form>
+    <>
+      <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
+        {f.text && <p className="m-0 break-words whitespace-pre-wrap">{f.text}</p>}
+        {!open &&
+          (saved ? (
+            <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 text-xs whitespace-pre-wrap">
+              {saved}
+              <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
+            </p>
+          ) : (
+            <p className="m-0 mt-1 text-xs opacity-40">Reply…</p>
+          ))}
+      </div>
+      {open && (
+        <form
+          className="mt-1 flex max-w-xl flex-col gap-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send({ id: f._id, text, k: String(router.query.k ?? "") }).then(() => {
+              setSaved(text.trim() || undefined);
+              setOpen(false);
+            });
+          }}
+        >
+          <textarea autoFocus className="min-h-16 rounded bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
+          <div className="flex gap-2">
+            <Action type="submit" className="primary">
+              Send reply
+            </Action>
+            <Action type="button" onClick={() => setOpen(false)}>
+              Cancel
+            </Action>
+          </div>
+        </form>
+      )}
+    </>
   );
 }
 
@@ -566,7 +575,6 @@ function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedb
               <td className="text-right whitespace-nowrap tabular-nums">{time(f._creationTime)}</td>
               <td>{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
               <td className="w-full max-w-0">
-                {f.text && <p className="m-0 break-words whitespace-pre-wrap">{f.text}</p>}
                 <Reply f={f} />
               </td>
               <td className="whitespace-nowrap tabular-nums opacity-70">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
