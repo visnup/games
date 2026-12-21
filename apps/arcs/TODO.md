@@ -48,7 +48,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 1. **Growth.** The user asked on 2026-12-21, and a Fable review shaped the order. Grow how many people come back and finish a game, then how many find the site.
    - **Count people, not seats.** Before 2026-12-21, each table made a new player id, kept only for the tab. So the dashboard's Players table counted seats: 334 "people" played 1 game. Now each device report carries the browser's id (`src/browser.ts`), and the Players table counts by it. The Progress tab's "Came back" table is the return rate: by the day each browser first played, how many played on a later day. It's the number every step below moves. Games before 2026-12-21 can't count.
    - **Split the bounces** (item 11) before building onboarding. Of the first 132 games, 45 had no pick by a person: curious clicks that no guide reaches. About 40 ended within 10 picks, mostly at the first card play or the first spend. Count those by device from `devices`. Then add hints for those two screens.
-   - **Cheap clarity.** A rules and guide link in the lobby and at the table.
+   - **Cheap clarity.** A guide link beside the rules link.
    - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids, before building invites or notifications.
    - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
    - **A shareable replay link,** from item 13. Then post to Reddit and BGG again.
