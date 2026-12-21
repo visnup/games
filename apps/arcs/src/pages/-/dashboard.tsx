@@ -108,38 +108,61 @@ function Windows({ devices }: { devices: { width: number; height: number }[] }) 
   );
 }
 
+/** How to split the progress chart's lines. */
+const GROUPS = { kind: "Game", seats: "Seats", bots: "Bots" };
+type Group = keyof typeof GROUPS;
+
 /**
- * How many games got to each round, a line per kind of game or per `by`: a retention curve. A finished
- * game counts all the way across, so the lines fall only where people left. The x axis runs six
- * rounds to a chapter, and in campaigns, through each act's chapters that some game reached.
+ * How many games got to each round, a line per group: a retention curve. Campaigns run left from the
+ * middle and the other games right, each side scaled to its own length. A finished game counts all
+ * the way out, so the lines fall only where people left. Each side runs six rounds to a chapter, and
+ * in campaigns, through each act's chapters that some game reached.
  */
-function Retention({ title, games, by = kind }: { title: string; games: Row[]; by?: (g: Row) => string }) {
+function Progress({ games }: { games: Row[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const group: Group = String(router.query.group) in GROUPS ? (String(router.query.group) as Group) : "kind";
   useEffect(() => {
-    const known = games.filter((g) => g.progress);
-    const chapters = [...new Set(known.map((g) => `${g.progress!.act ?? 0} ${g.progress!.chapter}`))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-    const at = (g: Row) => chapters.indexOf(`${g.progress!.act ?? 0} ${g.progress!.chapter}`) * 6 + Math.min(g.progress!.round, 6);
-    const end = chapters.length * 6;
-    const points = [...Map.groupBy(known, by)].flatMap(([k, gs]) => {
-      const reached = gs.map((g) => (over(g) ? end : at(g)));
-      return Array.from({ length: Math.max(...reached) + 1 }, (_, x) => ({ kind: k, x, games: reached.filter((r) => r >= x).length }));
+    const by = { kind, seats: bySeats, bots: strongest }[group];
+    const sides = [-1, 1].map((side) => {
+      const known = games.filter((g) => g.progress && !!g.campaign === side < 0);
+      const chapters = [...new Set(known.map((g) => `${g.progress!.act ?? 0} ${g.progress!.chapter}`))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const end = chapters.length * 6;
+      const at = (g: Row) => (over(g) ? end : chapters.indexOf(`${g.progress!.act ?? 0} ${g.progress!.chapter}`) * 6 + Math.min(g.progress!.round, 6));
+      // each side spans 0 to 1 of its half, whatever its length
+      const points = [...Map.groupBy(known, by)].flatMap(([k, gs]) => {
+        const reached = gs.map(at);
+        return Array.from({ length: Math.max(...reached) + 1 }, (_, x) => ({ key: k, line: `${side} ${k}`, x: (side * x) / end, games: reached.filter((r) => r >= x).length }));
+      });
+      const ticks = chapters.flatMap((c, i) => {
+        const [act, chapter] = c.split(" ");
+        // a campaign labels each act's first chapter, since its half has room for few
+        return act === "0" ? [{ x: (side * i * 6) / end, label: `Ch ${chapter}` }] : [{ x: (side * i * 6) / end, label: chapter === "1" ? `Act ${act}` : "" }];
+      });
+      return { points, ticks };
     });
-    const kinds = [...new Set(points.map((p) => p.kind))].sort((a, b) => (COLORS[a] && COLORS[b] ? Object.keys(COLORS).indexOf(a) - Object.keys(COLORS).indexOf(b) : a.localeCompare(b)));
-    const label = (x: number) => {
-      const [act, chapter] = (chapters[x / 6] ?? "").split(" ");
-      return act === "0" ? `Ch ${chapter}` : act ? `Act ${act} ch ${chapter}` : "";
-    };
+    const points = sides.flatMap((d) => d.points);
+    const ticks = sides.flatMap((d) => d.ticks);
+    const keys = [...new Set(points.map((p) => p.key))].sort((a, b) => (COLORS[a] && COLORS[b] ? Object.keys(COLORS).indexOf(a) - Object.keys(COLORS).indexOf(b) : a.localeCompare(b, undefined, { numeric: true })));
     const el = ref.current!;
     const draw = () =>
       el.replaceChildren(
         Plot.plot({
           width: el.clientWidth,
-          height: 220,
+          height: 280,
           style: dark,
-          x: { label: "round", domain: [0, end], ticks: chapters.map((_, i) => i * 6), tickFormat: label },
-          y: { label: "games", grid: true, zero: true },
-          color: kinds.every((k) => COLORS[k]) ? { domain: kinds, range: kinds.map((k) => COLORS[k]), legend: kinds.length > 1 } : { domain: kinds, scheme: "observable10", legend: true },
-          marks: [Plot.line(points, { x: "x", y: "games", stroke: "kind", curve: "step-after", tip: true })],
+          x: { domain: [-1, 1], axis: null },
+          y: { grid: true, zero: true, axis: null },
+          color: keys.every((k) => COLORS[k]) ? { domain: keys, range: keys.map((k) => COLORS[k]), legend: true } : { domain: keys, scheme: "observable10", legend: true },
+          marks: [
+            Plot.gridY({ strokeOpacity: 0.1 }),
+            Plot.axisY({ x: 0, anchor: "left", label: "games", labelAnchor: "top", tickSize: 0, dx: -4 }),
+            Plot.ruleX([0], { strokeOpacity: 0.4 }),
+            Plot.axisX({ ticks: ticks.map((t) => t.x), tickFormat: (x: number) => (x === 0 ? "start" : (ticks.find((t) => t.x === x)?.label ?? "")), label: null }),
+            Plot.text(["← campaigns"], { x: -1, frameAnchor: "top", textAnchor: "start", fillOpacity: 0.6 }),
+            Plot.text(["base and Leaders & Lore →"], { x: 1, frameAnchor: "top", textAnchor: "end", fillOpacity: 0.6 }),
+            Plot.line(points, { x: "x", y: "games", z: "line", stroke: "key", curve: "step-after", tip: true }),
+          ],
         }),
       );
     let width = 0;
@@ -153,10 +176,22 @@ function Retention({ title, games, by = kind }: { title: string; games: Row[]; b
     });
     resized.observe(el);
     return () => (cancelAnimationFrame(frame), resized.disconnect());
-  }, [games, by]);
+  }, [games, group]);
   return (
-    <div className="min-w-0">
-      <div className="label text-sm font-semibold">{title}</div>
+    <div className="w-full min-w-0">
+      <div className="flex items-baseline gap-3 text-sm">
+        <span className="label font-semibold">How far games got</span>
+        <label className="opacity-80">
+          Group by{" "}
+          <select className="rounded bg-black/30 px-1" value={group} onChange={(e) => void router.replace({ query: { ...router.query, group: e.target.value } }, undefined, { shallow: true })}>
+            {Object.entries(GROUPS).map(([g, name]) => (
+              <option key={g} value={g}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div ref={ref} />
     </div>
   );
@@ -267,12 +302,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
     <div className="mb-6 flex flex-wrap items-start gap-x-10 gap-y-6">
       {tab === "progress" && (
         <>
-          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2">
-            <Retention title="Base and Leaders & Lore" games={games.filter((g) => !g.campaign)} />
-            <Retention title="Campaigns" games={games.filter((g) => g.campaign)} />
-            <Retention title="Base and Leaders & Lore by seats" games={games.filter((g) => !g.campaign)} by={bySeats} />
-            <Retention title="Base and Leaders & Lore by bot" games={games.filter((g) => !g.campaign)} by={strongest} />
-          </div>
+          <Progress games={games} />
           <Tables games={games} />
           <Counts
             title="Players"
