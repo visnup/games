@@ -782,7 +782,7 @@ function rubble(game: Campaign) {
 }
 
 /** Marks a card or store with nothing on it. */
-const Empty = () => <span className="ml-1 opacity-50">—</span>;
+const Empty = ({ className = "ml-1" }: { className?: string }) => <span className={`${className} opacity-50`}>—</span>;
 
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
@@ -848,7 +848,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         {game.first === seat && (
           <span className="inline-flex items-center gap-1" data-tip={game.trust.length ? "The Imperial Trust. Resources kept here are frozen." : "The Imperial Trust, currently empty."}>
             <span className="mr-0.5 opacity-75">Trust</span>
-            {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <Empty />}
+            {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <Empty className="" />}
           </span>
         )}
         <span className="opacity-75" data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"} data-card={cardImage({ id: game.regent[seat] ? "AID06A" : "AID06B" })}>
