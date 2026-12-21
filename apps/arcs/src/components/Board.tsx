@@ -716,6 +716,7 @@ function Seats({
                     {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
                     {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
                     {id === "F503" && game instanceof Campaign && ` (${hearth(game, p.seat)})`}
+                    {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && (game.rubble.length ? ` (${rubble(game)})` : <Empty />)}
                     <Kept game={game} id={id} />
                   </span>
                 ))}
@@ -819,7 +820,8 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       ) : (
         <span className="opacity-60">no Fate yet</span>
       )}
-      {name && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
+      {/* a kept A or B Fate has no objective in Act III */}
+      {name && (game.objective[seat] || game.era < 3) && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
       {stores.map(
         ([label, rs]) =>
           rs.length > 0 && (
@@ -832,11 +834,6 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       {fate === "F8" && game.faith.length > 0 && (
         <span className="font-numbers whitespace-nowrap" data-tip="The Faithful action card stack">
           <span className="opacity-75">Faithful</span> {game.faith.length}
-        </span>
-      )}
-      {fate === "F11" && game.rubble.length > 0 && (
-        <span className="font-numbers whitespace-nowrap" data-tip="The buildings on the Breaking Worlds card" data-card={cardImage({ id: "F1103B" })}>
-          <span className="opacity-75">Breaking Worlds</span> {rubble(game)}
         </span>
       )}
       {game.members[seat] && (
