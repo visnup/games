@@ -7,6 +7,9 @@ export function browser(make = true) {
     localStorage.removeItem("sender");
   }
   let id = localStorage.getItem("id") ?? undefined;
-  if (!id && make) localStorage.setItem("id", (id = crypto.randomUUID()));
+  if (!id && make) localStorage.setItem("id", (id = random()));
   return id;
 }
+
+// randomUUID needs a secure context, and http on the LAN isn't one
+const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
