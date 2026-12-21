@@ -13,7 +13,7 @@ export const STAR =
 export const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
-// cube, jar-label, rocket, sparkle, eye, crown, city, person, hand-fist, question-mark, and the planet ID symbols triangle, moon and hexagon. Each is its tint at 20%, then its outline.
+// cube, jar-label, rocket, sparkle, eye, crown, city, person, hand-fist, question-mark, and the planet ID symbols navigation-arrow, moon and hexagon. Each is its tint at 20%, then its outline. An empty outline strokes the tint.
 const ICONS: Record<string, [string, string]> = {
   material: [
     "M128,129.09V232a8,8,0,0,1-3.84-1l-88-48.16a8,8,0,0,1-4.16-7V80.2a8,8,0,0,1,.7-3.27Z",
@@ -55,10 +55,7 @@ const ICONS: Record<string, [string, string]> = {
     "M216,40V216a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V40A16,16,0,0,1,56,24H200A16,16,0,0,1,216,40Z",
     "M192,96c0,28.51-24.47,52.11-56,55.56V160a8,8,0,0,1-16,0V144a8,8,0,0,1,8-8c26.47,0,48-17.94,48-40s-21.53-40-48-40S80,73.94,80,96a8,8,0,0,1-16,0c0-30.88,28.71-56,64-56S192,65.12,192,96Zm-64,96a16,16,0,1,0,16,16A16,16,0,0,0,128,192Z",
   ],
-  "▲": [
-    "M215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22c6.3-11,22.52-11,28.82,0l87.46,151.87C236,202.79,228.08,216,215.46,216Z",
-    "M236.8,188.09,149.35,36.22a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.34,24.34,0,0,0,40.55,224h174.9a24.34,24.34,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8Z",
-  ],
+  "▲": ["M152,152,234.35,129a8,8,0,0,0,.27-15.21l-176-65.28A8,8,0,0,0,48.46,58.63l65.28,176a8,8,0,0,0,15.21-.27Z", ""],
   "☾": [
     "M227.89,147.89A96,96,0,1,1,108.11,28.11,96.09,96.09,0,0,0,227.89,147.89Z",
     "M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z",
@@ -102,13 +99,17 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
       </svg>
     );
   const [tint, outline] = ICONS[name];
+  // turned to stand as printed on the map: the arrow points up, the moon opens like a C
+  const turn = name === "▲" || name === "☾" ? "rotate(45 128 128)" : undefined;
   // the agent's glyph spans 32 to 224, so its counts sit as close as other pieces'
   const narrow = name === "agent";
   return (
     <svg viewBox={narrow ? "32 0 192 256" : "0 0 256 256"} fill={color} role="img" aria-label={name} {...props} style={narrow ? { width: "auto", ...props.style } : props.style}>
       <title>{name}</title>
-      <path d={tint} fill={field} opacity={field ? 1 : 0.2} />
-      <path d={outline} />
+      <g transform={turn}>
+        <path d={tint} fill={field} opacity={field ? 1 : 0.2} />
+        {outline ? <path d={outline} /> : <path d={tint} fill="none" stroke={color} strokeWidth={16} strokeLinejoin="round" />}
+      </g>
     </svg>
   );
 }
