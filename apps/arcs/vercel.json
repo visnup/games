@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "node scripts/preflight.ts --deployment '' && pnpm convex deploy --cmd 'pnpm build'"
+  "buildCommand": "{ [ -z \"$SECRET\" ] || pnpm convex env set SECRET \"$SECRET\"; } && node scripts/preflight.ts --deployment '' && pnpm convex deploy --cmd 'pnpm build'"
 }
