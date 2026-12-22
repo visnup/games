@@ -1443,17 +1443,19 @@ export class Campaign extends Game {
     this.adj = this.adj.slice();
     this.adj[TWISTED] = [0, 1, 2, 3, 4, 5].map((c) => c * 4 + this.twist).filter((s) => !this.blocked[s]);
   }
-  /** Places a Passage token on `gate`. Its ships, Blight, Flagships and Golems go to the Twisted Passage, and its buildings to their supplies. */
-  breach(gate: number) {
+  /** Places a Passage token on `gate`. Its ships, Blight, Flagships and Golems go to the Twisted Passage, except at setup, and its buildings to their supplies. */
+  breach(gate: number, setup = false) {
     this.passages.push(gate);
-    for (let o = 0; o < this.fresh[gate].length; o++) {
+    for (let o = 0; o < this.fresh[gate].length && !setup; o++) {
       this.fresh[TWISTED][o] += this.fresh[gate][o];
       this.damaged[TWISTED][o] += this.damaged[gate][o];
       this.fresh[gate][o] = this.damaged[gate][o] = 0;
     }
-    for (const f of this.flagship) if (f?.system === gate) f.system = TWISTED;
-    for (const g of this.golems) if (g.system === gate) g.system = TWISTED;
-    this.witnesses = this.witnesses.map((s) => (s === gate ? TWISTED : s));
+    if (!setup) {
+      for (const f of this.flagship) if (f?.system === gate) f.system = TWISTED;
+      for (const g of this.golems) if (g.system === gate) g.system = TWISTED;
+      this.witnesses = this.witnesses.map((s) => (s === gate ? TWISTED : s));
+    }
     for (const b of this.buildings[gate]) if (b) this.restore(b.owner, b.kind === "city" ? CITY : STARPORT);
     this.buildings[gate] = [];
     this.blocked = this.blocked.slice();
@@ -3902,7 +3904,8 @@ export class Campaign extends Game {
       }
       case "passage":
         this.stack.pop();
-        return this.breach(c.system);
+        // the Gate Wraith's setup resolves only step 3 of Breaking Gates
+        return this.breach(c.system, true);
       case "move": {
         if (t.t === "storm") return this.hop(t.seat, c, false, 0);
         if (t.t !== "golemAct") break;

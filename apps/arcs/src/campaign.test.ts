@@ -4553,13 +4553,15 @@ test("Gate Wraith: a Catapult from a planet into its gate places a Passage and b
   assert.deepEqual([g.objective[0], g.fresh.length, g.knows(0, "F2202")], [21, SYSTEMS + 1, true]);
   const p = g.players[0];
   for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
-  // setup's Passage on gate 2.0 takes its pieces to the Twisted Passage
+  // F2201A step 3: "Place one on any gate. Resolve step 3 of Breaking Gates & Placing Passages", so its ships stay on the gate
   g.fresh[4][1] = 2;
   g.players[1].ships -= 2;
   g.stack.push({ t: "passage", seat: 0 });
   assert.ok(g.options(g.stack.at(-1)!)!.some((c) => c.kind === "passage" && c.system === 4));
   g.apply({ kind: "passage", system: 4 });
-  assert.deepEqual([g.passages, g.fresh[TWISTED][1], g.fresh[4][1], g.adj[4], g.adj[5].includes(TWISTED), g.adj[5].includes(4)], [[4], 2, 0, [], true, false]);
+  assert.deepEqual([g.passages, g.fresh[TWISTED][1], g.fresh[4][1], g.adj[4], g.adj[5].includes(TWISTED), g.adj[5].includes(4)], [[4], 0, 2, [], true, false]);
+  // the Rival's 2 ships to the Twisted Passage, for what follows
+  [g.fresh[4][1], g.fresh[TWISTED][1]] = [0, 2];
   // Breaking Gates: 1.1 into 1.0
   g.buildings[1] = g.buildings[1].map((b, i) => (i ? b : { owner: 0, kind: "starport", damaged: false }));
   p.starports--;
