@@ -1061,7 +1061,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
       : [];
   if (!p.captives.some(Boolean) && !favors.some(Boolean) && !trophies.length && !tokens.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
-  const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>*]:align-middle";
+  const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>.count]:align-top";
   return (
     <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3">
       {p.captives.some(Boolean) && (
