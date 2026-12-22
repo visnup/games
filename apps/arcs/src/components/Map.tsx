@@ -795,11 +795,11 @@ function TokenImage({ token: t }: { token: Token }) {
 
 /**
  * Each ship icon's side, so its drawing is the piece's size in arcs-ttpg: a ship is 3.0 by 1.2, drawn on
- * the diagonal, Imperial ships included. The Flagship is 2.7 by 3.8. Each divides by how
+ * the diagonal. An Imperial ship is 3.5 long, and its path is 318 long in a 277 box to the ship's 314 in 257.
+ * The Flagship is 2.7 by 3.8. Each divides by how
  * much of its icon's box the drawing fills. Blight draws as its round token, 2.7 across: the shaded side
  * is damaged.
  */
-// the Imperial ship is 3.5 long to a ship's 3 (arcs-ttpg's meeples), and its path is 318 long in a 277 box to the ship's 314 in 257
 const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, imperial: ((4.2 / Math.SQRT2 / 0.998) * 3.5 * 314 * 277) / (3 * 257 * 318), broken: 4.2 / Math.SQRT2 / 0.962, flagship: 3.8 / 0.966, blight: 2.7 };
 /** Where each icon's nose points, in degrees clockwise from the right. */
 const NOSE: Record<string, number> = { ship: -135, imperial: -135, broken: -135 };

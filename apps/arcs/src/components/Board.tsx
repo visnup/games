@@ -998,9 +998,9 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
 const count = (k: number, kind: string) => `${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`;
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
-const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number] | "imperial" | "blight"; leads?: boolean }) => (
+const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number] | "imperial"; leads?: boolean }) => (
   <span className="font-numbers inline-flex items-center gap-0.5" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
-    <Icon name={kind} color={color} field={leads || kind === "blight" ? color : "none"} className="size-3.5" />
+    <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
     {k}
   </span>
 );
@@ -1188,13 +1188,20 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
           {(
             [
               [game.E, game.imperial, "imperial", "Imperial ships"],
-              [game.B, game.blight, "blight", "Blight"],
+              [game.B, game.blight, null, "Blight"],
               [game.F, game.freeCities, "city", "Free cities"],
               [game.F, game.freeStarports, "starport", "Free starports"],
             ] as const
           ).map(([o, k, kind, label]) => (
             <span key={label} className={k > 0 ? "" : "opacity-40"} data-tip={`${Math.max(0, k)} ${label} in the supply`}>
-              <Pieces color={tint(game, o)} k={Math.max(0, k)} kind={kind} />
+              {kind ? (
+                <Pieces color={tint(game, o)} k={Math.max(0, k)} kind={kind} />
+              ) : (
+                <span className="font-numbers inline-flex items-center gap-0.5">
+                  <Token cell={35} back tip={`${Math.max(0, k)} ${label} in the supply`} />
+                  {Math.max(0, k)}
+                </span>
+              )}
             </span>
           ))}
         </div>
