@@ -473,7 +473,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       >
         {!wide && play}
         <Ambitions game={game} you={seat} />
-        {game instanceof Campaign && <Empire game={game} />}
+        {game instanceof Campaign && <Empire game={game} who={who} />}
         <Court game={game} decision={mine} choose={choose} />
         {log}
       </div>
@@ -1386,7 +1386,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
 }
 
 /** The Empire in a campaign: the Policies, the one in force with its Govern edict card on hover, and the Laws in the rules booklet. Govern with Authority replaces Govern the Imperial Reach in the Steward's Act III. */
-function Empire({ game }: { game: Campaign }) {
+function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
   const name = (g: Govern) => `${g[0].toUpperCase()}${g.slice(1)}`;
   const [now, ...rest] = game.govern;
   const edict = (g: Govern) => cardImage({ id: (game.laws.includes("F124") ? { war: "F124", escalation: "F125", peace: "F126" } : { war: "AID03", peace: "AID04", escalation: "AID05" })[g] });
@@ -1455,6 +1455,26 @@ function Empire({ game }: { game: Campaign }) {
                   ))}
                 </div>
               )
+            );
+          })}
+        </div>
+      )}
+      {game.monopolies.length > 0 && (
+        <div className="flex items-center gap-1 text-xs">
+          <span className="opacity-75">Monopolies</span>
+          {RESOURCES.map((r, i) => {
+            const holder = game.monopolies[i];
+            const gone = game.retired.includes(i);
+            const name = `The ${r[0].toUpperCase()}${r.slice(1)} Monopoly`;
+            return (
+              <span
+                key={r}
+                className={`inline-flex ${gone ? "opacity-30" : ""}`}
+                style={holder !== null ? { boxShadow: `0 2px ${SEATS[holder]}` } : undefined}
+                data-tip={gone ? `${name} is scrapped. No one can take it again.` : holder !== null ? `${name} is ${who(holder)}'s.` : `${name} is open. A player with more than half the ${r} in play takes it.`}
+              >
+                <Resource r={r} className="size-3.5" />
+              </span>
             );
           })}
         </div>
