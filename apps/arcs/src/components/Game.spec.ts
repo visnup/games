@@ -48,7 +48,7 @@ test("plays a whole game against Hard", async ({ page }) => {
 test("plays a whole campaign", async ({ page }) => {
   test.setTimeout(300e3);
   await page.goto(`/${randomUUID()}`);
-  await page.getByLabel("The Blighted Reach campaign").check();
+  await page.getByLabel("The Blighted Reach").check();
   await page.getByRole("button", { name: "Deal 3 players" }).click();
   await expect(page.getByText("Act 1").first()).toBeVisible();
   await playToTheEnd(page, 30e3);
@@ -96,4 +96,16 @@ test("two people at one table each see the game", async ({ browser }) => {
   await a.getByRole("button", { name: "Remove bot" }).first().click();
   await a.getByRole("button", { name: "Deal 3 players" }).click();
   for (const page of [a, b]) await expect(page.getByText(/\(you\)/)).toBeVisible();
+});
+
+test("closing a tab leaves the table at once", async ({ browser }) => {
+  const url = `/${randomUUID()}`;
+  // browser.newPage()'s close would end its whole context before the page unloads
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  await a.goto(url);
+  await expect(a.getByRole("button", { name: "Deal 3 players" })).toBeVisible();
+  await b.goto(url);
+  await expect(a.getByRole("button", { name: "Deal 4 players" })).toBeVisible();
+  await b.close({ runBeforeUnload: true });
+  await expect(a.getByRole("button", { name: "Deal 3 players" })).toBeVisible({ timeout: 5e3 });
 });

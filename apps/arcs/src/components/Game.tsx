@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
@@ -13,6 +13,7 @@ const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold trac
 export function Game({ table }: { table: string }) {
   const join = useMutation(api.players.join);
   const ping = useMutation(api.players.ping);
+  const { url } = useConvex();
   const rename = useMutation(api.players.rename);
   const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
   const joining = useRef(false);
@@ -44,6 +45,20 @@ export function Game({ table }: { table: string }) {
     }, 5e3);
     return () => clearInterval(interval);
   }, [ping, player]);
+
+  useEffect(() => {
+    if (!player) return;
+    // a closing page drops what it sends over Convex's WebSocket
+    const left = () =>
+      void fetch(`${url}/api/mutation`, {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: "players:leave", args: { id: player.id }, format: "json" }),
+      });
+    addEventListener("pagehide", left);
+    return () => removeEventListener("pagehide", left);
+  }, [url, player]);
 
   // the home page lists only the tables where you hold a seat
   const seated = !!player && !!game?.seats.some((s) => "player" in s && s.player === player.id);
@@ -107,13 +122,13 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
               <li key={p._id} className={row}>
                 <input
                   aria-label="Your name"
-                  className="min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-black"
+                  className="-ml-2 min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-black"
                   value={name}
                   placeholder={`Player ${p.seat + 1}`}
                   maxLength={24}
                   onChange={(e) => setName(e.target.value)}
                 />
-                <span className="text-sm opacity-75">you</span>
+                <span className="w-7 text-center text-sm opacity-75">you</span>
               </li>
             ) : (
               <li key={p._id} className={row}>
@@ -155,10 +170,10 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
           <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => setLeaders(e.target.checked)} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
-          The Blighted Reach campaign
+          The Blighted Reach
           <input type="checkbox" className="size-4" checked={campaign} disabled={total > 4} onChange={(e) => setCampaign(e.target.checked)} />
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => setSplit(e.target.checked)} />
         </label>
