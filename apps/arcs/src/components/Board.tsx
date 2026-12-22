@@ -709,9 +709,23 @@ function Seats({
               {p.outrage.length > 0 && (
                 <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
                   <span className="opacity-75">Outrage</span>
-                  {p.outrage.map((r) => (
-                    <Resource key={r} r={r} className="ml-1 inline size-3.5 align-[-0.25em]" />
-                  ))}
+                  {p.outrage.map((r) => {
+                    // Sower of Division: a Partisan's agent on the slot
+                    const sower = game instanceof Campaign ? game.sown.find((x) => x.on === p.seat && x.r === r) : undefined;
+                    return sower ? (
+                      <span
+                        key={r}
+                        className="ml-1 inline-flex"
+                        style={{ boxShadow: `0 2px ${tint(game, sower.seat)}` }}
+                        data-tip={`${who(sower.seat)}'s agent, from Sower of Division`}
+                        data-card={cardImage({ id: "F625" })}
+                      >
+                        <Resource r={r} className="inline size-3.5" />
+                      </span>
+                    ) : (
+                      <Resource key={r} r={r} className="ml-1 inline size-3.5 align-[-0.25em]" />
+                    );
+                  })}
                 </span>
               )}
               <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
