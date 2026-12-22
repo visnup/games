@@ -40,6 +40,21 @@ test("moves ships on the map", async ({ page }) => {
   expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
+test("seizing waits behind an option", async ({ page }) => {
+  test.setTimeout(10e3);
+  await page.goto(`/${randomUUID()}`);
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  const box = page.locator("[data-decision]");
+  const seize = box.getByRole("button", { name: "Seize the initiative…" });
+  const undo = page.getByTitle("Take back your last pick");
+  await play(page, seize, ending);
+  await seize.click();
+  await expect(box.getByText("Seize the initiative with…")).toBeVisible();
+  await undo.click();
+  await box.getByRole("button", { name: "End my turn" }).click();
+  await expect(seize).toBeHidden();
+});
+
 test("plays a last chapter against Hard, then starts a new game", async ({ page }) => {
   test.setTimeout(20e3);
   await startAt(page, { bots: ["hard"] }, (g) => g.chapter === 5);

@@ -144,18 +144,22 @@ export const decide = mutation({
     if (!decision || decision.seat !== seat) throw new ConvexError("not your decision");
     if (!decision.options[choice]) throw new ConvexError(`decision ${n} has no option ${choice}`);
     // picks in a row, like a battle's hits, each the same seat's
+    let last = decision.options[choice];
+    let turn = g.turn; // as of `last`: a pick not to seize comes before the turn
     if (then.length) {
       const h = g.clone();
       h.apply(decision.options[choice]);
       for (const t of then) {
         const d = h.decision();
         if (!d || d.seat !== seat || !d.options[t]) throw new ConvexError("not your decision");
-        h.apply(d.options[t]);
+        last = d.options[t];
+        turn = h.turn;
+        h.apply(last);
       }
     }
     // a turn that ran out of actions waits for its player, unless they chose to end it
     let held: number | undefined;
-    if (g.turn?.seat === seat && decision.options[choice]?.kind !== "done") {
+    if (turn?.seat === seat && last.kind !== "done") {
       const next = replay({ ...setup(game), bots: [] }, [...past, choice, ...then]);
       if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
     }

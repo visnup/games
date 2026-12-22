@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hard } from "./hard.ts";
-import { replay, undoTo } from "./replay.ts";
+import { replay, undoTo, unseized } from "./replay.ts";
 
 test("a game replays the same from its picks", () => {
   for (const players of [2, 3, 4]) {
@@ -69,4 +69,19 @@ test("a person may take back picks past bots' picks, but not past another person
     for (const j of undoTo(r, 0, [false, false, "default"])) assert.ok(!r.seats.slice(j).includes(1));
   }
   assert.ok(past > 0);
+});
+
+test("a turn's first options show without passing up seizing first", () => {
+  let asked = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const { made } = replay({ players: 3, seed, bots: Array(3).fill("default") }, []);
+    let expected: ReturnType<typeof unseized> = null;
+    replay({ players: 3, seed, bots: [] }, made, {}, (g, d, c) => {
+      // Medium never seizes, so its next decision is the one shown early
+      if (expected) assert.deepEqual([d.seat, d.options], [expected.decision.seat, expected.decision.options]);
+      expected = c.kind === "seize" && !c.card ? unseized(g, d) : null;
+      if (expected) asked++;
+    });
+  }
+  assert.ok(asked > 100);
 });

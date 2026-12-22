@@ -85,3 +85,18 @@ export function undoTo({ game, n, drawn, seats }: ReturnType<typeof replay>, sea
   }
   return out;
 }
+
+/**
+ * The game and your next decision if you don't seize, and the option that says so, so the board can
+ * ask both at once. Null when it isn't your turn next, or when `d` offers more than seizing, like
+ * Galactic Bards' declaring.
+ */
+export function unseized(game: Game, d: Decision | null) {
+  const pass = d?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1;
+  if (!d || pass < 0 || !d.options.every((c) => c.kind === "seize" || c.kind === "outrage")) return null;
+  let draws = 0;
+  const next = Object.assign(game.clone(), { rng: () => (draws++, 0) });
+  next.apply(d.options[pass]);
+  const decision = next.decision();
+  return !draws && decision?.seat === d.seat && next.turn?.seat === d.seat ? { game: next, decision, pass } : null;
+}

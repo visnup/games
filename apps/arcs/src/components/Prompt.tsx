@@ -66,6 +66,8 @@ export function Prompt({
   setPicking,
   choose,
   chooseAll,
+  seize,
+  seizing,
   battle,
 }: {
   game: Game;
@@ -77,10 +79,14 @@ export function Prompt({
   choose: (i: number) => void;
   /** Makes several picks in a row, like a battle's hits. */
   chooseAll?: (picks: number[]) => void;
+  /** Shows what to seize the initiative with, while that's still open. */
+  seize?: () => void;
+  /** Picking what to seize with, where the undo arrow is the way out. */
+  seizing?: boolean;
   /** The battle under way, under the heading. */
   battle?: ReactNode;
 }) {
-  const options = decision.options.map((c, i) => ({ c, i }));
+  const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card));
   const { at, to } = picking;
   const groups = useMemo(() => (chooseAll ? batches(game, decision, who) : null), [chooseAll, game, decision, who]);
   const turn = game.turn?.seat === seat ? game.turn : null;
@@ -174,7 +180,7 @@ export function Prompt({
     const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
     return (
       <>
-        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : "Your decision")}
+        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : seizing ? "Seize the initiative with…" : "Your decision")}
         {(moves.length > 0 || battles.length > 0) && (
           <p className="hint -mx-2 mt-0 mb-2 px-2">
             {[moves.length && "move ships", battles.length && "battle"]
@@ -185,6 +191,13 @@ export function Prompt({
           </p>
         )}
         <ul className="-mx-2 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
+          {seize && (
+            <li>
+              <button className="option w-full px-2 text-left" onClick={seize}>
+                Seize the initiative…
+              </button>
+            </li>
+          )}
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (

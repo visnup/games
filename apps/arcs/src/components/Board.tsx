@@ -15,7 +15,7 @@ import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITH
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
-import { replay, setup, undoTo } from "../replay.ts";
+import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, tint } from "./seats";
@@ -191,16 +191,24 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
   const { decision, n } = replayed;
-  const game = past ?? replayed.game;
   const caught = at === saved.log.length && viewing === null;
+  // few seize, so your turn's first options show at once, with seizing one of them
+  const [seizing, setSeizing] = useState(-1);
+  const unseize = useMemo(() => unseized(replayed.game, replayed.decision), [replayed]);
+  const early = caught && decision?.seat === seat && seizing !== n ? unseize : null;
+  const game = past ?? early?.game ?? replayed.game;
   const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
   const decide = useMutation(api.games.decide);
   const nudge = useMutation(api.games.nudge);
   const replace = useMutation(api.games.replace);
   const take = useMutation(api.games.take);
   const undo = useMutation(api.games.undo);
-  const back = at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots) : [];
-  const undoBack = (to: number) => undo({ game: saved._id, player: me!, n, to });
+  // taking back a turn's first pick takes back not seizing too
+  const back = (at === saved.log.length ? undoTo(replayed, seat, setup(saved).bots) : []).filter((k, i, all) => {
+    const before = picks[k - 1]?.choice;
+    return !(all[i + 1] === k - 1 && before.kind === "seize" && !before.card);
+  });
+  const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to }));
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
@@ -208,7 +216,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   // a turn that ran out of actions, until its player confirms it
   const held = caught ? saved.held : undefined;
   const confirm = useMutation(api.games.confirm);
-  const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? decision : null;
+  const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? (early?.decision ?? decision) : null;
   useEffect(() => {
     showing(saved._id);
     return () => showing();
@@ -218,12 +226,15 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const made = (e: unknown) => {
     if (!(e instanceof ConvexError && e.data === "that decision has been made")) throw e;
   };
-  const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i }).catch(made);
-  const chooseAll = (picks: number[]) => decide({ game: saved._id, player: me!, n, choice: picks[0], then: picks.slice(1) }).catch(made);
+  const chooseAll = (picks: number[]) => {
+    const [choice, ...then] = early ? [early.pass, ...picks] : picks;
+    return decide({ game: saved._id, player: me!, n, choice, then }).catch(made);
+  };
+  const choose = (i: number) => chooseAll([i]);
   const [open, setOpen] = useState(true);
   const folds = viewing === null && (!!mine || !!scoring || game.over);
   const unpicked = unpick(picking);
-  const undoes = viewing === null && (!!unpicked || back.length > 0);
+  const undoes = viewing === null && (!!unpicked || seizing === n || back.length > 0);
   const pad = ["", "pr-6", "pr-14"][+folds + +undoes];
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
@@ -250,7 +261,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const box = useRef<HTMLElement>(null);
   const play = (
     <>
-      <Round game={game} who={who} pass={mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1} choose={choose} />
+      <Round game={game} who={who} pass={seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1)} choose={choose} />
       {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
     </>
   );
@@ -342,13 +353,17 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       )}
       <section
         ref={box}
-        data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? n : undefined}
+        data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
         className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
           {undoes && (
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (unpicked ? setPicking(unpicked) : setViewing(back[0]))} title="Take back your last pick">
+            <button
+              className="bg-transparent p-1 text-white opacity-50 hover:opacity-100"
+              onClick={() => (unpicked ? setPicking(unpicked) : seizing === n ? setSeizing(-1) : setViewing(back[0]))}
+              title="Take back your last pick"
+            >
               <Undo className="block size-4" />
             </button>
           )}
@@ -420,7 +435,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </>
         ) : mine ? (
           <Prompt
-            key={n}
+            key={`${n} ${!!early}`}
             game={game}
             seat={seat}
             who={who}
@@ -429,6 +444,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             setPicking={setPicking}
             choose={choose}
             chooseAll={chooseAll}
+            seize={early ? () => (setPicking({ at: null, to: null }), setSeizing(n)) : undefined}
+            seizing={seizing === n}
             battle={game.battle && <Fight game={game} who={who} at={hitting(mine) ? game.battle.rolled : undefined} />}
           />
         ) : (
