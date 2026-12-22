@@ -384,6 +384,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Take the Banner at ${at(c.system)} as a Trophy`;
     case "freeze":
       return "Freeze it among my Captives";
+    case "break": {
+      const { system } = g.stack.at(-1) as { system: number };
+      const b = c.slot === null ? null : g.buildings[system][c.slot];
+      if (!b) return "Break nothing";
+      return `Break ${b.owner === seat ? "my" : b.owner === g.F ? "the Free" : `${who(b.owner)}'s`} ${b.kind}`;
+    }
+    case "precede":
+      return c.cartel ? "The Relic Cartel first" : "The Redeemer's Relics first";
     case "relics":
       return c.k ? `Return ${c.k} Relic${c.k > 1 ? "s" : ""}` : "Keep my Relics";
     case "guess":
