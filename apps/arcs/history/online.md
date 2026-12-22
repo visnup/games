@@ -45,3 +45,11 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - Blight as a ship (2026-12-22): Trophies, Blight Hunger and the battle panel drew Blight as green ships, and the last drew Imperial ships as players'.
 - Thumbs (2026-12-22): of the 4 pieces of feedback in production, none had a rating. A 👍 or 👎 only selected, and saved with Send. It saves on its click now. Clicking the words "How was it?" also used to select 👍.
 - Your tables (2026-12-22): each line reads from your seat, like "Leaders & Lore · 3p vs Hard · Chapter 2", and a finished game says whether you won. `usage:tables` takes names from the game's seats now. It read `players`, which every ping rewrites.
+- Where people quit (2026-12-22): production's export, 371 games by one person since the Reddit post on 2026-12-18. 42 finished, 19 had a pick in the last 12 hours, and 310 stopped. I count a game as stopped after 12 idle hours: none of 5,725 timed gaps between picks was longer and then resumed.
+  - Of the 310: 113 with no pick, 45 more before a first card, 70 between the first card and the second, and 82 later.
+  - The first turn: 70 of 194 (36%, 95% interval 30 to 43%) stopped between the first card and the second, against 13 of 124 (10%) between the second and the third. It was 41% on 12-18 and 12-19, and 28% since (p = 0.09). The base game lost 46%, and Leaders & Lore 24%.
+  - The campaign: 42 of 75 stopped before a card.
+  - No pick: 48% of base games for 3 against Medium, the lobby's default, and 20% of the rest. Half closed the tab within 25 seconds of the deal.
+  - Past the first pick, people stopped at a card choice 2 to 3 times as often as at other decisions as deep in the game. A card choice also follows the wait for the bots, so this can't say which one loses them. Spending a resource showed no excess: 30 stops, 38 expected.
+  - Phones against desktops: no pick 12 of 34 against 19 of 82 (p = 0.25), and the first turn 9 of 20 against 12 of 58 (p = 0.04, one of several device tests).
+  - Limits: most games have no browser id, so one person can count twice. Of 56 people I could follow whose first game stopped within 10 picks, 13 dealt another.
