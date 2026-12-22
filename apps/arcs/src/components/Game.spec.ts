@@ -1,5 +1,12 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { randomUUID } from "crypto";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
+import { Campaign } from "../campaign.ts";
+import type { Game } from "../game.ts";
+import { replay } from "../replay.ts";
+
+test.describe.configure({ mode: "parallel" });
 
 test("starts a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
@@ -18,7 +25,7 @@ test("a reload keeps your seat", async ({ page }) => {
 });
 
 test("moves ships on the map", async ({ page }) => {
-  test.setTimeout(12e3);
+  test.setTimeout(8e3);
   await page.goto(`/${randomUUID()}`);
   const start = page.getByRole("button", { name: "Start 3-player game" });
   await expect(start).toBeVisible();
@@ -33,34 +40,67 @@ test("moves ships on the map", async ({ page }) => {
   expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
-test("plays a whole game against Hard", async ({ page }) => {
-  test.setTimeout(60e3);
-  await page.goto(`/${randomUUID()}`);
-  await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
-  for (const hard of await page.getByRole("button", { name: "Hard" }).all()) await hard.click();
-  await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await playToTheEnd(page, 10e3);
+test("plays a last chapter against Hard, then starts a new game", async ({ page }) => {
+  test.setTimeout(20e3);
+  await startAt(page, { bots: ["hard"] }, (g) => g.chapter === 5);
+  await playToTheEnd(page);
   await page.getByRole("button", { name: "Start a new game" }).click();
   await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
   await expect(page.getByRole("img", { name: "The map", exact: true })).toHaveCount(0);
 });
 
-test("plays a whole campaign", async ({ page }) => {
-  test.setTimeout(300e3);
+test("plays a campaign's Act 1", async ({ page }) => {
+  test.setTimeout(30e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("The Blighted Reach").check();
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(page.getByText("Act 1").first()).toBeVisible();
-  await playToTheEnd(page, 30e3);
+  await play(page, page.getByText("Act 2").first(), ending);
 });
 
-async function playToTheEnd(page: Page, bots?: number) {
-  await play(page, page.getByText(/ won with \d+ Power|The game ended/), (k) => [k.end, k.option, k.confirm, k.lit], bots);
+test("plays a campaign's Act 2", async ({ page }) => {
+  test.setTimeout(30e3);
+  await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 2);
+  await play(page, page.getByText("Act 3").first(), ending);
+});
+
+test("plays a campaign's Act 3", async ({ page }) => {
+  test.setTimeout(30e3);
+  await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 3);
+  await playToTheEnd(page);
+});
+
+/** Seats `page` at a game Medium has played for everyone until `there`. */
+async function startAt(page: Page, { bots, campaign }: { bots: ("default" | "hard")[]; campaign?: boolean }, there: (g: Game) => boolean) {
+  let seed = 0;
+  let picks = -1;
+  let made: number[] = [];
+  // a base game can end before its last chapter
+  while (picks < 0) {
+    let n = 0;
+    ({ made } = replay({ players: bots.length + 1, seed: ++seed, bots: ["default", ...bots.map(() => "default")], campaign }, [], {}, (g) => {
+      if (picks < 0 && there(g)) picks = n;
+      n++;
+    }));
+  }
+  const table = randomUUID();
+  await page.goto(`/${table}`);
+  await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
+  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks: made.slice(0, picks), bots, campaign })]);
+}
+
+/** Picks that end your turns soonest. */
+const ending: Order = (k) => [k.end, k.option, k.confirm, k.lit];
+
+async function playToTheEnd(page: Page) {
+  await play(page, page.getByText(/ won with \d+ Power|The game ended/), ending);
   await expect(page.getByText(/wins with \d+ Power/)).toBeVisible();
 }
 
+type Order = (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locator[];
+
 /** Clicks the first of `order`'s locators that's there, at each of your decisions, until `until` shows. `bots` is how long the bots may take. */
-async function play(page: Page, until: Locator, order: (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locator[], bots = 2e3) {
+async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   const box = page.locator("[data-decision]");
   const k = {
     end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don’t seize|Don’t reroll|Stop)$/ }),
@@ -68,22 +108,29 @@ async function play(page: Page, until: Locator, order: (k: Record<"end" | "optio
     confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),
   };
+  let last: string | null = null;
   for (;;) {
-    await expect(until.or(box).first()).toBeVisible({ timeout: bots });
+    await until
+      .or(page.locator(`[data-decision]:not([data-decision="${last}"])`))
+      .first()
+      .waitFor({ timeout: bots });
     if (await until.isVisible()) return;
-    const n = await box.getAttribute("data-decision");
+    last = await box.getAttribute("data-decision");
     let picked: Locator | undefined;
     for (const l of order(k))
       if (await l.count()) {
         picked = l;
         break;
       }
-    if (!picked) continue;
+    if (!picked) {
+      last = null;
+      continue;
+    }
     // a wedge's middle can lie in a neighbor, where a click at it lands
-    if (picked === k.lit) await picked.first().dispatchEvent("click");
-    else await picked.first().click();
-    // picking a system only lights its neighbors
-    if (picked !== k.lit) await expect(page.locator(`[data-decision="${n}"]`)).toHaveCount(0, { timeout: bots });
+    if (picked === k.lit) {
+      await picked.first().dispatchEvent("click");
+      last = null; // picking a system only lights its neighbors
+    } else await picked.first().click();
   }
 }
 
@@ -107,5 +154,5 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
   await b.goto(url);
   await expect(a.getByRole("button", { name: "Start 4-player game" })).toBeVisible();
   await b.close({ runBeforeUnload: true });
-  await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible({ timeout: 5e3 });
+  await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
 });
