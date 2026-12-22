@@ -64,7 +64,7 @@ function Token({ cell, back, tip }: { cell: number; back?: boolean; tip: string 
     <span
       data-tip={tip}
       className="ml-1 inline-block size-4 rounded-full align-[-0.2em]"
-      style={{ backgroundImage: `url(/tokens/${back ? "set-back" : "set"}.jpg)`, backgroundSize: "600%", backgroundPosition: `${(cell % 6) * 20}% ${Math.floor(cell / 6) * 20}%` }}
+      style={{ backgroundImage: `url(/tokens/${back ? "set-back" : "set"}.webp)`, backgroundSize: "600%", backgroundPosition: `${(cell % 6) * 20}% ${Math.floor(cell / 6) * 20}%` }}
     />
   );
 }
@@ -1024,7 +1024,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
                 <clipPath id={`golem-${seat}-${k}`}>
                   <circle cx={((g.awake ? 3 + g.kind : 3) % 6) * 137 + 68.5} cy={Math.floor((g.awake ? 3 + g.kind : 3) / 6) * 137 + 68.5} r={67.5} />
                 </clipPath>
-                <image href={`/tokens/${g.awake ? "set" : "set-back"}.jpg`} width={822} height={822} clipPath={`url(#golem-${seat}-${k})`} />
+                <image href={`/tokens/${g.awake ? "set" : "set-back"}.webp`} width={822} height={822} clipPath={`url(#golem-${seat}-${k})`} />
               </svg>
             ),
         )}

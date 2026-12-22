@@ -738,7 +738,7 @@ const jitter = (key: string) => {
   return (((h >>> 0) % 2401) / 100 - 12).toFixed(2);
 };
 
-/** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, and whether it shows its back (`set-back.jpg`), or an image of its own. */
+/** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
 type Token = { title: string; cell?: number; back?: boolean; src?: string };
 const SHEET = 822;
 const CELL = SHEET / 6;
@@ -792,7 +792,7 @@ function TokenImage({ token: t }: { token: Token }) {
   return (
     <svg x={x} y={y} width={ROUND} height={ROUND} viewBox={`${(cell % 6) * CELL} ${Math.floor(cell / 6) * CELL} ${CELL} ${CELL}`}>
       <title>{t.title}</title>
-      <image href={`/tokens/${t.back ? "set-back" : "set"}.jpg`} width={SHEET} height={SHEET} clipPath={`url(#token${cell})`} />
+      <image href={`/tokens/${t.back ? "set-back" : "set"}.webp`} width={SHEET} height={SHEET} clipPath={`url(#token${cell})`} />
     </svg>
   );
 }
