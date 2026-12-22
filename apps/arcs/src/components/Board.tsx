@@ -1431,7 +1431,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       )}
       <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${Math.max(4, game.court.length)}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
-          const image = cardImage(card);
+          const image = cardImage(card.kind === "council" && game instanceof Campaign && !game.session ? { id: "AID01B" } : card);
           const peeks = game instanceof Campaign ? Math.max(0, ...game.court.map((c) => game.attachments.filter((a) => a.under === c.card).length)) : 0;
           const text = card.text.replace(/\*/g, "");
           const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];
