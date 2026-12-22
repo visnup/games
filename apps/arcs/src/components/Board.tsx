@@ -730,9 +730,14 @@ function Seats({
               ))}
               <Spoils game={game} seat={p.seat} who={who} />
             </div>
-            {(p.leader || p.lore.length > 0 || (game instanceof Campaign && game.chosen === p.seat)) && (
+            {(p.leader || p.lore.length > 0 || (game instanceof Campaign && (game.chosen === p.seat || (game.era === 3 && game.fate[p.seat] === "F9")))) && (
               <div className="mt-1 text-xs">
-                {[...(p.leader ? [p.leader] : []), ...p.lore, ...(game instanceof Campaign && game.chosen === p.seat ? ["F2404"] : [])].map((id, i) => (
+                {[
+                  ...(p.leader ? [p.leader] : []),
+                  ...p.lore,
+                  ...(game instanceof Campaign && game.era === 3 && game.fate[p.seat] === "F9" && game.pilgrims.length ? ["F908"] : []),
+                  ...(game instanceof Campaign && game.chosen === p.seat ? ["F2404"] : []),
+                ].map((id, i) => (
                   <span key={id}>
                     {i > 0 && ", "}
                     {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
@@ -813,6 +818,9 @@ function Rubble({ game }: { game: Campaign }) {
   );
 }
 
+/** A card, in a count of cards. */
+const CardIcon = () => <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-white/70" />;
+
 /** Marks a card or store with nothing on it. */
 const Empty = ({ className = "ml-1" }: { className?: string }) => <span className={`${className} opacity-50`}>—</span>;
 
@@ -832,10 +840,14 @@ function Kept({ game, id }: { game: Game; id: string }) {
       <Empty />
     );
   }
-  const count = { F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments", <Token cell={12} back tip="" />] as const), F215: [game.armistices, "Armistices", "×"] as const }[id];
+  const count = {
+    F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token cell={12} back tip="" />] as const),
+    F215: [game.armistices, "Armistices under the card", <CardIcon />] as const,
+    F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CardIcon />] as const,
+  }[id];
   if (count)
     return count[0] ? (
-      <span className="font-numbers ml-1 inline-flex items-center gap-0.5 align-[-0.2em]" data-tip={`${count[0]} ${count[1]} on the card`}>
+      <span className="font-numbers ml-1 inline-flex items-center gap-0.5 align-[-0.2em]" data-tip={`${count[0]} ${count[1]}`}>
         {count[2]}
         {count[0]}
       </span>
@@ -891,12 +903,9 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         </span>
       )}
       {fate === "F9" && game.era === 3 && (
-        <span className="font-numbers whitespace-nowrap" data-tip={`On the Pathfinder's objective: ${game.delivered} Pilgrims delivered, and ${game.seeks} Seek the Portal cards still tucked`}>
-          <span className="inline-flex items-center gap-0.5 align-[-0.2em]">
-            <Token cell={9} tip="" />
-            {game.delivered}
-            <span className="ml-1">×{game.seeks}</span>
-          </span>
+        <span className="font-numbers inline-flex items-center gap-0.5 self-center whitespace-nowrap" data-tip={`${game.delivered} Pilgrims on the objective card. Chapter ${game.chapter} needs ${game.chapter + 1}.`}>
+          <Token cell={9} tip="" />
+          {game.delivered}/{game.chapter + 1}
         </span>
       )}
       {game.members[seat] && (
