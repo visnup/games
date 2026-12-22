@@ -81,7 +81,7 @@ export function Game({ table }: { table: string }) {
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
-/** Who's at the table and the bots to deal in. */
+/** Who's at the table and the bots to seat. */
 function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
   const start = useMutation(api.games.start);
   const rename = useMutation(api.players.rename);
@@ -197,7 +197,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
           disabled={total < 2 || (campaign && total > 4)}
           onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, versions: JSON.parse(process.env.VERSIONS!) })}
         >
-          Deal {total} players
+          Start {total}-player game
         </button>
         <p className="mt-3 mb-0 text-center text-sm opacity-75">
           New to Arcs? Read the{" "}

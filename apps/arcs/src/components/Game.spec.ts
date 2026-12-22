@@ -1,9 +1,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { randomUUID } from "crypto";
 
-test("deals a game against two bots", async ({ page }) => {
+test("starts a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
-  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(page.getByText(/\(you\)/)).toBeVisible();
   await expect(page.locator("section.seat").filter({ hasText: "(Medium)" })).toHaveCount(2);
   await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
@@ -11,7 +11,7 @@ test("deals a game against two bots", async ({ page }) => {
 
 test("a reload keeps your seat", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
-  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(page.getByText(/\(you\)/)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/\(you\)/)).toBeVisible();
@@ -20,9 +20,9 @@ test("a reload keeps your seat", async ({ page }) => {
 test("moves ships on the map", async ({ page }) => {
   test.setTimeout(12e3);
   await page.goto(`/${randomUUID()}`);
-  const deal = page.getByRole("button", { name: "Deal 3 players" });
-  await expect(deal).toBeVisible();
-  await deal.click();
+  const start = page.getByRole("button", { name: "Start 3-player game" });
+  await expect(start).toBeVisible();
+  await start.click();
   const move = page.getByRole("button", { name: "Move", exact: true });
   // a lit system, then a lit neighbor
   await play(page, move, (k) => [k.lit, k.option, k.confirm, k.end]);
@@ -36,12 +36,12 @@ test("moves ships on the map", async ({ page }) => {
 test("plays a whole game against Hard", async ({ page }) => {
   test.setTimeout(60e3);
   await page.goto(`/${randomUUID()}`);
-  await expect(page.getByRole("button", { name: "Deal 3 players" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
   for (const hard of await page.getByRole("button", { name: "Hard" }).all()) await hard.click();
-  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
   await playToTheEnd(page, 10e3);
   await page.getByRole("button", { name: "Start a new game" }).click();
-  await expect(page.getByRole("button", { name: "Deal 3 players" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
   await expect(page.getByRole("img", { name: "The map", exact: true })).toHaveCount(0);
 });
 
@@ -49,7 +49,7 @@ test("plays a whole campaign", async ({ page }) => {
   test.setTimeout(300e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("The Blighted Reach").check();
-  await page.getByRole("button", { name: "Deal 3 players" }).click();
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(page.getByText("Act 1").first()).toBeVisible();
   await playToTheEnd(page, 30e3);
 });
@@ -94,7 +94,7 @@ test("two people at one table each see the game", async ({ browser }) => {
   await b.goto(`/${table}`);
   await expect(a.getByText("Player 2")).toBeVisible();
   await a.getByRole("button", { name: "Remove bot" }).first().click();
-  await a.getByRole("button", { name: "Deal 3 players" }).click();
+  await a.getByRole("button", { name: "Start 3-player game" }).click();
   for (const page of [a, b]) await expect(page.getByText(/\(you\)/)).toBeVisible();
 });
 
@@ -103,9 +103,9 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
   // browser.newPage()'s close would end its whole context before the page unloads
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   await a.goto(url);
-  await expect(a.getByRole("button", { name: "Deal 3 players" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
   await b.goto(url);
-  await expect(a.getByRole("button", { name: "Deal 4 players" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Start 4-player game" })).toBeVisible();
   await b.close({ runBeforeUnload: true });
-  await expect(a.getByRole("button", { name: "Deal 3 players" })).toBeVisible({ timeout: 5e3 });
+  await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible({ timeout: 5e3 });
 });
