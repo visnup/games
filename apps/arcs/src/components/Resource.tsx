@@ -176,10 +176,27 @@ export const Pip = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-/** `text` with each run of ✦ drawn as that many pips. */
+/** The key from arcs-ttpg's dice texture, traced and upright. It fills with the inherited fill. Android has no ⚷ glyph. */
+export const KeyIcon = (props: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 167 342" {...props}>
+    <path
+      transform="translate(167 0) rotate(90)"
+      fillRule="evenodd"
+      d="M76,166C11,160 -22,83 18,33C31,16 47,8 75,3C110,-4 128,2 143,26C147,32 155,40 159,41C162,42 184,40 194,38C217,35 263,22 295,10C315,2 321,1 329,5C334,6 335,10 337,24C338,31 338,32 336,36C335,40 327,48 325,48C323,48 328,62 333,72C341,88 343,96 341,100C340,103 330,107 319,110C305,114 301,111 300,95C298,68 289,53 275,53C270,53 267,55 265,59C263,63 263,64 266,82C269,110 268,118 259,121C249,124 241,115 230,84C227,77 224,70 223,69C219,66 202,68 184,74C169,79 166,84 163,99C156,135 128,163 95,166C92,166 87,166 86,166C85,167 80,166 76,166ZM98,120C109,117 119,104 124,90C128,79 125,68 114,54C96,30 86,28 61,41C38,53 32,72 44,95C48,103 59,114 67,118C77,123 88,124 98,120Z"
+    />
+  </svg>
+);
+
+/** `text` with each run of ✦ drawn as that many pips, and each run of ⚷ as that many keys. */
 export const WithPips = ({ text }: { text: string }) =>
-  text.split(/(✦+)/).map((run, i) =>
-    i % 2 ? (
+  text.split(/(✦+|⚷+)/).map((run, i) =>
+    i % 2 && run[0] === "⚷" ? (
+      <span key={i} className="inline-flex gap-[0.05em] align-[-0.1em]" aria-label={`${run.length} key${run.length === 1 ? "" : "s"}`}>
+        {Array.from(run, (_, k) => (
+          <KeyIcon key={k} className="h-[0.9em] w-[0.45em] fill-current" />
+        ))}
+      </span>
+    ) : i % 2 ? (
       <span key={i} className="inline-flex align-[-0.05em]" aria-label={`${run.length} pip${run.length === 1 ? "" : "s"}`}>
         {Array.from(run, (_, k) => (
           <Pip key={k} className="size-[0.7em]" />
