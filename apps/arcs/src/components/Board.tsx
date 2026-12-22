@@ -1005,11 +1005,12 @@ const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (ty
   </span>
 );
 
-/** A seat's captives and trophies by owner. A row too long for the board ends in an ellipsis, and its tip lists them all. */
+/** A seat's captives, Favors and trophies by owner. A row too long for the board ends in an ellipsis, and its tip lists them all. */
 function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number) => string }) {
   const p = game.players[seat];
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={TROPHIES[i]} />)).filter(Boolean);
-  if (!p.captives.some(Boolean) && !trophies.length) return null;
+  const favors = game instanceof Campaign ? game.favors[seat] : [];
+  if (!p.captives.some(Boolean) && !favors.some(Boolean) && !trophies.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
   const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>*]:align-middle";
   return (
@@ -1024,6 +1025,18 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
         >
           <span className="-mr-0.5 font-sans text-xs opacity-75">Captives</span>
           {p.captives.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
+        </span>
+      )}
+      {favors.some(Boolean) && (
+        <span
+          className={row}
+          data-tip={tip(
+            "Favors: Rivals' agents, returned in Call to Order to force a deal",
+            favors.map((k, o) => [o, k ? [count(k, "agent")] : []]),
+          )}
+        >
+          <span className="-mr-0.5 font-sans text-xs opacity-75">Favors</span>
+          {favors.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
       {trophies.length > 0 && (

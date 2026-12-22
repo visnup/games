@@ -62,7 +62,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after. The campaign's end says only the winner and Power.
    - **Act III.** A kept A or B Fate reads "done" all Act (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met. Grand Power is missing from the chapter's scoring table, so its Power column differs from the seats'.
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
-   - **Favors.** No component shows `game.favors`, and Call to Order's force doesn't say its price. Put each seat's Favors held in its `Fate()` row.
    - **Hidden state the table shows.** No component reads it:
      - The Peacekeeper's Ceasefire tokens (`peace`).
      - The Pirate's own Haven (`haven`), and the Rumors' faces for the Pirate, and Rumors' agents.

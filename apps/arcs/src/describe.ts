@@ -279,8 +279,10 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return "Leave the Empire";
     case "revive":
       return "Revive the Empire as its Regent";
-    case "force":
-      return `Spend Favors to force ${who(c.from)} to give ${deal(g, c.from, c.deal, who, at)}`;
+    case "force": {
+      const k = (g as Campaign).price(c.from, c.deal);
+      return `Return ${k} Favor${k === 1 ? "" : "s"} to force ${who(c.from)} to give ${deal(g, c.from, c.deal, who, at)}`;
+    }
     case "offer":
       return `Propose to ${who(c.to)}, giving ${c.deal ? deal(g, seat, c.deal, who, at) : "nothing"}`;
     case "ask":
