@@ -56,14 +56,11 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 2. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
    - **Whose turn.** Only an open tab's title says it's your turn: no sound or notification. "Your tables" on the home page is per browser and shows no Act, chapter or turn.
-   - **Kit One.** Only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game.
    - **"Stop" and the prompt's header.** About 60 tasks offer a bare "Stop", and the header never names the step: the Summit, Call to Order, Negotiations, Imperial Demand. Word both from `game.stack.at(-1).t`.
    - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after. The campaign's end says only the winner and Power.
    - **Act III.** A kept A or B Fate reads "done" all Act (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met. Grand Power is missing from the chapter's scoring table, so its Power column differs from the seats'.
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
-   - **Hidden state the table shows.** No component reads it. By how often a campaign meets it: production's 30 unfinished campaigns on 2026-12-21 (26 still in Act I), then 100 campaigns of Medium bots at 3 and 4 players. Medium never holds the Pirate and doesn't use some Fates' pieces, so those read 0% among bots.
-     - Kit One's Probate and Senior Regent titles (`probate`, `senior`), once the kit is a lobby option.
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
@@ -216,7 +213,8 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 
 The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in behind `KIT=1`, off by default (`HISTORY.md`). Today's cards stay the default until the next kit that updates the Fates.
 
-1. **Kit One's Fates.** Lower priority while the kit is off by default.
+1. **Kit One.** The user deprioritized all of it on 2026-12-21.
+   - Online: only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game. Then the board shows its Probate and Senior Regent titles (`probate`, `senior`).
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
