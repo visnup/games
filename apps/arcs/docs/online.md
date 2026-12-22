@@ -38,6 +38,8 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Icons are Phosphor's duotone ones, in `components/Resource.tsx`.
 - `globals.css` holds the shared classes. `.panel`, `.seat` and `.glass` are the three glass surfaces. `.label` is a small-caps heading. `.tip` underlines text that has a tooltip. `.count` is an icon beside its count. Buttons are `primary`, `quiet`, `option` or `zoom`.
 - Text is white at three strengths: `opacity-75` for secondary text, `opacity-60` for faint and `opacity-50` or `opacity-40` for empty or gone. `text-2xs` (11px) is the smallest HTML text.
+- Corners: `rounded-xl` for a panel or a card's tooltip, `rounded-lg` for fields and blocks inside one, `rounded-md` for text bubbles and `rounded-sm` for a clickable row's hover. A button's is 0.5em, so it scales with its text.
+- Spacing: `p-2` in the board's side columns, `p-4` in a floating panel and `p-6` in the home page's and lobby's. Sections sit 12px apart, and 8px separates a heading from what's under it. Lengths in `em` are only for cards, which scale.
 - `components/seats.ts` holds the seats' colors and names. A heading in your own color uses `text-accent`: the board sets `--accent` to your seat's color.
 
 ## Deploy

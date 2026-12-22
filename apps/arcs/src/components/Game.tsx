@@ -56,7 +56,7 @@ export function Game({ table }: { table: string }) {
   if (player === null)
     return game ? (
       <>
-        <p className="m-0 pt-[0.8em] text-center text-sm opacity-75">Every seat is taken, so you&apos;re watching.</p>
+        <p className="m-0 pt-3 text-center text-sm opacity-75">Every seat is taken, so you&apos;re watching.</p>
         <Board key={game._id} game={game} />
       </>
     ) : (

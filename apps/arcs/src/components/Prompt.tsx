@@ -165,7 +165,7 @@ export function Prompt({
       <>
         {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : "Your decision")}
         {(moves.length > 0 || battles.length > 0) && (
-          <p className="hint -mx-2 mt-0 mb-1 px-2">
+          <p className="hint -mx-2 mt-0 mb-2 px-2">
             {[moves.length && "move ships", battles.length && "battle"]
               .filter(Boolean)
               .join(" or ")

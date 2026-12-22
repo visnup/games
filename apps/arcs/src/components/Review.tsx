@@ -27,7 +27,7 @@ function Margins({ all, rows, show }: { all: { n: number; chapter: number; margi
   const firsts = all.flatMap((a, j) => (!j || all[j - 1].chapter !== a.chapter ? [j] : []));
   const r = hover === null ? null : rows[hover];
   return (
-    <div className="my-[0.6em]">
+    <div className="my-2">
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full" aria-label="Your Power margin after each of your plays" onMouseLeave={() => setHover(null)}>
         {[lo, 0, hi].map((v) => (
           <g key={v}>
@@ -100,21 +100,21 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
   );
   const costly = scored.filter((r) => r.lost >= POWER).sort((a, b) => b.lost - a.lost);
   const found = scored.filter((r) => r.beat >= POWER).sort((a, b) => b.beat - a.beat);
-  const item = "cursor-pointer rounded-sm px-[0.3em] hover:bg-white/10";
+  const item = "-mx-1 cursor-pointer rounded-sm px-1 hover:bg-white/5";
 
   return (
     <section className="mt-3 text-sm">
       <h2 className="label m-0">How you played</h2>
-      {!done && <p className="my-[0.4em] opacity-75">Playing out your decisions… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
+      {!done && <p className="my-1.5 opacity-75">Playing out your decisions… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
       {done && scored.length > 0 && (
-        <p className="my-[0.4em]">
+        <p className="my-1.5">
           You played Hard&apos;s pick {scored.filter((r) => r.chose === r.hard).length} of {scored.length} times, and Medium&apos;s {scored.filter((r) => r.chose === r.hint).length}.
         </p>
       )}
       <Margins all={all} rows={scored} show={show} />
       {costly.length > 0 && (
         <>
-          <h3 className="mt-[0.8em] mb-[0.2em] font-semibold">What cost you most</h3>
+          <h3 className="mt-3 mb-1 font-semibold">What cost you most</h3>
           <ul className="m-0 pl-0">
             {costly.slice(0, 4).map((r) => (
               <li key={r.n} className={`${item} list-none`} onClick={() => show(r.n)}>
@@ -126,7 +126,7 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
       )}
       {found.length > 0 && (
         <>
-          <h3 className="mt-[0.8em] mb-[0.2em] font-semibold">Better than Hard</h3>
+          <h3 className="mt-3 mb-1 font-semibold">Better than Hard</h3>
           <ul className="m-0 pl-0">
             {found.slice(0, 3).map((r) => (
               <li key={r.n} className={`${item} list-none`} onClick={() => show(r.n)}>
@@ -136,8 +136,8 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
           </ul>
         </>
       )}
-      {done && scored.length > 0 && costly.length === 0 && <p className="my-[0.4em]">No play cost you a Power or more.</p>}
-      <p className="mt-[0.8em] mb-0 text-xs opacity-60">
+      {done && scored.length > 0 && costly.length === 0 && <p className="my-1.5">No play cost you a Power or more.</p>}
+      <p className="mt-3 mb-0 text-xs opacity-60">
         At each card and action decision, every option Hard&apos;s search weighs played out on up to {DEALS} deals of what you couldn&apos;t see, to the end of the chapter, with Hard&apos;s models playing your seat from
         there and Medium the rest. An option clearly behind stops early. Its number is your Power less the strongest Rival&apos;s then. A game that ends there counts +20 for your win and −20 for a loss. Hard&apos;s pick
         is its models&apos;, before its search.

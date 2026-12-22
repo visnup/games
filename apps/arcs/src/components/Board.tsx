@@ -456,7 +456,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </div>
         )}
         {open && !scoring && (folds || held === seat) && at < saved.log.length && (
-          <button className="quiet mt-2 text-sm" onClick={() => setShown(saved.log.length)}>
+          <button className="quiet mt-2 px-2 py-0.5 text-sm" onClick={() => setShown(saved.log.length)}>
             Skip ahead
           </button>
         )}
@@ -570,7 +570,7 @@ const Entry = memo(function Entry({
   view: (k: number) => void;
 }) {
   return (
-    <li className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-75"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
+    <li className={`-mx-1 cursor-pointer rounded-sm px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-75"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
       {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
       {p.lines

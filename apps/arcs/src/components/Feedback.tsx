@@ -40,7 +40,13 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
             </button>
           ))}
       </label>
-      <textarea autoFocus={focus} className="min-h-20 w-full rounded bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} placeholder="What happened, what confused you, what you'd change" />
+      <textarea
+        autoFocus={focus}
+        className="min-h-20 w-full rounded-lg bg-black/30 p-2 text-base"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="What happened, what confused you, what you'd change"
+      />
       <button type="submit" className="primary py-1.5" disabled={!text.trim() && !rating}>
         Send
       </button>

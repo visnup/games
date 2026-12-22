@@ -245,7 +245,7 @@ function Progress({ games }: { games: Row[] }) {
         <span className="label font-semibold">How far games got</span>
         <label className="opacity-75">
           Group by{" "}
-          <select className="rounded bg-black/30 px-1" value={group} onChange={(e) => void router.replace({ query: { ...router.query, group: e.target.value } }, undefined, { shallow: true })}>
+          <select className="rounded-lg bg-black/30 px-2" value={group} onChange={(e) => void router.replace({ query: { ...router.query, group: e.target.value } }, undefined, { shallow: true })}>
             {Object.entries(GROUPS).map(([g, name]) => (
               <option key={g} value={g}>
                 {name}
@@ -654,7 +654,7 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
             });
           }}
         >
-          <textarea autoFocus className="min-h-16 rounded bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
+          <textarea autoFocus className="min-h-16 rounded-lg bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
           <div className="flex gap-2">
             <Action type="submit" className="primary">
               Send reply
