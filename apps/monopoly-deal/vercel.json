@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "pnpm convex deploy --cmd 'pnpm build'",
-  "git": { "deploymentEnabled": false }
+  "buildCommand": "pnpm convex deploy --cmd 'pnpm build'"
 }

@@ -1,5 +1,4 @@
 {
   "buildCommand": "pnpm build",
-  "outputDirectory": "cheat/dist",
-  "git": { "deploymentEnabled": false }
+  "outputDirectory": "cheat/dist"
 }

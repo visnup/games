@@ -39,15 +39,14 @@ with `pnpm install`. Run an app's scripts from its own directory.
 - Each app is its own Vercel project, rooted at `apps/<name>`. Each Next app has its own Convex
   deployment. `pnpm exec vercel` from an app's directory acts on its project, except for
   `deploy`.
-- Each project skips deployments when nothing it depends on changed (Root Directory → Skip
-  deployment). That needs a unique `name` in every workspace `package.json`.
-- Don't add an `ignoreCommand` to `vercel.json`. With one, every skip counted as a build toward
-  Hobby's 100 a day. On 2026-12-05 that was about 145 builds, and pushes were rate limited for a
-  day.
-- Only arcs deploys on a push. The other projects' `vercel.json` sets `git.deploymentEnabled` to
-  false, because their skips seemed to use up Hobby's 100 deployments a day: on 2026-12-20 a
-  push was refused after 29 builds and 145 skips in 24 hours. Vercel's changelog of 2026-10-21
-  says skips don't count.
+- Only arcs deploys on a push. The other five projects are disconnected from GitHub since
+  2026-12-22: each push made a deployment in all six, and the skipped ones seemed to use up
+  Hobby's 100 a day. On 2026-12-20 a push was refused after 29 builds and 145 skips in 24 hours.
+  Vercel's changelog of 2026-10-21 says skips don't count. `git.deploymentEnabled: false` in
+  `vercel.json` stopped builds, but the skips still came.
+- arcs skips a deployment when nothing it depends on changed (Root Directory → Skip deployment).
+  That needs a unique `name` in every workspace `package.json`. Don't add an `ignoreCommand` to
+  its `vercel.json`: each skip then counts as a build.
 - Deploy another app with `bash packages/kit/deploy.sh <name>` when it changes, or when `packages/kit`
   or the lockfile does. It deploys the last commit. Ask me first.
 - Batch pushes. Each one that changes arcs goes live.
