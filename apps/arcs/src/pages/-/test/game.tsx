@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { Board } from "../../../components/Board";
 
-/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders` and `?split` set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. */
+/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders` and `?split` set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
 export default function TestGame() {
   const { query, isReady } = useRouter();
   // the server renders no game: without a query, the router is ready on the client's first render and not on the server's
@@ -33,11 +33,16 @@ export default function TestGame() {
   const key = JSON.stringify([setup, stop, take]);
   useEffect(() => {
     if (!setup) return;
+    const stored = `test-game:${JSON.stringify([setup, take])}`;
+    const cached: number[] = "fresh" in query ? [] : JSON.parse(sessionStorage.getItem(stored) ?? "[]");
     const worker = new Worker(new URL("../../../components/test.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }) => setPlayed({ key, ...data });
-    worker.postMessage([setup, stop, take ? take.split(",") : []]);
+    worker.onmessage = ({ data }) => {
+      setPlayed({ key, ...data });
+      if (data.made && (data.made.length > cached.length || "fresh" in query)) sessionStorage.setItem(stored, JSON.stringify(data.made));
+    };
+    worker.postMessage([setup, stop, take ? take.split(",") : [], cached]);
     return () => worker.terminate();
-  }, [setup, stop, take, key]);
+  }, [setup, stop, take, key, query]);
   const saved = useMemo(() => {
     if (!setup || played?.key !== key || !played.made) return null;
     const { made } = played;
