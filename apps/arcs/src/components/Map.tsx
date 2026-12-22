@@ -793,6 +793,10 @@ function tokens(game: Game, s: number, seat: number): Token[] {
       return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, cell: 30, back: hits >= 2 }];
     }),
     ...each(game.witnesses, { title: "Witness", cell: 16, back: true }),
+    // a cluster's Ceasefire sits in its gate: Peace on the back
+    ...(isGate(s) && game.peace.length
+      ? [game.peace[cluster(s)] ? { title: "Ceasefire: at Peace. Harming anything here but Loyal pieces and Blight costs a Weapon.", cell: 17, back: true } : { title: "Ceasefire: at War", cell: 17 }]
+      : []),
     ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, cell: 18 + k }] : [])),
   ];
 }
