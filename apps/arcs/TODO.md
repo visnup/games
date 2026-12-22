@@ -14,7 +14,7 @@ Prune it whenever you touch it:
 
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
-1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). Every fix in section 2 does. A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `pnpm preflight` counts the live games a push would break. Next: count the live games section 2's batch breaks with `pnpm preflight`. The hour of a push hardly matters: preflight counts every unfinished game with a pick in the last day, and a person who comes back to a broken game loses it all the same. If not, rebase the patch onto `logs`.
+1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
 2. **Convex I/O.** Convex is on a paid plan since 2026-12-19. The `logs` table deployed on 2026-12-20 (`history/online.md`).
    1. On 2026-12-21, compare `games:get`'s Database I/O on the usage page. A week after, decide between the free plan and the paid one.
    2. Then drop the `decisions` fallback in `load`, clear the table and remove it from the schema.
@@ -24,9 +24,9 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 
 ## 2. Engine correctness
 
-Each fix changes what live games replay, so these wait on section 1's first item or go out with `pnpm preflight`. Fix them in one batch before the next baseline, so one rerun covers them all. Each gets a test first.
+Each fix goes out after `pnpm preflight`. Fix them in one batch before the next baseline, so one rerun covers them all. Each gets a test first.
 
-1. **Missing rules.** The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own Flagship. Whether one turn allows two Slipstreams, the Chosen's own and the Judge's, is open. The Green Vault's unfrozen resources count and spend for their old holder, but no steal or Transfer Asset reaches them yet. A new Guardian who freezes while an old holder still has some takes them over. A shipless player places 3 gate ships in Intermission step D, by the FAQ on 20.1.1, not at the Flagship's setup. The test `R33.a` pins today's timing. `RULINGS.md`'s "Not in the engine yet" lists the rest. `scripts/reach.ts` counted them on 2026-12-16 (`history/rulings.md`). The Judge's Chosen acted with the Judge's Flagship in 6% of campaigns. Three never came up in 1,500 campaigns.
+1. **Missing rules.** The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own Flagship. Whether one turn allows two Slipstreams, the Chosen's own and the Judge's, is open. The Green Vault's unfrozen resources count and spend for their old holder, but no steal or Transfer Asset reaches them yet. A new Guardian who freezes while an old holder still has some takes them over. A shipless player places 3 gate ships in Intermission step D, by the FAQ on 20.1.1, not at the Flagship's setup. The test `R33.a` pins today's timing. `RULINGS.md`'s "Not in the engine yet" lists the rest. Resource slots on cards (9.3.1) first needs a ruling on its cases: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude. `scripts/reach.ts` counts how often each rule comes up (`history/rulings.md`).
 2. **A bug pass for random choices and leaked hidden state.**
    - Every `rng()` in `campaign.ts` and `game.ts`, checked against the card text. A draw where the card says a player chooses is a bug.
    - Every field `clone()` copies, marked public, one seat's, or nobody's. `redeal` must redraw every field a seat can't see. `src/hidden.test.ts` checks hands and the Court deck: extend it to every hidden field.
@@ -40,24 +40,23 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 1. **Rulings from the texts.** Run the `ruling` skill on each new reading, and before a fix changes a test's expected value. Each new fix in `history/rulings.md` names its source and adds to the table there.
 2. **Every ability has a test.** About 400 to 450 abilities across the engine's 246 card ids. A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. The base game and Leaders & Lore are done (`HISTORY.md`). The campaign is next. One judge writes specs per ability from the corpus, each FAQ answer on it included. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first. Then each ability without a test, written from a ruling before the test runs against the engine.
-3. **A guard on `stop`.** `src/stop.test.ts` lists 20 option kinds `fated` always stops on, beside `stop`, among them the Believer's Doctrine flip and Rivals declaring Edenguard and Blightkin. Feudal Courts' `court` was tried and didn't help. Shrink that list.
+3. **A guard on `stop`.** `src/stop.test.ts` lists 18 option kinds `fated` always stops on, beside `stop`, among them the Believer's Doctrine flip and Rivals declaring Edenguard and Blightkin. Feudal Courts' `court` was tried and didn't help. Shrink that list.
 4. **Invariants under fuzz.** The census runs after every step, not every 50th (`campaign.test.ts`), and counts Power beside the resources, cards, agents and Favors it counts now. A clone, a redeal of public state and a replay each match the original. Drive it with `fated`, forced Fates, the Kit and random choices mixed in, since `fated` never takes 27 option kinds. 100,000 campaigns take about 42 minutes on 20 cores, before the census's own cost. Measure `campaign.ts`'s line coverage under it, and give each unreached ability a forced setup. Run it overnight.
 
 ## 3. Online play: next
 
 1. **Growth.** The user asked on 2026-12-21, and a Fable review shaped the order. Grow how many people come back and finish a game, then how many find the site.
-   - **Count people, not seats.** Before 2026-12-21, each table made a new player id, kept only for the tab. So the dashboard's Players table counted seats: 334 "people" played 1 game. Now each device report carries the browser's id (`src/browser.ts`), and the Players table counts by it. The Progress tab's "Came back" table is the return rate: by the day each browser first played, how many played on a later day. It's the number every step below moves. Games before 2026-12-21 can't count.
+   - **The return rate.** The Progress tab's retention triangle counts, by the day each browser first played, who played again on each later day. It's the number every step below moves. Games before 2026-12-21 can't count.
    - **Split the bounces** (item 11) before building onboarding. Of the first 132 games, 45 had no pick by a person: curious clicks that no guide reaches. About 40 ended within 10 picks, mostly at the first card play or the first spend. Count those by device from `devices`. Then add hints for those two screens.
-   - **Cheap clarity.** A guide link beside the rules link.
+   - **Cheap clarity.** A link to `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` beside the rules links.
    - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids, before building invites or notifications.
    - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
    - **A shareable replay link,** from item 13. Then post to Reddit and BGG again.
-   - **Live games last longer now** (section 1, item 1). Each engine push that changes options breaks more of them.
    - Hold for growth: section 4's bug hunts, section 5's guide and bot research, section 6's kits and the rest of item 13. An easier level wouldn't help: people beat Medium about half the time, and most bounces come before difficulty matters.
 
 2. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
-   - **Seats across days.** Since 2026-12-21 a browser keeps its player id per table in `localStorage`, so a closed tab or another day keeps the seat. Another device still returns as a watcher. A person gets the seat back only while the game waits on them and they've been gone 30 s. Anyone with the address can `take` a gone person's seat or a bot's. Mark whose seat a bot holds.
-   - **Whose turn.** Nothing outside an open tab says it's your turn: no tab title, sound or notification. "Your tables" on the home page is per browser and shows no Act, chapter or turn.
+   - **Seats.** Another device returns as a watcher. Anyone with the address can `take` a gone person's seat or a bot's. Mark whose seat a bot holds.
+   - **Whose turn.** Only an open tab's title says it's your turn: no sound or notification. "Your tables" on the home page is per browser and shows no Act, chapter or turn.
    - **Kit One.** Only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game.
    - **Two options read as engine ids.** `break` (the Gate Wraith's launchers) and `precede` (the Redeemer beside the Relic Cartel) have no case in `describe.ts`.
    - **"Stop" and the prompt's header.** About 60 tasks offer a bare "Stop", and the header never names the step: the Summit, Call to Order, Negotiations, Imperial Demand. Word both from `game.stack.at(-1).t`.
@@ -76,11 +75,10 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
      - The Warden's Levy (`levy`), the Planet Breaker's Fragments (`hammers`), Witnesses flipped (`minted`).
      - The event dice (`game.rolled`), and the Imperial Council's Decided face (`session`, `AID01B`).
      - The Imperial and Blight supplies.
-   - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No lobby or table link to the rules or guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
+   - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
-   - Review the Fates' custom components with the user, after section 2's missing rules: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21.
-   - A prettier Twisted Passage. The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
+   - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage as a token with a label (`Map.tsx`).
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
