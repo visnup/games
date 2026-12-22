@@ -21,6 +21,11 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 
    Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
 3. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
+4. **The dashboard.**
+   - Beside the game count, the change from last week at this time, in percent, up or down. Extrapolate today to its end.
+   - The Seats column as "3p: Player 1, 2H": the people's names first, then the bots as nM and nH, M before H.
+   - Counts beside the Errors and Feedback tabs: open errors and unanswered feedback.
+   - Hide feedback once its sender has seen the reply.
 
 ## 2. Engine correctness
 
@@ -64,6 +69,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
+   - A design audit and cleanup, next after the code cleanup. Look for two UI patterns showing the same thing, and for drift in spacing (padding, margin), font sizes, weights, colors and opacities.
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
@@ -81,7 +87,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 9. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
 
 10. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
-   - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision` (game.ts:1523). Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
+   - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision`. Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
 11. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
@@ -132,7 +138,7 @@ When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: e
 Every number below depends on these, and on section 2's batch. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds.
 
 1. **Rerun the baselines** once with the kit off, after section 2's batch (the last, on 2026-12-16: 0.952× kit off and 0.976× kit on, ±0.040).
-2. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in `README.md` from those runs, and rerun the ones a decision rests on.
+2. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in the guides from those runs, and rerun the ones a decision rests on.
 3. **Forced and every-seat numbers.** The forced bracket of 2026-12-13 (`history/ceiling.md`) put the Founder at 21% and the Advocate at 28%. That's near their every-seat numbers after the audit. Rerun the forced A Fates on today's commit, and say in `HISTORY.md` which measure each claim uses.
 4. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`history/rulings.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
 5. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-13, `fated` in every seat had 21 of 42 numbers past 2 standard errors. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
@@ -176,7 +182,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - What people wrote: each written guide's advice as a checklist, marked as what Hard does, avoids, or the engine can't do. Two Void Chroniclers guides are in hand (the Planet Breaker, the Conspirator).
    - Whether the bots agree with themselves: the pick list against each Fate's wins, Medium's ranks against Hard's, and `value`'s forecast against the result. Where two of our methods disagree, the guide claims neither.
 2. **Write each Fate's section.** How to play it, its triggers in a player's words, and its five checks in a status table.
-3. **Word the guide by what's checked.** A table near the top: each Fate, the bots' number and people's beside it, with "agrees", "differs" or "can't tell". Print each table's commit beside its date. The README's Hard-against-Medium tables ran before the new `value`, the Loyal Empaths fix and `raze`, and the pick advice before `raze`.
+3. **Word the guide by what's checked.** A table near the top: each Fate, the bots' number and people's beside it, with "agrees", "differs" or "can't tell". Print each table's commit beside its date. The guides' Hard-against-Medium tables ran before the new `value`, the Loyal Empaths fix and `raze`, and the pick advice before `raze`.
 4. **The 2-player tables.** At 2 players the A Fates complete: Steward 29%, Advocate 32%, Caretaker 22%, Magnate 14%, Partisan 7%, Believer 5%, Admiral 0.3%, and the Founder never. People's numbers have no 2-player campaigns.
 5. **Costly runs, once the steps above settle.**
    - Refit `value` on Hard's rows (35). On 2,160 Hard campaigns it gave the Conspirator 61% at Act III's start, and holders won 35%. Fit the baseline's rows with the `fated` rows, add features for Banners and a Rival's kept Fate, and settle it by held-out log loss, 960 campaigns of the new leaf against today's Hard, and the scorecard.

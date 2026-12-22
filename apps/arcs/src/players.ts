@@ -377,7 +377,7 @@ export const STEPS = {
     if (top(g)?.t === "guide") return best(d, "guide", (c) => (c.owner === d.seat ? (c.fresh || c.damaged ? null : 0) : c.fresh! + c.damaged!));
     return best(d, "guide", (c) => {
       if (!g.port(d.seat, c.from)) return null;
-      const rivals = g.players.reduce((x, q) => x + (q.seat === d.seat ? 0 : g.fresh[c.from][q.seat] + g.damaged[c.from][q.seat]), 0);
+      const rivals = g.players.reduce((x, q) => x + (q.seat === d.seat ? 0 : g.ships(c.from, q.seat)), 0);
       return rivals && g.controller(c.from) !== d.seat ? rivals : null;
     });
   },

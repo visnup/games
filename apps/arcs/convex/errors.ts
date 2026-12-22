@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { type ObjectType, v } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server.js";
 
 const error = {
@@ -9,11 +9,10 @@ const error = {
   /** When the reporting page or server was built. Bots run the deployed code, so theirs is now. */
   built: v.optional(v.number()),
 };
-const shape = v.object(error);
 const clip = (s: string | undefined, n: number) => s?.slice(0, n);
 
 /** Counts a repeat of an error, or saves a new one. */
-async function add({ db }: MutationCtx, where: "client" | "server" | "bot", e: Infer<typeof shape>) {
+async function add({ db }: MutationCtx, where: "client" | "server" | "bot", e: ObjectType<typeof error>) {
   const message = clip(e.message, 500)!;
   const seen = await db
     .query("errors")

@@ -1,7 +1,7 @@
-import { type Forest, scoreAll, scoreFast } from "kit/trees.ts";
+import { type Forest, scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
-import { ACTION, actionRows, candidates, isAction, isCards, learned, OPTION, rows } from "./learned.ts";
+import { ACTION, actionRows, candidates, isAction, isCards, learned } from "./learned.ts";
 import type { Campaign } from "./campaign.ts";
 import { byHand, type Card } from "./cards.ts";
 import type { Court } from "./court.ts";
@@ -73,33 +73,21 @@ export function redeal(g: Game, seat: number, seed: number) {
 }
 
 /**
- * Hard, with `model` making action decisions, but at each card and action decision it plays the models' top `k` options out on `deals`
- * redeals to the end of the chapter `chapters` past this one, everyone playing the default after,
- * and takes the best Power margin. `scope` 1 searches only card decisions, and 2 only action
- * decisions. 3 searches action decisions and the rest of 2 to 4 options, which the rules make.
- * With `self` 1, Hard plays the searching seat in the playouts. With `race` 1, options 2 standard
- * errors behind the leader stop early, and with 2 the models' top pick wins if it's still racing.
+ * Online Hard: Hard, with `model` making action decisions, but at action decisions it races the
+ * models' top `k` options on up to `deals` redeals to the end of the chapter, everyone playing the
+ * default after. It scores a playout by Power margin, plus 10 for a win. It keeps the models' top
+ * pick unless the race drops it.
  */
-export function search(k: number, deals: number, chapters = 0, scope = 0, self = 0, race = 0, model: Forest = actions): Policy {
+export function search(k: number, deals: number, model: Forest = actions): Policy {
   const base = model === actions ? hard : learned(forest, defaultPolicy, model);
   return {
     choose(g: Game, d: Decision) {
       const pick = defaultPolicy.choose(g, d);
-      let which: number[];
-      let scores: Float64Array;
-      if (isCards(d) ? scope >= 2 : scope === 1) return base.choose(g, d);
-      if (isCards(d)) {
-        which = d.options.map((_, i) => i);
-        const xs = rows(g, d, pick);
-        scores = scoreAll(forest, xs, xs[0].length - OPTION);
-      } else if (isAction(d)) {
-        which = candidates(g, d, pick);
-        const xs = actionRows(g, d, pick, which);
-        scores = scoreFast(model, xs, xs[0].length - ACTION);
-      } else if (scope === 3 && d.options.length <= 4) {
-        which = d.options.map((_, i) => i);
-        scores = Float64Array.from(which, (i) => +(i === pick));
-      } else return pick;
+      if (isCards(d)) return base.choose(g, d);
+      if (!isAction(d)) return pick;
+      const which = candidates(g, d, pick);
+      const xs = actionRows(g, d, pick, which);
+      const scores = scoreFast(model, xs, xs[0].length - ACTION);
       const top = which
         .map((i, j) => [i, scores[j]] as const)
         .sort((a, b) => b[1] - a[1])
@@ -107,40 +95,49 @@ export function search(k: number, deals: number, chapters = 0, scope = 0, self =
       if (top.length < 2) return top[0][0];
       const seed = Math.floor(g.rng() * 2 ** 31);
       const playout = (i: number, j: number) => {
-        const end = g.chapter + chapters;
         const c = redeal(g, d.seat, seed + j);
-        c.policies = c.policies.map((_, seat) => (self && seat === d.seat ? base : defaultPolicy));
+        c.policies = c.policies.map(() => defaultPolicy);
         try {
           c.decision();
           c.apply(d.options[i]);
-          for (let e = c.decision(); e && c.chapter <= end; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
+          for (let e = c.decision(); e && c.chapter <= g.chapter; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
         } catch {
           swallowed.n++;
           return -30;
         }
         return c.margin(d.seat) + (c.winner === d.seat ? 10 : 0);
       };
-      // options race on shared redeals, 8 at a time, and drop out once 2 standard errors behind the leader
       let live = top.map(([i]) => ({ i, v: [] as number[] }));
       for (let j = 0; j < deals && live.length > 1; j += 8) {
         for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
-        if (!race || live[0].v.length < 16) continue;
-        const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
-        live = live.filter((o) => {
-          if (o === lead) return true;
-          const diff = o.v.map((x, t) => lead.v[t] - x);
-          const m = sum(diff) / diff.length;
-          const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
-          return m < 2 * se;
-        });
+        if (live[0].v.length >= 16) live = drop(live);
       }
-      if (race === 2 && live.some((o) => o.i === top[0][0])) return top[0][0];
-      return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
+      return live.some((o) => o.i === top[0][0]) ? top[0][0] : best(live);
     },
   };
 }
 
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+const mean = (xs: number[]) => sum(xs) / xs.length;
+
+/**
+ * Options race on shared redeals, 8 at a time. This drops each one 2 standard errors behind the
+ * leader on their paired playouts, but the leader and those `keep` spares.
+ */
+export function drop<T extends { v: number[] }>(live: T[], keep: (o: T) => boolean = () => false) {
+  const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
+  return live.filter((o) => {
+    if (o === lead || keep(o)) return true;
+    const diff = o.v.map((x, t) => lead.v[t] - x);
+    const m = mean(diff);
+    const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
+    return m < 2 * se;
+  });
+}
+
+/** The option with the best mean playout. */
+const best = (live: { i: number; v: number[] }[]) => live.reduce((a, b) => (mean(b.v) > mean(a.v) ? b : a)).i;
 
 /** Playouts that threw, which the searches score as lost. */
 export const swallowed = { n: 0 };
@@ -183,36 +180,18 @@ export function campaignSearch(base: Policy, deals: number, score: (c: Campaign,
       let live = all;
       for (let j = 0; j < deals && live.length > 1; j += 8) {
         for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
-        if (live[0].v.length < Math.min(16, deals)) continue;
-        const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
-        live = live.filter((o) => {
-          if (o === lead) return true;
-          const diff = o.v.map((x, t) => lead.v[t] - x);
-          const m = sum(diff) / diff.length;
-          const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
-          return m < 2 * se;
-        });
+        if (live[0].v.length >= Math.min(16, deals)) live = drop(live);
       }
       race?.(
         g,
         d,
         pick,
-        all.map((o) => ({ i: o.i, v: o.v, m: sum(o.v) / o.v.length, n: o.v.length, left: left.get(o.i)! / o.v.length })),
+        all.map((o) => ({ i: o.i, v: o.v, m: mean(o.v), n: o.v.length, left: left.get(o.i)! / o.v.length })),
       );
-      if (live.some((o) => o.i === pick)) return pick;
-      return live.reduce((a, b) => (sum(b.v) / b.v.length > sum(a.v) / a.v.length ? b : a)).i;
+      return live.some((o) => o.i === pick) ? pick : best(live);
     },
   };
 }
-
-/** Hard's score with denial: `value` plus `weight` points for each space the Rival nearest completing its objective still has left, in the decision's Act. */
-export const deny =
-  (weight = 2) =>
-  (c: Campaign, seat: number, from: Campaign) => {
-    let left = Infinity;
-    if (c.era === from.era) for (let r = 0; r < c.n; r++) if (r !== seat && from.objective[r] > 0) left = Math.min(left, c.objective[r]);
-    return value(c, seat) + (left === Infinity ? 0 : weight * left);
-  };
 
 /**
  * The Fate-player's score: `value` less `weight` points of win chance a space of objective left.
@@ -242,8 +221,4 @@ export const spaces =
  */
 export const campaignExpert = campaignSearch(fated(), 16, value, false, fated(SLOW));
 
-/**
- * Online Hard: Hard, racing its top 8 actions on up to 64 redeals to the end of the chapter, and
- * keeping the action model's pick unless the race drops it.
- */
-export const expert = search(8, 64, 0, 2, 0, 2);
+export const expert = search(8, 64);

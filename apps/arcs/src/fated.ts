@@ -264,7 +264,7 @@ export const FATED: Record<string, Step> = {
     const seat = (d.seat + 1) % c.n;
     const f = c.flagship[seat];
     if (!f) return;
-    const dist = reach(c, [f.system], (s) => 1 + +(c.fresh[s][c.B] + c.damaged[s][c.B] > 0) + +rival(c, s, seat));
+    const dist = reach(c, [f.system], (s) => 1 + +(c.ships(s, c.B) > 0) + +rival(c, s, seat));
     const held = c.players[seat].slots.filter((r) => r !== null);
     const pays = (s: number) => held.some((r) => ![1, 2, 3].some((k) => TYPE[s - (s % 4) + k] === r));
     return best(d, "portal", (o) => dist[o.system] + (pays(o.system) ? 0 : 3));
@@ -851,8 +851,8 @@ Object.assign(TRY, {
     const c = g as Campaign;
     const me = d.seat;
     if (c.era !== 2 || c.fate[me] !== "F13" || c.objective[me] <= 0) return;
-    const blight = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B];
-    const mine = (s: number) => c.fresh[s][me] + c.damaged[s][me];
+    const blight = (s: number) => c.ships(s, c.B);
+    const mine = (s: number) => c.ships(s, me);
     return toward(
       c,
       d,
@@ -1090,7 +1090,7 @@ Object.assign(TRY, {
   patrol(g, d) {
     const c = g as Campaign;
     if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
-    const prey = (s: number) => c.fresh[s][c.B] + c.damaged[s][c.B] > 0 || c.buildings[s].some((b) => b?.owner === c.F);
+    const prey = (s: number) => c.ships(s, c.B) > 0 || c.buildings[s].some((b) => b?.owner === c.F);
     return toward(c, d, prey, (o) => !!o.imperial?.[0]);
   },
 
@@ -1468,7 +1468,7 @@ function rival(c: Campaign, s: number, seat: number) {
 /** The systems with a Rival's fresh or damaged ships. */
 function ships(c: Campaign, seat: number): number[] {
   const out: number[] = [];
-  for (let s = 0; s < c.fresh.length; s++) for (let p = 0; p < c.n; p++) if (p !== seat && c.fresh[s][p] + c.damaged[s][p] > 0) (out.push(s), (p = c.n));
+  for (let s = 0; s < c.fresh.length; s++) for (let p = 0; p < c.n; p++) if (p !== seat && c.ships(s, p) > 0) (out.push(s), (p = c.n));
   return out;
 }
 
@@ -1516,7 +1516,7 @@ const kit: Step = (g, d) => {
       return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? -100 : power(c.monopolies[RESOURCES.indexOf(o.resource)] ?? d.seat)));
     case "looms":
       return best(d, "parade", (o) => {
-        const blight = [0, 1, 2, 3].reduce((x, k) => x + c.fresh[cluster(o.system) * 4 + k][c.B] + c.damaged[cluster(o.system) * 4 + k][c.B], 0);
+        const blight = [0, 1, 2, 3].reduce((x, k) => x + c.ships(cluster(o.system) * 4 + k, c.B), 0);
         return Math.min(10 * blight, 10 * c.players[d.seat].ships) - 30 * c.fresh[o.system][c.B] - 10 * c.damaged[o.system][c.B] + (c.controls(o.system, d.seat) ? 5 : 0) + (c.present(o.system, d.seat) ? 2 : 0);
       });
     case "ships":

@@ -1,10 +1,11 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { ConvexError, type Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
 import { api } from "../../convex/_generated/api";
+import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADES } from "../campaign.ts";
@@ -203,7 +204,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const game = past ?? replayed.game;
   const caught = at === saved.log.length && viewing === null;
   const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
-  const view = seat < 0 ? 0 : seat;
   const decide = useMutation(api.games.decide);
   const nudge = useMutation(api.games.nudge);
   const replace = useMutation(api.games.replace);
@@ -248,17 +248,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     const timeout = setTimeout(() => nudge({ game: saved._id }), 35e3);
     return () => clearTimeout(timeout);
   }, [decision, mine, nudge, saved._id]);
-  const [tick, setTick] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
-  useEffect(() => {
-    const interval = setInterval(() => setTick(Math.floor(Date.now() / 5e3) * 5e3), 5e3);
-    return () => clearInterval(interval);
-  }, []);
-  // each new tick loads afresh: keep the last answer meanwhile, or gone seats flicker
-  const fresh = useQuery(api.players.active, { table: saved.table, now: tick });
-  const [active, setActive] = useState(fresh);
-  if (fresh !== undefined && fresh !== active) setActive(fresh);
+  const active = useActive(saved.table);
   const awaited = held ?? decision?.seat;
-  const person = awaited === undefined ? undefined : saved.seats[awaited];
   const gone = saved.seats.flatMap((s, i) => (active && "player" in s && !active.some((p) => p._id === s.player) ? [i] : []));
   const away = awaited !== undefined && gone.includes(awaited);
 

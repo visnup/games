@@ -141,6 +141,3 @@ const CHANGES: Partial<Record<StepName, (StepName | Step)[]>>[] = [
 export const LEAGUE: Policy[] = CHANGES.map((change) => heuristic(...NAMES.flatMap((s) => change[s] ?? [s])));
 
 export const VARIANTS: Record<string, Policy> = Object.fromEntries(LEAGUE.map((p, i) => [`v${i + 1}`, p]));
-
-/** Experiments not yet adopted or rejected. */
-export const TRIALS: Record<string, Policy> = {};

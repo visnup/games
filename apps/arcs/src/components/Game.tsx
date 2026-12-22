@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
+import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board, type Level, LEVELS } from "./Board";
 
@@ -84,20 +85,12 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     }, 400);
     return () => clearTimeout(timeout);
   }, [rename, me, name]);
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
   const [bots, setBots] = useState<Level[]>(["default", "default"]);
   const [step, setStep] = useState(stepSpeed);
   const [leaders, setLeaders] = useState(false);
   const [split, setSplit] = useState(true);
   const [campaign, setCampaign] = useState(false);
-  // each new `now` is a new query, so keep showing the last list while it loads
-  const active = useQuery(api.players.active, { table, now });
-  const [players, setPlayers] = useState<NonNullable<typeof active>>([]);
-  if (active && active !== players) setPlayers(active);
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Math.floor(Date.now() / 5e3) * 5e3), 5e3);
-    return () => clearInterval(interval);
-  }, []);
+  const players = useActive(table) ?? [];
   const total = players.length + bots.length;
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
   return (

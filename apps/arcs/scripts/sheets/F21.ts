@@ -18,15 +18,15 @@ export default {
       at: "thirdEnd",
       trigger: { task: "endChapter" },
       links: [
-        { name: "has ships in a system with Blight", holds: (g, seat) => systems(g, (s) => g.fresh[s][g.B] + g.damaged[s][g.B] > 0 && g.fresh[s][seat] + g.damaged[s][seat] > 0) > 0 },
+        { name: "has ships in a system with Blight", holds: (g, seat) => systems(g, (s) => g.ships(s, g.B) > 0 && g.ships(s, seat) > 0) > 0 },
         {
           name: "controls a system with Blight",
-          holds: (g, seat) => systems(g, (s) => g.fresh[s][g.B] + g.damaged[s][g.B] > 0 && g.holds(s, seat)) > 0,
+          holds: (g, seat) => systems(g, (s) => g.ships(s, g.B) > 0 && g.holds(s, seat)) > 0,
           /** 2 fresh ships from supply in each of up to 4 Blight systems with no Rival or Imperial ships, as a fleet stationed among the Blight would. */
           grant: (g, seat) => {
             const p = g.players[seat];
             for (let s = 0, k = 0; s < SYSTEMS && k < 4 && p.ships >= 2; s++) {
-              if (!(g.fresh[s][g.B] + g.damaged[s][g.B]) || g.fresh[s].some((x, o) => x && o !== seat && o !== g.B) || g.damaged[s].some((x, o) => x && o !== seat && o !== g.B)) continue;
+              if (!g.ships(s, g.B) || g.fresh[s].some((x, o) => x && o !== seat && o !== g.B) || g.damaged[s].some((x, o) => x && o !== seat && o !== g.B)) continue;
               g.fresh[s][seat] += 2;
               p.ships -= 2;
               k++;
@@ -55,7 +55,7 @@ export default {
           },
         },
       ],
-      per: (g) => systems(g, (s) => g.fresh[s][g.B] + g.damaged[s][g.B] > 0),
+      per: (g) => systems(g, (s) => g.ships(s, g.B) > 0),
     },
   ],
 } satisfies Sheets;

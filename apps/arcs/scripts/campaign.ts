@@ -14,7 +14,6 @@
  * `--fate F3` seats that A Fate in the test seat, and others the rest. A B or C Fate there means
  * the test seat picks it whenever it's offered. `--fate F7,F11` does both.
  * `--from 1000` starts the seeds past 1000, for more campaigns that don't repeat a run's.
- * `--field passive` is `fated` that never battles the Planet Breaker or moves onto its Fragments.
  * Each run also saves a `Row` per campaign to `dataset/runs/<time>-<test>-<field>/`.
  * `node scripts/campaign.ts --test fated --n 20000`
  */
@@ -29,7 +28,7 @@ import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated, PLAYER, SLOW } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { campaignSearch, deny, spaces, swallowed } from "../src/search.ts";
+import { campaignSearch, spaces, swallowed } from "../src/search.ts";
 import { AMBITIONS } from "../src/cards.ts";
 import { RESOURCES } from "../src/map.ts";
 import { features } from "../src/value.ts";
@@ -115,35 +114,13 @@ export function player(name: string): Policy {
     const [knobs, ...add] = name.slice(6).split("+");
     const [deals, weight] = knobs.replace(/a$/, "").split("x").map(Number);
     const base = fated(undefined, add);
-    const search = campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"), fated(SLOW, add));
-    return search;
+    return campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"), fated(SLOW, add));
   }
-  if (name === "oldhard") return campaignSearch(fated(PLAYER), 16);
   if (name.startsWith("search")) {
     const [deals, ...add] = name.replace(/^searchv?/, "").split("+");
     return campaignSearch(fated(undefined, add), Number(deals) || 64, undefined, false, fated(SLOW, add));
   }
-  if (name.startsWith("deny")) {
-    const [knobs, ...add] = name.slice(4).split("+");
-    const [deals, weight] = knobs.split("x").map(Number);
-    return campaignSearch(fated(undefined, add), deals || 16, deny(weight || 2), false, fated(SLOW, add));
-  }
-  if (name === "passive") return passive(fated());
   throw new Error(`no player ${name}`);
-}
-
-/** `base`, never battling the Planet Breaker or moving onto a Fragment or the Hammer, when it has another option. */
-function passive(base: Policy): Policy {
-  return {
-    choose(g, d) {
-      const c = g as Campaign;
-      const pb = c.fate.indexOf("F11");
-      if (pb < 0 || d.seat === pb) return base.choose(g, d);
-      const keep = d.options.flatMap((o, i) => ((o.kind === "battle" && o.defender === pb) || (o.kind === "move" && (c.fragments.includes(o.to) || o.to === c.hammer)) ? [] : [i]));
-      if (!keep.length || keep.length === d.options.length) return base.choose(g, d);
-      return keep[base.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
-    },
-  };
 }
 
 export function campaigns(test: string, fate: string, field: string, dir: string, from: number, seed: number, n: number): Tally {

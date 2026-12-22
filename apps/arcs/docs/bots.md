@@ -44,7 +44,7 @@ Online, Medium is `defaultPolicy` (`players.ts`). Hard is `expert` (`search.ts`)
 
 ## The search: `search.ts`
 
-- `search(k, deals, chapters, scope, self, race)` plays its models' top `k` options out on `deals` redeals (`redeal`) to the end of the chapter. Everyone plays the default after. It takes the best Power margin.
+- `search(k, deals)` plays its models' top `k` actions out on `deals` redeals (`redeal`) to the end of the chapter. Everyone plays the default after. It scores a playout by Power margin. `campaignSearch` and the Review race the same way (`drop`).
 - `expert`, the online Hard, searches only action decisions. It races its top 8 on up to 64 redeals, 8 at a time. It drops an option once it's 2 standard errors behind the leader. The action model's pick wins if it's still racing at the end.
 - `expert` takes 34 ms a decision on one core, 244 ms at most. An online Hard game takes about 15 s, 92% of it in playouts.
 - Against a Hard field, `expert` wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players.

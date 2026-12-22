@@ -15,7 +15,7 @@ export function features(c: Campaign, seat: number): number[] {
   const best = Math.max(...others);
   let [ships, cities, ports] = [0, 0, 0];
   for (let s = 0; s < SYSTEMS; s++) {
-    ships += c.fresh[s][seat] + c.damaged[s][seat];
+    ships += c.ships(s, seat);
     for (const b of c.buildings[s]) if (b?.owner === seat) b.kind === "city" ? cities++ : b.kind === "starport" && ports++;
   }
   const f = c.flagship[seat];

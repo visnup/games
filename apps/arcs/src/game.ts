@@ -58,6 +58,8 @@ export const DICE = {
 export const SHIP = 0;
 export const CITY = 1;
 export const STARPORT = 2;
+/** A building's kind of piece. */
+export const PIECE = { city: CITY, starport: STARPORT } as const;
 export const AGENT = 3;
 /** Their names, by index. */
 export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
@@ -761,7 +763,7 @@ export class Game {
   }
   refill(i: number) {
     const card = this.courtDeck.shift();
-    if (card) this.court.splice(i, 0, { card, agents: Array(this.n).fill(0) });
+    if (card) this.court.splice(i, 0, this.seated(card));
   }
   /** Takes court card `i`: Loyal agents go home, Rival agents become captives (or trophies when ransacking). Then its When Secured, then a refill. */
   take(seat: number, i: number, as: "captives" | "trophies", refill = true) {
@@ -844,7 +846,7 @@ export class Game {
       return;
     }
     this.raze(s, i);
-    this.players[by].trophies[owner][kind === "city" ? CITY : STARPORT]++;
+    this.players[by].trophies[owner][PIECE[kind]]++;
     if (kind !== "city") return;
     const types = TYPE[s] ? [this.planet(s)!] : this.gateTypes(s);
     if (this.battle) this.battle.razed.push(types);
@@ -995,10 +997,14 @@ export class Game {
     if (p.leader === "LEAD12" && this.markers.filter((m) => m.box === a).length === 1) this.connect(seat);
   }
   /** Connected: `seat` draws and secures the top card of the Court deck, without its Prelude action this turn. */
+  /** A Court entry for `card`, with no agents on it. */
+  seated(card: Court) {
+    return { card, agents: Array(this.n).fill(0) };
+  }
   connect(seat: number) {
     const card = this.courtDeck.shift();
     if (!card) return;
-    this.court.push({ card, agents: Array(this.n).fill(0) });
+    this.court.push(this.seated(card));
     this.take(seat, this.court.length - 1, "captives", false);
     if (this.turn?.seat === seat) return;
     const next = this.stack.findLast((t) => t.t === "turn" && t.seat === seat) as Extract<Task, { t: "turn" }> | undefined;
@@ -1182,7 +1188,7 @@ export class Game {
   maneuvers(seat: number, out: Choice[]) {
     const p = this.players[seat];
     const crewed = (s: number) => {
-      for (let o = 0; o < this.navies(); o++) if (this.fresh[s][o] + this.damaged[s][o]) return true;
+      for (let o = 0; o < this.navies(); o++) if (this.ships(s, o)) return true;
       return false;
     };
     // the Twisted Passage: into it, not out of it (card FAQ)
@@ -1547,7 +1553,7 @@ export class Game {
     while (this.stack.length && !this.over) {
       if (++this.steps > MAX_STEPS) throw new Error("stalled");
       if (this.owing) this.settle();
-      const t = this.stack[this.stack.length - 1];
+      const t = this.stack.at(-1)!;
       const options = this.options(t);
       if (options === null) this.auto(t);
       else if (options.length === 1) this.apply(options[0]);
@@ -1586,7 +1592,6 @@ export class Game {
       case "lead":
         return this.passInitiative(false);
       case "turn": {
-        const p = this.players[t.seat];
         this.turn = { seat: t.seat, suit: t.suit, pips: t.pips, mode: t.mode, prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: t.secured ?? [], fenced: false, summoned: false };
         this.stack.push({ t: "eliminated", seat: t.seat }, { t: "act", seat: t.seat });
         const ambitions = this.bards(t);
@@ -1704,7 +1709,7 @@ export class Game {
   }
 
   apply(c: Choice) {
-    const t = this.stack[this.stack.length - 1];
+    const t = this.stack.at(-1)!;
     if (t.t === "railgun" && c.kind === "battle") {
       this.stack.pop();
       return this.roll(c);
@@ -2126,7 +2131,7 @@ export class Game {
       case "annex": {
         const b = this.buildings[c.system][c.slot]!;
         this.log?.(`${seat} annexes ${b.owner}'s ${b.kind} at ${name(c.system)}`);
-        this.restore(b.owner, b.kind === "city" ? CITY : STARPORT);
+        this.restore(b.owner, PIECE[b.kind]);
         this.buildings[c.system][c.slot] = { owner: seat, kind: b.kind, damaged: b.damaged };
         if (b.kind === "starport") p.starports--;
         else {
@@ -2364,7 +2369,7 @@ export class Game {
       return b;
     }
     this.raze(s, i);
-    this.restore(seat, b.kind === "city" ? CITY : STARPORT);
+    this.restore(seat, PIECE[b.kind]);
     if (b.kind === "city") for (const r of TYPE[s] ? [this.planet(s)!] : this.gateTypes(s)) this.outrage(seat, r, null);
     return b;
   }

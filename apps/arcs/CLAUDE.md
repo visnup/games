@@ -21,7 +21,7 @@ Read the topic's doc before working in it.
 ## Commands
 
 - `node --test 'src/**/*.test.ts'` runs the rules as tests.
-- `pnpm dev` serves the site at localhost:3050 (`arcs` in `.claude/launch.json`). Its local Convex backend is on 3250 and 3251. `pnpm test` runs the node tests, then the Playwright specs in `src/components/Game.spec.ts` against `pnpm dev`.
+- `pnpm dev` serves the site at localhost:3050 (`arcs` in the workspace's `.claude/launch.json`). Its local Convex backend is on 3250 and 3251. `pnpm test` runs the node tests, then the Playwright specs in `src/components/Game.spec.ts` against `pnpm dev`.
 - `node scripts/sim.ts --test <player>` plays base games. `node scripts/campaign.ts --test <player>` plays campaigns.
 - `scripts/bench.ts`, `scripts/hardbench.ts` and `scripts/campbench.ts` time games on one core and hash their results. A speedup must leave the hash alone.
 - `scripts/round.sh N` runs action round N. `node scripts/status.ts` shows its progress at localhost:3051. `node scripts/runs.ts` shows the newest campaign runs at localhost:3052.

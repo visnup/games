@@ -45,7 +45,7 @@ const label = (c: Campaign, o: Choice) => {
     const after = c.clone();
     after.apply(o);
     const mine = (x: Campaign) => Array.from({ length: SYSTEMS }, (_, s) => x.controller(s)).filter((w) => w === me).length;
-    const prey = c.fresh[m.to][c.B] + c.damaged[m.to][c.B] > 0 || c.buildings[m.to].some((b) => b?.owner === c.F);
+    const prey = c.ships(m.to, c.B) > 0 || c.buildings[m.to].some((b) => b?.owner === c.F);
     const imp = (o as { imperial?: number[] }).imperial?.[0] ? " imperial" : "";
     return `move${imp} ${mine(after) - mine(c)} control, to ${ctl(m.to) === null ? "none" : ctl(m.to) === me ? "mine" : ctl(m.to)! >= c.n ? "npc" : "rival"}${prey ? " prey" : ""}`;
   }
@@ -68,7 +68,7 @@ const label = (c: Campaign, o: Choice) => {
     const s = (o as { system: number }).system;
     const w = c.controller(s);
     const near = c.adj[s].some((t) => c.controller(t) === me);
-    const blight = c.fresh[s][c.B] + c.damaged[s][c.B] > 0;
+    const blight = c.ships(s, c.B) > 0;
     const city = c.buildings[s].some((b) => b?.owner === me);
     return `station ${w === null ? "none" : w === me ? "mine" : w >= c.n ? "npc" : "rival"}${city ? " city" : ""}${blight ? " blight" : ""}${near ? " near" : ""}${isGate(s) ? " gate" : ""}`;
   }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 type Versions = { git: string; base: string; leaders: string; campaign: string };
-export type Kind = "base" | "leaders" | "campaign";
+type Kind = "base" | "leaders" | "campaign";
 const built: Versions = JSON.parse(process.env.VERSIONS!);
 
 /**

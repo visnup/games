@@ -39,7 +39,7 @@ export default {
       name: "Protect Against the Blight: 1 a Blight Crisis at a Bunker",
       at: "blights",
       trigger: { task: "crises" },
-      links: [bunkered, { name: "a Bunker's planet has Blight", holds: (g) => g.bunkers.some((s) => g.fresh[s][g.B] + g.damaged[s][g.B] > 0) }],
+      links: [bunkered, { name: "a Bunker's planet has Blight", holds: (g) => g.bunkers.some((s) => g.ships(s, g.B) > 0) }],
       per: (g) => g.bunkers.length,
     },
   ],

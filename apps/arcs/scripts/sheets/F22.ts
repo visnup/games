@@ -31,11 +31,11 @@ export default {
         passage,
         {
           name: "has ships in or beside the Twisted Passage",
-          holds: (g, seat) => [TWISTED, ...g.adj.flatMap((a, s) => (a.includes(TWISTED) ? [s] : []))].some((s) => g.fresh[s][seat] + g.damaged[s][seat] > 0),
+          holds: (g, seat) => [TWISTED, ...g.adj.flatMap((a, s) => (a.includes(TWISTED) ? [s] : []))].some((s) => g.ships(s, seat) > 0),
         },
         {
           name: "has ships in the Twisted Passage",
-          holds: (g, seat) => g.fresh[TWISTED][seat] + g.damaged[TWISTED][seat] > 0,
+          holds: (g, seat) => g.ships(TWISTED, seat) > 0,
           /** Up to 3 fresh ships from supply. */
           grant: (g, seat) => {
             const k = Math.min(3, g.players[seat].ships);

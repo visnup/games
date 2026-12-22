@@ -5,7 +5,7 @@ import { winning, type Sheets, leads } from "./links.ts";
 
 const near = (g: Campaign, seat: number) => {
   let k = 0;
-  for (let s = 0; s < SYSTEMS; s++) if (g.ships(s, seat)) k += g.fresh[s][g.B] + g.damaged[s][g.B];
+  for (let s = 0; s < SYSTEMS; s++) if (g.ships(s, seat)) k += g.ships(s, g.B);
   return k;
 };
 const spawnable = (g: Campaign, seat: number) => {

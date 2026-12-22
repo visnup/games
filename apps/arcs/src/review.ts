@@ -4,7 +4,7 @@ import { hard } from "./hard.ts";
 import { candidates, isAction, isCards } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
-import { redeal, sum } from "./search.ts";
+import { drop, redeal, sum } from "./search.ts";
 
 /**
  * A decision `seat` made: the options played out, each with its mean Power margin at the end of
@@ -42,7 +42,7 @@ export function decisions(setup: Setup, log: number[], seat: number, clone = fal
 
 /**
  * Every card and action decision `seat` made in `log` where there was a choice. Each option, as
- * many as Hard's search weighs, plays out on `deals` redeals of what `seat` couldn't see, the same
+ * many as Hard's search weighs, plays out on `DEALS` redeals of what `seat` couldn't see, the same
  * redeals for every option, to the end of the chapter, with Hard's models in `seat` and Medium in
  * the rest after. Options race 8 redeals at a time, and one 2 standard errors behind the leader
  * after 16 drops out, but for `seat`'s pick, Medium's and Hard's. An option scores `seat`'s Power
@@ -50,12 +50,7 @@ export function decisions(setup: Setup, log: number[], seat: number, clone = fal
  * `WIN` for a win and `-WIN` for a loss, so two ways to the same result cost nothing.
  * With `part: [i, k]`, only every `k`th decision from the `i`th, so `k` workers can share it.
  */
-export function* review(
-  setup: Setup,
-  log: number[],
-  seat: number,
-  { deals = DEALS, part = [0, 1] as [number, number], who }: { deals?: number; part?: [number, number]; who?: (s: number) => string } = {},
-): Generator<Reviewed> {
+export function* review(setup: Setup, log: number[], seat: number, { part = [0, 1] as [number, number], who }: { part?: [number, number]; who?: (s: number) => string } = {}): Generator<Reviewed> {
   for (const { n, g, d } of decisions(setup, log, seat, true).filter((_, j) => j % part[1] === part[0])) {
     const chose = log[n];
     const hint = defaultPolicy.choose(g.clone(), d);
@@ -64,7 +59,7 @@ export function* review(
     const top = hard.choose(g.clone(), d);
     if (!which.includes(top)) which.push(top);
     const rng = mulberry32(setup.seed + n);
-    const seeds = Array.from({ length: deals }, () => Math.floor(rng() * 2 ** 31));
+    const seeds = Array.from({ length: DEALS }, () => Math.floor(rng() * 2 ** 31));
     const playout = (i: number, seed: number) => {
       const c = redeal(g, seat, seed);
       c.policies = c.policies.map((_, s) => (s === seat ? hard : defaultPolicy));
@@ -79,17 +74,9 @@ export function* review(
     };
     const all = which.map((i) => ({ i, v: [] as number[] }));
     let live = all;
-    for (let j = 0; j < deals && live.length > 1; j += 8) {
-      for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, seeds[t]));
-      if (live[0].v.length < 16) continue;
-      const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
-      live = live.filter((o) => {
-        if (o === lead || o.i === chose || o.i === hint || o.i === top) return true;
-        const diff = o.v.map((x, t) => lead.v[t] - x);
-        const m = sum(diff) / diff.length;
-        const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
-        return m < 2 * se;
-      });
+    for (let j = 0; j < DEALS && live.length > 1; j += 8) {
+      for (const o of live) for (let t = j; t < Math.min(j + 8, DEALS); t++) o.v.push(playout(o.i, seeds[t]));
+      if (live[0].v.length >= 16) live = drop(live, (o) => o.i === chose || o.i === hint || o.i === top);
     }
     yield { n, chapter: g.chapter, chose, hint, hard: top, options: all.map((o) => ({ i: o.i, margin: sum(o.v) / o.v.length, say: describe(g, seat, d.options[o.i], who) })) };
   }
