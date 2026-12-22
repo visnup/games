@@ -72,7 +72,12 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
      - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies.
      - The Warden's Levy (`levy`), the Planet Breaker's Fragments (`hammers`), Witnesses flipped (`minted`).
      - The event dice (`game.rolled`), and the Imperial Council's Decided face (`session`, `AID01B`).
-     - The Imperial and Blight supplies.
+     - The Imperial and Blight supplies, and the Free cities and starports (`freeCities`, `freeStarports`).
+     - The Commonwealth's Armistices (`armistices`), Sower of Division's agents on Outrage slots (`sown`), and the agents Golems and Blight Society scrapped (`eaten`).
+     - The Rivals who found the Haven (`finders`), the Seek the Portal cards (`seeks`), and Happy Hosts' captured ships (`hosts`).
+     - Edenguard's and Blightkin's scoring in the chapter's table (`eden`, `kin`), and the Magnate's scrapped Monopolies and resources (`retired`, `removed`).
+     - The action deck's Faithful cards and scrapped base cards (`joined`, `burned`), and the scrapped Court cards (`scrapped`).
+     - Kit One's Probate and Senior Regent titles (`probate`, `senior`), once the kit is a lobby option.
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
