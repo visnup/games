@@ -63,7 +63,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Hidden state the table shows.** No component reads it. By how often a campaign meets it: production's 30 unfinished campaigns on 2026-12-21 (26 still in Act I), then 100 campaigns of Medium bots at 3 and 4 players. Medium never holds the Pirate and doesn't use some Fates' pieces, so those read 0% among bots.
-     - Edenguard's and Blightkin's scoring in the chapter's table (`eden`, `kin`): 8%.
      - Blight Hunger (`hunger`): 4%.
      - The Peacekeeper's Ceasefire tokens (`peace`): 3%.
      - 0% among bots: the Pirate's own Haven (`haven`), the Rumors' faces for the Pirate and their agents, and the Rivals who found it (`finders`). Sower of Division's agents on Outrage slots (`sown`).
