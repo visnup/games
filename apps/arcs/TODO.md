@@ -67,9 +67,8 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
      - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies: 47%.
      - Witnesses flipped (`minted`): 42%.
      - The Twisted Passage's symbol (`twist`): 34%, 1 of 30 online.
-     - The Magnate's scrapped Monopolies and resources (`retired`, `removed`): 21%.
+     - The Magnate's scrapped Monopolies (`retired`): 21%. A scrapped Monopoly can't be taken again.
      - The Portal, to the player who hid it: 12%.
-     - The agents Golems and Blight Society scrapped (`eaten`): 12%.
      - Edenguard's and Blightkin's scoring in the chapter's table (`eden`, `kin`): 8%.
      - Blight Hunger (`hunger`): 4%.
      - The Peacekeeper's Ceasefire tokens (`peace`): 3%.
