@@ -372,13 +372,13 @@ The second audit added these readings. Nobody has confirmed them:
 ## Readings from the texts, 2026-12-21
 
 - A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row (F402: "a card in the Court with no agents").
+- Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above. A forced deal offers only board-slot resources and Merchant League's, and a protected card's price is 0.
 - The Green Vault's resources, once the card changes hands or is scrapped, stay in the old holder's Captives unfrozen (card FAQ: "still Captives, but they are no longer frozen"). They still count toward Tyrant, and toward Tycoon as resources (6.2.1). A steal outside battle can take them. A raid can't: the Captives box has no raid cost (7.7.5). Discards like Outrage reach them, and Transfer Asset can give them. They return to the supply when Tyrant scores (6.2.2.1) and at the Intermission (21.3.1). Open: whether their holder may spend them in a Prelude.
 
 ## Not in the engine yet
 
 - Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
 
-- Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above.
 - Cards that hold resources have slots for them (rule 9.3.1).
 - In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
