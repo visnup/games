@@ -512,7 +512,7 @@ function Scores({ scoring, game, who }: { scoring: { ambition: string; after: nu
           .sort((a, b) => after[b] - after[a])
           .map((s) => (
             <tr key={s}>
-              <th className="py-0.5 pr-1.5 text-left font-normal" style={{ color: SEATS[s] }}>
+              <th className="py-0.5 pr-1.5 text-left font-normal whitespace-nowrap" style={{ color: SEATS[s] }}>
                 {who(s)}
               </th>
               <td className={`${cell} opacity-60`}>{before[s]}</td>
