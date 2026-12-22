@@ -934,7 +934,7 @@ function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
   if (!f) return null;
   const piece = (p: { kind: "city" | "starport"; damaged: boolean } | null, y: number, i: number) =>
     p ? (
-      <Building kind={p.kind} color={tint(game, seat)} x={i * 28 + 4} y={y} width={18} height={17} opacity={p.damaged ? 0.45 : 1} />
+      <Building kind={p.kind} color={tint(game, seat)} x={i * 28 + 4} y={y} width={18} height={17} damaged={p.damaged} />
     ) : (
       <rect x={i * 28 + 6} y={y + 2} width={14} height={13} rx={3} className="fill-none stroke-white/20" />
     );
@@ -1828,7 +1828,7 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
             <Icon key={`d${i}`} name="broken" color={color} className="size-4" />
           ))}
           {buildings.map((b, i) => (
-            <Building key={i} kind={b!.kind} color={color} className={`size-4 ${b!.damaged ? "opacity-50" : ""}`} />
+            <Building key={i} kind={b!.kind} color={color} damaged={b!.damaged} className="size-4" />
           ))}
           {!p.fresh[seat] && !p.damaged[seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
         </div>

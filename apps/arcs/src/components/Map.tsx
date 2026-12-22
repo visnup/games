@@ -631,7 +631,7 @@ export function Map({
               const b = game.buildings[s][i];
               const [x0, y0] = [bx - CITY[0] / 2, by - CITY[1] / 2];
               if (!b) return <Building key={i} kind="city" x={x0} y={y0} width={CITY[0]} height={CITY[1]} />;
-              return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} opacity={b.damaged ? 0.45 : 1} />;
+              return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} damaged={b.damaged} />;
             })}
             {boxes && fleets.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
             {fleets.map((f, i) => {

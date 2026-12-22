@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { type SVGProps, useId } from "react";
 import type { Ambition } from "../cards.ts";
 import { COURT } from "../court.ts";
 import { CAMPAIGN_CARDS } from "../fates.ts";
@@ -234,6 +234,25 @@ export function WithIcons({ text, color }: { text: string; color?: string }) {
 /** The initiative: a crown, like a chess queen's. */
 export const Initiative = (props: SVGProps<SVGSVGElement>) => <Icon name="initiative" color="#f2b134" {...props} />;
 
+/** Past the lines a third of the way along each side from each corner of the triangle (50,10), (92,84), (8,84). */
+const CORNERS = (() => {
+  const v = [
+    [50, 10],
+    [92, 84],
+    [8, 84],
+  ];
+  const c = [50, 59.3];
+  return v
+    .map((p, i) => {
+      const [a, b] = [v[(i + 1) % 3], v[(i + 2) % 3]];
+      const at = (q: number[], t: number) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      const [s, e] = [at(a, 1 / 3), at(b, 1 / 3)];
+      const far = [p[0] + (p[0] - c[0]) * 2, p[1] + (p[1] - c[1]) * 2];
+      return `M${2 * s[0] - e[0]},${2 * s[1] - e[1]}L${2 * e[0] - s[0]},${2 * e[1] - s[1]}L${far[0]},${far[1]}Z`;
+    })
+    .join("");
+})();
+
 /** The triangle (50,10), (92,84), (8,84), grown by `d` with corners rounded to radius `d`. */
 function rounded(d: number) {
   const p = [
@@ -259,14 +278,27 @@ function rounded(d: number) {
 
 /**
  * A city or starport: its icon in a rounded triangle of its owner's color, pointing down for a starport so it reads
- * apart from a city. Without a color, the empty space for one, pointing up.
+ * apart from a city. A damaged one darkens its three corners, as arcs-ttpg's damaged side does. Without a color,
+ * the empty space for one, pointing up.
  */
-export function Building({ kind, color, ...props }: { kind: "city" | "starport"; color?: string } & SVGProps<SVGSVGElement>) {
+export function Building({ kind, color, damaged, ...props }: { kind: "city" | "starport"; color?: string; damaged?: boolean } & SVGProps<SVGSVGElement>) {
+  const id = useId();
+  const flip = kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined;
   return (
-    <svg viewBox="0 0 100 92" role="img" aria-label={kind} {...props}>
-      <title>{kind}</title>
+    <svg viewBox="0 0 100 92" role="img" aria-label={damaged ? `damaged ${kind}` : kind} {...props}>
+      <title>{damaged ? `damaged ${kind}` : kind}</title>
       {color ? (
-        <path d={rounded(7)} fill={color} transform={kind === "starport" ? "matrix(1 0 0 -1 0 92)" : undefined} />
+        <>
+          <path d={rounded(7)} fill={color} transform={flip} />
+          {damaged && (
+            <g transform={flip}>
+              <clipPath id={id}>
+                <path d={rounded(7)} />
+              </clipPath>
+              <path d={CORNERS} fill={`color-mix(in oklab, ${color} 40%, black)`} clipPath={`url(#${id})`} />
+            </g>
+          )}
+        </>
       ) : (
         <path d={rounded(4.5)} fill="rgb(32 27 61 / 0.7)" stroke="rgb(255 255 255 / 0.5)" strokeWidth={3.8} />
       )}
