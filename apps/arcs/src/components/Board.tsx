@@ -1172,7 +1172,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
 function Ambitions({ game, you }: { game: Game; you: number }) {
   return (
     <section>
-      <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-1 text-sm" aria-label="Supply">
+      <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
         <h2 className="label m-0">Supply</h2>
         <div className="flex gap-2">
           {RESOURCES.map((r) => (
@@ -1182,23 +1182,23 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             </span>
           ))}
         </div>
-        {game instanceof Campaign && (
-          <div className="col-start-2 flex gap-2">
-            {(
-              [
-                [game.E, game.imperial, "ship", "Imperial ships"],
-                [game.B, game.blight, "ship", "Blight"],
-                [game.F, game.freeCities, "city", "Free cities"],
-                [game.F, game.freeStarports, "starport", "Free starports"],
-              ] as const
-            ).map(([o, k, kind, label]) => (
-              <span key={label} className={k > 0 ? "" : "opacity-40"} data-tip={`${Math.max(0, k)} ${label} in the supply`}>
-                <Pieces color={tint(game, o)} k={Math.max(0, k)} kind={kind} />
-              </span>
-            ))}
-          </div>
-        )}
       </div>
+      {game instanceof Campaign && (
+        <div className="-mt-1 mb-3 flex justify-center gap-3 text-sm">
+          {(
+            [
+              [game.E, game.imperial, "ship", "Imperial ships"],
+              [game.B, game.blight, "ship", "Blight"],
+              [game.F, game.freeCities, "city", "Free cities"],
+              [game.F, game.freeStarports, "starport", "Free starports"],
+            ] as const
+          ).map(([o, k, kind, label]) => (
+            <span key={label} className={k > 0 ? "" : "opacity-40"} data-tip={`${Math.max(0, k)} ${label} in the supply`}>
+              <Pieces color={tint(game, o)} k={Math.max(0, k)} kind={kind} />
+            </span>
+          ))}
+        </div>
+      )}
       <div className="mb-2 flex items-baseline gap-3">
         <h2 className="label m-0">Ambitions</h2>
         <span className="text-xs opacity-80" data-tip="The markers left to declare, the next one first">
