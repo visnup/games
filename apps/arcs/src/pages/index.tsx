@@ -14,7 +14,7 @@ import { useSky } from "../components/Sky";
 
 type Table = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
 
-/** A table as its player `me` sees it: "Leaders & Lore · 3p vs Hard · Chapter 2", "Campaign · 4p with Ann, a friend · Act II". */
+/** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". */
 function summary({ campaign, leaders, seats, progress, winner }: Table, me: string | null) {
   const seated = seats.filter((s) => s.id);
   // a table joined under an id this browser has since lost: its only person is you
@@ -28,7 +28,7 @@ function summary({ campaign, leaders, seats, progress, winner }: Table, me: stri
   const company = people.length ? `with ${friends.join(", ")}` : `vs ${levels.length > 1 ? "bots" : levels[0]}`;
   const standing =
     winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? `Act ${["I", "II", "III"][progress.act - 1]}` : `Chapter ${progress.chapter}`);
-  return [campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", `${seats.length}p ${company}`, standing].filter(Boolean).join(" · ");
+  return [campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", `${seats.length}p ${company}`, standing];
 }
 
 export default function Home() {
@@ -45,7 +45,7 @@ export default function Home() {
           content="Play Arcs, the board game of fleets, cities and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
         />
       </Head>
-      <section className="panel h-fit w-full max-w-sm px-6 pt-10 pb-6 text-center">
+      <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>
         <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
@@ -62,18 +62,19 @@ export default function Home() {
         {tables.length > 0 && (
           <>
             <h2 className="label mt-8 mb-3">Your tables</h2>
-            <ul className="m-0 flex animate-[fade_0.2s] list-none flex-col gap-2.5 p-0 text-left text-sm">
+            <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-2.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto] sm:gap-y-2">
               {tables.map(({ table, at }, i) => {
                 const g = about?.[i];
+                const [kind, company, standing] = g ? summary(g, localStorage.getItem(`player ${table}`)) : [];
                 return (
-                  <li key={table}>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <Link href={`/${table}`} className="font-semibold">
-                        {table}
-                      </Link>
-                      <span className="text-xs opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-                    </div>
-                    {i < 20 && <div className="mt-0.5 min-h-4 text-xs opacity-60">{g && summary(g, localStorage.getItem(`player ${table}`))}</div>}
+                  <li key={table} className="col-span-full grid grid-cols-subgrid items-baseline">
+                    <Link href={`/${table}`} className="max-w-24 truncate text-sm font-semibold">
+                      {table}
+                    </Link>
+                    <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
+                    <span className="opacity-75">{company}</span>
+                    <span className="whitespace-nowrap opacity-75 max-sm:text-right">{standing}</span>
+                    <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                   </li>
                 );
               })}
