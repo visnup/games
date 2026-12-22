@@ -55,7 +55,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Hold for growth: section 4's bug hunts, section 5's guide and bot research, section 6's kits and the rest of item 13. An easier level wouldn't help: people beat Medium about half the time, and most bounces come before difficulty matters.
 
 2. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
-   - **Seats.** Another device returns as a watcher. Anyone with the address can `take` a gone person's seat or a bot's. Mark whose seat a bot holds.
    - **Whose turn.** Only an open tab's title says it's your turn: no sound or notification. "Your tables" on the home page is per browser and shows no Act, chapter or turn.
    - **Kit One.** Only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game.
    - **Two options read as engine ids.** `break` (the Gate Wraith's launchers) and `precede` (the Redeemer beside the Relic Cartel) have no case in `describe.ts`.
