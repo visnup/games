@@ -62,8 +62,8 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after. The campaign's end says only the winner and Power.
    - **Act III.** A kept A or B Fate reads "done" all Act (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met. Grand Power is missing from the chapter's scoring table, so its Power column differs from the seats'.
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
+   - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Hidden state the table shows.** No component reads it. By how often a campaign meets it: production's 30 unfinished campaigns on 2026-12-21 (26 still in Act I), then 100 campaigns of Medium bots at 3 and 4 players. Medium never holds the Pirate and doesn't use some Fates' pieces, so those read 0% among bots.
-     - Every campaign: the scrapped Court cards (`scrapped`, 4 of 30 online).
      - The action deck's Faithful cards and scrapped base cards (`joined`, `burned`): 9 of 30 online, 67% among bots.
      - The Judge's Chosen (`chosen`): 47%.
      - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies: 47%.
