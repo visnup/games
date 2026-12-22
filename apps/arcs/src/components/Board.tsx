@@ -497,7 +497,7 @@ function Scores({ scoring, game, who }: { scoring: { ambition: string; after: nu
       <thead>
         <tr className="opacity-60">
           <th />
-          <th className={`${cell} font-normal`}>Before</th>
+          <th className={`${cell} font-normal`}>From</th>
           {scoring.map(({ ambition }) => (
             <th key={ambition} className={`${cell} font-normal capitalize`}>
               {ambition}
