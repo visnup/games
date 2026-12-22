@@ -819,7 +819,7 @@ const Empty = ({ className = "ml-1" }: { className?: string }) => <span classNam
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
   if (!(game instanceof Campaign)) return null;
-  const ships = { F1012: game.hosts, F1612: game.levy, F2204: game.dead }[id];
+  const ships = { F1012: game.hosts, F1612: game.levy, F2204: game.dead, F2205: game.dead }[id];
   if (ships) {
     const here = Array.from({ length: game.E + 1 }, (_, o) => [o, ships[o] ?? 0]).filter(([, k]) => k > 0);
     return here.length ? (
@@ -832,12 +832,14 @@ function Kept({ game, id }: { game: Game; id: string }) {
       <Empty />
     );
   }
-  const count = { F1103: game.hammers < 6 && [game.hammers, "Hammer Fragments"], F215: [game.armistices, "Armistices"], F908: [game.seeks, "Seek the Portal cards"] }[id];
+  const count = { F1103: game.hammers < 6 && [game.hammers, "Hammer Fragments"], F215: [game.armistices, "Armistices"] }[id];
   if (count)
-    return (
+    return count[0] ? (
       <span className="font-numbers ml-1 opacity-75" data-tip={`${count[0]} ${count[1]} on the card`}>
         ×{count[0]}
       </span>
+    ) : (
+      <Empty />
     );
   const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), F2002: game.vault }[id] as ResourceType[] | undefined;
   if (!rs) return null;
@@ -885,6 +887,11 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       {fate === "F8" && game.faith.length > 0 && (
         <span className="font-numbers whitespace-nowrap" data-tip="The Faithful action card stack">
           <span className="opacity-75">Faithful</span> {game.faith.length}
+        </span>
+      )}
+      {fate === "F9" && game.era === 3 && (
+        <span className="font-numbers whitespace-nowrap" data-tip={`On the Pathfinder's objective: ${game.delivered} Pilgrims delivered, and ${game.seeks} Seek the Portal cards still tucked`}>
+          <span className="opacity-75">Pilgrims</span> {game.delivered} <span className="opacity-75">Seeks</span> {game.seeks}
         </span>
       )}
       {game.members[seat] && (
