@@ -1831,7 +1831,7 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
     );
   };
   return (
-    <div className="mb-2 flex flex-col gap-1 rounded-lg bg-white/5 p-2 text-sm">
+    <div className="mb-2 flex flex-col gap-1 text-sm">
       <div>
         <span style={{ color: tint(game, attacker) }}>{who(attacker)}</span> attacks <span style={{ color: tint(game, defender) }}>{who(defender)}</span> at {place(s)}
       </div>
