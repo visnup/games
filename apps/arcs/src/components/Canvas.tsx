@@ -33,6 +33,13 @@ export function Canvas({
   const dragged = useRef(false);
   // until someone pans or zooms, the map refits as what covers it changes size
   const moved = useRef(false);
+  // a will-change layer keeps the raster scale it started at, so zoomed tokens blur: hold it only while the view moves
+  const [settled, setSettled] = useState(view);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(view), 300);
+    return () => clearTimeout(t);
+  }, [view]);
+  const moving = settled !== view;
 
   const fit = () => {
     // null while hot reload remounts the canvas
@@ -176,7 +183,7 @@ export function Canvas({
     >
       <div
         className="absolute top-0 left-0 origin-top-left"
-        style={{ willChange: "transform", width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, visibility: view.s ? undefined : "hidden" }}
+        style={{ willChange: moving ? "transform" : undefined, width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, visibility: view.s ? undefined : "hidden" }}
       >
         {children}
       </div>
