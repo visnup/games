@@ -998,7 +998,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
 const count = (k: number, kind: string) => `${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`;
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
-const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number]; leads?: boolean }) => (
+const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number] | "imperial"; leads?: boolean }) => (
   <span className="font-numbers inline-flex items-center gap-0.5" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
     <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
     {k}
@@ -1187,7 +1187,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
         <div className="-mt-1 mb-3 flex justify-center gap-3 text-sm">
           {(
             [
-              [game.E, game.imperial, "ship", "Imperial ships"],
+              [game.E, game.imperial, "imperial", "Imperial ships"],
               [game.B, game.blight, "ship", "Blight"],
               [game.F, game.freeCities, "city", "Free cities"],
               [game.F, game.freeStarports, "starport", "Free starports"],

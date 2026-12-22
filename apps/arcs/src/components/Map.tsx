@@ -799,9 +799,10 @@ function TokenImage({ token: t }: { token: Token }) {
  * much of its icon's box the drawing fills. Blight draws as its round token, 2.7 across: the shaded side
  * is damaged.
  */
-const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, broken: 4.2 / Math.SQRT2 / 0.962, flagship: 3.8 / 0.966, blight: 2.7 };
+// the Imperial ship is 3.5 long to a ship's 3 (arcs-ttpg's meeples), and its path is 318 long in a 277 box to the ship's 314 in 257
+const SIZES = { ship: 4.2 / Math.SQRT2 / 0.998, imperial: ((4.2 / Math.SQRT2 / 0.998) * 3.5 * 314 * 277) / (3 * 257 * 318), broken: 4.2 / Math.SQRT2 / 0.962, flagship: 3.8 / 0.966, blight: 2.7 };
 /** Where each icon's nose points, in degrees clockwise from the right. */
-const NOSE: Record<string, number> = { ship: -135, broken: -135 };
+const NOSE: Record<string, number> = { ship: -135, imperial: -135, broken: -135 };
 /** Pieces that stay upright: they never turn with their group. */
 const UPRIGHT = new Set(["flagship", "blight"]);
 
@@ -815,8 +816,8 @@ const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
     return Array.from({ length: fresh + damaged }, (_, i) => {
       const kind = i < fresh ? ("ship" as const) : ("broken" as const);
       const flagship = i === 0 && game instanceof Campaign && game.flagship[seat]?.system === s;
-      const icon = flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind;
-      return { seat, kind, icon, size: SIZES[flagship ? "flagship" : seat === game.n + 1 ? "blight" : kind] * TTPG, ...(counts && { k: kind === "ship" ? fresh : damaged }) };
+      const icon = flagship ? "flagship" : seat === game.n + 1 ? "blight" : seat === game.n && kind === "ship" ? "imperial" : kind;
+      return { seat, kind, icon, size: SIZES[icon as keyof typeof SIZES] * TTPG, ...(counts && { k: kind === "ship" ? fresh : damaged }) };
     }).filter((_, i) => !counts || i === 0 || i === fresh);
   });
 
