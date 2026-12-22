@@ -17,7 +17,7 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
 2. **Convex I/O.** Convex is on a paid plan since 2026-12-19. The `logs` table deployed on 2026-12-20 (`history/online.md`).
    1. On 2026-12-21 `games:get` read about 40× less per active person than on 12-18 (`players:ping` as the yardstick). The day's total, 104 MB by the export, is still about 3× the free plan's 33 MB a day. The dashboard's `usage:games` and `games:decide` read about a quarter each. On 2026-12-28, take a full week's export and decide between the free plan and the paid one.
-   2. Then drop the `decisions` fallback in `load`, clear the table and remove it from the schema.
+   2. Clear the `decisions` table in production. It left the schema on 2026-12-22, and nothing reads it.
 
    Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
 3. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
@@ -69,7 +69,14 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
-   - A design audit and cleanup, next after the code cleanup. Look for two UI patterns showing the same thing, and for drift in spacing (padding, margin), font sizes, weights, colors and opacities.
+   - Make the landing page much prettier. Reuse the map's dynamic pieces there: the planet illustrations and their colors, the clouds and the stars.
+   - A design audit and cleanup, next after the code cleanup. Look for two UI patterns showing the same thing, and for drift in spacing (padding, margin), font sizes, weights, colors and opacities. The cleanup pass of 2026-12-21 found these:
+     - The dotted-underline tip span, `cursor-help underline decoration-dotted underline-offset-2`, is written 5 times in `Board.tsx` and twice in `Resource.tsx`. Two copies drop `cursor-help`, and one adds `whitespace-nowrap`. Make it one class or component.
+     - The count span, `inline-flex items-center gap-0.5`, mostly with `font-numbers`, is written about 12 times in `Board.tsx` and once in `Resource.tsx`. Two use `gap-1` and `gap-2`. Make it one class, or build on `WithPips`.
+     - Seat colors: `Board.tsx` and `Prompt.tsx` index `SEATS[s]` about 20 times, and `tint(game, s)` covers the campaign's seats too. Check which ones a campaign seat can reach.
+     - `style={{ color: SEATS[x], opacity: 1 }}` on an `h2.label` is written 3 times in `Board.tsx` and once in `Prompt.tsx`. `.seat` and `.current` already use a `--glow` variable. A `--seat-color` variable would do the same.
+     - `#f2b134` is written 3 times: `SEATS[2]`, `--accent` in `globals.css` and the Initiative in `Resource.tsx`.
+     - The seat names: `Map.tsx` has a private `seatName`. `Board.tsx` writes the same lookup inline, with `CAMPAIGN_NAMES` and `SEAT_NAMES`. The seat constants live in `Map.tsx`, and `Board` and `Prompt` import them from there.
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.

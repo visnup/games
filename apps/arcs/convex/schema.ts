@@ -35,13 +35,6 @@ export default defineSchema({
     picks: v.array(v.number()),
     bots: v.array(v.boolean()),
   }).index("byGame", ["game"]),
-  /** The log, a pick a row, before `logs`. A game without a `logs` document still reads it. */
-  decisions: defineTable({
-    game: v.id("games"),
-    n: v.number(),
-    choice: v.number(),
-    bot: v.boolean(),
-  }).index("byGame", ["game", "n"]),
   /** The device each person plays a game on, as of their last visit or resize. Kept off `games`, so an update doesn't rerun `games:get` for everyone watching. */
   devices: defineTable({
     game: v.id("games"),

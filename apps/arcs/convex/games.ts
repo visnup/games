@@ -40,26 +40,6 @@ const standing = (g: ReturnType<typeof replay>["game"]) => ({
   power: g.players.map((p) => p.power),
 });
 
-/** Saves `progress` and `power` on games from before they were kept, a page at a time. Games whose replay breaks keep neither. */
-export const backfill = internalMutation({
-  args: { cursor: v.optional(v.union(v.string(), v.null())) },
-  handler: async ({ db, scheduler }, { cursor = null }) => {
-    const page = await db.query("games").paginate({ cursor, numItems: 20 });
-    let saved = 0;
-    for (const game of page.page) {
-      if (game.progress) continue;
-      try {
-        await db.patch("games", game._id, standing(replay({ ...setup(game), bots: [] }, await log(db, game._id)).game));
-        saved++;
-      } catch {
-        // decision N has no option M: an engine change broke it
-      }
-    }
-    console.log(`backfill: ${saved} of ${page.page.length}`);
-    if (!page.isDone) await scheduler.runAfter(0, internal.games.backfill, { cursor: page.continueCursor });
-  },
-});
-
 export const state = internalQuery({
   args: { game: v.id("games") },
   handler: async ({ db }, { game }) => ({ game: (await db.get("games", game))!, log: await log(db, game) }),
@@ -109,18 +89,14 @@ export const live = internalQuery({
 
 type Log = { _id?: Id<"logs">; picks: number[]; bots: boolean[] };
 
-/** `game`'s log, from its `logs` document, or from its rows in `decisions` if it has none yet. */
+/** `game`'s log. A game nobody picked in yet has none. */
 async function load(db: QueryCtx["db"], game: Id<"games">): Promise<Log> {
-  const log = await db
-    .query("logs")
-    .withIndex("byGame", (q) => q.eq("game", game))
-    .unique();
-  if (log) return log;
-  const rows = await db
-    .query("decisions")
-    .withIndex("byGame", (q) => q.eq("game", game))
-    .collect();
-  return { picks: rows.map((d) => d.choice), bots: rows.map((d) => d.bot) };
+  return (
+    (await db
+      .query("logs")
+      .withIndex("byGame", (q) => q.eq("game", game))
+      .unique()) ?? { picks: [], bots: [] }
+  );
 }
 
 const log = async (db: QueryCtx["db"], game: Id<"games">) => (await load(db, game)).picks;
@@ -129,19 +105,6 @@ async function save(db: MutationCtx["db"], game: Id<"games">, log: Log, picks: n
   if (log._id) await db.patch("logs", log._id, { picks, bots });
   else await db.insert("logs", { game, picks, bots });
 }
-
-/** Copies each game's rows in `decisions` into a `logs` document, 5 games at a time: a long campaign is over 1,000 rows. */
-export const pack = internalMutation({
-  args: { cursor: v.optional(v.union(v.string(), v.null())) },
-  handler: async ({ db, scheduler }, { cursor = null }) => {
-    const page = await db.query("games").paginate({ cursor, numItems: 5 });
-    for (const game of page.page) {
-      const log = await load(db, game._id);
-      if (!log._id && log.picks.length) await save(db, game._id, log, log.picks, log.bots);
-    }
-    if (!page.isDone) await scheduler.runAfter(0, internal.games.pack, { cursor: page.continueCursor });
-  },
-});
 
 export const start = mutation({
   args: {
@@ -319,16 +282,4 @@ export const nth = query({
 export const names = query({
   args: { game: v.id("games") },
   handler: async ({ db }, { game }) => (await db.get("games", game))?.seats.map((s) => ("player" in s ? (s.name ?? null) : null)) ?? [],
-});
-
-// TODO: drop after running it in production. Games dealt before 2026-12-21 have no names on their seats.
-export const named = internalMutation({
-  args: {},
-  handler: async ({ db }) => {
-    for (const game of await db.query("games").collect()) {
-      if (game.winner !== undefined || !game.seats.some((s) => "player" in s)) continue;
-      const seats = await Promise.all(game.seats.map(async (s) => ("player" in s ? { ...s, name: (await db.get("players", s.player))?.name } : s)));
-      await db.patch("games", game._id, { seats });
-    }
-  },
 });
