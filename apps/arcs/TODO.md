@@ -79,6 +79,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No lobby or table link to the rules or guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
+   - Review the Fates' custom components with the user, after section 2's missing rules: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21.
    - A prettier Twisted Passage. The map draws it as a token with a "Twisted Passage" label (`Map.tsx`).
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
