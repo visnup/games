@@ -730,9 +730,9 @@ function Seats({
               ))}
               <Spoils game={game} seat={p.seat} who={who} />
             </div>
-            {(p.leader || p.lore.length > 0) && (
+            {(p.leader || p.lore.length > 0 || (game instanceof Campaign && game.chosen === p.seat)) && (
               <div className="mt-1 text-xs">
-                {[...(p.leader ? [p.leader] : []), ...p.lore].map((id, i) => (
+                {[...(p.leader ? [p.leader] : []), ...p.lore, ...(game instanceof Campaign && game.chosen === p.seat ? ["F2404"] : [])].map((id, i) => (
                   <span key={id}>
                     {i > 0 && ", "}
                     {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
