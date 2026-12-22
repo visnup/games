@@ -77,7 +77,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
     }
     case "build":
-      return c.summon ? `Summon a ship at ${at(c.system)}` : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}` : ""}${c.flagship ? " with the Ship Crane" : ""}`;
+      return c.summon
+        ? `Summon a ship at ${at(c.system)}`
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
       return `Annex ${whom(b.owner)}'s ${b.kind} at ${at(c.system)}`;
@@ -117,8 +119,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "titles":
       return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
     case "hit": {
-      const up = c.target.match(/^flagship (\d)$/);
-      return up ? `Hit the ${UPGRADES[+up[1]]} on the Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
+      const up = c.target.match(/^(judged )?flagship (\d)$/);
+      return up ? `Hit the ${UPGRADES[+up[2]]} on ${up[1] ? "the Judge's" : "the"} Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
     }
     case "steal":
       if (k && c.slot === ARSENAL) return `Steal a Weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;

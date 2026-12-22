@@ -5404,3 +5404,54 @@ test("Green Vault: once the card leaves, its resources stay in the old holder's 
   p.lore = p.lore.filter((x) => x !== "F2002");
   assert.deepEqual([g.count("tyrant", p), g.count("tycoon", p) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
 });
+
+test("F2404 Judge's Chosen: the Judge's Flagship attacks for the Chosen with its starports' dice, and takes their hits on its Armor and Upgrades", () => {
+  // the user ruled 2026-12-21: the Flagship collects its starports' dice. 20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships"
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  g.chosen = 1;
+  g.regent.fill(false);
+  const s = g.fresh.findIndex((row, s) => s < SYSTEMS && !isGate(s) && row[0] > 0 && !row[1] && !g.damaged[s][1]);
+  const f = { system: s, upgrades: [port(), null, port(), null, null, null], armor: [null, null, port(), null, null, null] };
+  g.flagship[0] = f;
+  const loyal = g.fresh[s][0] + g.damaged[s][0];
+  const plain = g.extraDice(1, s);
+  g.battle = { attacker: 1, defender: 2, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, judged: true };
+  assert.equal(g.extraDice(1, s) - plain, loyal + 3 - 1);
+  g.stack = [{ t: "hits", on: "attacker", n: 1 }];
+  const targets = g.options(g.stack[0])!.flatMap((c) => (c.kind === "hit" ? [c.target] : []));
+  assert.ok(targets.includes("judged flagship 0") && targets.includes("judged flagship 2"));
+  g.apply({ kind: "hit", target: "judged flagship 2" });
+  assert.deepEqual([f.armor[2]!.damaged, f.upgrades[2]!.damaged], [true, false]);
+});
+
+test("F2404 Judge's Chosen: builds their own ships at the Judge's Flagship, 2 with its Ship Crane, and taxes with its Control Array", () => {
+  // F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  g.chosen = 1;
+  g.regent.fill(false);
+  const s = g.buildings.findIndex((bs, s) => s < SYSTEMS && !g.fresh[s][g.E] && bs.some((b) => b?.kind === "city"));
+  const slot = g.buildings[s].findIndex((b) => b?.kind === "city");
+  g.buildings[s][slot]!.owner = 2;
+  const gate = s - (s % 4);
+  const city = { kind: "city" as const, damaged: false };
+  g.flagship[0] = { system: gate, upgrades: [null, null, city, null, port(), null], armor: Array(6).fill(null) };
+  g.fresh[gate][0]++;
+  g.players[0].ships--;
+  const crane = () => g.actions(1, ["build"]).filter((c) => c.kind === "build" && c.flagship && c.judged);
+  assert.deepEqual(crane(), [{ kind: "build", system: gate, piece: "ship", flagship: true, judged: true }]);
+  const ships = g.players[1].ships;
+  g.act(1, crane()[0]);
+  g.act(1, crane()[0]);
+  assert.deepEqual([crane(), g.players[1].ships, g.fresh[gate][1] + g.damaged[gate][1]], [[], ships - 2, 2]);
+  assert.ok(!g.actions(2, ["build"]).some((c) => c.kind === "build" && c.judged));
+  // Control Array: any city in the cluster, without a Captive
+  assert.ok(g.actions(1, ["tax"]).some((c) => c.kind === "tax" && c.system === s && c.slot === slot));
+  g.act(1, { kind: "tax", system: s, slot });
+  assert.equal(g.players[1].captives[2], 0);
+});

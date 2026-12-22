@@ -102,7 +102,21 @@ export type Player = {
 };
 
 type Mode = "surpass" | "copy" | "pivot";
-export type Target = "fresh" | "damaged" | "city" | "starport" | "damaged city" | "damaged starport" | "imperial" | "damaged imperial" | "judged" | "damaged judged" | `flagship ${number}` | "bunker" | "banner";
+export type Target =
+  | "fresh"
+  | "damaged"
+  | "city"
+  | "starport"
+  | "damaged city"
+  | "damaged starport"
+  | "imperial"
+  | "damaged imperial"
+  | "judged"
+  | "damaged judged"
+  | `flagship ${number}`
+  | `judged flagship ${number}`
+  | "bunker"
+  | "banner";
 
 /** Every choice a player makes, one decision at a time. */
 export type Choice =
@@ -112,7 +126,7 @@ export type Choice =
   | { kind: "seize"; card: Card | null }
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource; loyal?: true }
-  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true }
+  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true; judged?: true }
   | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
   | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true }

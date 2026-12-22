@@ -484,8 +484,9 @@ export class Campaign extends Game {
   boxed: Resource[] = [];
   /** Each seat's Flagship. Its piece is one of the seat's fresh ships in its system. */
   flagship!: (Flagship | null)[];
-  /** This turn: ships the Flagship built, whether Slipstream Drive moved, and whether the Flagship moved in the move under way. */
+  /** This turn: ships the Flagship built, ships the Chosen built at the Judge's, whether Slipstream Drive moved, and whether the Flagship moved in the move under way. */
   craned = 0;
+  judgedCraned = 0;
   slipped = false;
   rode = false;
   /** Whether the hop under way is Slipstream Drive's own move. */
@@ -1546,6 +1547,7 @@ export class Campaign extends Game {
   hit(s: number, owner: number, target: Target, by: number) {
     if (target === "imperial" || target === "damaged imperial") [owner, target] = [this.E, target === "imperial" ? "fresh" : "damaged"];
     if (target === "judged" || target === "damaged judged") [owner, target] = [this.judge(owner), target === "judged" ? "fresh" : "damaged"];
+    if (target.startsWith("judged flagship")) [owner, target] = [this.judge(owner), target.slice(7) as Target];
     // Warden's Levy: its ships take an attacking Warden's hits first, fresh ones first, and destroyed ones return to their Vassal
     if (this.battle?.attacker === owner && owner < this.n && this.knows(owner, "F1612")) {
       const fresh = this.levy.findIndex((k, o) => (k ?? 0) > (this.scarred[o] ?? 0));
@@ -1880,7 +1882,7 @@ export class Campaign extends Game {
               else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
             });
         };
-        if (flag?.upgrades[CONTROL] && isGate(flag.system) && flag.system < SYSTEMS) every(flag.system);
+        for (const f of [flag, this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null]) if (f?.upgrades[CONTROL] && isGate(f.system) && f.system < SYSTEMS) every(f.system);
         // a Lord taxes any city in their Fief
         this.seats.forEach((x, c) => x && this.lord(c) === seat && every(4 * c));
         // Claims of Nobility
@@ -2021,6 +2023,9 @@ export class Campaign extends Game {
           }
         if (p.ships && this.craned < (flag.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: flag.system, piece: "ship", flagship: true });
       }
+      // the Judge's Flagship builds the Chosen's ships (F2404 FAQ: "You could use their Flagship to build ships")
+      const judged = this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null;
+      if (a === "build" && judged && p.ships && this.judgedCraned < (judged.upgrades[CRANE] ? 2 : 1)) out.push({ kind: "build", system: judged.system, piece: "ship", flagship: true, judged: true });
       if (a === "repair" && flag)
         for (let slot = 0; slot < 6; slot++) {
           if (flag.armor[slot]?.damaged) out.push({ kind: "refit", slot, armor: true });
@@ -2171,7 +2176,7 @@ export class Campaign extends Game {
   }
   extraDice(seat: number, s: number) {
     const b = this.battle?.attacker === seat && this.battle.system === s ? this.battle : null;
-    return super.extraDice(seat, s) + this.rig(seat, s) + (b?.imperial ? this.fleet(s) : 0) + (b?.judged ? this.fleet(s, this.judge(seat)) : 0);
+    return super.extraDice(seat, s) + this.rig(seat, s) + (b?.imperial ? this.fleet(s) : 0) + (b?.judged ? this.fleet(s, this.judge(seat)) + this.rig(this.judge(seat), s) : 0);
   }
 
   /** The Movement Law: a Regent moves 1 Imperial ship for each Loyal ship moving along. */
@@ -2736,6 +2741,8 @@ export class Campaign extends Game {
         if (t.on === "attacker") {
           ships(b.attacker, b.imperial, b.judged);
           board(b.attacker);
+          // the Judge's Flagship, attacking with the Chosen (the user ruled 2026-12-21)
+          if (b.judged) this.aboard(s, this.judge(b.attacker))?.upgrades.forEach((x, i) => x && targets.push(`judged flagship ${i}`));
         } else {
           if (t.on === "ships") ships(b.defender, b.guard);
           if (!targets.length) {
@@ -3543,7 +3550,7 @@ export class Campaign extends Game {
       case "turn":
         this.spied = this.slipped = this.spirited = this.bodied = this.prepared = this.fawned = false;
         if (this.walked.length) this.walked = [];
-        this.craned = 0;
+        this.craned = this.judgedCraned = 0;
         break;
       case "next":
         this.stack.pop();
@@ -5015,7 +5022,8 @@ export class Campaign extends Game {
       // Imperial Authority and Control Array: like a Loyal city, without a Captive
       const b = this.buildings[c.system][c.slot]!;
       const authority = this.knows(seat, "F102") && this.fresh[c.system][this.E];
-      const array = f?.upgrades[CONTROL] && isGate(f.system) && cluster(c.system) === cluster(f.system);
+      const arrayed = (f: Flagship | null | undefined) => f?.upgrades[CONTROL] && isGate(f.system) && cluster(c.system) === cluster(f.system);
+      const array = arrayed(f) || (this.judge(seat) >= 0 && arrayed(this.flagship[this.judge(seat)]));
       const r = c.as ?? TYPE[c.system];
       // Tax Collectors
       const collect = r && b.owner < this.n && b.owner !== seat && !this.regent[b.owner] && this.has(p, "F106") && this.players[b.owner].slots.includes(r);
@@ -5202,8 +5210,9 @@ export class Campaign extends Game {
       return;
     }
     if (c.kind === "build" && c.flagship) {
-      this.craned++;
-      this.log?.(`${seat} builds a ship at their Flagship`);
+      if (c.judged) this.judgedCraned++;
+      else this.craned++;
+      this.log?.(`${seat} builds a ship at ${c.judged ? "the Judge's" : "their"} Flagship`);
       return this.place(seat, c.system, 1, this.hostile(c.system, seat) && !this.knows(seat, "L05"));
     }
     if (c.kind === "clue") return this.uncover(seat, c.slot);
