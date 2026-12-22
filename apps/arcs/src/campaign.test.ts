@@ -385,6 +385,13 @@ test("Advocate: Guild Overseers allows Guild actions only in first or second pla
   assert.ok(!g.actions(0, ["build"]).some((c) => c.kind === "manufacture"));
   tycoon(g);
   assert.ok(g.actions(0, ["build"]).some((c) => c.kind === "manufacture"));
+  // F402 Recover: "to a card in the Court with no agents", which a Decided Council tucked under a played card isn't in
+  const council = g.court.findIndex((c) => c.card.kind === "council");
+  g.court[council].agents.fill(0);
+  g.session = false;
+  assert.ok(!g.actions(0, ["move"]).some((c) => c.kind === "recover" && c.card === council));
+  g.session = true;
+  assert.ok(g.actions(0, ["move"]).some((c) => c.kind === "recover" && c.card === council));
   const i = g.court.findIndex((c) => c.card.kind === "guild");
   const under = g.court[i].card;
   g.act(0, { kind: "recover", card: i });

@@ -1945,7 +1945,7 @@ export class Campaign extends Game {
             }
         // Guild Investigators
         if (this.has(p, "F402") && this.courtDiscard.some((c) => c.kind === "guild"))
-          this.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !this.attachments.some((x) => x.under === card) && out.push({ kind: "recover", card: i }));
+          this.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !this.attachments.some((x) => x.under === card) && (card.kind !== "council" || this.session) && out.push({ kind: "recover", card: i }));
       }
       if (a === "influence") {
         // Spreading the Faith
