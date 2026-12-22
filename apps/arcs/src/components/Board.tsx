@@ -1469,11 +1469,12 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
             return (
               <span
                 key={r}
-                className={`inline-flex ${gone ? "opacity-30" : ""}`}
+                className={`relative inline-flex ${gone ? "opacity-40" : ""}`}
                 style={holder !== null ? { boxShadow: `0 2px ${SEATS[holder]}` } : undefined}
                 data-tip={gone ? `${name} is scrapped. No one can take it again.` : holder !== null ? `${name} is ${who(holder)}'s.` : `${name} is open. A player with more than half the ${r} in play takes it.`}
               >
                 <Resource r={r} className="size-3.5" />
+                {gone && <span className="absolute top-1/2 -right-0.5 -left-0.5 h-px -rotate-45 bg-white" />}
               </span>
             );
           })}
