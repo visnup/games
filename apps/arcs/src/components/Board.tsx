@@ -152,6 +152,12 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       const act = g instanceof Campaign ? g.era : 0;
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
     });
+    // Fates are chosen secretly and revealed together (21.6.2): others' picks hide until the last one
+    for (let i = out.length - 1, k = end instanceof Campaign ? end.picked.filter(Boolean).length : 0; i >= 0 && k > 0; i--)
+      if (out[i].choice.kind === "fate") {
+        if (out[i].seat !== seat) out[i].text = "Choose a Fate";
+        k--;
+      }
     // an unchanged pick keeps its object from the last replay, so its log entry doesn't re-render
     const old = previous.get(saved._id) ?? [];
     const kept = out.map((p, i) => (old[i] && same(old[i], p) ? old[i] : p));
