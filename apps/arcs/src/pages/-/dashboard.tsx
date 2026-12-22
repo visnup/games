@@ -41,14 +41,15 @@ type Failure = FunctionReturnType<typeof api.errors.list>[number];
 type Note = FunctionReturnType<typeof api.feedback.list>[number];
 /** Feedback with words and no reply. A bare 👍 or 👎 needs none. */
 const unanswered = (f: Note) => !!f.text && !f.reply;
-/** How many seats, the people by name, then the bots by level: "3p: Player 1, 2H". */
+/** How many seats, the people with names, then the bots by level: "3p: Ann, 2H". One unnamed person against one level is "4p: Hard". */
 const seated = (g: Row) => {
-  const people = g.seats.flatMap((s, i) => (s.bot ? [] : [s.name ?? `Player ${i + 1}`]));
+  const named = g.seats.flatMap((s) => (!s.bot && s.name ? [s.name] : []));
   const bots = (["default", "hard"] as const).flatMap((level) => {
     const k = g.seats.filter((s) => s.bot === level).length;
-    return k ? [`${k}${LEVELS[level].name[0]}`] : [];
+    const { name } = LEVELS[level];
+    return k ? [!named.length && k === g.seats.length - 1 ? name : `${k}${name[0]}`] : [];
   });
-  return `${g.seats.length}p: ${[...people, ...bots].join(", ")}`;
+  return [`${g.seats.length}p`, [...named, ...bots].join(", ")].filter(Boolean).join(": ");
 };
 /** The change in games from a week before `t`'s day, as a fraction. Today compares with last week up to this time. Undefined when that day had none, or isn't all loaded. */
 const weekly = (games: Row[], t: number, now: number, all: boolean) => {
