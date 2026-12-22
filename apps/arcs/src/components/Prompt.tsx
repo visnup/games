@@ -139,7 +139,7 @@ export function Prompt({
         <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           <li>
             <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
-              Stop at {place(gate, false, game)}
+              <WithIcons text={`Stop at ${place(gate, false, game)}`} />
             </button>
           </li>
         </ul>
@@ -228,10 +228,14 @@ export function Prompt({
   const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && "system" in o.c && o.c.system === at);
   const sources = [...new Set(into.map((o) => o.c.from))];
   const moves = from.filter((o) => o.c.to === to);
+  const here = place(at, false, game);
+  const only = !battles.length && !rest.length && !sources.length;
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2 pr-14">
-        <h2 className="label m-0">{place(at, false, game)}</h2>
+        <h2 className="label m-0">
+          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, false, game)}:` : from.length && only ? `Move from ${here} to…` : here} />
+        </h2>
         <button className="quiet text-sm" onClick={() => setPicking(to === null ? { at: null, to: null } : { at, to: null })}>
           Back
         </button>
@@ -242,7 +246,7 @@ export function Prompt({
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
             <p className="hint -mx-2 my-0 px-2">
-              Move ships from here: click a lit neighbor.
+              {only ? "Click" : "Move ships from here: click"} a lit neighbor.
               {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving within one action."}
             </p>
           )}
@@ -253,13 +257,13 @@ export function Prompt({
               {sources.map((s) => (
                 <li key={s}>
                   <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: s, to: at })}>
-                    Move ships in from {place(s, false, game)}
+                    <WithIcons text={`Move ships in from ${place(s, false, game)}`} />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {!from.length && !battles.length && !rest.length && !sources.length && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
+          {!from.length && only && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
         </div>
       )}
     </>
@@ -350,7 +354,11 @@ function Move({ game, options, to, verb = "Move", choose, cancel }: { game: Game
   const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
     <div className="flex flex-col gap-2">
-      <p className="m-0 text-sm">To {place(to, false, game)}:</p>
+      {cancel && (
+        <p className="m-0 text-sm">
+          <WithIcons text={`To ${place(to, false, game)}:`} />
+        </p>
+      )}
       {steppers}
       <div className="flex gap-2">
         <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>
