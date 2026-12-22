@@ -792,7 +792,7 @@ function tokens(game: Game, s: number, seat: number): Token[] {
       const hits = game.worn[i];
       return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, cell: 30, back: hits >= 2 }];
     }),
-    ...each(game.witnesses, { title: "Witness", cell: 16 }),
+    ...each(game.witnesses, { title: "Witness", cell: 16, back: true }),
     ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, cell: 18 + k }] : [])),
   ];
 }
