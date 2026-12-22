@@ -128,6 +128,7 @@ export type CampaignChoice =
   | { kind: "pacify" }
   | { kind: "worship"; system: number; slot: number }
   | { kind: "idol"; golem: number }
+  | { kind: "feed"; lore?: string; golem?: number }
   | { kind: "sate"; card: number }
   | { kind: "sponsor"; ambition: Ambition }
   | { kind: "endow"; resource: Resource }
@@ -222,6 +223,8 @@ export type CampaignTask =
   | { t: "sow"; seat: number }
   | { t: "court"; seat: number; card: Court }
   | { t: "arbiter"; seat: number; room: number[] }
+  /** The Caretaker, at the end of a chapter in Act III: a lore card to scrap, then a Golem. */
+  | { t: "feed"; seat: number; lore: boolean }
   | { t: "vox"; seat: number; card: Court }
   | { t: "fiasco"; seat: number; once?: boolean }
   | { t: "anthem"; seat: number }
@@ -614,6 +617,8 @@ export class Campaign extends Game {
   securer: number | null = null;
   /** Whether The Arbiter's holder has had their turn to give before this chapter's scoring. */
   arbitrated = false;
+  /** What the Caretaker scrapped for their grand ambitions this chapter: 1 a lore card, 2 a Golem, 4 once they've been asked. */
+  fed = 0;
   /** The Rival holding Judge's Chosen. */
   chosen: number | null = null;
   /** Whether ambitions are scoring, for Judge's Chosen. */
@@ -2476,6 +2481,12 @@ export class Campaign extends Game {
         for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.blocked[s]) out.push({ kind: "dread", resource: TYPE[s]!, system: s });
         return out;
       }
+      case "feed": {
+        const lore = t.lore ? this.players[t.seat].lore.filter((x) => x !== "F503").toReversed() : [];
+        if (lore.length) return [...lore.map((x): Choice => ({ kind: "feed", lore: x })), { kind: "stop" }];
+        const golems = this.golems.flatMap((g, i): Choice[] => (g.seat === t.seat ? [{ kind: "feed", golem: i }] : []));
+        return golems.length ? [...golems, { kind: "stop" }] : null;
+      }
       case "arbiter": {
         const p = this.players[t.seat];
         const out: Choice[] = [{ kind: "stop" }];
@@ -3344,9 +3355,15 @@ export class Campaign extends Game {
       case "endChapter": {
         // The Arbiter, at the start of scoring
         const seat = this.players.findIndex((p) => this.has(p, "F2403"));
-        if (seat < 0 || this.arbitrated) break;
-        this.arbitrated = true;
-        this.stack.push({ t: "arbiter", seat, room: this.players.map((q, o) => (o === seat ? 0 : this.empty(q))) });
+        if (seat >= 0 && !this.arbitrated) {
+          this.arbitrated = true;
+          this.stack.push({ t: "arbiter", seat, room: this.players.map((q, o) => (o === seat ? 0 : this.empty(q))) });
+          return;
+        }
+        const keeper = this.era === 3 ? this.fate.indexOf("F5") : -1;
+        if (keeper < 0 || this.fed & 4 || !this.golems.some((g) => g.seat === keeper)) break;
+        this.fed |= 4;
+        this.stack.push({ t: "feed", seat: keeper, lore: true });
         return;
       }
       case "arrange": {
@@ -4494,6 +4511,27 @@ export class Campaign extends Game {
         this.golems[c.golem].awake = true;
         return;
       }
+      case "feed": {
+        const task = t as Extract<Task, { t: "feed" }>;
+        const p = this.players[task.seat];
+        if (c.golem !== undefined) {
+          this.stack.pop();
+          [this.golems[c.golem].seat, this.golems[c.golem].slot] = [null, null];
+          this.fed |= 2;
+          return;
+        }
+        task.lore = false;
+        this.fed |= 1;
+        p.lore = p.lore.filter((x) => x !== c.lore);
+        this.issued--;
+        // Ancient Holdings' resource returns to the supply, and a Golem in its slot leaves play
+        if (c.lore === "L13") {
+          if (p.slots[6]) this.supply[p.slots[6]]++;
+          p.slots = p.slots.slice(0, 6);
+          for (const x of this.golems) if (x.seat === task.seat && x.slot === 6) [x.seat, x.slot] = [null, null];
+        }
+        return;
+      }
       case "sate": {
         const task = t as Extract<Task, { t: "sate" }>;
         this.scrapped.push(...this.players[task.seat].guild.splice(c.card, 1));
@@ -4809,6 +4847,10 @@ export class Campaign extends Game {
           this.stack.pop();
           if (STEWARD.includes(t.card.print!)) this.stack.push({ t: "inter", seat: t.seat, card: t.card });
           else this.courtDiscard.push(t.card);
+          return;
+        }
+        if (t.t === "feed" && t.lore) {
+          t.lore = false;
           return;
         }
         if (t.t === "reprisal") {
@@ -6275,6 +6317,7 @@ export class Campaign extends Game {
     this.chapterEnd();
     this.victors = [];
     this.arbitrated = false;
+    this.fed = 0;
   }
 
   stealable(seat: number, r: Resource) {
@@ -6492,24 +6535,8 @@ export class Campaign extends Game {
         const none = this.buildings.every((bs) => !bs.some(Boolean));
         return beaten("warlord") ? [this.players.every((q) => q.outrage.length > 0), this.rubble.length > this.chapter || none] : [false, false];
       }
-      case "F5": {
-        // with a Golem, scrap a lore card other than the Golem Hearth; and scrap a Golem
-        const golem = this.golems.find((g) => g.seat === seat);
-        const lore = p.lore.findLast((x) => x !== "F503");
-        if (!golem) return [false, false];
-        if (lore) {
-          p.lore = p.lore.filter((x) => x !== lore);
-          this.issued--;
-          // Ancient Holdings' resource returns to the supply, and a Golem in its slot leaves play
-          if (lore === "L13") {
-            if (p.slots[6]) this.supply[p.slots[6]]++;
-            p.slots = p.slots.slice(0, 6);
-            for (const x of this.golems) if (x.seat === seat && x.slot === 6) [x.seat, x.slot] = [null, null];
-          }
-        }
-        [golem.seat, golem.slot] = [null, null];
-        return [!!lore, true];
-      }
+      case "F5":
+        return [!!(this.fed & 1), !!(this.fed & 2)];
       case "F15": {
         const k = this.peace.filter(Boolean).length;
         return [k >= 2, k >= 5];

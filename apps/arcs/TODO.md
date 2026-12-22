@@ -14,7 +14,7 @@ Prune it whenever you touch it:
 
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
-1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). Every fix in section 2 does. A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `pnpm preflight` counts the live games a push would break. Next: see whether pushing at a quiet hour breaks few enough games for section 2's batch. If not, rebase the patch onto `logs`.
+1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). Every fix in section 2 does. A first version saved each pick's option as a key, and each deploy migrated live games by key. I set it aside for the I/O work: `dataset/keys.patch`, against the code before `logs`. `pnpm preflight` counts the live games a push would break. Next: count the live games section 2's batch breaks with `pnpm preflight`. The hour of a push hardly matters: preflight counts every unfinished game with a pick in the last day, and a person who comes back to a broken game loses it all the same. If not, rebase the patch onto `logs`.
 2. **Convex I/O.** Convex is on a paid plan since 2026-12-19. The `logs` table deployed on 2026-12-20 (`history/online.md`).
    1. On 2026-12-21, compare `games:get`'s Database I/O on the usage page. A week after, decide between the free plan and the paid one.
    2. Then drop the `decisions` fallback in `load`, clear the table and remove it from the schema.

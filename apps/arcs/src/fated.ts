@@ -1532,6 +1532,8 @@ Object.assign(FATED, {
   extort: (_g: Game, d: Decision) => first(d, "extort"),
   /** The Protector repairs the spender's own ships, as before it repaired any. */
   salve: (_g: Game, d: Decision) => first(d, "salve", (o) => o.owner === d.seat) ?? first(d, "stop"),
+  /** The Caretaker scraps their newest lore card but the Golem Hearth, then a Golem, as before the choice existed. */
+  feed: (_g: Game, d: Decision) => first(d, "feed"),
   /** The oldest Clue comes off, as before the choice existed. */
   unclue: (_g: Game, d: Decision) => first(d, "unclue"),
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */

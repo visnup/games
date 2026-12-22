@@ -111,6 +111,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "stop": {
       const t = g.stack.at(-1) as { t: string; marker: number } | undefined;
       if (t?.t === "alt" && k) return `Keep ${k.markers[t.marker].box === "tycoon" ? "Tycoon" : "Empath"}`;
+      if (t?.t === "feed") return (t as { lore?: boolean }).lore ? "Keep my lore cards" : "Keep my Golems";
       return "Stop";
     }
     case "titles":
@@ -423,6 +424,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Give up my city at ${at(c.system)}`;
     case "idol":
       return `Wake ${golem(g, c.golem, at)}`;
+    case "feed":
+      return c.lore ? `Scrap ${cardTitle(c.lore)} for a grand ambition` : `Scrap ${golem(g, c.golem!, at)} for a grand ambition`;
     case "sate":
       return `Scrap ${guild(c.card)}`;
     case "sponsor":

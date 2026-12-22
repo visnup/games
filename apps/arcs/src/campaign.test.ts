@@ -1662,8 +1662,30 @@ test("Caretaker's grand ambitions: with a Golem, scrapping a lore card other tha
   g.receive(0, 1);
   const lore = p.lore.filter((x) => x !== "F503");
   assert.ok(lore.length > 0 && p.lore.includes("F503"));
+  g.stack = [{ t: "feed", seat: 0, lore: true }];
+  g.apply(g.decision()!.options[0]);
+  g.apply(g.decision()!.options[0]);
   assert.deepEqual(g.grand(0), [true, true]);
   assert.deepEqual([p.lore.length, p.lore.includes("F503"), g.golems[1].seat], [lore.length, true, null]);
+  census(g);
+});
+
+test("Caretaker's grand ambitions are choices: at a chapter's end they may scrap a lore card, then may scrap a Golem", () => {
+  // F5: "At the end of a chapter, you have a Golem and choose to scrap 1 lore card you have except the Golem Hearth."
+  // "At the end of a chapter, you choose to scrap 1 Golem you have." "You may scrap the Golem after scrapping the lore card."
+  const g = start("F5");
+  g.era = 3;
+  const p = g.players[0];
+  for (const golem of g.golems) [golem.system, golem.seat, golem.slot] = [null, null, null];
+  g.receive(0, 1);
+  const lore = p.lore.filter((x) => x !== "F503");
+  g.stack = [{ t: "endChapter" }];
+  assert.deepEqual(g.decision()!.options, [...lore.toReversed().map((x) => ({ kind: "feed", lore: x })), { kind: "stop" }]);
+  g.apply({ kind: "stop" });
+  assert.deepEqual(g.decision()!.options, [{ kind: "feed", golem: 1 }, { kind: "stop" }]);
+  g.apply({ kind: "feed", golem: 1 });
+  assert.deepEqual(g.grand(0), [false, true]);
+  assert.deepEqual([p.lore.length, g.golems[1].seat], [lore.length + 1, null]);
   census(g);
 });
 
