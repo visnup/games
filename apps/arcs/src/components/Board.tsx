@@ -827,7 +827,7 @@ const Empty = ({ className = "ml-1" }: { className?: string }) => <span classNam
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
   if (!(game instanceof Campaign)) return null;
-  const ships = { F1012: game.hosts, F1612: game.levy, F2204: game.dead, F2205: game.dead }[id];
+  const ships = { F1012: game.hosts, F1612: game.levy }[id];
   if (ships) {
     const here = Array.from({ length: game.E + 1 }, (_, o) => [o, ships[o] ?? 0]).filter(([, k]) => k > 0);
     return here.length ? (

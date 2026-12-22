@@ -474,6 +474,10 @@ export function Map({
     return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
   });
   const twist = game instanceof Campaign ? game.twist : 0;
+  const dead: Swimmer[] = (game instanceof Campaign ? game.dead : []).flatMap((k, seat) => {
+    const icon = seat === game.n + 1 ? "blight" : seat === game.n ? "imperial" : "ship";
+    return k ? [{ seat, kind: "ship" as const, icon, size: SIZES[icon] * TTPG, k }] : [];
+  });
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
       <defs>
@@ -671,6 +675,18 @@ export function Map({
           <g transform={`translate(0 ${14 - fleetBox(swimmers(game, TWISTED, counts))[1]})`}>
             <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
           </g>
+          {dead.length > 0 && (
+            // The Dead Live's ships, faded above: they come here fresh after scoring
+            <g opacity={0.5} className="pointer-events-none">
+              <title>{`On The Dead Live: ${dead.map((f) => `${seatName(game, f.seat)} ${f.k}`).join(", ")}. After scoring, they and this chapter's destroyed ships in Trophies come to the Twisted Passage fresh.`}</title>
+              <text y={-20 - (fleetBox(dead)[3] - fleetBox(dead)[1])} textAnchor="middle" className="fill-white text-[9px]">
+                The Dead Live
+              </text>
+              <g transform={`translate(0 ${-14 - fleetBox(dead)[3]})`}>
+                <Fleets game={game} ships={dead} angle={0} />
+              </g>
+            </g>
+          )}
         </g>
       )}
       {cracks.map(([a, b]) => {
