@@ -651,6 +651,10 @@ export function Map({
             {marks.map((t, i) => (
               <g key={`token${i}`} transform={`translate(${where[fleets.length + i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
+                {/* agents on the token, along its bottom edge */}
+                {t.agents?.map((o, k) => (
+                  <Icon key={o} name="agent" color={tint(game, o)} field={tint(game, o)} x={(k - (t.agents!.length - 1) / 2) * 10 - 5} y={ROUND / 2 - 9} width={10} height={10} />
+                ))}
               </g>
             ))}
           </g>
@@ -761,7 +765,7 @@ const jitter = (key: string) => {
 };
 
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
-type Token = { title: string; cell?: number; back?: boolean; src?: string; faded?: boolean };
+type Token = { title: string; cell?: number; back?: boolean; src?: string; faded?: boolean; agents?: number[] };
 const SHEET = 822;
 const CELL = SHEET / 6;
 /** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
@@ -790,12 +794,12 @@ function tokens(game: Game, s: number, seat: number): Token[] {
       .filter((r) => r.system === s)
       .map((r) => {
         const face = r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`;
-        const agents = r.agents.flatMap((k, o) => (k ? [seatName(game, o)] : []));
-        const on = agents.length ? `. Agents on it: ${agents.join(", ")}` : "";
-        if (r.up) return { title: face + on, cell: says[r.says] };
+        const agents = r.agents.flatMap((k, o) => (k ? [o] : []));
+        const on = agents.length ? `. Agents on it: ${agents.map((o) => seatName(game, o)).join(", ")}` : "";
+        if (r.up) return { title: face + on, cell: says[r.says], agents };
         // the Pirate may peek at Rumors, and a Rival at one with their Loyal agent
-        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, cell: says[r.says], faded: true };
-        return { title: `A Rumor${on}`, cell: 13, back: true };
+        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, cell: says[r.says], faded: true, agents };
+        return { title: `A Rumor${on}`, cell: 13, back: true, agents };
       }),
     ...game.bunkers.flatMap((b, i) => {
       if (b !== s) return [];
