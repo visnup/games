@@ -351,7 +351,7 @@ function IdTab({ s, a }: { s: number; a: number }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${a + 90})`} className="pointer-events-none">
       <title>{`Planet ID ${["", "arrow", "crescent", "hex"][s % 4]}`}</title>
-      <path d="M-8,3V-7L0,-13L8,-7V3Z" fill="#d8ccb8" />
+      <path d="M-8,3V-7L0,-13L8,-7V3Z" fill="#d8ccb8" opacity={0.75} />
       <Icon name={symbol(s)} color="#1c1a28" field="#1c1a28" x={-5.5} y={-9.5} width={11} height={11} />
     </g>
   );
