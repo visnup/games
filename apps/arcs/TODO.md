@@ -69,7 +69,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
-   - Make the landing page much prettier. Reuse the map's dynamic pieces there: the planet illustrations and their colors, the clouds and the stars.
    - A design audit and cleanup, next after the code cleanup. Look for two UI patterns showing the same thing, and for drift in spacing (padding, margin), font sizes, weights, colors and opacities. The cleanup pass of 2026-12-21 found these:
      - The dotted-underline tip span, `cursor-help underline decoration-dotted underline-offset-2`, is written 5 times in `Board.tsx` and twice in `Resource.tsx`. Two copies drop `cursor-help`, and one adds `whitespace-nowrap`. Make it one class or component.
      - The count span, `inline-flex items-center gap-0.5`, mostly with `font-numbers`, is written about 12 times in `Board.tsx` and once in `Resource.tsx`. Two use `gap-1` and `gap-2`. Make it one class, or build on `WithPips`.

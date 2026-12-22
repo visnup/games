@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board, type Level, LEVELS } from "./Board";
+import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-80";
 
@@ -50,6 +51,7 @@ export function Game({ table }: { table: string }) {
     if (seated) visit(table);
   }, [seated, table]);
 
+  useSky(player === undefined || game === undefined || (player !== null && (!game || (fresh === game._id && game.winner !== undefined))));
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   if (player === null)
     return game ? (

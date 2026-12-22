@@ -9,9 +9,11 @@ import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
 import { snapshot, subscribe, visits } from "../tables.ts";
 import { Replies } from "../components/Feedback";
+import { useSky } from "../components/Sky";
 
 export default function Home() {
   const router = useRouter();
+  useSky();
   const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
   const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
   return (
@@ -25,8 +27,8 @@ export default function Home() {
       </Head>
       <section className="panel h-fit w-full max-w-sm px-6 pt-10 pb-6 text-center">
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
-        <h1 className="font-display text-4xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-2 mb-6 text-sm text-balance opacity-70">A game of fleets, cities and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
+        <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>
+        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-80">A game of fleets, cities and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
         <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
@@ -37,21 +39,22 @@ export default function Home() {
           </a>
           .
         </p>
-        <p className="mt-3 mb-0 text-xs text-balance opacity-50">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>
         {tables.length > 0 && (
           <>
-            <h2 className="label mt-6 mb-2">Your tables</h2>
-            <ul className="m-0 flex animate-[fade_0.2s] list-none flex-col gap-1 p-0 text-left text-sm">
+            <h2 className="label mt-8 mb-3">Your tables</h2>
+            <ul className="m-0 flex animate-[fade_0.2s] list-none flex-col gap-2.5 p-0 text-left text-sm">
               {tables.map(({ table, at }, i) => {
                 const g = about?.[i];
                 return (
                   <li key={table}>
-                    <div className="flex justify-between gap-2">
-                      <Link href={`/${table}`}>{table}</Link>
-                      <span className="opacity-60">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <Link href={`/${table}`} className="font-semibold">
+                        {table}
+                      </Link>
+                      <span className="text-xs opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                     </div>
                     {i < 20 && (
-                      <div className="min-h-4 text-xs opacity-60">
+                      <div className="mt-0.5 min-h-4 text-xs opacity-60">
                         {g && (
                           <>
                             {g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base game"}
@@ -66,6 +69,7 @@ export default function Home() {
             </ul>
           </>
         )}
+        <p className="mt-8 mb-0 text-[11px] leading-snug text-balance opacity-40">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>
       </section>
       <Replies tables={tables.slice(0, 20).map((t) => t.table)} />
     </main>

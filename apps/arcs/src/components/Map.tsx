@@ -383,7 +383,7 @@ function orbit(s: number, [x, y]: number[]) {
 }
 
 /** `t` of `a` and the rest `b`, both as #rrggbb. */
-const mix = (a: string, b: string, t: number) =>
+export const mix = (a: string, b: string, t: number) =>
   `#${[1, 3, 5]
     .map((i) =>
       Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t))
@@ -395,7 +395,7 @@ const mix = (a: string, b: string, t: number) =>
 const washes = new globalThis.Map<string, { href: string; x: number; y: number; w: number; h: number }>();
 
 /** Blurred blots as a watercolor wash, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
-function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, number, number, string, number][] }) {
+export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, number, number, string, number][] }) {
   let wash = washes.get(id);
   if (!wash) {
     const m = 50;
