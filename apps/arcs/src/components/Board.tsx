@@ -635,8 +635,8 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
         </ol>
       )}
       <div className={`relative min-h-0 flex-1 flex-col ${folded ? "hidden" : "flex"}`}>
-        {/* blurs entries scrolling under the sticky headers */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table)/60 to-transparent backdrop-blur-md [mask-image:linear-gradient(black_55%,transparent)]" />
+        {/* hides entries scrolling under the sticky headers. Safari doesn't blur here */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table) from-70% to-transparent" />
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
           {hands.map(({ act, chapter, hand, picks: some }) => (
             <div key={`${act}.${chapter}.${hand}`}>
