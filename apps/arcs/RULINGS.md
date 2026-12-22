@@ -340,7 +340,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - The Advocate's Demand for a protected Guild card takes a Favor instead (card FAQ). With no Favor, nothing happens.
 - Extortion counts "most" over everything the player has, the Trust and Merchant League included. The player picks the token: any of that type on their board, the Pirate Hoard or the Well of Empathy (F323: "must discard 1 resource of that type" names no slot). Frozen holdings and a Cartel's or Monopoly's supply stay. Tied players discard in turn order (22.1.1). The engine takes the types in a fixed order. The ruling gives that order to the initiative holder (22.1.2). A player whose most sits only in frozen holdings discards nothing.
 - Content with Your Riches: the Magnate scraps the Monopoly of their choice, with every resource of its type they hold. A Magnate who holds the Well of Empathy scraps its Psionic with a Psionic Monopoly (F325B: "Scrap all resources in your play area"). The Well card stays with them.
-- Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's FAQ says its resources stay with the old holder as unfrozen Captives. The engine can't hold an unfrozen resource Captive, so they move with the card.
+- Transfer Lore moves the Golem Hearth's Golems with the card. The Green Vault's resources stay with the old holder (the 2026-12-21 reading below).
 
 ## The user's rulings, 2026-12-16
 

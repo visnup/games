@@ -27,13 +27,15 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 
 Each fix goes out after `pnpm preflight`. Fix them in one batch before the next baseline, so one rerun covers them all. Each gets a test first.
 
-1. **Missing rules.** The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own Flagship. Whether one turn allows two Slipstreams, the Chosen's own and the Judge's, is open. The Green Vault's unfrozen resources count and spend for their old holder, but no steal or Transfer Asset reaches them yet. A new Guardian who freezes while an old holder still has some takes them over. A shipless player places 3 gate ships in Intermission step D, by the FAQ on 20.1.1, not at the Flagship's setup. The test `R33.a` pins today's timing. `RULINGS.md`'s "Not in the engine yet" lists the rest. Resource slots on cards (9.3.1) first needs a ruling on its cases: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude. `scripts/reach.ts` counts how often each rule comes up (`history/rulings.md`).
-2. **A bug pass for random choices and leaked hidden state.**
-   - Every `rng()` in `campaign.ts` and `game.ts`, checked against the card text. A draw where the card says a player chooses is a bug.
-   - Every field `clone()` copies, marked public, one seat's, or nobody's. `redeal` must redraw every field a seat can't see. `src/hidden.test.ts` checks hands and the Court deck: extend it to every hidden field.
-3. **The Leaders & Lore pack's gaps.** The pack's 8 leaders and 14 lore are in, with a test each in `src/cards/<id>.test.ts`. The user ruled on its 7 open readings on 2026-12-17. `RULINGS.md` has each.
-   - Empath's Vision rerolls only battle and Galactic Rifles dice. The campaign's other rolls ignore it: crisis rolls, Blight and the Planet Breaker. Give each roll a reroll window.
-   - The Shaper's Mythic types live in `game.mythic`. The board, `place()` in `describe.ts`, the learned features and Medium's `want()` still read `TYPE`. Read `planet()` there.
+I checked this list against the code on 2026-12-22. Everything here is a narrow campaign case. The base game and Leaders & Lore have no known gap.
+
+1. **Missing rules,** all in Acts II and III.
+   - The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own. First rule on whether one turn allows two Slipstreams, the Chosen's own and the Judge's.
+   - Once the Green Vault leaves its holder, a steal outside battle (`rob`) and Transfer Asset should reach its resources. A new Guardian who freezes one takes over the old holder's (`keeper`).
+   - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
+   - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
+   - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
+   - Resource slots on cards (9.3.1). Run the `ruling` skill on two cases first: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude.
 
 ### Finding bugs
 
@@ -42,7 +44,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 1. **Rulings from the texts.** Run the `ruling` skill on each new reading, and before a fix changes a test's expected value. Each new fix in `history/rulings.md` names its source and adds to the table there.
 2. **Every ability has a test.** About 400 to 450 abilities across the engine's 246 card ids. A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. The base game and Leaders & Lore are done (`HISTORY.md`). The campaign is next. One judge writes specs per ability from the corpus, each FAQ answer on it included. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first. Then each ability without a test, written from a ruling before the test runs against the engine.
 3. **A guard on `stop`.** `src/stop.test.ts` lists 18 option kinds `fated` always stops on, beside `stop`, among them the Believer's Doctrine flip and Rivals declaring Edenguard and Blightkin. Feudal Courts' `court` was tried and didn't help. Shrink that list.
-4. **Invariants under fuzz.** The census runs after every step, not every 50th (`campaign.test.ts`), and counts Power beside the resources, cards, agents and Favors it counts now. A clone, a redeal of public state and a replay each match the original. Drive it with `fated`, forced Fates, the Kit and random choices mixed in, since `fated` never takes 27 option kinds. 100,000 campaigns take about 42 minutes on 20 cores, before the census's own cost. Measure `campaign.ts`'s line coverage under it, and give each unreached ability a forced setup. Run it overnight.
+4. **Invariants under fuzz.** Today 300 random campaigns run the census every 50th step (`campaign.test.ts`). Run it after every step, and count Power beside the resources, cards, agents and Favors it counts now. A clone, a redeal of public state and a replay each match the original. Drive it with `fated`, forced Fates, the Kit and random choices mixed in, since `fated` never takes some option kinds. 100,000 campaigns take about 42 minutes on 20 cores, before the census's own cost. Measure `campaign.ts`'s line coverage under it, and give each unreached ability a forced setup. Run it overnight.
 
 ## 3. Online play: next
 
