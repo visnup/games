@@ -46,7 +46,7 @@ export const games = query({
   },
 });
 
-/** Each table's newest game: what kind it is and who sits at it, for the home page's list of your tables. */
+/** Each table's newest game: what kind it is, who sits at it and how far it got, for the home page's list of your tables. */
 export const tables = query({
   args: { tables: v.array(v.string()) },
   handler: async ({ db }, { tables }) =>
@@ -58,8 +58,8 @@ export const tables = query({
           .order("desc")
           .first();
         if (!g) return null;
-        const seats = await Promise.all(g.seats.map(async (s) => ("player" in s ? { name: (await db.get("players", s.player))?.name ?? null } : { bot: s.bot })));
-        return { table, campaign: !!g.campaign, leaders: !!g.leaders, seats, over: g.winner !== undefined };
+        const seats = g.seats.map((s) => ("player" in s ? { id: s.player, name: s.name } : { bot: s.bot }));
+        return { table, campaign: !!g.campaign, leaders: !!g.leaders, seats, progress: g.progress, winner: g.winner };
       }),
     ),
 });

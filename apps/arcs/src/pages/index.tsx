@@ -5,11 +5,31 @@ import { randomTable } from "kit/words.ts";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
 import { snapshot, subscribe, visits } from "../tables.ts";
 import { Replies } from "../components/Feedback";
 import { useSky } from "../components/Sky";
+
+type Table = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
+
+/** A table as its player `me` sees it: "Leaders & Lore · 3p vs Hard · Chapter 2", "Campaign · 4p with Ann, a friend · Act II". */
+function summary({ campaign, leaders, seats, progress, winner }: Table, me: string | null) {
+  const seated = seats.filter((s) => s.id);
+  // a table joined under an id this browser has since lost: its only person is you
+  const you = seated.find((s) => s.id === me) ?? (seated.length === 1 ? seated[0] : undefined);
+  const others = seats.filter((s) => s !== you);
+  const levels = [...new Set(others.flatMap((s) => (s.bot ? [LEVELS[s.bot].name] : [])))];
+  const people = others.filter((s) => !s.bot);
+  const names = people.flatMap((s) => s.name || []);
+  const unnamed = people.length - names.length;
+  const friends = [...names, ...(unnamed ? [unnamed > 1 ? "friends" : "a friend"] : []), ...(levels.length ? ["bots"] : [])];
+  const company = people.length ? `with ${friends.join(", ")}` : `vs ${levels.length > 1 ? "bots" : levels[0]}`;
+  const standing =
+    winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? `Act ${["I", "II", "III"][progress.act - 1]}` : `Chapter ${progress.chapter}`);
+  return [campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", `${seats.length}p ${company}`, standing].filter(Boolean).join(" · ");
+}
 
 export default function Home() {
   const router = useRouter();
@@ -53,16 +73,7 @@ export default function Home() {
                       </Link>
                       <span className="text-xs opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                     </div>
-                    {i < 20 && (
-                      <div className="mt-0.5 min-h-4 text-xs opacity-60">
-                        {g && (
-                          <>
-                            {g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base game"}
-                            {g.over && ", over"} · {g.seats.map((s, j) => (s.bot ? LEVELS[s.bot].name : (s.name ?? `Player ${j + 1}`))).join(", ")}
-                          </>
-                        )}
-                      </div>
-                    )}
+                    {i < 20 && <div className="mt-0.5 min-h-4 text-xs opacity-60">{g && summary(g, localStorage.getItem(`player ${table}`))}</div>}
                   </li>
                 );
               })}
