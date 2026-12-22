@@ -73,7 +73,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
      - Edenguard's and Blightkin's scoring in the chapter's table (`eden`, `kin`): 8%.
      - Blight Hunger (`hunger`): 4%.
      - The Peacekeeper's Ceasefire tokens (`peace`): 3%.
-     - 0% among bots: the Pirate's own Haven (`haven`), the Rumors' faces for the Pirate and their agents, and the Rivals who found it (`finders`). The Pathfinder's delivered Pilgrims (`delivered`). Sower of Division's agents on Outrage slots (`sown`).
+     - 0% among bots: the Pirate's own Haven (`haven`), the Rumors' faces for the Pirate and their agents, and the Rivals who found it (`finders`). Sower of Division's agents on Outrage slots (`sown`).
      - Kit One's Probate and Senior Regent titles (`probate`, `senior`), once the kit is a lobby option.
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
