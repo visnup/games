@@ -8,7 +8,7 @@ const hash = (i: number, k: number) => (((Math.sin(i * 59.9 + k * 17.3) * 43758.
 
 /** One planet of each resource, each `[resource, x, y, r, seed]`: `x` and `y` as fractions of the window, toward its corners, and `r` of its shorter side. */
 const PLANETS: [string, number, number, number, number][] = [
-  ["material", 0.14, 0.2, 0.11, 3],
+  ["material", 0.23, 0.34, 0.11, 3],
   ["relic", 0.86, 0.16, 0.075, 11],
   ["weapon", 0.86, 0.82, 0.13, 7],
   ["fuel", 0.13, 0.84, 0.07, 14],
