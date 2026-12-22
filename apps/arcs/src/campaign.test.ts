@@ -5386,3 +5386,21 @@ test("Edenguard: declared in place of Tycoon, it takes its own box and sets off 
   g.apply({ kind: "stop" });
   assert.deepEqual([g.live("tycoon"), g.sponsored, g.regent[1]], [true, null, true]);
 });
+
+test("Green Vault: once the card leaves, its resources stay in the old holder's Captives unfrozen, count and spend in the Prelude", () => {
+  // card FAQ: "still Captives, but they are no longer frozen"; the user ruled 2026-12-21 that they spend
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F20";
+  g.thirdSetup(0);
+  const p = g.players[0];
+  p.outrage = [];
+  g.stack = [];
+  g.gain(0, "fuel");
+  g.apply({ kind: "freeze" });
+  g.stack = [];
+  const spend = () => g.preludes(0).filter((c) => c.kind === "spend" && c.slot >= 100);
+  assert.deepEqual(spend(), []);
+  p.lore = p.lore.filter((x) => x !== "F2002");
+  assert.deepEqual([g.count("tyrant", p), g.count("tycoon", p) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
+});

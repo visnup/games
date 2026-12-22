@@ -562,11 +562,12 @@ export class Campaign extends Game {
   walked: boolean[] = [];
   delivered = 0;
   seeks = 0;
-  /** Ambition markers declared as Edenguard in the Tycoon box or Blightkin in the Empath box, and how each scored this chapter: whether it was declared and who won it. */
+  /** How Edenguard and Blightkin scored this chapter: whether either was declared and who won it. */
   eden: [boolean, number | null] = [false, null];
   kin: [boolean, number | null] = [false, null];
-  /** Green Vault: the Material and Fuel frozen in the Guardian's Captives. */
+  /** Green Vault: the Material and Fuel in `keeper`'s Captives, frozen while they hold the card. */
   vault: Resource[] = [];
+  keeper = -1;
   /** The Gate Wraith: gates with a Passage token, the event die's symbol by the Twisted Passage (system `TWISTED`), and the ships on The Dead Live by owner. */
   passages: number[] = [];
   twist = 0;
@@ -990,7 +991,7 @@ export class Campaign extends Game {
     if (a === "warlord") k += (this.spoils[p.seat] ?? 0) + (this.wrecks[p.seat] ?? 0);
     if (a === "tyrant" && this.has(p, "F1012")) for (const x of this.hosts) k += x ?? 0;
     // Green Vault
-    if ((a === "tyrant" || a === "tycoon") && p.lore.includes("F2002")) k += this.vault.length;
+    if ((a === "tyrant" || a === "tycoon") && this.keeper === p.seat) k += this.vault.length;
     // Guild Supremacy
     if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320"))) k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!)).length;
     return k;
@@ -1111,7 +1112,7 @@ export class Campaign extends Game {
     const held = this.monopolies[RESOURCES.indexOf(r)] === seat || p.guild.some((c) => (CARTELS[c.id] ?? BASE_CARTELS[c.id]) === r);
     let k = of(p.slots) + (this.has(p, "F302") ? of(this.league) : 0) + (this.first === seat ? of(this.trust) : 0) + (held ? this.supply[r] : 0);
     if (p.lore.includes("F1202")) k += of(this.hoard);
-    if (p.lore.includes("F2002")) k += of(this.vault);
+    if (this.keeper === seat) k += of(this.vault);
     if (r === "weapon" && this.has(p, "F1503")) k += this.arsenal;
     if (r === "psionic" && p.lore.includes("F1403")) k += this.well;
     return k;
@@ -3802,11 +3803,12 @@ export class Campaign extends Game {
             summoned: false,
           };
         const turn = this.turn!;
-        const r = c.slot < WELL ? this.players[turn.seat].slots[c.slot]! : c.slot === WELL ? "psionic" : this.hoard[c.slot - HOARD];
+        const r = c.slot < WELL ? this.players[turn.seat].slots[c.slot]! : c.slot === WELL ? "psionic" : c.slot >= VAULT ? this.vault[c.slot - VAULT] : this.hoard[c.slot - HOARD];
         // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared", Loyal Empaths' too (card FAQ)
         if ((HRF || r === "psionic" || c.as === "psionic") && this.fate[turn.seat] === "F14" && this.markers.some((m) => m.box === "empath")) this.advance(turn.seat, 1, 2);
         if (c.slot < WELL) break;
         if (c.slot === WELL) this.well--;
+        else if (c.slot >= VAULT) this.vault.splice(c.slot - VAULT, 1);
         else this.hoard.splice(c.slot - HOARD, 1);
         turn.spent.push(r);
         turn.preludes++;
@@ -4649,6 +4651,7 @@ export class Campaign extends Game {
         else if (i >= 0) p.extra.splice(i, 1);
         else p.slots[p.slots.lastIndexOf(r)] = null;
         this.vault.push(r);
+        this.keeper = seat;
         return;
       }
       case "colors": {
@@ -5313,6 +5316,9 @@ export class Campaign extends Game {
         if (r === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(r), true).length) out.push({ kind: "spend", slot: HOARD + i, as: r });
       });
     }
+    // the Green Vault's resources, no longer frozen once the card leaves (the user ruled 2026-12-21)
+    if (this.keeper === seat && !this.players[seat].lore.includes("F2002"))
+      this.vault.forEach((r, i) => this.vault.indexOf(r) === i && !this.players[seat].outrage.includes(r) && this.actions(seat, this.grants(r), true).length && out.push({ kind: "spend", slot: VAULT + i, as: r }));
     // Planting Banners
     if (f && this.knows(seat, "F1002") && TYPE[f.system] && this.banners.length + this.spoils.reduce((x, k) => x + (k ?? 0), 0) < this.flags && !this.banners.includes(f.system)) {
       const s = f.system;
@@ -6392,7 +6398,7 @@ export class Campaign extends Game {
       [this.has(p, "F302"), "league"],
       [this.first === seat, "trust"],
       [p.lore.includes("F1202"), "hoard"],
-      [p.lore.includes("F2002"), "vault"],
+      [this.keeper === seat, "vault"],
     ] as const) {
       if (!has) continue;
       k += of(this[pile]);
