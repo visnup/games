@@ -872,8 +872,10 @@ const groups = (ships: Swimmer[]): Group[] =>
       return out;
     }, [])
     .map((g, _, gs) => ({ ...g, alone: gs.length === 1 }));
+/** How much bigger a group's ships are than a ship, and its rows and columns with them: Imperial ships are longer. */
+const grow = (g: Group) => (g.ships[0].icon === "imperial" ? SIZES.imperial / SIZES.ship : 1);
 /** A group's width across the block, every other column half a ship over, and room for its count. */
-const wide = (g: Group) => (abreast(g) - (columns(g) > 1 ? 0.5 : 1)) * ACROSS + BEAM + APART + (g.ships[0].k === undefined ? 0 : LABEL);
+const wide = (g: Group) => ((abreast(g) - (columns(g) > 1 ? 0.5 : 1)) * ACROSS + BEAM) * grow(g) + APART + (g.ships[0].k === undefined ? 0 : LABEL);
 /** A group's columns, as square as it goes but at most 2 until it needs more: 2 ships are side by side, or one behind the other beside the seat's other group, 4 are 2 by 2, 8 are 2 columns of 4, and never more than `ABREAST` side by side. */
 const columns = (g: Group) => (g.ships.length === 1 || (g.ships.length === 2 && g.alone) ? 1 : Math.max(Math.min(2, Math.ceil(Math.sqrt(g.ships.length))), Math.ceil(g.ships.length / ABREAST)));
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
@@ -881,7 +883,7 @@ const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
 const block = (ships: Swimmer[]) => {
   const gs = groups(ships);
-  return [(Math.max(...gs.map(columns)) - 1) * ROW + LENGTH, gs.reduce((t, g) => t + wide(g), -APART)];
+  return [Math.max(...gs.map((g) => ((columns(g) - 1) * ROW + LENGTH) * grow(g))), gs.reduce((t, g) => t + wide(g), -APART)];
 };
 /** The box around a system's ships heading along x, with room around it. */
 const fleetBox = (ships: Swimmer[]): Box => {
@@ -910,7 +912,7 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
-          const [x, y] = [d / 2 - LENGTH / 2 - col * ROW, top + (f.k !== undefined && right ? LABEL : 0) + BEAM / 2 + (row + (col % 2) / 2) * ACROSS];
+          const [x, y] = [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
           const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
