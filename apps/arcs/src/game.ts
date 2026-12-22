@@ -631,6 +631,10 @@ export class Game {
   order(): number[] {
     return Array.from({ length: this.n }, (_, i) => (this.initiative + i) % this.n);
   }
+  /** The ambitions Galactic Bards lets `turn`'s player declare. */
+  bards(turn: Extract<Task, { t: "turn" }>) {
+    return (turn.mode === "surpass" || turn.mode === "pivot") && this.has(this.players[turn.seat], "BC25") && !this.declared ? declarable(turn.card) : [];
+  }
   canSeize(seat: number) {
     return this.seized === null && this.initiative !== seat;
   }
@@ -1289,7 +1293,10 @@ export class Game {
       case "seize": {
         const p = this.players[t.seat];
         if (!this.canSeize(t.seat) || !p.hand.length) return null;
-        return [{ kind: "seize", card: null }, ...p.hand.map((card): Choice => ({ kind: "seize", card }))];
+        // Galactic Bards: declaring may come first (card FAQ)
+        const under = this.stack.at(-2);
+        const bards = under?.t === "turn" && this.markers.some((m) => !m.box) && this.canDeclare(t.seat) ? this.bards(under) : [];
+        return [{ kind: "seize", card: null }, ...p.hand.map((card): Choice => ({ kind: "seize", card })), ...bards.map((ambition): Choice => ({ kind: "declare", ambition }))];
       }
       case "act": {
         const turn = this.turn!;
@@ -1564,8 +1571,8 @@ export class Game {
         const p = this.players[t.seat];
         this.turn = { seat: t.seat, suit: t.suit, pips: t.pips, mode: t.mode, prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: t.secured ?? [], fenced: false, summoned: false };
         this.stack.push({ t: "eliminated", seat: t.seat }, { t: "act", seat: t.seat });
-        const bards = (t.mode === "surpass" || t.mode === "pivot") && this.has(p, "BC25") && !this.declared;
-        if (bards && declarable(t.card).length) this.stack.push({ t: "declare", seat: t.seat, ambitions: declarable(t.card) });
+        const ambitions = this.bards(t);
+        if (ambitions.length) this.stack.push({ t: "declare", seat: t.seat, ambitions });
         return;
       }
       case "setup": {
@@ -1938,7 +1945,7 @@ export class Game {
       }
       case "declare": {
         const { seat } = t as { seat: number };
-        this.stack.pop();
+        if (t.t !== "seize") this.stack.pop();
         this.declare(seat, c.ambition);
         return;
       }

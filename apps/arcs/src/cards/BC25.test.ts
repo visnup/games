@@ -51,3 +51,18 @@ test("BC25 Galactic Bards: no declaring once an ambition has been declared this 
   // "if an ambition has not been declared yet this round"
   assert.ok(!options.some((c) => c.kind === "declare"));
 });
+
+test("BC25 Galactic Bards: declaring may come before the choice to seize the initiative", () => {
+  // FAQ: "In what order do you choose to seize the initiative and declare an ambition? Either order."
+  const g = setup(false);
+  const c = card("construction", 4);
+  g.decision();
+  g.apply({ kind: "play", card: c, mode: "pivot" });
+  const seize = g.decision()!.options;
+  assert.ok(seize.some((o) => o.kind === "seize") && seize.some((o) => o.kind === "declare"));
+  g.apply(seize.find((o) => o.kind === "declare")!);
+  assert.ok(g.declared);
+  assert.ok(g.decision()!.options.every((o) => o.kind === "seize"));
+  g.apply({ kind: "seize", card: null });
+  assert.ok(!(g.decision()?.options ?? []).some((o) => o.kind === "declare"));
+});
