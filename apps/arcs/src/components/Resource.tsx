@@ -70,6 +70,8 @@ const ICONS: Record<string, [string, string]> = {
 const PRINTS = 4;
 /** Where the print lies in the ship path's own coordinates: the path's bounding box. */
 const PRINT_BOX = { x: 1.3, y: 1.4, width: 310.44, height: 123.6 };
+/** The Imperial ships' print, cut from a photo of the Blighted Reach's pieces, and its path's bounding box. Its grey is near our purple's lightness, so it draws stronger than the seats' prints. */
+const IMPERIAL_BOX = { x: -0.1, y: 0.55, width: 316.93, height: 145.95 };
 
 /** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A fresh ship of a seat with a print wears it. */
 export function Icon({ name, color, field, print, ...props }: { name: string; color: string; field?: string; print?: number } & SVGProps<SVGSVGElement>) {
@@ -91,6 +93,14 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
               <path d={shape.d} />
             </clipPath>
             <image href={`/prints/${print}.png`} {...PRINT_BOX} transform={shape.transform} clipPath="url(#ship-print)" opacity={0.55} preserveAspectRatio="none" />
+          </>
+        )}
+        {name === "imperial" && (
+          <>
+            <clipPath id="imperial-print">
+              <path d={shape.d} />
+            </clipPath>
+            <image href="/prints/imperial.png" {...IMPERIAL_BOX} transform={shape.transform} clipPath="url(#imperial-print)" opacity={0.9} preserveAspectRatio="none" />
           </>
         )}
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
