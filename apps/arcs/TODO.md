@@ -62,21 +62,24 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after. The campaign's end says only the winner and Power.
    - **Act III.** A kept A or B Fate reads "done" all Act (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met. Grand Power is missing from the chapter's scoring table, so its Power column differs from the seats'.
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
-   - **Hidden state the table shows.** No component reads it:
-     - The Peacekeeper's Ceasefire tokens (`peace`).
-     - The Pirate's own Haven (`haven`), and the Rumors' faces for the Pirate, and Rumors' agents.
-     - The Portal, to the player who hid it.
-     - The Judge's Chosen (`chosen`).
-     - Blight Hunger (`hunger`), and the Pathfinder's delivered Pilgrims (`delivered`).
-     - The Dead Live (`dead`), and the Twisted Passage's symbol (`twist`).
-     - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies.
-     - The Warden's Levy (`levy`), the Planet Breaker's Fragments (`hammers`), Witnesses flipped (`minted`).
-     - The event dice (`game.rolled`), and the Imperial Council's Decided face (`session`, `AID01B`).
-     - The Imperial and Blight supplies, and the Free cities and starports (`freeCities`, `freeStarports`).
-     - The Commonwealth's Armistices (`armistices`), Sower of Division's agents on Outrage slots (`sown`), and the agents Golems and Blight Society scrapped (`eaten`).
-     - The Rivals who found the Haven (`finders`), the Seek the Portal cards (`seeks`), and Happy Hosts' captured ships (`hosts`).
-     - Edenguard's and Blightkin's scoring in the chapter's table (`eden`, `kin`), and the Magnate's scrapped Monopolies and resources (`retired`, `removed`).
-     - The action deck's Faithful cards and scrapped base cards (`joined`, `burned`), and the scrapped Court cards (`scrapped`).
+   - **Hidden state the table shows.** No component reads it. By how often a campaign meets it: production's 30 unfinished campaigns on 2026-12-21 (26 still in Act I), then 100 campaigns of Medium bots at 3 and 4 players. Medium never holds the Pirate and doesn't use some Fates' pieces, so those read 0% among bots.
+     - Every campaign: the Imperial and Blight supplies, and the Free cities and starports (`freeCities`, `freeStarports`). The event dice (`game.rolled`, 10 of 30 online). The Imperial Council's Decided face (`session`, `AID01B`, 11 of 30 online). The scrapped Court cards (`scrapped`, 4 of 30 online).
+     - The action deck's Faithful cards and scrapped base cards (`joined`, `burned`): 9 of 30 online, 67% among bots.
+     - The Judge's Chosen (`chosen`): 47%.
+     - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies: 47%.
+     - Witnesses flipped (`minted`): 42%.
+     - The Twisted Passage's symbol (`twist`): 34%, 1 of 30 online.
+     - The Dead Live (`dead`): 26%.
+     - The Magnate's scrapped Monopolies and resources (`retired`, `removed`): 21%.
+     - Happy Hosts' captured ships (`hosts`): 17%.
+     - The Portal, to the player who hid it: 12%.
+     - The agents Golems and Blight Society scrapped (`eaten`): 12%.
+     - The Planet Breaker's Fragments (`hammers`): 8%, 2 of 30 online.
+     - Edenguard's and Blightkin's scoring in the chapter's table (`eden`, `kin`): 8%.
+     - Blight Hunger (`hunger`): 4%.
+     - The Peacekeeper's Ceasefire tokens (`peace`): 3%.
+     - The Seek the Portal cards (`seeks`): 3%.
+     - 0% among bots: the Pirate's own Haven (`haven`), the Rumors' faces for the Pirate and their agents, and the Rivals who found it (`finders`). The Pathfinder's delivered Pilgrims (`delivered`). The Warden's Levy (`levy`). The Commonwealth's Armistices (`armistices`). Sower of Division's agents on Outrage slots (`sown`).
      - Kit One's Probate and Senior Regent titles (`probate`, `senior`), once the kit is a lobby option.
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
