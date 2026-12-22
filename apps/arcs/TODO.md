@@ -76,6 +76,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 3. **The board's rough edges.**
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage as a token with a label (`Map.tsx`).
+   - Add the missing ship screen-prints for the Flagships and Imperial ships. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
