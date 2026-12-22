@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
+import { useSky } from "../../components/Sky";
 
 // Plot draws its tips on --plot-background, white unless set
 const dark = "background: transparent; --plot-background: var(--table)";
@@ -18,7 +19,7 @@ const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "n
 /** The games, errors and feedback lists' table, and their sticky day headers. */
 const LIST =
   "w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10";
-const STICKY = "sticky top-0 z-10 bg-(--table)";
+const STICKY = "sticky -top-4 z-10 bg-[rgb(32_27_61/0.85)] backdrop-blur-xl";
 /** A list's header for `day`: `before` empty columns, the day, then `children` across `after` columns. */
 function Day({ day, before = 0, after, children }: { day: string; before?: number; after: number; children: React.ReactNode }) {
   return (
@@ -710,6 +711,7 @@ export default function Dashboard() {
   // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
   const convex = useConvex();
   const [games, setGames] = useState<Row[]>();
+  useSky();
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
   const loadMore = useCallback(
@@ -739,7 +741,7 @@ export default function Dashboard() {
   // the busiest day's bars run the full width, and the others in proportion
   const most = Math.max(...[...days.values()].map((d) => d.length));
   return (
-    <main className="p-6">
+    <main className="flex h-dvh flex-col p-6">
       <Head>
         <title>Dashboard · Arcs</title>
       </Head>
@@ -756,69 +758,71 @@ export default function Dashboard() {
           </Link>
         ))}
       </nav>
-      {tab === "errors" ? (
-        <Errors errors={errors} />
-      ) : tab === "feedback" ? (
-        <Feedback feedback={feedback} />
-      ) : !games ? (
-        <p className="animate-pulse">Loading…</p>
-      ) : (
-        <>
-          {tab !== "games" && <Overview games={shown} tab={tab} />}
-          {tab === "games" && (
-            <table className={LIST}>
-              <thead>
-                <tr>
-                  <th className="w-px text-right!">Started</th>
-                  <th>Table</th>
-                  <th>Game</th>
-                  <th>Seats</th>
-                  <th className="text-right!">Lasted</th>
-                  <th>Reached</th>
-                  <th>Result</th>
-                </tr>
-              </thead>
-              {[...days].map(([d, games]) => (
-                <tbody key={d}>
-                  <Summary day={d} games={games} now={now} most={most} />
-                  {games.map((g) => {
-                    const gone = isGone(g, now);
-                    return (
-                      <tr key={g.id}>
-                        <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
-                        <td>
-                          <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
-                          {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
-                        </td>
-                        <td>{kind(g)}</td>
-                        <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name[0] : (s.name ?? `Player ${i + 1}`))))}</td>
-                        <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
-                        <td className="whitespace-nowrap">{reached(g)}</td>
-                        <td>
-                          {result(g, gone)}
-                          {margin(g) !== undefined && (
-                            <span className="opacity-60 tabular-nums">
-                              {" "}
-                              {margin(g)! > 0 ? "+" : ""}
-                              {String(margin(g)).replace("-", "−")}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              ))}
-            </table>
-          )}
-        </>
-      )}
-      {status === "CanLoadMore" && tab !== "errors" && (
-        <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>
-          Older games
-        </button>
-      )}
-      {status === "LoadingMore" && games && <p className="mt-4 animate-pulse text-center">Loading…</p>}
+      <section className="panel min-h-0 flex-1 overflow-auto p-4">
+        {tab === "errors" ? (
+          <Errors errors={errors} />
+        ) : tab === "feedback" ? (
+          <Feedback feedback={feedback} />
+        ) : !games ? (
+          <p className="animate-pulse">Loading…</p>
+        ) : (
+          <>
+            {tab !== "games" && <Overview games={shown} tab={tab} />}
+            {tab === "games" && (
+              <table className={LIST}>
+                <thead>
+                  <tr>
+                    <th className="w-px text-right!">Started</th>
+                    <th>Table</th>
+                    <th>Game</th>
+                    <th>Seats</th>
+                    <th className="text-right!">Lasted</th>
+                    <th>Reached</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                {[...days].map(([d, games]) => (
+                  <tbody key={d}>
+                    <Summary day={d} games={games} now={now} most={most} />
+                    {games.map((g) => {
+                      const gone = isGone(g, now);
+                      return (
+                        <tr key={g.id}>
+                          <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
+                          <td>
+                            <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
+                            {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
+                          </td>
+                          <td>{kind(g)}</td>
+                          <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name[0] : (s.name ?? `Player ${i + 1}`))))}</td>
+                          <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
+                          <td className="whitespace-nowrap">{reached(g)}</td>
+                          <td>
+                            {result(g, gone)}
+                            {margin(g) !== undefined && (
+                              <span className="opacity-60 tabular-nums">
+                                {" "}
+                                {margin(g)! > 0 ? "+" : ""}
+                                {String(margin(g)).replace("-", "−")}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                ))}
+              </table>
+            )}
+          </>
+        )}
+        {status === "CanLoadMore" && tab !== "errors" && (
+          <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>
+            Older games
+          </button>
+        )}
+        {status === "LoadingMore" && games && <p className="mt-4 animate-pulse text-center">Loading…</p>}
+      </section>
     </main>
   );
 }

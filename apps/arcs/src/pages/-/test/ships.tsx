@@ -4,10 +4,13 @@ import { Canvas } from "../../../components/Canvas";
 import { Map, MAP_SIZE } from "../../../components/Map";
 import { useRouter } from "next/router";
 import { mulberry32 } from "../../../game.ts";
+import { useHydrated } from "../../../components/hydrated";
 
 /** A campaign map with fleets of every size and mix, to check how ships draw. `?out=2,5` takes those clusters out of play, counting from 1. */
 export default function Ships() {
   const { query } = useRouter();
+  // the server's floats differ from the browser's in their last digits
+  const hydrated = useHydrated();
   const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: ["F5", "F2", "F3"] });
   const out = String(query.out ?? "")
     .split(",")
@@ -72,7 +75,7 @@ export default function Ships() {
         <title>Ships · Arcs</title>
       </Head>
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
-        <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes />
+        {hydrated && <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes />}
       </Canvas>
     </main>
   );
