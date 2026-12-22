@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
-import type { Infer } from "convex/values";
+import { ConvexError, type Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
 import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -224,8 +224,12 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     return () => showing();
   }, [saved._id]);
   const stale = useUpdate(saved.campaign ? "campaign" : saved.leaders ? "leaders" : "base", seat >= 0 && caught && (held === undefined ? decision?.seat === seat : held === seat), saved.log.length);
-  const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i });
-  const chooseAll = (picks: number[]) => decide({ game: saved._id, player: me!, n, choice: picks[0], then: picks.slice(1) });
+  // a double click, or a pick sent just after a bot's
+  const made = (e: unknown) => {
+    if (!(e instanceof ConvexError && e.data === "that decision has been made")) throw e;
+  };
+  const choose = (i: number) => decide({ game: saved._id, player: me!, n, choice: i }).catch(made);
+  const chooseAll = (picks: number[]) => decide({ game: saved._id, player: me!, n, choice: picks[0], then: picks.slice(1) }).catch(made);
   const [open, setOpen] = useState(true);
   const folds = viewing === null && (!!mine || !!scoring || game.over);
   const pad = ["", "pr-6", "pr-14"][+folds + +(viewing === null && back.length > 0)];

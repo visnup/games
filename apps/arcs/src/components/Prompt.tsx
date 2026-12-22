@@ -227,6 +227,7 @@ export function Prompt({
   const battles = of(options, "battle").filter((o) => o.c.system === at);
   const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && "system" in o.c && o.c.system === at);
   const sources = [...new Set(into.map((o) => o.c.from))];
+  const moves = from.filter((o) => o.c.to === to);
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2 pr-14">
@@ -235,8 +236,8 @@ export function Prompt({
           Back
         </button>
       </div>
-      {to !== null ? (
-        <Move key={`${at}-${to}`} game={game} options={from.filter((o) => o.c.to === to)} to={to} choose={choose} />
+      {to !== null && moves.length ? (
+        <Move key={`${at}-${to}`} game={game} options={moves} to={to} choose={choose} />
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
