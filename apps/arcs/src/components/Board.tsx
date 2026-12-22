@@ -1247,7 +1247,11 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
         <h2 className="label m-0">Supply</h2>
         <div className="flex gap-2">
           {RESOURCES.map((r) => (
-            <span key={r} className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`} data-tip={`${game.supply[r]} ${r} in the supply`}>
+            <span
+              key={r}
+              className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`}
+              data-tip={`${game.supply[r]} ${r} in the supply${r === "psionic" && game instanceof Campaign && game.minted ? `. ${game.minted} flipped ${game.minted === 1 ? "Witness is" : "Witnesses are"} Psionic now, for ${5 - game.boxed.filter((x) => x === "psionic").length + game.minted} in play` : ""}`}
+            >
               <Resource r={r} className="size-4" />
               {game.supply[r]}
             </span>
@@ -1487,12 +1491,15 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
             const holder = game.monopolies[i];
             const gone = game.retired.includes(i);
             const name = `The ${r[0].toUpperCase()}${r.slice(1)} Monopoly`;
+            // flipped Witnesses add Psionics, and 2 players box some resources
+            const total = 5 - game.boxed.filter((x) => x === r).length + (r === "psionic" ? game.minted : 0);
+            const takes = `A player with ${Math.floor(total / 2) + 1} of the ${total} ${r} in play takes it.`;
             return (
               <span
                 key={r}
                 className={`relative inline-flex ${gone ? "opacity-40" : ""}`}
                 style={holder !== null ? { boxShadow: `0 2px ${SEATS[holder]}` } : undefined}
-                data-tip={gone ? `${name} is scrapped. No one can take it again.` : holder !== null ? `${name} is ${who(holder)}'s.` : `${name} is open. A player with more than half the ${r} in play takes it.`}
+                data-tip={gone ? `${name} is scrapped. No one can take it again.` : holder !== null ? `${name} is ${who(holder)}'s. ${takes}` : `${name} is open. ${takes}`}
               >
                 <Resource r={r} className="size-3.5" />
                 {gone && <span className="absolute top-1/2 -right-0.5 -left-0.5 h-px -rotate-45 bg-white" />}
