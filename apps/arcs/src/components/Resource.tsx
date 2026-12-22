@@ -66,16 +66,20 @@ const ICONS: Record<string, [string, string]> = {
   ],
 };
 
-/** Each seat's screen print on its ships, cut from SCPT_Matt's Arcs Beyond the Reach PnP textures for Tabletop Playground: red, blue, yellow and white. */
-const PRINTS = 4;
-/** Where the print lies in the ship path's own coordinates: the path's bounding box. */
-const PRINT_BOX = { x: 1.3, y: 1.4, width: 310.44, height: 123.6 };
-/** The Imperial ships' print, cut from a photo of the Blighted Reach's pieces, and its path's bounding box. Its grey is near our purple's lightness, so it draws stronger than the seats' prints. */
-const IMPERIAL_BOX = { x: -0.1, y: 0.55, width: 316.93, height: 145.95 };
+/**
+ * The screen prints on fresh ships, by shape: where each lies in its path's own coordinates (the path's bounding
+ * box), and its images. The seats' are cut from SCPT_Matt's Arcs Beyond the Reach PnP textures for Tabletop
+ * Playground: red, blue, yellow and white. The Imperial ships' is cut from a photo of the Blighted Reach's pieces.
+ */
+const PRINTS: Record<string, { box: { x: number; y: number; width: number; height: number }; files: string[] }> = {
+  ship: { box: { x: 1.3, y: 1.4, width: 310.44, height: 123.6 }, files: ["0", "1", "2", "3"] },
+  imperial: { box: { x: -0.1, y: 0.55, width: 316.93, height: 145.95 }, files: ["imperial"] },
+};
 
-/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A fresh ship of a seat with a print wears it. */
+/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A fresh ship wears print `print` of its shape's. */
 export function Icon({ name, color, field, print, ...props }: { name: string; color: string; field?: string; print?: number } & SVGProps<SVGSVGElement>) {
   const shape = SHAPES[name];
+  const file = print === undefined ? undefined : PRINTS[name]?.files[print];
   if (shape)
     return (
       <svg viewBox={shape.box} fill={color} role="img" aria-label={name} {...props}>
@@ -87,20 +91,12 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
           {...(name === "broken" && { style: { fill: `color-mix(in oklab, ${color} 85%, black)` }, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })}
           {...((name === "ship" || name === "imperial" || name === "flagship") && { style: { stroke: `color-mix(in oklab, ${color} 85%, black)` }, strokeWidth: name === "flagship" ? 1.5 : 6, strokeLinejoin: "round" })}
         />
-        {name === "ship" && print !== undefined && print < PRINTS && (
+        {file && (
           <>
-            <clipPath id="ship-print">
+            <clipPath id={`${name}-print`}>
               <path d={shape.d} />
             </clipPath>
-            <image href={`/prints/${print}.png`} {...PRINT_BOX} transform={shape.transform} clipPath="url(#ship-print)" opacity={0.55} preserveAspectRatio="none" />
-          </>
-        )}
-        {name === "imperial" && (
-          <>
-            <clipPath id="imperial-print">
-              <path d={shape.d} />
-            </clipPath>
-            <image href="/prints/imperial.png" {...IMPERIAL_BOX} transform={shape.transform} clipPath="url(#imperial-print)" opacity={0.9} preserveAspectRatio="none" />
+            <image href={`/prints/${file}.png`} {...PRINTS[name].box} transform={shape.transform} clipPath={`url(#${name}-print)`} opacity={0.55} preserveAspectRatio="none" />
           </>
         )}
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}

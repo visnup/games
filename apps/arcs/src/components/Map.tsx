@@ -899,7 +899,7 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
                     name={f.icon}
                     color={tint(game, f.seat)}
                     field={f.kind === "ship" ? tint(game, f.seat) : "none"}
-                    print={f.seat < game.n ? f.seat : undefined}
+                    print={f.seat < game.n ? f.seat : f.icon === "imperial" ? 0 : undefined}
                     x={-f.size / 2}
                     y={-f.size / 2}
                     width={f.size}

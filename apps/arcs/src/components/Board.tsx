@@ -841,9 +841,9 @@ function Kept({ game, id }: { game: Game; id: string }) {
     );
   }
   const count = {
-    F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token cell={12} back tip="" />] as const),
-    F215: [game.armistices, "Armistices under the card", <CardIcon />] as const,
-    F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CardIcon />] as const,
+    F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token key="icon" cell={12} back tip="" />] as const),
+    F215: [game.armistices, "Armistices under the card", <CardIcon key="icon" />] as const,
+    F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CardIcon key="icon" />] as const,
   }[id];
   if (count)
     return count[0] ? (
@@ -1265,8 +1265,13 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             ] as const
           ).map(([o, k, kind, label]) => (
             <span key={label} className={k > 0 ? "" : "opacity-40"} data-tip={`${Math.max(0, k)} ${label} in the supply`}>
-              {kind ? (
+              {kind === "imperial" ? (
                 <Pieces color={tint(game, o)} k={Math.max(0, k)} kind={kind} />
+              ) : kind ? (
+                <span className="font-numbers inline-flex items-center gap-0.5">
+                  <Building kind={kind} color={tint(game, o)} className="size-3.5" />
+                  {Math.max(0, k)}
+                </span>
               ) : (
                 <span className="font-numbers inline-flex items-center gap-0.5">
                   <Token cell={35} back tip={`${Math.max(0, k)} ${label} in the supply`} />
