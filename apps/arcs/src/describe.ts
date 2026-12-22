@@ -135,8 +135,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Arrange ${[3, 2, 1]
         .map((k) => [k, c.slots.filter((r, i) => r && RAID[i] === k)] as const)
         .filter(([, rs]) => rs.length)
-        .map(([k, rs]) => `${rs.join(", ")} at ${k} ${k === 1 ? "key" : "keys"}`)
-        .concat((c.golems ?? []).map((slot) => `a Golem at ${RAID[slot]} ${RAID[slot] === 1 ? "key" : "keys"}`))
+        .map(([k, rs]) => `${rs.join(", ")} ${"⚷".repeat(k)}`)
+        .concat((c.golems ?? []).map((slot) => `a Golem ${"⚷".repeat(RAID[slot])}`))
         .join("; ")}`;
     case "ransack":
       return `Ransack ${g.court[c.card].card.name}`;
@@ -329,7 +329,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "smite":
       return `Destroy the damaged ships at ${at(c.system)}`;
     case "lodge":
-      return `Put the Golem on ${c.to === seat ? "my" : `${who(c.to)}'s`} board${c.slot !== undefined ? ` at ${RAID[c.slot]} ${RAID[c.slot] === 1 ? "key" : "keys"}` : ""}`;
+      return `Put the Golem on ${c.to === seat ? "my" : `${who(c.to)}'s`} board${c.slot !== undefined ? ` ${"⚷".repeat(RAID[c.slot])}` : ""}`;
     case "shed":
       return `Discard ${golem(g, c.golem, at)}`;
     case "bargain":
