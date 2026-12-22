@@ -786,7 +786,17 @@ function tokens(game: Game, s: number, seat: number): Token[] {
     ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
     ...(game.hammer === s ? [{ title: "Hammer token, Prepared", cell: 12, back: true }] : []),
     ...each(game.broken, { title: "Broken World", cell: 12 }),
-    ...game.rumors.filter((r) => r.system === s).map((r) => (r.up ? { title: r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`, cell: says[r.says] } : { title: "A Rumor", cell: 13, back: true })),
+    ...game.rumors
+      .filter((r) => r.system === s)
+      .map((r) => {
+        const face = r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`;
+        const agents = r.agents.flatMap((k, o) => (k ? [seatName(game, o)] : []));
+        const on = agents.length ? `. Agents on it: ${agents.join(", ")}` : "";
+        if (r.up) return { title: face + on, cell: says[r.says] };
+        // the Pirate may peek at Rumors, and a Rival at one with their Loyal agent
+        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, cell: says[r.says], faded: true };
+        return { title: `A Rumor${on}`, cell: 13, back: true };
+      }),
     ...game.bunkers.flatMap((b, i) => {
       if (b !== s) return [];
       const hits = game.worn[i];
