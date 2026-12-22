@@ -4,7 +4,7 @@ import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
-import { Building, cardImage, FIELDS, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
+import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
@@ -474,10 +474,7 @@ export function Map({
     return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
   });
   const twist = game instanceof Campaign ? game.twist : 0;
-  const dead: Swimmer[] = (game instanceof Campaign ? game.dead : []).flatMap((k, seat) => {
-    const icon = seat === game.n + 1 ? "blight" : seat === game.n ? "imperial" : "ship";
-    return k ? [{ seat, kind: "ship" as const, icon, size: SIZES[icon] * TTPG, k }] : [];
-  });
+  const dead = (game instanceof Campaign ? game.dead : []).flatMap((k, seat) => (k ? [{ seat, k }] : []));
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
       <defs>
@@ -676,19 +673,17 @@ export function Map({
             <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
           </g>
           {dead.length > 0 && (
-            // The Dead Live's ships, faded above: they come here fresh after scoring
-            <g
-              opacity={0.5}
-              data-card={cardImage({ id: "F2204" })}
-              data-tip={`On The Dead Live: ${dead.map((f) => `${seatName(game, f.seat)} ${f.k}`).join(", ")}. After scoring, they and this chapter's destroyed ships in Trophies come to the Twisted Passage fresh.`}
-            >
-              <text y={-20 - (fleetBox(dead)[3] - fleetBox(dead)[1])} textAnchor="middle" className="fill-white text-[9px]">
-                The Dead Live
-              </text>
-              <g transform={`translate(0 ${-14 - fleetBox(dead)[3]})`}>
-                <Fleets game={game} ships={dead} angle={0} />
-              </g>
-            </g>
+            // The Dead Live and its ships, as the boards show a card's ships: they come here fresh after scoring
+            <foreignObject x={-HOLE} y={-40} width={2 * HOLE} height={18}>
+              <div className="flex justify-center text-[11px] text-white/70">
+                <CourtName name="The Dead Live" id="F2204" />
+                <span className="ml-1 inline-flex gap-1.5" data-tip="Ships on The Dead Live">
+                  {dead.map((d) => (
+                    <Pieces key={d.seat} color={tint(game, d.seat)} k={d.k} kind={d.seat === game.n ? "imperial" : "ship"} />
+                  ))}
+                </span>
+              </div>
+            </foreignObject>
           )}
         </g>
       )}

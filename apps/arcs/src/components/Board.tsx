@@ -17,14 +17,14 @@ import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
-import { hitting, how, lit, onward, pick, type Picking, type Pieces, pieces, played, Prompt } from "./Prompt";
+import { hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Feedback, Replies } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Pip, Resource, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -1039,12 +1039,6 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
 const count = (k: number, kind: string) => `${k} ${k === 1 ? kind : kind === "city" ? "cities" : `${kind}s`}`;
 
 /** `k` of a seat's pieces of a kind, outlined in its color. */
-const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: (typeof TROPHIES)[number] | "imperial"; leads?: boolean }) => (
-  <span className="font-numbers inline-flex items-center gap-0.5" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
-    <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
-    {k}
-  </span>
-);
 
 /** A seat's captives, Favors and trophies by owner. A row too long for the board ends in an ellipsis, and its tip lists them all. */
 function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number) => string }) {
@@ -1804,7 +1798,7 @@ const ROLLED: [keyof Face, string, string][] = [
 ];
 
 /** The battle under way: who's fighting where, each side's pieces there, and the dice between them once rolled. */
-function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?: Pieces }) {
+function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?: Snapshot }) {
   const { attacker, defender, system: s, roll } = game.battle!;
   const p = at ?? pieces(game, s);
   const told = (keys: (keyof Face)[]) =>

@@ -319,3 +319,11 @@ export function AmbitionIcon({ a, className }: { a: Ambition; className: string 
     </span>
   );
 }
+
+/** A count of pieces in their owner's color: a trophy, or ships on a card. */
+export const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: string; leads?: boolean }) => (
+  <span className="font-numbers inline-flex items-center gap-0.5" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
+    <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
+    {k}
+  </span>
+);
