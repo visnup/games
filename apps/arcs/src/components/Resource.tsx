@@ -84,7 +84,6 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
           transform={shape.transform}
           {...(name === "broken" && { style: { fill: `color-mix(in oklab, ${color} 85%, black)` }, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })}
           {...((name === "ship" || name === "imperial" || name === "flagship") && { style: { stroke: `color-mix(in oklab, ${color} 85%, black)` }, strokeWidth: name === "flagship" ? 1.5 : 6, strokeLinejoin: "round" })}
-          {...(name === "blight" && { fillOpacity: field === "none" ? 0.2 : 1, stroke: color, strokeWidth: 16, strokeLinejoin: "round" })}
         />
         {name === "ship" && print !== undefined && print < PRINTS && (
           <>
