@@ -819,6 +819,26 @@ const Empty = ({ className = "ml-1" }: { className?: string }) => <span classNam
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
   if (!(game instanceof Campaign)) return null;
+  const ships = { F1012: game.hosts, F1612: game.levy, F2204: game.dead }[id];
+  if (ships) {
+    const here = Array.from({ length: game.E + 1 }, (_, o) => [o, ships[o] ?? 0]).filter(([, k]) => k > 0);
+    return here.length ? (
+      <span className="ml-1 inline-flex gap-1.5 align-[-0.2em]" data-tip={`Ships on ${cardTitle(id)}`}>
+        {here.map(([o, k]) => (
+          <Pieces key={o} color={tint(game, o)} k={k} kind={o === game.E ? "imperial" : "ship"} />
+        ))}
+      </span>
+    ) : (
+      <Empty />
+    );
+  }
+  const count = { F1103: game.hammers < 6 && [game.hammers, "Hammer Fragments"], F215: [game.armistices, "Armistices"], F908: [game.seeks, "Seek the Portal cards"] }[id];
+  if (count)
+    return (
+      <span className="font-numbers ml-1 opacity-75" data-tip={`${count[0]} ${count[1]} on the card`}>
+        ×{count[0]}
+      </span>
+    );
   const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), F2002: game.vault }[id] as ResourceType[] | undefined;
   if (!rs) return null;
   return rs.length ? (
@@ -1393,7 +1413,15 @@ function Empire({ game }: { game: Campaign }) {
                       : []),
                     ...(game.doctrine ? [game.doctrine === "zeal" ? <CourtName key="F822" name="Doctrine of Zeal" id="F822A" /> : <CourtName key="F822" name="Doctrine of Wisdom" id="F822B" />] : []),
                   ];
-            const all = [...states, ...cards.map((id) => <CourtName key={id} name={cardTitle(id)} id={id} />)];
+            const all = [
+              ...states,
+              ...cards.map((id) => (
+                <span key={id}>
+                  <CourtName name={cardTitle(id)} id={id} />
+                  <Kept game={game} id={id} />
+                </span>
+              )),
+            ];
             return (
               all.length > 0 && (
                 <div key={side}>
