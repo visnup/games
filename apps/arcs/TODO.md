@@ -20,12 +20,8 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
    2. Clear the `decisions` table in production. It left the schema on 2026-12-22, and nothing reads it.
 
    Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
+
 3. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
-4. **The dashboard.**
-   - Beside the game count, the change from last week at this time, in percent, up or down. Extrapolate today to its end.
-   - The Seats column as "3p: Player 1, 2H": the people's names first, then the bots as nM and nH, M before H.
-   - Counts beside the Errors and Feedback tabs: open errors and unanswered feedback.
-   - Hide feedback once its sender has seen the reply.
 
 ## 2. Engine correctness
 
@@ -85,21 +81,22 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 9. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
 
 10. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
-   - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision`. Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
+
+- Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision`. Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
 11. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. Of the first 132 games, 45 had no pick by a person, and about 40 more ended within 10. The most common last screen was the first card play (28), then the first spend (13). Only 1 of 23 campaigns got past chapter 1. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
 12. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
 13. **Study, replay and analysis, like chess sites.** The user asked on 2026-12-21. Today the base game's end has a review (`Review.tsx`), and a replay steps through picks. Ideas, cheapest first:
-   - Fork any pick into a new game against bots: as it was, or with what that seat couldn't see redealt (hands, the Court deck, dice), as playouts do.
-   - A seat's view and an all-seeing view in replays: every hand shown, or only what that seat knew.
-   - A win-chance line over the whole game, from playouts on redeals at each pick, marking the picks where it swung.
-   - "What would Hard pick" at any pick in a replay, with how much each option is worth.
-   - An opening explorer: each first lead across online games, with how often it went on to win.
-   - Puzzles: picks from real games where one option beats the rest by a wide margin.
-   - Notes on picks, saved with the game, to share an annotated replay.
 
+- Fork any pick into a new game against bots: as it was, or with what that seat couldn't see redealt (hands, the Court deck, dice), as playouts do.
+- A seat's view and an all-seeing view in replays: every hand shown, or only what that seat knew.
+- A win-chance line over the whole game, from playouts on redeals at each pick, marking the picks where it swung.
+- "What would Hard pick" at any pick in a replay, with how much each option is worth.
+- An opening explorer: each first lead across online games, with how often it went on to win.
+- Puzzles: picks from real games where one option beats the rest by a wide margin.
+- Notes on picks, saved with the game, to share an annotated replay.
 
 ## 4. Bug hunts
 

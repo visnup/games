@@ -36,10 +36,29 @@ function Day({ day, before = 0, after, children }: { day: string; before?: numbe
 const Action = ({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={`px-2 py-0.5 text-xs ${className}`} {...props} />;
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
-/** Names in seat order, a repeated name once with its count: "Player 1, H ×3". */
-const names = (seats: string[]) => [...Map.groupBy(seats, (s) => s)].map(([s, all]) => (all.length > 1 ? `${s} ×${all.length}` : s)).join(", ");
-
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
+type Failure = FunctionReturnType<typeof api.errors.list>[number];
+type Note = FunctionReturnType<typeof api.feedback.list>[number];
+/** Feedback with words and no reply. A bare 👍 or 👎 needs none. */
+const unanswered = (f: Note) => !!f.text && !f.reply;
+/** How many seats, the people by name, then the bots by level: "3p: Player 1, 2H". */
+const seated = (g: Row) => {
+  const people = g.seats.flatMap((s, i) => (s.bot ? [] : [s.name ?? `Player ${i + 1}`]));
+  const bots = (["default", "hard"] as const).flatMap((level) => {
+    const k = g.seats.filter((s) => s.bot === level).length;
+    return k ? [`${k}${LEVELS[level].name[0]}`] : [];
+  });
+  return `${g.seats.length}p: ${[...people, ...bots].join(", ")}`;
+};
+/** The change in games from a week before `t`'s day, as a fraction. Today compares with last week up to this time. Undefined when that day had none, or isn't all loaded. */
+const weekly = (games: Row[], t: number, now: number, all: boolean) => {
+  const at = (days: number, from = t) => new Date(from).setDate(new Date(from).getDate() + days);
+  const start = new Date(t).setHours(0, 0, 0, 0);
+  const count = (from: number, to: number) => games.filter((g) => g.created >= from && g.created < to).length;
+  if (!all && !games.some((g) => g.created < at(-7, start))) return undefined;
+  const before = count(at(-7, start), at(-7, Math.min(now, at(1, start))));
+  return before ? count(start, at(1, start)) / before - 1 : undefined;
+};
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
 const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((s) => "seen" in s && (s.seen ?? 0) <= now - window);
 /** The best person's Power minus the best bot's, in a game with both. */
@@ -482,7 +501,7 @@ const segments = (values: string[], domain: string[], label: string, most: numbe
   });
 
 /** The day's row: its date, then each column's spread over its games. */
-function Summary({ day, games, now, most }: { day: string; games: Row[]; now: number; most: number }) {
+function Summary({ day, games, now, most, change }: { day: string; games: Row[]; now: number; most: number; change?: number }) {
   const hour = (t: number) => new Date(t).getHours() + new Date(t).getMinutes() / 60;
   return (
     <tr className={`${STICKY} align-bottom`}>
@@ -496,7 +515,16 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
           )}
         />
       </th>
-      <th className="font-normal! opacity-75">{games.length} games</th>
+      <th className="font-normal! opacity-75">
+        {games.length} {games.length === 1 ? "game" : "games"}
+        {change !== undefined && (
+          <span className="whitespace-nowrap" title="Against the same day last week. Today, against last week by this time.">
+            {" "}
+            {change < 0 ? "↓" : "↑"}
+            {Math.abs(Math.round(100 * change))}%
+          </span>
+        )}
+      </th>
       <th>
         <Chart plot={segments(games.map(kind), ["Base", "Leaders & Lore", "Campaign"], "game", most)} />
       </th>
@@ -541,21 +569,20 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
 export const getServerSideProps: GetServerSideProps = async ({ query }) => (!process.env.SECRET || query.k === process.env.SECRET ? { props: {} } : { notFound: true });
 
 /** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. Resolved ones hide until asked for. */
-function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list> }) {
+function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], change: Partial<Pick<Failure, "resolved" | "reopened">>) => void }) {
   const resolve = useMutation(api.errors.resolve);
   const router = useRouter();
-  const [fixed, setFixed] = useState<Record<string, boolean>>({});
   const [checked, setChecked] = useState(new Set<string>());
   const [all, setAll] = useState(false);
   if (!errors) return <p className="animate-pulse">Loading…</p>;
-  const isFixed = (e: (typeof errors)[number]) => fixed[e._id] ?? e.resolved !== undefined;
+  const isFixed = (e: Failure) => e.resolved !== undefined;
   const done = errors.filter(isFixed).length;
   const shown = errors.filter((e) => all || !isFixed(e));
   const picked = shown.filter((e) => checked.has(e._id));
   const mark = (to: boolean) => {
     const ids = picked.filter((e) => isFixed(e) !== to).map((e) => e._id);
     void resolve({ ids, fixed: to, k: String(router.query.k ?? "") }).then(() => {
-      setFixed((f) => ({ ...f, ...Object.fromEntries(ids.map((id) => [id, to])) }));
+      patch(ids, { resolved: to ? Date.now() : undefined, reopened: undefined });
       setChecked(new Set());
     });
   };
@@ -623,20 +650,19 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
 }
 
 /** `f`'s text and your reply to it. Click either to write or edit the reply, saved with `?k=`. The sender sees it on their next visit, until they dismiss it. */
-function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] }) {
+function Reply({ f, patch }: { f: Note; patch: (id: string, change: Partial<Pick<Note, "reply" | "seen">>) => void }) {
   const send = useMutation(api.feedback.reply);
   const router = useRouter();
   const [text, setText] = useState(f.reply ?? "");
-  const [saved, setSaved] = useState(f.reply);
   const [open, setOpen] = useState(false);
   return (
     <>
       <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
         {f.text && <p className="m-0 break-words whitespace-pre-wrap">{f.text}</p>}
         {!open &&
-          (saved ? (
+          (f.reply ? (
             <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 text-xs whitespace-pre-wrap">
-              {saved}
+              {f.reply}
               <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
             </p>
           ) : (
@@ -649,7 +675,7 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
           onSubmit={(e) => {
             e.preventDefault();
             void send({ id: f._id, text, k: String(router.query.k ?? "") }).then(() => {
-              setSaved(text.trim() || undefined);
+              patch(f._id, { reply: text.trim() || undefined, seen: undefined });
               setOpen(false);
             });
           }}
@@ -669,40 +695,53 @@ function Reply({ f }: { f: FunctionReturnType<typeof api.feedback.list>[number] 
   );
 }
 
-/** What people sent, the newest first and by day, each with its device and a link to its game at the pick. */
-function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedback.list> }) {
+/** What people sent, the newest first and by day, each with its device and a link to its game at the pick. Those whose sender saw the reply hide until asked for. */
+function Feedback({ feedback, patch }: { feedback?: Note[]; patch: (id: string, change: Partial<Pick<Note, "reply" | "seen">>) => void }) {
+  const [all, setAll] = useState(false);
   if (!feedback) return <p className="animate-pulse">Loading…</p>;
   if (!feedback.length) return <p className="opacity-60">None yet.</p>;
+  const isDone = (f: Note) => !!f.reply && f.seen !== undefined;
+  const done = feedback.filter(isDone).length;
+  const shown = feedback.filter((f) => all || !isDone(f));
   return (
-    <table className={LIST}>
-      <thead>
-        <tr>
-          <th className="w-px text-right!">Sent</th>
-          <th className="w-px" />
-          <th>Feedback</th>
-          <th>Device</th>
-          <th>Game</th>
-        </tr>
-      </thead>
-      {[...Map.groupBy(feedback, (f) => day(f._creationTime))].map(([d, rows]) => (
-        <tbody key={d}>
-          <Day day={d} after={4}>
-            {rows.length} sent{rows.some((f) => !f.reply) && `, ${rows.filter((f) => !f.reply).length} without a reply`}
-          </Day>
-          {rows.map((f) => (
-            <tr key={f._id}>
-              <td className="text-right whitespace-nowrap tabular-nums">{time(f._creationTime)}</td>
-              <td>{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
-              <td className="w-full max-w-0">
-                <Reply f={f} />
-              </td>
-              <td className="whitespace-nowrap tabular-nums opacity-75">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
-              <td className="whitespace-nowrap">{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </table>
+    <div className="text-sm">
+      {done > 0 && (
+        <div className="mb-3 flex">
+          <Action className="ml-auto" onClick={() => setAll(!all)}>
+            {all ? "Hide" : "Show"} {done} seen
+          </Action>
+        </div>
+      )}
+      <table className={LIST}>
+        <thead>
+          <tr>
+            <th className="w-px text-right!">Sent</th>
+            <th className="w-px" />
+            <th>Feedback</th>
+            <th>Device</th>
+            <th>Game</th>
+          </tr>
+        </thead>
+        {[...Map.groupBy(shown, (f) => day(f._creationTime))].map(([d, rows]) => (
+          <tbody key={d}>
+            <Day day={d} after={4}>
+              {rows.length} sent{rows.some(unanswered) && `, ${rows.filter(unanswered).length} without a reply`}
+            </Day>
+            {rows.map((f) => (
+              <tr key={f._id}>
+                <td className="text-right whitespace-nowrap tabular-nums">{time(f._creationTime)}</td>
+                <td>{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
+                <td className="w-full max-w-0">
+                  <Reply f={f} patch={patch} />
+                </td>
+                <td className="whitespace-nowrap tabular-nums opacity-75">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
+                <td className="whitespace-nowrap">{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
   );
 }
 
@@ -727,15 +766,13 @@ export default function Dashboard() {
   const [now] = useState(Date.now);
   const router = useRouter();
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
-  // fetched the first time the tab opens
-  const [errors, setErrors] = useState<FunctionReturnType<typeof api.errors.list>>();
+  const [errors, setErrors] = useState<Failure[]>();
+  const [feedback, setFeedback] = useState<Note[]>();
   useEffect(() => {
-    if (tab === "errors" && !errors) void convex.query(api.errors.list, {}).then(setErrors);
-  }, [tab, errors, convex]);
-  const [feedback, setFeedback] = useState<FunctionReturnType<typeof api.feedback.list>>();
-  useEffect(() => {
-    if (tab === "feedback" && !feedback) void convex.query(api.feedback.list, {}).then(setFeedback);
-  }, [tab, feedback, convex]);
+    void convex.query(api.errors.list, {}).then(setErrors);
+    void convex.query(api.feedback.list, {}).then(setFeedback);
+  }, [convex]);
+  const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: feedback?.filter(unanswered).length };
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -755,14 +792,15 @@ export default function Dashboard() {
             className={`shrink-0 border-b-2 px-3 py-1.5 whitespace-nowrap no-underline ${t === tab ? "border-current font-semibold" : "border-transparent opacity-60"}`}
           >
             {name}
+            {!!counts[t] && <span className="font-numbers ml-1 text-accent">{counts[t]}</span>}
           </Link>
         ))}
       </nav>
       <section className="panel min-h-0 flex-1 overflow-auto p-4">
         {tab === "errors" ? (
-          <Errors errors={errors} />
+          <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
         ) : tab === "feedback" ? (
-          <Feedback feedback={feedback} />
+          <Feedback feedback={feedback} patch={(id, change) => setFeedback((all) => all?.map((f) => (f._id === id ? { ...f, ...change } : f)))} />
         ) : !games ? (
           <p className="animate-pulse">Loading…</p>
         ) : (
@@ -783,7 +821,7 @@ export default function Dashboard() {
                 </thead>
                 {[...days].map(([d, games]) => (
                   <tbody key={d}>
-                    <Summary day={d} games={games} now={now} most={most} />
+                    <Summary day={d} games={games} now={now} most={most} change={weekly(shown, games[0].created, now, status === "Exhausted")} />
                     {games.map((g) => {
                       const gone = isGone(g, now);
                       return (
@@ -794,7 +832,7 @@ export default function Dashboard() {
                             {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
                           </td>
                           <td>{kind(g)}</td>
-                          <td>{names(g.seats.map((s, i) => (s.bot ? LEVELS[s.bot].name[0] : (s.name ?? `Player ${i + 1}`))))}</td>
+                          <td>{seated(g)}</td>
                           <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
                           <td className="whitespace-nowrap">{reached(g)}</td>
                           <td>
@@ -816,7 +854,7 @@ export default function Dashboard() {
             )}
           </>
         )}
-        {status === "CanLoadMore" && tab !== "errors" && (
+        {status === "CanLoadMore" && tab !== "errors" && tab !== "feedback" && (
           <button className="mx-auto mt-4 block" onClick={() => (setStatus("LoadingMore"), loadMore(cursor))}>
             Older games
           </button>
