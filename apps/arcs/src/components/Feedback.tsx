@@ -1,30 +1,34 @@
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { browser } from "../browser.ts";
 
-/** A comment, and with `rate` a 👍 or 👎, saved with the game and the pick on screen. */
+/** A comment, and with `rate` a 👍 or 👎 that saves on its click, with the game and the pick on screen. */
 export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game?: Id<"games">; me?: Id<"players">; pick?: number; rate?: boolean; focus?: boolean; prompt: string; onSent?: () => void }) {
   const send = useMutation(api.feedback.send);
   const [text, setText] = useState("");
   const [rating, setRating] = useState<"up" | "down">();
   const [sent, setSent] = useState(false);
+  const saved = useRef(Promise.resolve<Id<"feedback"> | undefined>(undefined));
   if (sent) return <p className="m-0 text-sm opacity-75">Thanks, it&apos;s sent. A reply will show here on the site.</p>;
-  const submit = () =>
-    send({ text, rating, game, player: me, pick, url: location.href, from: browser() }).then(() => {
-      setSent(true);
-      onSent?.();
-    });
+  // each save waits for the last, whose feedback it changes
+  const save = (text: string, rating?: "up" | "down") => {
+    const before = saved.current.catch(() => undefined);
+    return (saved.current = before.then(async (id) => (await send({ id, text, rating, game, player: me, pick, url: location.href, from: browser() })) ?? undefined));
+  };
   return (
     <form
       className="flex flex-col gap-2 text-sm"
       onSubmit={(e) => {
         e.preventDefault();
-        void submit();
+        void save(text, rating).then(() => {
+          setSent(true);
+          onSent?.();
+        });
       }}
     >
-      <label className="flex items-center gap-2">
+      <div className="flex items-center gap-2">
         {prompt}
         {rate &&
           (["up", "down"] as const).map((r) => (
@@ -34,20 +38,26 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
               className={`bg-transparent px-1 text-lg ${rating === r ? "opacity-100" : "opacity-50 hover:opacity-100"}`}
               aria-pressed={rating === r}
               title={r === "up" ? "Liked it" : "Didn't like it"}
-              onClick={() => setRating(rating === r ? undefined : r)}
+              onClick={() => {
+                if (rating === r) return;
+                setRating(r);
+                void save("", r);
+              }}
             >
               {r === "up" ? "👍" : "👎"}
             </button>
           ))}
-      </label>
+        {rating && <span className="opacity-75">Saved, thanks!</span>}
+      </div>
       <textarea
+        aria-label={prompt}
         autoFocus={focus}
         className="min-h-20 w-full rounded-lg bg-black/30 p-2 text-base"
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="What happened, what confused you, what you'd change"
       />
-      <button type="submit" className="primary py-1.5" disabled={!text.trim() && !rating}>
+      <button type="submit" className="primary py-1.5" disabled={!text.trim()}>
         Send
       </button>
     </form>

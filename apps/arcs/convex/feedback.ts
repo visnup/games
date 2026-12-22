@@ -1,8 +1,10 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server.js";
 
+/** Saves feedback and returns its id. With `id`, changes what the same browser sent: a rating saves on its click, and any words come later. */
 export const send = mutation({
   args: {
+    id: v.optional(v.id("feedback")),
     text: v.string(),
     rating: v.optional(v.union(v.literal("up"), v.literal("down"))),
     game: v.optional(v.id("games")),
@@ -11,11 +13,16 @@ export const send = mutation({
     url: v.string(),
     from: v.optional(v.string()),
   },
-  handler: async ({ db }, { text, rating, game: id, player, pick, url, from }) => {
+  handler: async ({ db }, { id, text, rating, game: gameId, player, pick, url, from }) => {
     if (!text.trim() && !rating) return;
-    const game = id && (await db.get("games", id));
+    const before = id && (await db.get("feedback", id));
+    if (before && before.from !== undefined && before.from === from) {
+      await db.patch("feedback", before._id, { text: text.slice(0, 4000), rating });
+      return before._id;
+    }
+    const game = gameId && (await db.get("games", gameId));
     const seat = game?.seats.findIndex((s) => "player" in s && s.player === player);
-    await db.insert("feedback", { text: text.slice(0, 4000), rating, game: id, seat: seat !== undefined && seat >= 0 ? seat : undefined, pick, url: url.slice(0, 300), from: from?.slice(0, 64) });
+    return await db.insert("feedback", { text: text.slice(0, 4000), rating, game: gameId, seat: seat !== undefined && seat >= 0 ? seat : undefined, pick, url: url.slice(0, 300), from: from?.slice(0, 64) });
   },
 });
 
