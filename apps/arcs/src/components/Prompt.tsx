@@ -229,7 +229,7 @@ export function Prompt({
   const sources = [...new Set(into.map((o) => o.c.from))];
   const moves = from.filter((o) => o.c.to === to);
   const here = place(at, false, game);
-  const only = !battles.length && !rest.length && !sources.length;
+  const only = !battles.length && !rest.length;
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2 pr-14">
@@ -263,7 +263,7 @@ export function Prompt({
               ))}
             </ul>
           )}
-          {!from.length && only && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
+          {!from.length && only && !sources.length && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
         </div>
       )}
     </>
