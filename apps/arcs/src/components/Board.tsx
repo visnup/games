@@ -19,7 +19,7 @@ import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, tint } from "./seats";
-import { hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt } from "./Prompt";
+import { hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, unpick } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
@@ -222,7 +222,9 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const chooseAll = (picks: number[]) => decide({ game: saved._id, player: me!, n, choice: picks[0], then: picks.slice(1) }).catch(made);
   const [open, setOpen] = useState(true);
   const folds = viewing === null && (!!mine || !!scoring || game.over);
-  const pad = ["", "pr-6", "pr-14"][+folds + +(viewing === null && back.length > 0)];
+  const unpicked = unpick(picking);
+  const undoes = viewing === null && (!!unpicked || back.length > 0);
+  const pad = ["", "pr-6", "pr-14"][+folds + +undoes];
   const [all, setAll] = useStored("showOutOfPlay");
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
@@ -345,8 +347,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
-          {viewing === null && back.length > 0 && picking.at === null && (
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setViewing(back[0])} title="Take back your last pick">
+          {undoes && (
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (unpicked ? setPicking(unpicked) : setViewing(back[0]))} title="Take back your last pick">
               <Undo className="block size-4" />
             </button>
           )}

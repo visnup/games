@@ -29,8 +29,11 @@ export function how(c: Choice) {
   return "Seize";
 }
 
-/** Where the map stands while picking: a system, and a move's destination from it. */
+/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. */
 export type Picking = { at: number | null; to: number | null };
+
+/** `picking` a step earlier, or null when nothing's picked. */
+export const unpick = ({ at, to }: Picking): Picking | null => (at === null && to === null ? null : { at: to === null ? null : at, to: null });
 
 /** The one system a Catapult's next leg leaves from: every option is to stop or to move on from there. */
 export function onward(d: Decision | null) {
@@ -79,7 +82,6 @@ export function Prompt({
 }) {
   const options = decision.options.map((c, i) => ({ c, i }));
   const { at, to } = picking;
-  const [slip, setSlip] = useState<number | null>(null);
   const groups = useMemo(() => (chooseAll ? batches(game, decision, who) : null), [chooseAll, game, decision, who]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   const button = ({ c, i }: Option) => {
@@ -128,8 +130,17 @@ export function Prompt({
   const rerolls = of(options, "reroll");
   if (rerolls.length === options.length && rerolls.length > 1) return <Reroll header={header("Reroll skirmish dice?")} options={rerolls} choose={choose} />;
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
-  if (at === null && slip !== null)
-    return <Move key={`slip-${slip}`} game={game} options={slips.get(slip) as unknown as { c: Of<"move">; i: number }[]} to={slip} verb="Slipstream" choose={choose} cancel={() => setSlip(null)} />;
+  if (at === null && to !== null)
+    return (
+      <>
+        <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
+          <h2 className="label m-0">
+            <WithIcons text={`Slipstream to ${place(to, false, game)}:`} />
+          </h2>
+        </div>
+        <Move key={`slip-${to}`} options={slips.get(to) as unknown as { c: Of<"move">; i: number }[]} verb="Slipstream" choose={choose} />
+      </>
+    );
   const gate = onward(decision);
   if (gate !== null && at === null)
     return (
@@ -212,7 +223,7 @@ export function Prompt({
           ))}
           {[...slips.keys()].map((to) => (
             <li key={`slip-${to}`}>
-              <button className="option w-full px-2 text-left" onClick={() => setSlip(to)}>
+              <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: null, to })}>
                 <WithIcons text={`Slipstream to ${place(to, false, game)}…`} color={SEATS[seat]} />
               </button>
             </li>
@@ -232,16 +243,13 @@ export function Prompt({
   const only = !battles.length && !rest.length;
   return (
     <>
-      <div className="mb-2 flex items-center justify-between gap-2 pr-8">
+      <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
         <h2 className="label m-0">
           <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, false, game)}:` : from.length && only ? `Move from ${here} to…` : here} />
         </h2>
-        <button className="quiet text-sm" onClick={() => setPicking(to === null ? { at: null, to: null } : { at, to: null })}>
-          Back
-        </button>
       </div>
       {to !== null && moves.length ? (
-        <Move key={`${at}-${to}`} game={game} options={moves} to={to} choose={choose} />
+        <Move key={`${at}-${to}`} options={moves} choose={choose} />
       ) : (
         <div className="flex flex-col gap-3">
           {from.length > 0 && (
@@ -349,27 +357,15 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
 }
 
 /** How many fresh and damaged ships to move to `to`. */
-function Move({ game, options, to, verb = "Move", choose, cancel }: { game: Game; options: { c: Of<"move">; i: number }[]; to: number; verb?: string; choose: (i: number) => void; cancel?: () => void }) {
+function Move({ options, verb = "Move", choose }: { options: { c: Of<"move">; i: number }[]; verb?: string; choose: (i: number) => void }) {
   const most = options.reduce((a, o) => (o.c.fresh > a.c.fresh || (o.c.fresh === a.c.fresh && o.c.damaged < a.c.damaged) ? o : a));
   const { match, steppers } = useCounts(options, SHIPS, most.c);
   return (
     <div className="flex flex-col gap-2">
-      {cancel && (
-        <p className="m-0 text-sm">
-          <WithIcons text={`To ${place(to, false, game)}:`} />
-        </p>
-      )}
       {steppers}
-      <div className="flex gap-2">
-        <button className="primary flex-1" disabled={!match} onClick={() => match && choose(match.i)}>
-          {verb}
-        </button>
-        {cancel && (
-          <button className="quiet" onClick={cancel}>
-            Elsewhere
-          </button>
-        )}
-      </div>
+      <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
+        {verb}
+      </button>
     </div>
   );
 }
