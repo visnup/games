@@ -1162,6 +1162,20 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
                 face up
               </span>
             )}
+            {game instanceof Campaign && game.joined.length + game.burned.length > 0 && (
+              <span
+                className="flex flex-col items-center rounded-lg bg-[#17142f]/85 px-1.5 py-0.5 text-[0.65rem] leading-none"
+                data-tip={[
+                  game.joined.length > 0 && `Faithful cards added: ${game.joined.toSorted((a, b) => a - b).join(" ")}`,
+                  game.burned.length > 0 && `Scrapped: ${game.burned.map((c) => `${c.suit} ${c.number}`).join(", ")}`,
+                ]
+                  .filter(Boolean)
+                  .join("\n")}
+                data-nowrap
+              >
+                <span className="font-bold">{[game.joined.length > 0 && `+${game.joined.length}`, game.burned.length > 0 && `−${game.burned.length}`].filter(Boolean).join(" ")}</span>
+              </span>
+            )}
           </div>
         </div>,
       )}
