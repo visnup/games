@@ -201,8 +201,8 @@ export function Prompt({
             </li>
           ))}
           {[...forces].map(([label, gives]) => (
-            <li key={label} className="flex flex-wrap items-center gap-1">
-              <span className="w-full pl-2 text-sm">{label}</span>
+            <li key={label} className="flex flex-wrap items-center justify-end gap-1">
+              <span className="mr-auto pl-2 text-sm">{label}</span>
               {gives.map(({ text, i }) => (
                 <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
                   <WithIcons text={text[1].replace(/^./, (x) => x.toUpperCase())} color={SEATS[seat]} />
