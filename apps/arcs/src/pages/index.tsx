@@ -42,13 +42,13 @@ export default function Home() {
         <title>Arcs Online: Play the Board Game with Friends or Bots</title>
         <meta
           name="description"
-          content="Play Arcs, the board game of fleets, cities and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
+          content="Play Arcs, the board game of fleets, cities, and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore, and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
         />
       </Head>
       <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
+        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities, and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
         <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
