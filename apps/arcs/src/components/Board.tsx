@@ -336,6 +336,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
               counts={counts}
               planets={planets}
               seed={saved.seed}
+              seat={seat}
               lit={lit(mine, picking)}
               picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}

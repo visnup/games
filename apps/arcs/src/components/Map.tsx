@@ -423,6 +423,7 @@ export function Map({
   seed = 0,
   boxes = false,
   arrows,
+  seat = -1,
 }: {
   game: Game;
   lit: Set<number>;
@@ -437,6 +438,8 @@ export function Map({
   boxes?: boolean;
   /** Arrows to draw in place of a move's, from and to. */
   arrows?: number[][];
+  /** The seat watching, who sees what only they know: the Portal they hid. */
+  seat?: number;
 }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
@@ -505,7 +508,7 @@ export function Map({
         // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
         const middle = (span(s).a0 + span(s).a1) / 2;
         const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
-        const marks = tokens(game, s);
+        const marks = tokens(game, s, seat);
         const [near, toward] = [planet ? planet.ships : at(s, 0.5), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
@@ -758,7 +761,7 @@ const jitter = (key: string) => {
 };
 
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
-type Token = { title: string; cell?: number; back?: boolean; src?: string };
+type Token = { title: string; cell?: number; back?: boolean; src?: string; faded?: boolean };
 const SHEET = 822;
 const CELL = SHEET / 6;
 /** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
@@ -767,7 +770,7 @@ const ROUND = 2.7 * TTPG;
 const PASSAGE = [4.5 * TTPG, 2.5 * TTPG];
 
 /** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
-function tokens(game: Game, s: number): Token[] {
+function tokens(game: Game, s: number, seat: number): Token[] {
   if (!(game instanceof Campaign)) return [];
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
@@ -776,6 +779,8 @@ function tokens(game: Game, s: number): Token[] {
     ...(game.passages.includes(s) ? [{ title: "Passage", src: "/tokens/passage.png" }] : []),
     ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", cell: 8, back: c.check })),
     ...(game.opened && game.portal === s ? [{ title: "Portal", cell: 10 }] : []),
+    // the player to the Pathfinder's right wrote it down
+    ...(!game.opened && game.portal === s && seat === (game.fate.indexOf("F9") + game.n - 1) % game.n ? [{ title: "The Portal, where you hid it. Only you can see it.", cell: 10, faded: true }] : []),
     ...each(game.pilgrims, { title: "Pilgrim", cell: 9, back: true }),
     ...(game.banners.includes(s) ? [game.tattered.includes(s) ? { title: "Banner, damaged", cell: 11, back: true } : { title: "Banner", cell: 11 }] : []),
     ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
@@ -809,7 +814,7 @@ function TokenImage({ token: t }: { token: Token }) {
     );
   const cell = t.cell!;
   return (
-    <svg x={x} y={y} width={ROUND} height={ROUND} viewBox={`${(cell % 6) * CELL} ${Math.floor(cell / 6) * CELL} ${CELL} ${CELL}`}>
+    <svg x={x} y={y} width={ROUND} height={ROUND} opacity={t.faded ? 0.5 : undefined} viewBox={`${(cell % 6) * CELL} ${Math.floor(cell / 6) * CELL} ${CELL} ${CELL}`}>
       <title>{t.title}</title>
       <image href={`/tokens/${t.back ? "set-back" : "set"}.webp`} width={SHEET} height={SHEET} clipPath={`url(#token${cell})`} />
     </svg>
