@@ -149,8 +149,13 @@ export function Prompt({
     const moves = of(options, "move");
     const battles = of(options, "battle");
     const event = options.find((o) => o.c.kind === "event");
-    const rest = options.filter((o) => !["move", "battle", "settle", "slipstream"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
+    const rest = options.filter((o) => !["move", "battle", "settle", "slipstream", "force"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
     const settles = Map.groupBy(of(options, "settle"), (o) => o.c.system);
+    // Call to Order: "Return 1 Favor to force Gold to give" over a button for each thing to give
+    const forces = Map.groupBy(
+      of(options, "force").map((o) => ({ ...o, text: describe(game, seat, o.c, who).split(" to give ") })),
+      (o) => `${o.text[0]} to give`,
+    );
     const cards = Map.groupBy(
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
@@ -191,6 +196,16 @@ export function Prompt({
               {places.map(({ c, i }) => (
                 <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
                   {c.piece === "city" ? "City" : "Starport"}
+                </button>
+              ))}
+            </li>
+          ))}
+          {[...forces].map(([label, gives]) => (
+            <li key={label} className="flex flex-wrap items-center gap-1">
+              <span className="w-full pl-2 text-sm">{label}</span>
+              {gives.map(({ text, i }) => (
+                <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                  <WithIcons text={text[1].replace(/^./, (x) => x.toUpperCase())} color={SEATS[seat]} />
                 </button>
               ))}
             </li>
