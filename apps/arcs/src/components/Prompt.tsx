@@ -232,7 +232,7 @@ export function Prompt({
   const only = !battles.length && !rest.length;
   return (
     <>
-      <div className="mb-2 flex items-center justify-between gap-2 pr-14">
+      <div className="mb-2 flex items-center justify-between gap-2 pr-8">
         <h2 className="label m-0">
           <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, false, game)}:` : from.length && only ? `Move from ${here} to…` : here} />
         </h2>

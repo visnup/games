@@ -345,7 +345,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
-          {viewing === null && back.length > 0 && (
+          {viewing === null && back.length > 0 && picking.at === null && (
             <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setViewing(back[0])} title="Take back your last pick">
               <Undo className="block size-4" />
             </button>
