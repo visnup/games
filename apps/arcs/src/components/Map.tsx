@@ -4,7 +4,7 @@ import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
-import { Building, FIELDS, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
+import { Building, cardImage, FIELDS, Icon, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
@@ -677,8 +677,11 @@ export function Map({
           </g>
           {dead.length > 0 && (
             // The Dead Live's ships, faded above: they come here fresh after scoring
-            <g opacity={0.5} className="pointer-events-none">
-              <title>{`On The Dead Live: ${dead.map((f) => `${seatName(game, f.seat)} ${f.k}`).join(", ")}. After scoring, they and this chapter's destroyed ships in Trophies come to the Twisted Passage fresh.`}</title>
+            <g
+              opacity={0.5}
+              data-card={cardImage({ id: "F2204" })}
+              data-tip={`On The Dead Live: ${dead.map((f) => `${seatName(game, f.seat)} ${f.k}`).join(", ")}. After scoring, they and this chapter's destroyed ships in Trophies come to the Twisted Passage fresh.`}
+            >
               <text y={-20 - (fleetBox(dead)[3] - fleetBox(dead)[1])} textAnchor="middle" className="fill-white text-[9px]">
                 The Dead Live
               </text>
