@@ -99,7 +99,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel mx-auto w-full max-w-sm p-6">
         <h1 className="font-display m-0 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-2 mb-2 text-center text-sm opacity-75">Share this address to bring people to the table.</p>
+        <p className="mt-2 mb-2 text-center text-sm opacity-75">Share this URL to bring people to this table.</p>
         <Share />
         <ul className="flex flex-col gap-2">
           {players.map((p) =>
