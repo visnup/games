@@ -832,7 +832,7 @@ function Kept({ game, id }: { game: Game; id: string }) {
       <Empty />
     );
   }
-  const count = { F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments", <Token cell={12} back tip="" />] as const), F215: [game.armistices, "Armistices", <CardBack />] as const }[id];
+  const count = { F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments", <Token cell={12} back tip="" />] as const), F215: [game.armistices, "Armistices", "×"] as const }[id];
   if (count)
     return count[0] ? (
       <span className="font-numbers ml-1 inline-flex items-center gap-0.5 align-[-0.2em]" data-tip={`${count[0]} ${count[1]} on the card`}>
@@ -895,10 +895,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
           <span className="inline-flex items-center gap-0.5 align-[-0.2em]">
             <Token cell={9} tip="" />
             {game.delivered}
-            <span className="ml-1">
-              <CardBack />
-            </span>
-            {game.seeks}
+            <span className="ml-1">×{game.seeks}</span>
           </span>
         </span>
       )}
