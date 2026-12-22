@@ -653,26 +653,22 @@ export function Map({
         );
       })}
       {game.fresh.length > TWISTED && (
-        <g className="cursor-pointer" data-system={name(TWISTED)} transform={`translate(${-w / 2 + 4} ${-h / 2 + 4})`} onClick={() => onPick(TWISTED)}>
-          <rect
-            width={124}
-            height={Math.max(64, 30 + fleetBox(swimmers(game, TWISTED, counts))[3] * 2)}
-            rx={10}
-            fill="#241436"
-            className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-accent" : "stroke-white/20"}
-          />
-          <text x={twist ? 55 : 62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
+        // the center's hole is the Twisted Passage: its name and the event die's symbol near the top, its ships in the middle
+        <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
+          <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} fill="transparent" />
+          {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
+            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />
+          )}
+          <text x={twist ? -8 : 0} y={-HOLE + 30} textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
             Twisted Passage
           </text>
           {twist > 0 && (
             <g>
               <title>{`The event die shows ${symbol(twist)}: ships here may move to the ${symbol(twist)} planets`}</title>
-              <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={102} y={4} width={13} height={13} />
+              <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={39} y={-HOLE + 19} width={13} height={13} />
             </g>
           )}
-          <g transform={`translate(62 ${24 + fleetBox(swimmers(game, TWISTED, counts))[3]})`}>
-            <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
-          </g>
+          <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
         </g>
       )}
       {cracks.map(([a, b]) => {
