@@ -16,7 +16,7 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 
 1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
 2. **Convex I/O.** Convex is on a paid plan since 2026-12-19. The `logs` table deployed on 2026-12-20 (`history/online.md`).
-   1. On 2026-12-21, compare `games:get`'s Database I/O on the usage page. A week after, decide between the free plan and the paid one.
+   1. On 2026-12-21 `games:get` read about 40× less per active person than on 12-18 (`players:ping` as the yardstick). The day's total, 104 MB by the export, is still about 3× the free plan's 33 MB a day. The dashboard's `usage:games` and `games:decide` read about a quarter each. On 2026-12-28, take a full week's export and decide between the free plan and the paid one.
    2. Then drop the `decisions` fallback in `load`, clear the table and remove it from the schema.
 
    Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
