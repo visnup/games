@@ -904,7 +904,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       )}
       {fate === "F9" && game.era === 3 && (
         <span className="font-numbers inline-flex items-center gap-0.5 self-center whitespace-nowrap" data-tip={`${game.delivered} Pilgrims on the objective card. Chapter ${game.chapter} needs ${game.chapter + 1}.`}>
-          <Token cell={9} tip="" />
+          <Token cell={9} back tip="" />
           {game.delivered}/{game.chapter + 1}
         </span>
       )}
@@ -1051,7 +1051,17 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
   const p = game.players[seat];
   const trophies = p.trophies.flatMap((t, o) => t.map((k, i) => k && <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={TROPHIES[i]} />)).filter(Boolean);
   const favors = game instanceof Campaign ? game.favors[seat] : [];
-  if (!p.captives.some(Boolean) && !favors.some(Boolean) && !trophies.length) return null;
+  // Banners and Bunkers taken, with their owners: the Hegemon's herald and the Survivalist
+  const tokens =
+    game instanceof Campaign
+      ? (
+          [
+            [game.spoils[seat], 11, "Banner", game.herald],
+            [game.wrecks[seat], 30, "Bunker", game.fate.indexOf("F18")],
+          ] as const
+        ).filter(([k]) => k)
+      : [];
+  if (!p.captives.some(Boolean) && !favors.some(Boolean) && !trophies.length && !tokens.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
   const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>*]:align-middle";
   return (
@@ -1080,16 +1090,22 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           {favors.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
-      {trophies.length > 0 && (
+      {(trophies.length > 0 || tokens.length > 0) && (
         <span
           className={row}
           data-tip={tip(
             "Trophies",
-            p.trophies.map((t, o) => [o, t.flatMap((k, i) => (k ? [count(k, TROPHIES[i])] : []))]),
+            p.trophies.map((t, o) => [o, [...t.flatMap((k, i) => (k ? [count(k, TROPHIES[i])] : [])), ...tokens.flatMap(([k, , kind, of]) => (of === o ? [count(k!, kind)] : []))]]),
           )}
         >
           <span className="-mr-0.5 font-sans text-xs opacity-75">Trophies</span>
           {trophies}
+          {tokens.map(([k, cell, kind]) => (
+            <span key={kind} className="font-numbers inline-flex items-center gap-0.5">
+              <Token cell={cell} tip="" />
+              {k}
+            </span>
+          ))}
         </span>
       )}
     </div>

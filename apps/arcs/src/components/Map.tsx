@@ -747,7 +747,7 @@ const TTPG = CITY[0] / 2.50541;
 const ROUND = 2.7 * TTPG;
 const PASSAGE = [4.5 * TTPG, 2.5 * TTPG];
 
-/** A campaign's tokens in `s`. Face-down Rumors and Sleeping Golems show their backs. */
+/** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
 function tokens(game: Game, s: number): Token[] {
   if (!(game instanceof Campaign)) return [];
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
@@ -757,13 +757,17 @@ function tokens(game: Game, s: number): Token[] {
     ...(game.passages.includes(s) ? [{ title: "Passage", src: "/tokens/passage.png" }] : []),
     ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", cell: 8, back: c.check })),
     ...(game.opened && game.portal === s ? [{ title: "Portal", cell: 10 }] : []),
-    ...each(game.pilgrims, { title: "Pilgrim", cell: 9 }),
-    ...each(game.banners, { title: "Banner", cell: 11 }),
+    ...each(game.pilgrims, { title: "Pilgrim", cell: 9, back: true }),
+    ...(game.banners.includes(s) ? [game.tattered.includes(s) ? { title: "Banner, damaged", cell: 11, back: true } : { title: "Banner", cell: 11 }] : []),
     ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
     ...(game.hammer === s ? [{ title: "Hammer token, Prepared", cell: 12, back: true }] : []),
     ...each(game.broken, { title: "Broken World", cell: 12 }),
     ...game.rumors.filter((r) => r.system === s).map((r) => (r.up ? { title: r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`, cell: says[r.says] } : { title: "A Rumor", cell: 13, back: true })),
-    ...each(game.bunkers, { title: "Bunker", cell: 30 }),
+    ...game.bunkers.flatMap((b, i) => {
+      if (b !== s) return [];
+      const hits = game.worn[i];
+      return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, cell: 30, back: hits >= 2 }];
+    }),
     ...each(game.witnesses, { title: "Witness", cell: 16 }),
     ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, cell: 18 + k }] : [])),
   ];

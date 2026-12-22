@@ -64,7 +64,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Hidden state the table shows.** No component reads it. By how often a campaign meets it: production's 30 unfinished campaigns on 2026-12-21 (26 still in Act I), then 100 campaigns of Medium bots at 3 and 4 players. Medium never holds the Pirate and doesn't use some Fates' pieces, so those read 0% among bots.
-     - Damaged Banners and Bunkers (`tattered`, `worn`), with their Trophies: 47%.
      - Witnesses flipped (`minted`): 42%.
      - The Twisted Passage's symbol (`twist`): 34%, 1 of 30 online.
      - The Portal, to the player who hid it: 12%.
