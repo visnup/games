@@ -473,6 +473,7 @@ export function Map({
     const next = clusters[(j + 1) % clusters.length];
     return next !== c && game.adj[c * 4 + 3].includes(next * 4 + 1) ? [c * 4 + 3] : [];
   });
+  const twist = game instanceof Campaign ? game.twist : 0;
   return (
     <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
       <defs>
@@ -660,9 +661,15 @@ export function Map({
             fill="#241436"
             className={lit.has(TWISTED) || picked.includes(TWISTED) ? "animate-pulse stroke-accent" : "stroke-white/20"}
           />
-          <text x={62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
+          <text x={twist ? 55 : 62} y={15} textAnchor="middle" className="fill-white/70 text-[11px]">
             Twisted Passage
           </text>
+          {twist > 0 && (
+            <g>
+              <title>{`The event die shows ${symbol(twist)}: ships here may move to the ${symbol(twist)} planets`}</title>
+              <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={102} y={4} width={13} height={13} />
+            </g>
+          )}
           <g transform={`translate(62 ${24 + fleetBox(swimmers(game, TWISTED, counts))[3]})`}>
             <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
           </g>
