@@ -845,6 +845,18 @@ function Kept({ game, id }: { game: Game; id: string }) {
       <Empty />
     );
   }
+  if (id === "F1313") {
+    const here = game.hunger.flatMap((t, o) => t?.flatMap((k, i) => (k ? [[o, i, k]] : [])) ?? []);
+    return here.length ? (
+      <span className="ml-1 inline-flex gap-1.5 align-[-0.2em]" data-tip="Pieces on Blight Hunger, by owner">
+        {here.map(([o, i, k]) => (
+          <Pieces key={`${o}${i}`} color={tint(game, o)} k={k} kind={TROPHIES[i]} />
+        ))}
+      </span>
+    ) : (
+      <Empty />
+    );
+  }
   const count = {
     F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token key="icon" cell={12} back tip="" />] as const),
     F215: [game.armistices, "Armistices under the card", <CardIcon key="icon" />] as const,
