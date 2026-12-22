@@ -36,6 +36,9 @@ export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id 
 /** A Court card's name by id, from wherever it is in `g`. */
 const named = (g: Game, id: string) => [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
 
+/** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
+const trophy = (g: Game, k: number, of: number, who: (s: number) => string) => (of === g.n + 1 && !k ? "a Blight Trophy" : `a ${TROPHIES[k]} Trophy of ${who(of)}`);
+
 const TARGETS: Partial<Record<Target, string>> = {
   imperial: "fresh Imperial ship",
   "damaged imperial": "damaged Imperial ship",
@@ -44,7 +47,7 @@ const TARGETS: Partial<Record<Target, string>> = {
   bunker: "Bunker",
   banner: "Banner",
 };
-const REPAIRS: Record<string, string> = { imperial: "Imperial ship", judged: "Judge's ship", blight: "Blight ship", bunker: "Bunker", banner: "Banner" };
+const REPAIRS: Record<string, string> = { imperial: "an Imperial ship", judged: "a Judge's ship", blight: "Blight", bunker: "a Bunker", banner: "a Banner" };
 /** Ships moving: Loyal ones as the base game says them, then Imperial ones and the Judge's. */
 function ships(c: { fresh: number; damaged: number; imperial?: [number, number]; judged?: [number, number, true?] }) {
   const loyal = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
@@ -93,7 +96,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "charm":
       return `Discard ${c.give} to gain ${c.gain}`;
     case "repair":
-      return `Repair ${c.piece === "imperial" ? "an" : "a"} ${REPAIRS[c.piece] ?? c.piece} at ${at(c.system)}`;
+      return `Repair ${REPAIRS[c.piece] ?? `a ${c.piece}`} at ${at(c.system)}`;
     case "move":
       return `Move ${ships(c)}${c.flagship ? " with my Flagship" : ""} from ${at(c.from)} to ${at(c.to)}`;
     case "battle": {
@@ -145,7 +148,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "prelude": {
       if (c.clear) return `Discard ${cardTitle(c.card)} to clear my Outrage`;
       if (c.ambition) return `Use ${cardTitle(c.card)} to declare ${c.ambition}`;
-      if (c.card === "L24") return `Spend a ${TROPHIES[c.slot!]} Trophy of ${whom(c.target!)} to influence`;
+      if (c.card === "L24") return `Spend ${trophy(g, c.slot!, c.target!, whom)} to influence`;
       if (c.card === "L25") return `Spend a Captive of ${whom(c.target!)} to secure`;
       const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${g.court[c.target].card.name}` : `by ${cardName(g.played[c.target].card)}`;
       const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, target].filter(Boolean).join(" ");
@@ -228,7 +231,7 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
     case "captive":
       return `a Captive of ${who(d.of)}`;
     case "trophy":
-      return `a ${TROPHIES[d.k]} Trophy of ${who(d.of)}`;
+      return trophy(g, d.k, d.of, who);
     case "owed":
       return `a Favor of ${who(d.of)}`;
     case "resource":
@@ -300,7 +303,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "demand":
       return `Pay ${c.resource}`;
     case "claim":
-      return `Claim a ${c.what === "captive" ? "Captive" : `${TROPHIES[c.k]} Trophy`} of ${who(c.of)}`;
+      return `Claim ${c.what === "captive" ? `a Captive of ${who(c.of)}` : trophy(g, c.k, c.of, who)}`;
     case "exile":
       return `Outlaw ${who(t?.from ?? seat)}`;
     case "requisition":
@@ -427,7 +430,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "angered":
       return `Unleash the Blight on ${ordinal(c.cluster)}`;
     case "harvest":
-      return `Harvest a Blight ship at ${at(c.system)} for ${c.as}`;
+      return `Harvest Blight at ${at(c.system)} for ${c.as}`;
     case "manipulate":
       return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : ""}`;
     case "pacify":
@@ -542,7 +545,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Settle at ${at(c.system)}`;
     case "bestow":
     case "fairness": {
-      const what = c.what === "resource" ? g.players[seat].slots[c.k] : c.what === "captive" ? `a Captive of ${who(c.owner)}` : `a ${TROPHIES[c.k]} Trophy of ${who(c.owner)}`;
+      const what = c.what === "resource" ? g.players[seat].slots[c.k] : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who);
       return c.kind === "bestow" ? `Give ${what} to ${who(c.to)}` : `Take ${what} from ${who(c.from)}${keys(g, 1)}`;
     }
     case "flip":
@@ -608,6 +611,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
     .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
+    .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
     .replace(/^everyone passes$/, "Everyone passes")
     .replace(/^./, (x) => x.toUpperCase());
 }

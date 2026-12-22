@@ -8,5 +8,11 @@ export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
 
 /** A seat's color, a campaign's Imperial, Blight and Free seats included. */
 export const tint = (game: Game, s: number) => (s < game.n ? SEATS[s] : CAMPAIGN_SEATS[s - game.n]);
+/** How `s`'s piece of a `kind` draws: the Empire's ships have their own shape, and the Blight's are Blight. */
+export function shape(game: Game, s: number, kind: string) {
+  if (s === game.n && kind === "ship") return "imperial";
+  if (s === game.n + 1) return { ship: "blight", broken: "damaged blight" }[kind] ?? kind;
+  return kind;
+}
 /** A seat's color name, or the campaign seat's. */
 export const seatName = (game: Game) => (s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);

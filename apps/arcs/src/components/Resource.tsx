@@ -312,18 +312,33 @@ const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"
 
 export function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
   return (
-    <span className={`relative inline-block align-middle ${className}`} title={a}>
+    <span className={`relative inline-block align-[-0.2em] ${className}`} title={a}>
       {AMBITION_ICONS[a].map((r, i, all) => (
-        <Icon key={r} name={r} color="currentColor" className={all.length === 1 ? "block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`} />
+        <Icon key={r} name={r} color="currentColor" className={all.length === 1 ? "mx-auto block size-full" : `absolute size-[70%] ${i ? "right-0 bottom-0" : "top-0 left-0"}`} />
       ))}
     </span>
   );
 }
 
+/** A campaign token from arcs-ttpg's `set.jpg`, by its cell, 6 by 6, or its back's. */
+export function Token({ cell, back, tip }: { cell: number; back?: boolean; tip?: string }) {
+  return (
+    <span
+      data-tip={tip}
+      className="inline-block size-4 rounded-full"
+      style={{ backgroundImage: `url(/tokens/${back ? "set-back" : "set"}.webp)`, backgroundSize: "600%", backgroundPosition: `${(cell % 6) * 20}% ${Math.floor(cell / 6) * 20}%` }}
+    />
+  );
+}
+
+/** One piece in its owner's color, by its `shape`. Blight is its token. */
+export const Piece = ({ color, kind, field = "none", className = "size-3.5" }: { color: string; kind: string; field?: string; className?: string }) =>
+  kind === "blight" || kind === "damaged blight" ? <Token cell={35} back={kind === "blight"} /> : <Icon name={kind} color={color} field={field} className={className} />;
+
 /** A count of pieces in their owner's color: a trophy, or ships on a card. */
 export const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: string; leads?: boolean }) => (
   <span className="count" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
-    <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
+    <Piece kind={kind} color={color} field={leads ? color : "none"} />
     {k}
   </span>
 );

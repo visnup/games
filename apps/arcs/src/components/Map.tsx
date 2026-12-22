@@ -4,7 +4,7 @@ import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
-import { seatName, tint } from "./seats";
+import { seatName, shape, tint } from "./seats";
 import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 /** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
@@ -679,9 +679,9 @@ export function Map({
             <foreignObject x={-HOLE} y={-40} width={2 * HOLE} height={18}>
               <div className="flex justify-center text-[11px] text-white/70">
                 <CourtName name="The Dead Live" id="F2204" />
-                <span className="ml-1 inline-flex gap-1.5" data-tip="Ships on The Dead Live">
+                <span className="ml-1 inline-flex gap-2" data-tip="Ships on The Dead Live">
                   {dead.map((d) => (
-                    <Pieces key={d.seat} color={tint(game, d.seat)} k={d.k} kind={d.seat === game.n ? "imperial" : "ship"} />
+                    <Pieces key={d.seat} color={tint(game, d.seat)} k={d.k} kind={shape(game, d.seat, "ship")} />
                   ))}
                 </span>
               </div>

@@ -399,7 +399,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   const span = cohorts.length ? age(Math.min(...cohorts.map((c) => c.first))) : 0;
   const byInput = Map.groupBy(devices, (d) => d.input ?? (d.coarse ? "touch screen, no taps yet" : "mouse, no clicks yet"));
   return (
-    <div className="mb-6 flex flex-wrap items-start gap-x-10 gap-y-6">
+    <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
       {tab === "progress" && (
         <>
           <Progress games={games} />
