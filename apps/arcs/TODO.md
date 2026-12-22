@@ -50,7 +50,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 1. **Growth.** The user asked on 2026-12-21, and a Fable review shaped the order. Grow how many people come back and finish a game, then how many find the site.
    - **The return rate.** The Progress tab's retention triangle counts, by the day each browser first played, who played again on each later day. It's the number every step below moves. Games before 2026-12-21 can't count.
-   - **The first turn.** 36% of games stop between the first card and the second (70 of 194), against 10% in the next turn (`history/online.md`, 2026-12-22). Next: guide a new player through that turn. Showing a halving takes about 125 games a side that play a card.
    - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
    - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.
    - **Cheap clarity.** A link to `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` beside the rules links.
@@ -90,7 +89,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 - Campaigns stall. With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision`. Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
-11. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. Item 1 has where they stop. Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
+11. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
 12. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
