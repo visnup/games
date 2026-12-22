@@ -5,7 +5,7 @@ import type { Link, Sheets } from "./links.ts";
 
 const GREEN = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => TYPE[s] === "material" || TYPE[s] === "fuel");
 const planets = (g: Campaign, seat: number) => GREEN.filter((s) => g.holds(s, seat)).length;
-const eden = (g: Campaign) => g.alts.some((i) => g.markers[i].box === "tycoon");
+const eden = (g: Campaign) => g.markers.some((m) => m.box === "edenguard");
 /** Every Material and Fuel in the supply into the Green Vault. */
 const vaulted: Link = {
   name: "has Material or Fuel in its Captives",

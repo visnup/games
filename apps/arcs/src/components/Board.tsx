@@ -1181,8 +1181,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
       <table className="w-full text-sm">
         <tbody>
           {AMBITIONS.map((a) => {
-            const alts = game instanceof Campaign ? game.alts : [];
-            const markers = game.markers.filter((m, i) => m.box === a && !alts.includes(i));
+            const markers = game.markers.filter((m) => m.box === a);
             const place = markers.length ? game.places(a) : [];
             const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
             return (
@@ -1256,7 +1255,7 @@ const ALTS = [
 
 /** An alternate ambition's row, under the ambition it's declared in place of: its markers and each player's count. */
 function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
-  const markers = game.alts.map((i) => game.markers[i]).filter((m) => m.box === alt.box);
+  const markers = game.markers.filter((m) => m.box === (alt.box === "tycoon" ? "edenguard" : "blightkin"));
   const counts = game.players.map((p) => alt.count(game, p.seat));
   // places as the alternate ambition scores them: the most is first, the next most second
   const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);

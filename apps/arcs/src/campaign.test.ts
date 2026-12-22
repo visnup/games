@@ -475,8 +475,7 @@ test("Edenguard and Blightkin wins are ambition wins: Vow of Survival pays secon
   g.fresh[land][0] = 1;
   p.ships--;
   g.markers.forEach((m) => (m.box = null));
-  g.markers[0].box = "tycoon";
-  g.alts = [0];
+  g.markers[0].box = "edenguard";
   g.bunkers = [land];
   g.worn = [0];
   p.captives[1] = 2;
@@ -496,8 +495,7 @@ test("Balance the Reach counts a tie for first in Edenguard", () => {
   const lands = TYPE.flatMap((r, s) => (r === "material" || r === "fuel" ? [s] : []));
   for (const seat of [1, 2]) ((g.fresh[lands[seat]][seat] = 1), g.players[seat].ships--);
   g.markers.forEach((m) => (m.box = null));
-  g.markers[0].box = "tycoon";
-  g.alts = [0];
+  g.markers[0].box = "edenguard";
   g.objective[0] = 10;
   g.chapter = 1;
   g.endChapter();
@@ -2768,13 +2766,7 @@ test("Act II Resolutions: the cards a completed or failed objective adds, and wh
     g.supply.relic--;
     g.stack = [{ t: "stash", seat: 0 }];
     // F1204: "You may spend Fuel, Material, and Relics on your Pirate Hoard for their Prelude actions"
-    assert.deepEqual(g.options(g.stack[0]), [
-      { kind: "stop" },
-      { kind: "stash", r: "fuel" },
-      { kind: "stash", r: "relic" },
-      { kind: "spend", slot: HOARD, as: "fuel" },
-      { kind: "spend", slot: HOARD + 2, as: "relic" },
-    ]);
+    assert.deepEqual(g.options(g.stack[0]), [{ kind: "stop" }, { kind: "stash", r: "fuel" }, { kind: "stash", r: "relic" }, { kind: "spend", slot: HOARD, as: "fuel" }, { kind: "spend", slot: HOARD + 2, as: "relic" }]);
     g.apply({ kind: "spend", slot: HOARD, as: "fuel" });
     assert.equal(g.stack.at(-1)!.t, "free");
     assert.ok(g.decision()!.options.every((o) => o.kind === "move"));
@@ -4263,13 +4255,16 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
   assert.deepEqual(g.options(task), [{ kind: "alt" }]);
   g.apply({ kind: "alt" });
+  // Edenguard has its own box, beside Tycoon's
+  const marker = g.markers.findIndex((m) => m.box === "edenguard");
+  assert.ok(marker >= 0 && !g.live("tycoon"));
   for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.fresh[s][o] + g.damaged[s][o]), (g.fresh[s][o] = g.damaged[s][o] = 0));
   const land = TYPE.flatMap((r, s) => (r === "material" || r === "fuel" ? [s] : []));
   for (const s of land.slice(0, 2)) {
     g.fresh[s][0] = 1;
     p.ships--;
   }
-  const first = g.markers[g.alts[0]].first;
+  const first = g.markers[marker].first;
   const power = p.power;
   g.chapter = 1;
   g.endChapter();
@@ -5364,4 +5359,23 @@ test("F204 Book of Liberation", () => {
     { kind: "break", slot: 0 },
     { kind: "break", slot: 1 },
   ]);
+});
+
+test("Edenguard: declared in place of Tycoon, it takes its own box and sets off nothing Tycoon's declaration would, like Imperial Sponsor", () => {
+  // F2004: "When a player would declare Tycoon, they may declare Edenguard instead."
+  const g = start();
+  g.era = 3;
+  g.laws.push("F2004");
+  g.sponsored = "tycoon";
+  g.regent.fill(false);
+  g.markers.forEach((m) => (m.box = null));
+  g.stack = [];
+  g.declare(0, "tycoon");
+  assert.deepEqual(g.options(g.stack.at(-1)!), [{ kind: "stop" }, { kind: "alt" }]);
+  g.apply({ kind: "alt" });
+  assert.deepEqual([g.markers.filter((m) => m.box === "edenguard").length, g.live("tycoon"), g.sponsored, g.regent[0]], [1, false, "tycoon", false]);
+  // keeping Tycoon sets it off
+  g.declare(1, "tycoon");
+  g.apply({ kind: "stop" });
+  assert.deepEqual([g.live("tycoon"), g.sponsored, g.regent[1]], [true, null, true]);
 });

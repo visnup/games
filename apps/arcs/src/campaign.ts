@@ -1,7 +1,7 @@
 import { type Action, AMBITIONS, type Ambition, type Card, deck, FAITHFUL } from "./cards.ts";
 import type { Court } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_COURT, COUNCIL, DEMAND, FATE_CARDS, FAITH, FATES, GOVERN, type Govern, GRAND, LIAISONS, LORE_COURT, lores, REFUGEES, RESOLUTION, RESOLUTION2, UNSTABLE } from "./fates.ts";
-import { AGENT, CARTELS as BASE_CARTELS, CITY, type Choice, copying, DICE, face, Game, MARKERS, type Of, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
+import { AGENT, type Box, CARTELS as BASE_CARTELS, CITY, type Choice, copying, DICE, face, Game, MARKERS, type Of, type Player, type Policy, RAID, same, SHIP, shuffle, STARPORT, type Target, type Task } from "./game.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -563,7 +563,6 @@ export class Campaign extends Game {
   delivered = 0;
   seeks = 0;
   /** Ambition markers declared as Edenguard in the Tycoon box or Blightkin in the Empath box, and how each scored this chapter: whether it was declared and who won it. */
-  alts: number[] = [];
   eden: [boolean, number | null] = [false, null];
   kin: [boolean, number | null] = [false, null];
   /** Green Vault: the Material and Fuel frozen in the Guardian's Captives. */
@@ -734,7 +733,6 @@ export class Campaign extends Game {
     g.rebels = this.rebels.slice();
     g.tithes = this.tithes.slice();
     g.eaten = this.eaten.slice();
-    g.alts = this.alts.slice();
     g.vault = this.vault.slice();
     g.passages = this.passages.slice();
     g.sown = this.sown.slice();
@@ -916,7 +914,7 @@ export class Campaign extends Game {
     return [this.fresh[s][o] - (o < this.n && this.aboard(s, o) ? 1 : 0), this.damaged[s][o]];
   }
   /** Campaign Kit One's Judge's Chosen takes first place when tied for it while ambitions score. The other tied players take second. */
-  places(a: Ambition) {
+  places(a: Box) {
     const out = super.places(a);
     if (KIT && this.scoring && this.chosen !== null && out[this.chosen] === 2 && !out.includes(1)) out[this.chosen] = 1;
     return out;
@@ -975,7 +973,9 @@ export class Campaign extends Game {
     return this.owned(p.seat, "weapon") + p.guild.filter((c) => c.suit === "weapon").length;
   }
   /** A Cartel or a Monopoly adds its supply to its ambition. War Profiteering adds Weapons to Warlord. */
-  count(a: Ambition, p: Player) {
+  count(a: Box, p: Player) {
+    if (a === "edenguard") return this.edenguard(p.seat);
+    if (a === "blightkin") return this.blightkin(p.seat);
     let k = super.count(a, p);
     for (const c of p.guild) if (CARTELS[c.id] && box(CARTELS[c.id]) === a) k += this.supply[CARTELS[c.id]];
     this.monopolies.forEach((seat, i) => seat === p.seat && box(RESOURCES[i]) === a && (k += this.supply[RESOURCES[i]]));
@@ -992,7 +992,7 @@ export class Campaign extends Game {
     // Green Vault
     if ((a === "tyrant" || a === "tycoon") && p.lore.includes("F2002")) k += this.vault.length;
     // Guild Supremacy
-    if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320"))) k += p.guild.filter((c) => COUNTS[a].includes(c.suit!)).length;
+    if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320"))) k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!)).length;
     return k;
   }
   /** Well of Empathy holds the Psionic its holder gains. */
@@ -3016,7 +3016,7 @@ export class Campaign extends Game {
         return [
           { kind: "stop" },
           ...(this.empty(this.players[t.seat]) ? [...new Set(this.hoard)].map((r): Choice => ({ kind: "stash", r })) : []),
-          ...this.hoard.flatMap((r, i): Choice[] => (r === "fuel" || r === "material" || r === "relic") && this.hoard.indexOf(r) === i ? [{ kind: "spend", slot: HOARD + i, as: r }] : []),
+          ...this.hoard.flatMap((r, i): Choice[] => ((r === "fuel" || r === "material" || r === "relic") && this.hoard.indexOf(r) === i ? [{ kind: "spend", slot: HOARD + i, as: r }] : [])),
         ];
       case "relics": {
         const k = this.owned(t.seat, "relic");
@@ -3785,7 +3785,22 @@ export class Campaign extends Game {
       }
       case "spend": {
         // the Pirate's Resolution, between Acts: each spend is its own Prelude, so ships build past a turn's limits
-        if (t.t === "stash") this.turn = { seat: t.seat, suit: "construction", pips: 0, mode: "pivot", prelude: true, weapon: false, taxed: [], built: [], spent: this.turn?.spent ?? [], preludes: 0, secured: [], fenced: false, summoned: false };
+        if (t.t === "stash")
+          this.turn = {
+            seat: t.seat,
+            suit: "construction",
+            pips: 0,
+            mode: "pivot",
+            prelude: true,
+            weapon: false,
+            taxed: [],
+            built: [],
+            spent: this.turn?.spent ?? [],
+            preludes: 0,
+            secured: [],
+            fenced: false,
+            summoned: false,
+          };
         const turn = this.turn!;
         const r = c.slot < WELL ? this.players[turn.seat].slots[c.slot]! : c.slot === WELL ? "psionic" : this.hoard[c.slot - HOARD];
         // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared", Loyal Empaths' too (card FAQ)
@@ -4654,10 +4669,14 @@ export class Campaign extends Game {
       case "stash":
         this.hoard.splice(this.hoard.indexOf(c.r), 1);
         return this.hold((t as Extract<Task, { t: "stash" }>).seat, c.r);
-      case "alt":
+      case "alt": {
+        const { seat, marker } = t as Extract<Task, { t: "alt" }>;
         this.stack.pop();
-        this.alts.push((t as Extract<Task, { t: "alt" }>).marker);
-        return;
+        const m = this.markers[marker];
+        const a = m.box as Ambition;
+        m.box = a === "tycoon" ? "edenguard" : "blightkin";
+        return this.follow(seat, m.box, false);
+      }
       case "seeded": {
         const { seat, rolled } = t as Extract<Task, { t: "seed" }>;
         this.stack.pop();
@@ -4893,11 +4912,14 @@ export class Campaign extends Game {
           t.t === "feast" ||
           t.t === "agenda" ||
           t.t === "foil" ||
-          t.t === "release" ||
-          t.t === "alt"
+          t.t === "release"
         ) {
           this.stack.pop();
           return;
+        }
+        if (t.t === "alt") {
+          this.stack.pop();
+          return this.follow(t.seat, this.markers[t.marker].box!, false);
         }
         if (t.t === "seek" || t.t === "pilgrimage") {
           this.stack.pop();
@@ -5419,8 +5441,16 @@ export class Campaign extends Game {
     }
     // Campaign Kit One: Becoming an Outlaw
     if (KIT && this.regent[seat] && !this.rebels[seat]) this.stack.push({ t: "rebel", seat });
-    // Edenguard for Tycoon, and Blightkin for Empath
-    if (!plot && ((a === "tycoon" && this.laws.includes("F2004")) || (a === "empath" && this.laws.includes("F2104")))) this.stack.push({ t: "alt", seat, marker: this.markers.findIndex((m, i) => open[i] && m.box) });
+    // Edenguard for Tycoon, and Blightkin for Empath: what the declaration sets off waits on which it is
+    if (!plot && ((a === "tycoon" && this.laws.includes("F2004")) || (a === "empath" && this.laws.includes("F2104")))) {
+      this.stack.push({ t: "alt", seat, marker: this.markers.findIndex((m, i) => open[i] && m.box) });
+      return;
+    }
+    this.follow(seat, a, plot);
+  }
+  /** What declaring `a` sets off in the campaign. Edenguard and Blightkin set off only what any declaration does. */
+  follow(seat: number, a: Box, plot: boolean) {
+    const p = this.players[seat];
     // Imperial Sponsor
     if (a === this.sponsored) {
       this.sponsored = null;
@@ -5428,14 +5458,15 @@ export class Campaign extends Game {
       this.regent[seat] = true;
       this.stack.push({ t: "stipend", seat });
     }
-    if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful)) this.ideals[AMBITIONS.indexOf(a)] ??= this.doctrine;
+    if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful) && AMBITIONS.includes(a as Ambition))
+      this.ideals[AMBITIONS.indexOf(a as Ambition)] ??= this.doctrine;
     if (this.knows(seat, "F617")) this.stack.push({ t: "hero", seat });
     // Founder of the Commonwealth
-    if (this.fate[seat] === "F2" && this.laws.includes("F214") && !this.commonwealth) this.stack.push({ t: "commonwealth", seat, ambition: a });
+    if (this.fate[seat] === "F2" && this.laws.includes("F214") && !this.commonwealth && AMBITIONS.includes(a as Ambition)) this.stack.push({ t: "commonwealth", seat, ambition: a as Ambition });
     if (this.has(p, "F202")) this.stack.push({ t: "defect", seat }, { t: "parade", seat });
     if (this.has(p, "F302")) this.stack.push({ t: "league", seat, n: 2 });
     // Guildmasters
-    for (const x of p.guild) if (GUILDMASTERS[x.id] && COUNTS[a].includes(GUILDMASTERS[x.id])) this.stack.push({ t: "guildmaster", seat, suit: GUILDMASTERS[x.id] });
+    for (const x of p.guild) if (GUILDMASTERS[x.id] && COUNTS[a as Ambition]?.includes(GUILDMASTERS[x.id])) this.stack.push({ t: "guildmaster", seat, suit: GUILDMASTERS[x.id] });
     if (this.has(p, "F504")) this.stack.push({ t: "speakers", seat });
     // Faithful Disciples
     const last = this.played.at(-1);
@@ -5444,7 +5475,7 @@ export class Campaign extends Game {
       if (turn) turn.pips++;
       else if (this.turn?.seat === seat) this.turn.pips++;
     }
-    if (plot) this.stack.push({ t: "plot", seat, box: a });
+    if (plot) this.stack.push({ t: "plot", seat, box: a as Ambition });
   }
   passInitiative(chose: boolean) {
     const before = this.initiative;
@@ -6203,7 +6234,7 @@ export class Campaign extends Game {
     // Edenguard and Blightkin score here, and their markers leave the Tycoon and Empath boxes first
     let tied = 0;
     const alt = (box: Ambition, count: (seat: number) => number): [boolean, number | null] => {
-      const ms = this.alts.map((i) => this.markers[i]).filter((m) => m.box === box);
+      const ms = this.markers.filter((m) => m.box === (box === "tycoon" ? "edenguard" : "blightkin"));
       for (const m of ms) m.box = null;
       if (!ms.length) return [false, null];
       const all = this.players.map((_, seat) => count(seat));
@@ -6232,7 +6263,6 @@ export class Campaign extends Game {
     };
     this.eden = alt("tycoon", (seat) => this.edenguard(seat));
     this.kin = alt("empath", (seat) => this.blightkin(seat));
-    this.alts = [];
     this.ties = tied + AMBITIONS.filter((a) => this.markers.some((m) => m.box === a) && super.places(a).some(Boolean) && !super.places(a).includes(1)).length;
     this.called = AMBITIONS.map((a) => this.markers.some((m) => m.box === a) && (!HRF || this.places(a).some(Boolean)));
     this.champions = AMBITIONS.map(() => null);
@@ -6528,7 +6558,7 @@ export class Campaign extends Game {
       case "F7":
         return this.regent[seat] ? [planets.filter((s) => this.holds(s, seat)).length >= 9, this.players.every((_, s) => s === seat || afloat(seat) > afloat(s))] : [false, false];
       case "F8": {
-        const k = this.markers.filter((m) => m.box && this.ideals[AMBITIONS.indexOf(m.box)]).length;
+        const k = this.markers.filter((m) => m.box && this.ideals[AMBITIONS.indexOf(m.box as Ambition)]).length;
         return [k >= 2, k >= 3];
       }
       case "F9":

@@ -8,7 +8,7 @@ const systems = (g: Campaign, ok: (s: number) => boolean) => {
   for (let s = 0; s < SYSTEMS; s++) if (ok(s)) k++;
   return k;
 };
-const kin = (g: Campaign) => g.alts.some((i) => g.markers[i].box === "empath");
+const kin = (g: Campaign) => g.markers.some((m) => m.box === "blightkin");
 const gardens = (g: Campaign, seat: number) => systems(g, (s) => g.fresh[s][g.B] > 0 && g.holds(s, seat));
 
 export default {

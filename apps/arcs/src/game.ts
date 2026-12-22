@@ -266,7 +266,9 @@ export type Turn = {
   /** Ruthless, once per turn. */
   ruthless?: true;
 };
-type Marker = { first: number; second: number; third: number; flipped: boolean; box: Ambition | null };
+/** An ambition box: the five ambitions, and the campaign's Edenguard and Blightkin beside Tycoon and Empath. */
+export type Box = Ambition | "edenguard" | "blightkin";
+type Marker = { first: number; second: number; third: number; flipped: boolean; box: Box | null };
 /**
  * A battle under way. `razed` holds each destroyed city's types, to Provoke Outrage of. `fresh` is
  * whether every attacking ship was fresh at the start, `assaults` how many assault dice were rolled,
@@ -614,7 +616,7 @@ export class Game {
     return k;
   }
   /** How much of what `a` counts each player has. A Cartel adds its supply to Tycoon. */
-  count(a: Ambition, p: Player): number {
+  count(a: Box, p: Player): number {
     switch (a) {
       case "tycoon":
         return this.holding(p, "material") + this.holding(p, "fuel") + p.guild.reduce((x, c) => x + (CARTELS[c.id] ? this.supply[CARTELS[c.id]] : 0), 0);
@@ -626,6 +628,8 @@ export class Game {
         return this.holding(p, "relic");
       case "empath":
         return this.holding(p, "psionic");
+      default:
+        return 0;
     }
   }
   order(): number[] {
@@ -2457,8 +2461,8 @@ export class Game {
    * Each seat's place in ambition `a`, then the neutral's: 1st, 2nd, 3rd, or 0 for nothing. Players tied for a
    * place take the next one down, and nobody else takes that one. Only a 5-player game has a third place.
    */
-  places(a: Ambition) {
-    const all = [...this.players.map((p) => this.count(a, p)), this.neutral?.[a] ?? 0];
+  places(a: Box) {
+    const all = [...this.players.map((p) => this.count(a, p)), this.neutral?.[a as Ambition] ?? 0];
     const out = all.map(() => 0);
     const last = this.n === 5 ? 3 : 2;
     let left = all.slice();

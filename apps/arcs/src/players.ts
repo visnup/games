@@ -1,4 +1,4 @@
-import type { Ambition } from "./cards.ts";
+import { type Ambition, AMBITIONS } from "./cards.ts";
 import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
@@ -21,7 +21,7 @@ export function best<K extends Choice["kind"]>(d: Decision, kind: K, score: (c: 
 const AMBITION: Record<Resource, Ambition | null> = { material: "tycoon", fuel: "tycoon", weapon: null, relic: "keeper", psionic: "empath" };
 
 /** Ambitions with a marker on them this chapter. */
-const declared = (g: Game) => g.markers.flatMap((m) => (m.box ? [m.box] : []));
+const declared = (g: Game) => g.markers.flatMap((m) => (m.box && AMBITIONS.includes(m.box as Ambition) ? [m.box as Ambition] : []));
 
 /** Whether `seat` alone has the most of `a`, the 2-player neutral count included. */
 export function ahead(g: Game, seat: number, a: Ambition) {
