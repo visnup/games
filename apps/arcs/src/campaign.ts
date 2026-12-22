@@ -3010,8 +3010,12 @@ export class Campaign extends Game {
       case "edict":
         return null;
       case "stash":
-        // the Pirate's Resolution: Hoard resources onto the player board, the rest to the supply
-        return [{ kind: "stop" }, ...(this.empty(this.players[t.seat]) ? [...new Set(this.hoard)].map((r): Choice => ({ kind: "stash", r })) : [])];
+        // the Pirate's Resolution: Hoard resources onto the player board, or Fuel, Material and Relics spent for their Prelude actions; the rest to the supply
+        return [
+          { kind: "stop" },
+          ...(this.empty(this.players[t.seat]) ? [...new Set(this.hoard)].map((r): Choice => ({ kind: "stash", r })) : []),
+          ...this.hoard.flatMap((r, i): Choice[] => (r === "fuel" || r === "material" || r === "relic") && this.hoard.indexOf(r) === i ? [{ kind: "spend", slot: HOARD + i, as: r }] : []),
+        ];
       case "relics": {
         const k = this.owned(t.seat, "relic");
         return Array.from({ length: k + 1 }, (_, k): Choice => ({ kind: "relics", k }));
@@ -3778,6 +3782,8 @@ export class Campaign extends Game {
         return;
       }
       case "spend": {
+        // the Pirate's Resolution, between Acts: each spend is its own Prelude, so ships build past a turn's limits
+        if (t.t === "stash") this.turn = { seat: t.seat, suit: "construction", pips: 0, mode: "pivot", prelude: true, weapon: false, taxed: [], built: [], spent: this.turn?.spent ?? [], preludes: 0, secured: [], fenced: false, summoned: false };
         const turn = this.turn!;
         const r = c.slot < WELL ? this.players[turn.seat].slots[c.slot]! : c.slot === WELL ? "psionic" : this.hoard[c.slot - HOARD];
         // the Pacifist: "each Psionic you spend in your Prelude while Empath is declared", Loyal Empaths' too (card FAQ)
@@ -4861,6 +4867,8 @@ export class Campaign extends Game {
         if (t.t === "stash") {
           this.stack.pop();
           for (const r of this.hoard.splice(0)) this.supply[r]++;
+          for (const r of this.turn?.spent ?? []) this.supply[r]++;
+          this.turn = null;
           return;
         }
         if (t.t === "scheme") {

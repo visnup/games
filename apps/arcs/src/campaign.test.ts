@@ -2767,11 +2767,24 @@ test("Act II Resolutions: the cards a completed or failed objective adds, and wh
     g.supply.fuel -= 2;
     g.supply.relic--;
     g.stack = [{ t: "stash", seat: 0 }];
-    assert.deepEqual(g.options(g.stack[0]), [{ kind: "stop" }, { kind: "stash", r: "fuel" }, { kind: "stash", r: "relic" }]);
+    // F1204: "You may spend Fuel, Material, and Relics on your Pirate Hoard for their Prelude actions"
+    assert.deepEqual(g.options(g.stack[0]), [
+      { kind: "stop" },
+      { kind: "stash", r: "fuel" },
+      { kind: "stash", r: "relic" },
+      { kind: "spend", slot: HOARD, as: "fuel" },
+      { kind: "spend", slot: HOARD + 2, as: "relic" },
+    ]);
+    g.apply({ kind: "spend", slot: HOARD, as: "fuel" });
+    assert.equal(g.stack.at(-1)!.t, "free");
+    assert.ok(g.decision()!.options.every((o) => o.kind === "move"));
+    g.apply(g.decision()!.options[0]);
+    while (g.stack.at(-1)!.t !== "stash") g.apply(g.decision()!.options[0]);
+    assert.deepEqual(g.hoard, ["fuel", "relic"]);
     g.apply({ kind: "stash", r: "relic" });
     while (g.stack.at(-1)!.t !== "stash") g.apply(g.decision()!.options[0]);
     g.apply({ kind: "stop" });
-    assert.deepEqual([g.hoard, p.slots.includes("relic"), p.slots.includes("fuel"), g.stack], [[], true, false, []]);
+    assert.deepEqual([g.hoard, p.slots.includes("relic"), p.slots.includes("fuel"), g.stack, g.turn], [[], true, false, [], null]);
     census(g);
   }
   // the Pacifist: Witnesses become Psionic in the supply, or leave
