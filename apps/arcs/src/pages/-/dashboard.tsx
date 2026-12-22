@@ -285,10 +285,22 @@ const over = (g: Row) => g.winner !== undefined;
 const bySeats = (g: Row) => `${g.seats.length} seats`;
 const strongest = (g: Row) => (g.seats.some((s) => s.bot === "hard") ? "Hard" : g.seats.some((s) => s.bot) ? "Medium" : "No bots");
 
-/** Each finished base or Leaders & Lore game's best person's Power minus its best bot's, by the table's strongest bot. */
-function Margins({ margins }: { margins: { level: string; margin: number }[] }) {
+/** Each level's games against bots, then the same games by how many seats: "Medium", "Medium, 2 seats", "Medium, 3 seats". */
+const byLevel = (games: Row[]) =>
+  Object.keys(SHADES).flatMap((level) => {
+    const gs = games.filter((g) => strongest(g) === level);
+    return [[level, gs] as const, ...[2, 3, 4, 5].map((n) => [`${level}, ${n} seats`, gs.filter((g) => g.seats.length === n)] as const)].filter(([, gs]) => gs.length);
+  });
+/** Each level's color at 2 to 5 seats. */
+const SHADES: Record<string, string[]> = { Medium: ["#237a35", "#3ca951", "#86d494", "#cdf0d3"], Hard: ["#c2407c", "#ff8ab7", "#ffb8d3", "#ffe0ec"] };
+
+/** Each finished base or Leaders & Lore game's best person's Power minus its best bot's, by the table's strongest bot and its seats: more seats play to less Power. */
+function Margins({ margins }: { margins: { level: string; seats: number; margin: number }[] }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const all = Object.entries(SHADES).flatMap(([level, shades]) => shades.map((color, i) => ({ key: `${level}, ${i + 2} seats`, color })));
+    const keyed = margins.map((d) => ({ key: `${d.level}, ${d.seats} seats`, margin: Math.max(-40, Math.min(d.margin, 39.9)) }));
+    const shown = all.filter(({ key }) => keyed.some((d) => d.key === key));
     ref.current!.replaceChildren(
       Plot.plot({
         width: 420,
@@ -297,11 +309,11 @@ function Margins({ margins }: { margins: { level: string; margin: number }[] }) 
         style: dark,
         x: { label: null, domain: [-40, 40] },
         y: { label: "games", grid: true },
-        color: { domain: ["Medium", "Hard"], range: ["#3ca951", "#ff8ab7"], legend: true },
+        color: { domain: shown.map((x) => x.key), range: shown.map((x) => x.color), legend: true },
         marks: [
           Plot.rectY(
-            margins.map((d) => ({ ...d, margin: Math.max(-40, Math.min(d.margin, 39.9)) })),
-            Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "margin", fill: "level", thresholds: Array.from({ length: 17 }, (_, i) => -40 + i * 5), inset: 0.5, tip: true }),
+            shown.flatMap(({ key }) => keyed.filter((d) => d.key === key)),
+            Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "margin", fill: "key", thresholds: Array.from({ length: 17 }, (_, i) => -40 + i * 5), inset: 0.5, tip: true }),
           ),
           Plot.ruleX([0], { stroke: "currentColor", strokeOpacity: 0.5 }),
           Plot.ruleY([0], { strokeOpacity: 0.3 }),
@@ -372,8 +384,7 @@ type Tab = keyof typeof TABS;
 /** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
 function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   // a person against bots, decided by a winner
-  const contests = games.filter((g) => typeof g.winner === "number" && g.seats.some((s) => "bot" in s));
-  const byBot = Map.groupBy(contests, strongest);
+  const contests = games.filter((g) => typeof g.winner === "number" && people(g) > 0 && people(g) < g.seats.length);
   const devices = games.flatMap((g) => g.devices.map((d) => ({ ...d, over: over(g) })));
   const rates = (groups: Map<string, { over: boolean }[]>): [string, ...(string | number)[]][] =>
     [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ds]) => [k, ds.length, ds.filter((d) => d.over).length, pct(ds.filter((d) => d.over).length, ds.length)]);
@@ -427,7 +438,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
           <Counts
             title="People against bots"
             columns={["finished", "people won", "fair share"]}
-            rows={[...byBot].map(([level, gs]) => {
+            rows={byLevel(contests).map(([level, gs]) => {
               const won = gs.filter((g) => !g.seats[g.winner as number].bot).length;
               const fair = gs.reduce((x, g) => x + people(g) / g.seats.length, 0) / gs.length;
               return [level, gs.length, pct(won, gs.length), pct(fair * gs.length, gs.length)];
@@ -436,14 +447,12 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
           <Counts
             title="People's finishing place"
             columns={["1st", "2nd", "3rd", "4th", "5th"]}
-            rows={[...byBot].map(([level, gs]) => {
-              const places = gs
-                .filter((g) => g.power && !g.campaign)
-                .flatMap((g) => g.seats.flatMap((s, i) => (s.bot ? [] : [i === g.winner ? 1 : 1 + g.power!.filter((p, j) => j !== i && (j === g.winner || p > g.power![i])).length])));
+            rows={byLevel(contests.filter((g) => g.power && !g.campaign)).map(([level, gs]) => {
+              const places = gs.flatMap((g) => g.seats.flatMap((s, i) => (s.bot ? [] : [i === g.winner ? 1 : 1 + g.power!.filter((p, j) => j !== i && (j === g.winner || p > g.power![i])).length])));
               return [level, ...[1, 2, 3, 4, 5].map((n) => places.filter((p) => p === n).length || "")];
             })}
           />
-          <Margins margins={[...byBot].flatMap(([level, gs]) => gs.filter((g) => !g.campaign && margin(g) !== undefined).map((g) => ({ level, margin: margin(g)! })))} />
+          <Margins margins={contests.filter((g) => !g.campaign && margin(g) !== undefined).map((g) => ({ level: strongest(g), seats: g.seats.length, margin: margin(g)! }))} />
         </>
       )}
       {tab === "devices" && (
