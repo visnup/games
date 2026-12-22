@@ -6,6 +6,7 @@
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --font-numbers: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Nimbus Sans Narrow", sans-serif-condensed, sans-serif;
   --color-accent: var(--accent);
+  --text-2xs: 0.6875rem;
 }
 
 @layer base {
@@ -88,6 +89,20 @@
     letter-spacing: 0.05em;
     font-variant-caps: small-caps;
     opacity: 0.75;
+  }
+
+  .tip {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+
+  /* an icon and its count */
+  .count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    font-family: var(--font-numbers);
   }
 
   .card {

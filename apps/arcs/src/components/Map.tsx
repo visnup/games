@@ -4,19 +4,11 @@ import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
 import { place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
+import { seatName, tint } from "./seats";
 import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
-export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
-export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
-/** The campaign's Imperial ships, Blight and Free buildings, seated past the players. */
-const CAMPAIGN_SEATS = ["#a58cf0", "#8ea65c", "#8fa3b8"];
-export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
-
-/** A seat's color, a campaign's Imperial, Blight and Free seats included. */
-export const tint = (game: Game, s: number) => (s < game.n ? SEATS[s] : CAMPAIGN_SEATS[s - game.n]);
 /** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
 const controller = (game: Game, s: number) => (game instanceof Campaign && game.fresh[s][game.E] ? game.E : game.controller(s));
-const seatName = (game: Game, s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
 const [HOLE, GATES, RIM] = [92, 168, 312];
@@ -424,6 +416,7 @@ export function Map({
   boxes = false,
   arrows,
   seat = -1,
+  who = seatName(game),
 }: {
   game: Game;
   lit: Set<number>;
@@ -440,6 +433,8 @@ export function Map({
   arrows?: number[][];
   /** The seat watching, who sees what only they know: the Portal they hid. */
   seat?: number;
+  /** A seat's name, for the map's titles. */
+  who?: (s: number) => string;
 }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
@@ -508,7 +503,7 @@ export function Map({
         // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
         const middle = (span(s).a0 + span(s).a1) / 2;
         const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
-        const marks = tokens(game, s, seat);
+        const marks = tokens(game, s, seat, who);
         const [near, toward] = [planet ? planet.ships : at(s, 0.5), at(s, gate ? 0.6 : 0.12)];
         // a planet runs on past the rim
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
@@ -556,13 +551,13 @@ export function Map({
                   <stop
                     key={at}
                     offset={at}
-                    style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, at * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, #14112a)` }}
+                    style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, at * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, var(--table))` }}
                   />
                 ))}
               </radialGradient>
             )}
             <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
-              {control !== null && <title>{`${seatName(game, control)} controls ${place(s, false, game)}`}</title>}
+              {control !== null && <title>{`${who(control)} controls ${place(s, false, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
             </path>
             {planet && (
               <>
@@ -624,7 +619,7 @@ export function Map({
             )}
             {gate ? (
               <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
-                <rect x={-10} y={-8} width={20} height={16} rx={8} fill="#14112a" className="stroke-white/15" />
+                <rect x={-10} y={-8} width={20} height={16} rx={8} className="fill-(--table) stroke-white/15" />
                 <text y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
                   {cluster(s) + 1}
                 </text>
@@ -642,7 +637,7 @@ export function Map({
             {fleets.map((f, i) => {
               const fleet = (
                 <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
-                  <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} />
+                  <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} who={who} />
                 </g>
               );
               (fleetAt[s] ??= {})[f[0].seat] = { at: where[i], fleet, half: block(f).map((v, j) => v / 2 + ART[j] + 10), angle: heading + (i % 2) * 180 };
@@ -677,7 +672,7 @@ export function Map({
             </g>
           )}
           <g transform={`translate(0 ${14 - fleetBox(swimmers(game, TWISTED, counts))[1]})`}>
-            <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} />
+            <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} who={who} />
           </g>
           {dead.length > 0 && (
             // The Dead Live and its ships, as the boards show a card's ships: they come here fresh after scoring
@@ -774,7 +769,7 @@ const ROUND = 2.7 * TTPG;
 const PASSAGE = [4.5 * TTPG, 2.5 * TTPG];
 
 /** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
-function tokens(game: Game, s: number, seat: number): Token[] {
+function tokens(game: Game, s: number, seat: number, who: (s: number) => string): Token[] {
   if (!(game instanceof Campaign)) return [];
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
@@ -795,7 +790,7 @@ function tokens(game: Game, s: number, seat: number): Token[] {
       .map((r) => {
         const face = r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`;
         const agents = r.agents.flatMap((k, o) => (k ? [o] : []));
-        const on = agents.length ? `. Agents on it: ${agents.map((o) => seatName(game, o)).join(", ")}` : "";
+        const on = agents.length ? `. Agents on it: ${agents.map(who).join(", ")}` : "";
         if (r.up) return { title: face + on, cell: says[r.says], agents };
         // the Pirate may peek at Rumors, and a Rival at one with their Loyal agent
         if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, cell: says[r.says], faded: true, agents };
@@ -916,7 +911,7 @@ const Outline = ({ box: [x0, y0, x1, y1], stroke }: { box: number[]; stroke: str
 );
 
 /** A system's ships in tight parallel rows, every ship heading `angle` degrees. Each seat's fresh and damaged ships group apart. */
-function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swimmer[]; angle: number; boxes?: boolean }) {
+function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships: Swimmer[]; angle: number; boxes?: boolean; who: (s: number) => string }) {
   const [d, w] = block(ships);
   // the ship's art is right side up heading left, so heading right it mirrors
   const right = Math.cos((angle * Math.PI) / 180) > 1e-9;
@@ -935,7 +930,7 @@ function Fleets({ game, ships, angle, boxes = false }: { game: Game; ships: Swim
           return (
             <g key={`${k}-${i}`}>
               <g transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}>
-                {f.icon === "flagship" && <title>{`${seatName(game, f.seat)}'s Flagship`}</title>}
+                {f.icon === "flagship" && <title>{`${who(f.seat)}'s Flagship`}</title>}
                 {f.icon === "blight" ? (
                   <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
                 ) : (

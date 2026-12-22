@@ -8,7 +8,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { Board, type Level, LEVELS } from "./Board";
 import { useSky } from "./Sky";
 
-const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-80";
+const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
 export function Game({ table }: { table: string }) {
   const join = useMutation(api.players.join);
@@ -56,7 +56,7 @@ export function Game({ table }: { table: string }) {
   if (player === null)
     return game ? (
       <>
-        <p className="m-0 pt-[0.8em] text-center text-sm opacity-80">Every seat is taken, so you&apos;re watching.</p>
+        <p className="m-0 pt-[0.8em] text-center text-sm opacity-75">Every seat is taken, so you&apos;re watching.</p>
         <Board key={game._id} game={game} />
       </>
     ) : (
@@ -99,7 +99,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel mx-auto w-full max-w-sm p-6">
         <h1 className="font-display m-0 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-2 mb-2 text-center text-sm opacity-70">Share this address to bring people to the table.</p>
+        <p className="mt-2 mb-2 text-center text-sm opacity-75">Share this address to bring people to the table.</p>
         <Share />
         <ul className="flex flex-col gap-2">
           {players.map((p) =>
@@ -113,7 +113,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
                   maxLength={24}
                   onChange={(e) => setName(e.target.value)}
                 />
-                <span className="text-sm opacity-70">you</span>
+                <span className="text-sm opacity-75">you</span>
               </li>
             ) : (
               <li key={p._id} className={row}>
@@ -150,19 +150,19 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
             </li>
           )}
         </ul>
-        <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-80">
+        <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-75">
           Leaders &amp; Lore
           <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => setLeaders(e.target.checked)} />
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach campaign
           <input type="checkbox" className="size-4" checked={campaign} disabled={total > 4} onChange={(e) => setCampaign(e.target.checked)} />
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => setSplit(e.target.checked)} />
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-80">
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Show others&apos; plays one at a time
           <select
             className="rounded-lg bg-white/10 px-2 py-1 text-white"
@@ -184,7 +184,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
         >
           Deal {total} players
         </button>
-        <p className="mt-3 mb-0 text-center text-sm opacity-70">
+        <p className="mt-3 mb-0 text-center text-sm opacity-75">
           New to Arcs? Read the{" "}
           <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="underline">
             rules

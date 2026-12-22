@@ -28,11 +28,11 @@ export default function Home() {
       <section className="panel h-fit w-full max-w-sm px-6 pt-10 pb-6 text-center">
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-80">A game of fleets, cities and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
+        <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
         <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
           Start a table
         </button>
-        <p className="mt-3 mb-0 text-sm opacity-70">
+        <p className="mt-3 mb-0 text-sm opacity-75">
           New to Arcs? Read the{" "}
           <a href="https://buriedgiant.visnup.com/arcs" className="underline">
             rules
@@ -69,7 +69,7 @@ export default function Home() {
             </ul>
           </>
         )}
-        <p className="mt-8 mb-0 text-[11px] leading-snug text-balance opacity-40">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>
+        <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>
       </section>
       <Replies tables={tables.slice(0, 20).map((t) => t.table)} />
     </main>

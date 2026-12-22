@@ -52,7 +52,7 @@ function Margins({ all, rows, show }: { all: { n: number; chapter: number; margi
         ))}
         {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
       </svg>
-      <p className="m-0 min-h-[2.6em] text-xs opacity-80">
+      <p className="m-0 min-h-[2.6em] text-xs opacity-75">
         {r
           ? `Chapter ${r.chapter}: ${r.mine.say}, ${signed(r.mine.margin)}${r.lost >= POWER ? ` · ${r.best.say} had ${signed(r.best.margin)}` : ""}`
           : "Chapters along the bottom. Point at a play to see it, and click to see the board then."}
@@ -105,7 +105,7 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
   return (
     <section className="mt-3 text-sm">
       <h2 className="label m-0">How you played</h2>
-      {!done && <p className="my-[0.4em] opacity-70">Playing out your decisions… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
+      {!done && <p className="my-[0.4em] opacity-75">Playing out your decisions… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
       {done && scored.length > 0 && (
         <p className="my-[0.4em]">
           You played Hard&apos;s pick {scored.filter((r) => r.chose === r.hard).length} of {scored.length} times, and Medium&apos;s {scored.filter((r) => r.chose === r.hint).length}.

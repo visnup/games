@@ -156,7 +156,7 @@ export function CourtName({ name, id }: { name: string; id?: string }) {
   const c = BY_NAME.get(name);
   if (!c && id)
     return (
-      <span data-tip={name} data-card={cardImage({ id })} className="cursor-help whitespace-nowrap underline decoration-dotted underline-offset-2">
+      <span data-tip={name} data-card={cardImage({ id })} className="tip whitespace-nowrap">
         {name}
       </span>
     );
@@ -164,7 +164,7 @@ export function CourtName({ name, id }: { name: string; id?: string }) {
   return (
     <span data-tip={c.text.replace(/\*/g, "")} data-card={cardImage(c)} className="cursor-help whitespace-nowrap">
       {c.court && <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />}
-      <span className="underline decoration-dotted underline-offset-2">{name}</span>
+      <span className="tip">{name}</span>
     </span>
   );
 }
@@ -322,7 +322,7 @@ export function AmbitionIcon({ a, className }: { a: Ambition; className: string 
 
 /** A count of pieces in their owner's color: a trophy, or ships on a card. */
 export const Pieces = ({ color, k, kind, leads }: { color: string; k: number; kind: string; leads?: boolean }) => (
-  <span className="font-numbers inline-flex items-center gap-0.5" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
+  <span className="count" style={leads ? { boxShadow: `0 2px ${color}` } : undefined}>
     <Icon name={kind} color={color} field={leads ? color : "none"} className="size-3.5" />
     {k}
   </span>

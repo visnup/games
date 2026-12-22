@@ -88,7 +88,7 @@ export function Tip() {
           {tip.caption && <div className="self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg">{tip.caption}</div>}
         </div>
         {notes && (
-          <div className="flex flex-col gap-1.5 rounded-xl bg-neutral-950 p-2.5 text-[11px] leading-snug text-white shadow-lg" style={{ width: beside ? NOTE : width }}>
+          <div className="flex flex-col gap-1.5 rounded-xl bg-neutral-950 p-2.5 text-2xs leading-snug text-white shadow-lg" style={{ width: beside ? NOTE : width }}>
             {notes.errata?.map((e, i) => (
               <p key={`e${i}`} className="m-0">
                 <b>Errata.</b> {e}
@@ -96,7 +96,7 @@ export function Tip() {
             ))}
             {notes.faq?.map(([q, a], i) => (
               <p key={`f${i}`} className="m-0">
-                <b>Q.</b> {q} <span className="opacity-80">A. {a}</span>
+                <b>Q.</b> {q} <span className="opacity-75">A. {a}</span>
               </p>
             ))}
           </div>

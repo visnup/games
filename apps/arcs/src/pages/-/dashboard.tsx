@@ -26,7 +26,7 @@ function Day({ day, before = 0, after, children }: { day: string; before?: numbe
     <tr className={STICKY}>
       {before > 0 && <th colSpan={before} />}
       <th className="label text-right! whitespace-nowrap">{day}</th>
-      <th colSpan={after} className="font-normal! opacity-70">
+      <th colSpan={after} className="font-normal! opacity-75">
         {children}
       </th>
     </tr>
@@ -119,7 +119,7 @@ const CAMPAIGN_CHAPTERS = [1, 2, 3].flatMap((act) => Array.from({ length: act < 
 function Toggle({ name, label }: { name: string; label: string }) {
   const router = useRouter();
   return (
-    <label className="opacity-80">
+    <label className="opacity-75">
       <input
         type="checkbox"
         checked={router.query[name] !== undefined}
@@ -243,7 +243,7 @@ function Progress({ games }: { games: Row[] }) {
     <div className="w-full min-w-0">
       <div className="flex items-baseline gap-3 text-sm">
         <span className="label font-semibold">How far games got</span>
-        <label className="opacity-80">
+        <label className="opacity-75">
           Group by{" "}
           <select className="rounded bg-black/30 px-1" value={group} onChange={(e) => void router.replace({ query: { ...router.query, group: e.target.value } }, undefined, { shallow: true })}>
             {Object.entries(GROUPS).map(([g, name]) => (
@@ -496,7 +496,7 @@ function Summary({ day, games, now, most }: { day: string; games: Row[]; now: nu
           )}
         />
       </th>
-      <th className="font-normal! opacity-70">{games.length} games</th>
+      <th className="font-normal! opacity-75">{games.length} games</th>
       <th>
         <Chart plot={segments(games.map(kind), ["Base", "Leaders & Lore", "Campaign"], "game", most)} />
       </th>
@@ -609,7 +609,7 @@ function Errors({ errors }: { errors?: FunctionReturnType<typeof api.errors.list
                       <b>{e.message}</b>
                     </summary>
                     {e.url && <p className="m-0 text-xs break-all opacity-60">{e.url}</p>}
-                    {e.stack && <pre className="overflow-x-auto text-xs opacity-80">{e.stack}</pre>}
+                    {e.stack && <pre className="overflow-x-auto text-xs opacity-75">{e.stack}</pre>}
                   </details>
                 </td>
                 <td className="whitespace-nowrap">{e.link && <Link href={e.link}>{e.link}</Link>}</td>
@@ -696,7 +696,7 @@ function Feedback({ feedback }: { feedback?: FunctionReturnType<typeof api.feedb
               <td className="w-full max-w-0">
                 <Reply f={f} />
               </td>
-              <td className="whitespace-nowrap tabular-nums opacity-70">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
+              <td className="whitespace-nowrap tabular-nums opacity-75">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
               <td className="whitespace-nowrap">{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
             </tr>
           ))}

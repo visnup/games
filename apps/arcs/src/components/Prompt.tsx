@@ -6,7 +6,7 @@ import { type Choice, type Decision, type Game, mulberry32, type Of } from "../g
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
-import { SEATS } from "./Map";
+import { SEATS } from "./seats";
 import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
@@ -88,7 +88,7 @@ export function Prompt({
       <li key={i}>
         <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")} data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}>
           <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
-          {objective && <span className="block text-xs opacity-70">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
+          {objective && <span className="block text-xs opacity-75">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
         </button>
       </li>
     );
@@ -96,7 +96,7 @@ export function Prompt({
   const header = (title: string) => (
     <>
       <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
-        <h2 className="label m-0" style={{ color: SEATS[seat], opacity: 1 }}>
+        <h2 className="label m-0 text-accent opacity-100">
           {title}
           {turn && (
             <>
@@ -259,7 +259,7 @@ export function Prompt({
               ))}
             </ul>
           )}
-          {!from.length && !battles.length && !rest.length && !sources.length && <p className="m-0 text-sm opacity-70">Nothing to do here.</p>}
+          {!from.length && !battles.length && !rest.length && !sources.length && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
         </div>
       )}
     </>
@@ -288,7 +288,7 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
         Hint
       </button>
       {hint && (
-        <span role="status" className="absolute top-1/2 right-full z-20 mr-1 w-max -translate-y-1/2 max-w-64 rounded-md bg-neutral-950 px-2 py-1 text-sm shadow-lg">
+        <span role="status" className="absolute top-1/2 right-full z-20 mr-1 w-max -translate-y-1/2 max-w-64 rounded-md bg-neutral-950 px-2 py-1 text-xs leading-snug shadow-lg">
           <WithIcons text={hint} />
         </span>
       )}

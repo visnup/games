@@ -17,7 +17,8 @@ import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Ga
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo } from "../replay.ts";
 import { Canvas } from "./Canvas";
-import { CAMPAIGN_NAMES, Map, MAP_SIZE, MapMenu, SEAT_NAMES, SEATS, tint } from "./Map";
+import { Map, MAP_SIZE, MapMenu } from "./Map";
+import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, tint } from "./seats";
 import { hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
@@ -328,6 +329,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
               planets={planets}
               seed={saved.seed}
               seat={seat}
+              who={who}
               lit={lit(mine, picking)}
               picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}
@@ -360,7 +362,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             </button>
           )}
           {folds && (
-            <button className="bg-transparent p-1 text-white opacity-75 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
               <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 6l5 5 5-5" />
               </svg>
@@ -382,8 +384,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </div>
         ) : !open && folds ? (
           <button
-            className={`label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left text-inherit ${pad}`}
-            style={(mine || held === seat) && !game.over ? { color: SEATS[seat], opacity: 1 } : undefined}
+            className={`label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left ${(mine || held === seat) && !game.over ? "text-accent opacity-100" : "text-inherit"} ${pad}`}
             onClick={() => setOpen(true)}
           >
             {game.over ? "Game over" : scoring ? `Chapter ${picks[at - 1].chapter} scored` : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
@@ -392,7 +393,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           <>
             <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
             {!(game instanceof Campaign) && game.winner !== null && (
-              <p className="m-0 text-sm opacity-80">
+              <p className="m-0 text-sm opacity-75">
                 {game.players[game.winner].power >= TARGET[game.n]
                   ? `${who(game.winner)} reached ${game.players[game.winner].power} Power, ${game.players[game.winner].power > TARGET[game.n] ? `past the ${game.n}-player target of ${TARGET[game.n]}` : `the ${game.n}-player target`}.`
                   : `Nobody reached the ${game.n}-player target of ${TARGET[game.n]} Power by the last chapter.`}
@@ -413,9 +414,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </>
         ) : scoring ? (
           <>
-            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center ${pad}`} style={{ color: SEATS[seat], opacity: 1 }}>
-              Chapter {picks[at - 1].chapter} scored
-            </h2>
+            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>Chapter {picks[at - 1].chapter} scored</h2>
             <Scores scoring={scoring} game={game} who={who} />
             <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
               Start the next chapter
@@ -423,9 +422,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </>
         ) : held === seat ? (
           <>
-            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center ${pad}`} style={{ color: SEATS[seat], opacity: 1 }}>
-              Out of actions
-            </h2>
+            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>Out of actions</h2>
             <button className="primary w-full py-1.5" onClick={() => confirm({ game: saved._id, player: me! })}>
               End my turn
             </button>
@@ -573,13 +570,13 @@ const Entry = memo(function Entry({
   view: (k: number) => void;
 }) {
   return (
-    <li className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-70"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
+    <li className={`-mx-1 cursor-pointer rounded px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-75"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
       {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
       {p.lines
         .flatMap((l) => say(l, who) ?? [])
         .map((l, j) => (
-          <div key={j} className="pl-3 text-xs font-normal opacity-80">
+          <div key={j} className="pl-3 text-xs font-normal opacity-75">
             <Named text={l} players={players} who={who} />
           </div>
         ))}
@@ -727,13 +724,13 @@ function Seats({
             <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
             {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
             <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="inline-flex items-center gap-0.5" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
+              <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                 <CardBack />
                 {p.hand.length}
                 {p.hand.some((c) => c.mandate) && <span style={{ color: SUIT_COLORS.mandate }}>M</span>}
               </span>
               {(["ship", "starport", "agent"] as const).map((kind) => (
-                <span key={kind} className="inline-flex items-center gap-0.5" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
+                <span key={kind} className="count" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
                   {kind === "starport" ? <Building kind="starport" color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
                   {p[`${kind}s`]}
                 </span>
@@ -795,7 +792,7 @@ function Seats({
 /** Resources grouped by type, each icon with its count, spaced like a seat's trophies. */
 function Stock({ rs }: { rs: readonly ResourceType[] }) {
   return RESOURCES.filter((r) => rs.includes(r)).map((r, i) => (
-    <span key={r} className={`font-numbers inline-flex items-center gap-0.5 whitespace-nowrap ${i ? "ml-1" : ""}`}>
+    <span key={r} className={`count whitespace-nowrap ${i ? "ml-1" : ""}`}>
       <Resource r={r} className="inline size-3.5" />
       {rs.filter((x) => x === r).length}
     </span>
@@ -869,7 +866,7 @@ function Kept({ game, id }: { game: Game; id: string }) {
   }[id];
   if (count)
     return count[0] ? (
-      <span className="font-numbers ml-1 inline-flex items-center gap-0.5 align-[-0.2em]" data-tip={`${count[0]} ${count[1]}`}>
+      <span className="count ml-1 align-[-0.2em]" data-tip={`${count[0]} ${count[1]}`}>
         {count[2]}
         {count[0]}
       </span>
@@ -898,18 +895,14 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         Act {game.era}
       </span>
       {name ? (
-        <b
-          data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")}
-          data-card={objectiveImage(fate, game.era)}
-          className="cursor-help underline decoration-dotted underline-offset-2"
-        >
+        <b data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")} data-card={objectiveImage(fate, game.era)} className="tip">
           {name}
         </b>
       ) : (
         <span className="opacity-60">no Fate yet</span>
       )}
       {/* a kept A or B Fate has no objective in Act III */}
-      {name && (game.objective[seat] || game.era < 3) && <span className="font-numbers whitespace-nowrap opacity-80">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
+      {name && (game.objective[seat] || game.era < 3) && <span className="font-numbers whitespace-nowrap opacity-75">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
       {stores.map(
         ([label, rs]) =>
           rs.length > 0 && (
@@ -925,7 +918,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         </span>
       )}
       {fate === "F9" && game.era === 3 && (
-        <span className="font-numbers inline-flex items-center gap-0.5 self-center whitespace-nowrap" data-tip={`${game.delivered} Pilgrims on the objective card. Chapter ${game.chapter} needs ${game.chapter + 1}.`}>
+        <span className="count self-center whitespace-nowrap" data-tip={`${game.delivered} Pilgrims on the objective card. Chapter ${game.chapter} needs ${game.chapter + 1}.`}>
           <Token cell={9} back tip="" />
           {game.delivered}/{game.chapter + 1}
         </span>
@@ -1117,7 +1110,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           <span className="-mr-0.5 font-sans text-xs opacity-75">Trophies</span>
           {trophies}
           {tokens.map(([k, cell, kind]) => (
-            <span key={kind} className="font-numbers inline-flex items-center gap-0.5">
+            <span key={kind} className="count">
               <Token cell={cell} tip="" />
               {k}
             </span>
@@ -1215,7 +1208,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
         children
       ) : (
         <div className={`card mt-5 flex items-center justify-center border border-dashed border-white/20 ${wide ? "w-full! px-2 text-center" : ""}`}>
-          <span className="text-[0.7rem] leading-tight tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
+          <span className="text-2xs leading-tight tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
         </div>
       )}
     </div>
@@ -1228,16 +1221,16 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
         <div className="flex flex-col items-center gap-1 text-xs">
           <span className="h-4" />
           <div className="card back flex flex-col items-center justify-center gap-1">
-            <span className="rounded-full bg-[#17142f]/85 px-2 text-lg font-bold">{game.discard.length}</span>
+            <span className="rounded-full bg-(--table)/85 px-2 text-lg font-bold">{game.discard.length}</span>
             {game.split && game.faceup.length > 0 && (
-              <span className="flex flex-col items-center rounded-lg bg-[#17142f]/85 px-1.5 py-0.5 text-[0.65rem] leading-none" data-tip={faceup(game.faceup)} data-nowrap>
+              <span className="flex flex-col items-center rounded-lg bg-(--table)/85 px-1.5 py-0.5 text-2xs leading-none" data-tip={faceup(game.faceup)} data-nowrap>
                 <span className="font-bold">{game.faceup.length}</span>
                 face up
               </span>
             )}
             {game instanceof Campaign && game.joined.length + game.burned.length > 0 && (
               <span
-                className="flex flex-col items-center rounded-lg bg-[#17142f]/85 px-1.5 py-0.5 text-[0.65rem] leading-none"
+                className="flex flex-col items-center rounded-lg bg-(--table)/85 px-1.5 py-0.5 text-2xs leading-none"
                 data-tip={[
                   game.joined.length > 0 && `Faithful cards added: ${game.joined.toSorted((a, b) => a - b).join(" ")}`,
                   game.burned.length > 0 && `Scrapped: ${game.burned.map((c) => `${c.suit} ${c.number}`).join(", ")}`,
@@ -1265,7 +1258,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
           {RESOURCES.map((r) => (
             <span
               key={r}
-              className={`font-numbers inline-flex items-center gap-0.5 ${game.supply[r] ? "" : "opacity-40"}`}
+              className={`count ${game.supply[r] ? "" : "opacity-40"}`}
               data-tip={`${game.supply[r]} ${r} in the supply${r === "psionic" && game instanceof Campaign && game.minted ? `. ${game.minted} flipped ${game.minted === 1 ? "Witness is" : "Witnesses are"} Psionic now, for ${5 - game.boxed.filter((x) => x === "psionic").length + game.minted} in play` : ""}`}
             >
               <Resource r={r} className="size-4" />
@@ -1288,12 +1281,12 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
               {kind === "imperial" ? (
                 <Pieces color={tint(game, o)} k={Math.max(0, k)} kind={kind} />
               ) : kind ? (
-                <span className="font-numbers inline-flex items-center gap-0.5">
+                <span className="count">
                   <Building kind={kind} color={tint(game, o)} className="size-3.5" />
                   {Math.max(0, k)}
                 </span>
               ) : (
-                <span className="font-numbers inline-flex items-center gap-0.5">
+                <span className="count">
                   <Token cell={35} back tip={`${Math.max(0, k)} ${label} in the supply`} />
                   {Math.max(0, k)}
                 </span>
@@ -1304,7 +1297,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
       )}
       <div className="mb-2 flex items-baseline gap-3">
         <h2 className="label m-0">Ambitions</h2>
-        <span className="text-xs opacity-80" data-tip="The markers left to declare, the next one first">
+        <span className="text-xs opacity-75" data-tip="The markers left to declare, the next one first">
           {game.markers
             .filter((m) => !m.box)
             .sort((a, b) => b.first - a.first)
@@ -1328,7 +1321,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                   <td className="w-1/3 py-0.5 whitespace-nowrap capitalize">
                     <AmbitionIcon a={a} className="size-4" /> {a}
                   </td>
-                  <td className="w-1/2 pl-3 text-xs opacity-80">
+                  <td className="w-1/2 pl-3 text-xs opacity-75">
                     {markers.map((m, i) => (
                       <span key={i}>
                         {i > 0 && " + "}
@@ -1344,7 +1337,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                           {removed(game)
                             .filter((r) => AMBITION_OF[r] === a)
                             .map((r, i) => (
-                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-80" />
+                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
                             ))}{" "}
                           <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
                         </>
@@ -1402,11 +1395,11 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
     <tr>
       <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap">
         <span className="opacity-60">↳ </span>
-        <span className="cursor-help underline decoration-dotted underline-offset-2" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
+        <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
           {alt.name}
         </span>
       </td>
-      <td className="w-1/2 pl-3 text-xs opacity-80">
+      <td className="w-1/2 pl-3 text-xs opacity-75">
         {markers.map((m, i) => (
           <span key={i}>
             {i > 0 && " + "}
@@ -1438,11 +1431,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
         {now && (
           <>
             {" · "}
-            <span
-              className="cursor-help underline decoration-dotted underline-offset-2"
-              data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : DEMAND[now].join(" or ")}.`}
-              data-card={edict(now)}
-            >
+            <span className="tip" data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : DEMAND[now].join(" or ")}.`} data-card={edict(now)}>
               {name(now)}
             </span>
             {rest.length > 0 && (
@@ -1451,7 +1440,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
                 {rest.map((g, k) => (
                   <span key={g}>
                     {k > 0 && ", "}
-                    <span className="cursor-help underline decoration-dotted underline-offset-2" data-tip={`A Policy the First Regent can change to`} data-card={edict(g)}>
+                    <span className="tip" data-tip={`A Policy the First Regent can change to`} data-card={edict(g)}>
                       {name(g)}
                     </span>
                   </span>
@@ -1775,7 +1764,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
       </span>
       {declared && (
         <span
-          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-[#17142f] px-[0.72em] py-[0.4em] text-[0.6em] leading-none whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]"
+          className="mt-px mr-px mb-px flex rotate-180 justify-center rounded-[calc(0.8em-1px)] bg-(--table) px-[0.72em] py-[0.4em] text-[0.6em] leading-none whitespace-nowrap text-white [font-variant-caps:small-caps] [writing-mode:vertical-rl]"
           data-tip="0 Ambition Declared: this card counts as a 0"
         >
           Ambition declared
@@ -1788,7 +1777,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
 /** A Court card's text: its **bold** and *italic* runs, a paragraph to a line. */
 function CardText({ text }: { text: string }) {
   return (
-    <div className="mt-1 text-xs opacity-80">
+    <div className="mt-1 text-xs opacity-75">
       {text
         .split(/\n\s*/)
         .filter(Boolean)
@@ -1862,7 +1851,7 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
         {(down || up) && (
           <>
             <span className="opacity-75">Rolled</span>
-            <div className="flex flex-wrap justify-center gap-x-4 opacity-70">
+            <div className="flex flex-wrap justify-center gap-x-4 opacity-75">
               {down && <span>{down} ↓</span>}
               {up && <span>↑ {up}</span>}
             </div>

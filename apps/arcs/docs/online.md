@@ -36,6 +36,9 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them.
 - Optima Bold in caps (`font-display`) and Avenir (`font-sans`) are the nearest that ship with Apple's systems. Marcellus SC, a free web font, is the user's other favorite for titles.
 - Icons are Phosphor's duotone ones, in `components/Resource.tsx`.
+- `globals.css` holds the shared classes. `.panel`, `.seat` and `.glass` are the three glass surfaces. `.label` is a small-caps heading. `.tip` underlines text that has a tooltip. `.count` is an icon beside its count. Buttons are `primary`, `quiet`, `option` or `zoom`.
+- Text is white at three strengths: `opacity-75` for secondary text, `opacity-60` for faint and `opacity-50` or `opacity-40` for empty or gone. `text-2xs` (11px) is the smallest HTML text.
+- `components/seats.ts` holds the seats' colors and names. A heading in your own color uses `text-accent`: the board sets `--accent` to your seat's color.
 
 ## Deploy
 

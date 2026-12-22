@@ -1,0 +1,12 @@
+import type { Game } from "../game.ts";
+
+export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
+export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
+/** The campaign's Imperial ships, Blight and Free buildings, seated past the players. */
+const CAMPAIGN_SEATS = ["#a58cf0", "#8ea65c", "#8fa3b8"];
+export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
+
+/** A seat's color, a campaign's Imperial, Blight and Free seats included. */
+export const tint = (game: Game, s: number) => (s < game.n ? SEATS[s] : CAMPAIGN_SEATS[s - game.n]);
+/** A seat's color name, or the campaign seat's. */
+export const seatName = (game: Game) => (s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);

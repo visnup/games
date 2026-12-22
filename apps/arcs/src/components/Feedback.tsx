@@ -10,7 +10,7 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
   const [text, setText] = useState("");
   const [rating, setRating] = useState<"up" | "down">();
   const [sent, setSent] = useState(false);
-  if (sent) return <p className="m-0 text-sm opacity-80">Thanks, it&apos;s sent. A reply will show here on the site.</p>;
+  if (sent) return <p className="m-0 text-sm opacity-75">Thanks, it&apos;s sent. A reply will show here on the site.</p>;
   const submit = () =>
     send({ text, rating, game, player: me, pick, url: location.href, from: browser() }).then(() => {
       setSent(true);

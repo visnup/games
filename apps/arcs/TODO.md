@@ -69,13 +69,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Flagship board's slots have no labels or card hovers. The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. No link to the guides. Take-backs stop at the last hidden draw or another person's pick. A returning person gets no "since your last turn" mark in the log.
 
 3. **The board's rough edges.**
-   - A design audit and cleanup, next after the code cleanup. Look for two UI patterns showing the same thing, and for drift in spacing (padding, margin), font sizes, weights, colors and opacities. The cleanup pass of 2026-12-21 found these:
-     - The dotted-underline tip span, `cursor-help underline decoration-dotted underline-offset-2`, is written 5 times in `Board.tsx` and twice in `Resource.tsx`. Two copies drop `cursor-help`, and one adds `whitespace-nowrap`. Make it one class or component.
-     - The count span, `inline-flex items-center gap-0.5`, mostly with `font-numbers`, is written about 12 times in `Board.tsx` and once in `Resource.tsx`. Two use `gap-1` and `gap-2`. Make it one class, or build on `WithPips`.
-     - Seat colors: `Board.tsx` and `Prompt.tsx` index `SEATS[s]` about 20 times, and `tint(game, s)` covers the campaign's seats too. Check which ones a campaign seat can reach.
-     - `style={{ color: SEATS[x], opacity: 1 }}` on an `h2.label` is written 3 times in `Board.tsx` and once in `Prompt.tsx`. `.seat` and `.current` already use a `--glow` variable. A `--seat-color` variable would do the same.
-     - `#f2b134` is written 3 times: `SEATS[2]`, `--accent` in `globals.css` and the Initiative in `Resource.tsx`.
-     - The seat names: `Map.tsx` has a private `seatName`. `Board.tsx` writes the same lookup inline, with `CAMPAIGN_NAMES` and `SEAT_NAMES`. The seat constants live in `Map.tsx`, and `Board` and `Prompt` import them from there.
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
