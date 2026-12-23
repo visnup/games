@@ -46,6 +46,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - Each day's game count shows its change from the same day last week. Today compares with last week up to the same time.
 - Each game saves its `progress` (its act in a campaign, its chapter and the chapter's round) and each seat's `power` whenever a pick changes them.
+- A game is `idle` until a person makes a pick. The list dims idle games. Games from before 2026-12-23 have no `idle`.
 - The `devices` table holds each person's device per game: window and screen size, pixel ratio, `pointer: coarse`, `hover` and the last pointer they used. `useDevice` saves it on arrival, after a resize and when the pointer changes. Games from before 2026-12-19 have no `progress`, `power` or device.
 - Each browser keeps a random id in `localStorage` (`src/browser.ts`). Each device report carries it, so the Progress tab's Players table counts a person's games across tables.
 - The Errors tab lists the errors that browsers, Next's server and the bots reported, and counts the open ones. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens the error. A page left open on an older build only adds to its count.

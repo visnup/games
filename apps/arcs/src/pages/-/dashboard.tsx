@@ -835,7 +835,7 @@ export default function Dashboard() {
                     {games.map((g) => {
                       const gone = isGone(g, now);
                       return (
-                        <tr key={g.id}>
+                        <tr key={g.id} className={g.idle ? "opacity-50" : undefined}>
                           <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
                           <td>
                             <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>

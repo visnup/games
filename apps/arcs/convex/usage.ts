@@ -35,6 +35,7 @@ export const games = query({
           seats,
           campaign: !!g.campaign,
           leaders: !!g.leaders,
+          idle: !!g.idle,
           winner: g.winner,
           progress: g.progress,
           power: g.power,
