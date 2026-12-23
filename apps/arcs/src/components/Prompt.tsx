@@ -277,7 +277,25 @@ export function Prompt({
               </button>
             </li>
           ))}
-          {rest.map(button)}
+          {rest.map((o) => {
+            if (o.c.kind !== "bodies" && o.c.kind !== "spirits") return button(o);
+            const calls = of(options, o.c.kind);
+            if (calls.length === 1) return button(o);
+            return (
+              calls[0].i === o.i && (
+                <li key={o.i} className="flex flex-wrap items-center justify-end gap-1">
+                  <span className="mr-auto pl-2 text-sm">{o.c.kind === "bodies" ? "Call Bodies at" : "Call Spirits at"}</span>
+                  {calls
+                    .sort((a, b) => a.c.system - b.c.system)
+                    .map(({ c, i }) => (
+                      <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
+                        <WithIcons text={place(c.system, false, game)} />
+                      </button>
+                    ))}
+                </li>
+              )
+            );
+          })}
         </ul>
       </>
     );
