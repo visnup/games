@@ -179,7 +179,7 @@ export function arrange({
       for (const o of c) t += (isFleet(k) ? 3 : 8) * outside(o) + (isFleet(k) ? 4 : 8) * covering(o);
       for (let i = j + 1; i < p.covers.length; i++) t += clash(c, p.covers[i], 0);
     }
-    if (!isFleet(k)) return t + Math.min(...tokens[k - fleets.length].near.map(([x, y]) => Math.hypot(p.at[0] - x, p.at[1] - y)));
+    if (!isFleet(k)) return t + 2 * Math.min(...tokens[k - fleets.length].near.map(([x, y]) => Math.hypot(p.at[0] - x, p.at[1] - y)));
     const f = p.fleet!;
     const root = Math.sqrt(fleets[k].length);
     const last = staying && before[k];

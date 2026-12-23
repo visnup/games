@@ -12,7 +12,7 @@ import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, S
 const controller = (game: Game, s: number) => (game instanceof Campaign && game.fresh[s][game.E] ? game.E : game.controller(s));
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
-const [HOLE, GATES, RIM] = [56, 168, 312];
+const [HOLE, GATES, RIM] = [64, 168, 312];
 /** A rift: dark, with pale torn edges. */
 const RIFT = { fill: "#0c0a1c", stroke: "#cfc8b8", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
 /** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
