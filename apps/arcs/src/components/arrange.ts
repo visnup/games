@@ -17,6 +17,10 @@ const [STARTS, STEPS] = [2, 1500];
 const CROWDED = 400;
 /** A ship's length and beam, with its art. */
 const [LENGTH, BEAM] = [40, 19];
+/** A system's angles and radii, and how far a rift reaches in from each side, every 10 out from the center. */
+export type Area = { a0: number; a1: number; r0: number; r1: number; rifts?: (number[] | null)[] };
+/** How far a rift reaches in at `r` out. */
+export const reach = (rift: number[] | null | undefined, r: number) => rift?.[Math.min(rift.length - 1, Math.max(0, Math.round(r / 10)))] ?? 0;
 /** Imperial ships are longer. */
 const LONG = 1.17;
 
@@ -87,8 +91,8 @@ export function arrange({
   seed,
   before: { fleets: before, score: was } = { fleets: [], score: 0 },
 }: {
-  /** The system's angles and radii. All the way round, it has no sides. */
-  area: { a0: number; a1: number; r0: number; r1: number };
+  /** All the way round, it has no sides. */
+  area: Area;
   gate: boolean;
   /** Boxes to keep clear. */
   fixed: number[][];
@@ -107,7 +111,8 @@ export function arrange({
   const outside = ([x, y, r]: Circle) => {
     const [d, a] = [Math.hypot(x, y), Math.atan2(y, x)];
     let t = 0;
-    for (const v of [area.r0 + 3 + r - d, d + r + 3 - area.r1, ...(round ? [] : [r + 5 - d * Math.sin(a - t0), r + 5 - d * Math.sin(t1 - a)])]) if (v > 0) t += v * v;
+    for (const v of [area.r0 + 3 + r - d, d + r + 3 - area.r1, ...(round ? [] : [r + 5 + reach(area.rifts?.[0], d) - d * Math.sin(a - t0), r + 5 + reach(area.rifts?.[1], d) - d * Math.sin(t1 - a)])])
+      if (v > 0) t += v * v;
     return t;
   };
   const covering = ([x, y, r]: Circle) => {
@@ -179,7 +184,7 @@ export function arrange({
       for (const o of c) t += (isFleet(k) ? 3 : 8) * outside(o) + (isFleet(k) ? 4 : 8) * covering(o);
       for (let i = j + 1; i < p.covers.length; i++) t += clash(c, p.covers[i], 0);
     }
-    if (!isFleet(k)) return t + 2 * Math.min(...tokens[k - fleets.length].near.map(([x, y]) => Math.hypot(p.at[0] - x, p.at[1] - y)));
+    if (!isFleet(k)) return t + 5 * Math.min(...tokens[k - fleets.length].near.map(([x, y]) => Math.hypot(p.at[0] - x, p.at[1] - y)));
     const f = p.fleet!;
     const root = Math.sqrt(fleets[k].length);
     const last = staying && before[k];

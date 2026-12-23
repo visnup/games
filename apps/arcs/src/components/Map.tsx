@@ -1,4 +1,4 @@
-import { arrange } from "./arrange.ts";
+import { arrange, type Area, reach } from "./arrange.ts";
 import { useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
@@ -322,8 +322,22 @@ const layout = remember((clusters: number[]) => {
     const from = wander(a, HOLE, GATES, r0);
     return rift(a, r0, FAR, 10, 0.3, 0.5, 6, (u) => from * Math.max(0, 1 - 10 * u));
   };
+  /** How far the rift along the border at `a` degrees reaches into the systems before and after it, every 10 out from the center. */
+  const reaches = (path: string, a: number) => {
+    const [c, n] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+    const out = [0, 1].map(() => Array.from({ length: (2 * RIM) / 10 }, () => 0));
+    for (const p of path.slice(1, -1).split("L")) {
+      const [x, y] = p.split(",").map(Number);
+      const off = y * c - x * n;
+      const at = Math.round(Math.hypot(x, y) / 10);
+      const side = out[off < 0 ? 0 : 1];
+      for (let i = at - 1; i <= at + 1; i++) if (i in side) side[i] = Math.max(side[i], Math.abs(off));
+    }
+    return out.map((side) => side.map(Math.round));
+  };
   return {
     span,
+    reaches: remember(reaches),
     wedge: remember(wedge),
     sides: remember(sides),
     smudges: remember(smudges),
@@ -455,7 +469,7 @@ export function Map({
 }) {
   const out = (s: number) => game.blocked[s] && !(game instanceof Campaign && game.passages.includes(s));
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => all || !game.setup.blocked.includes(c));
-  const { span, wedge, sides, smudges, clouds, stars, inner, at, printed, cleft, nick, crack } = layout(clusters);
+  const { span, wedge, sides, smudges, clouds, stars, inner, at, printed, cleft, nick, crack, reaches } = layout(clusters);
   /** Each building's center: its printed slot, apart from its neighbor, or for a gate a row across the middle. Builds past the slots go beside the last. */
   const spots = (s: number, n: number) => {
     const step = CITY[0] + 2;
@@ -509,6 +523,15 @@ export function Map({
       [c * 4, next * 4],
     ].filter(([a, b]) => !game.adj[a].includes(b));
   });
+  const torn = ([a]: number[]) => {
+    const { a1, r0, r1 } = span(a);
+    return r1 === RIM ? cleft(a1) : crack(a1, r0, r1);
+  };
+  /** How far the rifts reach into `s` from each side. */
+  const rifts = (s: number) => {
+    const [before, after] = [cracks.find(([, b]) => b === s), cracks.find(([a]) => a === s)];
+    return [before ? reaches(torn(before), span(before[0]).a1)[1] : null, after ? reaches(torn(after), span(s).a1)[0] : null];
+  };
   // where neighboring clusters' planets touch, a planet and the next cluster's gate meet only at a corner
   const corners = clusters.flatMap((c, j) => {
     const next = clusters[(j + 1) % clusters.length];
@@ -546,7 +569,7 @@ export function Map({
         const marks = tokens(game, s, seat, who);
         const near = planet ? planet.ships : at(s, 0.5);
         // a planet runs on past the rim
-        const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
+        const area = { ...span(s), r1: gate ? GATES : 2 * RIM, rifts: rifts(s) };
         const ships = bySeat(swimmers(game, s, counts));
         // a gate's tokens start in its outer corners, taking turns, and go before its fleet. A planet's go after
         const corners = (i: number) => [0, 1].map((o) => polarAt(GATES, (i + o) % 2 ? area.a1 : area.a0));
@@ -725,10 +748,9 @@ export function Map({
           )}
         </g>
       )}
-      {cracks.map(([a, b]) => {
-        const { a1, r0, r1 } = span(a);
-        return r1 === RIM ? <path key={`${a}-${b}`} d={cleft(a1)} {...RIFT} /> : <path key={`${a}-${b}`} d={crack(a1, r0, r1)} {...RIFT} />;
-      })}
+      {cracks.map((c) => (
+        <path key={c.join("-")} d={torn(c)} {...RIFT} />
+      ))}
       {corners.map((s) => (
         <path key={s} d={nick(span(s).a1)} {...RIFT} />
       ))}
@@ -1037,14 +1059,14 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
  * its point, inside the system and clear of `fixed` and the pieces before it. With no free
  * spot, it takes the one it overlaps least. Returns each piece's anchor, and whether every piece found a free spot.
  */
-const pack = remember(function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[] }[]): number[][] & { clear: boolean } {
+const pack = remember(function pack({ a0, a1, r0, r1, rifts }: Area, fixed: Box[], pieces: { box: Box; turn?: number; near: number[] }[]): number[][] & { clear: boolean } {
   // pieces keep off the borders so it's clear which system they're in
   const [lo, hi, side] = [r0 + 4, r1 - 4, 10];
   const rad = (d: number) => (d * Math.PI) / 180;
   const inside = (x: number, y: number) => {
     const r = Math.hypot(x, y);
     const a = (((((Math.atan2(y, x) * 180) / Math.PI - a0) % 360) + 360) % 360) + a0;
-    return r >= lo && r <= hi && a <= a1 && r * Math.sin(rad(a - a0)) >= side && r * Math.sin(rad(a1 - a)) >= side;
+    return r >= lo && r <= hi && a <= a1 && r * Math.sin(rad(a - a0)) >= Math.max(side, reach(rifts?.[0], r) + 4) && r * Math.sin(rad(a1 - a)) >= Math.max(side, reach(rifts?.[1], r) + 4);
   };
   const spots: number[][] = [];
   for (let r = lo; r <= hi; r += 4) for (let a = a0, da = (4 / r) * (180 / Math.PI); a <= a1; a += da) spots.push([r * Math.cos(rad(a)), r * Math.sin(rad(a))]);
