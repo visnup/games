@@ -17,7 +17,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
         <title>Arcs</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#14112a" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link key="icon" rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
       {/* a new page resets a crash; a new query, like the dashboard's tab, keeps the page */}
       <div className="isolate">
