@@ -220,11 +220,7 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   if (!("rolled" in g)) {
     const target = TARGET[g.n];
     const why =
-      power > target
-        ? `${name} reached ${power} Power, past the ${g.n}-player target of ${target}.`
-        : power === target
-          ? `${name} reached ${power} Power, the ${g.n}-player target.`
-          : `Nobody reached the ${g.n}-player target of ${target} Power by the last chapter.`;
+      power > target ? `That's past the ${g.n}-player target of ${target}.` : power === target ? `That's the ${g.n}-player target.` : `Nobody reached the ${g.n}-player target of ${target} Power by the last chapter.`;
     return [result, why];
   }
   const { fate, objective } = g as Campaign;
