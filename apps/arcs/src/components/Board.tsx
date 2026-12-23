@@ -68,12 +68,12 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
   const mine = you >= 0 && game.fate[you] === "F23";
   const ideal = game.ideals[AMBITIONS.indexOf(a)];
   return (
-    <span className="flex w-fit gap-1">
+    <div className={`has-[*]:pl-2 *:opacity-75 ${LINE_AFTER}`}>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
       {game.plots.map((x, k) => x.box === a && <Token key={k} cell={mine ? PLOTS[x.of] : 31} back={!mine} tip={`Conspiracy ${k + 1}${mine ? "" : ", facedown"}`} />)}
-    </span>
+    </div>
   );
 }
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
@@ -1278,8 +1278,9 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   );
 }
 
-/** On hover, a line across the row that breaks around its text, or it would look struck through. */
-const TRACE = "bg-size-[100%_1px] bg-center bg-no-repeat hover:bg-linear-to-r from-white/30 to-white/30 hover:[&>td>span:not(:empty)]:bg-(--table) hover:[&>td>span:not(:empty)]:shadow-[0_0_0_4px_var(--table)]";
+/** On hover, an ambition's row draws a line through its empty space, up to its first count. */
+const LINE_AFTER = "flex items-center gap-1 after:h-px after:flex-1 group-hover:after:bg-white/30";
+const LINE_BEFORE = "flex items-center gap-1 before:h-px before:min-w-3 before:flex-1 group-hover:before:bg-white/30";
 
 function Ambitions({ game, you }: { game: Game; you: number }) {
   return (
@@ -1343,44 +1344,54 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
           const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
           return (
             <tbody key={a}>
-              <tr className={`${TRACE} ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
+              <tr className={`group ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
                 <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap capitalize">
-                  <span>
-                    <AmbitionIcon a={a} className="size-4" /> {a}
-                  </span>
-                </td>
-                <td className={`pl-3 text-xs whitespace-nowrap opacity-75 ${game instanceof Campaign ? "" : "w-1/2"}`}>
-                  {markers.map((m, i) => (
-                    <span key={i}>
-                      {i > 0 && " + "}
-                      <Payout m={m} n={game.n} />
+                  <div className={LINE_AFTER}>
+                    <span>
+                      <AmbitionIcon a={a} className="size-4" /> {a}
                     </span>
-                  ))}
+                  </div>
+                </td>
+                <td className={`text-xs whitespace-nowrap ${game instanceof Campaign ? "" : "w-1/2"}`}>
+                  <div className={LINE_AFTER}>
+                    {markers.length > 0 && (
+                      <span className="pl-3 opacity-75">
+                        {markers.map((m, i) => (
+                          <span key={i}>
+                            {i > 0 && " + "}
+                            <Payout m={m} n={game.n} />
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 {game instanceof Campaign && (
-                  <td className="w-1/2 pl-2 opacity-75">
+                  <td className="w-1/2">
                     <BoxTokens game={game} a={a} you={you} />
                   </td>
                 )}
                 {game.neutral && (
-                  <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
-                    {game.neutral[a] > 0 && (
-                      <span>
-                        {removed(game)
-                          .filter((r) => AMBITION_OF[r] === a)
-                          .map((r, i) => (
-                            <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
-                          ))}{" "}
-                        <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
-                      </span>
-                    )}
+                  <td className="font-numbers whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
+                    <div className={LINE_BEFORE}>
+                      {game.neutral[a] > 0 && (
+                        <span>
+                          {removed(game)
+                            .filter((r) => AMBITION_OF[r] === a)
+                            .map((r, i) => (
+                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
+                            ))}{" "}
+                          <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
+                        </span>
+                      )}
+                    </div>
                   </td>
                 )}
                 {game.players
                   .toSorted((p, q) => game.count(a, q) - game.count(a, p))
-                  .map((p) => (
-                    <td key={p.seat} className="font-numbers pl-4 text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
-                      <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p) || ""}</span>
+                  .map((p, i) => (
+                    <td key={p.seat} className="font-numbers text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
+                      <div className={i || game.neutral?.[a] ? "pl-4" : LINE_BEFORE}>{game.count(a, p) > 0 && <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p)}</span>}</div>
                     </td>
                   ))}
               </tr>
@@ -1423,30 +1434,44 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
   const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);
   const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
   return (
-    <tr className={`${TRACE} ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
+    <tr className={`group ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
       <td className="w-1/3 py-0.5 pl-2 whitespace-nowrap">
-        <span>
-          <span className="opacity-60">↳ </span>
-          <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
-            {alt.name}
+        <div className={LINE_AFTER}>
+          <span>
+            <span className="opacity-60">↳ </span>
+            <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
+              {alt.name}
+            </span>
           </span>
-        </span>
+        </div>
       </td>
-      <td className="pl-3 text-xs whitespace-nowrap opacity-75">
-        {markers.map((m, i) => (
-          <span key={i}>
-            {i > 0 && " + "}
-            <Payout m={m} n={game.n} />
-          </span>
-        ))}
+      <td className="text-xs whitespace-nowrap">
+        <div className={LINE_AFTER}>
+          {markers.length > 0 && (
+            <span className="pl-3 opacity-75">
+              {markers.map((m, i) => (
+                <span key={i}>
+                  {i > 0 && " + "}
+                  <Payout m={m} n={game.n} />
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
       </td>
-      <td />
-      {game.neutral && <td />}
+      <td>
+        <div className={LINE_AFTER} />
+      </td>
+      {game.neutral && (
+        <td>
+          <div className={LINE_AFTER} />
+        </td>
+      )}
       {game.players
         .toSorted((p, q) => counts[q.seat] - counts[p.seat])
-        .map((p) => (
-          <td key={p.seat} className="font-numbers pl-4 text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
-            <span className={UNDERLINES[Math.min(place(p.seat), 3)]}>{counts[p.seat] || ""}</span>
+        .map((p, i) => (
+          <td key={p.seat} className="font-numbers text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
+            <div className={i ? "pl-4" : LINE_BEFORE}>{counts[p.seat] > 0 && <span className={UNDERLINES[Math.min(place(p.seat), 3)]}>{counts[p.seat]}</span>}</div>
           </td>
         ))}
     </tr>
