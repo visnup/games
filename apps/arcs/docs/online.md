@@ -34,7 +34,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The lobby's bots, Leaders & Lore, campaign and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.
-- Once the game waits on a gone person, anyone else seated can replace them with Medium. If their turn is only `held`, they can end it instead.
+- Once the game waits on a gone person, anyone else seated can replace them with Medium.
 - `turn` on a game is the seat it waits on. "Your tables" on the home page lists the games between people that wait on you first.
 - Someone who opens a running game watches it. They can take a bot's seat, or a gone person's once the game waits on it.
 

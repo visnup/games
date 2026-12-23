@@ -170,13 +170,13 @@ export const decide = mutation({
   },
 });
 
-/** Ends the held turn, `player`'s or a gone person's. `player` must hold a seat. */
+/** Ends `player`'s held turn. */
 export const confirm = mutation({
   args: { game: v.id("games"), player: v.id("players") },
   handler: async (ctx, { game: id, player }) => {
     const game = (await ctx.db.get("games", id))!;
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
-    if (game.held === undefined || seat < 0 || (game.held !== seat && !(await gone(ctx, game, game.held)))) return;
+    if (game.held === undefined || game.held !== seat) return;
     await ctx.db.patch("games", id, { held: undefined });
     await play(ctx, { ...game, held: undefined }, await load(ctx.db, id), []);
   },

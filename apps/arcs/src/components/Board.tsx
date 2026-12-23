@@ -505,11 +505,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
                 Skip ahead
               </button>
             )}
-            {away && seat >= 0 && held !== undefined && (
-              <button className="quiet px-2 py-0.5 text-sm" onClick={() => confirm({ game: saved._id, player: me! })}>
-                End their turn
-              </button>
-            )}
             {away && me && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (seat >= 0 ? replace : take)({ game: saved._id, player: me, seat: awaited! })}>
                 {seat >= 0 ? "Replace with bot" : "Take seat"}

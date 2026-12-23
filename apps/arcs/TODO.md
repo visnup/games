@@ -22,7 +22,7 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
    - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.
    - **Preflight past 48 hours.** A game between people can sit idle longer, and a deploy could then break it unseen. Widen the window for games with two or more people.
    - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
-   - Later: Summit answers given ahead of time, seats a friend fills after the start, a turn clock, notes, chat, and ships that animate along their moves.
+   - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, a turn clock, notes, chat, and ships that animate along their moves.
 
 ## 2. Engine correctness
 

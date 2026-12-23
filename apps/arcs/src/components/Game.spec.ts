@@ -49,19 +49,16 @@ test("a reopened game resumes where you left it, once", async ({ page }) => {
   await expect(page.getByText("You left here")).toBeHidden();
 });
 
-test("ends a gone person's turn, then waits on you", async ({ browser }) => {
+test("the home page says when a table waits on you", async ({ browser }) => {
   test.setTimeout(15e3);
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   let n = 0;
   await startAt(a, { bots: ["default"], other: b, held: 0 }, (g, d) => n++ > 20 && d.seat === 1 && g.chapter === 1);
-  await expect(a.getByText("Out of actions")).toBeVisible();
-  const end = b.getByRole("button", { name: "End their turn" });
   await expect(b.getByText(/\(you\)/)).toBeVisible();
-  await expect(end).toBeHidden();
-  await a.close({ runBeforeUnload: true });
-  await end.click();
-  await expect(b.locator("[data-decision]")).toBeVisible();
   await b.goto("/");
+  await expect(b.getByText("3p with a friend")).toBeVisible();
+  await expect(b.getByText("Your turn")).toBeHidden();
+  await a.getByRole("button", { name: "End my turn" }).click();
   await expect(b.getByText("Your turn")).toBeVisible();
 });
 
