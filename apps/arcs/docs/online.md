@@ -60,7 +60,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `/-/test/game?seed=n` replays a game of Medium bots. `&at=` stops at a decision, `&seat=` picks whose view it is, and `&campaign` plays a campaign.
 - `/-/test/tokens` lays out every token, `/-/test/cards` every card and `/-/test/planets` every planet.
-- `/-/test/ships` packs fleets, with `?out=` for clusters out of play. `/-/test/arrows` draws the move arrows.
+- `/-/test/ships` packs fleets, with `?out=` for clusters out of play, `?gates=4,3` for each seat's ships in every gate and `?boxes` for the fleets' outlines. `src/components/Map.spec.ts` compares it with the screenshots beside it, taken on a Mac. `/-/test/arrows` draws the move arrows.
 
 ## Look
 

@@ -6,7 +6,7 @@ import { useRouter } from "next/router";
 import { mulberry32 } from "../../../game.ts";
 import { useHydrated } from "../../../components/hydrated";
 
-/** A campaign map with fleets of every size and mix, to check how ships draw. `?out=2,5` takes those clusters out of play, counting from 1. */
+/** A campaign map with fleets of every size and mix, to check how ships draw. `?out=2,5` takes those clusters out of play, counting from 1. `?gates=4,3` puts 4 of the first seat's ships and 3 of the second's in every gate. `?boxes` outlines the fleets. */
 export default function Ships() {
   const { query } = useRouter();
   // the server's floats differ from the browser's in their last digits
@@ -69,13 +69,20 @@ export default function Ships() {
     ],
   ].forEach((fleet, i) => fleet.forEach(([seat, n]) => gates[i] !== undefined && (g.fresh[gates[i]][seat] = n)));
   if (gates.length > 2) ((g.damaged[gates[1]][1] = 2), (g.damaged[gates[2]][0] = 1));
+  if (query.gates)
+    for (const s of gates) {
+      (g.fresh[s].fill(0), g.damaged[s].fill(0));
+      String(query.gates)
+        .split(",")
+        .forEach((n, seat) => (g.fresh[s][seat] = Number(n)));
+    }
   return (
     <main className="h-dvh">
       <Head>
         <title>Ships · Arcs</title>
       </Head>
       <Canvas width={MAP_SIZE} height={MAP_SIZE} className="h-full">
-        {hydrated && <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes />}
+        {hydrated && <Map game={g} lit={new Set()} picked={[]} onPick={() => {}} all={false} boxes={"boxes" in query} />}
       </Canvas>
     </main>
   );

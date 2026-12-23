@@ -499,7 +499,7 @@ export function Map({
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
         // each seat's ships pack apart, so its color reads on its own, the smallest fleet nearest the planet
-        const fleets = (Object.values(Object.groupBy(swimmers(game, s, counts), (f) => f.seat)) as Swimmer[][]).toSorted((a, b) => a.length - b.length);
+        const bySeat = (ships: Swimmer[]) => (Object.values(Object.groupBy(ships, (f) => f.seat)) as Swimmer[][]).toSorted((a, b) => a.length - b.length);
         // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
         const middle = (span(s).a0 + span(s).a1) / 2;
         const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
@@ -508,39 +508,54 @@ export function Map({
         // a planet runs on past the rim
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
         const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
-        let where: number[][] = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
-        // a gate's fleets sit either side of its number, taking turns
-        if (gate && fleets.length > 1) {
-          const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
-          const ends = [lw / 2 + 3, lw / 2 + 3];
-          const spread = pack(area, fixed, [
-            ...fleets.map((f, i) => {
-              const box = fleetBox(f);
-              const o = i % 2 ? -ends[1] - box[2] : ends[0] - box[0];
-              ends[i % 2] += box[2] - box[0] + 3;
-              return { box, turn: heading, near: [near[0] + c * o, near[1] + sn * o] };
-            }),
-            ...marked,
-          ]);
-          if (spread.clear) where = spread;
-        }
-        // placed one at a time, a fleet can take the room the others needed, so lay them out together, end to end or side by side, whichever sits nearer
-        if (!(where as ReturnType<typeof pack>).clear && fleets.length > 1) {
-          let nearest = Infinity;
-          for (const axis of [0, 1]) {
-            const boxes = fleets.map(fleetBox);
-            const sizes = boxes.map((b) => b[axis + 2] - b[axis]);
-            const total = sizes.reduce((t, x) => t + x, 3 * (fleets.length - 1));
-            const offsets = sizes.map((_, i) => -total / 2 + sizes.slice(0, i).reduce((t, x) => t + x + 3, 0) - boxes[i][axis]);
-            const [lo, hi] = [Math.min(...boxes.map((b) => b[1 - axis])), Math.max(...boxes.map((b) => b[3 - axis]))];
-            const together = pack(area, fixed, [{ box: axis ? [lo, -total / 2, hi, total / 2] : [-total / 2, lo, total / 2, hi], turn: heading, near }, ...marked]);
-            const [x, y] = together[0];
-            const d = Math.hypot(x - near[0], y - near[1]);
-            if (!together.clear || d >= nearest) continue;
-            nearest = d;
+        const arrange = (fleets: Swimmer[][]) => {
+          let where = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
+          // a gate's fleets sit either side of its number, taking turns
+          if (gate && fleets.length > 1) {
             const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
-            where = [...offsets.map((o) => (axis ? [x - sn * o, y + c * o] : [x + c * o, y + sn * o])), ...together.slice(1)];
+            const ends = [lw / 2 + 3, lw / 2 + 3];
+            const spread = pack(area, fixed, [
+              ...fleets.map((f, i) => {
+                const box = fleetBox(f);
+                const o = i % 2 ? -ends[1] - box[2] : ends[0] - box[0];
+                ends[i % 2] += box[2] - box[0] + 3;
+                return { box, turn: heading, near: [near[0] + c * o, near[1] + sn * o] };
+              }),
+              ...marked,
+            ]);
+            if (spread.clear) where = spread;
           }
+          // placed one at a time, a fleet can take the room the others needed, so lay them out together, end to end or side by side, whichever sits nearer
+          if (!where.clear && fleets.length > 1) {
+            let nearest = Infinity;
+            for (const axis of [0, 1]) {
+              const boxes = fleets.map(fleetBox);
+              const sizes = boxes.map((b) => b[axis + 2] - b[axis]);
+              const total = sizes.reduce((t, x) => t + x, 3 * (fleets.length - 1));
+              const offsets = sizes.map((_, i) => -total / 2 + sizes.slice(0, i).reduce((t, x) => t + x + 3, 0) - boxes[i][axis]);
+              const [lo, hi] = [Math.min(...boxes.map((b) => b[1 - axis])), Math.max(...boxes.map((b) => b[3 - axis]))];
+              const together = pack(area, fixed, [{ box: axis ? [lo, -total / 2, hi, total / 2] : [-total / 2, lo, total / 2, hi], turn: heading, near }, ...marked]);
+              const [x, y] = together[0];
+              const d = Math.hypot(x - near[0], y - near[1]);
+              if (!together.clear || d >= nearest) continue;
+              nearest = d;
+              const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
+              where = Object.assign([...offsets.map((o) => (axis ? [x - sn * o, y + c * o] : [x + c * o, y + sn * o])), ...together.slice(1)], { clear: true });
+            }
+          }
+          return { fleets, where };
+        };
+        let { fleets, where } = arrange(bySeat(swimmers(game, s, counts)));
+        // a gate too full for its fleets lines them up along its ring, then counts its ships
+        if (gate && fleets.length && !where.clear) {
+          const line = lineup(area, fixed, fleets);
+          const rest = line && pack(area, [...fixed, ...line.flat()], marked);
+          if (rest?.clear) {
+            const centers = line!.map((boxes) => boxes.map(([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2]));
+            const anchors = centers.map((ps) => [0, 1].map((k) => ps.reduce((t, p) => t + p[k], 0) / ps.length));
+            fleets = fleets.map((f, i) => f.map((x, j) => ({ ...x, at: centers[i][j].map((v, k) => (v - anchors[i][k]) * Math.cos(((heading + (i % 2) * 180) * Math.PI) / 180)) })));
+            where = Object.assign([...anchors, ...rest], { clear: true });
+          } else ({ fleets, where } = arrange(bySeat(swimmers(game, s, true))));
         }
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
@@ -848,7 +863,7 @@ const NOSE: Record<string, number> = { ship: -135, imperial: -135, broken: -135 
 const UPRIGHT = new Set(["flagship", "blight"]);
 
 /** A ship in a system: its owner, and how it shows. */
-type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number };
+type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number; /** Where it sits off its fleet's anchor, in place of a slot in the block. */ at?: number[] };
 
 /** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. With `counts`, each seat's fresh and damaged ships are one ship each, with their count. */
 const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
@@ -895,6 +910,7 @@ const columns = (g: Group) => (g.ships.length === 1 || (g.ships.length === 2 && 
 const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
 const block = (ships: Swimmer[]) => {
+  if (ships[0].at) return [LENGTH, BEAM].map((v, k) => v + 2 * Math.max(...ships.map((f) => Math.abs(f.at![k]))));
   const gs = groups(ships);
   return [Math.max(...gs.map((g) => ((columns(g) - 1) * ROW + LENGTH) * grow(g))), gs.reduce((t, g) => t + wide(g), -APART)];
 };
@@ -925,7 +941,7 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
-          const [x, y] = [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
+          const [x, y] = f.at ?? [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
           const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
@@ -1053,6 +1069,46 @@ const pack = remember(function pack(
     return best.p;
   });
   return Object.assign(placed, { clear });
+});
+
+/**
+ * A gate's ships, level and one at a time along its ring, as a box each by fleet: each is as close to
+ * the one before as it goes, clear of `fixed`, with the line in the middle of the gate. Null when they don't fit.
+ */
+const lineup = remember(({ a0, a1, r1 }: { a0: number; a1: number; r1: number }, fixed: Box[], fleets: Swimmer[][]): Box[][] | null => {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const r = (HOLE + r1) / 2;
+  const boxAt = (f: Swimmer, a: number): Box => {
+    const k = f.size / (SIZES.ship * TTPG);
+    const [w, h] = [(LENGTH / 2 + ART[0]) * k, (BEAM / 2 + ART[1]) * k];
+    const [x, y] = [r * Math.cos(rad(a)), r * Math.sin(rad(a))];
+    return [x - w, y - h, x + w, y + h];
+  };
+  const inside = (b: Box) =>
+    corners(b, 0, [0, 0]).every(([x, y]) => {
+      const d = Math.hypot(x, y);
+      const a = Math.atan2(y, x) - rad(a0);
+      return d <= r1 - 4 && d * Math.sin(a) >= 6 && d * Math.sin(rad(a1 - a0) - a) >= 6;
+    });
+  let best: Box[][] | null = null;
+  let off = Infinity;
+  for (let start = a0; start < a1; start++) {
+    const taken = [...fixed];
+    let a = start;
+    let first: number | undefined;
+    const line = fleets.map((f) =>
+      f.map((x) => {
+        while (a < a1 && !(inside(boxAt(x, a)) && taken.every((t) => !overlap(boxAt(x, a), t)))) a += 0.5;
+        first ??= a;
+        taken.push(boxAt(x, a));
+        return boxAt(x, a);
+      }),
+    );
+    if (a >= a1) break;
+    const d = Math.abs(first! + a - a0 - a1);
+    if (d < off) [best, off] = [line, d];
+  }
+  return best;
 });
 
 /** The map's menu, under its zoom buttons. Without `setAll`, no systems are out of play. */
