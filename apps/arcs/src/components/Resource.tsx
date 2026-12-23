@@ -1,7 +1,7 @@
 import { type SVGProps, useId } from "react";
 import type { Ambition } from "../cards.ts";
 import { COURT } from "../court.ts";
-import { CAMPAIGN_CARDS } from "../fates.ts";
+import { CAMPAIGN_CARDS, UPGRADE_CARDS } from "../fates.ts";
 import { LEADERS, LORE } from "../leaders.ts";
 import { SHAPES } from "./shapes.ts";
 
@@ -132,7 +132,7 @@ export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement
 
 const BY_NAME = new Map<string, { id: string; print?: string; text: string; suit?: string; court?: boolean }>([
   ...[...COURT, ...[...CAMPAIGN_CARDS.values()].filter((c) => c.kind !== "lore")].map((c) => [c.name, { ...c, court: true }] as const),
-  ...[...LEADERS, ...LORE].map((c) => [c.name, c] as const),
+  ...[...LEADERS, ...LORE, ...UPGRADE_CARDS].map((c) => [c.name, c] as const),
 ]);
 const PIECES = new RegExp(
   `(${[...BY_NAME.keys()]

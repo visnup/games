@@ -1,6 +1,26 @@
 import { type Action, AMBITIONS, type Ambition, type Card, deck, FAITHFUL } from "./cards.ts";
 import type { Court } from "./court.ts";
-import { B_FATES, C_FATES, CAMPAIGN_COURT, COUNCIL, DEMAND, FATE_CARDS, FAITH, FATES, GOVERN, type Govern, GRAND, LIAISONS, LORE_COURT, lores, REFUGEES, RESOLUTION, RESOLUTION2, UNSTABLE } from "./fates.ts";
+import {
+  B_FATES,
+  C_FATES,
+  CAMPAIGN_COURT,
+  COUNCIL,
+  DEMAND,
+  FATE_CARDS,
+  FAITH,
+  FATES,
+  GOVERN,
+  type Govern,
+  GRAND,
+  LIAISONS,
+  LORE_COURT,
+  lores,
+  REFUGEES,
+  RESOLUTION,
+  RESOLUTION2,
+  UNSTABLE,
+  UPGRADE_CARDS,
+} from "./fates.ts";
 import {
   AGENT,
   type Box,
@@ -30,10 +50,10 @@ type Piece = { kind: "city" | "starport"; damaged: boolean };
 /** A Flagship: the system its piece is in, and its board's 6 Upgrade slots with an Armor slot above each. */
 export type Flagship = { system: number; upgrades: (Piece | null)[]; armor: (Piece | null)[] };
 /** The Flagship board's slots, left to right, and the planet type each Upgrade and its Armor builds at. Hull builds at any planet. */
-export const UPGRADES = ["Slipstream Drive", "Tractor Beam", "Control Array", "Defense Array", "Ship Crane", "Hull"];
+export const UPGRADES = UPGRADE_CARDS.map((c) => c.name);
 const [SLIPSTREAM, TRACTOR, CONTROL, DEFENSE, CRANE, HULL] = [0, 1, 2, 3, 4, 5];
-const UPGRADE_AT: (Resource | null)[] = ["fuel", "relic", "psionic", "weapon", "material", null];
-const ARMOR_AT: (Resource | null)[] = ["relic", "weapon", "material", "psionic", "fuel", null];
+export const UPGRADE_AT: (Resource | null)[] = ["fuel", "relic", "psionic", "weapon", "material", null];
+export const ARMOR_AT: (Resource | null)[] = ["relic", "weapon", "material", "psionic", "fuel", null];
 /** The B Fates whose Act II setup starts with a Flagship. */
 const FLAGSHIPS = ["F9", "F10", "F11", "F12"];
 /**

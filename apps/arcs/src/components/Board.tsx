@@ -8,8 +8,8 @@ import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
-import { Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADES } from "../campaign.ts";
-import { DEMAND, type Govern } from "../fates.ts";
+import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
+import { DEMAND, type Govern, UPGRADE_CARDS } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
@@ -973,23 +973,39 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   );
 }
 
-/** A Flagship board: each Upgrade's building, with its Armor's above it. Damaged pieces are faint. */
+/** Each Upgrade's color on the printed Flagship board, lightened to read as text. */
+const UPGRADE_COLORS = ["#b3b05a", "#cbbfb3", "#7fb6c7", "#e8705c", "#e6a53a", "#d5d5d5"];
+
+/** A Flagship board like the game's: each Upgrade's building with its Armor's above it, or the type of planet it builds at. */
 function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
   const f = game.flagship[seat];
   if (!f) return null;
-  const piece = (p: { kind: "city" | "starport"; damaged: boolean } | null, y: number, i: number) =>
-    p ? (
-      <Building kind={p.kind} color={tint(game, seat)} x={i * 28 + 4} y={y} width={18} height={17} damaged={p.damaged} />
-    ) : (
-      <rect x={i * 28 + 6} y={y + 2} width={14} height={13} rx={3} className="fill-none stroke-white/20" />
-    );
+  const slot = (p: { kind: "city" | "starport"; damaged: boolean } | null, r: string | null, x: number, y: number) => (
+    <>
+      <Building kind={p?.kind ?? "city"} color={p ? tint(game, seat) : undefined} x={x + 7} y={y} width={26} height={24} damaged={p?.damaged} />
+      {!p && r && <Resource r={r} x={x + 14.5} y={y + 9} width={11} height={11} opacity={0.8} />}
+      {!p && !r && (
+        <text x={x + 20} y={y + 18} textAnchor="middle" className="fill-white/70 text-[7px]">
+          Any
+        </text>
+      )}
+    </>
+  );
+  const holds = (p: { kind: string; damaged: boolean } | null, r: string | null) => (p ? `a ${p.damaged ? "damaged " : ""}${p.kind}` : `builds at ${r ? `a ${r}` : "any"} planet`);
   return (
-    <svg viewBox="0 0 168 40" className="mt-1 w-44 max-w-full" aria-label="Flagship board">
-      {UPGRADES.map((name, i) => (
-        <g key={name}>
-          <title>{`${name}: ${f.upgrades[i] ? `a ${f.upgrades[i]!.kind}` : "empty"}, Armor ${f.armor[i] ? `a ${f.armor[i]!.kind}` : "empty"}`}</title>
-          {piece(f.armor[i], 1, i)}
-          {piece(f.upgrades[i], 21, i)}
+    <svg viewBox="0 0 240 67" className="mt-1 w-60 max-w-full" aria-label="Flagship board">
+      {UPGRADE_CARDS.map(({ id, name, text }, i) => (
+        <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}. Its Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`}>
+          <rect x={i * 40} width={40} height={67} fill="transparent" />
+          {slot(f.armor[i], ARMOR_AT[i], i * 40, 0)}
+          {slot(f.upgrades[i], UPGRADE_AT[i], i * 40, 24)}
+          <text textAnchor="middle" fill={UPGRADE_COLORS[i]} className="text-[8px]">
+            {name.split(" ").map((word, k) => (
+              <tspan key={word} x={i * 40 + 20} y={56 + k * 8}>
+                {word}
+              </tspan>
+            ))}
+          </text>
         </g>
       ))}
     </svg>

@@ -592,6 +592,16 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
     .map((c) => [c.print ?? c.id, c]),
 );
 
+/** The Flagship board's Upgrades, left to right: each one's text, and the side of the Flagship Upgrades card it's on. */
+export const UPGRADE_CARDS = [
+  { id: "AID10A", name: "Slipstream Drive", text: "Prelude: Once per turn, you may Catapult move either your Flagship alone or other ships from your Flagship." },
+  { id: "AID10A", name: "Tractor Beam", text: "When your Flagship is defending in battle, the attacker cannot collect raid dice." },
+  { id: "AID10A", name: "Control Array", text: "While your Flagship is in a gate, you may tax any cities in its cluster like they are Loyal. (Don't take Captives.)" },
+  { id: "AID10B", name: "Defense Array", text: "When defending in battle, your Flagship can intercept, dealing 1 hit for each fresh starport on your Flagship board." },
+  { id: "AID10B", name: "Ship Crane", text: "Your Flagship may build up to 2 ships per turn, not 1. (You still must build twice to build 2 ships.)" },
+  { id: "AID10B", name: "Hull", text: "This has no special benefit. It may be hit like any other Upgrade." },
+];
+
 /** Every Court card the campaign adds, by id. */
 export const CAMPAIGN_CARDS: ReadonlyMap<string, Court> = new Map(
   [

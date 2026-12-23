@@ -12,6 +12,12 @@ import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
 
+/** What a building does on a Flagship, beside its Upgrade. */
+const ABOARD = {
+  city: "A city here leaves your player board like any other. It opens a resource slot, or adds its Power to ambitions.",
+  starport: "Attacking, your Flagship collects up to 1 die for each fresh starport on it.",
+};
+
 /** The card a lead, a play or a seize gives up. */
 export const played = (c: Choice) => (c.kind === "lead" || c.kind === "play" || c.kind === "seize" ? c.card : null);
 
@@ -94,7 +100,12 @@ export function Prompt({
     const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
     return (
       <li key={i}>
-        <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-tip={objective?.replace(/\*/g, "")} data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}>
+        <button
+          className="option w-full px-2 text-left"
+          onClick={() => choose(i)}
+          data-tip={objective?.replace(/\*/g, "") ?? (c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined)}
+          data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}
+        >
           <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
           {objective && <span className="block text-xs opacity-75">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
         </button>
