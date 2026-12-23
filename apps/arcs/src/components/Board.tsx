@@ -703,22 +703,24 @@ function Seats({
 }) {
   const rotated = you >= 0 ? [...game.players.slice(you + 1), ...game.players.slice(0, you + 1)] : game.players;
   return (
-    <div className="grid gap-2 min-[900px]:content-start">
+    <div className="grid grid-cols-1 gap-2 min-[900px]:content-start">
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
           <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
             <div className="flex items-baseline gap-2">
-              <b className="truncate">
-                <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-                {bot(p.seat) && <span className="font-normal opacity-60"> {bot(p.seat)}</span>}
-                {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
+              <b className="flex min-w-0 items-baseline">
+                <span className="truncate">
+                  <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
+                  {bot(p.seat) && <span className="font-normal opacity-60"> {bot(p.seat)}</span>}
+                  {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
+                </span>
                 {take && bot(p.seat) && (
-                  <button className="quiet ml-2 px-1.5 py-0 align-[1px] text-xs font-normal" onClick={() => take(p.seat)}>
+                  <button className="quiet ml-2 shrink-0 px-1.5 py-0 text-xs font-normal" onClick={() => take(p.seat)}>
                     Take seat
                   </button>
                 )}
-                {game.initiative === p.seat && <Initiative className="ml-1 inline size-4 align-[-2px]" />}
+                {game.initiative === p.seat && <Initiative className="ml-1 size-4 shrink-0 self-center" />}
               </b>
               {p.outrage.length > 0 && (
                 <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
