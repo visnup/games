@@ -15,9 +15,7 @@ Prune it whenever you touch it:
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
 1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
-2. **Clear the `decisions` table in production.** It left the schema on 2026-12-22, and nothing reads it.
-
-3. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
+2. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
 
 ## 2. Engine correctness
 
@@ -228,6 +226,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 ## Later
 
+- **Convex I/O,** mostly done. Nothing here before 2026-12-30. Then check a week's usage again: it was 67 MB on 2026-12-22 (`history/online.md`). Clear the `decisions` table in production too. It left the schema on 2026-12-22, and nothing reads it.
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
