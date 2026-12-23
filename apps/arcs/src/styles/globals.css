@@ -111,13 +111,6 @@
     font-family: var(--font-numbers);
   }
 
-  /* over the map from 640px, where the map covers the page behind it */
-  .watching {
-    @apply m-0 pt-3 text-center text-sm;
-    @apply min-[640px]:fixed min-[640px]:top-2 min-[640px]:left-1/2 min-[640px]:z-10 min-[640px]:-translate-x-1/2 min-[640px]:rounded-lg min-[640px]:bg-(--table) min-[640px]:px-3 min-[640px]:py-1 min-[640px]:whitespace-nowrap;
-    @apply min-[640px]:max-[900px]:left-[calc(50%-10rem)];
-  }
-
   .card {
     box-sizing: border-box;
     flex-shrink: 0;

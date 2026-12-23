@@ -9,7 +9,7 @@ import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
-import { DEMAND, type Govern, UPGRADE_CARDS } from "../fates.ts";
+import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { asks, cardName, cardTitle, describe, ended, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
@@ -117,6 +117,8 @@ const useMedia = (query: string) =>
 /** Orders chapters across a campaign's Acts. */
 const chapterOf = (g: Game) => (g instanceof Campaign ? g.era : 0) * 100 + g.chapter;
 const keyOf = (p: Pick) => p.act * 100 + p.chapter;
+/** Whether `p` is an Intermission's, which the engine counts as Act I or II's 4th chapter. */
+const between = (p: Pick) => (p.act === 1 || p.act === 2) && p.chapter > 3;
 
 const previous = new globalThis.Map<string, Pick[]>();
 const same = (a: Pick, b: Pick) =>
@@ -170,24 +172,10 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   // the replay stops at a new chapter's first pick until the player starts it
   const after = (k: number) => (k < picks.length ? keyOf(picks[k]) : now);
   const [started, setStarted] = useState(() => after(shown));
-  const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p)) + 1 || -1;
+  const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p) && !between(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
-  const scoring =
-    at === next
-      ? picks
-          .slice(
-            picks.findIndex((p) => keyOf(p) === keyOf(picks[at - 1])),
-            at,
-          )
-          .flatMap((p) =>
-            p.lines.flatMap((l) => {
-              // "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain"
-              const m = l.match(/^(\w+): [\d ]+(?: \(\d+\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
-              return m ? [{ ambition: m[1], after: m[2].split(" ").map(Number), gain: (m[3] ?? "").split(" ").map(Number) }] : [];
-            }),
-          )
-      : null;
+  const scoring = at === next ? scores(picks.slice(0, at)) : null;
   useEffect(() => {
     if (at === end) return;
     const p = picks[at];
@@ -448,8 +436,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         ) : game.over ? (
           <>
             <p className="m-0 mb-1 text-lg leading-snug font-semibold">{result ? result[0] : "The game ended."}</p>
-            {result?.[1] && <p className="mt-1 mb-2 text-sm text-balance opacity-75">{result[1]}</p>}
-            <Standings game={game} who={who} />
+            {result && <p className="mt-1 mb-2 text-sm text-balance opacity-75">{result[1]}</p>}
+            <Scores scoring={scores(picks)} game={game} who={who} />
             {onNewGame && (
               <button className="primary mt-3 w-full py-1.5" onClick={onNewGame}>
                 Start a new game
@@ -526,67 +514,85 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   );
 }
 
-/** A chapter's scoring as a table: each player's Power before, what each ambition gave them, and their Power after. */
-function Scores({ scoring, game, who }: { scoring: { ambition: string; after: number[]; gain: number[] }[]; game: Game; who: (s: number) => string }) {
-  if (!scoring.length) return <p className="m-0 mb-2 text-sm">No ambition scored.</p>;
-  const after = scoring.at(-1)!.after;
-  const before = scoring[0].after.map((p, s) => p - (scoring[0].gain[s] ?? 0));
-  const cell = "px-1.5 py-0.5 text-right tabular-nums";
+type Scoring = { of: string; gain: number[]; after?: number[] }[];
+
+/** What each ambition, then a campaign's grand ambitions, gave each seat in the last chapter of `picks`. */
+function scores(picks: Pick[]): Scoring {
+  const last = picks.at(-1)!;
+  const grand: number[] = [];
+  const out = picks
+    .slice(picks.findIndex((p) => keyOf(p) === keyOf(last)))
+    .flatMap((p) => p.lines)
+    .flatMap((l) => {
+      const g = l.match(/^(\d) fulfills (a|both) grand/);
+      if (g) grand[+g[1]] = GRAND[last.chapter - 1][g[2] === "both" ? 1 : 0];
+      // "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain"
+      const m = l.match(/^(\w+): [\d ]+(?: \(\d+\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
+      return m ? [{ of: m[1], after: m[2].split(" ").map(Number), gain: (m[3] ?? "").split(" ").map(Number) }] : [];
+    });
+  return grand.length ? [...out, { of: "grand", gain: grand }] : out;
+}
+
+/** A chapter's scoring as a table: each player's Power before, what each ambition gave them, and their Power after. A campaign's names each Fate and how far its objective is. */
+function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s: number) => string }) {
+  const campaign = game instanceof Campaign ? game : null;
+  const gained = (s: number) => scoring.reduce((x, { gain }) => x + (gain[s] ?? 0), 0);
+  const first = scoring.find((x) => x.after);
+  const before = game.players.map((p) => (first ? first.after![p.seat] - (first.gain[p.seat] ?? 0) : p.power - gained(p.seat)));
+  // an Intermission has already halved the Power in `game`
+  const after = game.players.map((p) => (game.over ? p.power : before[p.seat] + gained(p.seat)));
+  const won = (s: number) => +(game.over && s === game.winner);
+  const cell = "py-0.5 pl-2 text-right tabular-nums";
   return (
-    <table className="mb-1 w-full border-collapse text-sm">
-      <thead>
-        <tr className="opacity-60">
-          <th />
-          <th className={`${cell} font-normal`}>From</th>
-          {scoring.map(({ ambition }) => (
-            <th key={ambition} className={`${cell} font-normal capitalize`}>
-              {ambition}
-            </th>
-          ))}
-          <th className={`${cell} font-normal`}>Power</th>
-        </tr>
-      </thead>
-      <tbody>
-        {game.players
-          .map((p) => p.seat)
-          .sort((a, b) => after[b] - after[a])
-          .map((s) => (
-            <tr key={s}>
-              <th className="py-0.5 pr-1.5 text-left font-normal whitespace-nowrap" style={{ color: SEATS[s] }}>
-                {who(s)}
+    <>
+      {!scoring.length && <p className="m-0 mb-2 text-sm">No ambition scored.</p>}
+      <table className="mb-1 w-full border-collapse text-sm">
+        <thead>
+          <tr className="opacity-60">
+            <th />
+            <th className={`${cell} font-normal`}>From</th>
+            {scoring.map(({ of }) => (
+              <th key={of} className={`${cell} font-normal capitalize`} data-tip={of === "grand" ? "Power for grand ambitions" : undefined}>
+                {AMBITIONS.includes(of as Ambition) ? <AmbitionIcon a={of as Ambition} className="size-4" /> : of}
               </th>
-              <td className={`${cell} opacity-60`}>{before[s]}</td>
-              {scoring.map(({ ambition, gain }) => (
-                <td key={ambition} className={cell}>
-                  {gain[s] ? `+${gain[s]}` : ""}
-                </td>
-              ))}
-              <td className={`${cell} font-semibold`}>{after[s]}</td>
-            </tr>
-          ))}
-      </tbody>
-    </table>
+            ))}
+            <th className={`${cell} font-normal`}>Power</th>
+          </tr>
+        </thead>
+        <tbody>
+          {game.players
+            .map((p) => p.seat)
+            .sort((a, b) => won(b) - won(a) || after[b] - after[a])
+            .map((s) => (
+              <tr key={s}>
+                <th className="py-0.5 text-left leading-tight font-normal whitespace-nowrap">
+                  <span className="block max-w-28 truncate" style={{ color: SEATS[s] }}>
+                    {who(s)}
+                  </span>
+                  {campaign?.fate[s] && (
+                    <span className="block text-xs opacity-60">
+                      {FATE_NAMES[campaign.fate[s]!]}
+                      {togo(campaign, s) && ` · ${togo(campaign, s)}`}
+                    </span>
+                  )}
+                </th>
+                <td className={`${cell} opacity-60`}>{before[s]}</td>
+                {scoring.map(({ of, gain }) => (
+                  <td key={of} className={cell}>
+                    {gain[s] ? `+${gain[s]}` : ""}
+                  </td>
+                ))}
+                <td className={`${cell} font-semibold`}>{after[s]}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
-/** Each player's Power, most first. */
-function Standings({ game, who }: { game: Game; who: (s: number) => string }) {
-  return (
-    <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
-      {[...game.players]
-        .sort((a, b) => +(b.seat === game.winner) - +(a.seat === game.winner) || b.power - a.power)
-        .map((p) => (
-          <li key={p.seat} className="flex justify-between gap-2">
-            <span>
-              <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-              {game instanceof Campaign && game.fate[p.seat] && <span className="opacity-50"> {FATE_NAMES[game.fate[p.seat]!]}</span>}
-            </span>
-            <span>{p.power} Power</span>
-          </li>
-        ))}
-    </ol>
-  );
-}
+/** How far `seat`'s objective is, or null for an A or B Fate kept into Act III, which has none. */
+const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[seat]} to go` : g.era < 3 || +g.fate[seat]!.slice(1) > 16 ? "done" : null);
 
 /** `text` with each seat's name in its color. */
 function Named({ text, players, who }: { text: string; players: number; who: (s: number) => string }) {
@@ -1001,8 +1007,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
       ) : (
         <span className="opacity-60">no Fate yet</span>
       )}
-      {/* a kept A or B Fate has no objective in Act III */}
-      {name && (game.objective[seat] || game.era < 3) && <span className="font-numbers whitespace-nowrap opacity-75">{game.objective[seat] ? `${game.objective[seat]} to go` : "done"}</span>}
+      {name && togo(game, seat) && <span className="font-numbers whitespace-nowrap opacity-75">{togo(game, seat)}</span>}
       {stores.map(
         ([label, rs]) =>
           rs.length > 0 && (

@@ -198,6 +198,18 @@ export function row(c: Choice, text: string): [row: string, button: string] | nu
   return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^./, (x) => x.toUpperCase())];
 }
 
+/** What advances each C Fate's final objective. */
+const FINALS: Record<string, string> = {
+  F17: "resources and planets that match their Outrage",
+  F18: "Captives and Bunkers",
+  F19: "the Keeper ambition and scrapped Relics",
+  F20: "Material and Fuel",
+  F21: "systems with fresh Blight",
+  F22: "Passages",
+  F23: "Conspiracies",
+  F24: "ties for first place",
+};
+
 /** Who won a finished game, and why. */
 export function ended(g: Game, who: (s: number) => string): [result: string, why: string] | null {
   if (!g.over || g.winner === null) return null;
@@ -220,9 +232,10 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   const done = (s: number) => tier(s) === "C" && !objective[s] && g.players[s].power >= 1;
   if (done(g.winner)) {
     const others = g.players.filter((p) => p.seat !== g.winner && done(p.seat)).map((p) => who(p.seat));
-    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}, completing its final objective.`, others.length ? `${others.join(" and ")} completed one too, with no more Power.` : ""];
+    const why = `${name} finished the final objective with ${FINALS[fate[g.winner]!]}. That wins at once, whatever the Power.`;
+    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}.`, others.length ? `${why} ${others.join(" and ")} finished one too, with no more Power.` : why];
   }
-  const most = "Act III ended with nobody completing a C Fate's final objective, so the most Power won.";
+  const most = "Act III ended with nobody finishing a C Fate's final objective, so the most Power won.";
   return [result, tied ? `${most} An A Fate wins a tie over a B Fate, and a B Fate over a C Fate. Turn order breaks the rest.` : most];
 }
 

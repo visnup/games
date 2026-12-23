@@ -77,30 +77,23 @@ export function Game({ table }: { table: string }) {
   useSky(player === undefined || game === undefined || (player !== null && lobbying));
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   if (player === null)
-    return game ? (
-      <>
-        <Full table={table} sit={sit} className="watching">
-          Every seat is taken, so you&apos;re watching.
-        </Full>
-        <Board key={game._id} game={game} />
-      </>
-    ) : (
-      <Full table={table} sit={sit} className={notice}>
-        Every seat is taken.
+    return (
+      <Full table={table} sit={sit}>
+        {game ? <Board key={game._id} game={game} /> : <p className={notice}>Every seat is taken.</p>}
       </Full>
     );
   if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
-/** Says the table is full, and sits you down once someone leaves. */
-function Full({ table, sit, className, children }: { table: string; sit: () => void; className: string; children: ReactNode }) {
+/** What a full table shows. It sits you down once someone leaves. */
+function Full({ table, sit, children }: { table: string; sit: () => void; children: ReactNode }) {
   const active = useActive(table);
   const free = !!active && active.length < most;
   useEffect(() => {
     if (free) sit();
   }, [free, sit]);
-  return <p className={className}>{children}</p>;
+  return children;
 }
 
 type Settings = FunctionReturnType<typeof api.lobbies.get>;

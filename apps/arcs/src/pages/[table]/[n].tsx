@@ -1,5 +1,4 @@
 import Head from "next/head";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -23,12 +22,7 @@ export default function NthGame() {
       ) : game === null ? (
         <p className={notice}>No game {n} at this table.</p>
       ) : (
-        <>
-          <p className="watching">
-            Game {n} at this table. <Link href={`/${table}`}>Go to the table</Link>
-          </p>
-          <Board key={game._id} game={game} at={query.at === undefined ? undefined : Number(query.at)} />
-        </>
+        <Board key={game._id} game={game} at={query.at === undefined ? undefined : Number(query.at)} />
       )}
     </main>
   );
