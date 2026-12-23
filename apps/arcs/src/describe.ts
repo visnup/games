@@ -174,7 +174,7 @@ const ROWS: { [K in Choice["kind"]]?: [RegExp, row: string, button: string] } = 
   agenda: [/^(Declare .* with marker) (.*)$/, "$1", "$2"],
   ask: [/^Ask for (.*) in return$/, "In return, ask for", "$1"],
   bodies: [/^(Call Bodies at) (.*)$/, "$1", "$2"],
-  build: [/^Build a (.*) at (.*?)(, paying .*| with the .*)?$/, "Build at $2", "$1$3"],
+  build: [/^Build (a .*)$/, "Build", "$1"],
   captive: [/^(Return a Captive of .*?)(?: for (material|fuel|weapon|relic|psionic))?$/, "$1 for", "$2"],
   fief: [/^(Claim a Fief over .* with a Seat at) (.*)$/, "$1", "$2"],
   foil: [/^(Guess Conspiracy \d+ is) (.*)$/, "$1", "$2"],
