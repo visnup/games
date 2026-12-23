@@ -1,4 +1,4 @@
-import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, KIT, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, KIT, LIGHTS, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
@@ -23,8 +23,9 @@ export function systems(c: Choice): number[] {
   return [];
 }
 
-/** How others see a card played face down: a copy, or a card given up to seize the initiative. Null for the rest. */
+/** How others see a card that leaves a hand face down: a copy, a card given up to seize the initiative, or The Prodigal One's discard. Null for the rest. */
 export function faceDown(c: Choice): string | null {
+  if (c.kind === "prelude" && LIGHTS.includes(c.card)) return `Use ${cardTitle(c.card)}, discarding a card`;
   if (c.kind === "play" && c.mode === "copy") return "Copy with a card face down";
   if (c.kind === "seize" && c.card) return "Seize the initiative with a card face down";
   return null;
@@ -110,7 +111,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
     return [`${GOLEMS[kind]} Golem`, ["Destroy nothing", "Repair nothing more", "Move no ships", "Gain nothing"][kind]];
   },
   liaison: ["Liaisons", "Gain nothing"],
-  speakers: ["Stone-Speakers", "Keep my turn"],
+  speakers: ["Stone-Speakers", KIT ? "Don't roll the event die" : "Keep my turn"],
   ships: (t, _, who) => ["Requisition Ships", `Leave ${who(t.regents[0])}'s ships`],
   rebel: ["Leave the Empire?", "Stay in the Empire"],
   revolt: (t) => ["Free States Revolt", `Gain no more ${t.r}`],
@@ -158,6 +159,33 @@ function words(g: Game, who: (s: number) => string): Words | undefined {
   const t = g.stack.at(-1);
   const ask = t && (STOPS[t.t] as Ask<Task["t"]> | undefined);
   return typeof ask === "function" ? ask(t as never, g, who) : ask;
+}
+
+/** Options that share a row: what they match, then the row's words and the button's as replacements. */
+const ROWS: { [K in Choice["kind"]]?: [RegExp, row: string, button: string] } = {
+  agenda: [/^(Declare .* with marker) (.*)$/, "$1", "$2"],
+  ask: [/^Ask for (.*) in return$/, "In return, ask for", "$1"],
+  bodies: [/^(Call Bodies at) (.*)$/, "$1", "$2"],
+  build: [/^Build a (.*) at (.*?)(, paying .*| with the .*)?$/, "Build at $2", "$1$3"],
+  captive: [/^(Return a Captive of .*?)(?: for (material|fuel|weapon|relic|psionic))?$/, "$1 for", "$2"],
+  fief: [/^(Claim a Fief over .* with a Seat at) (.*)$/, "$1", "$2"],
+  foil: [/^(Guess Conspiracy \d+ is) (.*)$/, "$1", "$2"],
+  force: [/^(Return .* to give) (.*)$/, "$1", "$2"],
+  manipulate: [/^(Take a card from .* for my) (.*)$/, "$1", "$2"],
+  offer: [/^(Propose to .*, giving) (.*)$/, "$1", "$2"],
+  prelude: [/^(Use .*, discarding my) (.*)$/, "$1", "$2"],
+  settle: [/^Place a (.*) at (.*)$/, "Place at $2", "$1"],
+  spirits: [/^(Call Spirits at) (.*)$/, "$1", "$2"],
+  station: [/^(Place a ship at) (.*)$/, "$1", "$2"],
+  swap: [/^(Swap .* for .*'s) (.*)$/, "$1", "$2"],
+  tax: [/^(Tax .*) at (.*?)( like it's Loyal)?( for .*| \(the supply is out\))?$/, "$1$3 at", "$2$4"],
+};
+
+/** The row that an option described as `text` can share, and its button there. */
+export function row(c: Choice, text: string): [row: string, button: string] | null {
+  const [match, words, button] = ROWS[c.kind] ?? [];
+  if (!match?.test(text)) return null;
+  return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^./, (x) => x.toUpperCase())];
 }
 
 /** What the current decision is about, for its header. */
@@ -252,9 +280,11 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (c.ambition) return `Use ${cardTitle(c.card)} to declare ${c.ambition}`;
       if (c.card === "L24") return `Spend ${trophy(g, c.slot!, c.target!, whom)} to influence`;
       if (c.card === "L25") return `Spend a Captive of ${whom(c.target!)} to secure`;
-      const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${g.court[c.target].card.name}` : `by ${cardName(g.played[c.target].card)}`;
+      const by = (x: Game["played"][number]) => (x.up || x.seat === seat ? cardName(x.card) : `${who(x.seat)}'s face-down card`);
+      const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${g.court[c.target].card.name}` : `by ${by(g.played[c.target])}`;
       const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, target].filter(Boolean).join(" ");
-      return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}`;
+      const cost = LIGHTS.includes(c.card) ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}` : "";
+      return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
     }
     case "captive":
       return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;
@@ -442,7 +472,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "snatch":
       return `Take ${golem(g, c.golem, at)}${keys(g, g.ransom(c.golem))}`;
     case "hush":
-      return "Hush the Stone-Speakers, ending the turn";
+      if (KIT) return "Roll the event die";
+      return `End my turn and roll the event die${c.golems?.length ? `, taking ${new Intl.ListFormat("en").format(c.golems.map((x) => golem(g, x, at)))}` : ""}`;
     case "recover":
       return `Recover a Guild card under ${court(c.card)}`;
     case "fief":
@@ -534,7 +565,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "harvest":
       return `Harvest Blight at ${at(c.system)} for ${c.as}`;
     case "manipulate":
-      return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : ""}`;
+      return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : " and give it back"}`;
     case "pacify":
       return "Pacify the damaged ships where I rule";
     case "worship":

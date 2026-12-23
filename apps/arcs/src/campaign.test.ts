@@ -4,7 +4,7 @@ import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TWISTED, WELL } from "./cam
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { describe, say } from "./describe.ts";
+import { describe, row, say } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, isGate, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -5454,4 +5454,12 @@ test("F2404 Judge's Chosen: builds their own ships at the Judge's Flagship, 2 wi
   assert.ok(g.actions(1, ["tax"]).some((c) => c.kind === "tax" && c.system === s && c.slot === slot));
   g.act(1, { kind: "tax", system: s, slot });
   assert.equal(g.players[1].captives[2], 0);
+});
+
+test("options that differ in their last words share a row", () => {
+  const tax = { kind: "tax", system: 1, slot: 0 } as const;
+  assert.deepEqual(row(tax, "Tax a Rival's city at 1 weapon like it's Loyal (the supply is out)"), ["Tax a Rival's city like it's Loyal at", "1 weapon (the supply is out)"]);
+  assert.deepEqual(row({ kind: "build", system: 1, piece: "city" }, "Build a cloud city at 5 relic, paying relic"), ["Build at 5 relic", "Cloud city, paying relic"]);
+  assert.deepEqual(row({ kind: "captive", owner: 1, resource: null }, "Return a Captive of Teal"), ["Return a Captive of Teal for", "Nothing"]);
+  assert.equal(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take a card from Teal and give it back"), null);
 });

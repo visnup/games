@@ -427,7 +427,7 @@ export const WELL = 7;
 export const ARSENAL = 99;
 const VAULT = 100;
 /** The Young Light and The Prodigal One. */
-const LIGHTS = ["F816", "F818", "F825"];
+export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
 const ARMS = ["F1505", "F1506"];
 /** The Steward's prints of Imperial Defectors. */

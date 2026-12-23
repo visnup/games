@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useMemo, useState } from "react";
-import { asks, cardName, describe, FATE_NAMES, place } from "../describe.ts";
+import { asks, cardName, describe, FATE_NAMES, place, row } from "../describe.ts";
 import OBJECTIVES from "../objectives.json";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -197,12 +197,11 @@ export function Prompt({
     const moves = of(options, "move");
     const battles = of(options, "battle");
     const event = options.find((o) => o.c.kind === "event");
-    const rest = options.filter((o) => !["move", "battle", "settle", "slipstream", "force"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
-    const settles = Map.groupBy(of(options, "settle"), (o) => o.c.system);
-    // Call to Order: "Return 1 Favor to force Gold to give" over a button for each thing to give
-    const forces = Map.groupBy(
-      of(options, "force").map((o) => ({ ...o, text: describe(game, seat, o.c, who).split(" to give ") })),
-      (o) => `${o.text[0]} to give`,
+    const rest = options.filter((o) => !["move", "battle", "slipstream"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
+    // "Propose to Teal, giving" beside a button for each thing to give
+    const rows = Map.groupBy(
+      rest.map((o) => ({ ...o, shares: row(o.c, describe(game, seat, o.c, who)) })),
+      (o) => o.shares?.[0] ?? o.i,
     );
     const cards = Map.groupBy(
       options.filter((o) => played(o.c)),
@@ -243,28 +242,6 @@ export function Prompt({
                 ))}
               </li>
             ))}
-          {[...settles].map(([system, places]) => (
-            <li key={`settle-${system}`} className="flex flex-wrap items-center gap-1">
-              <span className="mr-auto pl-2 text-sm">
-                <WithIcons text={place(system, game)} color={SEATS[seat]} />
-              </span>
-              {places.map(({ c, i }) => (
-                <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                  {c.piece === "city" ? "City" : "Starport"}
-                </button>
-              ))}
-            </li>
-          ))}
-          {[...forces].map(([label, gives]) => (
-            <li key={label} className="flex flex-wrap items-center justify-end gap-1">
-              <span className="mr-auto pl-2 text-sm">{label}</span>
-              {gives.map(({ text, i }) => (
-                <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                  <WithIcons text={text[1].replace(/^./, (x) => x.toUpperCase())} color={SEATS[seat]} />
-                </button>
-              ))}
-            </li>
-          ))}
           {[...slips.keys()].map((to) => (
             <li key={`slip-${to}`}>
               <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: null, to })}>
@@ -272,23 +249,24 @@ export function Prompt({
               </button>
             </li>
           ))}
-          {rest.map((o) => {
-            if (o.c.kind !== "bodies" && o.c.kind !== "spirits") return button(o);
-            const calls = of(options, o.c.kind);
-            if (calls.length === 1) return button(o);
+          {[...rows].map(([label, shared]) => {
+            if (shared.length === 1) return button(shared[0]);
+            // Mind Managers takes a card nobody has seen, so its options for one card of yours look the same
+            const blind = shared[0].c.kind === "manipulate";
+            const at = (c: Choice) => ("system" in c && c.system) || 0;
             return (
-              calls[0].i === o.i && (
-                <li key={o.i} className="flex flex-wrap items-center justify-end gap-1">
-                  <span className="mr-auto pl-2 text-sm">{o.c.kind === "bodies" ? "Call Bodies at" : "Call Spirits at"}</span>
-                  {calls
-                    .sort((a, b) => a.c.system - b.c.system)
-                    .map(({ c, i }) => (
-                      <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                        <WithIcons text={place(c.system, game)} />
-                      </button>
-                    ))}
-                </li>
-              )
+              <li key={label} className="flex flex-wrap items-center justify-end gap-1">
+                <span className="mr-auto pl-2 text-sm">
+                  <WithIcons text={`${label}`} color={SEATS[seat]} />
+                </span>
+                {[...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
+                  .sort(([a], [b]) => at(a.c) - at(b.c))
+                  .map((same) => (
+                    <button key={same[0].i} className="option px-2 py-1 text-sm" onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}>
+                      <WithIcons text={same[0].shares![1]} color={SEATS[seat]} />
+                    </button>
+                  ))}
+              </li>
             );
           })}
         </ul>
