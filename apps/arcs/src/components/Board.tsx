@@ -559,11 +559,15 @@ function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s:
           <tr className="opacity-60">
             <th />
             <th className={`${cell} font-normal`}>From</th>
-            {scoring.map(({ of }) => (
-              <th key={of} className={`${cell} font-normal capitalize`} data-tip={of === "grand" ? "Power for grand ambitions" : undefined}>
-                {AMBITIONS.includes(of as Ambition) ? <AmbitionIcon a={of as Ambition} className="size-4" /> : of}
-              </th>
-            ))}
+            {scoring.map(({ of }) => {
+              const alt = ALTS.find((x) => x.name.toLowerCase() === of);
+              return (
+                <th key={of} className={`${cell} font-normal whitespace-nowrap`} data-tip={of === "grand" ? "Grand ambitions" : of.replace(/^./, (x) => x.toUpperCase())}>
+                  {alt && "↳"}
+                  {of === "grand" ? "Grand" : <AmbitionIcon a={alt?.box ?? (of as Ambition)} className="pointer-events-none size-4" />}
+                </th>
+              );
+            })}
             <th className={`${cell} font-normal`}>Power</th>
           </tr>
         </thead>
