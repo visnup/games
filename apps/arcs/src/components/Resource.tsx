@@ -103,7 +103,7 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
             <clipPath id={`${name}-print`}>
               <path d={shape.d} />
             </clipPath>
-            <image href={`/prints/${file}.png`} {...PRINTS[name].box} transform={shape.transform} clipPath={`url(#${name}-print)`} opacity={0.55} preserveAspectRatio="none" />
+            <image href={`/prints/${file}.png`} {...PRINTS[name].box} transform={shape.transform} clipPath={`url(#${name}-print)`} opacity={file === "4" ? 0.85 : 0.55} preserveAspectRatio="none" />
           </>
         )}
         {shape.light && <path d={shape.light} fillOpacity={0.2} stroke={color} strokeWidth={6} strokeLinejoin="round" />}
