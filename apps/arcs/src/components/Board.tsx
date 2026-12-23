@@ -711,7 +711,7 @@ function Seats({
             <div className="flex items-baseline gap-2">
               <b className="truncate">
                 <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-                {bot(p.seat) && ` (${bot(p.seat)})`}
+                {bot(p.seat) && <span className="font-normal opacity-60"> {bot(p.seat)}</span>}
                 {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
                 {take && bot(p.seat) && (
                   <button className="quiet ml-2 px-1.5 py-0 align-[1px] text-xs font-normal" onClick={() => take(p.seat)}>
