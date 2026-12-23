@@ -22,3 +22,13 @@ for (const [i, name] of [
     await expect(page.locator("[data-system]").first()).toBeAttached();
     await expect(page).toHaveScreenshot({ clip: { x: 0, y: 0, width: 340, height: 340 } });
   });
+
+test("panning stops with the map's edge in the middle", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 1000 });
+  await page.goto("/-/test/ships");
+  const map = page.getByRole("img", { name: "The map", exact: true });
+  await expect(map).toBeVisible();
+  await page.mouse.move(500, 500);
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(-1001, 1);
+  await expect.poll(async () => (await map.boundingBox())!.x).toBeCloseTo(500, -1);
+});
