@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { Campaign } from "../campaign.ts";
-import type { Game } from "../game.ts";
+import type { Decision, Game } from "../game.ts";
 import { replay } from "../replay.ts";
 
 test.describe.configure({ mode: "parallel" });
@@ -26,10 +26,7 @@ test("a reload keeps your seat", async ({ page }) => {
 
 test("moves ships on the map", async ({ page }) => {
   test.setTimeout(8e3);
-  await page.goto(`/${randomUUID()}`);
-  const start = page.getByRole("button", { name: "Start 3-player game" });
-  await expect(start).toBeVisible();
-  await start.click();
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
   const move = page.getByRole("button", { name: "Move", exact: true });
   // a lit system, then a lit neighbor
   await play(page, move, (k) => [k.lit, k.option, k.confirm, k.end]);
@@ -86,15 +83,15 @@ test("plays a campaign's Act 3", async ({ page }) => {
 });
 
 /** Seats `page` at a game Medium has played for everyone until `there`. */
-async function startAt(page: Page, { bots, campaign }: { bots: ("default" | "hard")[]; campaign?: boolean }, there: (g: Game) => boolean) {
+async function startAt(page: Page, { bots, campaign }: { bots: ("default" | "hard")[]; campaign?: boolean }, there: (g: Game, d: Decision) => boolean) {
   let seed = 0;
   let picks = -1;
   let made: number[] = [];
   // a base game can end before its last chapter
   while (picks < 0) {
     let n = 0;
-    ({ made } = replay({ players: bots.length + 1, seed: ++seed, bots: ["default", ...bots.map(() => "default")], campaign }, [], {}, (g) => {
-      if (picks < 0 && there(g)) picks = n;
+    ({ made } = replay({ players: bots.length + 1, seed: ++seed, bots: ["default", ...bots.map(() => "default")], campaign }, [], {}, (g, d) => {
+      if (picks < 0 && there(g, d)) picks = n;
       n++;
     }));
   }
