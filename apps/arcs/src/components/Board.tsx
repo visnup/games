@@ -995,7 +995,7 @@ function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
   return (
     <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full" aria-label="Flagship board">
       {UPGRADE_CARDS.map(({ id, name, text }, i) => (
-        <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}.\nIts Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`}>
+        <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}.\nIts Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`} data-nowrap>
           <rect x={i * 40} width={40} height={67} fill="transparent" />
           {slot(f.armor[i], ARMOR_AT[i], i * 40, 0)}
           {slot(f.upgrades[i], UPGRADE_AT[i], i * 40, 24)}
