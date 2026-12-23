@@ -331,15 +331,13 @@ const BLIGHT =
 export function AmbitionIcon({ a, className }: { a: Ambition | Other; className: string }) {
   // as tall as `className` says, and as wide as the drawing
   const svg = { role: "img", "aria-label": a, className: `inline-block align-[-0.2em] ${className}`, style: { width: "auto" } };
+  // Tycoon's stack in a planet's ring, where the card gives each resource its own
   if (a === "edenguard")
     return (
-      <svg viewBox="0 0 440 256" {...svg}>
-        {["fuel", "material"].map((r, i) => (
-          <g key={r} transform={`translate(${i * 216})`}>
-            <Icon name={r} color="currentColor" x={8} y={44} width={168} height={168} />
-            <path d="M24 44A112 112 0 1 1 24 212" fill="none" stroke="currentColor" strokeWidth={20} />
-          </g>
-        ))}
+      <svg viewBox="0 0 256 256" {...svg}>
+        <Icon name="material" color="currentColor" x={16} y={22} width={126} height={126} />
+        <Icon name="fuel" color="currentColor" x={84} y={98} width={126} height={126} />
+        <path d="M64 28A118 118 0 1 1 64 228" fill="none" stroke="currentColor" strokeWidth={18} />
       </svg>
     );
   if (a === "blightkin")

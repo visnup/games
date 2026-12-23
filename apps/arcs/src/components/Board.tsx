@@ -1556,10 +1556,9 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
   const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
   return (
     <tr className={`group ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
-      <td className="w-1/3 py-0.5 pl-2 whitespace-nowrap">
+      <td className="w-1/3 py-0.5 pl-4 whitespace-nowrap">
         <div className={LINE_AFTER}>
           <span>
-            <span className="opacity-60">↳ </span>
             <AmbitionIcon a={alt.box === "tycoon" ? "edenguard" : "blightkin"} className="size-4" />{" "}
             <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
               {alt.name}
