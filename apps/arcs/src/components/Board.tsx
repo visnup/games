@@ -983,7 +983,7 @@ function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
   const slot = (p: { kind: "city" | "starport"; damaged: boolean } | null, r: string | null, x: number, y: number) => (
     <>
       <Building kind={p?.kind ?? "city"} color={p ? tint(game, seat) : undefined} x={x + 7} y={y} width={26} height={24} damaged={p?.damaged} />
-      {!p && r && <Resource r={r} x={x + 14.5} y={y + 9} width={11} height={11} opacity={0.8} />}
+      {!p && r && <Icon name={r} color="white" x={x + 14.5} y={y + 9} width={11} height={11} opacity={0.7} />}
       {!p && !r && (
         <text x={x + 20} y={y + 18} textAnchor="middle" className="fill-white/70 text-[7px]">
           Any
