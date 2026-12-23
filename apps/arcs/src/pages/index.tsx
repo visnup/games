@@ -44,8 +44,6 @@ export default function Home() {
           name="description"
           content="Play Arcs, the board game of fleets, cities, and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore, and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
         />
-        {/* Google takes a site's icon from its home page, and fills transparent corners with white */}
-        <link key="icon" rel="icon" href="/favicon-square.svg" type="image/svg+xml" />
         <link rel="canonical" href="https://arcs.place/" />
       </Head>
       <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
