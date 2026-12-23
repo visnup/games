@@ -175,6 +175,22 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.getByLabel("The Blighted Reach")).toBeChecked();
 });
 
+test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {
+  const url = `/${randomUUID()}`;
+  const [first, ...rest] = await Promise.all(Array.from({ length: 6 }, async () => (await browser.newContext()).newPage()));
+  await first.goto(url);
+  const bots = first.getByRole("button", { name: "Remove bot" });
+  await expect(bots).toHaveCount(2);
+  const sixth = rest.pop()!;
+  await Promise.all(rest.map((page) => page.goto(url)));
+  await expect(first.getByRole("button", { name: "Start 5-player game" })).toBeEnabled();
+  await expect(bots).toHaveCount(0);
+  await sixth.goto(url);
+  await expect(sixth.getByText("Every seat is taken.")).toBeVisible();
+  await rest[0].close({ runBeforeUnload: true });
+  await expect(sixth.getByRole("button", { name: "Start 5-player game" })).toBeVisible();
+});
+
 test("closing a tab leaves the table at once", async ({ browser }) => {
   const url = `/${randomUUID()}`;
   // browser.newPage()'s close would end its whole context before the page unloads

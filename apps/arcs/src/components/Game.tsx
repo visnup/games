@@ -1,6 +1,6 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
@@ -10,6 +10,9 @@ import { Board, type Level, LEVELS } from "./Board";
 import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
+
+/** The most people at a table, as in `convex/players.ts`. */
+const most = 5;
 
 export function Game({ table }: { table: string }) {
   const join = useMutation(api.players.join);
@@ -28,19 +31,21 @@ export function Game({ table }: { table: string }) {
     if (player) localStorage.setItem(`player ${table}`, player.id);
   }, [player, table]);
 
+  const sit = useCallback(() => {
+    // kept by table, so visiting another table doesn't give up a seat at this one, and a closed tab or another day keeps it
+    const id = (localStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
+    join({ table, id }).then((p) => {
+      // the name picked at another table, so a seat taken mid-game isn't nameless
+      const name = localStorage.getItem("name");
+      if (p && name) rename({ id: p.id, name });
+      setPlayer(p);
+    });
+  }, [join, rename, table]);
   useEffect(() => {
-    if (!player && !joining.current) {
-      joining.current = true;
-      // kept by table, so visiting another table doesn't give up a seat at this one, and a closed tab or another day keeps it
-      const id = (localStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
-      join({ table, id }).then((p) => {
-        // the name picked at another table, so a seat taken mid-game isn't nameless
-        const name = localStorage.getItem("name");
-        if (p && name) rename({ id: p.id, name });
-        setPlayer(p);
-      });
-    }
-  }, [join, rename, table, player]);
+    if (joining.current) return;
+    joining.current = true;
+    sit();
+  }, [sit]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -74,21 +79,35 @@ export function Game({ table }: { table: string }) {
   if (player === null)
     return game ? (
       <>
-        <p className="m-0 pt-3 text-center text-sm opacity-75">Every seat is taken, so you&apos;re watching.</p>
+        <Full table={table} sit={sit} className="m-0 pt-3 text-center text-sm opacity-75">
+          Every seat is taken, so you&apos;re watching.
+        </Full>
         <Board key={game._id} game={game} />
       </>
     ) : (
-      <p className={notice}>Every seat is taken.</p>
+      <Full table={table} sit={sit} className={notice}>
+        Every seat is taken.
+      </Full>
     );
   if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
+}
+
+/** Says the table is full, and sits you down once someone leaves. */
+function Full({ table, sit, className, children }: { table: string; sit: () => void; className: string; children: ReactNode }) {
+  const active = useActive(table);
+  const free = !!active && active.length < most;
+  useEffect(() => {
+    if (free) sit();
+  }, [free, sit]);
+  return <p className={className}>{children}</p>;
 }
 
 type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { bots, leaders, campaign, split } = settings;
+  const { leaders, campaign, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -115,6 +134,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   }, [rename, me, name]);
   const [step, setStep] = useState(stepSpeed);
   const players = useActive(table) ?? [];
+  const seats = campaign ? 4 : most;
+  // people come before bots, and a bot is back once they leave
+  const bots = settings.bots.slice(0, Math.max(0, seats - players.length));
   const total = players.length + bots.length;
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
   return (
@@ -164,7 +186,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </button>
             </li>
           ))}
-          {total < (campaign ? 4 : 5) && (
+          {total < seats && (
             <li>
               <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
                 + Add a bot
@@ -178,7 +200,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
-          <input type="checkbox" className="size-4" checked={campaign} disabled={!campaign && total > 4} onChange={(e) => set({ campaign: e.target.checked })} />
+          <input type="checkbox" className="size-4" checked={campaign} disabled={!campaign && players.length > 4} onChange={(e) => set({ campaign: e.target.checked })} />
         </label>
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
@@ -201,7 +223,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </label>
         <button
           className="primary mt-5 w-full py-2 text-lg"
-          disabled={total < 2 || total > (campaign ? 4 : 5)}
+          disabled={total < 2 || total > seats}
           onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, versions: JSON.parse(process.env.VERSIONS!) })}
         >
           Start {total}-player game
