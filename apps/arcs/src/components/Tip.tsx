@@ -48,6 +48,8 @@ export function Tip() {
     const click = (e: MouseEvent) => {
       const card = (e.target as Element).closest?.("[data-card]");
       const button = card?.parentElement?.closest("button");
+      // a Flagship's lit slot is a button inside its card's hover: its options open where the card would be
+      if (touch && (e.target as Element).closest?.("[data-card] [role=button]")) hide();
       if (!touch || !button) return;
       e.preventDefault();
       e.stopPropagation();

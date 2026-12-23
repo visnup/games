@@ -14,12 +14,12 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
-import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
+import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, tint } from "./seats";
-import { hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, unpick } from "./Prompt";
+import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
@@ -216,6 +216,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
+  // the planets that build the Flagship slot under the pointer
+  const [sites, setSites] = useState<number[]>([]);
   // a turn that ran out of actions, until its player confirms it
   const held = caught ? saved.held : undefined;
   const confirm = useMutation(api.games.confirm);
@@ -301,12 +303,29 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             gone={gone}
             decision={mine}
             choose={choose}
-
+            aboard={picking.aboard}
+            setAboard={(aboard) => setPicking({ at: null, to: null, aboard })}
+            setSites={setSites}
             take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
             only={wide && seat >= 0 ? "others" : undefined}
           />
           {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
-          {wide && seat >= 0 && <Seats game={game} who={who} bot={bot} turn={held ?? decision?.seat ?? null} you={seat} gone={gone} decision={mine} choose={choose} only="you" />}
+          {wide && seat >= 0 && (
+            <Seats
+              game={game}
+              who={who}
+              bot={bot}
+              turn={held ?? decision?.seat ?? null}
+              you={seat}
+              gone={gone}
+              decision={mine}
+              choose={choose}
+              aboard={picking.aboard}
+              setAboard={(aboard) => setPicking({ at: null, to: null, aboard })}
+              setSites={setSites}
+              only="you"
+            />
+          )}
         </div>
         {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
         <div className="relative -mx-2 h-[min(100vw,75svh)] min-[640px]:contents">
@@ -336,7 +355,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
               seat={seat}
               who={who}
               lit={lit(mine, picking)}
-              picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
+              picked={[...(mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)), ...sites]}
               onPick={(s) => setPicking(pick(mine, picking, s))}
             />
           </Canvas>
@@ -685,6 +704,9 @@ function Seats({
   gone,
   decision,
   choose,
+  aboard,
+  setAboard,
+  setSites,
   take,
   only,
 }: {
@@ -696,6 +718,11 @@ function Seats({
   gone: number[];
   decision: Decision | null;
   choose: (i: number) => void;
+  /** The slot picked on your Flagship board. */
+  aboard?: Slot;
+  setAboard: (s?: Slot) => void;
+  /** Shows planets on the map. */
+  setSites: (systems: number[]) => void;
   /** A watcher's way to take a bot's seat. */
   take?: (seat: number) => void;
   /** Just your seat, or everyone else's. */
@@ -750,7 +777,7 @@ function Seats({
             </div>
             {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
             <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
-            {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} />}
+            {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} setSites={setSites} />}
             <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                 <CardBack />
@@ -976,29 +1003,68 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
 /** Each Upgrade's color on the printed Flagship board, lightened to read as text. */
 const UPGRADE_COLORS = ["#b3b05a", "#cbbfb3", "#7fb6c7", "#e8705c", "#e6a53a", "#d5d5d5"];
 
-/** A Flagship board like the game's: each Upgrade's building with its Armor's above it, or the type of planet it builds at. */
-function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
+/** A Flagship board like the game's: each Upgrade's building with its Armor's above it, or the type of planet it builds at. A slot an option builds or repairs is lit, and hovering an empty one shows its planets on the map. */
+function FlagshipBoard({
+  game,
+  seat,
+  decision,
+  choose,
+  picked,
+  setPicked,
+  setSites,
+}: {
+  game: Campaign;
+  seat: number;
+  decision: Decision | null;
+  choose: (i: number) => void;
+  picked?: Slot;
+  setPicked: (s?: Slot) => void;
+  setSites: (systems: number[]) => void;
+}) {
   const f = game.flagship[seat];
   if (!f) return null;
-  const slot = (p: { kind: "city" | "starport"; damaged: boolean } | null, r: string | null, x: number, y: number) => (
-    <>
-      <Building kind={p?.kind ?? "city"} color={p ? tint(game, seat) : undefined} x={x + 7} y={y} width={26} height={24} damaged={p?.damaged} />
-      {!p && r && <Icon name={r} color="white" x={x + (r === "relic" ? 13.7 : 14.5)} y={y + 9} width={11} height={11} opacity={0.7} />}
-      {!p && !r && (
-        <text x={x + 20} y={y + 18} textAnchor="middle" className="fill-white/70 text-[7px]">
-          Any
-        </text>
-      )}
-    </>
-  );
+  const slot = (i: number, armor: boolean) => {
+    const p = (armor ? f.armor : f.upgrades)[i];
+    const r = (armor ? ARMOR_AT : UPGRADE_AT)[i];
+    const [x, y] = [i * 40, armor ? 0 : 24];
+    const options = decision ? aboard(decision, { slot: i, armor }) : [];
+    const chosen = !!decision && picked?.slot === i && picked.armor === armor;
+    const label = `${p ? "Repair" : "Build"} ${UPGRADE_CARDS[i].name}${armor ? " Armor" : ""}`;
+    return (
+      <g
+        onPointerEnter={() => setSites(p ? [] : Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s] && TYPE[s] && (!r || TYPE[s] === r)))}
+        // a tap's highlight stays until the next
+        onPointerLeave={(e) => (e.pointerType === "touch" ? addEventListener("pointerover", () => setSites([]), { once: true, capture: true }) : setSites([]))}
+      >
+        <Building kind={p?.kind ?? "city"} color={p ? tint(game, seat) : undefined} x={x + 7} y={y} width={26} height={24} damaged={p?.damaged} />
+        {!p && r && <Icon name={r} color="white" x={x + (r === "relic" ? 13.7 : 14.5)} y={y + 9} width={11} height={11} opacity={0.7} />}
+        {!p && !r && (
+          <text x={x + 20} y={y + 18} textAnchor="middle" className="fill-white/70 text-[7px]">
+            Any
+          </text>
+        )}
+        {options.length > 0 && (
+          <g role="button" aria-label={label} aria-pressed={chosen} className="cursor-pointer" onClick={() => (options.length === 1 ? choose(options[0].i) : setPicked(chosen ? undefined : { slot: i, armor }))}>
+            <path
+              d={p?.kind === "starport" ? `M${x + 20} ${y + 22}l-11 -20h22z` : `M${x + 20} ${y + 2}l11 20h-22z`}
+              strokeLinejoin="round"
+              className={`fill-accent/15 stroke-accent stroke-2 drop-shadow-[0_0_4px_var(--accent)] ${chosen ? "" : "animate-pulse"}`}
+            />
+            <rect x={x} y={y} width={40} height={24} fill="transparent" />
+          </g>
+        )}
+        {!options.length && <rect x={x} y={y} width={40} height={24} fill="transparent" />}
+      </g>
+    );
+  };
   const holds = (p: { kind: string; damaged: boolean } | null, r: string | null) => (p ? `a ${p.damaged ? "damaged " : ""}${p.kind}` : `builds at ${r ? `a ${r}` : "any"} planet`);
   return (
     <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full" aria-label="Flagship board">
       {UPGRADE_CARDS.map(({ id, name, text }, i) => (
         <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}.\nIts Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`} data-nowrap>
           <rect x={i * 40} width={40} height={67} fill="transparent" />
-          {slot(f.armor[i], ARMOR_AT[i], i * 40, 0)}
-          {slot(f.upgrades[i], UPGRADE_AT[i], i * 40, 24)}
+          {slot(i, true)}
+          {slot(i, false)}
           <text textAnchor="middle" fill={UPGRADE_COLORS[i]} className="text-[8px]">
             {name.split(" ").map((word, k) => (
               <tspan key={word} x={i * 40 + 20} y={56 + k * 8}>

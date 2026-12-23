@@ -20,7 +20,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - A card's preview shows its errata and FAQ beside it, or under it on a phone. `node scripts/notes.ts` writes them to `src/notes.json` from the cards repo, by the id in the image's name. The page loads that file with the first preview.
 - `describe.ts` says each option in words. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map.
 - To move, click a lit system, then a lit neighbor, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
-- Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, and a lit system on the map. Only moves and battles need a component.
+- Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, builds and repairs on your Flagship board's slots, and a lit system on the map. Only moves and battles need a component.
 - Few people seize. So your turn opens on its actions, with "Seize the initiative…" as one option (`unseized` in `replay.ts`). Any other option saves two picks: not seizing, then that option. When Galactic Bards could declare first, the board asks about seizing on its own.
 - Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third.
 - The log, in the right column, says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.

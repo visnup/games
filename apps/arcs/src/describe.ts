@@ -1,4 +1,4 @@
-import { ARSENAL, type Campaign, type Deal, GOLEMS, HOARD, hidden, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
@@ -56,6 +56,16 @@ function ships(c: { fresh: number; damaged: number; imperial?: [number, number];
   return [loyal, ...of(c.imperial, "Imperial"), ...of(judged, "Judge's"), c.judged?.[2] && "the Judge's Flagship"].filter(Boolean).join(", ");
 }
 const of = (k: [number, number] | undefined, whose: string) => (k ?? [0, 0]).map((n, i) => n && `${n} ${i ? "damaged " : ""}${whose} ship${n > 1 ? "s" : ""}`);
+
+/** What's built on a Flagship, an Upgrade a line. */
+export function outfitted(f: Flagship) {
+  const lines = f.upgrades.flatMap((up, i) => {
+    if (!up) return [];
+    const [piece, armor] = [up, f.armor[i]].map((p) => p && `${p.damaged ? "damaged " : ""}${p.kind}`);
+    return [`${UPGRADES[i]}: ${piece}${armor ? `, with ${armor} Armor` : ""}`];
+  });
+  return lines.join("\n") || "No Upgrades";
+}
 
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {

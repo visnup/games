@@ -149,6 +149,14 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   }
 }
 
+test("a Flagship's lit slot offers its builds", async ({ page }) => {
+  await page.goto("/-/test/game?campaign&seed=1&at=438&seat=0");
+  await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
+  await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
+  await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
+  await expect(page.locator("[data-decision] .option").first()).toHaveText(/Slipstream/);
+});
+
 test("two people at one table each see the game", async ({ browser }) => {
   const table = randomUUID();
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);

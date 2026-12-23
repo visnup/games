@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
-import { place } from "../describe.ts";
+import { outfitted, place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
 import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
@@ -987,8 +987,11 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
           const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
-              <g transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}>
-                {f.icon === "flagship" && <title>{`${who(f.seat)}'s Flagship`}</title>}
+              <g
+                data-tip={f.icon === "flagship" && game instanceof Campaign ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase()) : undefined}
+                data-nowrap
+                transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}
+              >
                 {f.icon === "blight" ? (
                   <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
                 ) : (

@@ -35,11 +35,18 @@ export function how(c: Choice) {
   return "Seize";
 }
 
-/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. */
-export type Picking = { at: number | null; to: number | null };
+/** A Flagship board's slot. */
+export type Slot = { slot: number; armor: boolean };
+
+/** Where the map stands while picking: a system, and a move's destination from it. A Slipstream has only the destination. `aboard` is a slot picked on the Flagship board instead. */
+export type Picking = { at: number | null; to: number | null; aboard?: Slot };
 
 /** `picking` a step earlier, or null when nothing's picked. */
-export const unpick = ({ at, to }: Picking): Picking | null => (at === null && to === null ? null : { at: to === null ? null : at, to: null });
+export const unpick = ({ at, to, aboard }: Picking): Picking | null => (at === null && to === null && !aboard ? null : { at: to === null ? null : at, to: null });
+
+/** The options that build or repair at a Flagship board's slot. */
+export const aboard = (d: Decision, { slot, armor }: Slot): Option[] =>
+  d.options.flatMap((c, i) => ((c.kind === "upgrade" || c.kind === "outfit" || c.kind === "refit") && c.slot === slot && c.armor === armor ? [{ c, i }] : []));
 
 /** The one system a Catapult's next leg leaves from: every option is to stop or to move on from there. */
 export function onward(d: Decision | null) {
@@ -146,6 +153,24 @@ export function Prompt({
     );
   const rerolls = of(options, "reroll");
   if (rerolls.length === options.length && rerolls.length > 1) return <Reroll header={header("Reroll skirmish dice?")} options={rerolls} choose={choose} />;
+  if (picking.aboard)
+    return (
+      <>
+        <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
+          <h2 className="label m-0">On your Flagship</h2>
+        </div>
+        <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
+          {aboard(decision, picking.aboard).map(({ c, i }) => (
+            <li key={i}>
+              <button className="option w-full px-2 text-left" onClick={() => choose(i)}>
+                <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+                {(c.kind === "upgrade" || c.kind === "outfit") && <span className="block text-xs opacity-75">{ABOARD[c.piece]}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
   if (at === null && to !== null)
     return (
