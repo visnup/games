@@ -103,7 +103,7 @@ export function Prompt({
   };
   const header = (title: string) => (
     <>
-      <div className="mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
+      <div className="relative mb-2 flex min-h-[1.9rem] items-center justify-between gap-2 pr-14">
         <h2 className="label m-0 text-accent opacity-100">
           {title}
           {turn && (
@@ -298,7 +298,7 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
   const [shown, setHint] = useState<{ decision: Decision; text: string } | null>(null);
   const hint = shown?.decision === decision ? shown.text : null;
   return (
-    <span className="relative">
+    <>
       <button
         className="quiet text-sm"
         aria-expanded={hint !== null}
@@ -313,11 +313,11 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
         Hint
       </button>
       {hint && (
-        <span role="status" className="absolute top-1/2 right-full z-20 mr-1 w-max -translate-y-1/2 max-w-64 rounded-md bg-neutral-950 px-2 py-1 text-xs leading-snug shadow-lg">
+        <span role="status" className="absolute top-1/2 right-28 left-0 z-20 ml-auto w-fit -translate-y-1/2 rounded-md bg-neutral-950 px-2 py-1 text-xs leading-snug shadow-lg">
           <WithIcons text={hint} />
         </span>
       )}
-    </span>
+    </>
   );
 }
 
