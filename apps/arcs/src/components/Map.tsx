@@ -504,11 +504,10 @@ export function Map({
         const middle = (span(s).a0 + span(s).a1) / 2;
         const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
         const marks = tokens(game, s, seat, who);
-        const [near, toward] = [planet ? planet.ships : at(s, 0.5), at(s, gate ? 0.6 : 0.12)];
+        const near = planet ? planet.ships : at(s, 0.5);
         // a planet runs on past the rim
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
-        const marked = marks.map((t) => ({ box: tokenBox(t), near: toward }));
-        const arrange = (fleets: Swimmer[][]) => {
+        const arrange = (fleets: Swimmer[][], fixed: Box[], marked: { box: Box; near: number[] }[]) => {
           let where = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
           // a gate's fleets sit either side of its number, taking turns
           if (gate && fleets.length > 1) {
@@ -545,17 +544,33 @@ export function Map({
           }
           return { fleets, where };
         };
-        let { fleets, where } = arrange(bySeat(swimmers(game, s, counts)));
-        // a gate too full for its fleets lines them up along its ring, around its tokens, or else crops them
-        if (gate && fleets.length && !where.clear) {
-          const rest = pack(area, fixed, marked);
-          const line = lineup(area, [...fixed, ...marked.map(({ box: [x0, y0, x1, y1] }, i) => [rest[i][0] + x0, rest[i][1] + y0, rest[i][0] + x1, rest[i][1] + y1])], fleets);
-          if (line) {
-            const anchors = line.map((ps) => [0, 1].map((k) => ps.reduce((t, p) => t + p[k], 0) / ps.length));
-            fleets = fleets.map((f, i) => f.map((x, j) => ({ ...x, at: line[i][j].map((v, k) => (v - anchors[i][k]) * Math.cos(((heading + (i % 2) * 180) * Math.PI) / 180)) })));
-            where = Object.assign([...anchors, ...rest], { clear: true });
-          }
-        }
+        const ships = bySeat(swimmers(game, s, counts));
+        // a gate's tokens go first, in its outer corners, taking turns from the `first`. Fleets that don't fit line up along the ring
+        const around = (first: number) => {
+          const corners = marks.map((t, i) => {
+            const a = (((i + first) % 2 ? area.a1 : area.a0) * Math.PI) / 180;
+            return { box: tokenBox(t), near: [GATES * Math.cos(a), GATES * Math.sin(a)] };
+          });
+          const rest = pack(area, fixed, corners);
+          const taken = [...fixed, ...corners.map(({ box: [x0, y0, x1, y1] }, i) => [rest[i][0] + x0, rest[i][1] + y0, rest[i][0] + x1, rest[i][1] + y1])];
+          const { fleets, where } = arrange(ships, taken, []);
+          const line = !where.clear && lineup(area, taken, fleets);
+          if (!line) return { fleets, where: Object.assign([...where, ...rest], { clear: where.clear }) };
+          const anchors = line.map((ps) => [0, 1].map((k) => ps.reduce((t, p) => t + p[k], 0) / ps.length));
+          return {
+            fleets: fleets.map((f, i) => f.map((x, j) => ({ ...x, at: line[i][j].map((v, k) => (v - anchors[i][k]) * Math.cos(((heading + (i % 2) * 180) * Math.PI) / 180)) }))),
+            where: Object.assign([...anchors, ...rest], { clear: true }),
+          };
+        };
+        const placed = gate
+          ? around(0)
+          : arrange(
+              ships,
+              fixed,
+              marks.map((t) => ({ box: tokenBox(t), near: at(s, 0.12) })),
+            );
+        const other = gate && marks.length && !placed.where.clear ? around(1) : placed;
+        const { fleets, where } = other.where.clear ? other : placed;
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
