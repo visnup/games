@@ -634,7 +634,8 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
           <Entry p={picks.at(-1)!} k={picks.length - 1} bold={false} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
         </ol>
       )}
-      <div className={`relative min-h-0 flex-1 flex-col ${folded ? "hidden" : "flex"}`}>
+      {/* clipped because Safari shows 1px of the entries above the sticky headers */}
+      <div className={`relative min-h-0 flex-1 flex-col [clip-path:inset(1px_0_0)] ${folded ? "hidden" : "flex"}`}>
         {/* hides entries scrolling under the sticky headers. Safari doesn't blur here */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table) from-70% to-transparent" />
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">

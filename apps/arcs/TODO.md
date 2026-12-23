@@ -71,7 +71,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 3. **The board's rough edges.**
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
-   - In Safari, about 1px of a log entry shows above the log's sticky header (`Log` in `Board.tsx`). The user tried several fixes, and none worked. Hypothesis, untested: the log starts at a fraction of a pixel (494.52 at 1280 by 900 in WebKit), so Safari rounds the scrolling entries and the strip over them differently. Next: put the log on a whole pixel and look again.
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
