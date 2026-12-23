@@ -9,3 +9,4 @@
 *.md
 pnpm-lock.yaml
 **/public/puzzles.json
+**/test/crowds.json

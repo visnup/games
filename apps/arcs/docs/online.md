@@ -60,7 +60,9 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `/-/test/game?seed=n` replays a game of Medium bots. `&at=` stops at a decision, `&seat=` picks whose view it is, and `&campaign` plays a campaign.
 - `/-/test/tokens` lays out every token, `/-/test/cards` every card and `/-/test/planets` every planet.
-- `/-/test/ships` packs fleets, with `?out=` for clusters out of play, `?gates=4,3` for each seat's ships in every gate and `?boxes` for the fleets' outlines. `src/components/Map.spec.ts` compares it with the screenshots beside it, taken on a Mac. `/-/test/arrows` draws the move arrows.
+- `/-/test/ships` packs fleets, with `?out=` for clusters out of play, `?gates=4,3` for each seat's ships in every gate and `?boxes` for the fleets' outlines. `/-/test/crowds` shows the most crowded systems from 280 of Medium's games. `scripts/crowded.ts` finds them. `src/components/Map.spec.ts` compares both pages with the screenshots beside it, taken on a Mac.
+- `src/components/arrange.ts` places the ships and tokens in a system with rivals, or one too full for its fleet's usual block. Each fleet is a block that faces its biggest rival. The blocks move at random to the spots that score best. A system starts from its last arrangement, so its fleets stay put as ships come and go.
+- `/-/test/arrows` draws the move arrows.
 
 ## Look
 

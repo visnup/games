@@ -1,3 +1,4 @@
+import { arrange } from "./arrange.ts";
 import { useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
@@ -11,7 +12,7 @@ import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, S
 const controller = (game: Game, s: number) => (game instanceof Campaign && game.fresh[s][game.E] ? game.E : game.controller(s));
 
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
-const [HOLE, GATES, RIM] = [92, 168, 312];
+const [HOLE, GATES, RIM] = [56, 168, 312];
 /** A rift: dark, with pale torn edges. */
 const RIFT = { fill: "#0c0a1c", stroke: "#cfc8b8", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
 /** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
@@ -143,7 +144,7 @@ const waves = (seed: number, counts: number[], t: number) => counts.reduce((sum,
  * The center's hole is torn, as on the printed map: its edge wobbles out and in, and slides along
  * itself further than a wave is long, so it overhangs.
  */
-const TORN = { out: 9, along: 16, counts: [6, 13, 19, 31, 47] };
+const TORN = { out: 5.5, along: 6, counts: [6, 13, 19, 31, 47] };
 const ringAt = (r: number, a: number) => {
   const t = (((((a + 90) % 360) + 360) % 360) / 360) as number;
   // a hand-drawn wobble
@@ -363,6 +364,22 @@ function remember<A extends unknown[], R>(f: (...args: A) => R) {
   };
 }
 
+/** Ships by seat, each packed apart so its color reads on its own, the smallest fleet first. */
+const bySeat = (ships: Swimmer[]) => (Object.values(Object.groupBy(ships, (f) => f.seat)) as Swimmer[][]).toSorted((a, b) => a.length - b.length);
+
+/** Each system's last arrangement, by the map it's on, for its next to stay near. */
+const arranged = new globalThis.Map<string, { key: string; seats: number[]; result: ReturnType<typeof arrange> }>();
+/** `arrange`, starting from how the system's `seats` last sat. */
+const rearrange = (id: string, seats: number[], crowd: Parameters<typeof arrange>[0]) => {
+  const key = JSON.stringify([seats, crowd]);
+  const last = arranged.get(id);
+  if (last?.key === key) return last.result;
+  const before = last && { fleets: seats.map((seat) => last.result.fleets[last.seats.indexOf(seat)]), score: last.result.score };
+  const result = arrange({ ...crowd, before });
+  arranged.set(id, { key, seats, result });
+  return result;
+};
+
 /** A planet's number, from the game's seed and its system. */
 const look = (seed: number, s: number) => (Math.imul(Math.imul(seed, 2654435761) ^ s, 2246822519) >>> 16) % 10007;
 
@@ -450,6 +467,32 @@ export function Map({
     while (out.length < n) out.push([out.at(-1)![0] + step, out.at(-1)![1]]);
     return out;
   };
+  /** Where a gate's number sits: halfway along its stretch of the torn edge of the center's hole. */
+  const tab = (s: number) => halfway(ring(HOLE, span(s).a0, span(s).a1).map((p) => p.split(",").map(Number)));
+  const twisted = game.fresh.length > TWISTED ? bySeat(swimmers(game, TWISTED, counts)) : [];
+  const inHole = twisted.length
+    ? rearrange(
+        `${seed} ${clusters.join()} ${TWISTED} ${counts}`,
+        twisted.map(([f]) => f.seat),
+        {
+          area: { a0: 0, a1: 360, r0: -HOLE, r1: HOLE + 4 },
+          gate: false,
+          // its name, then the gates' numbers
+          fixed: [[-26, -38, 26, -12], ...clusters.map((c) => tab(c * 4)).map(([x, y]) => [x - 12, y - 10, x + 12, y + 10])],
+          fleets: twisted.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
+          tokens: [],
+          near: [0, 10],
+          seed: TWISTED,
+        },
+      )
+    : null;
+  /** A fleet with a pose for each ship. */
+  const posed = (f: Swimmer[], poses: number[][]) =>
+    poses.map(([x, y, angle], j) => (
+      <g key={`${f[0].seat} ${j}`} transform={`translate(${x} ${y})`}>
+        <Fleets game={game} ships={[f[j]]} angle={angle} who={who} />
+      </g>
+    ));
   const [w, h] = [MAP_SIZE, MAP_SIZE];
   // each system's fleets by seat, filled while the systems draw, for move arrows to start from
   const fleetAt: Record<number, Record<number, { at: number[]; fleet: React.ReactNode; half: number[]; angle: number }>> = {};
@@ -491,15 +534,12 @@ export function Map({
         const control = controller(game, s);
         const gate = isGate(s);
         const planet = gate ? null : printed(s);
-        // a gate's number sits halfway along its stretch of the torn edge of the center's hole
-        const [tx, ty] = planet ? planet.icon : halfway(ring(HOLE, span(s).a0, span(s).a1).map((p) => p.split(",").map(Number)));
+        const [tx, ty] = planet ? planet.icon : tab(s);
         // Gate Ports, Gate Stations and Cloud Cities build past the slots
         const slots = Math.max(SLOTS[s], game.buildings[s].length);
         const buildings = spots(s, slots);
         const [lw, lh] = gate ? [24, 19.2] : [22, 22];
         const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
-        // each seat's ships pack apart, so its color reads on its own, the smallest fleet nearest the planet
-        const bySeat = (ships: Swimmer[]) => (Object.values(Object.groupBy(ships, (f) => f.seat)) as Swimmer[][]).toSorted((a, b) => a.length - b.length);
         // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
         const middle = (span(s).a0 + span(s).a1) / 2;
         const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
@@ -507,70 +547,29 @@ export function Map({
         const near = planet ? planet.ships : at(s, 0.5);
         // a planet runs on past the rim
         const area = { ...span(s), r1: gate ? GATES : 2 * RIM };
-        const arrange = (fleets: Swimmer[][], fixed: Box[], marked: { box: Box; near: number[] }[]) => {
-          let where = pack(area, fixed, [...fleets.map((f) => ({ box: fleetBox(f), turn: heading, near, group: true })), ...marked]);
-          // a gate's fleets sit either side of its number, taking turns
-          if (gate && fleets.length > 1) {
-            const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
-            const ends = [lw / 2 + 3, lw / 2 + 3];
-            const spread = pack(area, fixed, [
-              ...fleets.map((f, i) => {
-                const box = fleetBox(f);
-                const o = i % 2 ? -ends[1] - box[2] : ends[0] - box[0];
-                ends[i % 2] += box[2] - box[0] + 3;
-                return { box, turn: heading, near: [near[0] + c * o, near[1] + sn * o] };
-              }),
-              ...marked,
-            ]);
-            if (spread.clear) where = spread;
-          }
-          // placed one at a time, a fleet can take the room the others needed, so lay them out together, end to end or side by side, whichever sits nearer
-          if (!where.clear && fleets.length > 1) {
-            let nearest = Infinity;
-            for (const axis of [0, 1]) {
-              const boxes = fleets.map(fleetBox);
-              const sizes = boxes.map((b) => b[axis + 2] - b[axis]);
-              const total = sizes.reduce((t, x) => t + x, 3 * (fleets.length - 1));
-              const offsets = sizes.map((_, i) => -total / 2 + sizes.slice(0, i).reduce((t, x) => t + x + 3, 0) - boxes[i][axis]);
-              const [lo, hi] = [Math.min(...boxes.map((b) => b[1 - axis])), Math.max(...boxes.map((b) => b[3 - axis]))];
-              const together = pack(area, fixed, [{ box: axis ? [lo, -total / 2, hi, total / 2] : [-total / 2, lo, total / 2, hi], turn: heading, near }, ...marked]);
-              const [x, y] = together[0];
-              const d = Math.hypot(x - near[0], y - near[1]);
-              if (!together.clear || d >= nearest) continue;
-              nearest = d;
-              const [c, sn] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
-              where = Object.assign([...offsets.map((o) => (axis ? [x - sn * o, y + c * o] : [x + c * o, y + sn * o])), ...together.slice(1)], { clear: true });
-            }
-          }
-          return { fleets, where };
-        };
         const ships = bySeat(swimmers(game, s, counts));
-        // a gate's tokens go first, in its outer corners, taking turns from the `first`. Fleets that don't fit line up along the ring
-        const around = (first: number) => {
-          const corners = marks.map((t, i) => {
-            const a = (((i + first) % 2 ? area.a1 : area.a0) * Math.PI) / 180;
-            return { box: tokenBox(t), near: [GATES * Math.cos(a), GATES * Math.sin(a)] };
-          });
-          const rest = pack(area, fixed, corners);
-          const taken = [...fixed, ...corners.map(({ box: [x0, y0, x1, y1] }, i) => [rest[i][0] + x0, rest[i][1] + y0, rest[i][0] + x1, rest[i][1] + y1])];
-          const { fleets, where } = arrange(ships, taken, []);
-          const line = !where.clear && lineup(area, taken, fleets);
-          if (!line) return { fleets, where: Object.assign([...where, ...rest], { clear: where.clear }) };
-          const anchors = line.map((ps) => [0, 1].map((k) => ps.reduce((t, p) => t + p[k], 0) / ps.length));
-          return {
-            fleets: fleets.map((f, i) => f.map((x, j) => ({ ...x, at: line[i][j].map((v, k) => (v - anchors[i][k]) * Math.cos(((heading + (i % 2) * 180) * Math.PI) / 180)) }))),
-            where: Object.assign([...anchors, ...rest], { clear: true }),
-          };
-        };
-        const placed = gate
-          ? around(0)
-          : arrange(
-              ships,
-              fixed,
-              marks.map((t) => ({ box: tokenBox(t), near: at(s, 0.12) })),
-            );
-        const other = gate && marks.length && !placed.where.clear ? around(1) : placed;
-        const { fleets, where } = other.where.clear ? other : placed;
+        // a gate's tokens start in its outer corners, taking turns, and go before its fleet. A planet's go after
+        const corners = (i: number) => [0, 1].map((o) => polarAt(GATES, (i + o) % 2 ? area.a1 : area.a0));
+        const marked = marks.map((t, i) => ({ box: tokenBox(t), near: gate ? corners(i)[0] : at(s, 0.12) }));
+        const alone = ships.map((f) => ({ box: fleetBox(f), turn: heading, near }));
+        const packed = pack(area, fixed, gate ? [...marked, ...alone] : [...alone, ...marked]);
+        const crowd =
+          ships.length > 1 || (ships.length && !packed.clear)
+            ? rearrange(
+                `${seed} ${clusters.join()} ${s} ${counts}`,
+                ships.map(([f]) => f.seat),
+                {
+                  area,
+                  gate,
+                  fixed,
+                  fleets: ships.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
+                  tokens: marks.map((t, i) => ({ wide: !!t.src, near: gate ? corners(i) : [at(s, 0.12)] })),
+                  near,
+                  seed: s,
+                },
+              )
+            : null;
+        const spotted = crowd?.tokens ?? (gate ? packed.slice(0, marks.length) : packed.slice(ships.length));
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
@@ -662,18 +661,23 @@ export function Map({
               if (!b) return <Building key={i} kind="city" x={x0} y={y0} width={CITY[0]} height={CITY[1]} />;
               return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} damaged={b.damaged} />;
             })}
-            {boxes && fleets.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
-            {fleets.map((f, i) => {
-              const fleet = (
-                <g key={`fleet${f[0].seat}`} transform={`translate(${where[i].join(" ")})`}>
-                  <Fleets game={game} ships={f} angle={heading + (i % 2) * 180} boxes={boxes} who={who} />
+            {boxes && ships.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
+            {ships.map((f, i) => {
+              const block = crowd?.fleets[i];
+              const where = block ? [block.x, block.y] : packed[gate ? marks.length : 0];
+              const fleet = block ? (
+                <g key={`fleet${f[0].seat}`}>{posed(f, block.poses)}</g>
+              ) : (
+                <g key={`fleet${f[0].seat}`} transform={`translate(${where.join(" ")})`}>
+                  <Fleets game={game} ships={f} angle={heading} boxes={boxes} who={who} />
                 </g>
               );
-              (fleetAt[s] ??= {})[f[0].seat] = { at: where[i], fleet, half: block(f).map((v, j) => v / 2 + ART[j] + 10), angle: heading + (i % 2) * 180 };
+              const half = block?.half ?? blockSize(f).map((v, j) => v / 2 + ART[j]);
+              (fleetAt[s] ??= {})[f[0].seat] = { at: where, fleet, half: half.map((v) => v + 10), angle: block?.angle ?? heading };
               return fleet;
             })}
             {marks.map((t, i) => (
-              <g key={`token${i}`} transform={`translate(${where[fleets.length + i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
+              <g key={`token${i}`} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
                 {/* agents on the token, along its bottom edge */}
                 {t.agents?.map((o, k) => (
@@ -685,27 +689,30 @@ export function Map({
         );
       })}
       {game.fresh.length > TWISTED && (
-        // the center's hole is the Twisted Passage: its name and the event die's symbol in the middle, its ships below
+        // the center's hole is the Twisted Passage: its name and the event die's symbol, with its ships below
         <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
           <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} fill="transparent" />
           {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
             <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />
           )}
-          <text x={twist ? -8 : 0} y={4} textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
-            Twisted Passage
+          <text textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
+            <tspan x={0} y={-28}>
+              Twisted
+            </tspan>
+            <tspan x={twist ? -8 : 0} y={-16}>
+              Passage
+            </tspan>
           </text>
           {twist > 0 && (
             <g>
               <title>{`The event die shows ${symbol(twist)}: ships here may move to the ${symbol(twist)} planets`}</title>
-              <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={39} y={-7} width={13} height={13} />
+              <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={17} y={-27} width={13} height={13} />
             </g>
           )}
-          <g transform={`translate(0 ${14 - fleetBox(swimmers(game, TWISTED, counts))[1]})`}>
-            <Fleets game={game} ships={swimmers(game, TWISTED, counts)} angle={0} who={who} />
-          </g>
+          {twisted.map((f, i) => posed(f, inHole!.fleets[i].poses))}
           {dead.length > 0 && (
             // The Dead Live and its ships, as the boards show a card's ships: they come here fresh after scoring
-            <foreignObject x={-HOLE} y={-40} width={2 * HOLE} height={18}>
+            <foreignObject x={-HOLE} y={32} width={2 * HOLE} height={18}>
               <div className="flex justify-center text-[11px] text-white/70">
                 <CourtName name="The Dead Live" id="F2204" />
                 <span className="ml-1 inline-flex gap-2" data-tip="Ships on The Dead Live">
@@ -877,7 +884,7 @@ const NOSE: Record<string, number> = { ship: -135, imperial: -135, broken: -135 
 const UPRIGHT = new Set(["flagship", "blight"]);
 
 /** A ship in a system: its owner, and how it shows. */
-type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number; /** Where it sits off its fleet's anchor, in place of a slot in the block. */ at?: number[] };
+type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number };
 
 /** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. With `counts`, each seat's fresh and damaged ships are one ship each, with their count. */
 const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
@@ -923,15 +930,14 @@ const columns = (g: Group) => (g.ships.length === 1 || (g.ships.length === 2 && 
 /** A group's ships side by side, as even across its columns as they go: 5 are 3 and 2. */
 const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
-const block = (ships: Swimmer[]) => {
-  if (ships[0]?.at) return [LENGTH, BEAM].map((v, k) => v + 2 * Math.max(...ships.map((f) => Math.abs(f.at![k]))));
+const blockSize = (ships: Swimmer[]) => {
   const gs = groups(ships);
   return [Math.max(...gs.map((g) => ((columns(g) - 1) * ROW + LENGTH) * grow(g))), gs.reduce((t, g) => t + wide(g), -APART)];
 };
 /** The box around a system's ships heading along x, with room around it. */
 const fleetBox = (ships: Swimmer[]): Box => {
   if (!ships.length) return [0, 0, 0, 0];
-  const [d, w] = block(ships);
+  const [d, w] = blockSize(ships);
   return [-d / 2 - 4, -w / 2 - 4, d / 2 + 4, w / 2 + 4];
 };
 
@@ -942,7 +948,7 @@ const Outline = ({ box: [x0, y0, x1, y1], stroke }: { box: number[]; stroke: str
 
 /** A system's ships in tight parallel rows, every ship heading `angle` degrees. Each seat's fresh and damaged ships group apart. */
 function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships: Swimmer[]; angle: number; boxes?: boolean; who: (s: number) => string }) {
-  const [d, w] = block(ships);
+  const [d, w] = blockSize(ships);
   // the ship's art is right side up heading left, so heading right it mirrors
   const right = Math.cos((angle * Math.PI) / 180) > 1e-9;
   const gs = groups(ships);
@@ -955,7 +961,7 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
         const top = tops[k];
         return g.ships.map((f, i) => {
           const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
-          const [x, y] = f.at ?? [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
+          const [x, y] = [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
           const at = `translate(${x} ${y})`;
           return (
             <g key={`${k}-${i}`}>
@@ -998,6 +1004,8 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
   );
 }
 
+const polarAt = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)];
+
 /** A box, `[x0, y0, x1, y1]`. */
 type Box = number[];
 /** `box`'s corners, turned `turn` degrees about its anchor and moved to `p`. */
@@ -1026,15 +1034,10 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
 /**
  * Places each of `pieces` (a box around its anchor, turned `turn` degrees, and the point it would rather be near) in the
  * system spanning `a0` to `a1` degrees and `r0` to `r1` out. In turn, each takes the free spot nearest
- * its point, inside the system and clear of `fixed` and the pieces before it. A piece in a `group`
- * takes the free spot nearest the group's pieces before it, so they stay together. With no free spot,
- * it takes the one it overlaps least. Returns each piece's anchor, and whether every piece found a free spot.
+ * its point, inside the system and clear of `fixed` and the pieces before it. With no free
+ * spot, it takes the one it overlaps least. Returns each piece's anchor, and whether every piece found a free spot.
  */
-const pack = remember(function pack(
-  { a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number },
-  fixed: Box[],
-  pieces: { box: Box; turn?: number; near: number[]; group?: boolean }[],
-): number[][] & { clear: boolean } {
+const pack = remember(function pack({ a0, a1, r0, r1 }: { a0: number; a1: number; r0: number; r1: number }, fixed: Box[], pieces: { box: Box; turn?: number; near: number[] }[]): number[][] & { clear: boolean } {
   // pieces keep off the borders so it's clear which system they're in
   const [lo, hi, side] = [r0 + 4, r1 - 4, 10];
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -1046,9 +1049,8 @@ const pack = remember(function pack(
   const spots: number[][] = [];
   for (let r = lo; r <= hi; r += 4) for (let a = a0, da = (4 / r) * (180 / Math.PI); a <= a1; a += da) spots.push([r * Math.cos(rad(a)), r * Math.sin(rad(a))]);
   const taken = fixed.map((b) => corners([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2], 0, [0, 0]));
-  const grouped: Box[] = [];
   let clear = true;
-  const placed = pieces.map(({ box, turn = 0, near, group }) => {
+  const placed = pieces.map(({ box, turn = 0, near }) => {
     const [c, sn] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
     // the turned box's corners, edges' middles and center
     const points = [box[0], (box[0] + box[2]) / 2, box[2]].flatMap((x) => [box[1], (box[1] + box[3]) / 2, box[3]].map((y) => [c * x - sn * y, sn * x + c * y]));
@@ -1057,11 +1059,9 @@ const pack = remember(function pack(
     const at = (p: number[]) => [p[0] + bounds[0], p[1] + bounds[1], p[0] + bounds[2], p[1] + bounds[3]];
     const shape = (p: number[], pad = 0) => corners([box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad], turn, p);
     const fits = (p: number[]) => points.every(([x, y]) => inside(p[0] + x, p[1] + y));
-    const gap = (a: Box, b: Box) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
     const distance = (p: number[]) => {
       const b = at(p);
-      const center = Math.hypot((b[0] + b[2]) / 2 - near[0], (b[1] + b[3]) / 2 - near[1]);
-      return group && grouped.length ? Math.min(...grouped.map((g) => gap(b, g))) + center / 4 : center;
+      return Math.hypot((b[0] + b[2]) / 2 - near[0], (b[1] + b[3]) / 2 - near[1]);
     };
     // nearest first, so the first free spot is the one
     const order = spots.map((p) => ({ p, d: distance(p) })).sort((a, b) => a.d - b.d);
@@ -1079,56 +1079,9 @@ const pack = remember(function pack(
     }
     clear &&= free;
     taken.push(shape(best.p, 3));
-    if (group) grouped.push(at(best.p));
     return best.p;
   });
   return Object.assign(placed, { clear });
-});
-
-/**
- * Where a gate's ships go, by fleet: level, along its ring in one line or else two, each as close to the
- * one before as it goes, clear of `fixed`, with the line in the middle of the gate. When they don't fit,
- * they overlap each other a little. Null when that isn't enough.
- */
-const lineup = remember(({ a0, a1, r1 }: { a0: number; a1: number; r1: number }, fixed: Box[], fleets: Swimmer[][]): number[][][] | null => {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const middle = (HOLE + r1) / 2;
-  const boxAt = (f: Swimmer, [x, y]: number[], tight = 1): Box => {
-    const k = (f.size / (SIZES.ship * TTPG)) * tight;
-    const [w, h] = [(LENGTH / 2 + ART[0]) * k, (BEAM / 2 + ART[1]) * k];
-    return [x - w, y - h, x + w, y + h];
-  };
-  const inside = (b: Box) =>
-    corners(b, 0, [0, 0]).every(([x, y]) => {
-      const d = Math.hypot(x, y);
-      const a = Math.atan2(y, x) - rad(a0);
-      return d >= HOLE + 10 && d <= r1 - 4 && d * Math.sin(a) >= 6 && d * Math.sin(rad(a1 - a0) - a) >= 6;
-    });
-  for (const tight of [1, 0.9, 0.8, 0.7])
-    for (const lines of [[middle], [middle + 12, middle - 12]]) {
-      let best: number[][][] | null = null;
-      let off = Infinity;
-      for (let start = a0; start < a1; start++) {
-        const taken: Box[] = [];
-        let a = start;
-        let first: number | undefined;
-        const placed = fleets.map((f) =>
-          f.map((x) => {
-            let p: number[] | undefined;
-            const free = (q: number[]) => inside(boxAt(x, q)) && !fixed.some((t) => overlap(boxAt(x, q), t)) && !taken.some((t) => overlap(boxAt(x, q, tight), t));
-            for (; a < a1; a += 0.5) if ((p = lines.map((r) => [r * Math.cos(rad(a)), r * Math.sin(rad(a))]).find(free))) break;
-            first ??= a;
-            if (p) taken.push(boxAt(x, p, tight));
-            return p!;
-          }),
-        );
-        if (a >= a1) break;
-        const d = Math.abs(first! + a - a0 - a1);
-        if (d < off) [best, off] = [placed, d];
-      }
-      if (best) return best;
-    }
-  return null;
 });
 
 /** The map's menu, under its zoom buttons. Without `setAll`, no systems are out of play. */
