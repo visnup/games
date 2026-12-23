@@ -486,6 +486,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             chooseAll={chooseAll}
             seize={early ? () => (setPicking({ at: null, to: null }), setSeizing(n)) : undefined}
             seizing={seizing === n}
+            hints={saved.hints !== false}
             battle={game.battle && <Fight game={game} who={who} at={hitting(mine) ? game.battle.rolled : undefined} />}
           />
         ) : (

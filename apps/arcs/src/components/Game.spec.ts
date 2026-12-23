@@ -24,6 +24,16 @@ test("a reload keeps your seat", async ({ page }) => {
   await expect(page.getByText(/\(you\)/)).toBeVisible();
 });
 
+test("a table can turn hints off", async ({ page }) => {
+  for (const hints of [true, false]) {
+    await page.goto(`/${randomUUID()}`);
+    await page.getByLabel("Hints").setChecked(hints);
+    await page.getByRole("button", { name: "Start 3-player game" }).click();
+    await expect(page.locator("[data-decision]")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hint", exact: true })).toHaveCount(+hints);
+  }
+});
+
 test("a reopened game resumes where you left it, once", async ({ page }) => {
   test.setTimeout(10e3);
   let bots = 0; // picks in a row just before yours
@@ -212,7 +222,9 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await a.goto(url);
   await a.getByRole("group", { name: "Bot level" }).first().getByRole("button", { name: "Hard" }).click();
   await a.getByLabel("Leaders & Lore").check();
+  await expect(a.getByLabel("Hints")).toBeChecked();
   await b.goto(url);
+  await expect(a.getByLabel("Hints")).not.toBeChecked();
   await expect(b.getByRole("button", { name: "Hard", pressed: true })).toHaveCount(1);
   await expect(b.getByLabel("Leaders & Lore")).toBeChecked();
   await b.getByRole("button", { name: "Remove bot" }).last().click();

@@ -119,15 +119,16 @@ export const start = mutation({
     leaders: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),
     split: v.optional(v.boolean()),
+    hints: v.optional(v.boolean()),
     versions: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, { table, players, bots, leaders, campaign, split, versions }) => {
+  handler: async (ctx, { table, players, bots, leaders, campaign, split, hints, versions }) => {
     const { db } = ctx;
     const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
-    const id = await db.insert("games", { table, seed, seats, split, versions, idle: true, ...(campaign ? { campaign } : { leaders }) });
+    const id = await db.insert("games", { table, seed, seats, split, hints, versions, idle: true, ...(campaign ? { campaign } : { leaders }) });
     await play(ctx, (await db.get("games", id))!, { picks: [], bots: [] }, []);
     return id;
   },

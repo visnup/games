@@ -81,6 +81,7 @@ export function Prompt({
   chooseAll,
   seize,
   seizing,
+  hints,
   battle,
 }: {
   game: Game;
@@ -96,6 +97,8 @@ export function Prompt({
   seize?: () => void;
   /** Picking what to seize with, where the undo arrow is the way out. */
   seizing?: boolean;
+  /** Offers the Hint, and starts a battle from its dice. */
+  hints: boolean;
   /** The battle under way, under the heading. */
   battle?: ReactNode;
 }) {
@@ -132,7 +135,7 @@ export function Prompt({
             </>
           )}
         </h2>
-        {decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
+        {hints && decision.options.length > 1 && <Hint game={game} seat={seat} who={who} decision={decision} />}
       </div>
       {battle}
     </>
@@ -299,7 +302,7 @@ export function Prompt({
               {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving within one action."}
             </p>
           )}
-          {battles.length > 0 && <Battle key={at} game={game} who={who} decision={decision} options={battles} choose={choose} />}
+          {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} />}
           {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
           {sources.length > 0 && (
             <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
@@ -411,13 +414,13 @@ function Move({ options, verb = "Move", choose }: { options: { c: Of<"move">; i:
   );
 }
 
-/** Whom to battle here, and with which dice. It starts from the dice the default player would roll. */
-function Battle({ game, who, decision, options, choose }: { game: Game; who: (s: number) => string; decision: Decision; options: { c: Of<"battle">; i: number }[]; choose: (i: number) => void }) {
+/** Whom to battle here, and with which dice. It starts from the dice the default player would roll, or with hints off from the most dice. */
+function Battle({ hints, game, who, decision, options, choose }: { hints: boolean; game: Game; who: (s: number) => string; decision: Decision; options: { c: Of<"battle">; i: number }[]; choose: (i: number) => void }) {
   const [start] = useState(() => {
     const copy = game.clone();
     copy.rng = mulberry32(1);
-    const hint = options.find((o) => o.i === defaultPolicy.choose(copy, decision));
-    return hint ?? options.reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
+    const hint = hints && options.find((o) => o.i === defaultPolicy.choose(copy, decision));
+    return hint || options.reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
   });
   const [defender, setDefender] = useState(start.c.defender);
   const theirs = options.filter((o) => o.c.defender === defender);

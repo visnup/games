@@ -127,6 +127,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   }, [rename, me, name]);
   const [step, setStep] = useState(stepSpeed);
   const players = useActive(table) ?? [];
+  const hints = settings.hints ?? players.length < 2;
   const seats = campaign ? 4 : most;
   // people come before bots, and a bot is back once they leave
   const bots = settings.bots.slice(0, Math.max(0, seats - players.length));
@@ -200,6 +201,10 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
+          Hints
+          <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
+        </label>
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Show others&apos; plays one at a time
           <select
             className="rounded-lg bg-white/10 px-2 py-1 text-white"
@@ -217,7 +222,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         <button
           className="primary mt-5 w-full py-2 text-lg"
           disabled={total < 2 || total > seats}
-          onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, versions: JSON.parse(process.env.VERSIONS!) })}
+          onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, hints, versions: JSON.parse(process.env.VERSIONS!) })}
         >
           Start {total}-player game
         </button>

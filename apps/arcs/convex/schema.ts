@@ -5,8 +5,8 @@ import { playersTable } from "kit/players.ts";
 /** A bot's kind: medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("default"), v.literal("hard"));
 
-/** What a table's next game will be, which anyone at the table can change. */
-export const settings = { bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean() };
+/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. */
+export const settings = { bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean(), hints: v.optional(v.boolean()) };
 
 export default defineSchema({
   players: playersTable,
@@ -18,6 +18,8 @@ export default defineSchema({
     seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()) }), v.object({ bot: bot }))),
     leaders: v.optional(v.boolean()),
     split: v.optional(v.boolean()),
+    /** False when the game has no Hint button. */
+    hints: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */

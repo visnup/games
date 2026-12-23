@@ -13,6 +13,7 @@ The same engine plays millions of games against itself. What it learned is in tw
 - **Seats.** Each seat is a person or a bot. Medium plays the base guide's cheat sheet. Hard is the strongest player here: it plays by learned models and searches its best options on many deals of the hidden cards.
 - **Games.** A table plays the base game at 2 to 5 players, with or without Leaders & Lore. It also plays the Blighted Reach campaign at 2 to 4.
 - **Playing.** Your options are listed under the board. You pick moves and battles on the map. Each card's name shows its image on hover. You can undo your picks back to the last one that drew something hidden, like a die or a Court card, or to another person's pick.
+- **Hints.** The Hint button shows what Medium would do. A table can turn it on or off before a game starts. It starts on for one person, and off for two or more.
 - **Saved games.** The site saves every game as its seed and every pick. So a table reloads where it left off.
 - **Review.** After a base game, the review plays out your decisions. It charts your Power margin at each chapter's end. It marks each play where another option would have gained a Power or more, and each play that beat Hard's pick. Click a play to see the board at that moment.
 
