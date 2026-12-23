@@ -318,7 +318,39 @@ export function Building({ kind, color, damaged, ...props }: { kind: "city" | "s
 /** What each ambition counts: an agent is a captive and a broken ship a trophy. */
 const AMBITION_ICONS: Record<Ambition, string[]> = { tycoon: ["material", "fuel"], tyrant: ["agent"], warlord: ["broken"], keeper: ["relic"], empath: ["psionic"] };
 
-export function AmbitionIcon({ a, className }: { a: Ambition; className: string }) {
+/** A campaign's other ambitions: Edenguard and Blightkin, as their Law cards print them, and a grand ambition's crosshairs. */
+type Other = "edenguard" | "blightkin" | "grand";
+const BLIGHT =
+  "M177,16L158,18L145,33L131,42L126,50L103,51L98,55L89,51L73,51L70,56L58,54L50,67L62,71L63,76L48,74L37,84L41,104L47,112L85,124L99,132L105,140L104,158L97,177L100,210L91,222L92,226L115,223L120,232L132,225L146,240L156,228L176,240L181,230L199,233L201,224L212,216L209,207L196,203L194,189L197,180L214,160L218,142L209,133L190,157L190,141L187,138L170,154L166,154L168,142L176,139L178,128L187,129L192,126L199,129L202,126L198,106L206,109L207,102L199,76L215,46L211,35L201,36L196,27L179,23ZM143,137L162,142L151,149Z";
+
+export function AmbitionIcon({ a, className }: { a: Ambition | Other; className: string }) {
+  // as tall as `className` says, and as wide as the drawing
+  const svg = { role: "img", "aria-label": a, className: `inline-block align-[-0.2em] ${className}`, style: { width: "auto" } };
+  if (a === "edenguard")
+    return (
+      <svg viewBox="0 0 440 256" {...svg}>
+        {["fuel", "material"].map((r, i) => (
+          <g key={r} transform={`translate(${i * 216})`}>
+            <Icon name={r} color="currentColor" x={8} y={44} width={168} height={168} />
+            <path d="M24 44A112 112 0 1 1 24 212" fill="none" stroke="currentColor" strokeWidth={20} />
+          </g>
+        ))}
+      </svg>
+    );
+  if (a === "blightkin")
+    return (
+      <svg viewBox="24 8 208 240" fill="currentColor" fillRule="evenodd" {...svg}>
+        <path d={BLIGHT} />
+      </svg>
+    );
+  if (a === "grand")
+    return (
+      <svg viewBox="0 0 256 256" fill="none" stroke="#f04e23" strokeWidth={14} {...svg}>
+        <circle cx={128} cy={128} r={82} fill="#ff941f" />
+        <circle cx={128} cy={128} r={40} fill="#ffb050" strokeWidth={10} />
+        <path d="M128 4V252M4 128H252M108 24h40M108 232h40M24 108v40M232 108v40" />
+      </svg>
+    );
   return (
     <span className={`relative inline-block align-[-0.2em] ${className}`} title={a}>
       {AMBITION_ICONS[a].map((r, i, all) => (

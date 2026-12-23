@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { ConvexError, type Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
 import { api } from "../../convex/_generated/api";
@@ -522,7 +522,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   );
 }
 
-type Scoring = { of: string; gain: number[]; after?: number[] }[];
+type Scoring = { of: ComponentProps<typeof AmbitionIcon>["a"]; gain: number[]; after?: number[] }[];
 
 /** What each ambition, then a campaign's grand ambitions, gave each seat in the last chapter of `picks`. */
 function scores(picks: Pick[]): Scoring {
@@ -536,7 +536,7 @@ function scores(picks: Pick[]): Scoring {
       if (g) grand[+g[1]] = GRAND[last.chapter - 1][g[2] === "both" ? 1 : 0];
       // "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain"
       const m = l.match(/^(\w+): [\d ]+(?: \(\d+\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
-      return m ? [{ of: m[1], after: m[2].split(" ").map(Number), gain: (m[3] ?? "").split(" ").map(Number) }] : [];
+      return m ? [{ of: m[1] as Scoring[number]["of"], after: m[2].split(" ").map(Number), gain: (m[3] ?? "").split(" ").map(Number) }] : [];
     });
   return grand.length ? [...out, { of: "grand", gain: grand }] : out;
 }
@@ -559,15 +559,11 @@ function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s:
           <tr className="opacity-60">
             <th />
             <th className={`${cell} font-normal`}>From</th>
-            {scoring.map(({ of }) => {
-              const alt = ALTS.find((x) => x.name.toLowerCase() === of);
-              return (
-                <th key={of} className={`${cell} font-normal whitespace-nowrap`} data-tip={of === "grand" ? "Grand ambitions" : of.replace(/^./, (x) => x.toUpperCase())}>
-                  {alt && "↳"}
-                  {of === "grand" ? "Grand" : <AmbitionIcon a={alt?.box ?? (of as Ambition)} className="pointer-events-none size-4" />}
-                </th>
-              );
-            })}
+            {scoring.map(({ of }) => (
+              <th key={of} className={`${cell} font-normal`} data-tip={of === "grand" ? "Grand ambitions" : of.replace(/^./, (x) => x.toUpperCase())}>
+                <AmbitionIcon a={of} className="pointer-events-none size-4" />
+              </th>
+            ))}
             <th className={`${cell} font-normal`}>Power</th>
           </tr>
         </thead>
@@ -1564,6 +1560,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
         <div className={LINE_AFTER}>
           <span>
             <span className="opacity-60">↳ </span>
+            <AmbitionIcon a={alt.box === "tycoon" ? "edenguard" : "blightkin"} className="size-4" />{" "}
             <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
               {alt.name}
             </span>
