@@ -177,7 +177,7 @@ export function Prompt({
       <>
         <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
           <h2 className="label m-0">
-            <WithIcons text={`Slipstream to ${place(to, false, game)}:`} />
+            <WithIcons text={`Slipstream to ${place(to, game)}:`} />
           </h2>
         </div>
         <Move key={`slip-${to}`} options={slips.get(to) as unknown as { c: Of<"move">; i: number }[]} verb="Slipstream" choose={choose} />
@@ -192,7 +192,7 @@ export function Prompt({
         <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           <li>
             <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
-              <WithIcons text={`Stop at ${place(gate, false, game)}`} />
+              <WithIcons text={`Stop at ${place(gate, game)}`} />
             </button>
           </li>
         </ul>
@@ -251,7 +251,7 @@ export function Prompt({
           {[...settles].map(([system, places]) => (
             <li key={`settle-${system}`} className="flex flex-wrap items-center gap-1">
               <span className="mr-auto pl-2 text-sm">
-                <WithIcons text={place(system, false, game)} color={SEATS[seat]} />
+                <WithIcons text={place(system, game)} color={SEATS[seat]} />
               </span>
               {places.map(({ c, i }) => (
                 <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
@@ -273,7 +273,7 @@ export function Prompt({
           {[...slips.keys()].map((to) => (
             <li key={`slip-${to}`}>
               <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: null, to })}>
-                <WithIcons text={`Slipstream to ${place(to, false, game)}…`} color={SEATS[seat]} />
+                <WithIcons text={`Slipstream to ${place(to, game)}…`} color={SEATS[seat]} />
               </button>
             </li>
           ))}
@@ -289,7 +289,7 @@ export function Prompt({
                     .sort((a, b) => a.c.system - b.c.system)
                     .map(({ c, i }) => (
                       <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
-                        <WithIcons text={place(c.system, false, game)} />
+                        <WithIcons text={place(c.system, game)} />
                       </button>
                     ))}
                 </li>
@@ -306,13 +306,13 @@ export function Prompt({
   const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && "system" in o.c && o.c.system === at);
   const sources = [...new Set(into.map((o) => o.c.from))];
   const moves = from.filter((o) => o.c.to === to);
-  const here = place(at, false, game);
+  const here = place(at, game);
   const only = !battles.length && !rest.length;
   return (
     <>
       <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
         <h2 className="label m-0">
-          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, false, game)}:` : from.length && only ? `Move from ${here} to…` : here} />
+          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, game)}:` : from.length && only ? `Move from ${here} to…` : here} />
         </h2>
       </div>
       {to !== null && moves.length ? (
@@ -332,7 +332,7 @@ export function Prompt({
               {sources.map((s) => (
                 <li key={s}>
                   <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: s, to: at })}>
-                    <WithIcons text={`Move ships in from ${place(s, false, game)}`} />
+                    <WithIcons text={`Move ships in from ${place(s, game)}`} />
                   </button>
                 </li>
               ))}

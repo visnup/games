@@ -608,7 +608,7 @@ export function Map({
               </radialGradient>
             )}
             <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
-              {control !== null && <title>{`${who(control)} controls ${place(s, false, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
+              {control !== null && <title>{`${who(control)} controls ${place(s, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
             </path>
             {planet && (
               <>

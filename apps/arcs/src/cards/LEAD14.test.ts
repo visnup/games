@@ -38,7 +38,7 @@ test("LEAD14 Mythic: the placed resource becomes the planet's type", () => {
   g.decision();
   // "From now on, its planet type is the placed resource"
   assert.equal(g.planet(sys), other);
-  assert.equal(place(sys, false, g), `1 ${other}`);
+  assert.equal(place(sys, g), `1 ${other}`);
 });
 
 test("LEAD14 Mythic: a planet's type cannot be changed again with Mythic", () => {

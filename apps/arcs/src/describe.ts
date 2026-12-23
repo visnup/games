@@ -5,10 +5,10 @@ import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from ".
 import NAMES from "./names.json" with { type: "json" };
 import { type Choice, type Game, RAID, type Target, TROPHIES } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
-import { cluster, id, symbol, TYPE } from "./map.ts";
+import { cluster, id, TYPE } from "./map.ts";
 
-/** A system as players read it: its cluster, and a planet's resource or "gate". With `symbols`, a planet's ID symbol follows, for the campaign. */
-export const place = (s: number, symbols = false, g?: Game) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}${symbols && TYPE[s] ? ` ${symbol(s)}` : ""}`);
+/** A system as players read it: its cluster, and a planet's resource or "gate". */
+export const place = (s: number, g?: Game) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
 export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
@@ -70,7 +70,7 @@ export function outfitted(f: Flagship) {
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   const k = "rolled" in g ? (g as Campaign) : null;
-  const at = (s: number) => place(s, !!k, g);
+  const at = (s: number) => place(s, g);
   const whom = (s: number) => (s < g.players.length ? who(s) : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
   switch (c.kind) {
     case "lead":
