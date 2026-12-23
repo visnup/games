@@ -95,6 +95,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 13. **Study, replay and analysis, like chess sites.** The user asked on 2026-12-21. Today the base game's end has a review (`Review.tsx`), and a replay steps through picks. Ideas, cheapest first:
 
+- On the game-over screen, let anyone analyze the game as any seat, watchers included. The user asked on 2026-12-23. Campaigns need item 9 first.
 - Fork any pick into a new game against bots: as it was, or with what that seat couldn't see redealt (hands, the Court deck, dice), as playouts do.
 - A seat's view and an all-seeing view in replays: every hand shown, or only what that seat knew.
 - A win-chance line over the whole game, from playouts on redeals at each pick, marking the picks where it swung.
