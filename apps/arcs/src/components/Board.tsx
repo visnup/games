@@ -993,7 +993,7 @@ function FlagshipBoard({ game, seat }: { game: Campaign; seat: number }) {
   );
   const holds = (p: { kind: string; damaged: boolean } | null, r: string | null) => (p ? `a ${p.damaged ? "damaged " : ""}${p.kind}` : `builds at ${r ? `a ${r}` : "any"} planet`);
   return (
-    <svg viewBox="0 0 240 67" className="mt-1 w-60 max-w-full" aria-label="Flagship board">
+    <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full" aria-label="Flagship board">
       {UPGRADE_CARDS.map(({ id, name, text }, i) => (
         <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}. Its Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`}>
           <rect x={i * 40} width={40} height={67} fill="transparent" />
