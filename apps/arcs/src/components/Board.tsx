@@ -628,6 +628,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
   const newest = viewing ?? picks.length - 1;
   const lead = picks.findLastIndex((p, k) => k <= newest && TURN.has(p.choice.kind));
   const first = lead >= 0 && keyOf(picks[lead]) === keyOf(picks[newest]) ? lead : newest;
+  const bold = (k: number) => k >= first && k <= newest && picks[k].seat === picks[first].seat;
   return (
     <section className={`flex flex-col ${folded ? "" : "max-h-96 min-h-48 min-[900px]:max-h-none min-[900px]:flex-1"}`}>
       <h2 className="label m-0 mb-1 flex items-center gap-3">
@@ -650,7 +651,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
         <div className="text-sm">
           <Heading {...hands.at(-1)!} />
           <ol className="m-0 list-none p-0">
-            <Entry p={picks.at(-1)!} k={picks.length - 1} bold={false} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
+            <Entry p={picks.at(-1)!} k={picks.length - 1} bold={bold(picks.length - 1)} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
           </ol>
         </div>
       )}
@@ -664,7 +665,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
               <Heading act={act} chapter={chapter} hand={hand} />
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.toReversed().map(([p, k]) => (
-                  <Entry key={k} p={p} k={k} bold={k >= first && k <= newest && p.seat === picks[first].seat} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
+                  <Entry key={k} p={p} k={k} bold={bold(k)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
                 ))}
               </ol>
             </div>
