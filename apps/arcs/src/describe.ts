@@ -179,10 +179,12 @@ const ROWS: { [K in Choice["kind"]]?: [RegExp, row: string, button: string] } = 
   fief: [/^(Claim a Fief over .* with a Seat at) (.*)$/, "$1", "$2"],
   foil: [/^(Guess Conspiracy \d+ is) (.*)$/, "$1", "$2"],
   force: [/^(Return .* to give) (.*)$/, "$1", "$2"],
+  influence: [/^Influence (.*)$/, "Influence", "$1"],
   manipulate: [/^(Take a card from .* for my) (.*)$/, "$1", "$2"],
   offer: [/^(Propose to .*, giving) (.*)$/, "$1", "$2"],
   prelude: [/^(Use .*, discarding my) (.*)$/, "$1", "$2"],
   settle: [/^Place a (.*) at (.*)$/, "Place at $2", "$1"],
+  spend: [/^(Spend \w+) (⚷+) (.*)$/, "$1 $3, from slot", "$2"],
   spirits: [/^(Call Spirits at) (.*)$/, "$1", "$2"],
   station: [/^(Place a ship at) (.*)$/, "$1", "$2"],
   swap: [/^(Swap .* for .*'s) (.*)$/, "$1", "$2"],
@@ -251,7 +253,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Secure ${g.court[c.card].card.name}`;
     case "spend": {
       const r = k && c.slot >= WELL ? (c.slot === WELL ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
-      return `Spend ${r}${r !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
+      // the same resource in slots that cost a raid different keys
+      const from = g.players[seat].slots.some((x, i) => x === r && c.slot < WELL && RAID[i] !== RAID[c.slot]) ? ` ${"⚷".repeat(RAID[c.slot])}` : "";
+      return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
     case "done":
       return "End my turn";

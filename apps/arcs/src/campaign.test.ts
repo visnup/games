@@ -7,7 +7,7 @@ import { COURT } from "./court.ts";
 import { describe, faceDown, row, say } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
-import { cluster, isGate, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
+import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
 
 /** Every piece is somewhere: a supply, the map, a trophies or captives box, the Court, a Fate card or the Imperial Trust. */
 function census(g: Campaign) {
@@ -5462,6 +5462,17 @@ test("options that differ in their last words share a row", () => {
   assert.deepEqual(row({ kind: "build", system: 1, piece: "city" }, "Build a cloud city at 5 relic, paying relic"), ["Build at 5 relic", "Cloud city, paying relic"]);
   assert.deepEqual(row({ kind: "captive", owner: 1, resource: null }, "Return a Captive of Teal"), ["Return a Captive of Teal for", "Nothing"]);
   assert.equal(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take a card from Teal and give it back"), null);
+  const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
+  g.players[0].slots = ["material", "material", null, null, "fuel", null];
+  const spend = (slot: number, as: Resource) => describe(g, 0, { kind: "spend", slot, as });
+  assert.deepEqual(
+    [0, 1].map((slot) => row({ kind: "spend", slot, as: "material" }, spend(slot, "material"))),
+    [
+      ["Spend material to build or repair, from slot", "⚷⚷⚷"],
+      ["Spend material to build or repair, from slot", "⚷"],
+    ],
+  );
+  assert.ok(!spend(4, "fuel").includes("⚷"));
 });
 
 test("only the two players in a Farseers swap see its cards", () => {
