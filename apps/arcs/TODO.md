@@ -51,7 +51,22 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 ## 3. Online play: next
 
-1. **Growth.** The user asked on 2026-12-21, and a Fable review shaped the order. Grow how many people come back and finish a game, then how many find the site.
+1. **Study tools, like chess sites.** The user raised their priority on 2026-12-23: clean them up, then get more people using them. A Fable review shaped the order. Today the base game's end has a review (`Review.tsx`), and a replay steps through picks. Few people see either: 46 of 406 games had finished by 2026-12-22, and 82 at most reached a chapter's end.
+   - **First release: a review worth opening.**
+     - Keep it when you click a moment. Today `Board.tsx` unmounts it, so its work stops and "Back to now" starts it again from 0%. Folding the panel does the same. Save its results in the browser.
+     - Lead with your three biggest moments in plain words. Put the chart under them, and fold the method. Beside the board at a moment, say what you played and what did better.
+     - Open it from any finished game, for any seat, watchers included. `/<table>/<n>` passes no seat today, so it shows no review, and a new game at the table hides the old one's. Link finished games from "Your tables".
+     - Flag only a gap the deals can prove. The best option's number is the highest of several noisy ones, some from 16 deals, so costs read too high. Call the models' pick something other than "Hard": the Hard people play also searches.
+     - On a phone, start it with a button, and let a tap on the chart show a play. A win's +20 squashes the last chapter's chart.
+     - Count each game's use once: opened, and a moment clicked. The number to watch is the share of finished games where someone clicks a moment.
+   - **Share a moment.** `/<table>/<n>?at=<pick>` opens the board there. Add the seat and the review's words.
+   - **Review a game so far.** Offer it from "Your tables" for a game nobody finished. `decisions()` handles an unfinished log. Only for games against bots.
+   - **A moment at each chapter's end.** One line on the "Chapter N scored" panel, only for a wide gap, worded as "worth a look". The playouts stop at the chapter's end, so they misjudge a play that sets up the next one.
+   - **Try it from here.** Fork a pick into a new game against bots. As it was, a fork is the seed and the log so far, but `games.start` takes no log. With hidden cards redealt, a saved game needs a new field: `redeal`'s state isn't a seed and picks.
+   - **A daily puzzle** on the home page: one position, one best play. It takes minutes, where a game takes an hour. Make them offline from bots' games with many more deals, since a wrong answer costs trust. An engine change can break a stored position, so remake them with each one.
+   - Later: campaigns (item 10), a win-chance line over the whole game, what Hard would pick at any pick, an all-seeing view beside a seat's own, an opening explorer of first leads and how often they won, and notes on picks.
+
+2. **Growth.** The user asked on 2026-12-21, and a Fable review shaped the order. Grow how many people come back and finish a game, then how many find the site.
    - **The return rate.** The Progress tab's retention triangle counts, by the day each browser first played, who played again on each later day. It's the number every step below moves. Games before 2026-12-21 can't count.
    - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
    - **Change settings.** A started game can't go back to its lobby until it ends, and a new table resets the settings. 6 of 38 browsers started another game within 2 minutes (2026-12-22). Add a "Change settings" button that shows until a person's first pick (`idle`). It returns the table to its lobby with the settings kept, and drops the unplayed game.
@@ -59,49 +74,38 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Cheap clarity.** A link to `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` beside the rules links.
    - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids. Count games that ran past 12 hours too.
    - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
-   - **A shareable replay link,** from item 13. Then post to Reddit and BGG again.
-   - Hold for growth: section 4's bug hunts, section 5's guide and bot research, section 6's kits and the rest of item 13. An easier level wouldn't help: people beat Medium about half the time, and most bounces come before difficulty matters.
+   - **A shareable replay link,** from item 1. Then post to Reddit and BGG again.
+   - Hold for growth: section 4's bug hunts, section 5's guide and bot research, and section 6's kits. An easier level wouldn't help: people beat Medium about half the time, and most bounces come before difficulty matters.
 
-2. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
+3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
    - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after.
    - **Act III.** A kept A or B Fate's row says nothing of its goals (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met.
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 
-3. **The board's rough edges.**
+4. **The board's rough edges.**
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
-4. **Levels.** The lobby seats two Medium bots by default (`Game.tsx`). Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, add a level between. The default of 3 seats stays: on 2026-12-21, solo people finished 9% of 227 games at 3 seats and 10% of 89 at 4. To test a default of 4, deal new tables 3 or 4 seats at random and compare finish rates. At about 30 solo games a day, telling 9% from 12% takes weeks. The same test could randomize the bots' default level. Compare finish rates, and how often a person starts another game at the table. Hard hasn't lost a finished game to a person yet, so the level between them would make a gentler second arm than Hard.
-5. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
-6. **Summits with people.** People accepted 2 of 19 bots' proposals in production's export of 2026-12-20. Bots now skip pure asks and refused repeats (`history/campaign.md`). Next: in the next export, count proposals people accept. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
-7. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
+5. **Levels.** The lobby seats two Medium bots by default (`Game.tsx`). Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, add a level between. The default of 3 seats stays: on 2026-12-21, solo people finished 9% of 227 games at 3 seats and 10% of 89 at 4. To test a default of 4, deal new tables 3 or 4 seats at random and compare finish rates. At about 30 solo games a day, telling 9% from 12% takes weeks. The same test could randomize the bots' default level. Compare finish rates, and how often a person starts another game at the table. Hard hasn't lost a finished game to a person yet, so the level between them would make a gentler second arm than Hard.
+6. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
+7. **Summits with people.** People accepted 2 of 19 bots' proposals in production's export of 2026-12-20. Bots now skip pure asks and refused repeats (`history/campaign.md`). Next: in the next export, count proposals people accept. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
+8. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
    - Progress: the time each game takes to reach each chapter, abandoned games, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
    - Bots: how often people use Replace and Take seat.
    - Devices: portrait against landscape, and how often people resize or rotate. That's a counter on `devices`.
-8. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
-9. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
+9. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
+10. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
 
-10. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
+11. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
 
-11. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
+12. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
-12. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
-
-13. **Study, replay and analysis, like chess sites.** The user asked on 2026-12-21. Today the base game's end has a review (`Review.tsx`), and a replay steps through picks. Ideas, cheapest first:
-
-- On the game-over screen, let anyone analyze the game as any seat, watchers included. The user asked on 2026-12-23. Campaigns need item 9 first.
-- Fork any pick into a new game against bots: as it was, or with what that seat couldn't see redealt (hands, the Court deck, dice), as playouts do.
-- A seat's view and an all-seeing view in replays: every hand shown, or only what that seat knew.
-- A win-chance line over the whole game, from playouts on redeals at each pick, marking the picks where it swung.
-- "What would Hard pick" at any pick in a replay, with how much each option is worth.
-- An opening explorer: each first lead across online games, with how often it went on to win.
-- Puzzles: picks from real games where one option beats the rest by a wide margin.
-- Notes on picks, saved with the game, to share an annotated replay.
+13. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
 ## 4. Bug hunts
 
