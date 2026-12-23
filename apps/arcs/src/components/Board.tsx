@@ -573,25 +573,29 @@ function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s:
             .map((p) => p.seat)
             .sort((a, b) => won(b) - won(a) || after[b] - after[a])
             .map((s) => (
-              <tr key={s}>
+              <tr key={s} className="group">
                 <th className="py-0.5 text-left leading-tight font-normal whitespace-nowrap">
-                  <span className="block max-w-28 truncate" style={{ color: SEATS[s] }}>
-                    {who(s)}
-                  </span>
-                  {campaign?.fate[s] && (
-                    <span className="block text-xs opacity-60">
-                      {FATE_NAMES[campaign.fate[s]!]}
-                      {togo(campaign, s) && ` · ${togo(campaign, s)}`}
-                    </span>
-                  )}
+                  <div className={LINE_AFTER}>
+                    <div>
+                      <span className="block max-w-28 truncate" style={{ color: SEATS[s] }}>
+                        {who(s)}
+                      </span>
+                      {campaign?.fate[s] && (
+                        <span className="block text-xs opacity-60">
+                          {FATE_NAMES[campaign.fate[s]!]}
+                          {togo(campaign, s) && ` · ${togo(campaign, s)}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </th>
-                <td className={`${cell} opacity-60`}>{before[s]}</td>
-                {scoring.map(({ of, gain }) => (
-                  <td key={of} className={cell}>
-                    {gain[s] ? `+${gain[s]}` : ""}
+                {[before[s], ...scoring.map(({ gain }) => gain[s] && `+${gain[s]}`), after[s]].map((x, k, all) => (
+                  <td key={k} className="py-0.5 text-right tabular-nums">
+                    <div className={`${LINE_BEFORE} ${k && (all[k - 1] || k === 1) ? "before:ml-1" : ""}`}>
+                      {(x || k === 0 || k === all.length - 1) && <span className={k === 0 ? "opacity-60" : k === all.length - 1 ? "font-semibold" : ""}>{x}</span>}
+                    </div>
                   </td>
                 ))}
-                <td className={`${cell} font-semibold`}>{after[s]}</td>
               </tr>
             ))}
         </tbody>
@@ -1398,9 +1402,9 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   );
 }
 
-/** On hover, an ambition's row draws a line through its empty space, up to its first count. */
+/** On hover, a row draws a line through its empty space: an ambition's, up to its first count, or a player's in a chapter's scoring. */
 const LINE_AFTER = "flex items-center gap-1 after:h-px after:flex-1 group-hover:after:bg-white/30";
-const LINE_BEFORE = "flex items-center gap-1 before:h-px before:min-w-3 before:flex-1 group-hover:before:bg-white/30";
+const LINE_BEFORE = "flex items-center gap-1 before:h-px before:min-w-1 before:flex-1 group-hover:before:bg-white/30";
 /** The line on both sides of what's in the cell, if anything is. */
 const LINE_AROUND = `${LINE_AFTER} has-[*]:before:h-px has-[*]:before:w-2 group-hover:has-[*]:before:bg-white/30`;
 
