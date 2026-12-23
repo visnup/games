@@ -68,7 +68,7 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
   const mine = you >= 0 && game.fate[you] === "F23";
   const ideal = game.ideals[AMBITIONS.indexOf(a)];
   return (
-    <span className="flex gap-1">
+    <span className="flex w-fit gap-1">
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
@@ -1278,6 +1278,9 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
   );
 }
 
+/** On hover, a line across the row that breaks around its text, or it would look struck through. */
+const TRACE = "bg-size-[100%_1px] bg-center bg-no-repeat hover:bg-linear-to-r from-white/30 to-white/30 hover:[&>td>span:not(:empty)]:bg-(--table) hover:[&>td>span:not(:empty)]:shadow-[0_0_0_4px_var(--table)]";
+
 function Ambitions({ game, you }: { game: Game; you: number }) {
   return (
     <section>
@@ -1339,10 +1342,12 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
           const place = markers.length ? game.places(a) : [];
           const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
           return (
-            <tbody key={a} className="hover:bg-white/5">
-              <tr className={markers.length ? "" : "opacity-50"}>
+            <tbody key={a}>
+              <tr className={`${TRACE} ${markers.length ? "" : "opacity-50"}`}>
                 <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap capitalize">
-                  <AmbitionIcon a={a} className="size-4" /> {a}
+                  <span>
+                    <AmbitionIcon a={a} className="size-4" /> {a}
+                  </span>
                 </td>
                 <td className={`pl-3 text-xs whitespace-nowrap opacity-75 ${game instanceof Campaign ? "" : "w-1/2"}`}>
                   {markers.map((m, i) => (
@@ -1360,14 +1365,14 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                 {game.neutral && (
                   <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
                     {game.neutral[a] > 0 && (
-                      <>
+                      <span>
                         {removed(game)
                           .filter((r) => AMBITION_OF[r] === a)
                           .map((r, i) => (
                             <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
                           ))}{" "}
                         <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
-                      </>
+                      </span>
                     )}
                   </td>
                 )}
@@ -1418,11 +1423,13 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
   const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);
   const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
   return (
-    <tr className={markers.length ? "" : "opacity-50"}>
+    <tr className={`${TRACE} ${markers.length ? "" : "opacity-50"}`}>
       <td className="w-1/3 py-0.5 pl-2 whitespace-nowrap">
-        <span className="opacity-60">↳ </span>
-        <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
-          {alt.name}
+        <span>
+          <span className="opacity-60">↳ </span>
+          <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
+            {alt.name}
+          </span>
         </span>
       </td>
       <td className="pl-3 text-xs whitespace-nowrap opacity-75">
