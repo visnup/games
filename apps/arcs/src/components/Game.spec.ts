@@ -36,7 +36,7 @@ test("moves ships on the map", async ({ page }) => {
   const log = page.locator("ol li");
   const before = await log.count();
   await move.click();
-  await expect(log.filter({ hasText: /Move \d+ ship/ }).last()).toBeVisible();
+  await expect(log.filter({ hasText: /Move \d+ ship/ }).first()).toBeVisible();
   expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 

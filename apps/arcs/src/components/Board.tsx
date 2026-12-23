@@ -592,12 +592,12 @@ const Entry = memo(function Entry({
   );
 });
 
-/** Every pick, newest last, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
+/** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
 function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void; onFeedback: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
   useEffect(() => {
-    ref.current?.scrollTo({ top: ref.current.scrollHeight });
+    ref.current?.scrollTo({ top: 0 });
   }, [picks.length, folded]);
   // entries only re-render when they change, so they reach the newest `view` through a ref
   const latest = useRef(view);
@@ -639,7 +639,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
         {/* hides entries scrolling under the sticky headers. Safari doesn't blur here */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-1 h-9 bg-linear-to-b from-(--table) from-70% to-transparent" />
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
-          {hands.map(({ act, chapter, hand, picks: some }) => (
+          {hands.toReversed().map(({ act, chapter, hand, picks: some }) => (
             <div key={`${act}.${chapter}.${hand}`}>
               <h3 className="label sticky top-0 z-2 m-0 py-1 text-white/45 opacity-100">
                 {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
@@ -647,7 +647,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
                 {hand > 0 && ` · Hand ${hand}`}
               </h3>
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {some.map(([p, k]) => (
+                {some.toReversed().map(([p, k]) => (
                   <Entry key={k} p={p} k={k} bold={k === (viewing ?? picks.length - 1)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
                 ))}
               </ol>
