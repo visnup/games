@@ -175,3 +175,8 @@
     transform: translate(0, -12px);
   }
 }
+
+/* Each step repaints the whole map: at 60 a second, Safari drops frames. Outside a layer, to win over Tailwind's. */
+svg .animate-pulse {
+  animation-timing-function: steps(8);
+}
