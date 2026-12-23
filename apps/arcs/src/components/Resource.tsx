@@ -76,6 +76,9 @@ const PRINTS: Record<string, { box: { x: number; y: number; width: number; heigh
   imperial: { box: { x: -0.1, y: 0.55, width: 316.93, height: 145.95 }, files: ["imperial"] },
 };
 
+/** How wide each ship's outline is, in its path's own units. */
+const OUTLINES: Record<string, number> = { ship: 6, imperial: 6, flagship: 1.5, broken: 8 };
+
 /** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A fresh ship wears print `print` of its shape's. */
 export function Icon({ name, color, field, print, ...props }: { name: string; color: string; field?: string; print?: number } & SVGProps<SVGSVGElement>) {
   const shape = SHAPES[name];
@@ -84,12 +87,16 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
     return (
       <svg viewBox={shape.box} fill={color} role="img" aria-label={name} {...props}>
         <title>{name}</title>
-        {/* damaged pieces are two-tone, like Phosphor's */}
         <path
           d={shape.d}
           transform={shape.transform}
-          {...(name === "broken" && { style: { fill: `color-mix(in oklab, ${color} 85%, black)` }, stroke: color, strokeWidth: 8, strokeLinejoin: "round" })}
-          {...((name === "ship" || name === "imperial" || name === "flagship") && { style: { stroke: `color-mix(in oklab, ${color} 85%, black)` }, strokeWidth: name === "flagship" ? 1.5 : 6, strokeLinejoin: "round" })}
+          {...(name in OUTLINES && {
+            style: { stroke: `color-mix(in oklab, ${color} 60%, black)` },
+            strokeWidth: OUTLINES[name],
+            strokeLinejoin: "round",
+            // behind the fill, or it covers the shards
+            paintOrder: name === "broken" ? "stroke" : undefined,
+          })}
         />
         {file && (
           <>
