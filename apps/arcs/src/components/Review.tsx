@@ -83,16 +83,22 @@ export function useReview(game: string, setup: Setup | null, log: number[], seat
   return on ? { all, rows, done, running: run && !done } : null;
 }
 
+const size = (r: Reviewed) => Math.max(r.lost, r.beat);
+/** What a flagged play is measured against. */
+const than = (r: Reviewed) => (r.lost ? r.best : r.first);
+
 /**
  * The Power margin at the end of each chapter, as each play left it: a red drop where another
- * play had more, a blue dot where theirs beat Hard's first choice, chapters along the bottom and 0
- * dashed. A click shows the board then. On a touch screen the first tap shows the play in words.
+ * play had more, a blue rise where theirs beat Hard's first choice, chapters along the bottom and
+ * 0 dashed. A click shows the board then, `viewing`. On a touch screen the first tap shows the
+ * play in words.
  */
-function Margins({ all, rows, show }: { all: Study["all"]; rows: Reviewed[]; show: (n: number) => void }) {
-  const [w, h, left, top, bottom] = [352, 150, 28, 8, 18];
+function Margins({ all, rows, viewing, show }: { all: Study["all"]; rows: Reviewed[]; viewing?: number; show: (n: number) => void }) {
+  const [w, setW] = useState(352);
+  const [h, left, top, bottom] = [150, 28, 8, 18];
   // a finished game scores 20 either way, which would flatten every chapter before the last
   const last = all.at(-1)?.chapter;
-  const ys = [...all, ...rows.map((r) => ({ chapter: r.chapter, margin: r.chose.margin })), ...rows.flatMap((r) => (r.lost ? [{ chapter: r.chapter, margin: r.best.margin }] : []))]
+  const ys = [...all, ...rows.map((r) => ({ chapter: r.chapter, margin: r.chose.margin })), ...rows.flatMap((r) => (size(r) ? [{ chapter: r.chapter, margin: than(r).margin }] : []))]
     .filter((a) => a.chapter !== last)
     .map((a) => a.margin);
   const [lo, hi] = [Math.min(-5, ...ys), Math.max(5, ...ys)];
@@ -104,9 +110,17 @@ function Margins({ all, rows, show }: { all: Study["all"]; rows: Reviewed[]; sho
   const [hover, setHover] = useState<number | null>(null);
   const tapped = useRef<number | null>(null);
   const firsts = all.flatMap((a, j) => (!j || all[j - 1].chapter !== a.chapter ? [j] : []));
-  const r = hover === null ? null : rows[hover];
+  const shown = hover ?? rows.findIndex((r) => r.n === viewing);
+  const r = rows[shown];
   return (
-    <div className="my-2">
+    <div
+      className="my-2"
+      ref={(e) => {
+        const observer = new ResizeObserver(([{ contentRect }]) => setW(Math.max(200, contentRect.width)));
+        observer.observe(e!);
+        return () => observer.disconnect();
+      }}
+    >
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full" aria-label="The Power margin after each play" onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
         {[lo, 0, hi].map((v) => (
           <g key={v}>
@@ -121,11 +135,8 @@ function Margins({ all, rows, show }: { all: Study["all"]; rows: Reviewed[]; sho
             {all[j].chapter}
           </text>
         ))}
-        {rows.map((r, i) => r.lost > 0 && <line key={i} x1={x(i)} x2={x(i)} y1={y(r.best.margin)} y2={y(r.chose.margin)} stroke="#ff8a8a" strokeWidth={2} />)}
+        {rows.map((r, i) => size(r) > 0 && <line key={i} x1={x(i)} x2={x(i)} y1={y(than(r).margin)} y2={y(r.chose.margin)} stroke={r.lost ? "#ff8a8a" : "#7fb3ff"} strokeWidth={2} />)}
         <polyline points={rows.map((r, i) => `${x(i)},${y(r.chose.margin)}`).join(" ")} fill="none" stroke="#f2c94c" strokeWidth={1.5} />
-        {rows.map((r, i) => (
-          <circle key={i} cx={x(i)} cy={y(r.chose.margin)} r={Math.max(r.lost, r.beat) >= 3 ? 3.5 : 2.2} fill={r.lost ? "#ff8a8a" : r.beat ? "#7fb3ff" : "white"} />
-        ))}
         {rows.map((r, i) => (
           <rect
             key={i}
@@ -145,20 +156,18 @@ function Margins({ all, rows, show }: { all: Study["all"]; rows: Reviewed[]; sho
             }}
           />
         ))}
-        {hover !== null && r && <line x1={x(hover)} x2={x(hover)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
+        {r && <line x1={x(shown)} x2={x(shown)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
       </svg>
       <p className="m-0 min-h-[2.6em] text-xs opacity-75">
         {r ? (
           <WithIcons text={`Chapter ${r.chapter}: ${r.chose.say}${r.lost ? `. Better: ${r.best.say}, ${signed(r.lost)}` : r.beat ? `, ${signed(r.beat)} over Hard's first choice` : ""}`} />
         ) : (
-          "The Power margin each play led to at its chapter's end. Red had a better play, and blue beat Hard's first choice."
+          "The Power margin each play led to at its chapter's end. Red marks where another play did better, and blue where this one beat Hard's first choice."
         )}
       </p>
     </div>
   );
 }
-
-const size = (r: Reviewed) => Math.max(r.lost, r.beat);
 
 /** A play and what it's measured against: what did better, or Hard's first choice that it beat. */
 function Compare({ row: r, you }: { row: Reviewed; you: string }) {
@@ -169,7 +178,7 @@ function Compare({ row: r, you }: { row: Reviewed; you: string }) {
       </span>
       {size(r) > 0 && (
         <span className="block">
-          <span className="opacity-60">{r.lost ? "Better:" : "Hard's first choice:"}</span> <WithIcons text={r.lost ? r.best.say : r.first.say} />
+          <span className="opacity-60">{r.lost ? "Better:" : "Hard's first choice:"}</span> <WithIcons text={than(r).say} />
         </span>
       )}
     </>
@@ -197,13 +206,14 @@ export function Moment({ row: r, you }: { row: Reviewed; you: string }) {
 
 /**
  * A finished game's plays by one seat: the biggest moments, the chart and how it's worked out.
- * `pick` changes the seat, `start` plays the decisions out, and clicking a moment shows the board then.
+ * `pick` changes the seat, `start` plays the decisions out, and clicking a moment shows the board then, `viewing`.
  */
 export function Review({
   study: { all, rows, done, running },
   seat,
   you,
   names,
+  viewing,
   pick,
   start,
   show,
@@ -212,10 +222,12 @@ export function Review({
   seat: number;
   you: number;
   names: string[];
+  viewing?: number;
   pick: (s: number) => void;
   start: () => void;
   show: (n: number) => void;
 }) {
+  const [open, setOpen] = useState(true);
   const own = seat === you;
   const name = own ? "You" : names[seat];
   const moments = rows
@@ -223,7 +235,10 @@ export function Review({
     .sort((a, b) => size(b) - size(a))
     .slice(0, 3);
   return (
-    <section className="mt-3 border-t border-white/10 pt-3 text-sm" aria-label="Review">
+    <section
+      className="panel @container fixed top-2 left-1/2 z-20 max-h-[45svh] w-[calc(100vw-1rem)] max-w-3xl -translate-x-1/2 overflow-y-auto p-4 text-sm shadow-2xl min-[640px]:max-h-[60svh] min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:w-[calc(100vw-22rem)] min-[900px]:w-[calc(100vw-46rem)] min-[900px]:min-w-72"
+      aria-label="Review"
+    >
       <div className="flex flex-wrap items-center gap-1">
         <h2 className="label m-0 mr-auto">How {own ? "you" : names[seat]} played</h2>
         {names.map((n, s) => (
@@ -237,8 +252,13 @@ export function Review({
             {s === you ? "You" : n}
           </button>
         ))}
+        <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse the review" : "Expand the review"}>
+          <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6l5 5 5-5" />
+          </svg>
+        </button>
       </div>
-      {!running && !done ? (
+      {!open ? null : !running && !done ? (
         <button className="quiet mt-2 w-full py-1.5" onClick={start}>
           Find {own ? "my" : `${names[seat]}’s`} biggest moments
         </button>
@@ -246,11 +266,11 @@ export function Review({
         <>
           {!done && <p className="my-1.5 opacity-75">Playing out each decision… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
           {moments.length > 0 && (
-            <ol className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+            <ol className="m-0 mt-2 grid list-none gap-1 p-0 @sm:grid-cols-3">
               {moments.map((r) => (
                 <li key={r.n}>
-                  <button className="option w-full px-2 py-1.5 text-left text-sm" onClick={() => show(r.n)}>
-                    <span className="flex justify-between">
+                  <button className={`option flex h-full w-full flex-col items-stretch justify-start px-2 py-1.5 text-left text-xs ${r.n === viewing ? "bg-white/25" : ""}`} onClick={() => show(r.n)}>
+                    <span className="flex flex-wrap justify-between whitespace-nowrap">
                       <span className="opacity-60">Chapter {r.chapter}</span>
                       <Gain row={r} />
                     </span>
@@ -261,7 +281,7 @@ export function Review({
             </ol>
           )}
           {done && !moments.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
-          <Margins all={all} rows={rows} show={show} />
+          <Margins all={all} rows={rows} viewing={viewing} show={show} />
           <details className="text-xs opacity-60">
             <summary className="cursor-pointer">How this works</summary>
             <p className="mt-1 mb-0">

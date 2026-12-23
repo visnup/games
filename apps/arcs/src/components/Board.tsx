@@ -410,10 +410,11 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           <Feedback game={saved._id} me={me} pick={viewing ?? saved.log.length - 1} focus prompt="It's saved with this game and this decision." onSent={() => setTimeout(() => setFeedback(false), 1500)} />
         </div>
       )}
+      {study && <Review study={study} seat={studied} you={self} names={names} viewing={moment?.n} pick={setStudied} start={() => setAsked([...asked, studied])} show={showMoment} />}
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
-        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
+        className={`panel fixed bottom-2 left-1/2 z-20 ${study ? "max-h-[45svh]" : "max-h-[70vh]"} w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
@@ -473,7 +474,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
                 Start a new game
               </button>
             )}
-            {study && <Review study={study} seat={studied} you={self} names={names} pick={setStudied} start={() => setAsked([...asked, studied])} show={showMoment} />}
             {seat >= 0 && (
               <div className="mt-3 border-t border-white/10 pt-3">
                 <Feedback game={saved._id} me={me} pick={saved.log.length - 1} rate prompt="How was it?" />
