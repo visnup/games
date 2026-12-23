@@ -75,14 +75,20 @@ export function Review({ setup, log, seat, names, show }: { setup: Setup; log: n
   const all = useMemo(() => decisions(setup, log, seat).map(({ n, chapter, margin }) => ({ n, chapter, margin })), [setup.seed, log.length, seat]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // a worker per core, each taking every kth play
-    const workers = Array.from({ length: k }, (_, i) => {
+    const workers: Worker[] = [];
+    const start = (i: number, retry: boolean) => {
       const worker = new Worker(new URL("./review.worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = ({ data }: MessageEvent<Reviewed | null>) => (data ? setRows((r) => [...r.filter((x) => x.n !== data.n), data].sort((a, b) => a.n - b.n)) : setFinished((f) => f + 1));
-      // a worker that throws is done too, so the review ends with what the others found
-      worker.onerror = () => setFinished((f) => f + 1);
+      // its script can fail to load, so try once more. One that fails again is done, and the review ends with what the others found.
+      worker.onerror = (e) => {
+        if (!retry) return setFinished((f) => f + 1);
+        e.preventDefault();
+        start(i, false);
+      };
       worker.postMessage([setup, log, seat, [i, k], names]);
-      return worker;
-    });
+      workers[i] = worker;
+    };
+    for (let i = 0; i < k; i++) start(i, true);
     return () => workers.forEach((w) => w.terminate());
     // a new setup and log arrive with every render, but only these change the review
     // eslint-disable-next-line react-hooks/exhaustive-deps

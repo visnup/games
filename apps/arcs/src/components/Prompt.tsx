@@ -173,7 +173,8 @@ export function Prompt({
       </>
     );
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
-  if (at === null && to !== null)
+  const slip = at === null && to !== null && slips.get(to);
+  if (slip)
     return (
       <>
         <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
@@ -181,7 +182,7 @@ export function Prompt({
             <WithIcons text={`Slipstream to ${place(to, game)}:`} />
           </h2>
         </div>
-        <Move key={`slip-${to}`} options={slips.get(to) as unknown as { c: Of<"move">; i: number }[]} verb="Slipstream" choose={choose} />
+        <Move key={`slip-${to}`} options={slip as unknown as { c: Of<"move">; i: number }[]} verb="Slipstream" choose={choose} />
       </>
     );
   const gate = onward(decision);
