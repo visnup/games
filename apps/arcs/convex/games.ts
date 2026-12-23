@@ -288,3 +288,14 @@ export const names = query({
   args: { game: v.id("games") },
   handler: async ({ db }, { game }) => (await db.get("games", game))?.seats.map((s) => ("player" in s ? (s.name ?? null) : null)) ?? [],
 });
+
+/** Marks the games no person made a pick in, from before games kept `idle`. Run once, then delete. */
+export const backfill = internalMutation({
+  args: {},
+  handler: async ({ db }) => {
+    const played = new Set((await db.query("logs").collect()).filter((l) => l.bots.includes(false)).map((l) => l.game));
+    const idle = (await db.query("games").collect()).filter((g) => !g.idle && !played.has(g._id));
+    for (const g of idle) await db.patch("games", g._id, { idle: true });
+    return idle.length;
+  },
+});
