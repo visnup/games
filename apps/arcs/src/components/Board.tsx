@@ -132,7 +132,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const roster = JSON.stringify(saved.seats);
   const who = useMemo(() => {
     const seats: Saved["seats"] = JSON.parse(roster);
-    return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : `Player ${s + 1}`));
+    return (s: number) =>
+      s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : seats.filter((x) => "player" in x).length > 1 ? `Player ${s + 1}` : "Player");
   }, [roster]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   const { picks, now } = useMemo(() => {

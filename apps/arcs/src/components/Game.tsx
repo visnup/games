@@ -145,7 +145,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                   aria-label="Your name"
                   className="-ml-2 min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-black"
                   value={name}
-                  placeholder={`Player ${p.seat + 1}`}
+                  placeholder={players.length > 1 ? `Player ${p.seat + 1}` : "Player"}
                   maxLength={24}
                   onChange={(e) => setName(e.target.value)}
                 />
