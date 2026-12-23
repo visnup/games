@@ -15,11 +15,7 @@ Prune it whenever you touch it:
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
 1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
-2. **Convex I/O.** Convex is on a paid plan since 2026-12-19. The `logs` table deployed on 2026-12-20 (`history/online.md`).
-   1. On 2026-12-21 `games:get` read about 40× less per active person than on 12-18 (`players:ping` as the yardstick). The day's total, 104 MB by the export, is still about 3× the free plan's 33 MB a day. The dashboard's `usage:games` and `games:decide` read about a quarter each. On 2026-12-28, take a full week's export and decide between the free plan and the paid one.
-   2. Clear the `decisions` table in production. It left the schema on 2026-12-22, and nothing reads it.
-
-   Each pick still reads the whole log on the server in `decide`, `state` and `record`, and once in `get` per viewer. If that's still too much, clients could fetch the log once and then subscribe only to new picks.
+2. **Clear the `decisions` table in production.** It left the schema on 2026-12-22, and nothing reads it.
 
 3. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
 
