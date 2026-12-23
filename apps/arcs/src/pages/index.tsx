@@ -71,16 +71,16 @@ export default function Home() {
         {tables.length > 0 && (
           <>
             <h2 className="label mt-8 mb-3">Your tables</h2>
-            <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-2.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto] sm:gap-y-2">
+            <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto]">
               {rows.map(({ table, at, kind, company, standing, yours }) => (
-                <li key={table} className="col-span-full grid grid-cols-subgrid items-baseline">
-                  <Link href={`/${table}`} className="max-w-24 truncate text-sm font-semibold">
-                    {table}
+                <li key={table} className="contents">
+                  <Link href={`/${table}`} className="col-span-full -mx-2 grid grid-cols-subgrid items-baseline rounded-sm px-2 py-1 hover:bg-white/10">
+                    <span className="max-w-24 truncate text-sm font-semibold">{table}</span>
+                    <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
+                    <span className="opacity-75">{company}</span>
+                    <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
+                    <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                   </Link>
-                  <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
-                  <span className="opacity-75">{company}</span>
-                  <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
-                  <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                 </li>
               ))}
             </ul>
