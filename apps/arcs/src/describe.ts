@@ -186,7 +186,7 @@ const ROWS: { [K in Choice["kind"]]?: [RegExp, row: string, button: string] } = 
   spirits: [/^(Call Spirits at) (.*)$/, "$1", "$2"],
   station: [/^(Place a ship at) (.*)$/, "$1", "$2"],
   swap: [/^(Swap .* for .*'s) (.*)$/, "$1", "$2"],
-  tax: [/^(Tax .*) at (.*?)( like it's Loyal)?( for .*| \(the supply is out\))?$/, "$1$3 at", "$2$4"],
+  tax: [/^(Tax .*) at (.*?)( like it's Loyal)?( for .*| \(supply empty\))?$/, "$1$3 at", "$2$4"],
 };
 
 /** The row that an option described as `text` can share, and its button there. */
@@ -219,7 +219,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       const owner = g.buildings[c.system][c.slot]?.owner;
       const r = c.as ?? g.planet(c.system);
       const whose = owner === undefined ? "an empty slot" : `${owner === seat ? "my" : "a Rival's"} city`;
-      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (the supply is out)"}`;
+      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (supply empty)"}`;
     }
     case "build":
       return c.summon

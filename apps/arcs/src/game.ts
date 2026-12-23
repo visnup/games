@@ -686,7 +686,7 @@ export class Game {
   }
   /** Gains `r` from the supply into the leftmost empty open slot. */
   gain(seat: number, r: Resource) {
-    if (!this.supply[r]) return this.log?.(`${seat} gains no ${r}: the supply is out`);
+    if (!this.supply[r]) return this.log?.(`${seat} gains no ${r}: supply empty`);
     this.supply[r]--;
     this.hold(seat, r);
   }
