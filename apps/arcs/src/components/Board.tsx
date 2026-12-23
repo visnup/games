@@ -79,6 +79,9 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
+/** Picks that start a turn. */
+const TURN = new Set<Choice["kind"]>(["lead", "play", "pass"]);
+
 /** A preference this browser remembers, `initial` until it's changed. */
 function useStored(key: string, initial = false) {
   const value = useSyncExternalStore(
@@ -602,7 +605,7 @@ function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: n
   );
 }
 
-/** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
+/** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. Clicking a pick shows the game after it. */
 function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void; onFeedback: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
@@ -621,6 +624,10 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
     if (last?.act !== p.act || last.chapter !== p.chapter || last.hand !== p.hand) hands.push({ act: p.act, chapter: p.chapter, hand: p.hand, picks: [] });
     hands.at(-1)!.picks.push([p, i]);
   });
+  // the turn so far, or just the newest pick outside one, like a draft or an Intermission
+  const newest = viewing ?? picks.length - 1;
+  const lead = picks.findLastIndex((p, k) => k <= newest && TURN.has(p.choice.kind));
+  const first = lead >= 0 && keyOf(picks[lead]) === keyOf(picks[newest]) ? lead : newest;
   return (
     <section className={`flex flex-col ${folded ? "" : "max-h-96 min-h-48 min-[900px]:max-h-none min-[900px]:flex-1"}`}>
       <h2 className="label m-0 mb-1 flex items-center gap-3">
@@ -657,7 +664,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
               <Heading act={act} chapter={chapter} hand={hand} />
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.toReversed().map(([p, k]) => (
-                  <Entry key={k} p={p} k={k} bold={k === (viewing ?? picks.length - 1)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
+                  <Entry key={k} p={p} k={k} bold={k >= first && k <= newest && p.seat === picks[first].seat} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
                 ))}
               </ol>
             </div>
