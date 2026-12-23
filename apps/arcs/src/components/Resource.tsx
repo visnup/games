@@ -67,19 +67,20 @@ const ICONS: Record<string, [string, string]> = {
 };
 
 /**
- * The screen prints on fresh ships, by shape: where each lies in its path's own coordinates (the path's bounding
+ * The screen prints on ships, by shape: where each lies in its path's own coordinates (the path's bounding
  * box), and its images. The seats' are cut from SCPT_Matt's Arcs Beyond the Reach PnP textures for Tabletop
  * Playground: red, blue, yellow and white. Pink's and the Imperial ships' are cut from photos of the pieces.
  */
 const PRINTS: Record<string, { box: { x: number; y: number; width: number; height: number }; files: string[] }> = {
   ship: { box: { x: 1.3, y: 1.4, width: 310.44, height: 123.6 }, files: ["0", "1", "2", "3", "4"] },
+  broken: { box: { x: 13.8, y: 22, width: 274.7, height: 131 }, files: ["0", "1", "2", "3", "4"] },
   imperial: { box: { x: -0.1, y: 0.55, width: 316.93, height: 145.95 }, files: ["imperial"] },
 };
 
 /** How wide each ship's outline is, in its path's own units. */
 const OUTLINES: Record<string, number> = { ship: 6, imperial: 6, flagship: 1.5, broken: 8 };
 
-/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A fresh ship wears print `print` of its shape's. */
+/** Icon `name` in `color`. A Phosphor icon's tint is at 20% unless `field` colors it. A ship wears print `print` of its shape's. */
 export function Icon({ name, color, field, print, ...props }: { name: string; color: string; field?: string; print?: number } & SVGProps<SVGSVGElement>) {
   const shape = SHAPES[name];
   const file = print === undefined ? undefined : PRINTS[name]?.files[print];
