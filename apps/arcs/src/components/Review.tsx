@@ -33,7 +33,8 @@ export type Study = { all: { n: number; chapter: number; margin: number }[]; row
 export function useReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], run: boolean): Study | null {
   const id = `${game} ${seat} ${log.length} ${setup?.seed}`;
   const on = !!setup && seat >= 0;
-  const k = Math.max(1, globalThis.navigator?.hardwareConcurrency || 4);
+  // in Chrome, 8 workers took 7.2 s, 12 8.8 s and 20 8.5 s
+  const k = Math.min(8, globalThis.navigator?.hardwareConcurrency || 4);
   const kept = useMemo(() => (on ? saved().find((r) => r.id === id && r.version === VERSION)?.rows : undefined), [on, id]);
   const [got, setGot] = useState<{ id: string; rows: Reviewed[]; finished: number[] }>({ id: "", rows: [], finished: [] });
   // a replay of the log, about 15 ms, so the chart's axis is whole before the playouts start
@@ -45,19 +46,28 @@ export function useReview(game: string, setup: Setup | null, log: number[], seat
         const now = g.id === id ? g : { id, rows: [], finished: [] };
         return { ...now, ...f(now) };
       });
-    // a worker per core, each taking every kth play
+    // a worker per core, up to 8, each taking the next play when it finishes one
     const workers: Worker[] = [];
-    const start = (i: number, retry: boolean) => {
+    let next = 0;
+    const start = (i: number, retry: boolean, job?: number) => {
       const worker = new Worker(new URL("./review.worker.ts", import.meta.url), { type: "module" });
       const finish = () => update((g) => ({ finished: [...new Set([...g.finished, i])] }));
-      worker.onmessage = ({ data }: MessageEvent<Reviewed | null>) => (data ? update((g) => ({ rows: [...g.rows.filter((x) => x.n !== data.n), data].sort((a, b) => a.n - b.n) })) : finish());
+      worker.onmessage = ({ data }: MessageEvent<Reviewed | null>) => {
+        if (data) {
+          update((g) => ({ rows: [...g.rows, data].sort((a, b) => a.n - b.n) }));
+          job = undefined;
+        }
+        if (job === undefined && next < all.length) job = next++;
+        if (job === undefined) finish();
+        else worker.postMessage(job);
+      };
       // its script can fail to load, so try once more. One that fails again is done, and the review ends with what the others found.
       worker.onerror = (e) => {
         if (!retry) return finish();
         e.preventDefault();
-        start(i, false);
+        start(i, false, job);
       };
-      worker.postMessage([setup, log, seat, [i, k], names]);
+      worker.postMessage([setup, log, seat, names]);
       workers[i] = worker;
     };
     for (let i = 0; i < k; i++) start(i, true);

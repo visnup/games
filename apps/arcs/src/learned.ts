@@ -182,17 +182,43 @@ const argmax = (xs: ArrayLike<number>) => {
   return best;
 };
 
+/** `score`, remembering what it gave each set of rows, by a 53-bit hash of their numbers. */
+function memoize(score: typeof scoreAll): typeof scoreAll {
+  const known = new Map<number, Float64Array>();
+  return (forest, xs, shared) => {
+    let [a, b] = [xs.length, 7];
+    xs.forEach((x, k) => {
+      const words = new Uint32Array(x.buffer);
+      for (let i = k ? 2 * shared : 0; i < words.length; i++) {
+        a = Math.imul(a ^ words[i], 0x9e3779b1);
+        a ^= a >>> 15;
+        b = Math.imul(b ^ words[i], 0x85ebca6b);
+        b ^= b >>> 13;
+      }
+    });
+    const key = (a >>> 0) * 2 ** 21 + (b >>> 11);
+    let s = known.get(key);
+    if (!s) {
+      if (known.size > 5e4) known.clear();
+      known.set(key, (s = score(forest, xs, shared)));
+    }
+    return s.slice();
+  };
+}
+
 /**
  * `base`, the default unless given, but making card decisions by `forest`'s scores, and with
- * `actions`, action decisions by its scores.
+ * `actions`, action decisions by its scores. `remember` keeps the scores, for playouts that meet
+ * the same boards again.
  */
-export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: Forest): Policy {
+export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: Forest, remember = false): Policy {
+  const [cards, acts] = remember ? [memoize(scoreAll), memoize(scoreFast)] : [scoreAll, scoreFast];
   return {
     choose(g, d) {
       const pick = base.choose(g, d);
       if (isCards(d)) {
         const xs = rows(g, d, pick);
-        const s = scoreAll(forest, xs, xs[0].length - OPTION);
+        const s = cards(forest, xs, xs[0].length - OPTION);
         // At 4, 3 and 2 players (100,000 Hard games each): Warrior +0.8, +0.9 and +1.0 points, Elder +0.5, +0.6 and +1.9
         d.options.forEach((c, i) => c.kind === "lead" && c.declare && inverted(g, d.seat, c.declare) && (s[i] = -Infinity));
         return argmax(s);
@@ -200,7 +226,7 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);
       const xs = actionRows(g, d, pick, which);
-      return which[argmax(scoreFast(actions, xs, xs[0].length - ACTION))];
+      return which[argmax(acts(actions, xs, xs[0].length - ACTION))];
     },
   };
 }
