@@ -220,8 +220,7 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   const done = (s: number) => tier(s) === "C" && !objective[s] && g.players[s].power >= 1;
   if (done(g.winner)) {
     const others = g.players.filter((p) => p.seat !== g.winner && done(p.seat)).map((p) => who(p.seat));
-    const why = "Completing a C Fate's final objective wins the campaign at once, whatever the Power.";
-    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}.`, others.length ? `${why} ${others.join(" and ")} completed one too, and ${name} had more Power.` : why];
+    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}, completing its final objective.`, others.length ? `${others.join(" and ")} completed one too, with no more Power.` : ""];
   }
   const most = "Act III ended with nobody completing a C Fate's final objective, so the most Power won.";
   return [result, tied ? `${most} An A Fate wins a tie over a B Fate, and a B Fate over a C Fate. Turn order breaks the rest.` : most];

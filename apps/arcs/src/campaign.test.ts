@@ -5492,8 +5492,7 @@ test("the end says why the winner won", () => {
   [24, 64, 71].forEach((power, s) => (g.players[s].power = power));
   g.verdict();
   assert.equal(g.winner, 0);
-  assert.equal(ended(g, who)![0], "Red won as the Conspirator.");
-  assert.match(ended(g, who)![1], /wins the campaign at once/);
+  assert.deepEqual(ended(g, who), ["Red won as the Conspirator, completing its final objective.", ""]);
   g.objective[0] = 1;
   g.finish(g.order());
   assert.deepEqual(ended(g, who), ["Gold won with 71 Power.", "Act III ended with nobody completing a C Fate's final objective, so the most Power won."]);
