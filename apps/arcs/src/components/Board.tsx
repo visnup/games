@@ -14,7 +14,7 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
-import { RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
+import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
@@ -216,8 +216,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
-  // the planets that build the Flagship slot under the pointer
-  const [sites, setSites] = useState<number[]>([]);
   // a turn that ran out of actions, until its player confirms it
   const held = caught ? saved.held : undefined;
   const confirm = useMutation(api.games.confirm);
@@ -305,7 +303,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             choose={choose}
             aboard={picking.aboard}
             setAboard={(aboard) => setPicking({ at: null, to: null, aboard })}
-            setSites={setSites}
             take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
             only={wide && seat >= 0 ? "others" : undefined}
           />
@@ -322,7 +319,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
               choose={choose}
               aboard={picking.aboard}
               setAboard={(aboard) => setPicking({ at: null, to: null, aboard })}
-              setSites={setSites}
               only="you"
             />
           )}
@@ -355,7 +351,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
               seat={seat}
               who={who}
               lit={lit(mine, picking)}
-              picked={[...(mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)), ...sites]}
+              picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}
             />
           </Canvas>
@@ -706,7 +702,6 @@ function Seats({
   choose,
   aboard,
   setAboard,
-  setSites,
   take,
   only,
 }: {
@@ -721,8 +716,6 @@ function Seats({
   /** The slot picked on your Flagship board. */
   aboard?: Slot;
   setAboard: (s?: Slot) => void;
-  /** Shows planets on the map. */
-  setSites: (systems: number[]) => void;
   /** A watcher's way to take a bot's seat. */
   take?: (seat: number) => void;
   /** Just your seat, or everyone else's. */
@@ -777,7 +770,7 @@ function Seats({
             </div>
             {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
             <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
-            {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} setSites={setSites} />}
+            {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} />}
             <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                 <CardBack />
@@ -1003,24 +996,8 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
 /** Each Upgrade's color on the printed Flagship board, lightened to read as text. */
 const UPGRADE_COLORS = ["#b3b05a", "#cbbfb3", "#7fb6c7", "#e8705c", "#e6a53a", "#d5d5d5"];
 
-/** A Flagship board like the game's: each Upgrade's building with its Armor's above it, or the type of planet it builds at. A slot an option builds or repairs is lit, and hovering an empty one shows its planets on the map. */
-function FlagshipBoard({
-  game,
-  seat,
-  decision,
-  choose,
-  picked,
-  setPicked,
-  setSites,
-}: {
-  game: Campaign;
-  seat: number;
-  decision: Decision | null;
-  choose: (i: number) => void;
-  picked?: Slot;
-  setPicked: (s?: Slot) => void;
-  setSites: (systems: number[]) => void;
-}) {
+/** A Flagship board like the game's: each Upgrade's building with its Armor's above it, or the type of planet it builds at. A slot an option builds or repairs is lit. */
+function FlagshipBoard({ game, seat, decision, choose, picked, setPicked }: { game: Campaign; seat: number; decision: Decision | null; choose: (i: number) => void; picked?: Slot; setPicked: (s?: Slot) => void }) {
   const f = game.flagship[seat];
   if (!f) return null;
   const slot = (i: number, armor: boolean) => {
@@ -1031,11 +1008,7 @@ function FlagshipBoard({
     const chosen = !!decision && picked?.slot === i && picked.armor === armor;
     const label = `${p ? "Repair" : "Build"} ${UPGRADE_CARDS[i].name}${armor ? " Armor" : ""}`;
     return (
-      <g
-        onPointerEnter={() => setSites(p ? [] : Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => !game.blocked[s] && TYPE[s] && (!r || TYPE[s] === r)))}
-        // a tap's highlight stays until the next
-        onPointerLeave={(e) => (e.pointerType === "touch" ? addEventListener("pointerover", () => setSites([]), { once: true, capture: true }) : setSites([]))}
-      >
+      <>
         <Building kind={p?.kind ?? "city"} color={p ? tint(game, seat) : undefined} x={x + 7} y={y} width={26} height={24} damaged={p?.damaged} />
         {!p && r && <Icon name={r} color="white" x={x + (r === "relic" ? 13.7 : 14.5)} y={y + 9} width={11} height={11} opacity={0.7} />}
         {!p && !r && (
@@ -1053,8 +1026,7 @@ function FlagshipBoard({
             <rect x={x} y={y} width={40} height={24} fill="transparent" />
           </g>
         )}
-        {!options.length && <rect x={x} y={y} width={40} height={24} fill="transparent" />}
-      </g>
+      </>
     );
   };
   const holds = (p: { kind: string; damaged: boolean } | null, r: string | null) => (p ? `a ${p.damaged ? "damaged " : ""}${p.kind}` : `builds at ${r ? `a ${r}` : "any"} planet`);
