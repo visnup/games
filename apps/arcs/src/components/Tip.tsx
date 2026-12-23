@@ -85,7 +85,7 @@ export function Tip() {
       >
         <div className="flex flex-col gap-1" style={{ width }}>
           <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
-          {tip.caption && <div className="self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg">{tip.caption}</div>}
+          {tip.caption && <div className="self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs whitespace-pre-line text-white shadow-lg">{tip.caption}</div>}
         </div>
         {notes && (
           <div className="flex flex-col gap-1.5 rounded-xl bg-neutral-950 p-2.5 text-2xs leading-snug text-white shadow-lg" style={{ width: beside ? NOTE : width }}>
