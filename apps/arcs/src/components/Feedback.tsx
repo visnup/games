@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { browser } from "../browser.ts";
 
-/** A comment, and with `rate` a 👍 or 👎 that saves on its click, with the game and the pick on screen. */
+/** A comment, with the game and the pick on screen. With `rate`, a 👍 or 👎 comes first, which saves on its click. */
 export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game?: Id<"games">; me?: Id<"players">; pick?: number; rate?: boolean; focus?: boolean; prompt: string; onSent?: () => void }) {
   const send = useMutation(api.feedback.send);
   const [text, setText] = useState("");
@@ -30,36 +30,43 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
     >
       <div className="flex items-center gap-2">
         {prompt}
-        {rate &&
-          (["up", "down"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`bg-transparent px-1 text-lg ${rating === r ? "opacity-100" : "opacity-50 hover:opacity-100"}`}
-              aria-pressed={rating === r}
-              title={r === "up" ? "Liked it" : "Didn't like it"}
-              onClick={() => {
-                if (rating === r) return;
-                setRating(r);
-                void save("", r);
-              }}
-            >
-              {r === "up" ? "👍" : "👎"}
-            </button>
-          ))}
+        {rate && (
+          <span className="flex gap-1">
+            {(["up", "down"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`bg-transparent px-1 text-lg ${rating === r ? "opacity-100" : "opacity-50 hover:opacity-100"}`}
+                aria-pressed={rating === r}
+                title={r === "up" ? "Liked it" : "Didn't like it"}
+                onClick={() => {
+                  if (rating === r) return;
+                  setRating(r);
+                  void save("", r);
+                }}
+              >
+                {r === "up" ? "👍" : "👎"}
+              </button>
+            ))}
+          </span>
+        )}
         {rating && <span className="opacity-75">Saved, thanks!</span>}
       </div>
-      <textarea
-        aria-label={prompt}
-        autoFocus={focus}
-        className="min-h-20 w-full rounded-lg bg-black/30 p-2 text-base"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="What happened, what confused you, what you'd change"
-      />
-      <button type="submit" className="primary py-1.5" disabled={!text.trim()}>
-        Send
-      </button>
+      {(!rate || rating) && (
+        <>
+          <textarea
+            aria-label={prompt}
+            autoFocus={focus}
+            className="min-h-20 w-full rounded-lg bg-black/30 p-2 text-base"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="What happened, what confused you, what you'd change"
+          />
+          <button type="submit" className="primary py-1.5" disabled={!text.trim()}>
+            Send
+          </button>
+        </>
+      )}
     </form>
   );
 }
