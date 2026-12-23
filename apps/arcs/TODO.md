@@ -53,7 +53,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
    - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.
    - **Cheap clarity.** A link to `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` beside the rules links.
-   - **A shared lobby.** The bots, Leaders & Lore, the campaign and the discards setting live in each browser (`Lobby` in `Game.tsx`). Others see their own defaults until someone starts, and get that person's. Save them with the table, so everyone sees what's coming. Each person keeps their own speed.
    - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids, before building invites or notifications.
    - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
    - **A shareable replay link,** from item 13. Then post to Reddit and BGG again.

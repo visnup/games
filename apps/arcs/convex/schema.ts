@@ -5,8 +5,12 @@ import { playersTable } from "kit/players.ts";
 /** A bot's kind: medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("default"), v.literal("hard"));
 
+/** What a table's next game will be, which anyone at the table can change. */
+export const settings = { bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean() };
+
 export default defineSchema({
   players: playersTable,
+  lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
   games: defineTable({
     table: v.string(),
     seed: v.number(),

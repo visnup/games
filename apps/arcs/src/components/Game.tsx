@@ -1,4 +1,5 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
@@ -20,6 +21,8 @@ export function Game({ table }: { table: string }) {
   const game = useQuery(api.games.get, { table });
   // the finished game whose player asked for a new one
   const [fresh, setFresh] = useState<string>();
+  const lobbying = !game || (fresh === game._id && game.winner !== undefined);
+  const settings = useQuery(api.lobbies.get, lobbying ? { table } : "skip");
 
   useEffect(() => {
     if (player) localStorage.setItem(`player ${table}`, player.id);
@@ -66,7 +69,7 @@ export function Game({ table }: { table: string }) {
     if (seated) visit(table);
   }, [seated, table]);
 
-  useSky(player === undefined || game === undefined || (player !== null && (!game || (fresh === game._id && game.winner !== undefined))));
+  useSky(player === undefined || game === undefined || (player !== null && lobbying));
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   if (player === null)
     return game ? (
@@ -77,12 +80,20 @@ export function Game({ table }: { table: string }) {
     ) : (
       <p className={notice}>Every seat is taken.</p>
     );
-  if (!game || (fresh === game._id && game.winner !== undefined)) return <Lobby table={table} me={player.id} />;
+  if (lobbying) return settings ? <Lobby table={table} me={player.id} settings={settings} /> : <p className={`${notice} animate-pulse`}>Joining…</p>;
   return <Board key={game._id} game={game} me={player.id} onNewGame={() => setFresh(game._id)} />;
 }
 
-/** Who's at the table and the bots to seat. */
-function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
+type Settings = FunctionReturnType<typeof api.lobbies.get>;
+
+/** Who's at the table and the game to start, which everyone at the table sees and can change. */
+function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
+  const { bots, leaders, campaign, split } = settings;
+  const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
+    const now = store.getQuery(api.lobbies.get, { table });
+    if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
+  });
+  const set = (changes: Partial<Settings>) => save({ table, changes });
   const start = useMutation(api.games.start);
   const rename = useMutation(api.players.rename);
   // remembered across tables in this browser, and saved shortly after typing stops
@@ -102,11 +113,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
     }, 400);
     return () => clearTimeout(timeout);
   }, [rename, me, name]);
-  const [bots, setBots] = useState<Level[]>(["default", "default"]);
   const [step, setStep] = useState(stepSpeed);
-  const [leaders, setLeaders] = useState(false);
-  const [split, setSplit] = useState(true);
-  const [campaign, setCampaign] = useState(false);
   const players = useActive(table) ?? [];
   const total = players.length + bots.length;
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
@@ -146,20 +153,20 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
                     aria-pressed={level === kind}
                     title={LEVELS[level].title}
                     className={`rounded-md px-2 py-0.5 text-sm transition-colors ${level === kind ? "bg-white font-semibold text-black" : "bg-transparent text-white/70 hover:text-white"}`}
-                    onClick={() => setBots(bots.map((k, j) => (j === i ? level : k)))}
+                    onClick={() => set({ bots: bots.map((k, j) => (j === i ? level : k)) })}
                   >
                     {LEVELS[level].name}
                   </button>
                 ))}
               </span>
-              <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Remove bot" title="Remove bot" onClick={() => setBots(bots.filter((_, j) => j !== i))}>
+              <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Remove bot" title="Remove bot" onClick={() => set({ bots: bots.filter((_, j) => j !== i) })}>
                 ✕
               </button>
             </li>
           ))}
           {total < (campaign ? 4 : 5) && (
             <li>
-              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => setBots([...bots, bots.at(-1) ?? "default"])}>
+              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
                 + Add a bot
               </button>
             </li>
@@ -167,15 +174,15 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
         </ul>
         <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-75">
           Leaders &amp; Lore
-          <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => setLeaders(e.target.checked)} />
+          <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => set({ leaders: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
-          <input type="checkbox" className="size-4" checked={campaign} disabled={total > 4} onChange={(e) => setCampaign(e.target.checked)} />
+          <input type="checkbox" className="size-4" checked={campaign} disabled={!campaign && total > 4} onChange={(e) => set({ campaign: e.target.checked })} />
         </label>
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
-          <input type="checkbox" className="size-4" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+          <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Show others&apos; plays one at a time
@@ -194,7 +201,7 @@ function Lobby({ table, me }: { table: string; me: Id<"players"> }) {
         </label>
         <button
           className="primary mt-5 w-full py-2 text-lg"
-          disabled={total < 2 || (campaign && total > 4)}
+          disabled={total < 2 || total > (campaign ? 4 : 5)}
           onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, versions: JSON.parse(process.env.VERSIONS!) })}
         >
           Start {total}-player game

@@ -11,6 +11,7 @@
 import type * as errors from "../errors.js";
 import type * as feedback from "../feedback.js";
 import type * as games from "../games.js";
+import type * as lobbies from "../lobbies.js";
 import type * as players from "../players.js";
 import type * as test from "../test.js";
 import type * as usage from "../usage.js";
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   errors: typeof errors;
   feedback: typeof feedback;
   games: typeof games;
+  lobbies: typeof lobbies;
   players: typeof players;
   test: typeof test;
   usage: typeof usage;
