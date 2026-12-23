@@ -78,15 +78,17 @@ export const record = internalMutation({
   },
 });
 
-/** Games not over with a pick in the last `hours`, and their logs, for `scripts/preflight.ts`. */
+/** Games not over with a pick in the last `hours`, or in the last week with two or more people, and their logs, for `scripts/preflight.ts`. */
 export const live = internalQuery({
   args: { hours: v.number() },
   handler: async ({ db }, { hours }) => {
+    const since = Date.now() - hours * 3600e3;
     const games = await db
       .query("games")
-      .withIndex("byLast", (q) => q.gt("last", Date.now() - hours * 3600e3))
+      .withIndex("byLast", (q) => q.gt("last", Math.min(since, Date.now() - 7 * 24 * 3600e3)))
       .collect();
-    return Promise.all(games.filter((g) => g.winner === undefined).map(async (game) => ({ game, log: await log(db, game._id) })));
+    const live = games.filter((g) => g.winner === undefined && (g.last! > since || g.seats.filter((s) => "player" in s).length > 1));
+    return Promise.all(live.map(async (game) => ({ game, log: await log(db, game._id) })));
   },
 });
 
