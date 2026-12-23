@@ -4,7 +4,7 @@ import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TWISTED, WELL } from "./cam
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { describe, faceDown, row, say } from "./describe.ts";
+import { describe, ended, faceDown, row, say } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -5482,4 +5482,22 @@ test("only the two players in a Farseers swap see its cards", () => {
   assert.equal(faceDown(g, { kind: "swap", seat: 1, give, take }, 2, who), "Swap a card with Teal");
   assert.equal(faceDown(g, { kind: "swap", seat: 1, give, take }, 1, who), null);
   assert.equal(faceDown(g, { kind: "toss", card: give }, 1, who), "Discard a card");
+});
+
+test("the end says why the winner won", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  assert.equal(ended(g, who), null);
+  [g.fate, g.objective, g.era] = [["F23", "F14", "F4"], [0, 0, 0], 3];
+  [24, 64, 71].forEach((power, s) => (g.players[s].power = power));
+  g.verdict();
+  assert.equal(g.winner, 0);
+  assert.equal(ended(g, who)![0], "Red won as the Conspirator.");
+  assert.match(ended(g, who)![1], /wins the campaign at once/);
+  g.objective[0] = 1;
+  g.finish(g.order());
+  assert.deepEqual(ended(g, who), ["Gold won with 71 Power.", "Act III ended with nobody completing a C Fate's final objective, so the most Power won."]);
+  g.players[1].power = 71;
+  g.finish(g.order());
+  assert.match(ended(g, who)!.join(" "), /^Gold won with 71 Power.*An A Fate wins a tie over a B Fate/);
 });

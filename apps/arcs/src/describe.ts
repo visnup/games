@@ -3,7 +3,7 @@ import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
 import NAMES from "./names.json" with { type: "json" };
-import { type Choice, type Game, RAID, type Target, type Task, TROPHIES } from "./game.ts";
+import { type Choice, type Game, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE } from "./map.ts";
 
@@ -196,6 +196,35 @@ export function row(c: Choice, text: string): [row: string, button: string] | nu
   const [match, words, button] = ROWS[c.kind] ?? [];
   if (!match?.test(text)) return null;
   return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^./, (x) => x.toUpperCase())];
+}
+
+/** Who won a finished game, and why. */
+export function ended(g: Game, who: (s: number) => string): [result: string, why: string] | null {
+  if (!g.over || g.winner === null) return null;
+  const name = who(g.winner);
+  const { power } = g.players[g.winner];
+  const result = `${name} won with ${power} Power.`;
+  const tied = g.players.filter((p) => p.power === power).length > 1;
+  if (!("rolled" in g)) {
+    const target = TARGET[g.n];
+    const why =
+      power > target
+        ? `${name} reached ${power} Power, past the ${g.n}-player target of ${target}.`
+        : power === target
+          ? `${name} reached ${power} Power, the ${g.n}-player target.`
+          : `Nobody reached the ${g.n}-player target of ${target} Power by the last chapter.`;
+    return [result, why];
+  }
+  const { fate, objective } = g as Campaign;
+  const tier = (s: number) => "ABC"[Math.ceil(+fate[s]!.slice(1) / 8) - 1];
+  const done = (s: number) => tier(s) === "C" && !objective[s] && g.players[s].power >= 1;
+  if (done(g.winner)) {
+    const others = g.players.filter((p) => p.seat !== g.winner && done(p.seat)).map((p) => who(p.seat));
+    const why = "Completing a C Fate's final objective wins the campaign at once, whatever the Power.";
+    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}.`, others.length ? `${why} ${others.join(" and ")} completed one too, and ${name} had more Power.` : why];
+  }
+  const most = "Act III ended with nobody completing a C Fate's final objective, so the most Power won.";
+  return [result, tied ? `${most} An A Fate wins a tie over a B Fate, and a B Fate over a C Fate. Turn order breaks the rest.` : most];
 }
 
 /** What the current decision is about, for its header. */

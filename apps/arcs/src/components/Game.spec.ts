@@ -146,7 +146,7 @@ async function startAt(page: Page, { bots, campaign, other, held }: { bots: ("de
 const ending: Order = (k) => [k.end, k.option, k.confirm, k.lit];
 
 async function playToTheEnd(page: Page) {
-  await play(page, page.getByText(/ won with \d+ Power|The game ended/), ending);
+  await play(page, page.getByText(/ won (with \d+ Power|as the )|The game ended/), ending);
   await expect(page.getByText(/wins with \d+ Power/)).toBeVisible();
 }
 

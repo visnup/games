@@ -12,7 +12,7 @@ import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from 
 import { DEMAND, type Govern, UPGRADE_CARDS } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
-import { asks, cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
+import { asks, cardName, cardTitle, describe, ended, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
@@ -302,6 +302,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       onFeedback={() => setFeedback(true)}
     />
   );
+  const result = ended(game, who);
   return (
     <div
       className="mx-auto grid max-w-[max(56rem,calc(38.5rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2"
@@ -446,14 +447,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </button>
         ) : game.over ? (
           <>
-            <p className="m-0 text-lg font-semibold">{game.winner === null ? "The game ended." : `${who(game.winner)} won with ${game.players[game.winner].power} Power.`}</p>
-            {!(game instanceof Campaign) && game.winner !== null && (
-              <p className="m-0 text-sm opacity-75">
-                {game.players[game.winner].power >= TARGET[game.n]
-                  ? `${who(game.winner)} reached ${game.players[game.winner].power} Power, ${game.players[game.winner].power > TARGET[game.n] ? `past the ${game.n}-player target of ${TARGET[game.n]}` : `the ${game.n}-player target`}.`
-                  : `Nobody reached the ${game.n}-player target of ${TARGET[game.n]} Power by the last chapter.`}
-              </p>
-            )}
+            <p className="m-0 text-lg font-semibold">{result ? result[0] : "The game ended."}</p>
+            {result && <p className="mt-1 mb-2 text-sm text-balance opacity-75">{result[1]}</p>}
             <Standings game={game} who={who} />
             {onNewGame && (
               <button className="primary mt-3 w-full py-1.5" onClick={onNewGame}>
@@ -579,10 +574,13 @@ function Standings({ game, who }: { game: Game; who: (s: number) => string }) {
   return (
     <ol className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
       {[...game.players]
-        .sort((a, b) => b.power - a.power)
+        .sort((a, b) => +(b.seat === game.winner) - +(a.seat === game.winner) || b.power - a.power)
         .map((p) => (
           <li key={p.seat} className="flex justify-between gap-2">
-            <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
+            <span>
+              <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
+              {game instanceof Campaign && game.fate[p.seat] && <span className="opacity-50"> {FATE_NAMES[game.fate[p.seat]!]}</span>}
+            </span>
             <span>{p.power} Power</span>
           </li>
         ))}
