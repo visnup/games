@@ -5468,8 +5468,8 @@ test("options that differ in their last words share a row", () => {
   assert.deepEqual(
     [0, 1].map((slot) => row({ kind: "spend", slot, as: "material" }, spend(slot, "material"))),
     [
-      ["Spend material to build or repair, from slot", "⚷⚷⚷"],
-      ["Spend material to build or repair, from slot", "⚷"],
+      ["Spend", "material ⚷⚷⚷ to build or repair"],
+      ["Spend", "material ⚷ to build or repair"],
     ],
   );
   assert.ok(!spend(4, "fuel").includes("⚷"));

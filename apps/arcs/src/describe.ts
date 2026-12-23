@@ -184,18 +184,18 @@ const ROWS: { [K in Choice["kind"]]?: [RegExp, row: string, button: string] } = 
   offer: [/^(Propose to .*, giving) (.*)$/, "$1", "$2"],
   prelude: [/^(Use .*, discarding my) (.*)$/, "$1", "$2"],
   settle: [/^Place a (.*) at (.*)$/, "Place at $2", "$1"],
-  spend: [/^(Spend \w+) (⚷+) (.*)$/, "$1 $3, from slot", "$2"],
+  spend: [/^Spend (.*)$/, "Spend", "$1"],
   spirits: [/^(Call Spirits at) (.*)$/, "$1", "$2"],
   station: [/^(Place a ship at) (.*)$/, "$1", "$2"],
   swap: [/^(Swap .* for .*'s) (.*)$/, "$1", "$2"],
   tax: [/^(Tax .*) at (.*?)( like it's Loyal)?( for .*| \(supply empty\))?$/, "$1$3 at", "$2$4"],
 };
 
-/** The row that an option described as `text` can share, and its button there. */
+/** The row that an option described as `text` can share, and its button there. A resource stays lowercase: its icon replaces it. */
 export function row(c: Choice, text: string): [row: string, button: string] | null {
   const [match, words, button] = ROWS[c.kind] ?? [];
   if (!match?.test(text)) return null;
-  return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^./, (x) => x.toUpperCase())];
+  return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^(?!(material|fuel|weapon|relic|psionic)\b)./, (x) => x.toUpperCase())];
 }
 
 /** What advances each C Fate's final objective. */
