@@ -592,6 +592,16 @@ const Entry = memo(function Entry({
   );
 });
 
+function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: number }) {
+  return (
+    <h3 className="label sticky top-0 z-2 m-0 py-1 text-white/45 opacity-100">
+      {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
+      {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
+      {hand > 0 && ` · Hand ${hand}`}
+    </h3>
+  );
+}
+
 /** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. Clicking a pick shows the game after it. */
 function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void; onFeedback: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -630,9 +640,12 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
         </button>
       </h2>
       {folded && picks.length > 0 && (
-        <ol className="m-0 list-none p-0 text-sm">
-          <Entry p={picks.at(-1)!} k={picks.length - 1} bold={false} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
-        </ol>
+        <div className="text-sm">
+          <Heading {...hands.at(-1)!} />
+          <ol className="m-0 list-none p-0">
+            <Entry p={picks.at(-1)!} k={picks.length - 1} bold={false} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
+          </ol>
+        </div>
       )}
       {/* clipped because Safari shows 1px of the entries above the sticky headers */}
       <div className={`relative min-h-0 flex-1 flex-col [clip-path:inset(1px_0_0)] ${folded ? "hidden" : "flex"}`}>
@@ -641,11 +654,7 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
         <div ref={ref} className="min-h-0 flex-1 overflow-y-auto text-sm">
           {hands.toReversed().map(({ act, chapter, hand, picks: some }) => (
             <div key={`${act}.${chapter}.${hand}`}>
-              <h3 className="label sticky top-0 z-2 m-0 py-1 text-white/45 opacity-100">
-                {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
-                {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
-                {hand > 0 && ` · Hand ${hand}`}
-              </h3>
+              <Heading act={act} chapter={chapter} hand={hand} />
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.toReversed().map(([p, k]) => (
                   <Entry key={k} p={p} k={k} bold={k === (viewing ?? picks.length - 1)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
