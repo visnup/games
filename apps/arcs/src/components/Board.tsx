@@ -68,7 +68,7 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
   const mine = you >= 0 && game.fate[you] === "F23";
   const ideal = game.ideals[AMBITIONS.indexOf(a)];
   return (
-    <div className={`has-[*]:pl-2 *:opacity-75 ${LINE_AFTER}`}>
+    <div className={`*:opacity-75 ${LINE_AROUND}`}>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
@@ -1281,6 +1281,8 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
 /** On hover, an ambition's row draws a line through its empty space, up to its first count. */
 const LINE_AFTER = "flex items-center gap-1 after:h-px after:flex-1 group-hover:after:bg-white/30";
 const LINE_BEFORE = "flex items-center gap-1 before:h-px before:min-w-3 before:flex-1 group-hover:before:bg-white/30";
+/** The line on both sides of what's in the cell, if anything is. */
+const LINE_AROUND = `${LINE_AFTER} has-[*]:before:h-px has-[*]:before:w-2 group-hover:has-[*]:before:bg-white/30`;
 
 function Ambitions({ game, you }: { game: Game; you: number }) {
   return (
@@ -1353,9 +1355,9 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                   </div>
                 </td>
                 <td className={`text-xs whitespace-nowrap ${game instanceof Campaign ? "" : "w-1/2"}`}>
-                  <div className={LINE_AFTER}>
+                  <div className={LINE_AROUND}>
                     {markers.length > 0 && (
-                      <span className="pl-3 opacity-75">
+                      <span className="opacity-75">
                         {markers.map((m, i) => (
                           <span key={i}>
                             {i > 0 && " + "}
@@ -1446,9 +1448,9 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
         </div>
       </td>
       <td className="text-xs whitespace-nowrap">
-        <div className={LINE_AFTER}>
+        <div className={LINE_AROUND}>
           {markers.length > 0 && (
-            <span className="pl-3 opacity-75">
+            <span className="opacity-75">
               {markers.map((m, i) => (
                 <span key={i}>
                   {i > 0 && " + "}
