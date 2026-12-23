@@ -201,7 +201,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
-          Hints
+          Hints: see what a Medium bot would do
           <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
