@@ -23,9 +23,17 @@ export function systems(c: Choice): number[] {
   return [];
 }
 
-/** How others see a card that leaves a hand face down: a copy, a card given up to seize the initiative, or The Prodigal One's discard. Null for the rest. */
-export function faceDown(c: Choice): string | null {
+/** How `viewer` sees another's pick that moves a card they can't see: a copy, a discard, or a card that passes between two others' hands. Null for the rest. */
+export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) => string): string | null {
   if (c.kind === "prelude" && LIGHTS.includes(c.card)) return `Use ${cardTitle(c.card)}, discarding a card`;
+  if (c.kind === "toss") return "Discard a card";
+  if (c.kind === "swap" && c.seat !== viewer) return `Swap a card with ${who(c.seat)}`;
+  if (c.kind === "manipulate" && c.rival !== viewer) return `Take a card from ${who(c.rival)} and give one back`;
+  if (c.kind === "spy" && c.to !== viewer) return `Give a card to ${who(c.to)}`;
+  if (c.kind === "hand") {
+    const { to } = g.stack.at(-1) as Extract<Task, { t: "inform" }>;
+    if (to !== viewer) return `Give a card to ${who(to)}`;
+  }
   if (c.kind === "play" && c.mode === "copy") return "Copy with a card face down";
   if (c.kind === "seize" && c.card) return "Seize the initiative with a card face down";
   return null;
@@ -348,7 +356,7 @@ const ordinal = (k: number) => `cluster ${k + 1}`;
 /** A Golem by its kind, or by where it is while its kind is hidden. */
 function golem(g: Campaign, k: number, at: (s: number) => string): string {
   const x = g.golems[k];
-  return hidden(x) ? `the sleeping Golem at ${at(x.system!)}` : `the ${GOLEMS[x.kind]}`;
+  return hidden(x) ? `the sleeping Golem at ${at(x.system!)}` : `the ${GOLEMS[x.kind]} Golem`;
 }
 
 /** What `from` does for `to` in a Summit deal. */

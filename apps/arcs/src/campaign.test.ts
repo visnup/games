@@ -4,7 +4,7 @@ import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TWISTED, WELL } from "./cam
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { describe, row, say } from "./describe.ts";
+import { describe, faceDown, row, say } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { cluster, isGate, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -1151,7 +1151,7 @@ test("Caretaker: a Sleeping Golem on the map hides its kind, in words and in a s
   const s = g.golems[1].system!;
   g.golems[0] = { ...g.golems[0], awake: false, system: null, seat: 1, slot: null };
   assert.match(describe(g, 0, { kind: "idol", golem: 1 }), /^Wake the sleeping Golem at /);
-  assert.match(describe(g, 0, { kind: "idol", golem: 0 }), new RegExp(`^Wake the ${GOLEMS[g.golems[0].kind]}$`));
+  assert.match(describe(g, 0, { kind: "idol", golem: 0 }), new RegExp(`^Wake the ${GOLEMS[g.golems[0].kind]} Golem$`));
   const kinds = new Set<string>();
   for (let seed = 1; seed <= 20; seed++) {
     const c = redeal(g, 0, seed) as Campaign;
@@ -5462,4 +5462,13 @@ test("options that differ in their last words share a row", () => {
   assert.deepEqual(row({ kind: "build", system: 1, piece: "city" }, "Build a cloud city at 5 relic, paying relic"), ["Build at 5 relic", "Cloud city, paying relic"]);
   assert.deepEqual(row({ kind: "captive", owner: 1, resource: null }, "Return a Captive of Teal"), ["Return a Captive of Teal for", "Nothing"]);
   assert.equal(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take a card from Teal and give it back"), null);
+});
+
+test("only the two players in a Farseers swap see its cards", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  const [give, take] = [g.players[0].hand[0], g.players[1].hand[0]];
+  assert.equal(faceDown(g, { kind: "swap", seat: 1, give, take }, 2, who), "Swap a card with Teal");
+  assert.equal(faceDown(g, { kind: "swap", seat: 1, give, take }, 1, who), null);
+  assert.equal(faceDown(g, { kind: "toss", card: give }, 1, who), "Discard a card");
 });

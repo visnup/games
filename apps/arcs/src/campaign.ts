@@ -3954,7 +3954,7 @@ export class Campaign extends Game {
         const seat = this.turn!.seat;
         const g = this.golems[c.golem];
         g.awake = false;
-        this.log?.(`${seat} spends the ${GOLEMS[g.kind]}`);
+        this.log?.(`${seat} spends the ${GOLEMS[g.kind]} Golem`);
         this.advance(this.fate.indexOf("F5"), 2);
         this.stack.push({ t: "lodge", seat, golem: c.golem });
         this.stack.push({ t: "golemAct", seat, golem: c.golem });

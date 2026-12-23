@@ -144,7 +144,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => out.at(-1)?.lines.push(line);
       const act = g instanceof Campaign ? g.era : 0;
-      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(choice)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
+      out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(g, choice, seat, who)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
     });
     // Fates are chosen secretly and revealed together (21.6.2): others' picks hide until the last one
     for (let i = out.length - 1, k = end instanceof Campaign ? end.picked.filter(Boolean).length : 0; i >= 0 && k > 0; i--)

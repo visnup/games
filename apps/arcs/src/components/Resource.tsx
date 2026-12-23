@@ -138,7 +138,7 @@ const PIECES = new RegExp(
   `(${[...BY_NAME.keys()]
     .sort((a, b) => b.length - a.length)
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|")})|\\b(material|fuel|weapon|relic|psionic)s?\\b|(?<=^Build )a (city|starport|ship)\\b|([▲☾⬡])`,
+    .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic)s?\\b|(?<=^Build )a (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
 /** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none. */
