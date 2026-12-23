@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { ConvexError, type Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
 import { api } from "../../convex/_generated/api";
@@ -1333,58 +1333,56 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             ))}
         </span>
       </div>
-      <table className="w-full border-collapse text-sm">
-        <tbody>
-          {AMBITIONS.map((a) => {
-            const markers = game.markers.filter((m) => m.box === a);
-            const place = markers.length ? game.places(a) : [];
-            const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
-            return (
-              <Fragment key={a}>
-                <tr className="border-t border-white/10 first:border-t-0">
-                  <td className="w-1/3 py-0.5 whitespace-nowrap capitalize">
-                    <AmbitionIcon a={a} className="size-4" /> {a}
+      <table className="-mx-1 w-[calc(100%+0.5rem)] text-sm">
+        {AMBITIONS.map((a) => {
+          const markers = game.markers.filter((m) => m.box === a);
+          const place = markers.length ? game.places(a) : [];
+          const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
+          return (
+            <tbody key={a} className="hover:bg-white/5">
+              <tr>
+                <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap capitalize">
+                  <AmbitionIcon a={a} className="size-4" /> {a}
+                </td>
+                <td className={`pl-3 text-xs whitespace-nowrap opacity-75 ${game instanceof Campaign ? "" : "w-1/2"}`}>
+                  {markers.map((m, i) => (
+                    <span key={i}>
+                      {i > 0 && " + "}
+                      <Payout m={m} n={game.n} />
+                    </span>
+                  ))}
+                </td>
+                {game instanceof Campaign && (
+                  <td className="w-1/2 pl-2 opacity-75">
+                    <BoxTokens game={game} a={a} you={you} />
                   </td>
-                  <td className={`pl-3 text-xs whitespace-nowrap opacity-75 ${game instanceof Campaign ? "" : "w-1/2"}`}>
-                    {markers.map((m, i) => (
-                      <span key={i}>
-                        {i > 0 && " + "}
-                        <Payout m={m} n={game.n} />
-                      </span>
-                    ))}
+                )}
+                {game.neutral && (
+                  <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
+                    {game.neutral[a] > 0 && (
+                      <>
+                        {removed(game)
+                          .filter((r) => AMBITION_OF[r] === a)
+                          .map((r, i) => (
+                            <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
+                          ))}{" "}
+                        <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
+                      </>
+                    )}
                   </td>
-                  {game instanceof Campaign && (
-                    <td className="w-1/2 pl-2 opacity-75">
-                      <BoxTokens game={game} a={a} you={you} />
+                )}
+                {game.players
+                  .toSorted((p, q) => game.count(a, q) - game.count(a, p))
+                  .map((p) => (
+                    <td key={p.seat} className="font-numbers pl-4 text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
+                      <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p) || ""}</span>
                     </td>
-                  )}
-                  {game.neutral && (
-                    <td className="font-numbers pl-4 text-right whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
-                      {game.neutral[a] > 0 && (
-                        <>
-                          {removed(game)
-                            .filter((r) => AMBITION_OF[r] === a)
-                            .map((r, i) => (
-                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
-                            ))}{" "}
-                          <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
-                        </>
-                      )}
-                    </td>
-                  )}
-                  {game.players
-                    .toSorted((p, q) => game.count(a, q) - game.count(a, p))
-                    .map((p) => (
-                      <td key={p.seat} className="font-numbers pl-4 text-right last:pr-2" style={{ color: SEATS[p.seat] }}>
-                        <span className={UNDERLINES[place[p.seat]]}>{game.count(a, p) || ""}</span>
-                      </td>
-                    ))}
-                </tr>
-                {alt && game instanceof Campaign && <AltRow game={game} alt={alt} />}
-              </Fragment>
-            );
-          })}
-        </tbody>
+                  ))}
+              </tr>
+              {alt && game instanceof Campaign && <AltRow game={game} alt={alt} />}
+            </tbody>
+          );
+        })}
       </table>
     </section>
   );
@@ -1421,7 +1419,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
   const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
   return (
     <tr>
-      <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap">
+      <td className="w-1/3 py-0.5 pl-2 whitespace-nowrap">
         <span className="opacity-60">↳ </span>
         <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
           {alt.name}
@@ -1440,7 +1438,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
       {game.players
         .toSorted((p, q) => counts[q.seat] - counts[p.seat])
         .map((p) => (
-          <td key={p.seat} className="font-numbers pl-4 text-right last:pr-2" style={{ color: SEATS[p.seat] }}>
+          <td key={p.seat} className="font-numbers pl-4 text-right last:pr-3" style={{ color: SEATS[p.seat] }}>
             <span className={UNDERLINES[Math.min(place(p.seat), 3)]}>{counts[p.seat] || ""}</span>
           </td>
         ))}
