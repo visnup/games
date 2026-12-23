@@ -546,16 +546,15 @@ export function Map({
           return { fleets, where };
         };
         let { fleets, where } = arrange(bySeat(swimmers(game, s, counts)));
-        // a gate too full for its fleets lines them up along its ring, then counts its ships
+        // a gate too full for its fleets lines them up along its ring, around its tokens, or else crops them
         if (gate && fleets.length && !where.clear) {
-          const line = lineup(area, fixed, fleets);
-          const rest = line && pack(area, [...fixed, ...line.flat()], marked);
-          if (rest?.clear) {
-            const centers = line!.map((boxes) => boxes.map(([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2]));
-            const anchors = centers.map((ps) => [0, 1].map((k) => ps.reduce((t, p) => t + p[k], 0) / ps.length));
-            fleets = fleets.map((f, i) => f.map((x, j) => ({ ...x, at: centers[i][j].map((v, k) => (v - anchors[i][k]) * Math.cos(((heading + (i % 2) * 180) * Math.PI) / 180)) })));
+          const rest = pack(area, fixed, marked);
+          const line = lineup(area, [...fixed, ...marked.map(({ box: [x0, y0, x1, y1] }, i) => [rest[i][0] + x0, rest[i][1] + y0, rest[i][0] + x1, rest[i][1] + y1])], fleets);
+          if (line) {
+            const anchors = line.map((ps) => [0, 1].map((k) => ps.reduce((t, p) => t + p[k], 0) / ps.length));
+            fleets = fleets.map((f, i) => f.map((x, j) => ({ ...x, at: line[i][j].map((v, k) => (v - anchors[i][k]) * Math.cos(((heading + (i % 2) * 180) * Math.PI) / 180)) })));
             where = Object.assign([...anchors, ...rest], { clear: true });
-          } else ({ fleets, where } = arrange(bySeat(swimmers(game, s, true))));
+          }
         }
         return (
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
@@ -1072,16 +1071,16 @@ const pack = remember(function pack(
 });
 
 /**
- * A gate's ships, level and along its ring in one line or else two, as a box each by fleet: each is as close to
- * the one before as it goes, clear of `fixed`, with the line in the middle of the gate. Null when they don't fit.
+ * Where a gate's ships go, by fleet: level, along its ring in one line or else two, each as close to the
+ * one before as it goes, clear of `fixed`, with the line in the middle of the gate. When they don't fit,
+ * they overlap each other a little. Null when that isn't enough.
  */
-const lineup = remember(({ a0, a1, r1 }: { a0: number; a1: number; r1: number }, fixed: Box[], fleets: Swimmer[][]): Box[][] | null => {
+const lineup = remember(({ a0, a1, r1 }: { a0: number; a1: number; r1: number }, fixed: Box[], fleets: Swimmer[][]): number[][][] | null => {
   const rad = (d: number) => (d * Math.PI) / 180;
   const middle = (HOLE + r1) / 2;
-  const boxAt = (f: Swimmer, a: number, r: number): Box => {
-    const k = f.size / (SIZES.ship * TTPG);
+  const boxAt = (f: Swimmer, [x, y]: number[], tight = 1): Box => {
+    const k = (f.size / (SIZES.ship * TTPG)) * tight;
     const [w, h] = [(LENGTH / 2 + ART[0]) * k, (BEAM / 2 + ART[1]) * k];
-    const [x, y] = [r * Math.cos(rad(a)), r * Math.sin(rad(a))];
     return [x - w, y - h, x + w, y + h];
   };
   const inside = (b: Box) =>
@@ -1090,28 +1089,30 @@ const lineup = remember(({ a0, a1, r1 }: { a0: number; a1: number; r1: number },
       const a = Math.atan2(y, x) - rad(a0);
       return d >= HOLE + 10 && d <= r1 - 4 && d * Math.sin(a) >= 6 && d * Math.sin(rad(a1 - a0) - a) >= 6;
     });
-  for (const lines of [[middle], [middle + 12, middle - 12]]) {
-    let best: Box[][] | null = null;
-    let off = Infinity;
-    for (let start = a0; start < a1; start++) {
-      const taken = [...fixed];
-      let a = start;
-      let first: number | undefined;
-      const placed = fleets.map((f) =>
-        f.map((x) => {
-          let box: Box | undefined;
-          for (; a < a1; a += 0.5) if ((box = lines.map((r) => boxAt(x, a, r)).find((b) => inside(b) && taken.every((t) => !overlap(b, t))))) break;
-          first ??= a;
-          if (box) taken.push(box);
-          return box!;
-        }),
-      );
-      if (a >= a1) break;
-      const d = Math.abs(first! + a - a0 - a1);
-      if (d < off) [best, off] = [placed, d];
+  for (const tight of [1, 0.9, 0.8, 0.7])
+    for (const lines of [[middle], [middle + 12, middle - 12]]) {
+      let best: number[][][] | null = null;
+      let off = Infinity;
+      for (let start = a0; start < a1; start++) {
+        const taken: Box[] = [];
+        let a = start;
+        let first: number | undefined;
+        const placed = fleets.map((f) =>
+          f.map((x) => {
+            let p: number[] | undefined;
+            const free = (q: number[]) => inside(boxAt(x, q)) && !fixed.some((t) => overlap(boxAt(x, q), t)) && !taken.some((t) => overlap(boxAt(x, q, tight), t));
+            for (; a < a1; a += 0.5) if ((p = lines.map((r) => [r * Math.cos(rad(a)), r * Math.sin(rad(a))]).find(free))) break;
+            first ??= a;
+            if (p) taken.push(boxAt(x, p, tight));
+            return p!;
+          }),
+        );
+        if (a >= a1) break;
+        const d = Math.abs(first! + a - a0 - a1);
+        if (d < off) [best, off] = [placed, d];
+      }
+      if (best) return best;
     }
-    if (best) return best;
-  }
   return null;
 });
 
