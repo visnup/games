@@ -13,7 +13,7 @@ export const STAR =
 export const FIELDS: Record<string, string> = { material: "#fcb424", fuel: "#ccb43c", weapon: "#6c3c24", relic: "#545454", psionic: "#0c6cb4" };
 
 // Phosphor's duotone icons (MIT, Copyright (c) 2023 Phosphor Icons, github.com/phosphor-icons/core):
-// cube, jar-label, rocket, sparkle, eye, crown, city, person, hand-fist, question-mark, and the planet ID symbols navigation-arrow, moon and hexagon. Each is its tint at 20%, then its outline. An empty outline strokes the tint.
+// cube, jar-label, crosshair, rocket, sparkle, eye, crown, city, person, hand-fist, question-mark, and the planet ID symbols navigation-arrow, moon and hexagon. Each is its tint at 20%, then its outline. An empty outline strokes the tint.
 const ICONS: Record<string, [string, string]> = {
   material: [
     "M128,129.09V232a8,8,0,0,1-3.84-1l-88-48.16a8,8,0,0,1-4.16-7V80.2a8,8,0,0,1,.7-3.27Z",
@@ -34,6 +34,11 @@ const ICONS: Record<string, [string, string]> = {
   psionic: [
     "M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z",
     "M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z",
+  ],
+  // its tint fills the ring, like the printed crosshairs
+  grand: [
+    "M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z",
+    "M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-96,87.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16h7.6A80.15,80.15,0,0,1,136,207.6ZM128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z",
   ],
   initiative: [
     "M216.71,99.73l-15.6,93.59a8,8,0,0,1-7.89,6.68H62.78a8,8,0,0,1-7.89-6.68L39.29,99.73l.08,0a19.82,19.82,0,0,0,9.22-4.16h0L88,144l32-73.65h0a20,20,0,0,0,15.92,0h0L168,144l39.39-48.48h0a19.82,19.82,0,0,0,9.22,4.16Z",
@@ -343,14 +348,7 @@ export function AmbitionIcon({ a, className }: { a: Ambition | Other; className:
         <path d={BLIGHT} />
       </svg>
     );
-  if (a === "grand")
-    return (
-      <svg viewBox="0 0 256 256" fill="none" stroke="#f04e23" strokeWidth={14} {...svg}>
-        <circle cx={128} cy={128} r={82} fill="#ff941f" />
-        <circle cx={128} cy={128} r={40} fill="#ffb050" strokeWidth={10} />
-        <path d="M128 4V252M4 128H252M108 24h40M108 232h40M24 108v40M232 108v40" />
-      </svg>
-    );
+  if (a === "grand") return <Icon name="grand" color="#f04e23" field="#ff941f" className={svg.className} />;
   return (
     <span className={`relative inline-block align-[-0.2em] ${className}`} title={a}>
       {AMBITION_ICONS[a].map((r, i, all) => (
