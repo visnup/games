@@ -78,8 +78,8 @@ export const record = internalMutation({
 
 /** Games not over with a pick in the last `hours`, and their logs, for `scripts/preflight.ts`. */
 export const live = internalQuery({
-  args: { hours: v.optional(v.number()) },
-  handler: async ({ db }, { hours = 24 }) => {
+  args: { hours: v.number() },
+  handler: async ({ db }, { hours }) => {
     const games = await db
       .query("games")
       .withIndex("byLast", (q) => q.gt("last", Date.now() - hours * 3600e3))

@@ -1,5 +1,5 @@
-// Before an engine push: replays production's live games, those not over with a pick in the last
-// day, on this checkout, with its bots playing any bot turn that's up. Exits 1 if any game breaks.
+// Before an engine push: replays production's live games, those not over with a pick in the last 2
+// days, on this checkout, with its bots playing any bot turn that's up. Exits 1 if any game breaks.
 // Reads only those games, through `games:live`, not an export.
 // `pnpm preflight`. `--deployment ""` reads the deployment the CLI picks: the local backend here, and production
 // through the deploy key in Vercel's build, which runs this before `convex deploy`. `--hours` widens the window.
@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { campaignExpert, expert } from "../src/search.ts";
 import { check, report, type Saved } from "./export.ts";
 
-const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, hours: { type: "string", default: "24" } } });
+const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, hours: { type: "string", default: "48" } } });
 const live: { game: Saved; log: number[] }[] = JSON.parse(
   execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "games:live", JSON.stringify({ hours: Number(args.hours) })], { encoding: "utf8", maxBuffer: 1 << 28 }),
 );
