@@ -1830,7 +1830,7 @@ function CardBack() {
   );
 }
 
-/** A card's face from `scripts/suits.ts`, over its plain colors while it loads. `bare` leaves out the panel, where the card's right side is covered. */
+/** A card's face from `scripts/suits.ts`, over its plain colors while it loads. `bare` leaves out the drawing, where the card's right side is covered. */
 const face = (suit: string, bare?: boolean) => {
   const sides = (left: string) => `linear-gradient(to right, ${left} 1.32em, white 1.32em)`;
   return { color: SUIT_COLORS[suit], background: `${bare ? `${sides("transparent")}, ` : ""}url(/suits/${suit}.svg) 0 / 100% 100%, ${sides(SUIT_COLORS[suit])}` };
