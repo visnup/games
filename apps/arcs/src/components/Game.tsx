@@ -142,9 +142,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   return (
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel mx-auto w-full max-w-sm p-6">
-        <h1 className="font-display m-0 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <p className="mt-2 mb-2 text-center text-sm opacity-75">Share this URL to bring people to this table.</p>
-        <Share />
+        <h1 className="font-display mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
         <ul className="flex flex-col gap-2">
           {players.map((p) =>
             p._id === me ? (
@@ -194,6 +192,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             </li>
           )}
         </ul>
+        <p className="mt-5 mb-2 text-center text-sm opacity-75">Share this URL to bring people to this table.</p>
+        <Share />
         <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-75">
           Leaders &amp; Lore
           <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => set({ leaders: e.target.checked })} />
