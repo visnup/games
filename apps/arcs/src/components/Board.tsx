@@ -287,7 +287,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const play = (
     <>
       <Round game={game} who={who} pass={seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1)} choose={choose} />
-      {seat >= 0 && <Hand key={n} seat={seat} cards={game.players[seat].hand} decision={mine} choose={choose} />}
+      {seat >= 0 && <Hand n={n} seat={seat} cards={game.players[seat].hand} decision={mine} choose={choose} />}
     </>
   );
   const log = (
@@ -1789,14 +1789,16 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   );
 }
 
-function Hand({ seat, cards, decision, choose }: { seat: number; cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
+function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
   const sorted = cards.toSorted(byHand);
   const plays = Object.groupBy(
     (decision?.options ?? []).flatMap((c, i) => (played(c) ? [{ c, i }] : [])),
     ({ c }) => cardName(played(c)!),
   );
   const seizing = decision?.options.some((c) => c.kind === "seize" && !c.card) ?? false;
-  const [open, setOpen] = useState<string | null>(null);
+  // kept with its decision's number: remounting on each decision would make the cards' faces flash
+  const [opened, setOpened] = useState<{ n: number; name: string } | null>(null);
+  const open = opened?.n === n ? opened.name : null;
   return (
     <section aria-label="Your hand">
       <div className="flex justify-center">
@@ -1810,7 +1812,7 @@ function Hand({ seat, cards, decision, choose }: { seat: number; cards: CardType
                 key={`${c.suit}${c.number}`}
                 role={mine && !seizing ? "button" : undefined}
                 className={`relative min-w-0 shrink-1 grow-0 basis-[4.35rem] transition-transform last:shrink-0 last:basis-auto ${mine && !seizing ? "cursor-pointer hover:-translate-y-1" : ""} ${open === name ? "z-10 -translate-y-2!" : ""}`}
-                onClick={() => mine && !seizing && setOpen(open === name ? null : name)}
+                onClick={() => mine && !seizing && setOpened(open === name ? null : { n, name })}
               >
                 <div className="relative w-max">
                   <Card card={c} seat={seat} />
