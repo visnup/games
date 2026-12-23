@@ -18,7 +18,7 @@ import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
-import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, tint } from "./seats";
+import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Review } from "./Review";
 import { Tip } from "./Tip";
@@ -33,8 +33,6 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
   default: { name: "Medium", title: "The default player's rules" },
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };
-
-const SUIT_COLORS: Record<string, string> = { administration: "#888886", aggression: "#a72024", construction: "#de9043", mobilization: "#31869b", zeal: "#c22530", wisdom: "#3d4483", mandate: "#d9579c" };
 
 type Saved = Doc<"games"> & { log: number[] };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
@@ -1832,17 +1830,17 @@ function CardBack() {
   );
 }
 
-const EVENT = "#5b4a7a";
+/** A card's face from `scripts/suits.ts`, over its plain colors while it loads. `bare` leaves out the panel, where the card's right side is covered. */
+const face = (suit: string, bare?: boolean) => {
+  const sides = (left: string) => `linear-gradient(to right, ${left} 1.32em, white 1.32em)`;
+  return { color: SUIT_COLORS[suit], background: `${bare ? `${sides("transparent")}, ` : ""}url(/suits/${suit}.svg) 0 / 100% 100%, ${sides(SUIT_COLORS[suit])}` };
+};
 
 /** An action card, under the "0 Ambition Declared" tile when `declared`. */
 export function Card({ card, declared }: { card: CardType; declared?: boolean }) {
   if (card.event)
     return (
-      <div
-        className="card relative flex overflow-hidden"
-        style={{ color: EVENT, background: `linear-gradient(to right, ${EVENT} 1.32em, white 1.32em)` }}
-        data-tip="Event card: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it."
-      >
+      <div className="card relative flex overflow-hidden" style={face("event")} data-tip="Event card: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.">
         <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">Event</span>
         <span className="flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black">
           <span>Trigger an event.</span>
@@ -1852,11 +1850,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
     );
   return (
     // the card paints the suit stripe itself: a child's color over white leaves a white fringe on the card's edges
-    <div
-      className="card relative flex overflow-hidden"
-      style={{ color: SUIT_COLORS[card.suit], background: `linear-gradient(to right, ${SUIT_COLORS[card.suit]} 1.32em, white 1.32em)` }}
-      data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}
-    >
+    <div className="card relative flex overflow-hidden" style={face(card.suit, declared)} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">

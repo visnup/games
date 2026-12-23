@@ -1,6 +1,7 @@
 import Head from "next/head";
-import { DECK, FAITHFUL } from "../../../cards.ts";
+import { DECK, FAITHFUL, MANDATE } from "../../../cards.ts";
 import { Card } from "../../../components/Board";
+import { cardName } from "../../../describe.ts";
 
 /** Every action card, plain and as a lead that declared an ambition, to check the card's layout. */
 export default function Cards() {
@@ -10,10 +11,10 @@ export default function Cards() {
         <title>Cards · Arcs</title>
       </Head>
       <h1 className="label m-0">Action cards</h1>
-      {[DECK, FAITHFUL, FAITHFUL.map((c) => ({ ...c, suit: "wisdom" as const }))].map((cards, i) => (
+      {[DECK, FAITHFUL, FAITHFUL.map((c) => ({ ...c, suit: "wisdom" as const })), [MANDATE, { ...MANDATE, event: true as const }]].map((cards, i) => (
         <section key={i} className="flex flex-wrap gap-2">
           {cards.map((c) => (
-            <Card key={`${c.suit}-${c.number}`} card={c} />
+            <Card key={cardName(c)} card={c} />
           ))}
         </section>
       ))}

@@ -2,6 +2,16 @@ import type { Game } from "../game.ts";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
 export const SEAT_NAMES = ["Red", "Teal", "Gold", "White", "Pink"];
+export const SUIT_COLORS: Record<string, string> = {
+  administration: "#888886",
+  aggression: "#a72024",
+  construction: "#de9043",
+  mobilization: "#31869b",
+  zeal: "#c22530",
+  wisdom: "#3d4483",
+  mandate: "#d9579c",
+  event: "#5b4a7a",
+};
 /** The campaign's Imperial ships, Blight and Free buildings, seated past the players. */
 const CAMPAIGN_SEATS = ["#a58cf0", "#8ea65c", "#8fa3b8"];
 export const CAMPAIGN_NAMES = ["the Empire", "the Blight", "the Free States"];
