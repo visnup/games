@@ -192,7 +192,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             </li>
           )}
         </ul>
-        <p className="mt-5 mb-2 text-center text-sm opacity-75">Share this URL to bring people to this table.</p>
+        <p className="mt-5 mb-2 text-center text-sm opacity-75">Add a player by sending them this link:</p>
         <Share />
         <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-75">
           Leaders &amp; Lore
