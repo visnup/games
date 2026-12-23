@@ -335,8 +335,8 @@ export function AmbitionIcon({ a, className }: { a: Ambition | Other; className:
   if (a === "edenguard")
     return (
       <svg viewBox="0 0 256 256" {...svg}>
-        <Icon name="material" color="currentColor" x={16} y={22} width={126} height={126} />
-        <Icon name="fuel" color="currentColor" x={84} y={98} width={126} height={126} />
+        <Icon name="material" color="currentColor" x={2} y={44} width={122} height={122} />
+        <Icon name="fuel" color="currentColor" x={92} y={88} width={122} height={122} />
         <path d="M64 28A118 118 0 1 1 64 228" fill="none" stroke="currentColor" strokeWidth={18} />
       </svg>
     );
