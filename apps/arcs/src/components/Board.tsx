@@ -415,17 +415,25 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         </div>
         {open && viewing === null && !game.over && !scoring && !mine && game.battle && <Fight game={game} who={who} />}
         {viewing !== null ? (
-          <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
-            <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
-            {back.includes(viewing) && (
-              <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
-                Undo
+          <>
+            <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
+              <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
+              {back.includes(viewing) && (
+                <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
+                  Undo
+                </button>
+              )}
+              <button className="primary px-2 py-0.5 text-sm" onClick={() => setViewing(null)}>
+                Back to now
               </button>
+            </div>
+            {(game.over || after(viewing + 1) !== keyOf(picks[viewing])) && !between(picks[viewing]) && (
+              <div className="mt-3">
+                <h2 className="label m-0 mb-2">Chapter {picks[viewing].chapter} scored</h2>
+                <Scores scoring={scores(picks.slice(0, viewing + 1))} game={game} who={who} />
+              </div>
             )}
-            <button className="primary px-2 py-0.5 text-sm" onClick={() => setViewing(null)}>
-              Back to now
-            </button>
-          </div>
+          </>
         ) : !open && folds ? (
           <button
             className={`label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left ${(mine || held === seat) && !game.over ? "text-accent opacity-100" : "text-inherit"} ${pad}`}
