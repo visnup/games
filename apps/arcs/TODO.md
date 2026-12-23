@@ -236,7 +236,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 ## Later
 
-- **Convex I/O,** mostly done. Nothing here before 2026-12-30. Then check a week's usage again: it was 67 MB on 2026-12-22 (`history/online.md`). Clear the `decisions` table in production too. It left the schema on 2026-12-22, and nothing reads it.
+- **Convex I/O,** mostly done. Nothing here before 2026-12-30. Then check a week's usage again: it was 67 MB on 2026-12-22 (`history/online.md`).
 - **The base game's league may cycle.** A table that raids unguarded systems could beat "move everything, guard nothing".
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
