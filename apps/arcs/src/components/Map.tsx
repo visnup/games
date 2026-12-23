@@ -924,7 +924,7 @@ const columns = (g: Group) => (g.ships.length === 1 || (g.ships.length === 2 && 
 const abreast = (g: Group) => Math.ceil(g.ships.length / columns(g));
 /** A system's ships' block, heading along x: its depth along the heading and its width across. */
 const block = (ships: Swimmer[]) => {
-  if (ships[0].at) return [LENGTH, BEAM].map((v, k) => v + 2 * Math.max(...ships.map((f) => Math.abs(f.at![k]))));
+  if (ships[0]?.at) return [LENGTH, BEAM].map((v, k) => v + 2 * Math.max(...ships.map((f) => Math.abs(f.at![k]))));
   const gs = groups(ships);
   return [Math.max(...gs.map((g) => ((columns(g) - 1) * ROW + LENGTH) * grow(g))), gs.reduce((t, g) => t + wide(g), -APART)];
 };
