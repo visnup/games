@@ -336,7 +336,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             cover={phone ? undefined : box}
             frame={frame}
 
-            className="pointer-events-auto absolute! inset-0 min-[640px]:fixed!"
+            className="pointer-events-auto absolute! inset-0 bg-(--void) min-[640px]:fixed!"
             invert={invert}
             controls={
               <MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} planets={planets} setPlanets={setPlanets} />

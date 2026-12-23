@@ -16,6 +16,8 @@
 @layer base {
   :root {
     --table: #14112a;
+    /* past the map's edge, and through its rifts */
+    --void: #0c0a1c;
     --seat: rgb(255 255 255 / 0.06);
     --accent: #f2b134;
     --shadow: 0 4px 16px rgb(0 0 0 / 0.4);

@@ -14,7 +14,7 @@ const controller = (game: Game, s: number) => (game instanceof Campaign && game.
 /** The radii of the center's hole, the gates' ring and the planets' ring. */
 const [HOLE, GATES, RIM] = [64, 168, 312];
 /** A rift: dark, with pale torn edges. */
-const RIFT = { fill: "#0c0a1c", stroke: "#cfc8b8", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
+const RIFT = { fill: "var(--void)", stroke: "url(#rift)", strokeOpacity: 0.55, strokeWidth: 1.2, strokeLinejoin: "round", className: "pointer-events-none" } as const;
 /** How far out planets run past the rim, to the map pane's edges at any zoom it fits. */
 const FAR = 3 * RIM;
 /** A crack between touching systems that aren't adjacent. */
@@ -103,6 +103,13 @@ const VIGNETTE = [
   [0.25, 30],
   [0.5, 12],
   [1, 6],
+] as const;
+/** Where a planet's vignette ends, from its middle, and its last stretch, fading into the void: how far along, and how opaque. */
+const MURK = 640;
+const FADE = [
+  [0.65, 0.6],
+  [0.83, 0.18],
+  [1, 0],
 ] as const;
 /** Pixels to the printed map's unit, within a planet, so its slots and symbol keep their arrangement without overlapping. */
 const UNIT = 11;
@@ -434,6 +441,14 @@ export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [nu
   return <image href={wash.href} x={wash.x} y={wash.y} width={wash.w} height={wash.h} className="pointer-events-none" />;
 }
 
+/** `color` out from the map's center, gone by `r`. */
+const Fading = ({ id, r, color }: { id: string; r: number; color: string }) => (
+  <radialGradient id={id} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={r}>
+    <stop offset={(1.2 * RIM) / r} style={{ stopColor: color }} />
+    <stop offset={1} style={{ stopColor: color }} stopOpacity={0} />
+  </radialGradient>
+);
+
 /** The map: systems as slices of a ring, buildings and ships by seat. `lit` systems glow, and clicking one picks it. `all` draws the out-of-play systems too. */
 export function Map({
   game,
@@ -547,6 +562,9 @@ export function Map({
           <stop offset={0.88} stopColor="#26232f" />
           <stop offset={1} stopColor="#302c3b" />
         </radialGradient>
+        <Fading id="rift" r={FAR} color="#cfc8b8" />
+        <Fading id="lit" r={2 * RIM} color="var(--accent)" />
+        <Fading id="picked" r={2 * RIM} color="white" />
         {Array.from({ length: 36 }, (_, i) => (
           <clipPath key={i} id={`token${i}`}>
             <circle cx={(i % 6) * CELL + CELL / 2} cy={Math.floor(i / 6) * CELL + CELL / 2} r={CELL / 2 - 1} />
@@ -597,12 +615,13 @@ export function Map({
           <g key={s} className="cursor-pointer" data-system={name(s)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(s)}>
             {planet && (
               // a vignette: the planet's color brightest around it, turning toward its second color and darkening toward the system's edges
-              <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={300}>
-                {VIGNETTE.map(([at, mix]) => (
+              <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={MURK}>
+                {[...VIGNETTE.map(([at, mix]) => [(at * 300) / MURK, mix, 1]), ...FADE.map(([at, opacity]) => [at, VIGNETTE.at(-1)![1], opacity])].map(([at, mix, opacity]) => (
                   <stop
                     key={at}
                     offset={at}
-                    style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, at * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, var(--table))` }}
+                    stopOpacity={opacity}
+                    style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, ((at * MURK) / 300) * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, var(--table))` }}
                   />
                 ))}
               </radialGradient>
@@ -615,7 +634,11 @@ export function Map({
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s, FAR)} />
                 </clipPath>
-                <Wash id={`planet ${s} ${clusters.join()}`} clip={wedge(s, FAR)} blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55])} />
+                <Wash
+                  id={`planet ${s} ${clusters.join()}`}
+                  clip={wedge(s, FAR)}
+                  blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55 * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM))])}
+                />
               </>
             )}
             {planets && planet && (
@@ -650,18 +673,13 @@ export function Map({
                 );
               })}
             {/* pale borders, tinted by the planet */}
-            <path
-              d={sides(s, FAR)}
-              fill="none"
-              strokeWidth={1.6}
-              strokeLinejoin="round"
-              style={{ stroke: planet ? `color-mix(in oklab, ${RESOURCE_COLORS[game.planet(s)!]} 55%, #e8e2d4)` : "#bdb8c6" }}
-              strokeOpacity={0.6}
-              className="pointer-events-none"
-            />
+            {planet && <Fading id={`border-${s}`} r={FAR} color={`color-mix(in oklab, ${RESOURCE_COLORS[game.planet(s)!]} 55%, #e8e2d4)`} />}
+            <path d={sides(s, FAR)} fill="none" strokeWidth={1.6} strokeLinejoin="round" stroke={planet ? `url(#border-${s})` : "#bdb8c6"} strokeOpacity={0.6} className="pointer-events-none" />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
             {planet && game instanceof Campaign && <IdTab s={s} a={(span(s).a0 + span(s).a1) / 2} />}
-            {(lit.has(s) || picked.includes(s)) && <path d={wedge(s, planet ? 2 * RIM : undefined)} className={`pointer-events-none ${picked.includes(s) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />}
+            {(lit.has(s) || picked.includes(s)) && (
+              <path d={wedge(s, planet ? 2 * RIM : undefined)} className={`pointer-events-none ${picked.includes(s) ? "" : "animate-pulse"}`} fill={`url(#${picked.includes(s) ? "picked" : "lit"})`} fillOpacity={0.25} />
+            )}
             {game.battle?.system === s && (
               <g className="pointer-events-none animate-pulse" fill="none" strokeWidth={5}>
                 <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.attacker)} strokeDasharray="10 18" />
