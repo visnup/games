@@ -1333,7 +1333,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             ))}
         </span>
       </div>
-      <table className="w-full text-sm">
+      <table className="w-full border-collapse text-sm">
         <tbody>
           {AMBITIONS.map((a) => {
             const markers = game.markers.filter((m) => m.box === a);
@@ -1341,7 +1341,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
             return (
               <Fragment key={a}>
-                <tr>
+                <tr className="border-t border-white/10 first:border-t-0">
                   <td className="w-1/3 py-0.5 whitespace-nowrap capitalize">
                     <AmbitionIcon a={a} className="size-4" /> {a}
                   </td>
