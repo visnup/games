@@ -1340,7 +1340,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
           const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
           return (
             <tbody key={a} className="hover:bg-white/5">
-              <tr>
+              <tr className={markers.length ? "" : "opacity-50"}>
                 <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap capitalize">
                   <AmbitionIcon a={a} className="size-4" /> {a}
                 </td>
@@ -1418,7 +1418,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
   const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);
   const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
   return (
-    <tr>
+    <tr className={markers.length ? "" : "opacity-50"}>
       <td className="w-1/3 py-0.5 pl-2 whitespace-nowrap">
         <span className="opacity-60">↳ </span>
         <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
