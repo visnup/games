@@ -52,6 +52,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 1. **Growth.** The user asked on 2026-12-21, and a Fable review shaped the order. Grow how many people come back and finish a game, then how many find the site.
    - **The return rate.** The Progress tab's retention triangle counts, by the day each browser first played, who played again on each later day. It's the number every step below moves. Games before 2026-12-21 can't count.
    - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
+   - **Change settings.** A started game can't go back to its lobby until it ends, and a new table resets the settings. 6 of 38 browsers started another game within 2 minutes (2026-12-22). Add a "Change settings" button that shows until a person's first pick (`idle`). It returns the table to its lobby with the settings kept, and drops the unplayed game.
    - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.
    - **Cheap clarity.** A link to `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` beside the rules links.
    - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids, before building invites or notifications.
