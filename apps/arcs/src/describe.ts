@@ -215,7 +215,7 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   if (!g.over || g.winner === null) return null;
   const name = who(g.winner);
   const { power } = g.players[g.winner];
-  const result = `${name} won with ${power} Power.`;
+  const result = `${name} won with ${power} Power`;
   const tied = g.players.filter((p) => p.power === power).length > 1;
   if (!("rolled" in g)) {
     const target = TARGET[g.n];
@@ -229,7 +229,7 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   if (done(g.winner)) {
     const others = g.players.filter((p) => p.seat !== g.winner && done(p.seat)).map((p) => who(p.seat));
     const why = `${name} finished the final objective with ${FINALS[fate[g.winner]!]}. That wins at once, whatever the Power.`;
-    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}.`, others.length ? `${why} ${others.join(" and ")} finished one too, with no more Power.` : why];
+    return [`${name} won as the ${FATE_NAMES[fate[g.winner]!]}`, others.length ? `${why} ${others.join(" and ")} finished one too, with no more Power.` : why];
   }
   const most = "Act III ended with nobody finishing a C Fate's final objective, so the most Power won.";
   return [result, tied ? `${most} An A Fate wins a tie over a B Fate, and a B Fate over a C Fate. Turn order breaks the rest.` : most];

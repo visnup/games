@@ -463,7 +463,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </button>
         ) : game.over ? (
           <>
-            <p className="m-0 mb-1 text-lg leading-snug font-semibold">{result ? result[0] : "The game ended."}</p>
+            <p className="m-0 mb-1 text-lg leading-snug font-semibold">{result ? result[0] : "The game ended"}</p>
             {result && <p className="mt-1 mb-2 text-sm text-pretty opacity-75">{result[1]}</p>}
             <Scores scoring={scores(picks)} game={game} who={who} />
             {onNewGame && (
