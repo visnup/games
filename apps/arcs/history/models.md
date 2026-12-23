@@ -5,7 +5,7 @@
 - A model fit to one round's data alone lost 8 to 18 points to the model before it, on round 2's full-game data and on round 3's alike. So each round fits all the rounds' data.
 - Holding out round 3 stopped the fit at 9 trees. Round 3's labels are end-of-chapter playouts, on a smaller scale than round 2's. `round.sh` lists round 2 last, since `learn.py` holds out the last directory.
 - 2026-12-05: two independent sets of 16 full-game playouts agreed with a correlation of only 0.35 at 2 players and 0.20 at 4. End-of-chapter playouts on 32 redeals cost 0.4× as much and agreed with full-game ones better than another full-game set did.
-- Action round 8 trained on Leaders & Lore games and didn't help the search (`TODO.md`).
+- Action round 8 trained on Leaders & Lore games and didn't help the search ([the campaign](campaign.md), Expansions).
 - 2026-12-10: the campaign's `value` gained 14 features: the resources of each type in a seat's slots, Favors held and given, the lead over the best Rival in each ambition's count, and the Rivals' fewest and mean objective spaces left. On 1.27M rows its held-out log loss fell from 0.5464 to 0.5341. Its top inputs are the Fate, the Power margin, the player count, the spaces left and the Rivals' fewest. As Hard's leaf, it won 2.905× a fair share against Medium, where the old model won 2.770× (960 campaigns each on the same seeds). Paired by campaign, that's +0.135 (±0.066). Hard won 318, 315 and 302 of 320 at 2, 3 and 4 players, where the old model won 314, 301 and 282.
 
 ## Search

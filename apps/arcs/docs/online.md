@@ -5,12 +5,11 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 ## Games and replays
 
 - `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them.
-- A game saved with `campaign` replays as a `Campaign`. Its Medium bots play `fated`. Its Hard bots play `campaignExpert` ([`campaign.md`](campaign.md)).
+- A game saved with `campaign` replays as a `Campaign`. [`bots.md`](bots.md) names the player behind each level.
 - A whole campaign replays in about 15 ms.
 - Bots pick on a clone with dice of their own. So a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
-- Bots are Medium (the default) or Hard (`expert` in `search.ts`).
 - When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
 
 ## The board
@@ -22,15 +21,45 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `describe.ts` says each option in words. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map.
 - To move, click a lit system, then a lit neighbor, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
 - Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, and a lit system on the map. Only moves and battles need a component.
-- The lobby's bots, Leaders & Lore, campaign and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed. People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
+- Few people seize. So your turn opens on its actions, with "Seize the initiative…" as one option (`unseized` in `replay.ts`). Any other option saves two picks: not seizing, then that option. When Galactic Bards could declare first, the board asks about seizing on its own.
 - Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third.
 - The log, in the right column, says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.
 - The map lights the last pick's systems. Bots go by their seat's color.
 - The map draws campaign tokens from arcs-ttpg's token sheets (`set.jpg` and `set-back.jpg`), as WebP in `public/tokens/`. It sizes them against cities as arcs-ttpg's templates do.
-- Each game saves its `progress` (its act in a campaign, its chapter and the chapter's round) and each seat's `power` whenever a pick changes them. The `devices` table holds each person's device per game: window and screen size, pixel ratio, `pointer: coarse`, `hover` and the last pointer they used. `useDevice` saves it on arrival, after a resize and when the pointer changes. Games from before 2026-12-19 have none of these.
-- An open page reloads after a deploy. `src/version.ts` hashes the option lists along seeded random-pick games of each kind (base, Leaders & Lore, campaign). It also hashes each online bot's picks along seeded games, and each new game saves all these hashes and the git commit in `versions`. The dev server skips Hard's hashes, which take seconds. `next.config.ts` bakes those hashes and the git commit into both bundles. `/api/version` serves the live ones. `useUpdate` checks on focus and after each pick. When the engine for the page's kind of game changed, it reloads at once, or after your turn, with a banner during it. When only the site changed, it reloads the next time the tab hides between turns.
-- `/-/dashboard?k=` lists every game, with summaries in tabs. Its Errors tab lists the errors that browsers, Next's server and the bots reported. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens it. A page left open on an older build only adds to its count. A 👍 or 👎 at a game's end saves on its click, and words sent after it go on the same feedback. Its Feedback tab takes a reply to each piece of feedback. The reply pops up for the sender on the home page or at the table until they dismiss it. The tab then hides that feedback. Both tabs show a count: open errors, and feedback with words but no reply. Each day's game count shows its change from the same day last week. Today compares with last week up to the same time. Each browser keeps a random id in `localStorage` (`src/browser.ts`). A reply finds its sender by it. Each device report carries it too, so the Progress tab's Players table counts a person's games across tables. Feedback sent before 2026-12-21 has no id. Its reply shows to anyone who opens that table, and on the home page to any browser that visited it. The first of them to dismiss it dismisses it for all. `feedback:reply` checks `?k=` against Convex's own `SECRET` env var. Vercel's build copies its `SECRET` there before each deploy.
-- `/-/test/*` pages are diagnostics. `/-/test/tokens` lays out every token. `/-/test/ships` packs fleets, with `?out=` for clusters out of play. `/-/test/game?seed=n` replays a game of Medium bots. `/-/test/cards` shows every card, `/-/test/arrows` the move arrows and `/-/test/planets` the planets.
+
+## The table
+
+- The lobby's bots, Leaders & Lore, campaign and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
+- People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
+- Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.
+- Someone who opens a running game watches it. They can take a bot's seat, or a gone person's once the game waits on it.
+
+## Reloading after a deploy
+
+- `src/version.ts` hashes the option lists along seeded random-pick games of each kind (base, Leaders & Lore, campaign). It also hashes each online bot's picks along seeded games. The dev server skips Hard's hashes, which take seconds.
+- `next.config.ts` bakes those hashes and the git commit into both bundles. `/api/version` serves the live ones. Each new game saves them in `versions`.
+- `useUpdate` checks on focus and after each pick. When the engine for the page's kind of game changed, the page reloads at once. During your turn it shows a banner and waits. When only the site changed, the page reloads the next time the tab hides between turns.
+
+## The dashboard
+
+`/-/dashboard?k=` lists every game, with summaries in tabs.
+
+- Each day's game count shows its change from the same day last week. Today compares with last week up to the same time.
+- Each game saves its `progress` (its act in a campaign, its chapter and the chapter's round) and each seat's `power` whenever a pick changes them.
+- The `devices` table holds each person's device per game: window and screen size, pixel ratio, `pointer: coarse`, `hover` and the last pointer they used. `useDevice` saves it on arrival, after a resize and when the pointer changes. Games from before 2026-12-19 have no `progress`, `power` or device.
+- Each browser keeps a random id in `localStorage` (`src/browser.ts`). Each device report carries it, so the Progress tab's Players table counts a person's games across tables.
+- The Errors tab lists the errors that browsers, Next's server and the bots reported, and counts the open ones. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens the error. A page left open on an older build only adds to its count.
+- The Feedback tab takes a reply to each piece of feedback, and counts those with words but no reply. A 👍 or 👎 at a game's end saves on its click. Words sent after it go on the same feedback.
+- A reply finds its sender by their browser's id. It pops up on the home page or at the table until they dismiss it. The tab then hides that feedback. Feedback sent before 2026-12-21 has no id. Its reply shows to anyone who opens that table, and on the home page to any browser that visited it. The first of them to dismiss it dismisses it for all.
+- `feedback:reply` checks `?k=` against Convex's own `SECRET` env var. Vercel's build copies its `SECRET` there before each deploy.
+
+## Test pages
+
+`/-/test/*` pages are diagnostics.
+
+- `/-/test/game?seed=n` replays a game of Medium bots. `&at=` stops at a decision, `&seat=` picks whose view it is, and `&campaign` plays a campaign.
+- `/-/test/tokens` lays out every token, `/-/test/cards` every card and `/-/test/planets` every planet.
+- `/-/test/ships` packs fleets, with `?out=` for clusters out of play. `/-/test/arrows` draws the move arrows.
 
 ## Look
 

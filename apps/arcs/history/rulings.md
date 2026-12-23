@@ -21,18 +21,18 @@
 
 I classified 142 engine fixes through 2026-12-16 by what found them (from commits and this file; a few are guesses):
 
-| Source | Week of 11-30 | 12-07 | 12-14 | Total |
-| --- | --- | --- | --- | --- |
-| Rules audits | 0 | 0 | 84 | 84 |
-| The user | 0 | 2 | 12 | 14 |
-| A review of the campaign readings | 0 | 9 | 0 | 9 |
-| FAQ tests | 6 | 3 | 0 | 9 |
-| Tests from the text | 0 | 5 | 3 | 8 |
-| The HRF comparison | 0 | 5 | 0 | 5 |
-| Fuzz and crashes | 0 | 2 | 3 | 5 |
-| A Fable review | 0 | 0 | 5 | 5 |
-| The 12-10 setup audit | 0 | 3 | 0 | 3 |
-| Online play | 0 | 0 | 0 | 0 |
+| Source                            | Week of 11-30 | 12-07 | 12-14 | Total |
+| --------------------------------- | ------------- | ----- | ----- | ----- |
+| Rules audits                      | 0             | 0     | 84    | 84    |
+| The user                          | 0             | 2     | 12    | 14    |
+| A review of the campaign readings | 0             | 9     | 0     | 9     |
+| FAQ tests                         | 6             | 3     | 0     | 9     |
+| Tests from the text               | 0             | 5     | 3     | 8     |
+| The HRF comparison                | 0             | 5     | 0     | 5     |
+| Fuzz and crashes                  | 0             | 2     | 3     | 5     |
+| A Fable review                    | 0             | 0     | 5     | 5     |
+| The 12-10 setup audit             | 0             | 3     | 0     | 3     |
+| Online play                       | 0             | 0     | 0     | 0     |
 
 The audits found most of them. The second audit's 36 counts bullets, so it's low. From now on, each fix here names its source.
 

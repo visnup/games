@@ -7,10 +7,10 @@
 
 ## The guide
 
-What changed in `README.md`'s numbers, and why. The guide itself keeps only how things stand.
+What changed in `GUIDE-BASE.md`'s numbers, and why. The guide itself keeps only how things stand.
 
 - 2026-12-17: the campaign guide's Act tables became a bracket: Medium in every seat (5,000 campaigns) and Hard in every seat (1,995), both at 3a15c40, plus forced runs of the Steward, the Pirate and the Survivalist (4,000 each). They replaced the 2026-12-09 tables of Hard against Medium (240 campaigns a Fate, Hard winning 83% to 89% with every A Fate) and the 2026-12-10 Hard-in-every-seat table. The Hegemon's holders won 52% at a table of Hard then, and 45% now. The Survivalist, which Hard completed 58% of the time against Medium, completes 13% for a Medium seat. Medium seated with the Steward now completes it 43% of the time, against 4% before the objective steps.
-- Teaching Hard more about the Court tied or lost: a model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further. `README.md`'s appendix has the numbers.
+- Teaching Hard more about the Court tied or lost: a model that sees the Court in more detail, one that counts each Guild card held at its worth, and a search that plays Court decisions a chapter further. `GUIDE-BASE.md`'s appendix has the numbers.
 - 2026-12-09: Hard's leaf changed from Power and objective spaces to the learned campaign value. Before, it ended Act I with 2 to 5 spaces left and won 66% to 76% of campaigns with each A Fate. After, 3 to 10 spaces and 83% to 89%.
 - 2026-12-08: the engine wrongly counted Blight against the Hegemon's Banners. Hard completed it 0% of the time before the fix and 99% after.
 - When Medium v15 and v16 joined the league, every player's win rate against it fell.
@@ -19,9 +19,9 @@ What changed in `README.md`'s numbers, and why. The guide itself keeps only how 
 - I deleted two rules on 2026-12-07. One moved every fresh ship toward Rivals rather than end the turn, and the other rerolled every blank skirmish die. Each was worth 0.0 to 0.4 points. Against today's league, dropping one stayed within the noise, with or without Leaders & Lore (80,000 games each).
 - Guild cards' Preludes had lost before. Using those that only gain cost 1.9 points at 4 players in v1's day. That test played them all, Elder Broker and the Cartels too, and it played them before the actions that mattered more.
 
-## Players (moved from TODO.md on 2026-12-09)
+## Players
 
-Started on 2026-12-04: a default player of named rules in `players.ts`, now at v16. `README.md` has each version against the league, what each rule is worth, and every variant tried. v11 to v14 came from `decisions.ts`, which plays out each option at a sample of the default's decisions.
+Started on 2026-12-04: a default player of named rules in `players.ts`, now at v16. `GUIDE-BASE.md` has each version against the league, what each rule is worth, and every variant tried. v11 to v14 came from `decisions.ts`, which plays out each option at a sample of the default's decisions.
 
 What's left for rules:
 
@@ -31,12 +31,12 @@ What's left for rules:
 - Done on 2026-12-07: the rules worth about a point or less. I deleted reroll and advance, whose drops stayed within the noise. The others lost when dropped, against the league at 4, 3 and 2 players (80,000 games each): discard -0.5, -0.8 and -0.4, ambition -0.9, -1.2 and -0.6, copy -2.8, -2.5 and -1.8, and stop -0.1, -1.3 and -0.1.
 - Medium picks Mass Uprising's cluster and the card it ransacks at random. On 2026-12-06, rules for both tied against the league (40,000 games). The rules picked the cluster with the most buildings, the cluster where the new ships take control, and the card with suits Medium wants and Rival agents on it.
 
-Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 points, and round 2 by 0.6 to 2.0 (`README.md`). Next:
+Round 3 of a learned model for card play, `hard`, beat v14 by 11.5 to 12.0 points, and round 2 by 0.6 to 2.0 (`GUIDE-BASE.md`). Next:
 
 - Round 4 gained nothing beyond the noise (-0.3, +0.1 and +0.4 over round 3). More rounds on the same features won't pay.
 - The model's features know nothing of the Court or the map beyond counts. Ambition standings after the round's play, cards that can still surpass, and what each suit's action would do this turn are candidates. New features mean new data for every round, since the shards hold numbers, not games.
 
-An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 points against the league, and +9.6 to +18.8 against round 3 (`README.md`). Round 2 gained another +9.3, +7.4 and +3.2 against the league, and +8.8 to +14.0 against round 1. Round 3, with playouts only to the chapter's end, gained +2.0, +1.3 and +0.7 against the league, and +2.1 to +3.0 against round 2. Its data took 67 minutes. Next:
+An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 points against the league, and +9.6 to +18.8 against round 3 (`GUIDE-BASE.md`). Round 2 gained another +9.3, +7.4 and +3.2 against the league, and +8.8 to +14.0 against round 1. Round 3, with playouts only to the chapter's end, gained +2.0, +1.3 and +0.7 against the league, and +2.1 to +3.0 against round 2. Its data took 67 minutes. Next:
 
 - Round 4 gained nothing beyond the noise (+0.0, +0.2 and +0.3 against the league). The action rounds stop at 3, like the card rounds.
 - The `arrange` decision joined on 2026-12-05. Hard's models never saw it, so Hard arranges by Medium's rule. A 4-player default game went from 1.59 to 1.70 ms.
@@ -74,12 +74,12 @@ An action model joined `hard` on 2026-12-05. Round 1 gained +3.9, +5.9 and +7.3 
 
 Medium had no step for Force Beams' Guide, Survival Overrides' Martyr, Tyrant's Authority's Annex, Tycoon's Charm or the Shaper's Mythic. It stopped Charm and Mythic every time, and took the other three only at random. `scripts/lore.ts --test default` measured each holder's points against the table, 100,000 games at each count.
 
-| card | before (4, 3, 2) | after |
-| --- | --- | --- |
-| Force Beams | -1.6, -1.8, -1.1 | -1.3, -1.5, -1.1 |
+| card               | before (4, 3, 2) | after                              |
+| ------------------ | ---------------- | ---------------------------------- |
+| Force Beams        | -1.6, -1.8, -1.1 | -1.3, -1.5, -1.1                   |
 | Survival Overrides | -1.6, -2.5, -1.1 | -1.5, -1.7 (Warlord declared only) |
-| Tyrant's Authority | -1.1, -1.2, -1.2 | -1.6, -1.9, +0.6 |
-| Tycoon's Charm | -0.9, -0.7, +0.2 | +0.1, -0.9, +0.0 |
-| Shaper | +3.1, +1.2, +8.3 | +2.6, +1.2 (from a Cartel only) |
+| Tyrant's Authority | -1.1, -1.2, -1.2 | -1.6, -1.9, +0.6                   |
+| Tycoon's Charm     | -0.9, -0.7, +0.2 | +0.1, -0.9, +0.0                   |
+| Shaper             | +3.1, +1.2, +8.3 | +2.6, +1.2 (from a Cartel only)    |
 
 Each is within the noise, about ±1 point. Two first tries lost. Martyr wherever we kept a fresh ship took Survival Overrides to -4.2 and -5.4. Mythic from our own resources took the Shaper to -4.3 and -4.7.

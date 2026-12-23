@@ -1,6 +1,6 @@
 # The campaign
 
-## Expansions and the campaign (moved from TODO.md on 2026-12-09)
+## Expansions and the campaign
 
 - Leaders & Lore: in since 2026-12-06. `scripts/lore.ts` measures each card's worth, and `GUIDE-BASE.md` has the table. On 2026-12-20 it measured all 44 cards, the pack's 22 included, which `WORTH` had guessed at 0. Anarchist (+11.1 at 4 players) and Overseer (+7.2) took the top two leaders' places. The base game's leaders fell 1 to 3 points with the pack in the pool. Medium drafts by it, which gained 6.5 to 11.0 points for Medium and Hard. Medium turns down Sprinter Drives' extra move and nurtures with Living Structures. Next:
   - Feastbringer and Rebel lose 6 to 16 points. Giving away the Guild card Medium wants least didn't help Feastbringer, and never declaring cost it 6.9 points. Done on 2026-12-07: Medium's Rebel battles with any fresh ships, which gained 3.6, 4.7 and 9.3 points for Rebel. Medium's Rebel did better adopted in `battle` than as a step before it (-4.8, -4.6 and -11.8). Unexplained.
@@ -20,7 +20,7 @@
     - The Naturalist, Gate Wraith and Judge complete under 0.5% of the time. The Gate Wraith first has to break gates with Catapults, and only then can it hold the Twisted Passage. The Judge needs ties.
     - The Conspirator completes 43% of the time and wins half its games even under Medium. Its reading matches the cards (checked 2026-12-07). The card makes it easy: unrevealed Conspiracies on undeclared ambitions score every chapter, and 6 complete it at 4 players. Foiling the ambition's current leader helped the Conspirator, from 44.6% to 57.7% completed at 4 players, since Medium names colors at random.
     - The A and B Fates: under Medium the Partisan completes 5.5% of the time, the Steward 2.5%, the Peacekeeper 2.2% and the rest under 1%. Nine never complete in 15,000 tries each.
-    - The goal since 2026-12-08: a campaign strategy guide for `README.md` covering all 24 Fates, as soon as possible. Its shape follows the base game's guide: which Fates to pick, how to play each Act and each Fate, and what the Summit, the Council and the Flagship are worth. Back each claim with Hard's campaigns, as the root `CLAUDE.md`'s README section asks. Other campaign work waits unless it shortens the way there.
+    - The goal since 2026-12-08: a campaign strategy guide in `GUIDE-CAMPAIGN.md` covering all 24 Fates, as soon as possible. Its shape follows the base game's guide: which Fates to pick, how to play each Act and each Fate, and what the Summit, the Council and the Flagship are worth. Back each claim with Hard's campaigns, as the root `CLAUDE.md`'s README section asks. Other campaign work waits unless it shortens the way there.
     - How each Act sets up the next. Some Fates set up later ones far more than others. The Void Chroniclers call the Admiral the Planet Breaker's best pivot, since Imperial Officers lets a Regent take Fragments without Loyal ships. Measure each B Fate's completion and wins by the A Fate before it, and each C Fate's by the B Fate before it. `campaign.ts --fate F7,F11` seats an A Fate and forces a later one. Put the pairs that matter in the guide's Fate list.
     - Read all of the Void Chroniclers' Fate guides. The index is [Introducing the Void Chroniclers](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers). The user pasted the Planet Breaker's and linked the Conspirator's. BGG's XML API (`/xmlapi2/thread?id=`) needs a token, which the user applied for on 2026-12-09. The browser pane doesn't work. Wait 5 seconds between requests. Turn each guide's advice into steps to measure.
     - Make Hard play each Fate to win the campaign: to complete it, or to set up Act III when completing doesn't pay. A Fable review on 2026-12-09 ranked these by payoff per hour:
@@ -99,7 +99,7 @@
 
 - 2026-12-14: `parallel` seeds its chunks 1, 2, 3 and so on, and it makes 256 chunks at most. `act.ts` and `summits.ts` seeded each campaign with `mulberry32(i)` for `i` from the chunk's seed, so neighboring chunks replayed the same campaigns. A run of more than 256 campaigns held only about 256 plus a chunk's size distinct ones. A run of 1,000 held about 259, and a run of 8,000 about 287. The means were fair estimates, but their noise was 2 to 5 times what the runs above report. Runs of 256 campaigns or fewer weren't affected. Each chunk now starts at its seed times a million. The other scripts draw every game from one generator per chunk, so they never overlapped.
 
-## Rung 5's steps and AlphaZero (moved from TODO.md on 2026-12-15)
+## Rung 5's steps and AlphaZero
 
 Rung 5, expert iteration over the whole campaign, was adopted as the target on 2026-12-12 and paused on today's features. Its steps, as planned:
 

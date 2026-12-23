@@ -11,8 +11,7 @@ The advice is only as good as the simulation. The simulation follows Buried Gian
 Known gaps, each of which could change the advice once it's closed:
 
 - **The league.** Medium's rules beat a league of earlier Medium bots. Rules can cycle, so "move everything, guard nothing" may lose to a table that raids unguarded systems. Nobody has measured that.
-- **Five players.** The bots play 5-player games, but every number in this guide comes from 2 to 4. Medium's rules were tuned at 2 to 4. Hard's models never saw a fifth player or a Mandate.
-- **Rules not in the engine yet.** `RULINGS.md` lists them.
+- **Five players.** The bots play 5-player games, but every number in this guide comes from 2 to 4. Medium's rules were tuned at 2 to 4. Hard's card model learned from 1,500 games of 5. Its action model never saw a fifth player or a Mandate.
 
 Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 

@@ -15,8 +15,8 @@ Known gaps, each of which could change the advice once it's closed:
 - **Too many C Fates.** Bots don't help each other finish Act II. So two or more of them fall to a C Fate in 94% of 4-player campaigns, and a C Fate then wins most of them (see Act III). People learn to avoid that, so the C Fates look stronger here than at a table of people.
 - **Act I objectives.** The bots complete most A Fates less often than people. Hard completes the Believer, the Admiral and the Founder 1% to 5% of the time. People complete them 24% to 37% of the time. Only the Magnate and the Partisan come close to people's rates.
 - **Fates the bots skip.** The bots never pick the Steward or the Survivalist, and they almost never pick the Pirate. Their rows come from separate runs where one Medium seat took the Fate.
-- **Rules not in the engine yet.** Rogue Admirals, attaching a card to the Council on its Decided side, frozen resources that can't be given, cards with resource slots, and resolving all hits before effects of harm. `RULINGS.md` lists them.
-- **Unconfirmed readings.** Some campaign readings that no ruling covers are in `RULINGS.md`, and not all of them are confirmed. None of the ones tested moves a Fate's wins among bots by more than about 2 points.
+- **Rules not in the engine yet.** Six narrow cases in Acts II and III, such as Rogue Admirals and resolving all hits before effects of harm. `RULINGS.md` lists them.
+- **Unconfirmed readings.** `RULINGS.md` marks the campaign readings nobody has confirmed. None of the ones tested moves a Fate's wins among bots by more than about 2 points.
 
 Claude Opus 5.5 wrote the simulator and this guide in Claude Code.
 
@@ -83,14 +83,14 @@ Players who complete their objective win more often. But they were often ahead a
 
 | Fate      | campaigns | wins, done | wins, failed | worth | Fate           | campaigns | wins, done | wins, failed | worth |
 | --------- | --------: | ---------: | -----------: | ----: | -------------- | --------: | ---------: | -----------: | ----: |
-| Caretaker |     2,469 |        40% |          36% |  +4.0 | Hegemon        |     2,865 |        49% |          30% | +19.3 | 0%   |
-| Partisan  |     2,439 |        41% |          37% |  +4.0 | Pirate         |       673 |        35% |          26% |  +8.2 | 0.1% |
-| Magnate   |     2,537 |        45% |          41% |  +3.4 | Blight Speaker |     3,547 |        43% |          36% |  +6.8 | 0%   |
-| Believer  |     2,588 |        40% |          38% |  +2.5 | Warden         |     4,197 |        44% |          39% |  +4.9 | 0.1% |
-| Admiral   |     2,493 |        36% |          35% |  +1.4 | Peacekeeper    |     2,175 |        33% |          34% |  -0.2 | 0%   |
-| Steward   |     2,467 |        32% |          30% |  +1.1 | Pacifist       |     4,819 |        34% |          36% |  -1.7 | —    |
-| Advocate  |     2,489 |        38% |          38% |  -0.1 | Pathfinder     |     1,428 |        26% |          28% |  -2.1 | 0%   |
-| Founder   |     2,518 |        35% |          36% |  -1.5 |                |           |            |              |       | 0%   |
+| Caretaker |     2,469 |        40% |          36% |  +4.0 | Hegemon        |     2,865 |        49% |          30% | +19.3 |
+| Partisan  |     2,439 |        41% |          37% |  +4.0 | Pirate         |       673 |        35% |          26% |  +8.2 |
+| Magnate   |     2,537 |        45% |          41% |  +3.4 | Blight Speaker |     3,547 |        43% |          36% |  +6.8 |
+| Believer  |     2,588 |        40% |          38% |  +2.5 | Warden         |     4,197 |        44% |          39% |  +4.9 |
+| Admiral   |     2,493 |        36% |          35% |  +1.4 | Peacekeeper    |     2,175 |        33% |          34% |  -0.2 |
+| Steward   |     2,467 |        32% |          30% |  +1.1 | Pacifist       |     4,819 |        34% |          36% |  -1.7 |
+| Advocate  |     2,489 |        38% |          38% |  -0.1 | Pathfinder     |     1,428 |        26% |          28% |  -2.1 |
+| Founder   |     2,518 |        35% |          36% |  -1.5 |                |           |            |              |       |
 
 - **Worth** is in points of campaign wins. The noise is about ±2.6 points for an A Fate. For a B Fate it's ±1.8 to ±4.9.
 - **Completing an A Fate is worth little.** Every A Fate's worth is within the noise. Failing still costs a Power for each space left, and these seats failed with 5 to 16 spaces left. Act I's Power barely decides the campaign.

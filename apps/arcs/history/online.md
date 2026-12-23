@@ -1,6 +1,6 @@
 # Online
 
-## Changes
+## Before the launch
 
 - 2026-12-05: the site was titled Arcs, and the Court began showing each card's name and text.
 - Fonts: Copperplate was too ugly for titles.
@@ -17,9 +17,9 @@
   - A Map render took 79 ms in production React, re-deriving every border, rift and packing. Remembering them took a repeat render to 1.4 ms, with byte-identical output.
   - The log showed only the last 150 picks. It shows them all now. Two changes kept a server update cheap: unchanged entries keep their objects, and `who` depends on the names' contents, since every update brings new arrays. At 1,000 picks an update's log render fell from about 95 ms to 11 ms in dev. Either change alone left it at about 90 ms.
 
-## How it started (moved from TODO.md on 2026-12-09)
+## The board's first features
 
-Started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. A whole game plays through against Hard bots. It went live at arcs.visnup.com the same day. Next:
+The site started on 2026-12-05: a Next and Convex table with original visuals, replaying a seed and its picks. It went live at arcs.visnup.com the same day.
 
 - Undo: since 2026-12-07 you can take back any of your picks since the last one that drew something hidden (a die, a shuffle or a Court card), past bots' picks but not another person's. The log marks each with "Undo to here".
 - Hints: since 2026-12-07 a Hint button names Medium's pick, or `fated`'s in a campaign. Hard's pick needs its search, which takes seconds.
@@ -27,6 +27,8 @@ Started on 2026-12-05: a Next and Convex table with original visuals, replaying 
 - Chapter scoring: since 2026-12-18 the "Chapter N scored" box shows a table. It lists each player's Power before, what each ambition gave them, and their Power after. `/test/game?players=4&seed=8&at=115&then=135&seat=0` shows three ambitions scoring.
 - Battles: since 2026-12-18 a panel in the decision box shows who attacks whom, each side's pieces and the dice. The map dashes the system's control border in both colors. A run of hits is one choice per outcome. The panel shows the pieces as the dice landed while you assign them. A reroll is two steppers.
 - Catapult moves: since 2026-12-18 a Catapult's next leg asks "Keep moving?". It explains the Catapult, lights the systems the ships can move on to, and offers to stop at the gate.
+
+## Since the Reddit post on 2026-12-18
 
 - Reloading open pages after a deploy (2026-12-19). A page compares the versions it was built with to `/api/version`'s. Only a change to its kind of game's engine forces a reload. I hash the engine's behavior, not its source: today's cleanup touched `game.ts` without changing a replay, and a source hash would have reloaded every page. Tested locally by faking `/api/version`'s answer.
 - Convex I/O (2026-12-20, 0ec61d1): each game's log moved from a `decisions` row per pick to one `logs` document. A row costs 134 bytes a pick (`getConvexSize`). The document costs 117 bytes plus 10 a pick, about 13 times less I/O for a long game. I backed production up to `dataset/production/2026-12-20` first. `games:pack` packed all 271 games with picks, and each log matched its rows. Six games from before launch that no longer replayed were deleted. On 2026-12-22 I checked production: every game with picks had a `logs` document, and the 8 games without one returned no picks through the fallback either. So I dropped `pack`, the fallback and the `decisions` table from the schema. I dropped `backfill` too: the 161 games without `progress` are all from before 2026-12-17 and don't replay. And I dropped `named`: no unfinished game has a seat missing a name its player has.

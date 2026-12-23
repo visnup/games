@@ -16,6 +16,7 @@ Read the topic's doc before working in it.
 - `HISTORY.md` indexes `history/`: what was tried and measured, by topic. Read a topic's file before a speed pass or a change to the search or the models. New results go there. The docs say only how things stand.
 - `RULINGS.md` holds the engine's readings of the rules: the user's rulings, the FAQ and errata it follows, the readings nobody has confirmed, and the rules not in the engine yet. Add each new ruling there.
 - The `ruling` skill rules on a question from the published texts: `rules/prompt.md` is what the agent gets, and `rules/corpus.md` is every text it may use.
+- `rules/five.md` and `rules/kit-one.md` are transcripts of the print-and-play PDFs: the fifth player and Campaign Kit One.
 - `README.md` describes the online game and how to run it. `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` are the strategy guides for players.
 
 ## Commands
@@ -28,7 +29,7 @@ Read the topic's doc before working in it.
 
 ## Live players
 
-People play at arcs.place since a Reddit post on 2026-12-18: 132 games in its first 10 hours.
+People play at arcs.place since a Reddit post on 2026-12-18.
 
 - A push to `main` goes live at once, Convex included. Batch pushes.
 - A saved game is its seed and the option index of each pick. A change to a decision's options breaks every game in progress: its replay throws "decision N has no option M". Before pushing an engine or rules change, run `pnpm preflight`. It replays production's live games on this checkout, with its bots playing any bot turn that's up. It reads only those games, through `games:live`. Vercel's build runs it too, before `convex deploy`, and fails the deploy if a game breaks. Say in the commit how many live games it breaks. `scripts/export.ts` checks a whole export the same way.
