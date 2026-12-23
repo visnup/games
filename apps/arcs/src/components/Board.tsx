@@ -263,7 +263,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const play = (
     <>
       <Round game={game} who={who} pass={seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1)} choose={choose} />
-      {seat >= 0 && <Hand key={n} cards={game.players[seat].hand} decision={mine} choose={choose} />}
+      {seat >= 0 && <Hand key={n} seat={seat} cards={game.players[seat].hand} decision={mine} choose={choose} />}
     </>
   );
   const log = (
@@ -773,7 +773,7 @@ function Seats({
               <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                 <CardBack />
                 {p.hand.length}
-                {p.hand.some((c) => c.mandate) && <span style={{ color: SUIT_COLORS.mandate }}>M</span>}
+                {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
               </span>
               {(["ship", "starport", "agent"] as const).map((kind) => (
                 <span key={kind} className="count" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
@@ -1274,7 +1274,7 @@ function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => st
             />
           )}
           <div className="relative rounded-[0.34rem]" style={{ outline: `2px solid ${SEATS[x.seat]}` }} data-tip={who(x.seat)}>
-            {x.up ? <Card card={x.card} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}
+            {x.up ? <Card card={x.card} seat={x.seat} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}
             {passing && (
               <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
                 Don’t seize
@@ -1730,7 +1730,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   );
 }
 
-function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
+function Hand({ seat, cards, decision, choose }: { seat: number; cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
   const sorted = cards.toSorted(byHand);
   const plays = Object.groupBy(
     (decision?.options ?? []).flatMap((c, i) => (played(c) ? [{ c, i }] : [])),
@@ -1754,7 +1754,7 @@ function Hand({ cards, decision, choose }: { cards: CardType[]; decision: Decisi
                 onClick={() => mine && !seizing && setOpen(open === name ? null : name)}
               >
                 <div className="relative w-max">
-                  <Card card={c} />
+                  <Card card={c} seat={seat} />
                   {/* a card's plays sit on it, so choosing one moves nothing else */}
                   {open === name && mine && !seizing && (
                     <OnCard>
@@ -1831,13 +1831,22 @@ function CardBack() {
 }
 
 /** A card's face from `scripts/suits.ts`, over its plain colors while it loads. `bare` leaves out the drawing, where the card's right side is covered. */
-const face = (suit: string, bare?: boolean) => {
+const face = (suit: string, bare?: boolean, color = SUIT_COLORS[suit]) => {
   const sides = (left: string) => `linear-gradient(to right, ${left} 1.32em, white 1.32em)`;
-  return { color: SUIT_COLORS[suit], background: `${bare ? `${sides("transparent")}, ` : ""}url(/suits/${suit}.svg) 0 / 100% 100%, ${sides(SUIT_COLORS[suit])}` };
+  return { color, background: `${bare ? `${sides("transparent")}, ` : ""}url(/suits/${suit}.svg) 0 / 100% 100%, ${sides(color)}` };
 };
 
-/** An action card, under the "0 Ambition Declared" tile when `declared`. */
-export function Card({ card, declared }: { card: CardType; declared?: boolean }) {
+/** The scalloped "?" on a Faithful card: the Faithful laws say which ambitions it can declare. */
+const Seal = () => (
+  <svg viewBox="-1 -1 34 34" className="-mb-[0.15em] -ml-[0.1em] size-[1.3em]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+    <path d={SCALLOPS} />
+    <Icon name="question" color="currentColor" field="none" x={6} y={6} width={20} height={20} stroke="none" />
+  </svg>
+);
+const SCALLOPS = `M${Array.from({ length: 9 }, (_, i) => [16 + 13 * Math.cos((i * Math.PI) / 4), 16 + 13 * Math.sin((i * Math.PI) / 4)].map((v) => v.toFixed(2)).join(" ")).join("A5.6 5.6 0 0 1 ")}Z`;
+
+/** An action card, under the "0 Ambition Declared" tile when `declared`. A Mandate takes the color of its owner's `seat`. */
+export function Card({ card, seat = 0, declared }: { card: CardType; seat?: number; declared?: boolean }) {
   if (card.event)
     return (
       <div className="card relative flex overflow-hidden" style={face("event")} data-tip="Event card: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.">
@@ -1850,7 +1859,7 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
     );
   return (
     // the card paints the suit stripe itself: a child's color over white leaves a white fringe on the card's edges
-    <div className="card relative flex overflow-hidden" style={face(card.suit, declared)} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+    <div className="card relative flex overflow-hidden" style={face(card.suit, declared, card.mandate && `oklch(from ${SEATS[seat]} min(l, 0.6) c h)`)} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
@@ -1867,7 +1876,9 @@ export function Card({ card, declared }: { card: CardType; declared?: boolean })
             ))}
           </span>
         </span>
-        {card.number === 7 || card.faithful || card.mandate ? (
+        {card.faithful ? (
+          <Seal />
+        ) : card.number === 7 || card.mandate ? (
           <Icon name="question" color="#000" field="none" className="size-[1.1em]" />
         ) : (
           card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />

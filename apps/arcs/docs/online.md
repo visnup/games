@@ -16,7 +16,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - The site draws its own map, cards and pieces in `src/components/`.
 - The Court shows each card's image from Buried Giant's card CDN (`cardImage` in `components/Resource.tsx`, by its printed id). The image's alt text is the card's name and text from `court.ts`.
-- `node scripts/suits.ts` draws the action cards' faces into `public/suits/`: each suit's watercolor stripe, and its faint line drawing off the right edge. `/-/test/cards` shows them all.
+- `node scripts/suits.ts` draws the action cards' faces into `public/suits/`: each suit's watercolor stripe, and its faint line drawing off the right edge. A Mandate has no drawing, and its stripe takes its owner's color. `/-/test/cards` shows them all.
 - A Court, leader or lore card's name shows the image on hover. Faithful cards have no image, so they show their text.
 - A card's preview shows its errata and FAQ beside it, or under it on a phone. `node scripts/notes.ts` writes them to `src/notes.json` from the cards repo, by the id in the image's name. The page loads that file with the first preview.
 - `describe.ts` says each option in words. Its `STOPS` holds what stopping does in each step, and the step's name for the prompt's header. A new step that offers `stop` needs an entry there. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map. Its `ROWS` groups options that differ only in their last words into one row.

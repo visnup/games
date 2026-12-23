@@ -9,7 +9,6 @@ export const SUIT_COLORS: Record<string, string> = {
   mobilization: "#31869b",
   zeal: "#c22530",
   wisdom: "#3d4483",
-  mandate: "#d9579c",
   event: "#5b4a7a",
 };
 /** The campaign's Imperial ships, Blight and Free buildings, seated past the players. */
