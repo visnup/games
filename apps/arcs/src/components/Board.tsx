@@ -357,10 +357,10 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
-        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${!open && mine ? "animate-pulse" : ""}`}
+        className={`panel fixed bottom-2 left-1/2 z-20 max-h-[70vh] w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
-        <div className="absolute top-[1.2rem] right-3 z-10 flex gap-1">
+        <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
           {undoes && (
             <button
               className="bg-transparent p-1 text-white opacity-50 hover:opacity-100"
