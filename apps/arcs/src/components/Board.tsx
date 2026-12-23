@@ -1343,7 +1343,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
           const alt = game instanceof Campaign ? ALTS.find((x) => x.box === a && game.laws.includes(x.law)) : undefined;
           return (
             <tbody key={a}>
-              <tr className={`${TRACE} ${markers.length ? "" : "opacity-50"}`}>
+              <tr className={`${TRACE} ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
                 <td className="w-1/3 py-0.5 pl-1 whitespace-nowrap capitalize">
                   <span>
                     <AmbitionIcon a={a} className="size-4" /> {a}
@@ -1423,7 +1423,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
   const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);
   const place = (s: number) => (markers.length && counts[s] ? tops.indexOf(counts[s]) + 1 : 0);
   return (
-    <tr className={`${TRACE} ${markers.length ? "" : "opacity-50"}`}>
+    <tr className={`${TRACE} ${markers.length || !game.markers.some((m) => m.box) ? "" : "opacity-50"}`}>
       <td className="w-1/3 py-0.5 pl-2 whitespace-nowrap">
         <span>
           <span className="opacity-60">↳ </span>
