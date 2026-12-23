@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { ConvexError, type Infer } from "convex/values";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
-import { memo, type ReactNode, type SVGProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
 import { api } from "../../convex/_generated/api";
@@ -158,10 +158,18 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
   const [step] = useState(() => SPEEDS[stepSpeed()]);
-  const [shown, setShown] = useState(saved.log.length);
+  const seen = me && saved._id !== "test" ? `seen ${saved._id}` : null;
+  /** The pick to resume from: the last this browser showed, else your last. */
+  const resume = () => {
+    const kept = seen && localStorage.getItem(seen);
+    return Math.min(kept ? Number(kept) : (seen && picks.findLastIndex((p) => p.seat === seat) + 1) || saved.log.length, saved.log.length);
+  };
+  const [shown, setShown] = useState(resume);
+  // where the log's line goes, if there was anything to catch up on
+  const [left, setLeft] = useState(shown < saved.log.length ? shown : null);
   // the replay stops at a new chapter's first pick until the player starts it
-  const [started, setStarted] = useState(now);
   const after = (k: number) => (k < picks.length ? keyOf(picks[k]) : now);
+  const [started, setStarted] = useState(() => after(shown));
   const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
@@ -186,6 +194,22 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
     return () => clearTimeout(timeout);
   }, [at, end, picks, step, seat]);
+  // what shows while the tab is hidden isn't seen, and shows again on return
+  useEffect(() => {
+    if (seen && !document.hidden) localStorage.setItem(seen, String(at));
+  }, [seen, at]);
+  const returned = useEffectEvent(() => {
+    if (!seen || document.hidden) return;
+    const k = resume();
+    if (k < at) {
+      setLeft(k);
+      setShown(k);
+    }
+  });
+  useEffect(() => {
+    document.addEventListener("visibilitychange", returned);
+    return () => document.removeEventListener("visibilitychange", returned);
+  }, []);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
   // the pick whose state the board shows, from a click in the log
   const [viewing, setViewing] = useState<number | null>(opened ?? null);
@@ -267,7 +291,16 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     </>
   );
   const log = (
-    <Log game={game} picks={picks.slice(0, at)} who={who} back={back} viewing={viewing} view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)} onFeedback={() => setFeedback(true)} />
+    <Log
+      game={game}
+      picks={picks.slice(0, at)}
+      who={who}
+      back={back}
+      viewing={viewing}
+      left={left !== null && !picks.slice(left, at).some((p) => p.seat === seat) ? left : null}
+      view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)}
+      onFeedback={() => setFeedback(true)}
+    />
   );
   return (
     <div
@@ -472,6 +505,11 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
                 Skip ahead
               </button>
             )}
+            {away && seat >= 0 && held !== undefined && (
+              <button className="quiet px-2 py-0.5 text-sm" onClick={() => confirm({ game: saved._id, player: me! })}>
+                End their turn
+              </button>
+            )}
             {away && me && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => (seat >= 0 ? replace : take)({ game: saved._id, player: me, seat: awaited! })}>
                 {seat >= 0 ? "Replace with bot" : "Take seat"}
@@ -618,8 +656,26 @@ function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: n
   );
 }
 
-/** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. Clicking a pick shows the game after it. */
-function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game; picks: Pick[]; who: (s: number) => string; back: number[]; viewing: number | null; view: (k: number) => void; onFeedback: () => void }) {
+/** Every pick, newest first, scrolled to the newest, under a header for each chapter and hand that sticks while its picks show. The current turn is bold. A line marks where you `left`. Clicking a pick shows the game after it. */
+function Log({
+  game,
+  picks,
+  who,
+  back,
+  left,
+  viewing,
+  view,
+  onFeedback,
+}: {
+  game: Game;
+  picks: Pick[];
+  who: (s: number) => string;
+  back: number[];
+  left: number | null;
+  viewing: number | null;
+  view: (k: number) => void;
+  onFeedback: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
   useEffect(() => {
@@ -678,7 +734,10 @@ function Log({ game, picks, who, back, viewing, view, onFeedback }: { game: Game
               <Heading act={act} chapter={chapter} hand={hand} />
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.toReversed().map(([p, k]) => (
-                  <Entry key={k} p={p} k={k} bold={bold(k)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
+                  <Fragment key={k}>
+                    <Entry p={p} k={k} bold={bold(k)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
+                    {k === left && <li className="flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">You left here</li>}
+                  </Fragment>
                 ))}
               </ol>
             </div>

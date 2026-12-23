@@ -22,6 +22,8 @@ export default defineSchema({
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */
     held: v.optional(v.number()),
+    /** The seat the game waits on. */
+    turn: v.optional(v.number()),
     /** Until a person makes a pick. */
     idle: v.optional(v.boolean()),
     /** When the last pick came in. */

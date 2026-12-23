@@ -23,11 +23,13 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
   const { game: g, decision } = replayed;
   if (made.length) await save(db, game._id, past, [...log, ...made], [...past.bots, ...made.map(() => bot)]);
   const { progress, power } = standing(g);
+  const turn = held ?? decision?.seat;
   const changes = {
     ...(made.length && { last: Date.now() }),
     ...(made.length && !bot && game.idle && { idle: undefined }),
     ...(g.over && { winner: g.winner }),
     ...(held !== game.held && { held }),
+    ...(turn !== game.turn && { turn }),
     ...(JSON.stringify(progress) !== JSON.stringify(game.progress) && { progress }),
     ...(String(power) !== String(game.power) && { power }),
   };
@@ -168,13 +170,13 @@ export const decide = mutation({
   },
 });
 
-/** Ends `player`'s held turn. */
+/** Ends the held turn, `player`'s or a gone person's. `player` must hold a seat. */
 export const confirm = mutation({
   args: { game: v.id("games"), player: v.id("players") },
   handler: async (ctx, { game: id, player }) => {
     const game = (await ctx.db.get("games", id))!;
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
-    if (game.held === undefined || game.held !== seat) return;
+    if (game.held === undefined || seat < 0 || (game.held !== seat && !(await gone(ctx, game, game.held)))) return;
     await ctx.db.patch("games", id, { held: undefined });
     await play(ctx, { ...game, held: undefined }, await load(ctx.db, id), []);
   },
@@ -191,7 +193,7 @@ export const undo = mutation({
     const { bots } = setup(game);
     if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
     await save(db, id, loaded, past.slice(0, to), loaded.bots.slice(0, to));
-    if (game.held !== undefined) await db.patch("games", id, { held: undefined });
+    await db.patch("games", id, { held: undefined, turn: seat });
   },
 });
 

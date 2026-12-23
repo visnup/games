@@ -24,6 +24,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, builds and repairs on your Flagship board's slots, and a lit system on the map. Only moves and battles need a component.
 - Few people seize. So your turn opens on its actions, with "Seize the initiative…" as one option (`unseized` in `replay.ts`). Any other option saves two picks: not seizing, then that option. When Galactic Bards could declare first, the board asks about seizing on its own.
 - Others' picks show one at a time, at the lobby's speed (`kit/speed.ts`). Cards and actions take a full step, the rest a third.
+- A reopened game resumes where you left it: each browser keeps how many picks it has shown, as `seen <game>` in `localStorage`. Picks that come in while the tab is hidden don't count as shown, and show again on return. A browser that never opened the game resumes after your own last pick. A line in the log marks the spot until you pick.
 - The log, in the right column, says each pick in `describe.ts`'s words. Under each pick it shows what followed: the engine's log lines (dice, hits, captures, Outrage, scoring). `say` puts those in the site's words.
 - The map lights the last pick's systems. Bots go by their seat's color.
 - The map draws campaign tokens from arcs-ttpg's token sheets (`set.jpg` and `set-back.jpg`), as WebP in `public/tokens/`. It sizes them against cities as arcs-ttpg's templates do.
@@ -33,6 +34,8 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The lobby's bots, Leaders & Lore, campaign and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.
+- Once the game waits on a gone person, anyone else seated can replace them with Medium. If their turn is only `held`, they can end it instead.
+- `turn` on a game is the seat it waits on. "Your tables" on the home page lists the games between people that wait on you first.
 - Someone who opens a running game watches it. They can take a bot's seat, or a gone person's once the game waits on it.
 
 ## Reloading after a deploy

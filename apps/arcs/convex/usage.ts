@@ -60,7 +60,7 @@ export const tables = query({
           .first();
         if (!g) return null;
         const seats = g.seats.map((s) => ("player" in s ? { id: s.player, name: s.name } : { bot: s.bot }));
-        return { table, campaign: !!g.campaign, leaders: !!g.leaders, seats, progress: g.progress, winner: g.winner };
+        return { table, campaign: !!g.campaign, leaders: !!g.leaders, seats, progress: g.progress, winner: g.winner, turn: g.turn };
       }),
     ),
 });

@@ -14,8 +14,8 @@ import { useSky } from "../components/Sky";
 
 type Table = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
 
-/** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". */
-function summary({ campaign, leaders, seats, progress, winner }: Table, me: string | null) {
+/** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
+function summary({ campaign, leaders, seats, progress, winner, turn }: Table, me: string | null) {
   const seated = seats.filter((s) => s.id);
   // a table joined under an id this browser has since lost: its only person is you
   const you = seated.find((s) => s.id === me) ?? (seated.length === 1 ? seated[0] : undefined);
@@ -28,7 +28,9 @@ function summary({ campaign, leaders, seats, progress, winner }: Table, me: stri
   const company = people.length ? `with ${friends.join(", ")}` : `vs ${levels.length > 1 ? "bots" : levels[0]}`;
   const standing =
     winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? `Act ${["I", "II", "III"][progress.act - 1]}` : `Chapter ${progress.chapter}`);
-  return [campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", `${seats.length}p ${company}`, standing];
+  // a game against only bots always waits on you
+  const yours = people.length > 0 && winner === undefined && !!you && turn !== undefined && seats[turn] === you;
+  return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours };
 }
 
 export default function Home() {
@@ -36,6 +38,12 @@ export default function Home() {
   useSky();
   const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
   const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
+  const rows = tables
+    .map((t, i) => {
+      const g = about?.[i];
+      return { ...t, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
+    })
+    .toSorted((a, b) => +!!b.yours - +!!a.yours);
   return (
     <main className="grid min-h-dvh justify-items-center p-4 pt-[max(1rem,calc(50dvh-14rem))]">
       <Head>
@@ -64,21 +72,17 @@ export default function Home() {
           <>
             <h2 className="label mt-8 mb-3">Your tables</h2>
             <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-2.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto] sm:gap-y-2">
-              {tables.map(({ table, at }, i) => {
-                const g = about?.[i];
-                const [kind, company, standing] = g ? summary(g, localStorage.getItem(`player ${table}`)) : [];
-                return (
-                  <li key={table} className="col-span-full grid grid-cols-subgrid items-baseline">
-                    <Link href={`/${table}`} className="max-w-24 truncate text-sm font-semibold">
-                      {table}
-                    </Link>
-                    <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
-                    <span className="opacity-75">{company}</span>
-                    <span className="whitespace-nowrap opacity-75 max-sm:text-right">{standing}</span>
-                    <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-                  </li>
-                );
-              })}
+              {rows.map(({ table, at, kind, company, standing, yours }) => (
+                <li key={table} className="col-span-full grid grid-cols-subgrid items-baseline">
+                  <Link href={`/${table}`} className="max-w-24 truncate text-sm font-semibold">
+                    {table}
+                  </Link>
+                  <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
+                  <span className="opacity-75">{company}</span>
+                  <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
+                  <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                </li>
+              ))}
             </ul>
           </>
         )}

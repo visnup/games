@@ -24,6 +24,47 @@ test("a reload keeps your seat", async ({ page }) => {
   await expect(page.getByText(/\(you\)/)).toBeVisible();
 });
 
+test("a reopened game resumes where you left it, once", async ({ page }) => {
+  test.setTimeout(10e3);
+  let bots = 0; // picks in a row just before yours
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => {
+    if (d.seat !== 0) bots++;
+    else if (bots > 2) return true;
+    else bots = 0;
+    return false;
+  });
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith("seen "))!;
+    localStorage.setItem(key, String(Number(localStorage.getItem(key)) - 2));
+    localStorage.setItem("step", "slow");
+  });
+  await page.reload();
+  const skip = page.getByRole("button", { name: "Skip ahead" });
+  await skip.click();
+  await expect(page.getByText("You left here")).toBeVisible();
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  await expect(page.getByText("You left here")).toBeHidden();
+});
+
+test("ends a gone person's turn, then waits on you", async ({ browser }) => {
+  test.setTimeout(15e3);
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  let n = 0;
+  await startAt(a, { bots: ["default"], other: b, held: 0 }, (g, d) => n++ > 20 && d.seat === 1 && g.chapter === 1);
+  await expect(a.getByText("Out of actions")).toBeVisible();
+  const end = b.getByRole("button", { name: "End their turn" });
+  await expect(b.getByText(/\(you\)/)).toBeVisible();
+  await expect(end).toBeHidden();
+  await a.close({ runBeforeUnload: true });
+  await end.click();
+  await expect(b.locator("[data-decision]")).toBeVisible();
+  await b.goto("/");
+  await expect(b.getByText("Your turn")).toBeVisible();
+});
+
 test("moves ships on the map", async ({ page }) => {
   test.setTimeout(8e3);
   await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
@@ -82,23 +123,26 @@ test("plays a campaign's Act 3", async ({ page }) => {
   await playToTheEnd(page);
 });
 
-/** Seats `page` at a game Medium has played for everyone until `there`. */
-async function startAt(page: Page, { bots, campaign }: { bots: ("default" | "hard")[]; campaign?: boolean }, there: (g: Game, d: Decision) => boolean) {
+/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`. */
+async function startAt(page: Page, { bots, campaign, other, held }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number }, there: (g: Game, d: Decision) => boolean) {
   let seed = 0;
   let picks = -1;
   let made: number[] = [];
   // a base game can end before its last chapter
   while (picks < 0) {
     let n = 0;
-    ({ made } = replay({ players: bots.length + 1, seed: ++seed, bots: ["default", ...bots.map(() => "default")], campaign }, [], {}, (g, d) => {
+    ({ made } = replay({ players: bots.length + (other ? 2 : 1), seed: ++seed, bots: ["default", ...(other ? ["default" as const] : []), ...bots.map(() => "default" as const)], campaign }, [], {}, (g, d) => {
       if (picks < 0 && there(g, d)) picks = n;
       n++;
     }));
   }
   const table = randomUUID();
-  await page.goto(`/${table}`);
-  await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
-  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks: made.slice(0, picks), bots, campaign })]);
+  // the last to arrive takes the first seat
+  for (const p of other ? [other, page] : [page]) {
+    await p.goto(`/${table}`);
+    await expect(p.getByRole("button", { name: /^Start \d-player game$/ })).toBeVisible();
+  }
+  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks: made.slice(0, picks), bots, campaign, people: other ? 2 : 1, held })]);
 }
 
 /** Picks that end your turns soonest. */
