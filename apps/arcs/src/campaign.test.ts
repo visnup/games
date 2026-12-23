@@ -4819,7 +4819,7 @@ test("describe words every option, and say every log line, of random campaign ga
     for (let d = g.decision(); d; d = g.decision()) {
       for (const c of d.options) {
         const s = describe(g, d.seat, c);
-        assert.ok(!/undefined|NaN|null/.test(s) && s !== c.kind, `${s}: ${JSON.stringify(c)}`);
+        assert.ok(!/undefined|NaN|null|^Stop$/.test(s) && s !== c.kind, `${s}: ${JSON.stringify(c)}`);
       }
       if (g.era < 3) g.objective.fill(0);
       g.apply(d.options[Math.floor(g.rng() * d.options.length)]);

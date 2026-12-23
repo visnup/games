@@ -12,7 +12,7 @@ import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from 
 import { DEMAND, type Govern, UPGRADE_CARDS } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
-import { cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
+import { asks, cardName, cardTitle, describe, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
@@ -411,7 +411,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             className={`label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left ${(mine || held === seat) && !game.over ? "text-accent opacity-100" : "text-inherit"} ${pad}`}
             onClick={() => setOpen(true)}
           >
-            {game.over ? "Game over" : scoring ? `Chapter ${picks[at - 1].chapter} scored` : held === seat ? "End your turn?" : mine ? "Your decision" : `Waiting for ${waiting}`}
+            {game.over ? "Game over" : scoring ? `Chapter ${picks[at - 1].chapter} scored` : held === seat ? "End your turn?" : mine ? (asks(game, who) ?? "Your decision") : `Waiting for ${waiting}`}
           </button>
         ) : game.over ? (
           <>

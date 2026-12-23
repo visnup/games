@@ -18,7 +18,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The Court shows each card's image from Buried Giant's card CDN (`cardImage` in `components/Resource.tsx`, by its printed id). The image's alt text is the card's name and text from `court.ts`.
 - A Court, leader or lore card's name shows the image on hover. Faithful cards have no image, so they show their text.
 - A card's preview shows its errata and FAQ beside it, or under it on a phone. `node scripts/notes.ts` writes them to `src/notes.json` from the cards repo, by the id in the image's name. The page loads that file with the first preview.
-- `describe.ts` says each option in words. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map.
+- `describe.ts` says each option in words. Its `STOPS` holds what stopping does in each step, and the step's name for the prompt's header. A new step that offers `stop` needs an entry there. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map.
 - To move, click a lit system, then a lit neighbor, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
 - Components offer some options too, as shortcuts: plays and seizes on the hand's cards, Influence and Secure on Court cards, spends on your board's slots, builds and repairs on your Flagship board's slots, and a lit system on the map. Only moves and battles need a component.
 - Few people seize. So your turn opens on its actions, with "Seize the initiative…" as one option (`unseized` in `replay.ts`). Any other option saves two picks: not seizing, then that option. When Galactic Bards could declare first, the board asks about seizing on its own.

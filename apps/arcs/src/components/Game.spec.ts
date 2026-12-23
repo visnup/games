@@ -115,7 +115,7 @@ type Order = (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locat
 async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   const box = page.locator("[data-decision]");
   const k = {
-    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don’t seize|Don’t reroll|Stop)$/ }),
+    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don’t seize|Don’t reroll)$/ }).or(box.locator("[data-stop]")),
     option: box.locator("button.option"),
     confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),

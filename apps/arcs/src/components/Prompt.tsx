@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useMemo, useState } from "react";
-import { cardName, describe, FATE_NAMES, place } from "../describe.ts";
+import { asks, cardName, describe, FATE_NAMES, place } from "../describe.ts";
 import OBJECTIVES from "../objectives.json";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -110,6 +110,7 @@ export function Prompt({
         <button
           className="option w-full px-2 text-left"
           onClick={() => choose(i)}
+          data-stop={c.kind === "stop" || undefined}
           data-tip={objective?.replace(/\*/g, "") ?? (c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined)}
           data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}
         >
@@ -187,15 +188,9 @@ export function Prompt({
   if (gate !== null && at === null)
     return (
       <>
-        {header("Keep moving?")}
-        <p className="hint -mx-2 mt-0 mb-2 px-2">Catapult: continue moving by clicking a lit neighbor.</p>
-        <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
-          <li>
-            <button className="option w-full px-2 text-left" onClick={() => choose(options.find((o) => o.c.kind === "stop")!.i)}>
-              <WithIcons text={`Stop at ${place(gate, game)}`} />
-            </button>
-          </li>
-        </ul>
+        {header(asks(game, who) ?? "Keep moving?")}
+        <p className="hint -mx-2 mt-0 mb-2 px-2">{game.stack.at(-1)?.t === "catapult" ? "Catapult: continue moving" : `Move from ${place(gate, game)}`} by clicking a lit neighbor.</p>
+        <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{of(options, "stop").map(button)}</ul>
       </>
     );
   if (at === null) {
@@ -216,7 +211,7 @@ export function Prompt({
     const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
     return (
       <>
-        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : seizing ? "Seize the initiative with…" : "Your decision")}
+        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : seizing ? "Seize the initiative with…" : (asks(game, who) ?? "Your decision"))}
         {(moves.length > 0 || battles.length > 0) && (
           <p className="hint -mx-2 mt-0 mb-2 px-2">
             {[moves.length && "move ships", battles.length && "battle"]

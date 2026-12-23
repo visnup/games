@@ -1,9 +1,9 @@
-import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, KIT, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
 import NAMES from "./names.json" with { type: "json" };
-import { type Choice, type Game, RAID, type Target, TROPHIES } from "./game.ts";
+import { type Choice, type Game, RAID, type Target, type Task, TROPHIES } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE } from "./map.ts";
 
@@ -67,6 +67,102 @@ export function outfitted(f: Flagship) {
   return lines.join("\n") || "No Upgrades";
 }
 
+type Words = [asks: string, stop: string];
+type Ask<K extends Task["t"]> = Words | ((t: Extract<Task, { t: K }>, g: Game, who: (s: number) => string) => Words);
+
+/** What each task that can be stopped asks, and what stopping does. */
+const STOPS: { [K in Task["t"]]?: Ask<K> } = {
+  extra: ["Another action?", "Take no more actions"],
+  catapult: (t, g) => ["Keep moving?", `Stop at ${place(t.at, g)}`],
+  sprint: ["Sprinter Drives", "Move no more ships"],
+  beloved: ["Beloved", "Don't influence"],
+  bold: ["Bold", "Influence no more cards"],
+  gain: ["Ambitious", "Gain nothing"],
+  raid: ["Raid", "End the raid"],
+  rob: ["Steal", "Steal nothing"],
+  captives: ["Return Captives", "Return no more Captives"],
+  declare: ["Declare an ambition?", "Declare nothing"],
+  farseers: ["Farseers", "Swap nothing"],
+  toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
+  spreads: ["Outrage Spreads", "Choose no Outrage"],
+  song: ["Return a city?", "Return no city"],
+  initiative: ["Seize the initiative?", "Leave the initiative"],
+  ruthless: ["Ruthless", "Don't hit the building"],
+  mythic: ["Mythic", "Leave the planet as it is"],
+  sensors: ["Predictive Sensors", "Move no more ships"],
+  charm: ["Tycoon’s Charm", "Discard nothing more"],
+
+  doctrine: (_, g) => ["Set Doctrine", `Keep the doctrine at ${(g as Campaign).doctrine}`],
+  society: ["Blight Society", "Keep my Psionic"],
+  court: ["Feudal Courts", "Place no Court token"],
+  sow: ["Sower of Division", "Place no agent"],
+  scheme: ["Conspiracies", "Refill the Court from its deck"],
+  dread: ["Provoke Outrage?", "Provoke no Outrage"],
+  feed: (t) => ["The Caretaker", t.lore ? "Keep my lore cards" : "Keep my Golems"],
+  arbiter: ["The Arbiter", "Give nothing more"],
+  commonwealth: ["Commonwealth Ambition", "Don't add the marker"],
+  resettle: ["Resettle?", "Keep my Flagship"],
+  sycophants: ["Sycophants", "Place no ships"],
+  resist: (t, _, who) => [`Battle ${who(t.against)}?`, "Don't battle"],
+  armistice: ["Call for Armistice", "Attach no Armistice"],
+  golemAct: (t, g) => {
+    const { kind } = (g as Campaign).golems[t.golem];
+    return [`${GOLEMS[kind]} Golem`, ["Destroy nothing", "Repair nothing more", "Move no ships", "Gain nothing"][kind]];
+  },
+  liaison: ["Liaisons", "Gain nothing"],
+  speakers: ["Stone-Speakers", "Keep my turn"],
+  ships: (t, _, who) => ["Requisition Ships", `Leave ${who(t.regents[0])}'s ships`],
+  rebel: ["Leave the Empire?", "Stay in the Empire"],
+  revolt: (t) => ["Free States Revolt", `Gain no more ${t.r}`],
+  throne: ["Imperial Council", "Leave the First Regent title"],
+  call: ["Call a Summit?", "Don't call a Summit"],
+  loot: ["The Imperial Trust", "Take nothing more"],
+  order: ["Summit: Call to Order", "Go on to Negotiations"],
+  talks: ["Summit: Negotiations", "Make no more proposals"],
+  agents: ["Place agents", "Place no more agents"],
+  looms: ["Blight Looms", "Purge nothing"],
+  summon: ["Advocate’s Demand", "Demand nothing"],
+  librarians: ["Librarians", "Draw no lore card"],
+  hosts: ["Happy Hosts", "Keep no more Captives"],
+  defectors: ["Imperial Defectors", "Don't resolve the Crisis"],
+  guildmaster: ["Guildmasters", "Steal nothing"],
+  pilgrimage: ["Pilgrimage", "Choose no suit"],
+  stash: ["The Pirate Hoard", "Return the rest to the supply"],
+  freeze: ["Green Vault", "Don't freeze it"],
+  colors: ["Banners", "Take no more Banners"],
+  agenda: ["Judge Sets Agenda", "Declare nothing"],
+  alt: (t, g) => ["Which ambition?", `Keep ${g.markers[t.marker].box === "tycoon" ? "Tycoon" : "Empath"}`],
+  storm: ["Passage Storms", "Move no more ships"],
+  fealty: ["Lord of the Fief", "Leave the card"],
+  release: ["Captive Release", "Choose no Bunker"],
+  foil: ["Foil a Conspiracy?", "Guess nothing"],
+  feast: ["Feast Day", "Replace no city"],
+  balk: ["Empire Balks at Peace", "Flip no Ceasefire token"],
+  rumor: ["Rumors of the Haven", "Investigate nothing"],
+  seek: ["Seek the Portal", "Scrap no more ships"],
+  apostasy: ["Breaking the Faith", "Leave the ideals"],
+  endow: ["Imperial Sponsor", "Keep my resources"],
+  reprisal: ["Navy Reprisal", "Hit nothing"],
+  insiders: ["Council Insiders", "Don't use Council Insiders"],
+  enlist: ["Join the Empire?", "Stay an Outlaw"],
+  hero: ["People’s Hero", "Calm no Outrage"],
+  quorum: (t) => (t.step === "action" ? ["Take the Imperial Action?", "Take no Imperial Action"] : ["Change the policy?", "Keep the policy"]),
+  demand: (t, _, who) => ["Imperial Demand", KIT ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
+  parade: ["Parade Fleets", "Place no ships"],
+  defect: ["Leave the Empire?", "Stay in the Empire"],
+  league: ["Merchant League", "Gain no more resources"],
+  foundries: ["Use Imperial Foundries", "Trade no more ships"],
+};
+
+function words(g: Game, who: (s: number) => string): Words | undefined {
+  const t = g.stack.at(-1);
+  const ask = t && (STOPS[t.t] as Ask<Task["t"]> | undefined);
+  return typeof ask === "function" ? ask(t as never, g, who) : ask;
+}
+
+/** What the current decision is about, for its header. */
+export const asks = (g: Game, who: (s: number) => string) => words(g, who)?.[0];
+
 /** A choice in a few words, as `seat` would say it, naming other seats by `who`. */
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   const k = "rolled" in g ? (g as Campaign) : null;
@@ -123,12 +219,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     }
     case "done":
       return "End my turn";
-    case "stop": {
-      const t = g.stack.at(-1) as { t: string; marker: number } | undefined;
-      if (t?.t === "alt" && k) return `Keep ${k.markers[t.marker].box === "tycoon" ? "Tycoon" : "Empath"}`;
-      if (t?.t === "feed") return (t as { lore?: boolean }).lore ? "Keep my lore cards" : "Keep my Golems";
-      return "Stop";
-    }
+    case "stop":
+      return words(g, who)?.[1] ?? "Stop";
     case "titles":
       return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
     case "hit": {
@@ -478,7 +570,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "calm":
       return `Calm ${c.resource} Outrage`;
     case "enlist":
-      return "Join the Empire";
+      return g.stack.at(-1)?.t === "throne" ? "Take the First Regent title" : "Join the Empire";
     case "compel":
       return `Spend a Favor to compel ${who(c.holder)}`;
     case "absolve":
@@ -502,7 +594,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "raise":
       return `Raise a Free ${c.piece} at ${at(c.system)}`;
     case "commonwealth":
-      return "Found the Commonwealth";
+      return "Add the Commonwealth Ambition marker";
     case "armistice":
       return `Sign the Armistice on ${court(c.card)}`;
     case "scatter":
