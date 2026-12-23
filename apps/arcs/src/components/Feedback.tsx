@@ -57,7 +57,7 @@ export function Feedback({ game, me, pick, rate, focus, prompt, onSent }: { game
           <textarea
             aria-label={prompt}
             autoFocus={focus}
-            className="min-h-20 w-full rounded-lg bg-black/30 p-2 text-base"
+            className="min-h-20 w-full rounded-lg bg-black/30 p-2 text-base pointer-fine:text-sm"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="What happened, what confused you, what you'd change"
