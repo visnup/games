@@ -17,12 +17,13 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
 2. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
 3. **Asynchronous play.** The user asked on 2026-12-23 for what makes a game over days easier or nicer. A Fable review shaped the order. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
-   - **A seat link.** It moves your seat to another device, or back to a browser that lost its storage. Put the player's id in the URL's fragment, store it, then strip it before Share can copy it. Player ids are already public through `games:get`, so the link adds no secret and protects nothing.
-   - **A chime and a browser notification** when your turn comes, while the tab is open. `kit/chime.ts` exists.
+   - **Notifications and sounds.** The user called these important on 2026-12-23. Start with a chime and a browser notification when your turn comes, while the tab is open. `kit/chime.ts` exists. Then sounds for more of the game: a card played, dice, a battle's hits, an ambition declared, and a chapter scored.
+   - **Motion.** Show what each play does as it happens. It needs its own plan: ships that fly along their moves, cards that travel from hand to table, and dice that roll.
    - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.
    - **Preflight past 48 hours.** A game between people can sit idle longer, and a deploy could then break it unseen. Widen the window for games with two or more people.
    - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
-   - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, a turn clock, notes, chat, and ships that animate along their moves.
+   - Later: **sync your tables.** From "Your tables" on the home page, a passkey brings this browser's saved state to another one: its seats, name and settings. It replaces the seat link.
+   - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, a turn clock, notes, and chat.
 
 ## 2. Engine correctness
 
