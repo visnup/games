@@ -6,13 +6,18 @@ import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
 import { drop, redeal, sum } from "./search.ts";
 
-/**
- * A decision `seat` made: the options played out, each with its mean Power margin at the end of
- * the chapter, and which of them they chose, the Hint (Medium) would and Hard's models would.
- * Options are indices into the decision's options, and `say` words each.
- */
-export type Reviewed = { n: number; chapter: number; chose: number; hint: number; hard: number; options: { i: number; margin: number; say: string }[] };
+/** An option in words, and its mean Power margin at the end of the chapter. */
+type Played = { say: string; margin: number };
 
+/**
+ * A decision `seat` made: what they chose, the best option raced, and the first choice of Hard's
+ * models, and whether theirs was that or Medium's. `lost` is what the best gained over theirs, and
+ * `beat` what theirs gained over the models', each 0 unless fresh deals bear it out.
+ */
+export type Reviewed = { n: number; chapter: number; chose: Played; best: Played; first: Played; hard: boolean; medium: boolean; lost: number; beat: number };
+
+/** The least difference worth a flag: a Power at the end of the chapter. */
+const POWER = 1;
 /** A finished game's score: a win, or less a loss, however wide. */
 const WIN = 20;
 /** The redeals each option is played out on. */
@@ -46,7 +51,8 @@ export function decisions(setup: Setup, log: number[], seat: number, clone = fal
  * redeals for every option, to the end of the chapter, with Hard's models in `seat` and Medium in
  * the rest after. Options race 8 redeals at a time, and one 2 standard errors behind the leader
  * after 16 drops out, but for `seat`'s pick, Medium's and Hard's. An option scores `seat`'s Power
- * margin over the best Rival then, its mean over the redeals it played. A playout that ends the game scores
+ * margin over the best Rival then, its mean over the redeals it played. The leader of a race looks better than it is, so a
+ * difference counts only once `DEALS` fresh redeals show it too, by a Power and by 2 standard errors. A playout that ends the game scores
  * `WIN` for a win and `-WIN` for a loss, so two ways to the same result cost nothing.
  * With `part: [i, k]`, only every `k`th decision from the `i`th, so `k` workers can share it.
  */
@@ -59,7 +65,8 @@ export function* review(setup: Setup, log: number[], seat: number, { part = [0, 
     const top = hard.choose(g.clone(), d);
     if (!which.includes(top)) which.push(top);
     const rng = mulberry32(setup.seed + n);
-    const seeds = Array.from({ length: DEALS }, () => Math.floor(rng() * 2 ** 31));
+    const deal = () => Array.from({ length: DEALS }, () => Math.floor(rng() * 2 ** 31));
+    const seeds = deal();
     const playout = (i: number, seed: number) => {
       const c = redeal(g, seat, seed);
       c.policies = c.policies.map((_, s) => (s === seat ? hard : defaultPolicy));
@@ -78,6 +85,19 @@ export function* review(setup: Setup, log: number[], seat: number, { part = [0, 
       for (const o of live) for (let t = j; t < Math.min(j + 8, DEALS); t++) o.v.push(playout(o.i, seeds[t]));
       if (live[0].v.length >= 16) live = drop(live, (o) => o.i === chose || o.i === hint || o.i === top);
     }
-    yield { n, chapter: g.chapter, chose, hint, hard: top, options: all.map((o) => ({ i: o.i, margin: sum(o.v) / o.v.length, say: describe(g, seat, d.options[o.i], who) })) };
+    const margin = (i: number) => {
+      const { v } = all.find((o) => o.i === i)!;
+      return v.length ? sum(v) / v.length : 0;
+    };
+    const best = live.reduce((a, b) => (margin(b.i) > margin(a.i) ? b : a)).i;
+    const gained = (a: number, b: number) => {
+      if (margin(a) - margin(b) < POWER) return 0;
+      const diff = deal().map((seed) => playout(a, seed) - playout(b, seed));
+      const mean = sum(diff) / DEALS;
+      const se = Math.sqrt(sum(diff.map((x) => (x - mean) ** 2)) / (DEALS - 1) / DEALS);
+      return mean >= Math.max(POWER, 2 * se) ? mean : 0;
+    };
+    const played = (i: number) => ({ say: describe(g, seat, d.options[i], who), margin: margin(i) });
+    yield { n, chapter: g.chapter, chose: played(chose), best: played(best), first: played(top), hard: chose === top, medium: chose === hint, lost: gained(best, chose), beat: gained(chose, top) };
   }
 }

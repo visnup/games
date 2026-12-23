@@ -1,34 +1,103 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Setup } from "../replay.ts";
 import { DEALS, decisions, type Reviewed } from "../review.ts";
+import { WithIcons } from "./Resource";
+import { SEATS } from "./seats";
 
-type Option = Reviewed["options"][number];
-type Scored = Reviewed & { best: Option; mine: Option; top: Option; lost: number; beat: number };
-
-/** A difference worth a line: a Power or more at the end of the chapter. */
-const POWER = 1;
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
 
+/** What a saved review depends on: the engine and the bots, by hash. */
+const VERSION = JSON.stringify({ ...JSON.parse(process.env.VERSIONS!), git: undefined, deals: DEALS });
+const KEY = "reviews";
+type Saved = { id: string; version: string; rows: Reviewed[] };
+function saved(): Saved[] {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+/** Keeps the newest 8 reviews, about 30 KB each. */
+function save(id: string, rows: Reviewed[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify([{ id, version: VERSION, rows }, ...saved().filter((r) => r.id !== id)].slice(0, 8)));
+  } catch {}
+}
+
+export type Study = { all: { n: number; chapter: number; margin: number }[]; rows: Reviewed[]; done: boolean; running: boolean };
+
 /**
- * Your Power margin at the end of each chapter, as your plays left it: a red drop where another
- * play had more, a blue dot where you beat Hard's pick, chapters along the bottom and 0 dashed.
- * Clicking a play shows the board then.
+ * `seat`'s card and action decisions in a finished game, played out in web workers once `run` is
+ * set. The browser keeps the results, by `game`. Null for a game no review covers.
  */
-function Margins({ all, rows, show }: { all: { n: number; chapter: number; margin: number }[]; rows: Scored[]; show: (n: number) => void }) {
+export function useReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], run: boolean): Study | null {
+  const id = `${game} ${seat} ${log.length} ${setup?.seed}`;
+  const on = !!setup && seat >= 0;
+  const k = Math.max(1, globalThis.navigator?.hardwareConcurrency || 4);
+  const kept = useMemo(() => (on ? saved().find((r) => r.id === id && r.version === VERSION)?.rows : undefined), [on, id]);
+  const [got, setGot] = useState<{ id: string; rows: Reviewed[]; finished: number[] }>({ id: "", rows: [], finished: [] });
+  // a replay of the log, about 15 ms, so the chart's axis is whole before the playouts start
+  const all = useMemo(() => (on ? decisions(setup, log, seat).map(({ n, chapter, margin }) => ({ n, chapter, margin })) : []), [on, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!on || !run || kept) return;
+    const update = (f: (r: { rows: Reviewed[]; finished: number[] }) => { rows?: Reviewed[]; finished?: number[] }) =>
+      setGot((g) => {
+        const now = g.id === id ? g : { id, rows: [], finished: [] };
+        return { ...now, ...f(now) };
+      });
+    // a worker per core, each taking every kth play
+    const workers: Worker[] = [];
+    const start = (i: number, retry: boolean) => {
+      const worker = new Worker(new URL("./review.worker.ts", import.meta.url), { type: "module" });
+      const finish = () => update((g) => ({ finished: [...new Set([...g.finished, i])] }));
+      worker.onmessage = ({ data }: MessageEvent<Reviewed | null>) => (data ? update((g) => ({ rows: [...g.rows.filter((x) => x.n !== data.n), data].sort((a, b) => a.n - b.n) })) : finish());
+      // its script can fail to load, so try once more. One that fails again is done, and the review ends with what the others found.
+      worker.onerror = (e) => {
+        if (!retry) return finish();
+        e.preventDefault();
+        start(i, false);
+      };
+      worker.postMessage([setup, log, seat, [i, k], names]);
+      workers[i] = worker;
+    };
+    for (let i = 0; i < k; i++) start(i, true);
+    return () => workers.forEach((w) => w.terminate());
+    // a new setup and log arrive with every render, but only these change the review
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, run, kept, id, k]);
+  const rows = kept ?? (got.id === id ? got.rows : []);
+  const done = !!kept || (got.id === id && got.finished.length >= k);
+  useEffect(() => {
+    if (done && !kept && rows.length === all.length) save(id, rows);
+  }, [done, kept, rows, all, id]);
+  return on ? { all, rows, done, running: run && !done } : null;
+}
+
+/**
+ * The Power margin at the end of each chapter, as each play left it: a red drop where another
+ * play had more, a blue dot where theirs beat Hard's first choice, chapters along the bottom and 0
+ * dashed. A click shows the board then. On a touch screen the first tap shows the play in words.
+ */
+function Margins({ all, rows, show }: { all: Study["all"]; rows: Reviewed[]; show: (n: number) => void }) {
   const [w, h, left, top, bottom] = [352, 150, 28, 8, 18];
-  const ys = [...all.map((a) => a.margin), ...rows.flatMap((r) => [r.mine.margin, r.best.margin])];
-  const [lo, hi] = [Math.min(-2, ...ys), Math.max(2, ...ys)];
+  // a finished game scores 20 either way, which would flatten every chapter before the last
+  const last = all.at(-1)?.chapter;
+  const ys = [...all, ...rows.map((r) => ({ chapter: r.chapter, margin: r.chose.margin })), ...rows.flatMap((r) => (r.lost ? [{ chapter: r.chapter, margin: r.best.margin }] : []))]
+    .filter((a) => a.chapter !== last)
+    .map((a) => a.margin);
+  const [lo, hi] = [Math.min(-5, ...ys), Math.max(5, ...ys)];
   const at = new Map(all.map((a, i) => [a.n, i]));
   const step = (w - left) / all.length;
-  const x = (i: number) => left + (at.get(rows[i].n)! + 0.5) * step;
   const px = (j: number) => left + (j + 0.5) * step;
-  const y = (v: number) => top + ((hi - v) * (h - top - bottom)) / (hi - lo);
+  const x = (i: number) => px(at.get(rows[i].n)!);
+  const y = (v: number) => top + ((hi - Math.min(hi, Math.max(lo, v))) * (h - top - bottom)) / (hi - lo);
   const [hover, setHover] = useState<number | null>(null);
+  const tapped = useRef<number | null>(null);
   const firsts = all.flatMap((a, j) => (!j || all[j - 1].chapter !== a.chapter ? [j] : []));
   const r = hover === null ? null : rows[hover];
   return (
     <div className="my-2">
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full" aria-label="Your Power margin after each of your plays" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full" aria-label="The Power margin after each play" onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
         {[lo, 0, hi].map((v) => (
           <g key={v}>
             <line x1={left} x2={w} y1={y(v)} y2={y(v)} stroke="white" strokeOpacity={v ? 0.1 : 0.4} strokeDasharray={v ? undefined : "3 3"} />
@@ -42,112 +111,158 @@ function Margins({ all, rows, show }: { all: { n: number; chapter: number; margi
             {all[j].chapter}
           </text>
         ))}
-        {rows.map((r, i) => r.lost >= POWER && <line key={i} x1={x(i)} x2={x(i)} y1={y(r.best.margin)} y2={y(r.mine.margin)} stroke="#ff8a8a" strokeWidth={2} />)}
-        <polyline points={rows.map((r, i) => `${x(i)},${y(r.mine.margin)}`).join(" ")} fill="none" stroke="#f2c94c" strokeWidth={1.5} />
+        {rows.map((r, i) => r.lost > 0 && <line key={i} x1={x(i)} x2={x(i)} y1={y(r.best.margin)} y2={y(r.chose.margin)} stroke="#ff8a8a" strokeWidth={2} />)}
+        <polyline points={rows.map((r, i) => `${x(i)},${y(r.chose.margin)}`).join(" ")} fill="none" stroke="#f2c94c" strokeWidth={1.5} />
         {rows.map((r, i) => (
-          <circle key={i} cx={x(i)} cy={y(r.mine.margin)} r={r.lost >= 3 || r.beat >= 3 ? 3.5 : 2.2} fill={r.lost >= POWER ? "#ff8a8a" : r.beat >= POWER ? "#7fb3ff" : "white"} />
+          <circle key={i} cx={x(i)} cy={y(r.chose.margin)} r={Math.max(r.lost, r.beat) >= 3 ? 3.5 : 2.2} fill={r.lost ? "#ff8a8a" : r.beat ? "#7fb3ff" : "white"} />
         ))}
         {rows.map((r, i) => (
-          <rect key={i} x={x(i) - step / 2} y={0} width={step} height={h} fill="transparent" className="cursor-pointer" onMouseEnter={() => setHover(i)} onClick={() => show(r.n)} />
+          <rect
+            key={i}
+            x={x(i) - step / 2}
+            y={0}
+            width={step}
+            height={h}
+            fill="transparent"
+            className="cursor-pointer"
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+            onPointerDown={(e) => {
+              tapped.current = e.pointerType === "mouse" ? null : i;
+            }}
+            onClick={() => {
+              if (tapped.current === i && hover !== i) setHover(i);
+              else show(r.n);
+            }}
+          />
         ))}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
+        {hover !== null && r && <line x1={x(hover)} x2={x(hover)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
       </svg>
       <p className="m-0 min-h-[2.6em] text-xs opacity-75">
-        {r
-          ? `Chapter ${r.chapter}: ${r.mine.say}, ${signed(r.mine.margin)}${r.lost >= POWER ? ` · ${r.best.say} had ${signed(r.best.margin)}` : ""}`
-          : "Chapters along the bottom. Point at a play to see it, and click to see the board then."}
+        {r ? (
+          <WithIcons text={`Chapter ${r.chapter}: ${r.chose.say}${r.lost ? `. Better: ${r.best.say}, ${signed(r.lost)}` : r.beat ? `, ${signed(r.beat)} over Hard's first choice` : ""}`} />
+        ) : (
+          "The Power margin each play led to at its chapter's end. Red had a better play, and blue beat Hard's first choice."
+        )}
+      </p>
+    </div>
+  );
+}
+
+const size = (r: Reviewed) => Math.max(r.lost, r.beat);
+
+/** A play and what it's measured against: what did better, or Hard's first choice that it beat. */
+function Compare({ row: r, you }: { row: Reviewed; you: string }) {
+  return (
+    <>
+      <span className="block">
+        <span className="opacity-60">{you} played:</span> <WithIcons text={r.chose.say} />
+      </span>
+      {size(r) > 0 && (
+        <span className="block">
+          <span className="opacity-60">{r.lost ? "Better:" : "Hard's first choice:"}</span> <WithIcons text={r.lost ? r.best.say : r.first.say} />
+        </span>
+      )}
+    </>
+  );
+}
+const Gain = ({ row: r }: { row: Reviewed }) => <b className={r.lost ? "text-[#ff8a8a]" : "text-[#7fb3ff]"}>{signed(r.lost ? -r.lost : r.beat)} Power</b>;
+
+/** The play about to be made on the board, as the review judged it. */
+export function Moment({ row: r, you }: { row: Reviewed; you: string }) {
+  return (
+    <div className="mt-2 text-sm">
+      <Compare row={r} you={you} />
+      <p className="mt-1 mb-0">
+        {size(r) ? (
+          <>
+            <Gain row={r} /> <span className="opacity-75">by the end of chapter {r.chapter}, on average.</span>
+          </>
+        ) : (
+          <span className="opacity-75">Nothing else did clearly better.</span>
+        )}
       </p>
     </div>
   );
 }
 
 /**
- * After a game, how each of your card and action plays played out: your Power margin at each
- * chapter's end, the plays that cost you most, and where you beat Hard's pick. Worked out in web
- * workers, a play at a time. Clicking one shows the board as it was.
+ * A finished game's plays by one seat: the biggest moments, the chart and how it's worked out.
+ * `pick` changes the seat, `start` plays the decisions out, and clicking a moment shows the board then.
  */
-export function Review({ setup, log, seat, names, show }: { setup: Setup; log: number[]; seat: number; names: string[]; show: (n: number) => void }) {
-  const [rows, setRows] = useState<Reviewed[]>([]);
-  const [finished, setFinished] = useState(0);
-  const k = Math.max(1, globalThis.navigator?.hardwareConcurrency || 4);
-  const done = finished >= k;
-  // a replay of the log, about 15 ms, so the chart's axis is whole before the playouts start
-  const all = useMemo(() => decisions(setup, log, seat).map(({ n, chapter, margin }) => ({ n, chapter, margin })), [setup.seed, log.length, seat]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    // a worker per core, each taking every kth play
-    const workers: Worker[] = [];
-    const start = (i: number, retry: boolean) => {
-      const worker = new Worker(new URL("./review.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = ({ data }: MessageEvent<Reviewed | null>) => (data ? setRows((r) => [...r.filter((x) => x.n !== data.n), data].sort((a, b) => a.n - b.n)) : setFinished((f) => f + 1));
-      // its script can fail to load, so try once more. One that fails again is done, and the review ends with what the others found.
-      worker.onerror = (e) => {
-        if (!retry) return setFinished((f) => f + 1);
-        e.preventDefault();
-        start(i, false);
-      };
-      worker.postMessage([setup, log, seat, [i, k], names]);
-      workers[i] = worker;
-    };
-    for (let i = 0; i < k; i++) start(i, true);
-    return () => workers.forEach((w) => w.terminate());
-    // a new setup and log arrive with every render, but only these change the review
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup.seed, log.length, seat, k]);
-
-  const scored = useMemo(
-    () =>
-      rows.map((r): Scored => {
-        const best = r.options.reduce((a, b) => (b.margin > a.margin ? b : a));
-        const mine = r.options.find((o) => o.i === r.chose)!;
-        const top = r.options.find((o) => o.i === r.hard)!;
-        return { ...r, best, mine, top, lost: best.margin - mine.margin, beat: mine.margin - top.margin };
-      }),
-    [rows],
-  );
-  const costly = scored.filter((r) => r.lost >= POWER).sort((a, b) => b.lost - a.lost);
-  const found = scored.filter((r) => r.beat >= POWER).sort((a, b) => b.beat - a.beat);
-  const item = "-mx-1 cursor-pointer rounded-sm px-1 hover:bg-white/5";
-
+export function Review({
+  study: { all, rows, done, running },
+  seat,
+  you,
+  names,
+  pick,
+  start,
+  show,
+}: {
+  study: Study;
+  seat: number;
+  you: number;
+  names: string[];
+  pick: (s: number) => void;
+  start: () => void;
+  show: (n: number) => void;
+}) {
+  const own = seat === you;
+  const name = own ? "You" : names[seat];
+  const moments = rows
+    .filter(size)
+    .sort((a, b) => size(b) - size(a))
+    .slice(0, 3);
   return (
-    <section className="mt-3 text-sm">
-      <h2 className="label m-0">How you played</h2>
-      {!done && <p className="my-1.5 opacity-75">Playing out your decisions… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
-      {done && scored.length > 0 && (
-        <p className="my-1.5">
-          You played Hard&apos;s pick {scored.filter((r) => r.chose === r.hard).length} of {scored.length} times, and Medium&apos;s {scored.filter((r) => r.chose === r.hint).length}.
-        </p>
-      )}
-      <Margins all={all} rows={scored} show={show} />
-      {costly.length > 0 && (
+    <section className="mt-3 border-t border-white/10 pt-3 text-sm" aria-label="Review">
+      <div className="flex flex-wrap items-center gap-1">
+        <h2 className="label m-0 mr-auto">How {own ? "you" : names[seat]} played</h2>
+        {names.map((n, s) => (
+          <button
+            key={s}
+            aria-pressed={s === seat}
+            className={`max-w-24 truncate rounded-md px-2 py-0.5 text-xs ${s === seat ? "bg-white/20 font-semibold" : "bg-transparent opacity-75 hover:opacity-100"}`}
+            style={{ color: SEATS[s] }}
+            onClick={() => pick(s)}
+          >
+            {s === you ? "You" : n}
+          </button>
+        ))}
+      </div>
+      {!running && !done ? (
+        <button className="quiet mt-2 w-full py-1.5" onClick={start}>
+          Find {own ? "my" : `${names[seat]}’s`} biggest moments
+        </button>
+      ) : (
         <>
-          <h3 className="mt-3 mb-1 font-semibold">What cost you most</h3>
-          <ul className="m-0 pl-0">
-            {costly.slice(0, 4).map((r) => (
-              <li key={r.n} className={`${item} list-none`} onClick={() => show(r.n)}>
-                Chapter {r.chapter}: {r.mine.say}; {r.best.say} had {r.lost.toFixed(1)} more. <b>−{r.lost.toFixed(1)}</b>
-              </li>
-            ))}
-          </ul>
+          {!done && <p className="my-1.5 opacity-75">Playing out each decision… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
+          {moments.length > 0 && (
+            <ol className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+              {moments.map((r) => (
+                <li key={r.n}>
+                  <button className="option w-full px-2 py-1.5 text-left text-sm" onClick={() => show(r.n)}>
+                    <span className="flex justify-between">
+                      <span className="opacity-60">Chapter {r.chapter}</span>
+                      <Gain row={r} />
+                    </span>
+                    <Compare row={r} you={name} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {done && !moments.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
+          <Margins all={all} rows={rows} show={show} />
+          <details className="text-xs opacity-60">
+            <summary className="cursor-pointer">How this works</summary>
+            <p className="mt-1 mb-0">
+              Each card and action decision plays out to the end of its chapter on up to {DEALS} deals of what {own ? "you" : names[seat]} couldn&apos;t see. The number is the Power gained on the strongest Rival, where
+              winning the game counts as 20 and losing it as −20. It shows only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse than it is. Hard&apos;s first choice is what its models
+              like before it searches.
+              {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
+            </p>
+          </details>
         </>
       )}
-      {found.length > 0 && (
-        <>
-          <h3 className="mt-3 mb-1 font-semibold">Better than Hard</h3>
-          <ul className="m-0 pl-0">
-            {found.slice(0, 3).map((r) => (
-              <li key={r.n} className={`${item} list-none`} onClick={() => show(r.n)}>
-                Chapter {r.chapter}: {r.mine.say} over {r.top.say}. <b>+{r.beat.toFixed(1)}</b>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {done && scored.length > 0 && costly.length === 0 && <p className="my-1.5">No play cost you a Power or more.</p>}
-      <p className="mt-3 mb-0 text-xs opacity-60">
-        At each card and action decision, every option Hard&apos;s search weighs played out on up to {DEALS} deals of what you couldn&apos;t see, to the end of the chapter, with Hard&apos;s models playing your seat from
-        there and Medium the rest. An option clearly behind stops early. Its number is your Power less the strongest Rival&apos;s then. A game that ends there counts +20 for your win and −20 for a loss. Hard&apos;s pick
-        is its models&apos;, before its search.
-      </p>
     </section>
   );
 }

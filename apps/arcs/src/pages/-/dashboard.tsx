@@ -409,6 +409,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   const today = new Date().setHours(0, 0, 0, 0);
   const age = (first: number) => Math.round((today - first) / 864e5);
   const span = cohorts.length ? age(Math.min(...cohorts.map((c) => c.first))) : 0;
+  const finished = games.filter((g) => over(g) && !g.campaign && people(g) > 0 && (g.last ?? 0) >= Date.UTC(2026, 11, 24));
   const byInput = Map.groupBy(devices, (d) => d.input ?? (d.coarse ? "touch screen, no taps yet" : "mouse, no clicks yet"));
   return (
     <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
@@ -416,6 +417,11 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
         <>
           <Progress games={games} />
           <Tables games={games} />
+          <Counts
+            title="Reviews, since they were counted"
+            columns={["finished", "opened a moment"]}
+            rows={[...Map.groupBy(finished, (g) => (g.leaders ? "Leaders & Lore" : "Base game"))].map(([k, gs]) => [k, gs.length, pct(gs.filter((g) => g.devices.some((d) => d.reviewed)).length, gs.length)])}
+          />
           <Counts
             title="Players"
             columns={["people", "came back another day"]}

@@ -14,7 +14,7 @@ Prune it whenever you touch it:
 
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
-1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`.
+1. **Don't break live games.** An engine change that changes a decision's options breaks every game in progress (`CLAUDE.md`, Live players). `pnpm preflight` counts the live games a push would break, and Vercel's build refuses a deploy that breaks one. The missing rules batch of 2026-12-21 broke 0 of 54. A fix that has to break some waits for those games to end, or revives `dataset/keys.patch`: each pick saved as a key, and each deploy migrating live games by key. The patch is against the code before `logs`. Preflight sees only a replay that throws. With every decision's options reversed on 2026-12-23, 42 of 69 games threw. The rest passed, though some may have replayed to another board. Next: compare each replay's Power, progress and turn with the game's saved ones.
 2. **A smoke test after each deploy.** A Playwright spec against arcs.place would deal a bot game, make a few picks, then delete it. Tag test games so they stay out of `/-/dashboard`.
 3. **Asynchronous play.** The user asked on 2026-12-23 for what makes a game over days easier or nicer. A Fable review shaped the order. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
    - **Your turn: a chime and a notification.** The user called notifications and sounds important on 2026-12-23. `kit/chime.ts` plays when the turn comes back to you. A browser notification shows too when the tab is in the background. Ask for permission when the player turns notifications on. Add a mute to the settings menu. Safari on an iPhone gets only the chime.
@@ -51,14 +51,8 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 ## 3. Online play: next
 
-1. **Study tools, like chess sites.** The user raised their priority on 2026-12-23: clean them up, then get more people using them. A Fable review shaped the order. Today the base game's end has a review (`Review.tsx`), and a replay steps through picks. Few people see either: 46 of 406 games had finished by 2026-12-22, and 82 at most reached a chapter's end.
-   - **First release: a review worth opening.**
-     - Keep it when you click a moment. Today `Board.tsx` unmounts it, so its work stops and "Back to now" starts it again from 0%. Folding the panel does the same. Save its results in the browser.
-     - Lead with your three biggest moments in plain words. Put the chart under them, and fold the method. Beside the board at a moment, say what you played and what did better.
-     - Open it from any finished game, for any seat, watchers included. `/<table>/<n>` passes no seat today, so it shows no review, and a new game at the table hides the old one's. Link finished games from "Your tables".
-     - Flag only a gap the deals can prove. The best option's number is the highest of several noisy ones, some from 16 deals, so costs read too high. Call the models' pick something other than "Hard": the Hard people play also searches.
-     - On a phone, start it with a button, and let a tap on the chart show a play. A win's +20 squashes the last chapter's chart.
-     - Count each game's use once: opened, and a moment clicked. The number to watch is the share of finished games where someone clicks a moment.
+1. **Study tools, like chess sites.** The user raised their priority on 2026-12-23: clean them up, then get more people using them. A Fable review shaped the order. The first release is out (`history/online.md`). Few people reach it: 46 of 406 games had finished by 2026-12-22, and 82 at most reached a chapter's end.
+   - **Watch the count.** The dashboard's Progress tab shows how many finished games had someone open a moment, from 2026-12-24. Read it at about 30 finished games.
    - **Share a moment.** `/<table>/<n>?at=<pick>` opens the board there. Add the seat and the review's words.
    - **Review a game so far.** Offer it from "Your tables" for a game nobody finished. `decisions()` handles an unfinished log. Only for games against bots.
    - **A moment at each chapter's end.** One line on the "Chapter N scored" panel, only for a wide gap, worded as "worth a look". The playouts stop at the chapter's end, so they misjudge a play that sets up the next one.

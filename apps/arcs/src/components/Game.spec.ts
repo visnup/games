@@ -107,6 +107,12 @@ test("plays a last chapter against Hard, then starts a new game", async ({ page 
   await page.getByRole("button", { name: "Start a new game" }).click();
   await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
   await expect(page.getByRole("img", { name: "The map", exact: true })).toHaveCount(0);
+  // the finished game's review stays in reach once the table starts another
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
+  await page.goto("/");
+  await page.locator("h2", { hasText: "Finished games to review" }).locator("+ ul a").click();
+  await expect(page.getByRole("heading", { name: "How you played" })).toBeVisible();
 });
 
 test("plays a campaign's Act 1", async ({ page }) => {

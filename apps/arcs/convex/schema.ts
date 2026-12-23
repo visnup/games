@@ -59,6 +59,8 @@ export default defineSchema({
     input: v.optional(v.string()),
     /** The browser's id (`src/browser.ts`), to count a person's games across tables. */
     browser: v.optional(v.string()),
+    /** Once they've opened a moment from the game's review. */
+    reviewed: v.optional(v.boolean()),
   }).index("byGame", ["game", "seat"]),
   /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */
   errors: defineTable({

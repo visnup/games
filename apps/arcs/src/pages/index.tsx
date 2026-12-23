@@ -12,7 +12,7 @@ import { snapshot, subscribe, visits } from "../tables.ts";
 import { Replies } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
-type Table = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
+type Table = Omit<NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>, "table" | "finished">;
 
 /** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
 function summary({ campaign, leaders, seats, progress, winner, turn }: Table, me: string | null) {
@@ -33,6 +33,25 @@ function summary({ campaign, leaders, seats, progress, winner, turn }: Table, me
   return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours };
 }
 
+/** Tables or games, one a row, each a link to `/<table>`. */
+function Tables({ rows }: { rows: ({ table: string; at: number } & Partial<ReturnType<typeof summary>>)[] }) {
+  return (
+    <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto]">
+      {rows.map(({ table, at, kind, company, standing, yours }) => (
+        <li key={table} className="contents">
+          <Link href={`/${table}`} className="col-span-full -mx-2 grid grid-cols-subgrid items-baseline rounded-sm px-2 py-1 hover:bg-white/10">
+            <span className="max-w-24 truncate text-sm font-semibold">{table}</span>
+            <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
+            <span className="opacity-75">{company}</span>
+            <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
+            <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   useSky();
@@ -44,6 +63,14 @@ export default function Home() {
       return { ...t, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
     })
     .toSorted((a, b) => +!!b.yours - +!!a.yours);
+  // games you finished at a table that has started another since
+  const finished = (about ?? [])
+    .flatMap((t) => {
+      const me = t && localStorage.getItem(`player ${t.table}`);
+      return t ? t.finished.filter((g) => g.seats.some((s) => s.id === me)).map((g) => ({ ...summary(g, me), table: `${t.table}/${g.n}`, at: g.last })) : [];
+    })
+    .toSorted((a, b) => b.at - a.at)
+    .slice(0, 5);
   return (
     <main className="grid min-h-dvh justify-items-center p-4 pt-[max(1rem,calc(50dvh-14rem))]">
       <Head>
@@ -71,19 +98,13 @@ export default function Home() {
         {tables.length > 0 && (
           <>
             <h2 className="label mt-8 mb-3">Your tables</h2>
-            <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto]">
-              {rows.map(({ table, at, kind, company, standing, yours }) => (
-                <li key={table} className="contents">
-                  <Link href={`/${table}`} className="col-span-full -mx-2 grid grid-cols-subgrid items-baseline rounded-sm px-2 py-1 hover:bg-white/10">
-                    <span className="max-w-24 truncate text-sm font-semibold">{table}</span>
-                    <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
-                    <span className="opacity-75">{company}</span>
-                    <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
-                    <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Tables rows={rows} />
+            {finished.length > 0 && (
+              <>
+                <h2 className="label mt-6 mb-3">Finished games to review</h2>
+                <Tables rows={finished} />
+              </>
+            )}
           </>
         )}
         <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>

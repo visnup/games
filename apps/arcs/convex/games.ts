@@ -229,6 +229,19 @@ export const device = mutation({
   },
 });
 
+/** Records that `player` opened a moment from `game`'s review. */
+export const reviewed = mutation({
+  args: { game: v.id("games"), player: v.id("players") },
+  handler: async ({ db }, { game: id, player }) => {
+    const seat = (await db.get("games", id))?.seats.findIndex((s) => "player" in s && s.player === player) ?? -1;
+    const device = await db
+      .query("devices")
+      .withIndex("byGame", (q) => q.eq("game", id).eq("seat", seat))
+      .unique();
+    if (device && !device.reviewed) await db.patch("devices", device._id, { reviewed: true });
+  },
+});
+
 /** The seat `seat`'s person, if they've stopped pinging. */
 async function gone({ db }: MutationCtx, game: Doc<"games">, seat: number) {
   const s = game.seats[seat];

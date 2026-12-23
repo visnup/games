@@ -20,7 +20,7 @@ import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
-import { Review } from "./Review";
+import { Moment, Review, useReview } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
@@ -269,13 +269,32 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const gone = saved.seats.flatMap((s, i) => (active && "player" in s && !active.some((p) => p._id === s.player) ? [i] : []));
   const away = awaited !== undefined && gone.includes(awaited);
 
+  // a finished game's review, of your seat until you pick another
+  const [self] = useState(() => (seat >= 0 ? seat : saved.seats.findIndex((s) => "player" in s && s.player === localStorage.getItem(`player ${saved.table}`))));
+  const [studied, setStudied] = useState(() => Math.max(0, self >= 0 ? self : saved.seats.findIndex((s) => "player" in s)));
+  const [asked, setAsked] = useState<number[]>([]);
+  const touch = useMedia("(pointer: coarse)");
+  const names = saved.seats.map((_, s) => who(s));
+  const study = useReview(saved._id, replayed.game.over && !saved.campaign ? setup(saved) : null, saved.log, studied, names, asked.includes(studied) || (studied === seat && !touch));
+  const moment = viewing !== null ? study?.rows.find((r) => r.n === viewing + 1 || (r.n === 0 && viewing === 0)) : undefined;
+  const reviewed = useMutation(api.games.reviewed);
+  const counted = useRef(false);
+  const showMoment = (k: number) => {
+    setViewing(Math.max(0, k - 1));
+    const player = me ?? (localStorage.getItem(`player ${saved.table}`) as Id<"players"> | null);
+    if (!counted.current && player && saved._id !== "test") reviewed({ game: saved._id, player }).catch(() => {});
+    counted.current = true;
+  };
+  // past a finished game, the hand is the reviewed seat's
+  const eye = viewing !== null && study ? studied : seat;
+
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
   const play = (
     <>
       <Round game={game} who={who} pass={seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1)} choose={choose} />
-      {seat >= 0 && <Hand n={n} seat={seat} cards={game.players[seat].hand} decision={mine} choose={choose} />}
+      {eye >= 0 && <Hand n={n} seat={eye} cards={game.players[eye].hand} decision={mine} choose={choose} />}
     </>
   );
   const log = (
@@ -417,16 +436,17 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         {viewing !== null ? (
           <>
             <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
-              <span className="flex-1 whitespace-nowrap">After {who(picks[viewing].seat)}’s pick</span>
+              <span className="flex-1 whitespace-nowrap">{moment ? `Chapter ${moment.chapter}` : `After ${who(picks[viewing].seat)}’s pick`}</span>
               {back.includes(viewing) && (
                 <button className="quiet px-2 py-0.5 text-sm" onClick={() => (setViewing(null), undoBack(viewing))} title="Take back this pick and everything after it">
                   Undo
                 </button>
               )}
               <button className="primary px-2 py-0.5 text-sm" onClick={() => setViewing(null)}>
-                Back to now
+                {study ? "Back to the end" : "Back to now"}
               </button>
             </div>
+            {moment && <Moment row={moment} you={studied === self ? "You" : who(studied)} />}
             {(game.over || after(viewing + 1) !== keyOf(picks[viewing])) && !between(picks[viewing]) && (
               <div className="mt-3">
                 <h2 className="label m-0 mb-2">Chapter {picks[viewing].chapter} scored</h2>
@@ -451,12 +471,12 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
                 Start a new game
               </button>
             )}
+            {study && <Review study={study} seat={studied} you={self} names={names} pick={setStudied} start={() => setAsked([...asked, studied])} show={showMoment} />}
             {seat >= 0 && (
               <div className="mt-3 border-t border-white/10 pt-3">
                 <Feedback game={saved._id} me={me} pick={saved.log.length - 1} rate prompt="How was it?" />
               </div>
             )}
-            {seat >= 0 && !saved.campaign && <Review setup={setup(saved)} log={saved.log} seat={seat} names={saved.seats.map((_, s) => who(s))} show={(k) => setViewing(Math.max(0, k - 1))} />}
           </>
         ) : scoring ? (
           <>

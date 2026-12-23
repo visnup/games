@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hard } from "./hard.ts";
 import { replay, undoTo, unseized } from "./replay.ts";
+import { decisions, review } from "./review.ts";
 
 test("a game replays the same from its picks", () => {
   for (const players of [2, 3, 4]) {
@@ -84,4 +85,18 @@ test("a turn's first options show without passing up seizing first", () => {
     });
   }
   assert.ok(asked > 100);
+});
+
+test("a review flags only a difference of a Power or more, and says what did better", () => {
+  const setup = { players: 3, seed: 2, bots: ["default", "default", "default"] };
+  const log = replay(setup, []).made;
+  const n = decisions(setup, log, 0).length;
+  const rows = [0, 40, 80].flatMap((i) => [...review(setup, log, 0, { part: [i, n] })]);
+  assert.equal(rows.length, 3);
+  for (const r of rows) {
+    assert.ok(r.medium, "Medium played this seat");
+    assert.ok((r.lost === 0 || r.lost >= 1) && (r.beat === 0 || r.beat >= 1));
+    if (r.lost) assert.notEqual(r.best.say, r.chose.say);
+    if (r.hard) assert.equal(r.beat, 0);
+  }
 });
