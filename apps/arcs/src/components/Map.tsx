@@ -587,7 +587,7 @@ export function Map({
                   fixed,
                   fleets: ships.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
                   tokens: marks.map((t, i) => ({ wide: !!t.src, near: gate ? corners(i) : [at(s, 0.12)] })),
-                  near,
+                  near: planet ? planet.middle : near,
                   seed: s,
                 },
               )

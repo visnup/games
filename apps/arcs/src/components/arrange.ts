@@ -21,6 +21,8 @@ const [LENGTH, BEAM] = [40, 19];
 export type Area = { a0: number; a1: number; r0: number; r1: number; rifts?: (number[] | null)[] };
 /** How far a rift reaches in at `r` out. */
 export const reach = (rift: number[] | null | undefined, r: number) => rift?.[Math.min(rift.length - 1, Math.max(0, Math.round(r / 10)))] ?? 0;
+/** How far a fleet sits from its planet's middle before it's far. */
+const ORBIT = 75;
 /** Imperial ships are longer. */
 const LONG = 1.17;
 
@@ -118,7 +120,7 @@ export function arrange({
   const covering = ([x, y, r]: Circle) => {
     let t = 0;
     for (const [x0, y0, x1, y1] of fixed) {
-      const v = r - Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+      const v = r + 2 - Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
       if (v > 0) t += v * v;
     }
     return t;
@@ -181,7 +183,7 @@ export function arrange({
   const alone = (p: Piece, k: number) => {
     let t = 0;
     for (const [j, c] of p.covers.entries()) {
-      for (const o of c) t += (isFleet(k) ? 3 : 8) * outside(o) + (isFleet(k) ? 4 : 8) * covering(o);
+      for (const o of c) t += (isFleet(k) ? 3 : 8) * outside(o) + 8 * covering(o);
       for (let i = j + 1; i < p.covers.length; i++) t += clash(c, p.covers[i], 0);
     }
     if (!isFleet(k)) return t + 5 * Math.min(...tokens[k - fleets.length].near.map(([x, y]) => Math.hypot(p.at[0] - x, p.at[1] - y)));
@@ -189,7 +191,7 @@ export function arrange({
     const root = Math.sqrt(fleets[k].length);
     const last = staying && before[k];
     if (last) t += 0.6 * Math.hypot(f.x - last.x, f.y - last.y) + 20 * Number(Math.cos(rad(f.angle)) * Math.cos(rad(last.angle)) < 0);
-    return t + root * ((gate ? 0.35 : 0.6) * Math.hypot(f.x - near[0], f.y - near[1]) + 12 * Math.abs(f.wide - usual[k]) + 150 * (1 - f.tight));
+    return t + root * ((gate ? 0.35 : 0.6) * Math.max(0, Math.hypot(f.x - near[0], f.y - near[1]) - (gate ? 0 : ORBIT)) + 12 * Math.abs(f.wide - usual[k]) + 150 * (1 - f.tight));
   };
   const pair = (a: Piece, k: number, b: Piece, o: number) => {
     const rivals = isFleet(k) && isFleet(o);
@@ -278,7 +280,7 @@ export function arrange({
         const cost = (q: Pose, c: Circle[]) => {
           const [x, y, a] = homes[i][j];
           let t = 0.15 * ((q[0] - x) ** 2 + (q[1] - y) ** 2) + 0.08 * (q[2] - a) ** 2;
-          for (const o of c) t += 3 * outside(o) + 4 * covering(o);
+          for (const o of c) t += 3 * outside(o) + 8 * covering(o);
           for (const [u, other] of ships.entries()) for (const [v, o] of other.covers.entries()) if (u !== i || v !== j) t += (u === i ? 1 : 2) * clash(c, o, u === i ? 1 : 4);
           for (const m of marks) t += 6 * clash(c, m.covers[0], 2);
           return t;
