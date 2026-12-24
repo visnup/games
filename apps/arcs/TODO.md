@@ -53,7 +53,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 1. **Study tools, like chess sites.** The user raised their priority on 2026-12-23: clean them up, then get more people using them. A Fable review shaped the order. The first release is out (`history/online.md`). Few people reach it: 46 of 406 games had finished by 2026-12-22, and 82 at most reached a chapter's end.
    - **Watch the count.** The dashboard's Progress tab shows how many finished games had someone open a moment, from 2026-12-24. Read it at about 30 finished games.
-   - **Known gap: a player's browser writes a game's review.** `reviews:save` checks its size and shape, so someone could save false lines or marks for a finished game. "Recalculate" replaces them only once the bots change.
    - **Share a moment.** `/<table>/<n>?at=<pick>` opens the board there. Add the seat and the review's words.
    - **Review a game so far.** Offer it from "Your tables" for a game nobody finished. `decisions()` handles an unfinished log. Only for games against bots.
    - **A moment at each chapter's end.** One line on the "Chapter N scored" panel, only for a wide gap, worded as "worth a look". The playouts stop at the chapter's end, so they misjudge a play that sets up the next one.
