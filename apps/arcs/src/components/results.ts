@@ -1,4 +1,4 @@
-import { DEALS, type Point, type Reviewed } from "../review.ts";
+import { DEALS, type Point, type Reviewed } from "../plays.ts";
 
 type Row = Point | Reviewed;
 type Entry = { version: string; log: number[]; rows: Row[] };

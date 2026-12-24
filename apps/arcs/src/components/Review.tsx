@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Setup } from "../replay.ts";
-import { DEALS, decisions, LEAST, type Point, type Reviewed } from "../review.ts";
+import { DEALS, decisions, LEAST, type Point, type Reviewed } from "../plays.ts";
 import type { Follow, Found } from "./idle.worker.ts";
 import { WithIcons } from "./Resource";
 import { engine, keep, kept, shape } from "./results.ts";

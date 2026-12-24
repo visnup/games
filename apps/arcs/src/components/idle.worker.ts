@@ -1,5 +1,6 @@
 import type { Setup } from "../replay.ts";
-import { decisions, type Point, point, review, type Reviewed } from "../review.ts";
+import { decisions, type Point, type Reviewed } from "../plays.ts";
+import { point, review } from "../review.ts";
 import { common } from "./results.ts";
 
 export type Follow = { log: number[]; names: string[]; start?: { setup: Setup; seat: number; lines: number[]; plays: number[] } };

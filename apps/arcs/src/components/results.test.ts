@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Point } from "../review.ts";
+import type { Point } from "../plays.ts";
 
 test("an undo drops the results for what it took back", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

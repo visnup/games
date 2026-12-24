@@ -70,7 +70,7 @@ export default defineSchema({
     seat: v.optional(v.number()),
     /** The rows' shape, then the engine and bots that worked them out (`src/components/results.ts`). */
     version: v.string(),
-    /** `Point`s or `Reviewed`s (`src/review.ts`), as JSON. */
+    /** `Point`s or `Reviewed`s (`src/plays.ts`), as JSON. */
     rows: v.string(),
   }).index("byGame", ["game", "seat"]),
   /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */

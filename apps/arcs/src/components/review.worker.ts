@@ -1,5 +1,6 @@
 import type { Setup } from "../replay.ts";
-import { decisions, point, review } from "../review.ts";
+import { decisions } from "../plays.ts";
+import { point, review } from "../review.ts";
 
 let next: (j: number) => void;
 

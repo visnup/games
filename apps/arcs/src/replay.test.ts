@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hard } from "./hard.ts";
 import { replay, undoTo, unseized } from "./replay.ts";
-import { decisions, LEAST, point, review } from "./review.ts";
+import { decisions, LEAST } from "./plays.ts";
+import { point, review } from "./review.ts";
 
 test("a game replays the same from its picks", () => {
   for (const players of [2, 3, 4]) {
