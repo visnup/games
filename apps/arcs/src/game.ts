@@ -806,7 +806,7 @@ export class Game {
         this.stack.push({ t: "spreads", seat });
         break;
       case "BC29":
-        this.courtDeck = shuffle([...this.courtDeck, card], this.rng);
+        this.shuffleIn(card);
         this.stack.push({ t: "song", seat });
         return;
       case "BC30":
@@ -831,12 +831,19 @@ export class Game {
     this.log?.(`${seat} steals ${r}`);
     this.hold(seat, r);
   }
+  /** Shuffles `cards` into the Court deck. */
+  shuffleIn(...cards: Court[]) {
+    this.courtDeck = shuffle([...this.courtDeck, ...cards], this.rng);
+    this.log?.("the Court deck is shuffled");
+  }
   /** Steals Guild card `i`. Stolen Sworn Guardians are buried. */
   pinch(seat: number, from: number, i: number) {
     const [card] = this.players[from].guild.splice(i, 1);
     this.log?.(`${seat} steals ${card.id}`);
-    if (card.id === "BC22") this.courtDeck.push(card);
-    else this.players[seat].guild.push(card);
+    if (card.id === "BC22") {
+      this.courtDeck.push(card);
+      this.log?.("BC22 is buried");
+    } else this.players[seat].guild.push(card);
   }
   /** Hits a piece: a fresh one is damaged, a damaged one destroyed and taken as a trophy by `by`. */
   hit(s: number, owner: number, target: Target, by: number) {
@@ -1728,7 +1735,7 @@ export class Game {
       case "struggle": {
         const guild = this.courtDiscard.filter((c) => c.kind === "guild");
         this.courtDiscard = this.courtDiscard.filter((c) => c.kind !== "guild");
-        this.courtDeck = shuffle([...this.courtDeck, ...guild], this.rng);
+        this.shuffleIn(...guild);
         this.courtDiscard.push(COURT.find((c) => c.id === "BC30")!);
         return;
       }

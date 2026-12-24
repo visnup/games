@@ -1814,7 +1814,7 @@ export class Campaign extends Game {
     const k = this.courtDiscard.findLastIndex((c) => c.kind === "guild");
     if (k >= 0) this.court.splice(i, 0, this.seated(this.courtDiscard.splice(k, 1)[0]));
     else this.refill(i);
-    this.courtDeck = shuffle([...this.courtDeck, card], this.rng);
+    this.shuffleIn(card);
   }
   /** Rolls the event and number dice. */
   dice() {
@@ -4627,7 +4627,7 @@ export class Campaign extends Game {
       case "pilgrimage": {
         const { seat, card } = t as Extract<Task, { t: "pilgrimage" }>;
         this.stack.pop();
-        this.courtDeck = shuffle([...this.courtDeck, card], this.rng);
+        this.shuffleIn(card);
         this.players.forEach((q, rival) => {
           if (rival === seat) return;
           this.courtDiscard.push(...q.guild.filter((x) => x.suit === c.suit));
@@ -4972,7 +4972,7 @@ export class Campaign extends Game {
         }
         if (t.t === "seek" || t.t === "pilgrimage") {
           this.stack.pop();
-          this.courtDeck = shuffle([...this.courtDeck, t.card], this.rng);
+          this.shuffleIn(t.card);
           return;
         }
         if (t.t === "talks") {
@@ -5755,7 +5755,7 @@ export class Campaign extends Game {
           );
           break;
         case "CC14":
-          this.courtDeck = shuffle([...this.courtDeck, card], this.rng);
+          this.shuffleIn(card);
           this.stack.push({ t: "song", seat });
           return;
       }
@@ -5837,7 +5837,7 @@ export class Campaign extends Game {
       case "F620":
       case "F621":
         this.terror(seat);
-        this.courtDeck = shuffle([...this.courtDeck, card], this.rng);
+        this.shuffleIn(card);
         return;
       case "F517":
       case "F518":
@@ -5890,7 +5890,7 @@ export class Campaign extends Game {
         return;
       }
       case "F713":
-        this.courtDeck = shuffle([...this.courtDeck, card], this.rng);
+        this.shuffleIn(card);
         this.stack.push({ t: "enlist", seat }, { t: "sway", seat });
         return;
     }
@@ -6069,7 +6069,7 @@ export class Campaign extends Game {
       case "F620":
       case "F621":
         this.terror(null);
-        this.courtDeck = shuffle([...this.courtDeck, this.remove(i)], this.rng);
+        this.shuffleIn(this.remove(i));
         return;
       case "F517":
       case "F518":
@@ -6167,7 +6167,7 @@ export class Campaign extends Game {
         const rogues = this.courtDiscard.filter((c) => ROGUES.includes(c.id));
         if (!rogues.length) return;
         this.courtDiscard = this.courtDiscard.filter((c) => !ROGUES.includes(c.id));
-        this.courtDeck = shuffle([...this.courtDeck, ...rogues], this.rng);
+        this.shuffleIn(...rogues);
         return;
       }
       case "F109":
@@ -7140,7 +7140,7 @@ export class Campaign extends Game {
       this.rng,
     );
     for (let i = 0; i < (n === 2 ? 3 : 4); i++) this.refill(this.court.length);
-    if (added.length) this.courtDeck = shuffle([...this.courtDeck, ...added], this.rng);
+    if (added.length) this.shuffleIn(...added);
     // the Pathfinder's first Seek the Portal
     if (this.seeks === 3) this.untuck();
     // the Redeemer's Relic Fence

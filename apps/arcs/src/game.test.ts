@@ -864,9 +864,12 @@ test("Silver-Tongues steal a Guild card or resource; Sworn Guardians protect all
     { kind: "steal", from: 2, slot: 0 },
     { kind: "take", from: 2, card: 0 },
   ]);
+  const lines: string[] = [];
+  g.log = (line) => lines.push(line);
   g.apply({ kind: "take", from: 1, card: 0 });
   assert.deepEqual(ids(g.players[0]), []);
   assert.equal(g.courtDeck.at(-1)!.id, "BC22");
+  assert.deepEqual(lines, ["0 steals BC22", "BC22 is buried"]);
 });
 
 test("Elder Broker: Trade swaps with a Rival city you control, and its Prelude gains Material, Fuel and Weapon", () => {
