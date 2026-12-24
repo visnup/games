@@ -344,6 +344,8 @@ export class Game {
   /** Leaders & Lore: the face-up rows still to draft from, null without them. */
   leaders: string[] | null = null;
   lore: string[] = [];
+  /** Leaders & Lore: how many lore cards each player drafts. */
+  lores = 1;
   /** Mythic: the resource placed over each planet's icon, null until the Shaper places one. */
   mythic: (Resource | null)[] | null = null;
 
@@ -389,6 +391,7 @@ export class Game {
     first,
     setup,
     leaders = false,
+    lores = 1,
     split = false,
     fixed = true,
     log,
@@ -400,6 +403,8 @@ export class Game {
     setup?: Setup;
     /** Play with Leaders & Lore, drafting them in setup. */
     leaders?: boolean;
+    /** How many lore cards each player drafts. The rules' Extra Lore is 2. */
+    lores?: number;
     /** Split Discard Piles: action cards played face up go to a face-up pile. */
     split?: boolean;
     /** False for a Leaders & Lore game saved while its players could still arrange their starting resources. */
@@ -456,15 +461,16 @@ export class Game {
     for (let i = 0; i < (players === 2 ? 3 : 4); i++) this.refill(i);
     this.stack = [{ t: "chapter" }];
     if (!leaders) return;
+    this.lores = lores;
     this.leaders = shuffle(LEADERS, rng)
       .slice(0, players + 1)
       .map((l) => l.id);
     this.lore = shuffle(LORE, rng)
-      .slice(0, players + 1)
+      .slice(0, players * lores + 1)
       .map((l) => l.id);
-    // in reverse turn order, twice, the first pick on top
+    // in reverse turn order, a leader and `lores` lore each, the first pick on top
     const order = this.order();
-    this.stack.push({ t: "setup" }, ...[...order, ...order].map((seat): Task => ({ t: "draft", seat })));
+    this.stack.push({ t: "setup" }, ...Array.from({ length: 1 + lores }, () => order).flatMap((o) => o.map((seat): Task => ({ t: "draft", seat }))));
   }
 
   /** Each player's starting pieces and resources: their leader's, or the setup card's. */
@@ -1365,7 +1371,7 @@ export class Game {
       }
       case "draft": {
         const p = this.players[t.seat];
-        return [...(p.leader ? [] : this.leaders!), ...(p.lore.length ? [] : this.lore)].map((card): Choice => ({ kind: "draft", card }));
+        return [...(p.leader ? [] : this.leaders!), ...(p.lore.length < this.lores ? this.lore : [])].map((card): Choice => ({ kind: "draft", card }));
       }
       case "learned":
         return t.cards.map((card): Choice => ({ kind: "draft", card }));

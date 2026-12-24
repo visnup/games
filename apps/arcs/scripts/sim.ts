@@ -30,7 +30,7 @@ export function policy(name: string): Policy {
 }
 
 /** Plays `n` games of `players`, `test` in one seat, turning with each game, and `field` in the rest. A `league` field seats a default from every version, in turn. */
-export function simulate(players: number, test: string, field: string, leaders: boolean, seed: number, n: number) {
+export function simulate(players: number, test: string, field: string, leaders: boolean, lores: number, seed: number, n: number) {
   const rng = mulberry32(seed);
   const a = policy(test);
   const b = field === "league" ? null : policy(field);
@@ -40,7 +40,7 @@ export function simulate(players: number, test: string, field: string, leaders: 
   let stalled = 0;
   for (let i = 0; i < n; i++) {
     const seat = i % players;
-    const g = new Game({ players, rng, leaders, policies: Array.from({ length: players }, (_, s) => (s === seat ? a : (b ?? LEAGUE[(i + s) % LEAGUE.length]))) });
+    const g = new Game({ players, rng, leaders, lores, policies: Array.from({ length: players }, (_, s) => (s === seat ? a : (b ?? LEAGUE[(i + s) % LEAGUE.length]))) });
     try {
       g.run();
     } catch {
@@ -64,6 +64,7 @@ if (import.meta.main) {
       drops: { type: "boolean", default: false },
       variants: { type: "boolean", default: false },
       leaders: { type: "boolean", default: false },
+      lores: { type: "string", default: "1" },
     },
   });
   const n = Number(args.n);
@@ -74,7 +75,7 @@ if (import.meta.main) {
   console.log("player      win   ±2se  power  chapters  stalled");
   for (const test of tests) {
     const start = performance.now();
-    const r = await parallel<ReturnType<typeof simulate>>(import.meta.url, "simulate", [players, test, field, args.leaders], n);
+    const r = await parallel<ReturnType<typeof simulate>>(import.meta.url, "simulate", [players, test, field, args.leaders, Number(args.lores)], n);
     const played = n - r.stalled;
     const p = r.wins / played;
     const se = 2 * Math.sqrt((p * (1 - p)) / played);

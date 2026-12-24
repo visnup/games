@@ -98,20 +98,22 @@ export const start = mutation({
     players: v.array(v.id("players")),
     bots: v.array(bot),
     leaders: v.optional(v.boolean()),
+    lores: v.optional(v.number()),
     campaign: v.optional(v.boolean()),
     split: v.optional(v.boolean()),
     card: v.optional(v.string()),
     hints: v.optional(v.boolean()),
     versions: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, { table, players, bots, leaders, campaign, split, card, hints, versions }) => {
+  handler: async (ctx, { table, players, bots, leaders, lores, campaign, split, card, hints, versions }) => {
     const { db } = ctx;
     const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     if (card && !setups(seats.length).some((s) => s.name === card)) throw new ConvexError("that setup card is for another player count");
+    if (lores !== undefined && ![1, 2, 3, 4, 5].includes(lores)) throw new ConvexError("1 to 5 lore cards each");
     const seed = Math.floor(Math.random() * 2 ** 32);
-    const id = await db.insert("games", { table, seed, seats, split, hints, versions, idle: true, ...(campaign ? { campaign } : { leaders, fixed: true, card }) });
+    const id = await db.insert("games", { table, seed, seats, split, hints, versions, idle: true, ...(campaign ? { campaign } : { leaders, ...(leaders && { lores }), fixed: true, card }) });
     await play(ctx, (await db.get("games", id))!, { picks: [], bots: [] }, []);
     return id;
   },

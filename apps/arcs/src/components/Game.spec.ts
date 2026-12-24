@@ -280,6 +280,8 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.getByLabel("Hints")).not.toBeChecked();
   await expect(b.getByRole("button", { name: "Hard", pressed: true })).toHaveCount(1);
   await expect(b.getByLabel("Leaders & Lore")).toBeChecked();
+  await b.getByLabel("Lore cards each").selectOption("3");
+  await expect(a.getByLabel("Lore cards each")).toHaveValue("3");
   await a.getByLabel("Setup card").selectOption("Frontiers");
   await expect(b.getByLabel("Setup card")).toHaveValue("4 Player Frontiers");
   await b.getByRole("button", { name: "Remove bot" }).last().click();

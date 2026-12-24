@@ -1018,7 +1018,7 @@ test("Call to Action draws from the bottom of the action discard pile", () => {
 test("random games finish, and every piece stays accounted for, with Leaders & Lore too", () => {
   for (let seed = 0; seed < 300; seed++) {
     const players = 2 + (seed % 4);
-    const g = new Game({ players, rng: mulberry32(seed), policies: randomPolicy, leaders: seed >= 150 });
+    const g = new Game({ players, rng: mulberry32(seed), policies: randomPolicy, leaders: seed >= 150, lores: 1 + (seed % 5) });
     for (let d = g.decision(); d; d = g.decision()) {
       g.apply(d.options[Math.floor(g.rng() * d.options.length)] as Choice);
       if (g.steps % 50 === 0) census(g);
@@ -1533,6 +1533,27 @@ test("Railgun Arrays: the attacker takes a hit before collecting dice", () => {
   g.decision();
   assert.equal(g.fresh[x][1], 1, "no hits");
   assert.equal(g.rng(), 0.51, "1 die rolled");
+});
+
+test("Extra Lore: more lore cards laid out, and each player drafts that many and 1 leader", () => {
+  // "Just add 1 extra lore card per player to the starting row, and keep choosing cards until each player has 1 leader card and 2 lore cards."
+  for (const players of [2, 3, 4, 5])
+    for (const lores of [2, 3, 4, 5]) {
+      const g = new Game({ players, rng: mulberry32(players), first: 0, leaders: true, lores });
+      assert.equal(g.leaders!.length, players + 1);
+      assert.equal(g.lore.length, players * lores + 1);
+      const order: number[] = [];
+      for (let d = g.decision(); d?.options[0].kind === "draft" && !g.turn && g.stack.at(-1)!.t === "draft"; d = g.decision()) {
+        order.push(d.seat);
+        g.apply(d.options.at(-1)!);
+      }
+      const round = Array.from({ length: players }, (_, i) => players - 1 - i);
+      assert.deepEqual(order, Array.from({ length: 1 + lores }, () => round).flat());
+      for (const p of g.players) {
+        assert.ok(p.leader);
+        assert.equal(p.lore.length, lores);
+      }
+    }
 });
 
 test("Ancient Holdings: a seventh slot, filled last and raided for 4 keys", () => {

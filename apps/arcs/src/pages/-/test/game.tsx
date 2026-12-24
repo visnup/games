@@ -7,7 +7,7 @@ import { Board } from "../../../components/Board";
 import { useSky } from "../../../components/Sky";
 import { useHydrated } from "../../../components/hydrated";
 
-/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders`, `?split` and `?card=` (a setup card's name) set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. `?speed=` is the Options menu's: fast, slow or off. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
+/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders`, `?lores=` (lore cards each), `?split` and `?card=` (a setup card's name) set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. `?speed=` is the Options menu's: fast, slow or off. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
 export default function TestGame() {
   const { query, isReady } = useRouter();
   // the server renders no game: without a query, the router is ready on the client's first render and not on the server's
@@ -29,6 +29,7 @@ export default function TestGame() {
       bots: Array.from({ length: players }, () => "default" as const),
       campaign,
       leaders: !campaign && on("leaders"),
+      lores: query.lores ? Number(query.lores) : undefined,
       split: on("split"),
       fixed: true,
       card: typeof query.card === "string" ? query.card : undefined,
@@ -60,7 +61,20 @@ export default function TestGame() {
     const at = Math.min(Number((later && query.then) || query.at) || made.length, made.length);
     const you = query.seat === undefined ? -1 : Number(query.seat);
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
-    return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, fixed: setup.fixed, card: setup.card, log: made.slice(0, at) };
+    return {
+      _id: "test" as Id<"games">,
+      _creationTime: 0,
+      table: "test",
+      seed,
+      seats: seated,
+      campaign,
+      leaders: setup.leaders,
+      lores: setup.lores,
+      split: setup.split,
+      fixed: setup.fixed,
+      card: setup.card,
+      log: made.slice(0, at),
+    };
   }, [setup, played, key, query, later]);
   useSky(!saved);
   return (

@@ -5,8 +5,8 @@ import { playersTable } from "kit/players.ts";
 /** A bot's kind: easy (`src/easy.ts`), medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
 
-/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. */
-export const settings = { bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean(), card: v.optional(v.string()), hints: v.optional(v.boolean()) };
+/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. */
+export const settings = { bots: v.array(bot), leaders: v.boolean(), lores: v.optional(v.number()), campaign: v.boolean(), split: v.boolean(), card: v.optional(v.string()), hints: v.optional(v.boolean()) };
 
 export default defineSchema({
   players: playersTable,
@@ -17,6 +17,8 @@ export default defineSchema({
     /** A person's seat keeps their name, so a page needn't read `players`: a ping rewrites a player every 5 seconds. */
     seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()) }), v.object({ bot: bot }))),
     leaders: v.optional(v.boolean()),
+    /** How many lore cards each player drafts in a Leaders & Lore game, 1 when unset. */
+    lores: v.optional(v.number()),
     split: v.optional(v.boolean()),
     /** Whether starting resources stay where setup puts them. Leaders & Lore games started before 2026-12-24 let players arrange them. */
     fixed: v.optional(v.boolean()),

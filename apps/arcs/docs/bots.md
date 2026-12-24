@@ -10,6 +10,11 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 - `scripts/bench.ts` plays 4-player games of Medium against the league on one core: about 1.4 ms a game. A 2-player game takes about 0.75 ms. `sim.ts` prints the time a game across all 20 cores, about 0.15 ms.
 - `scripts/hardbench.ts --test default|hard|expert` times games with one player in every seat and hashes them. The online Hard's playouts are Medium games. So Medium's speed is the search's.
 
+## More than one lore card each
+
+- `sim.ts --leaders --lores 5` plays with 5 lore cards each. Medium and Hard draft and play them all.
+- Their draft values (`WORTH`) come from games with 1 lore card each. Nobody has measured pairs that work well together.
+
 ## Easy: `easy.ts`
 
 - It's Medium without the 7 steps that act in the Prelude. It battles a fleet at most half the size of its own, or buildings no ship defends. It never raids past a ship.

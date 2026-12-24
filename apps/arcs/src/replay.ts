@@ -10,14 +10,15 @@ const campaignBot = fated();
 // state is the game replayed from the seed through those picks, stopped at the next decision
 // nobody has made.
 
-/** A game to replay, with each seat's kind of bot, or false for a person, whether it plays with Leaders & Lore or is a Blighted Reach campaign, whether it splits the discard piles, whether its starting resources are `fixed`, and its setup card's name, or none for a random one. */
-export type Setup = { players: number; seed: number; bots: (string | false)[]; leaders?: boolean; campaign?: boolean; split?: boolean; fixed?: boolean; card?: string };
+/** A game to replay, with each seat's kind of bot, or false for a person, whether it plays with Leaders & Lore (and how many lore cards each) or is a Blighted Reach campaign, whether it splits the discard piles, whether its starting resources are `fixed`, and its setup card's name, or none for a random one. */
+export type Setup = { players: number; seed: number; bots: (string | false)[]; leaders?: boolean; lores?: number; campaign?: boolean; split?: boolean; fixed?: boolean; card?: string };
 
 /** A saved game's setup, from its seats: a player's or a bot's. */
 export const setup = ({
   seats,
   seed,
   leaders,
+  lores,
   campaign,
   split,
   fixed,
@@ -26,6 +27,7 @@ export const setup = ({
   seats: ({ bot: string } | object)[];
   seed: number;
   leaders?: boolean;
+  lores?: number;
   campaign?: boolean;
   split?: boolean;
   fixed?: boolean;
@@ -35,6 +37,7 @@ export const setup = ({
   seed,
   bots: seats.map((s) => ("bot" in s ? s.bot : false)),
   leaders,
+  lores,
   campaign,
   split,
   fixed,
@@ -54,7 +57,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
   const rng = () => (draws++, dice());
   const game = setup.campaign
     ? new Campaign({ players: setup.players, rng, split: setup.split })
-    : new Game({ players: setup.players, rng, setup: setups(setup.players).find((s) => s.name === setup.card), leaders: setup.leaders, split: setup.split, fixed: !!setup.fixed });
+    : new Game({ players: setup.players, rng, setup: setups(setup.players).find((s) => s.name === setup.card), leaders: setup.leaders, lores: setup.lores, split: setup.split, fixed: !!setup.fixed });
   const made: number[] = [];
   let n = 0;
   let drawn = -1;
