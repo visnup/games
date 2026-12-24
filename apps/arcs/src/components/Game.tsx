@@ -2,12 +2,13 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
-import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
+import { stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board, type Level, LEVELS } from "./Board";
 import { useSky } from "./Sky";
+import { SpeedSelect } from "./SpeedSelect";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
@@ -206,18 +207,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Show others&apos; plays one at a time
-          <select
-            className="rounded-lg bg-white/10 px-2 py-1 text-white"
-            value={step}
-            onChange={(e) => {
-              setStep(e.target.value as Speed);
-              setStepSpeed(e.target.value as Speed);
-            }}
-          >
-            <option value="fast">Fast</option>
-            <option value="slow">Slow</option>
-            <option value="off">Off</option>
-          </select>
+          <SpeedSelect speed={step} setSpeed={setStep} className="px-2 py-1" />
         </label>
         <button
           className="primary mt-5 w-full py-2 text-lg"

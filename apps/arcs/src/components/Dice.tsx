@@ -138,14 +138,16 @@ export function Roll({
   const host = useRef<HTMLButtonElement>(null);
   const table = useRef<ReturnType<typeof diceTable>>(null);
   const put = useEffectEvent(() => {
-    if (center) [host.current!.style.left, host.current!.style.top] = center().map((n) => `${n}px`);
+    if (center && host.current) [host.current.style.left, host.current.style.top] = center().map((n) => `${n}px`);
   });
   useLayoutEffect(() => {
     put();
-    addEventListener("resize", put);
+    // once the board has laid itself out for the new size
+    const resized = () => requestAnimationFrame(put);
+    addEventListener("resize", resized);
     addEventListener("scroll", put, { passive: true });
     return () => {
-      removeEventListener("resize", put);
+      removeEventListener("resize", resized);
       removeEventListener("scroll", put);
     };
   }, []);

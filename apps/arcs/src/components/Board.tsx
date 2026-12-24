@@ -183,7 +183,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     return { picks: kept, now: chapterOf(end) };
   }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
-  const [step] = useState(() => SPEEDS[stepSpeed()]);
+  const [speed, setSpeed] = useState(stepSpeed);
+  const step = SPEEDS[speed];
   const seen = me && saved._id !== "test" ? `seen ${saved._id}` : null;
   /** The pick to resume from: the last this browser showed, else your last. */
   const resume = () => {
@@ -439,6 +440,12 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
                 setPlanets={setPlanets}
                 sound={sound}
                 setSound={setSound}
+                speed={speed}
+                setSpeed={(s) => {
+                  // while it's off, `shown` stays behind
+                  setShown(at);
+                  setSpeed(s);
+                }}
               />
             }
           >
