@@ -1,4 +1,4 @@
-import type { Decision, Game } from "./game.ts";
+import type { Choice, Decision, Game } from "./game.ts";
 import { isGate, SLOTS } from "./map.ts";
 import { best, heuristic, NAMES, picking, type StepName, STEPS } from "./players.ts";
 
@@ -31,9 +31,11 @@ const onward = (step: "move" | "gate") =>
     return i === undefined ? undefined : d.options.indexOf(options[i]);
   });
 
+/** What Easy leaves alone unless a step picks it. */
+const LEFT = new Set<Choice["kind"]>(["battle", "move", "prelude", "spend", "prune"]);
 /** Turn down whatever the other steps did, where Medium picks at random. */
 const decline = (g: Game, d: Decision) => {
-  const rest = d.options.flatMap((c, i) => (c.kind === "battle" || c.kind === "move" || c.kind === "prelude" || c.kind === "spend" ? [] : [i]));
+  const rest = d.options.flatMap((c, i) => (LEFT.has(c.kind) ? [] : [i]));
   return rest.length && rest.length < d.options.length ? rest[Math.floor(g.rng() * rest.length)] : undefined;
 };
 
@@ -42,4 +44,4 @@ const decline = (g: Game, d: Decision) => {
  * One Easy at a table of Medium wins 14.9%, 19.0% and 32.2% at 4, 3 and 2 players. One Medium at a
  * table of Easy wins 40.0%, 52.7% and 68.4% (12,000 games each).
  */
-export const easy = heuristic(...NAMES.filter((s) => !PRELUDE.includes(s)).map((s) => (s === "battle" ? battle : s === "move" || s === "gate" ? onward(s) : s)), decline);
+export const easy = heuristic(...NAMES.filter((s) => !PRELUDE.includes(s) && s !== "rest").map((s) => (s === "battle" ? battle : s === "move" || s === "gate" ? onward(s) : s)), decline);
