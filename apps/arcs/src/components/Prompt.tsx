@@ -6,7 +6,7 @@ import { type Choice, type Decision, type Game, mulberry32, type Of } from "../g
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
-import { SEATS } from "./seats";
+import { SEATS, tint } from "./seats";
 import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
@@ -107,7 +107,7 @@ export function Prompt({
 }) {
   const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card));
   const { at, to } = picking;
-  const groups = useMemo(() => (chooseAll ? batches(game, decision, who) : null), [chooseAll, game, decision, who]);
+  const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   const button = ({ c, i }: Option) => {
     const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
@@ -148,10 +148,14 @@ export function Prompt({
       <>
         {header("Your hits")}
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {groups.map(({ picks, text }) => (
+          {groups.map(({ picks, sides }) => (
             <li key={picks.join()}>
-              <button className="option w-full px-2 text-left whitespace-pre-line" onClick={() => chooseAll(picks)}>
-                {text}
+              <button className="option w-full px-2 text-left" onClick={() => chooseAll(picks)}>
+                {sides.map(({ seat, text }) => (
+                  <span key={seat} className="block">
+                    <span style={{ color: tint(game, seat) }}>{who(seat).replace(/^./, (x) => x.toUpperCase())}</span>: {text}
+                  </span>
+                ))}
               </button>
             </li>
           ))}
@@ -505,7 +509,7 @@ function losses(a: Pieces, b: Pieces, seat: number, blight: boolean) {
 }
 
 /** Each way `seat`'s hits in a row can end, with the picks that get there, or null when it isn't hits. */
-function batches(game: Game, decision: Decision, who: (s: number) => string): { picks: number[]; text: string }[] | null {
+function batches(game: Game, decision: Decision): { picks: number[]; sides: { seat: number; text: string }[] }[] | null {
   if (!hitting(decision) || !game.battle) return null;
   const { system: s, attacker, defender } = game.battle;
   const on = side(game);
@@ -528,12 +532,8 @@ function batches(game: Game, decision: Decision, who: (s: number) => string): { 
   }
   const out = [...done.values()];
   return out.map(({ g, picks }) => {
-    const text = [defender, attacker]
-      .map((seat) => [seat, losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat, seat === game.n + 1)] as const)
-      .filter(([, l]) => l)
-      .map(([seat, l]) => `${who(seat).replace(/^./, (x) => x.toUpperCase())}: ${l}`)
-      .join("\n");
-    return { picks, text };
+    const sides = [attacker, defender].map((seat) => ({ seat, text: losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat, seat === game.n + 1) })).filter((x) => x.text);
+    return { picks, sides };
   });
 }
 
