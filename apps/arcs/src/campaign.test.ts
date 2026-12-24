@@ -103,6 +103,8 @@ function tycoon(g: Campaign) {
   g.markers[0].box = "tycoon";
   g.players.forEach((p, seat) => (p.slots = p.slots.map((_, i) => (seat === 0 && i < 2 ? "fuel" : null))));
 }
+/** Returns `owner`'s ships in `s` to their supply. */
+const lift = (g: Campaign, s: number, owner: number) => (g.restore(owner, SHIP, g.ships(s, owner)), (g.fresh[s][owner] = g.damaged[s][owner] = 0));
 const kinds = (options: Choice[] | null) => [...new Set((options ?? []).map((c) => c.kind))];
 
 test("Fates: each player chooses secretly, and the choices reveal together", () => {
@@ -478,7 +480,7 @@ test("Edenguard and Blightkin wins are ambition wins: Vow of Survival pays secon
   g.fate[0] = "F18";
   g.thirdSetup(0);
   const p = g.players[0];
-  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) lift(g, s, o);
   const land = TYPE.findIndex((r) => r === "material" || r === "fuel");
   g.fresh[land][0] = 1;
   p.ships--;
@@ -499,7 +501,7 @@ test("Balance the Reach counts a tie for first in Edenguard", () => {
   g.era = 3;
   g.fate[0] = "F24";
   g.thirdSetup(0);
-  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) lift(g, s, o);
   const lands = TYPE.flatMap((r, s) => (r === "material" || r === "fuel" ? [s] : []));
   for (const seat of [1, 2]) ((g.fresh[lands[seat]][seat] = 1), g.players[seat].ships--);
   g.markers.forEach((m) => (m.box = null));
@@ -2106,10 +2108,7 @@ test("Hegemon: the fleet refills to 6 and scraps 4; a Banner goes where only Loy
   assert.ok(!g.preludes(0).some((c) => c.kind === "banner"));
   g.buildings[home].forEach((b) => b && g.restore(b.owner, PIECE[b.kind]));
   g.buildings[home] = g.buildings[home].map(() => null);
-  for (const o of [1, 2, g.E, g.B]) {
-    g.restore(o, SHIP, g.ships(home, o));
-    g.fresh[home][o] = g.damaged[home][o] = 0;
-  }
+  for (const o of [1, 2, g.E, g.B]) lift(g, home, o);
   // Blight is neither ships nor buildings, so it doesn't stop a Banner
   const blighted = g.damaged.findIndex((r) => r[g.B] > 0);
   g.damaged[blighted][g.B]--;
@@ -2152,10 +2151,7 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
   census(g);
   // Repair Hammer
   const own = (s: number) => {
-    for (const o of [1, 2, g.E, g.B]) {
-      g.restore(o, SHIP, g.ships(s, o));
-      g.fresh[s][o] = g.damaged[s][o] = 0;
-    }
+    for (const o of [1, 2, g.E, g.B]) lift(g, s, o);
     if (!g.fresh[s][0]) {
       g.fresh[s][0]++;
       p.ships--;
@@ -2345,10 +2341,7 @@ test("Blight Speaker: 2 ships are scrapped and the fleet refills to 8, a ship a 
   census(g);
   // Spawn
   const s = g.fresh.findIndex((r) => r[0]);
-  for (const o of [1, 2, g.E]) {
-    g.restore(o, SHIP, g.ships(s, o));
-    g.fresh[s][o] = g.damaged[s][o] = 0;
-  }
+  for (const o of [1, 2, g.E]) lift(g, s, o);
   g.blight -= 1 - g.fresh[s][g.B];
   g.fresh[s][g.B] = 1;
   g.blight += g.damaged[s][g.B];
@@ -2384,10 +2377,7 @@ test("Pacifist: Outrage clears and a Witness sits on each Weapon planet; a Witne
   census(g);
   // a Witness moves from a system the Pacifist controls
   const own = (s: number) => {
-    for (const o of [1, 2, g.E, g.B]) {
-      g.restore(o, SHIP, g.ships(s, o));
-      g.fresh[s][o] = g.damaged[s][o] = 0;
-    }
+    for (const o of [1, 2, g.E, g.B]) lift(g, s, o);
     if (!g.fresh[s][0]) {
       g.fresh[s][0]++;
       p.ships--;
@@ -2527,12 +2517,7 @@ test("Peacekeeper: Weapon Outrage, Oath of Peace and Arsenal Keepers; Weapons go
   assert.deepEqual([g.barred(0, "warlord", false), g.barred(0, "tycoon", false), g.barred(1, "warlord", false)], [true, false, false]);
   // the objective
   for (let x = 0; x < SYSTEMS; x++) if (TYPE[x] === "weapon") g.buildings[x].forEach((b) => b && (b.owner = 1));
-  for (let x = 0; x < SYSTEMS; x++)
-    if (TYPE[x] === "weapon")
-      for (const o of [0, 1, 2, g.E, g.B]) {
-        g.restore(o, SHIP, g.ships(x, o));
-        g.fresh[x][o] = g.damaged[x][o] = 0;
-      }
+  for (let x = 0; x < SYSTEMS; x++) if (TYPE[x] === "weapon") for (const o of [0, 1, 2, g.E, g.B]) lift(g, x, o);
   const w = TYPE.indexOf("weapon");
   g.fresh[w][0]++;
   p.ships--;
@@ -2561,11 +2546,7 @@ test("Warden: Claim Fief attaches Claims of Nobility and places a Seat; the Lord
   const s = g.buildings.findIndex((bs, x) => TYPE[x] && bs.some((b) => b?.owner === 0 && b.kind === "city"));
   const c = Math.floor(s / 4);
   const slot = g.buildings[s].findIndex((b) => b?.owner === 0 && b.kind === "city");
-  for (let x = 4 * c; x < 4 * c + 4; x++)
-    for (const o of [1, 2, g.E, g.B]) {
-      g.restore(o, SHIP, g.ships(x, o));
-      g.fresh[x][o] = g.damaged[x][o] = 0;
-    }
+  for (let x = 4 * c; x < 4 * c + 4; x++) for (const o of [1, 2, g.E, g.B]) lift(g, x, o);
   if (!g.fresh[s][0]) {
     g.fresh[s][0]++;
     p.ships--;
@@ -2605,10 +2586,7 @@ test("Warden: Claim Fief attaches Claims of Nobility and places a Seat; the Lord
   // the objective: 2 for the Seat, 1 a city in the Fief
   let cities = 0;
   for (let x = 4 * c; x < 4 * c + 4; x++) cities += g.buildings[x].filter((b) => b?.kind === "city").length;
-  for (const o of [1, 2]) {
-    g.restore(o, SHIP, g.ships(s, o));
-    g.fresh[s][o] = g.damaged[s][o] = 0;
-  }
+  for (const o of [1, 2]) lift(g, s, o);
   g.regent[0] = false;
   g.chapterEnd();
   assert.equal(g.objective[0], 22 - 2 - cities);
@@ -2840,10 +2818,7 @@ test("Steward's Act II Resolution cards: Navy Reprisal hits an Outlaw's ships, f
   assert.deepEqual([reprisal.id, insiders.id], ["F115", "F116"]);
   // the Crisis: 2 Imperial ships hit an Outlaw's 1 fresh and 1 damaged ship
   const s = 1;
-  for (const o of [0, 1, 2, g.E, g.B]) {
-    g.restore(o, SHIP, g.ships(s, o));
-    g.fresh[s][o] = g.damaged[s][o] = 0;
-  }
+  for (const o of [0, 1, 2, g.E, g.B]) lift(g, s, o);
   g.fresh[s][g.E] = 2;
   g.imperial -= 2;
   g.fresh[s][1] = g.damaged[s][1] = 1;
@@ -3028,10 +3003,7 @@ test("Magnate's Act III: Prospectors builds a city on any planet without its Mon
   g.turn!.taxed = [];
   const s = g.buildings.findIndex((bs, x) => TYPE[x] && bs.some((b) => b?.owner === 1 && b.kind === "city"));
   const slot = g.buildings[s].findIndex((b) => b?.owner === 1 && b.kind === "city");
-  for (const o of [0, 2, g.B]) {
-    g.restore(o, SHIP, g.ships(s, o));
-    g.fresh[s][o] = g.damaged[s][o] = 0;
-  }
+  for (const o of [0, 2, g.B]) lift(g, s, o);
   if (!g.fresh[s][1]) {
     g.fresh[s][1]++;
     g.players[1].ships--;
@@ -3287,7 +3259,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   g.act(0, { kind: "manipulate", rival: 1, take: 0, give: 0 }, false);
   assert.deepEqual([p.hand.at(-1), g.players[1].hand.at(-1)], [theirs, mine]);
   // Happy Hosts
-  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) if (!g.aboard(s, o) && o !== g.B) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) if (!g.aboard(s, o) && o !== g.B) lift(g, s, o);
   const s = 1;
   g.fresh[s][0] = 1;
   p.ships--;
@@ -3491,7 +3463,7 @@ test("Blight Speaker's Act III: Anger shifts the rolled cluster for Psionic and 
   g.thirdSetup(0);
   const p = g.players[0];
   // Anger
-  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   g.fresh[5][g.B] = 1;
   g.blight--;
   g.damaged[5][1] = 1;
@@ -3616,7 +3588,7 @@ test("Peacekeeper's Act III: a battle in a cluster at Peace costs a Weapon and f
     g.courtDeck.slice(-2).map((c) => c.id),
     ["F1505", "F1506"],
   );
-  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   g.fresh[1][0] = 2;
   g.fresh[2][0] = 1;
   g.players[0].ships -= 3;
@@ -3675,7 +3647,7 @@ test("Warden's Act III: the Levy takes a Vassal's ship and soaks an attacking Wa
   const slot = g.buildings[s].findIndex((b) => b?.owner === 0 && b.kind === "city");
   g.seats[c] = [s, slot];
   const other = [1, 2, 3].map((k) => 4 * c + k).find((x) => x !== s)!;
-  for (const x of [s, other]) for (const o of [0, 1, 2, g.E, g.B]) (g.restore(o, SHIP, g.ships(x, o)), (g.fresh[x][o] = g.damaged[x][o] = 0));
+  for (const x of [s, other]) for (const o of [0, 1, 2, g.E, g.B]) lift(g, x, o);
   const old = g.buildings[other][0];
   if (old) g.restore(old.owner, PIECE[old.kind]);
   g.buildings[other][0] = { owner: 1, kind: "city", damaged: false };
@@ -4185,7 +4157,7 @@ test("Survivalist: a Bunker scraps an agent and captures a Rival's, a win pays s
   assert.ok(!g.actions(0, ["build"]).some((c) => c.kind === "bunker" && c.system === s));
   census(g);
   // Protect Against the Blight
-  for (let x = 0; x < 24; x++) (g.restore(g.B, SHIP, g.ships(x, g.B)), (g.fresh[x][g.B] = g.damaged[x][g.B] = 0));
+  for (let x = 0; x < 24; x++) lift(g, x, g.B);
   g.damaged[s][g.B] = 1;
   g.blight--;
   g.blights();
@@ -4202,7 +4174,7 @@ test("Survivalist: a Bunker scraps an agent and captures a Rival's, a win pays s
   p.power = 0;
   const release = g.fateEdicts().find((t) => t.t === "release")!;
   assert.deepEqual(release, { t: "release", seat: 1 });
-  for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let o = 0; o <= g.E; o++) lift(g, s, o);
   g.fresh[s][1] = 1;
   g.players[1].ships--;
   g.stack = [release];
@@ -4292,7 +4264,7 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   // Edenguard has its own box, beside Tycoon's
   const marker = g.markers.findIndex((m) => m.box === "edenguard");
   assert.ok(marker >= 0 && !g.live("tycoon"));
-  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) lift(g, s, o);
   const land = TYPE.flatMap((r, s) => (r === "material" || r === "fuel" ? [s] : []));
   for (const s of land.slice(0, 2)) {
     g.fresh[s][0] = 1;
@@ -4339,7 +4311,7 @@ test("Blight Society: the Naturalist moves and repairs Blight they control, scra
   g.era = 3;
   g.fate[0] = "F21";
   g.thirdSetup(0);
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   const [p, q] = g.players;
   g.fresh[1][0] = 2;
   p.ships -= 2;
@@ -4386,7 +4358,7 @@ test("Pirate's grand ambition: a Rival's agent on a True Rumor at the Haven is a
   g.hoard.push("fuel", "fuel");
   g.supply.fuel -= 2;
   const s = 2;
-  for (let o = 0; o < g.fresh[s].length; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let o = 0; o < g.fresh[s].length; o++) lift(g, s, o);
   g.fresh[s][0] = 1;
   g.players[0].ships--;
   g.haven = s;
@@ -4397,7 +4369,7 @@ test("Pirate's grand ambition: a Rival's agent on a True Rumor at the Haven is a
 test("Blight Hunger takes only the pieces a Blight Crisis destroys", () => {
   const g = start();
   g.grant(0, "F1313");
-  for (let s = 0; s < 4; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < 4; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   g.fresh[1][1] = 2;
   g.players[1].ships -= 2;
   g.damaged[1][g.B] = 1;
@@ -4477,7 +4449,7 @@ test("Breaking Gates: the Gate Wraith picks which of the starports that allowed 
   g.era = 3;
   g.fate[0] = "F22";
   g.thirdSetup(0);
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   const p = g.players[0];
   g.buildings[1] = [
     { owner: 0, kind: "starport", damaged: false },
@@ -4504,7 +4476,7 @@ test("F2203 Breaking Gates & Placing Passages", () => {
   g.era = 3;
   g.fate[0] = "F22";
   g.thirdSetup(0);
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   g.buildings = g.buildings.map((bs) => bs.map((b) => (b?.owner === 0 && b.kind === "starport" ? (g.restore(0, STARPORT), null) : b)));
   g.buildings[1] = g.buildings[1].map((b, i) => (i ? b : { owner: 1, kind: "starport", damaged: false }));
   g.players[1].starports--;
@@ -4539,7 +4511,7 @@ test("R92.d Passages & The Twisted Passage", () => {
   g.era = 3;
   g.fate[0] = "F22";
   g.thirdSetup(0);
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   g.fresh[TWISTED][1] = 2;
   g.players[1].ships -= 2;
   let twirls = 0;
@@ -4561,7 +4533,7 @@ test("R114.a Breaking Gates & Placing Passages", () => {
   g.era = 3;
   g.fate[0] = "F22";
   g.thirdSetup(0);
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   const p = g.players[0];
   g.buildings[1] = g.buildings[1].map((b, i) => (i ? b : { owner: 0, kind: "starport", damaged: false }));
   p.starports--;
@@ -4581,7 +4553,7 @@ test("Gate Wraith: a Catapult from a planet into its gate places a Passage and b
   g.thirdSetup(0);
   assert.deepEqual([g.objective[0], g.fresh.length, g.knows(0, "F2202")], [21, SYSTEMS + 1, true]);
   const p = g.players[0];
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   // F2201A step 3: "Place one on any gate. Resolve step 3 of Breaking Gates & Placing Passages", so its ships stay on the gate
   g.fresh[4][1] = 2;
   g.players[1].ships -= 2;
@@ -5380,7 +5352,7 @@ test("F204 Book of Liberation", () => {
   g.fate[0] = "F22";
   g.thirdSetup(0);
   g.grant(0, "F204");
-  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) (g.restore(o, SHIP, g.ships(s, o)), (g.fresh[s][o] = g.damaged[s][o] = 0));
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
   const p = g.players[0];
   g.buildings[1] = [
     { owner: g.F, kind: "starport", damaged: false },

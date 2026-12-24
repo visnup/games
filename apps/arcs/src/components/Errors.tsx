@@ -45,7 +45,7 @@ export class Errors extends Component<{ convex: ConvexReactClient; children: Rea
     return (
       <main className="grid min-h-dvh place-content-center gap-4 p-4 text-center">
         <p className="m-0 text-xl font-semibold tracking-wide opacity-75">This game broke, probably in an update. We&apos;ve logged it.</p>
-        <button className="primary mx-auto px-4 py-2" onClick={() => (location.href = `/${randomTable()}`)}>
+        <button className="primary mx-auto px-4 py-2" onClick={() => location.assign(new URL(randomTable(), location.origin))}>
           Start a new table
         </button>
       </main>
