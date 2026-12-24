@@ -141,7 +141,7 @@ function Lines({
   const whole = lines.length === all.length;
   return (
     <div
-      className="mt-2"
+      className="mt-1"
       ref={(e) => {
         const observer = new ResizeObserver(([{ contentRect }]) => setW(Math.max(200, contentRect.width)));
         observer.observe(e!);
@@ -307,20 +307,6 @@ export function Review({
             How this works
           </button>
         )}
-        {open && lines.rows.length > 0 && (
-          <div className="flex rounded-md bg-black/20">
-            {(["win", "power"] as const).map((k) => (
-              <button
-                key={k}
-                aria-pressed={k === of}
-                className={`rounded-md px-2 py-0.5 text-xs whitespace-nowrap text-white ${k === of ? "bg-white/20 font-semibold" : "bg-transparent opacity-60 hover:opacity-100"}`}
-                onClick={() => setOf(k)}
-              >
-                {k === "win" ? "Win chance" : "Power"}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="ml-auto flex flex-wrap gap-1">
           {names.map((n, s) => (
             <button
@@ -343,9 +329,9 @@ export function Review({
       {open && explained && (
         <p className="mt-2 mb-0 text-xs opacity-75">
           Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. They move with
-          luck as well as with plays, and early in a game they&apos;re little better than a guess. The marks come from what {own ? "you" : names[seat]} could see then: every option plays out on up to {DEALS} deals of the
-          rest. They measure Power gained on the strongest Rival, where winning the game counts as 20 and losing it as −20, and show only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse
-          than it is. Hard&apos;s first choice is what its models like before it searches.
+          luck as well as with plays, and early in a game they&apos;re little better than a guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS}{" "}
+          deals of the rest. They measure Power gained on the strongest Rival, where winning the game counts as 20 and losing it as −20, and show only when {DEALS} fresh deals agree. A play that sets up a later chapter
+          can look worse than it is. Hard&apos;s first choice is what its models like before it searches.
           {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
         </p>
       )}
@@ -357,7 +343,23 @@ export function Review({
               {Math.floor((100 * waiting.rows.length) / Math.max(1, lines.running ? all.length : all.filter((a) => a.seat === seat).length))}%
             </p>
           )}
-          {lines.rows.length > 0 && <Lines of={of} all={all} lines={lines.rows} plays={rows} seat={seat} names={names} end={of === "win" ? power.map((_, s) => +(s === winner)) : power} viewing={viewing} show={show} />}
+          {lines.rows.length > 0 && (
+            <>
+              <div className="mt-2 flex w-fit rounded-md bg-black/20">
+                {(["win", "power"] as const).map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={k === of}
+                    className={`rounded-md px-2 py-0.5 text-xs text-white ${k === of ? "bg-white/20 font-semibold" : "bg-transparent opacity-60 hover:opacity-100"}`}
+                    onClick={() => setOf(k)}
+                  >
+                    {k === "win" ? "Win chance" : "Power"}
+                  </button>
+                ))}
+              </div>
+              <Lines of={of} all={all} lines={lines.rows} plays={rows} seat={seat} names={names} end={of === "win" ? power.map((_, s) => +(s === winner)) : power} viewing={viewing} show={show} />
+            </>
+          )}
           {done && !rows.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
           {!lines.running && !running && !done && (
             <button className="quiet my-2 w-full py-1.5" onClick={start}>

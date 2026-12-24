@@ -1,8 +1,9 @@
 import { shuffle } from "kit/rng.ts";
+import { scoreFast } from "kit/trees.ts";
 import { describe } from "./describe.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { actionForest, forest } from "./hard.ts";
-import { candidates, isAction, isCards, learned } from "./learned.ts";
+import { ACTION, actionRows, candidates, isAction, isCards, learned } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
 import { drop, redeal, sum } from "./search.ts";
@@ -21,6 +22,8 @@ export type Reviewed = { n: number; chapter: number; chose: string; best: string
 const POWER = 1;
 /** A finished game's score: a win, or less a loss, however wide. */
 const WIN = 20;
+/** How many actions each of Medium and Hard puts in the race. */
+const BEST = 5;
 /** The redeals each option is played out on. */
 export const DEALS = 96;
 
@@ -79,9 +82,11 @@ function gap(a: number[], b: number[]) {
  * One of `decisions`' plays, cloned, where `seat` took option `chose`. Each option, as many as
  * Hard's search weighs, plays out on redeals of what `seat` couldn't see, the same redeals for
  * every option, to the end of the chapter, with Hard's models in `seat` and Medium in the rest
- * after. Options race 8 redeals at a time. After 16, one drops out once it's 2 standard errors
- * behind the leader, or can't differ from `chose` by enough to flag. An
- * option scores `seat`'s Power margin over the best Rival then, its mean over the redeals it
+ * after. Past `BEST` actions, only the `BEST` in Medium's playouts and the `BEST` by Hard's model
+ * do: 39% less time, and as near the full race's flags as the full race on other redeals (114
+ * decisions of people's, 2026-12-23). Options race 8 redeals at a time. After 16, one drops out
+ * once it's 2 standard errors behind the leader, or can't differ from `chose` by enough to flag.
+ * An option scores `seat`'s Power margin over the best Rival then, its mean over the redeals it
  * played. The leader of a race looks better than it is, so a difference counts only once `DEALS`
  * fresh redeals show it too, by a Power and by 2 standard errors. A playout that ends the game
  * scores `WIN` for a win and `-WIN` for a loss, so two ways to the same result cost nothing.
@@ -89,12 +94,11 @@ function gap(a: number[], b: number[]) {
 export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: Game; d: Decision }, chose: number, who?: (s: number) => string): Reviewed {
   const hint = defaultPolicy.choose(g.clone(), d);
   const top = hard.choose(g.clone(), d);
-  const which = new Set([...(isCards(d) ? d.options.keys() : candidates(g, d, hint)), chose, top]);
   const rng = mulberry32(setup.seed + n);
   const deal = () => Array.from({ length: DEALS }, () => Math.floor(rng() * 2 ** 31));
-  const playout = (i: number, seed: number) => {
+  const playout = (i: number, seed: number, policy = hard) => {
     const c = redeal(g, seat, seed);
-    c.policies = c.policies.map((_, s) => (s === seat ? hard : defaultPolicy));
+    c.policies = c.policies.map((_, s) => (s === seat ? policy : defaultPolicy));
     try {
       c.decision();
       c.apply(d.options[i]);
@@ -104,7 +108,18 @@ export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: 
     }
     return c.over ? (c.winner === seat ? WIN : -WIN) : c.margin(seat);
   };
-  const all = [...which].map((i) => ({ i, v: [] as number[] }));
+  let which = isCards(d) ? [...d.options.keys()] : candidates(g, d, hint);
+  if (!isCards(d) && which.length > BEST) {
+    const best = (scores: ArrayLike<number>) =>
+      [...which.keys()]
+        .sort((a, b) => scores[b] - scores[a])
+        .slice(0, BEST)
+        .map((k) => which[k]);
+    const xs = actionRows(g, d, hint, which);
+    const few = deal().slice(0, 12);
+    which = [...best(which.map((i) => sum(few.map((seed) => playout(i, seed, defaultPolicy))))), ...best(scoreFast(actionForest, xs, xs[0].length - ACTION))];
+  }
+  const all = [...new Set([...which, chose, top])].map((i) => ({ i, v: [] as number[] }));
   const mine = all.find((o) => o.i === chose)!;
   const first = all.find((o) => o.i === top)!;
   const flaggable = (a: number[], b: number[]) => {
