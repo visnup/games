@@ -114,7 +114,7 @@ function Margins({ all, rows, viewing, show }: { all: Study["all"]; rows: Review
   const r = rows[shown];
   return (
     <div
-      className="my-2"
+      className="mt-2"
       ref={(e) => {
         const observer = new ResizeObserver(([{ contentRect }]) => setW(Math.max(200, contentRect.width)));
         observer.observe(e!);
@@ -205,8 +205,8 @@ export function Moment({ row: r, you }: { row: Reviewed; you: string }) {
 }
 
 /**
- * A finished game's plays by one seat: the biggest moments, the chart and how it's worked out.
- * `pick` changes the seat, `start` plays the decisions out, and clicking a moment shows the board then, `viewing`.
+ * A finished game's plays by one seat: the chart, and how it's worked out.
+ * `pick` changes the seat, `start` plays the decisions out, and clicking a play shows the board then, `viewing`.
  */
 export function Review({
   study: { all, rows, done, running },
@@ -228,69 +228,57 @@ export function Review({
   show: (n: number) => void;
 }) {
   const [open, setOpen] = useState(true);
+  const [explained, setExplained] = useState(false);
   const own = seat === you;
   const name = own ? "You" : names[seat];
-  const moments = rows
-    .filter(size)
-    .sort((a, b) => size(b) - size(a))
-    .slice(0, 3);
   return (
     <section
-      className="panel @container fixed top-2 left-1/2 z-20 max-h-[45svh] w-[calc(100vw-1rem)] max-w-3xl -translate-x-1/2 overflow-y-auto p-4 text-sm shadow-2xl min-[640px]:max-h-[60svh] min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:w-[calc(100vw-22rem)] min-[900px]:w-[calc(100vw-46rem)] min-[900px]:min-w-72"
+      className="panel fixed top-2 left-1/2 z-20 max-h-[45svh] w-[calc(100vw-1rem)] max-w-3xl -translate-x-1/2 overflow-y-auto p-4 pb-2 text-sm shadow-2xl min-[640px]:max-h-[60svh] min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:w-[calc(100vw-22rem)] min-[900px]:w-[calc(100vw-46rem)] min-[900px]:min-w-72"
       aria-label="Review"
     >
-      <div className="flex flex-wrap items-center gap-1">
-        <h2 className="label m-0 mr-auto">How {own ? "you" : names[seat]} played</h2>
-        {names.map((n, s) => (
-          <button
-            key={s}
-            aria-pressed={s === seat}
-            className={`max-w-24 truncate rounded-md px-2 py-0.5 text-xs ${s === seat ? "bg-white/20 font-semibold" : "bg-transparent opacity-75 hover:opacity-100"}`}
-            style={{ color: SEATS[s] }}
-            onClick={() => pick(s)}
-          >
-            {s === you ? "You" : n}
+      <div className="relative flex flex-wrap items-center gap-1 pr-6">
+        <h2 className="label m-0">How {own ? "you" : names[seat]} played</h2>
+        {open && (
+          <button className="bg-transparent px-1 py-0.5 text-xs whitespace-nowrap text-white opacity-60 hover:opacity-100" aria-expanded={explained} onClick={() => setExplained(!explained)}>
+            How this works
           </button>
-        ))}
-        <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse the review" : "Expand the review"}>
+        )}
+        <div className="ml-auto flex flex-wrap gap-1">
+          {names.map((n, s) => (
+            <button
+              key={s}
+              aria-pressed={s === seat}
+              className={`max-w-24 truncate rounded-md px-2 py-0.5 text-xs ${s === seat ? "bg-white/20 font-semibold" : "bg-transparent opacity-75 hover:opacity-100"}`}
+              style={{ color: SEATS[s] }}
+              onClick={() => pick(s)}
+            >
+              {s === you ? "You" : n}
+            </button>
+          ))}
+        </div>
+        <button className="absolute top-0 -right-1 bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse the review" : "Expand the review"}>
           <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 6l5 5 5-5" />
           </svg>
         </button>
       </div>
+      {open && explained && (
+        <p className="mt-2 mb-0 text-xs opacity-75">
+          Each card and action decision plays out to the end of its chapter on up to {DEALS} deals of what {own ? "you" : names[seat]} couldn&apos;t see. The number is the Power gained on the strongest Rival, where
+          winning the game counts as 20 and losing it as −20. It shows only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse than it is. Hard&apos;s first choice is what its models like
+          before it searches.
+          {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
+        </p>
+      )}
       {!open ? null : !running && !done ? (
         <button className="quiet mt-2 w-full py-1.5" onClick={start}>
-          Find {own ? "my" : `${names[seat]}’s`} biggest moments
+          Review {own ? "my" : `${names[seat]}’s`} plays
         </button>
       ) : (
         <>
           {!done && <p className="my-1.5 opacity-75">Playing out each decision… {Math.floor((100 * rows.length) / Math.max(1, all.length))}%</p>}
-          {moments.length > 0 && (
-            <ol className="m-0 mt-2 grid list-none gap-1 p-0 @sm:grid-cols-3">
-              {moments.map((r) => (
-                <li key={r.n}>
-                  <button className={`option flex h-full w-full flex-col items-stretch justify-start px-2 py-1.5 text-left text-xs ${r.n === viewing ? "bg-white/25" : ""}`} onClick={() => show(r.n)}>
-                    <span className="flex flex-wrap justify-between whitespace-nowrap">
-                      <span className="opacity-60">Chapter {r.chapter}</span>
-                      <Gain row={r} />
-                    </span>
-                    <Compare row={r} you={name} />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          {done && !moments.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
+          {done && !rows.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
           <Margins all={all} rows={rows} viewing={viewing} show={show} />
-          <details className="text-xs opacity-60">
-            <summary className="cursor-pointer">How this works</summary>
-            <p className="mt-1 mb-0">
-              Each card and action decision plays out to the end of its chapter on up to {DEALS} deals of what {own ? "you" : names[seat]} couldn&apos;t see. The number is the Power gained on the strongest Rival, where
-              winning the game counts as 20 and losing it as −20. It shows only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse than it is. Hard&apos;s first choice is what its models
-              like before it searches.
-              {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
-            </p>
-          </details>
         </>
       )}
     </section>
