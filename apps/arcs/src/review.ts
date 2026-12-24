@@ -1,5 +1,6 @@
 import { shuffle } from "kit/rng.ts";
 import { scoreFast } from "kit/trees.ts";
+import { chance } from "./chance.ts";
 import { describe } from "./describe.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { actionForest, forest } from "./hard.ts";
@@ -13,15 +14,14 @@ export type Point = { n: number; chapter: number; seat: number; say: string; pow
 
 /**
  * A decision `seat` made, in words: what they chose, the best option raced, and the first choice
- * of Hard's models, and whether theirs was that or Medium's. `lost` is the Power the best gained
- * over theirs, and `beat` what theirs gained over the models', each 0 unless fresh deals bear it out.
+ * of Hard's models, and whether theirs was that or Medium's. `lost` is the chance of winning,
+ * from 0 to 1, the best gained over theirs, and `beat` what theirs gained over the models', each 0
+ * unless fresh deals bear it out.
  */
 export type Reviewed = { n: number; chapter: number; chose: string; best: string; first: string; hard: boolean; medium: boolean; lost: number; beat: number };
 
-/** The least difference worth a flag: a Power at the end of the chapter. */
-const POWER = 1;
-/** A finished game's score: a win, or less a loss, however wide. */
-const WIN = 20;
+/** The least difference in the chance of winning worth a flag. */
+export const LEAST = 0.03;
 /** How many actions each of Medium and Hard puts in the race. */
 const BEST = 5;
 /** The redeals each option is played out on. */
@@ -95,10 +95,9 @@ function gap(a: number[], b: number[]) {
  * do: 39% less time, and as near the full race's flags as the full race on other redeals (114
  * decisions of people's, 2026-12-23). Options race 8 redeals at a time. After 16, one drops out
  * once it's 2 standard errors behind the leader, or can't differ from `chose` by enough to flag.
- * An option scores `seat`'s Power margin over the best Rival then, its mean over the redeals it
- * played. The leader of a race looks better than it is, so a difference counts only once `DEALS`
- * fresh redeals show it too, by a Power and by 2 standard errors. A playout that ends the game
- * scores `WIN` for a win and `-WIN` for a loss, so two ways to the same result cost nothing.
+ * An option scores `seat`'s `chance` of winning then, its mean over the redeals it played. The
+ * leader of a race looks better than it is, so a difference counts only once `DEALS` fresh redeals
+ * show it too, by `LEAST` and by 2 standard errors.
  */
 export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: Game; d: Decision }, chose: number, who?: (s: number) => string): Reviewed {
   const hint = defaultPolicy.choose(g.clone(), d);
@@ -113,9 +112,9 @@ export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: 
       c.apply(d.options[i]);
       for (let e = c.decision(); e && c.chapter === g.chapter; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
     } catch {
-      return -30;
+      return 0;
     }
-    return c.over ? (c.winner === seat ? WIN : -WIN) : c.margin(seat);
+    return chance(c, seat);
   };
   let which = isCards(d) ? [...d.options.keys()] : candidates(g, d, hint);
   if (!isCards(d) && which.length > BEST) {
@@ -133,7 +132,7 @@ export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: 
   const first = all.find((o) => o.i === top)!;
   const flaggable = (a: number[], b: number[]) => {
     const { mean, se } = gap(a, b);
-    return mean + 2 * se >= POWER;
+    return mean + 2 * se >= LEAST;
   };
   const seeds = deal();
   let live = all;
@@ -141,16 +140,16 @@ export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: 
     for (const o of live) for (const seed of seeds.slice(j, j + 8)) o.v.push(playout(o.i, seed));
     if (j) live = drop(live, (o) => o === mine || o === first).filter((o) => o === mine || flaggable(o.v, mine.v) || (o === first && flaggable(mine.v, o.v)));
   }
-  const margin = (o: { v: number[] }) => sum(o.v) / o.v.length;
-  const best = live.reduce((a, b) => (margin(b) > margin(a) ? b : a));
+  const score = (o: { v: number[] }) => sum(o.v) / o.v.length;
+  const best = live.reduce((a, b) => (score(b) > score(a) ? b : a));
   const gained = (a: typeof mine, b: typeof mine) => {
-    if (a === b || !live.includes(a) || !live.includes(b) || margin(a) - margin(b) < POWER) return 0;
+    if (a === b || !live.includes(a) || !live.includes(b) || score(a) - score(b) < LEAST) return 0;
     const fresh = deal();
     const { mean, se } = gap(
       fresh.map((seed) => playout(a.i, seed)),
       fresh.map((seed) => playout(b.i, seed)),
     );
-    return mean >= Math.max(POWER, 2 * se) ? mean : 0;
+    return mean >= Math.max(LEAST, 2 * se) ? mean : 0;
   };
   const say = (o: typeof mine) => describe(g, seat, d.options[o.i], who);
   return { n, chapter: g.chapter, chose: say(mine), best: say(best), first: say(first), hard: chose === top, medium: chose === hint, lost: gained(best, mine), beat: gained(mine, first) };

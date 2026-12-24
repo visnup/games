@@ -3,11 +3,13 @@ import { DEALS, type Point, type Reviewed } from "../review.ts";
 type Row = Point | Reviewed;
 type Entry = { version: string; log: number[]; rows: Row[] };
 
+/** Goes up when a review's rows change shape or units. */
+const FORM = 5;
 const versions: Record<string, string> = JSON.parse(process.env.VERSIONS!);
 /** The engine and bots a review of a game depends on, by hash. */
-export const engine = (leaders?: boolean) => [versions[leaders ? "leaders" : "base"], versions.medium, versions.hard, DEALS].join(" ");
+export const engine = (leaders?: boolean) => [versions[leaders ? "leaders" : "base"], versions.medium, versions.hard, DEALS, FORM].join(" ");
 /** The shape of a review's rows and the picks they're for. Results for another can't show. */
-export const shape = (log: number[]) => `4.${log.length}.${log.reduce((h, x) => (Math.imul(h, 31) + x) | 0, 7)}`;
+export const shape = (log: number[]) => `${FORM}.${log.length}.${log.reduce((h, x) => (Math.imul(h, 31) + x) | 0, 7)}`;
 
 // by game and seat, the newest last. The browser keeps 16, 20 to 40 KB each, so a reload loses nothing.
 const KEY = "reviews";

@@ -3,13 +3,13 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Setup } from "../replay.ts";
-import { DEALS, decisions, type Point, type Reviewed } from "../review.ts";
+import { DEALS, decisions, LEAST, type Point, type Reviewed } from "../review.ts";
 import type { Follow, Found } from "./idle.worker.ts";
 import { WithIcons } from "./Resource";
 import { engine, keep, kept, shape } from "./results.ts";
 import { SEATS } from "./seats";
 
-const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
+const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(100 * Math.abs(x))}%`;
 
 /**
  * Decisions of a finished game, `seat`'s or everyone's, by pick in `list`. They come from the
@@ -198,7 +198,7 @@ function Lines({
   // the whiskers, in the space under the chapters
   const up = Math.max(0, ...plays.map((r) => (r.lost ? 0 : r.beat)));
   const down = Math.max(0, ...plays.map((r) => r.lost));
-  const dy = (v: number) => h - 4 - (32 * (v + down)) / Math.max(5, up + down);
+  const dy = (v: number) => h - 4 - (32 * (v + down)) / Math.max(0.1, up + down);
   const [hover, setHover] = useState<number | null>(null);
   const tapped = useRef<number | null>(null);
   const firsts = all.flatMap((a, j) => (!j || all[j - 1].chapter !== a.chapter ? [j] : []));
@@ -253,9 +253,9 @@ function Lines({
         {plays.length > 0 && <line x1={left} x2={w} y1={dy(0)} y2={dy(0)} stroke="white" strokeOpacity={0.4} />}
         {[up, -down].map(
           (v) =>
-            Math.abs(v) >= 1 && (
+            v !== 0 && (
               <text key={v} x={left - 4} y={dy(v) + 3} textAnchor="end" className="fill-white/60 text-[9px]">
-                {signed(v).replace(/\.\d/, "")}
+                {signed(v)}
               </text>
             ),
         )}
@@ -288,7 +288,7 @@ function Lines({
             <WithIcons text={`${p.say}${r && r.lost ? `. Better: ${r.best}, ${signed(r.lost)}` : r && r.beat ? `, ${signed(r.beat)} over Hard's first choice` : ""}`} />
           </>
         ) : (
-          "Red is the Power the best play would have gained, and blue is how much better this one was than Hard's first choice."
+          "Red is the chance of winning the best play would have gained, and blue is how much better this one was than Hard's first choice."
         )}
       </p>
     </div>
@@ -310,7 +310,7 @@ function Compare({ row: r, you }: { row: Reviewed; you: string }) {
     </>
   );
 }
-const Gain = ({ row: r }: { row: Reviewed }) => <b className={r.lost ? "text-[#ff8a8a]" : "text-[#7fb3ff]"}>{signed(r.lost ? -r.lost : r.beat)} Power</b>;
+const Gain = ({ row: r }: { row: Reviewed }) => <b className={r.lost ? "text-[#ff8a8a]" : "text-[#7fb3ff]"}>{signed(r.lost ? -r.lost : r.beat)}</b>;
 
 /** The play about to be made on the board, as the review judged it. */
 export function Moment({ row: r, you }: { row: Reviewed; you: string }) {
@@ -320,7 +320,7 @@ export function Moment({ row: r, you }: { row: Reviewed; you: string }) {
       <p className="mt-1 mb-0">
         {size(r) ? (
           <>
-            <Gain row={r} /> <span className="opacity-75">by the end of chapter {r.chapter}, on average.</span>
+            <Gain row={r} /> <span className="opacity-75">chance of winning, on average.</span>
           </>
         ) : (
           <span className="opacity-75">Nothing else did clearly better.</span>
@@ -399,9 +399,8 @@ export function Review({
         <p className="mt-2 mb-0 text-xs opacity-75">
           Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. The band is how
           far off the win chance could be from so few games, 19 times in 20, or where Power ended in 8 games of 10. The lines move with luck as well as with plays, and early in a game they&apos;re little better than a
-          guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS} deals of the rest. They measure Power gained on the strongest Rival, where
-          winning the game counts as 20 and losing it as −20, and show only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse than it is. Hard&apos;s first choice is what its models like
-          before it searches.
+          guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS} deals of the rest. Each deal stops at the end of the chapter, where a model
+          trained on 200,000 bot games judges the chance of winning from the board. A mark shows only when {DEALS} fresh deals agree. Hard&apos;s first choice is what its models like before it searches.
           {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
         </p>
       )}
@@ -433,7 +432,7 @@ export function Review({
               <Lines of={of} all={all} lines={lines.rows} plays={rows} seat={seat} names={names} end={of === "win" ? power.map((_, s) => +(s === winner)) : power} viewing={viewing} show={show} />
             </>
           )}
-          {done && !rows.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
+          {done && !rows.some((r) => r.lost) && <p className="my-1.5">No play clearly cost {100 * LEAST}% or more of the chance to win.</p>}
           {lines.ready && plays.ready && !lines.running && !running && !done && (
             <button className="quiet my-2 w-full py-1.5" onClick={start}>
               Review {own ? "my" : `${names[seat]}’s`} plays
