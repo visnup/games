@@ -102,7 +102,7 @@ const LIE = 0.5;
 const BEAT = 0.22;
 const HOLD = 0.7;
 
-/** `dice` on the map. While `rolled` is undefined they lie there. Each new `rolled` throws the fresh ones, then shows what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. With `stays`, the dice don't fade out first. While `landed`, the dice and what they came to stay, still. `center` is where to lie, in the window. */
+/** `dice` on the map. While `rolled` is undefined they lie there. Each new `rolled` throws the fresh ones, then shows what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. With `stays`, the dice don't fade out first. While `landed`, the dice and what they came to stay, still. `center` is where to lie, in the window. A roll takes `pace` times as long. */
 export function Roll({
   dice,
   rolled,
@@ -113,6 +113,7 @@ export function Roll({
   center,
   stays,
   landed,
+  pace = 1,
   onDone,
 }: {
   dice: Laid[];
@@ -124,6 +125,7 @@ export function Roll({
   center?: () => [number, number];
   stays?: boolean;
   landed?: boolean;
+  pace?: number;
   onDone?: () => void;
 }) {
   const added = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
@@ -131,10 +133,10 @@ export function Roll({
   const roll = final ?? added;
   const symbols = SYMBOLS.filter(([k]) => roll[k]);
   const [first] = useState(rolled);
-  const wait = rolled === first ? LIE : 0;
+  const wait = rolled === first ? LIE * pace : 0;
   const fresh = dice.filter((d) => d.fresh);
-  const at = (i: number) => wait + THROW + (fresh.length - 1) * APART + 0.1 + i * BEAT;
-  const total = at(symbols.length) + HOLD;
+  const at = (i: number) => wait + pace * (THROW + (fresh.length - 1) * APART + 0.1 + i * BEAT);
+  const total = at(symbols.length) + HOLD * pace;
   const host = useRef<HTMLButtonElement>(null);
   const table = useRef<ReturnType<typeof diceTable>>(null);
   const put = useEffectEvent(() => {
@@ -165,12 +167,12 @@ export function Roll({
   }, []);
   const done = useEffectEvent(() => onDone?.());
   const start = useEffectEvent(() => {
-    table.current!.lay(landed ? dice.map((d) => ({ ...d, fresh: false })) : dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait);
+    table.current!.lay(landed ? dice.map((d) => ({ ...d, fresh: false })) : dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait, pace);
     if (rolled === undefined || landed) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const hush = sound
       ? clatter(
-          still ? [] : fresh.map((_, i) => BOUNCES.map((b) => wait + b * THROW + i * APART)),
+          still ? [] : fresh.map((_, i) => BOUNCES.map((b) => wait + pace * (b * THROW + i * APART))),
           symbols.map(([symbol], i) => ({ symbol, at: at(i) })),
         )
       : undefined;

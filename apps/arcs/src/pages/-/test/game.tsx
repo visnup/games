@@ -1,3 +1,4 @@
+import { type Speed, SPEEDS } from "kit/speed.ts";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
@@ -6,7 +7,7 @@ import { Board } from "../../../components/Board";
 import { useSky } from "../../../components/Sky";
 import { useHydrated } from "../../../components/hydrated";
 
-/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders` and `?split` set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
+/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders` and `?split` set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. `?speed=` is the Options menu's: fast, slow or off. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
 export default function TestGame() {
   const { query, isReady } = useRouter();
   // the server renders no game: without a query, the router is ready on the client's first render and not on the server's
@@ -59,7 +60,7 @@ export default function TestGame() {
         <title>{`Test game · seed ${query.seed ?? 1}${query.at ? ` at ${query.at}` : ""} · Arcs`}</title>
       </Head>
       {saved ? (
-        <Board game={saved} me={"test" as Id<"players">} />
+        <Board game={saved} me={"test" as Id<"players">} pace={String(query.speed) in SPEEDS ? (query.speed as Speed) : undefined} />
       ) : (
         <p className="m-0 grid min-h-dvh animate-pulse place-items-center p-6 text-center text-balance">
           {setup

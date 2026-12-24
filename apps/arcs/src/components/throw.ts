@@ -185,11 +185,11 @@ type Body = {
   y: number;
   width: number;
   opacity: number;
-  /** Its last throw. */ thrown?: { at: number; from: number };
+  /** Its last throw. */ thrown?: { at: number; from: number; pace: number };
   rolled: boolean;
 };
 
-/** A canvas in `host` with dice on it. `lay` puts `dice` at the centers of `places`, descendants of `host`: new dice fade in, missing ones fade out, and the rest slide over. `toss` seconds later it throws the fresh ones. */
+/** A canvas in `host` with dice on it. `lay` puts `dice` at the centers of `places`, descendants of `host`: new dice fade in, missing ones fade out, and the rest slide over. `toss` seconds later it throws the fresh ones. They take `pace` times as long to land. */
 export function diceTable(host: HTMLElement, still: boolean) {
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl2", { premultipliedAlpha: true });
@@ -237,7 +237,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
     gl.uniform2f(u.view, w, h);
     let moving = false;
     const placed = bodies.map((b) => {
-      const t = b.thrown ? Math.min(1, Math.max(0, (now - b.thrown.at) / THROW)) : 1;
+      const t = b.thrown ? Math.min(1, Math.max(0, (now - b.thrown.at) / (THROW * b.thrown.pace))) : 1;
       const target = !b.place ? 0 : b.rolled && t === 1 && blank(b.kind, b.face) ? 0.7 : 1;
       b.opacity += (target - b.opacity) * ease;
       if (b.place) {
@@ -314,7 +314,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
   const resized = new ResizeObserver(wake);
   resized.observe(host);
 
-  const lay = (dice: Laid[], places: HTMLElement[], toss = 0) => {
+  const lay = (dice: Laid[], places: HTMLElement[], toss = 0, pace = 1) => {
     const now = performance.now() / 1000;
     const free = bodies.filter((b) => b.place);
     for (const b of free) b.place = null;
@@ -335,7 +335,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
       }
       b.place = places[i];
       b.rolled = die.face !== undefined;
-      b.thrown = die.fresh && !still ? { at: now + toss + thrown++ * APART, from: b.face } : undefined;
+      b.thrown = die.fresh && !still ? { at: now + toss + thrown++ * APART * pace, from: b.face, pace } : undefined;
       b.face = die.face ?? b.face;
     }
     wake();

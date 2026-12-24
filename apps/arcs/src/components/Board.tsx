@@ -1,6 +1,6 @@
 import { useMutation } from "convex/react";
 import { ConvexError, type Infer } from "convex/values";
-import { SPEEDS, stepSpeed } from "kit/speed.ts";
+import { type Speed, SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
@@ -140,7 +140,7 @@ const previous = new globalThis.Map<string, Pick[]>();
 const same = (a: Pick, b: Pick) =>
   a.seat === b.seat && a.text === b.text && a.act === b.act && a.chapter === b.chapter && a.hand === b.hand && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
 
-export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number }) {
+export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   useDevice(saved._id, seat >= 0 ? me : undefined);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
@@ -183,7 +183,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     return { picks: kept, now: chapterOf(end) };
   }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
-  const [speed, setSpeed] = useState(stepSpeed);
+  const [speed, setSpeed] = useState(() => pace ?? stepSpeed());
   const step = SPEEDS[speed];
   const seen = me && saved._id !== "test" ? `seen ${saved._id}` : null;
   /** The pick to resume from: the last this browser showed, else your last. */
@@ -623,6 +623,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           center={middle}
           stays={stays}
           landed={landed}
+          pace={speed === "slow" ? 1.5 : 1}
           onDone={() => setShown(at + 1)}
         />
       )}
