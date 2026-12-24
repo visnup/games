@@ -7,7 +7,7 @@ import { SEATS } from "./seats";
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
 
 /** What a saved review depends on: the engine and the bots, by hash, and its shape here. */
-const VERSION = JSON.stringify({ ...JSON.parse(process.env.VERSIONS!), git: undefined, deals: DEALS, shape: 2 });
+const VERSION = JSON.stringify({ ...JSON.parse(process.env.VERSIONS!), git: undefined, deals: DEALS, shape: 3 });
 const KEY = "reviews";
 type Saved = { id: string; version: string; rows: unknown[] };
 function saved(): Saved[] {
@@ -76,7 +76,7 @@ function usePlayouts<T extends { n: number }>(id: string, setup: Setup | null, l
   return { rows, done, running: on && !done };
 }
 
-/** `all` is everyone's decisions, `lines` what each did to everyone's Power, and `plays` the review of one seat's. */
+/** `all` is everyone's decisions, `lines` what each did to everyone's chances, and `plays` the review of one seat's. */
 export type Study = { all: { n: number; chapter: number; seat: number }[]; lines: ReturnType<typeof usePlayouts<Point>>; plays: ReturnType<typeof usePlayouts<Reviewed>> };
 
 /** A finished game's `lines`, worked out once `run` is set, and then `seat`'s `plays`, once `judge` is. Null for a game no review covers. */
@@ -95,33 +95,35 @@ const size = (r: Reviewed) => Math.max(r.lost, r.beat);
 const than = (r: Reviewed) => (r.lost ? r.best : r.first);
 
 /**
- * Each player's Power at the end of each chapter, as each play left it, and where they really
- * ended. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
+ * Each player's chance of winning, or with `of` "power" their Power at the game's end, as each
+ * play left it, and where they really ended. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
  * what it gained over Hard's first choice. A click shows the board: before `seat`'s play, or after anyone else's.
  * On a touch screen the first tap shows the play in words.
  */
 function Lines({
+  of,
   all,
   lines,
   plays,
   seat,
   names,
-  power,
+  end,
   viewing,
   show,
 }: {
+  of: "win" | "power";
   all: Study["all"];
   lines: Point[];
   plays: Reviewed[];
   seat: number;
   names: string[];
-  power: number[];
+  end: number[];
   viewing: number | null;
   show: (n: number) => void;
 }) {
   const [w, setW] = useState(352);
-  const [h, left, top, bottom] = [165, 20, 8, 58];
-  const hi = Math.max(10, ...power, ...lines.flatMap((p) => p.power));
+  const [h, left, top, bottom] = [165, 28, 8, 58];
+  const hi = of === "win" ? 1 : Math.max(10, ...end, ...lines.flatMap((p) => p.power));
   const at = new Map(all.map((a, i) => [a.n, i]));
   const step = (w - left) / (all.length + 1);
   const px = (j: number) => left + (j + 0.5) * step;
@@ -146,12 +148,17 @@ function Lines({
         return () => observer.disconnect();
       }}
     >
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full" aria-label="Everyone's Power after each play" onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="w-full"
+        aria-label={`Everyone's ${of === "win" ? "chance of winning" : "Power at the end"}, after each play`}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+      >
         {[0, hi].map((v) => (
           <g key={v}>
             <line x1={left} x2={w} y1={y(v)} y2={y(v)} stroke="white" strokeOpacity={v ? 0.1 : 0.4} />
             <text x={left - 4} y={y(v) + 3} textAnchor="end" className="fill-white/60 text-[9px]">
-              {Math.round(v)}
+              {of === "win" ? `${100 * v}%` : Math.round(v)}
             </text>
           </g>
         ))}
@@ -166,7 +173,7 @@ function Lines({
           .map((s) => (
             <polyline
               key={s}
-              points={[...lines.map((p) => `${x(p.n)},${y(p.power[s])}`), ...(whole ? [`${px(all.length)},${y(power[s])}`] : [])].join(" ")}
+              points={[...lines.map((p) => `${x(p.n)},${y(p[of][s])}`), ...(whole ? [`${px(all.length)},${y(end[s])}`] : [])].join(" ")}
               fill="none"
               stroke={SEATS[s]}
               strokeOpacity={s === seat ? 1 : 0.6}
@@ -212,7 +219,7 @@ function Lines({
             <WithIcons text={`${p.say}${r && r.lost ? `. Better: ${r.best}, ${signed(r.lost)}` : r && r.beat ? `, ${signed(r.beat)} over Hard's first choice` : ""}`} />
           </>
         ) : (
-          "Each player's Power at the end of the chapter, as each play left it. Below, red is the Power a better play would have gained, and blue what this one gained over Hard's first choice."
+          `Each player's ${of === "win" ? "chance of winning" : "Power at the end of the game"}, as each play left it. Below, red is the Power a better play would have gained, and blue what this one gained over Hard's first choice.`
         )}
       </p>
     </div>
@@ -264,6 +271,7 @@ export function Review({
   you,
   names,
   power,
+  winner,
   viewing,
   pick,
   start,
@@ -274,6 +282,7 @@ export function Review({
   you: number;
   names: string[];
   power: number[];
+  winner: number | null;
   viewing: number | null;
   pick: (s: number) => void;
   start: () => void;
@@ -281,6 +290,7 @@ export function Review({
 }) {
   const [open, setOpen] = useState(true);
   const [explained, setExplained] = useState(false);
+  const [of, setOf] = useState<"win" | "power">("win");
   const own = seat === you;
   const name = own ? "You" : names[seat];
   const { rows, done, running } = plays;
@@ -296,6 +306,20 @@ export function Review({
           <button className="bg-transparent px-1 py-0.5 text-xs whitespace-nowrap text-white opacity-60 hover:opacity-100" aria-expanded={explained} onClick={() => setExplained(!explained)}>
             How this works
           </button>
+        )}
+        {open && lines.rows.length > 0 && (
+          <div className="flex rounded-md bg-black/20">
+            {(["win", "power"] as const).map((k) => (
+              <button
+                key={k}
+                aria-pressed={k === of}
+                className={`rounded-md px-2 py-0.5 text-xs whitespace-nowrap text-white ${k === of ? "bg-white/20 font-semibold" : "bg-transparent opacity-60 hover:opacity-100"}`}
+                onClick={() => setOf(k)}
+              >
+                {k === "win" ? "Win chance" : "Power"}
+              </button>
+            ))}
+          </div>
         )}
         <div className="ml-auto flex flex-wrap gap-1">
           {names.map((n, s) => (
@@ -318,9 +342,10 @@ export function Review({
       </div>
       {open && explained && (
         <p className="mt-2 mb-0 text-xs opacity-75">
-          Medium finishes the chapter {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are the average. They move with luck as well as with plays. The marks come from what{" "}
-          {own ? "you" : names[seat]} could see then: every option plays out on up to {DEALS} deals of the rest. They measure Power gained on the strongest Rival, where winning the game counts as 20 and losing it as −20,
-          and show only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse than it is. Hard&apos;s first choice is what its models like before it searches.
+          Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. They move with
+          luck as well as with plays, and early in a game they&apos;re little better than a guess. The marks come from what {own ? "you" : names[seat]} could see then: every option plays out on up to {DEALS} deals of the
+          rest. They measure Power gained on the strongest Rival, where winning the game counts as 20 and losing it as −20, and show only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse
+          than it is. Hard&apos;s first choice is what its models like before it searches.
           {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
         </p>
       )}
@@ -332,7 +357,7 @@ export function Review({
               {Math.floor((100 * waiting.rows.length) / Math.max(1, lines.running ? all.length : all.filter((a) => a.seat === seat).length))}%
             </p>
           )}
-          {lines.rows.length > 0 && <Lines all={all} lines={lines.rows} plays={rows} seat={seat} names={names} power={power} viewing={viewing} show={show} />}
+          {lines.rows.length > 0 && <Lines of={of} all={all} lines={lines.rows} plays={rows} seat={seat} names={names} end={of === "win" ? power.map((_, s) => +(s === winner)) : power} viewing={viewing} show={show} />}
           {done && !rows.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
           {!lines.running && !running && !done && (
             <button className="quiet my-2 w-full py-1.5" onClick={start}>

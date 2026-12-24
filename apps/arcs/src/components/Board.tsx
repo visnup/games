@@ -419,7 +419,18 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         </div>
       )}
       {study && (
-        <Review study={study} seat={studied} you={self} names={names} power={replayed.game.players.map((p) => p.power)} viewing={viewing} pick={setStudied} start={() => setAsked([...asked, studied])} show={showMoment} />
+        <Review
+          study={study}
+          seat={studied}
+          you={self}
+          names={names}
+          power={replayed.game.players.map((p) => p.power)}
+          winner={replayed.game.winner}
+          viewing={viewing}
+          pick={setStudied}
+          start={() => setAsked([...asked, studied])}
+          show={showMoment}
+        />
       )}
       <section
         ref={box}

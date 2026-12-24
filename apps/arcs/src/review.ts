@@ -7,8 +7,8 @@ import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
 import { drop, redeal, sum } from "./search.ts";
 
-/** A decision someone made, in words, and each seat's Power at the end of its chapter, on average, once they'd made it. */
-export type Point = { n: number; chapter: number; seat: number; say: string; power: number[] };
+/** A decision someone made, in words, and what each seat could expect at the game's end once they'd made it: its Power, on average, and its chance of winning, from 0 to 1. */
+export type Point = { n: number; chapter: number; seat: number; say: string; power: number[]; win: number[] };
 
 /**
  * A decision `seat` made, in words: what they chose, the best option raced, and the first choice
@@ -38,12 +38,14 @@ export function decisions(setup: Setup, log: number[], seat?: number, clone = fa
 
 /**
  * One of `decisions`' plays, cloned, where its seat took option `chose`, played out to the end of
- * the chapter `DEALS` times by Medium in every seat. Hands are the real ones. Only dice and draws
- * differ. Every decision of a game plays the same seeds, so a line moves less by luck. Medium
- * came as near the real end as Hard did, 2.9 Power off to 3.0, 13 times faster (8 games, 2026-12-23).
+ * the game `DEALS` times by Medium in every seat. Hands are the real ones. Only dice and draws
+ * differ. Every decision of a game plays the same seeds, so a line moves less by luck. Over 43
+ * games people finished, seats given 60 to 80% won 69% of the time, and those given 20 to 40% won
+ * 29% (2026-12-23).
  */
 export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decision }, chose: number, who?: (s: number) => string): Point {
   const power = g.players.map(() => 0);
+  const won = g.players.map(() => 0);
   let played = 0;
   for (let j = 0; j < DEALS; j++) {
     const c = g.clone();
@@ -52,14 +54,16 @@ export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decisi
     c.policies = c.policies.map(() => defaultPolicy);
     try {
       c.apply(d.options[chose]);
-      for (let e = c.decision(); e && c.chapter === g.chapter; e = c.decision()) c.apply(e.options[defaultPolicy.choose(c, e)]);
+      for (let e = c.decision(); e; e = c.decision()) c.apply(e.options[defaultPolicy.choose(c, e)]);
     } catch {
       continue;
     }
     played++;
+    won[c.winner!]++;
     c.players.forEach((p, s) => (power[s] += p.power));
   }
-  return { n, chapter: g.chapter, seat: d.seat, say: describe(g, d.seat, d.options[chose], who), power: played ? power.map((x) => Math.round((10 * x) / played) / 10) : g.players.map((p) => p.power) };
+  const mean = (xs: number[], digits: number) => xs.map((x) => +(x / Math.max(1, played)).toFixed(digits));
+  return { n, chapter: g.chapter, seat: d.seat, say: describe(g, d.seat, d.options[chose], who), power: mean(power, 1), win: mean(won, 3) };
 }
 
 const hard = learned(forest, defaultPolicy, actionForest, true);

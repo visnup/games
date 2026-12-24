@@ -100,11 +100,12 @@ test("a review flags only a difference of a Power or more, and says what did bet
   }
 });
 
-test("a game's lines cover everyone's decisions, and end near the real Power", () => {
+test("a game's lines cover everyone's decisions, and end near the real winner and Power", () => {
   const setup = { players: 3, seed: 2, bots: ["default", "default", "default"] };
   const { made, game } = replay(setup, []);
   const all = decisions(setup, made, undefined, true);
   assert.deepEqual(new Set(all.map((a) => a.d.seat)), new Set([0, 1, 2]));
   const last = point(setup, all.at(-1)!, made[all.at(-1)!.n]);
+  assert.equal(last.win.indexOf(Math.max(...last.win)), game.winner);
   last.power.forEach((p, s) => assert.ok(Math.abs(p - game.players[s].power) < 10, `${p} for ${game.players[s].power}`));
 });
