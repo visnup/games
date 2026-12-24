@@ -275,7 +275,7 @@ Medium builds Cloud Cities, gate cities and gate starports when its other rules 
 
 ### What Hard knows that the rules don't
 
-Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best actions online adds more again: at a table of Hard bots without the search, it wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players, nearly twice its fair share at 4.
+Hard's card model beats Medium's card play by 11.5 to 12 points. That's more than every rule Medium gained from playouts put together. Its action model adds 11.8 to 15.8 more. Searching its best options online adds more again: at a table of Hard bots without the search, it wins 66.4%, 75.7% and 85.6% at 4, 3 and 2 players. That's 2.7 times its fair share at 4.
 
 Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copies more, seizes now and then and influences less, but only in some situations. Each blanket rule made the swap in all of them. Two rules came through. Leading the highest card at 2 and 3 players and pivoting by the lead's suit gained 1.7 to 2.9 points. Copying Mobilization cards first, and copying on an Administration lead, gained 0.6 to 1.2.
 
@@ -283,11 +283,11 @@ Rules drawn from Hard's choices mostly lost for Medium. Hard battles more, copie
 
 The bots online at arcs.place are meant to be good company: challenging, interesting and fun to play against. Hard also plays the campaigns behind the [campaign guide](GUIDE-CAMPAIGN.md).
 
-One player against the league (80,000 games each, ±0.3 points). The online Hard searches its options as it plays. That makes it slow, and I measured it on only 2,000 games (±1.3 points at most):
+One player against the league (80,000 games each, ±0.3 points). The online Hard searches its options as it plays. That makes it slow, and I measured it on only 1,000 games (±1.0 points at most):
 
 | player                    | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
 | ------------------------- | -------------------: | ---------------------: | -------------------: |
-| Hard, online, with search |                91.0% |                  97.4% |                99.2% |
+| Hard, online, with search |                97.6% |                  99.6% |                99.8% |
 | Hard, without search      |                67.1% |                  80.8% |                92.2% |
 | Medium                    |                43.0% |                  56.7% |                70.7% |
 | Medium's first version    |                 9.3% |                  12.5% |                26.1% |
@@ -547,23 +547,26 @@ Three more action rounds tried to teach the model the Court, each against the le
 | 6: each Guild card held counts its worth at a playout's end    | +1.6 / +1.3 | +1.1 / -0.5 | -0.1 / -1.9 |
 | 7: influence and secure decisions played out a chapter further | +3.0 / +2.2 | +2.5 / +1.9 | +0.2 / +2.4 |
 
-Round 5's new numbers took only 1.3% of the trees' gain. Round 7 gained for Hard alone, but under search it lost: 47.3%, 53.4% and 68.2% against a Hard field, where the online Hard with round 3 wins 47.9%, 56.7% and 70.2% (2,000 games each, ±2.2). The search already sees what the longer labels teach, and a new model only reshuffles which 8 options it races. So round 3 stays.
+Round 5's new numbers took only 1.3% of the trees' gain. Round 7 gained for Hard alone, but under search it lost: 47.3%, 53.4% and 68.2% against a Hard field, where the online Hard of the time with round 3 won 47.9%, 56.7% and 70.2% (2,000 games each, ±2.2). The search already sees what the longer labels teach, and a new model only reshuffles which 8 options it races. So round 3 stays.
 
 A Guild card's worth comes from `scripts/gift.ts`: it gives a card to a random seat at a chapter's start, against the card out of the game, with Hard in every seat. Over 200,000 games of 4, a Guild card is worth 1.1 to 4.1 Power by the game's end, about 2.3 on average.
 
 #### Search
 
-`src/search.ts` plays Hard's top options out on redeals of the hidden cards to the end of the chapter, with Medium playing on, and takes the best Power margin. Against a Hard field (1,000 or 2,000 games each):
+`src/search.ts` plays Hard's top options out on redeals of the hidden cards to the end of the chapter, with Medium playing on. Every row but the last takes the best Power margin. Against a Hard field (1,000 or 2,000 games each):
 
-| player                               | 4 players | 3 players | 2 players |
-| ------------------------------------ | --------: | --------: | --------: |
-| Hard                                 |     23.9% |     32.7% |     49.2% |
-| top 2 on 16 redeals                  |     31.7% |     43.4% |     57.8% |
-| top 3 on 32 redeals                  |     37.9% |     48.3% |     65.3% |
-| top 5, racing up to 64               |     40.3% |     49.9% |     68.9% |
-| that, keeping the model's pick       |     42.9% |     54.8% |     68.1% |
-| the online Hard: that with the top 8 |     47.9% |     55.5% |     72.0% |
+| player                         | 4 players | 3 players | 2 players |
+| ------------------------------ | --------: | --------: | --------: |
+| Hard                           |     23.9% |     32.7% |     49.2% |
+| top 2 on 16 redeals            |     31.7% |     43.4% |     57.8% |
+| top 3 on 32 redeals            |     37.9% |     48.3% |     65.3% |
+| top 5, racing up to 64         |     40.3% |     49.9% |     68.9% |
+| that, keeping the model's pick |     42.9% |     54.8% |     68.1% |
+| that with the top 8            |     47.9% |     55.5% |     72.0% |
+| the online Hard                |     66.4% |     75.7% |     85.6% |
 
-The race plays options 8 redeals at a time and drops one once it's 2 standard errors behind the leader. The model's pick wins if it's still in the race at the end. Against the league, the online Hard wins 91.0%, 97.4% and 99.2% at 4, 3 and 2 players (2,000 games each).
+The race plays options 8 redeals at a time and drops one once it's 2 standard errors behind the leader. The model's pick wins if it's still in the race at the end.
 
-These lost or tied: searching card plays too, playouts to the game's end, Hard playing on in the playouts in place of Medium, the top 12 or every candidate, a win worth 30 instead of 10, scoring against the Rivals' mean Power, Guild cards held worth 2 or 4 Power at the playout's end, and playing Court decisions a chapter further. A model fit to the search's own playouts gained 1.5 points for Hard alone and lost 3.4 under search.
+The online Hard scores a playout by a seat's chance of winning from the board as the next chapter starts. `src/chance.ts` holds that model, LightGBM trees fit to 200,000 games. The better judge made two more searches pay: Hard's top 4 card plays, and every option of a small decision, like where hits go or what to steal. One seat of it against three of the Hard before it wins 48.3% of 4-player games (400 games, ±5).
+
+These lost or tied when Power margin was the score: searching card plays, playouts to the game's end, Hard playing on in the playouts in place of Medium, the top 12 or every candidate, a win worth 30 instead of 10, scoring against the Rivals' mean Power, Guild cards held worth 2 or 4 Power at the playout's end, and playing Court decisions a chapter further. A model fit to the search's own playouts gained 1.5 points for Hard alone and lost 3.4 under search.

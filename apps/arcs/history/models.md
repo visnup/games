@@ -55,6 +55,17 @@ One seat of it against a table of the Hard before it:
 | 4       |   400 | 48.3% |      25.0% |
 | 5       |   300 | 36.0% |      20.0% |
 
+The committed version, 1,000 games each. The last row is the Hard before it, on 2,000 games:
+
+| field              | 4 players | 3 players | 2 players |
+| ------------------ | --------: | --------: | --------: |
+| Hard               |     66.4% |     75.7% |     85.6% |
+| Hard, L&L          |     75.7% |     78.5% |     86.1% |
+| the league         |     97.6% |     99.6% |     99.8% |
+| the league, before |     91.0% |     97.4% |     99.2% |
+
+At a 4-player table with three of it, the person's wait between their picks was 0.5 s at the median, 2.5 s at the 90th percentile and 5.0 s at most (3 games, one core of a busy machine).
+
 ### Before the learned judge
 
 Against a Hard field on 2026-12-06 (1,000 or 2,000 games each):

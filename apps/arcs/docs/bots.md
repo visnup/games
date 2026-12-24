@@ -26,6 +26,11 @@ Online, Medium is `defaultPolicy` (`players.ts`). Hard is `expert` (`search.ts`)
 - `--hard` plays `hard` everywhere and samples only the decisions it leaves to the rules.
 - 300 games of 4 take 5 minutes on 8 cores. A rule from it still needs the league.
 
+## `scripts/people.ts`
+
+- It plays out people's picks in online games against Medium's pick at the same decision, on the same 96 redeals. Bots' picks in those games are the control.
+- `node scripts/people.ts dataset/people/<date>.json --out dataset/people/gaps.json` takes 3.5 minutes for 305 games.
+
 ## Hard's models: `learned.ts` and `hard.ts`
 
 - `board` and `option` turn a card decision (leading, following or seizing) into numbers. `learned(forest)` is the default with those decisions ranked by LightGBM trees.
@@ -44,9 +49,10 @@ Online, Medium is `defaultPolicy` (`players.ts`). Hard is `expert` (`search.ts`)
 
 ## The search: `search.ts`
 
-- `search(k, deals)` plays its models' top `k` actions out on `deals` redeals (`redeal`) to the end of the chapter. Everyone plays the default after. It scores a playout by Power margin. `campaignSearch` and the Review race the same way (`drop`).
-- `expert`, the online Hard, searches only action decisions. It races its top 8 on up to 64 redeals, 8 at a time. It drops an option once it's 2 standard errors behind the leader. The action model's pick wins if it's still racing at the end.
-- A 4-player game of `expert` takes about 11 s on one core. Playouts are 94% to 97% of it.
-- Against a Hard field, `expert` wins 47.9%, 55.5% and 72.0% at 4, 3 and 2 players.
+- `search(k, deals, cards, rest)` plays its models' top `k` actions, Hard's top `cards` card plays, and every option of any other decision of up to `rest` out on `deals` redeals (`redeal`) to the end of the chapter. Everyone plays the default after. It scores a playout by `chance` (`chance.ts`). `campaignSearch` and the Review race the same way (`drop`).
+- `expert`, the online Hard, is `search(8, 64, 4, 12)`. It races options 8 redeals at a time. It drops an option once it's 2 standard errors behind the leader. The models' or the default's own pick wins if it's still racing at the end.
+- `chance` is a seat's chance of winning from the board as a chapter starts. `node scripts/basevalues.ts --n 200000` writes its rows, and `uv run scripts/basevalue.py` fits it. Then `node ../../packages/kit/pack.ts dataset/basevalue.json src/packed/chance.ts` packs it.
+- A 4-player game of `expert` takes about 15 s on one core. Playouts are most of it.
+- Against a Hard field, `expert` wins 66.4%, 75.7% and 85.6% at 4, 3 and 2 players. With Leaders & Lore it wins 75.7%, 78.5% and 86.1%.
 - Sims and the datasets still seat `hard`, which doesn't search.
 - Bots pick in `convex/games.ts`'s `bots` action. An action has 10 minutes. A mutation has only 1 second.
