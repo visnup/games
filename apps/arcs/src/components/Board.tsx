@@ -4,6 +4,7 @@ import { type Speed, SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
+import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
@@ -266,6 +267,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   const [laid, setLaid] = useState<{ n: number; at: number; dice: Dice } | null>(null);
   // a turn that ran out of actions, until its player confirms it
   const held = caught ? saved.held : undefined;
+  const router = useRouter();
   const confirm = useMutation(api.games.confirm);
   const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? (early?.decision ?? decision) : null;
   useEffect(() => {
@@ -552,11 +554,16 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
             <p className="m-0 mb-1 text-lg leading-snug font-semibold">{result ? result[0] : "The game ended"}</p>
             {result && <p className="mt-1 mb-2 text-sm text-pretty opacity-75">{result[1]}</p>}
             <Scores scoring={scores(picks)} game={game} who={who} />
-            {onNewGame && (
-              <button className="primary mt-3 w-full py-1.5" onClick={onNewGame}>
-                Start a new game
+            <div className="mt-3 flex gap-2">
+              {onNewGame && (
+                <button className="primary flex-1 py-1.5" onClick={onNewGame}>
+                  Start a new game
+                </button>
+              )}
+              <button className="quiet flex-1 py-1.5" onClick={() => router.push("/")}>
+                Home
               </button>
-            )}
+            </div>
             {seat >= 0 && (
               <div className="mt-3 border-t border-white/10 pt-3">
                 <Feedback game={saved._id} me={me} pick={saved.log.length - 1} rate prompt="How was it?" />

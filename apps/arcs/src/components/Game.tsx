@@ -1,4 +1,5 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
+import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { visit } from "../tables.ts";
@@ -140,7 +141,10 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
   return (
     <div className="grid min-h-dvh place-items-center p-4">
-      <section className="panel mx-auto w-full max-w-sm p-6">
+      <section className="panel relative mx-auto w-full max-w-sm p-6">
+        <Link href="/" className="absolute left-6 text-sm leading-9 opacity-75 hover:opacity-100">
+          ← Home
+        </Link>
         <h1 className="font-display mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
         <ul className="flex flex-col gap-2">
           {players.map((p) =>

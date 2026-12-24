@@ -14,8 +14,16 @@ import { useSky } from "../components/Sky";
 
 type Table = Omit<NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>, "table" | "finished">;
 
+/** A length of `ms` in its two largest units: "42m", "1h 5m" or "2d 3h". */
+function length(ms: number) {
+  const m = Math.round(ms / 60e3);
+  if (!(m > 0)) return "";
+  const [d, h] = [Math.floor(m / 1440), Math.floor(m / 60) % 24];
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+}
+
 /** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
-function summary({ campaign, leaders, seats, progress, winner, turn }: Table, me: string | null) {
+function summary({ campaign, leaders, seats, progress, winner, turn, time }: Table, me: string | null) {
   const seated = seats.filter((s) => s.id);
   // a table joined under an id this browser has since lost: its only person is you
   const you = seated.find((s) => s.id === me) ?? (seated.length === 1 ? seated[0] : undefined);
@@ -30,21 +38,22 @@ function summary({ campaign, leaders, seats, progress, winner, turn }: Table, me
     winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? `Act ${["I", "II", "III"][progress.act - 1]}` : `Chapter ${progress.chapter}`);
   // a game against only bots always waits on you
   const yours = people.length > 0 && winner === undefined && !!you && turn !== undefined && seats[turn] === you;
-  return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours };
+  return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours, time: length(time) };
 }
 
 /** Tables or games, one a row, each a link to `/<table>`. */
 function Tables({ rows, remove }: { rows: ({ table: string; at: number } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
   return (
-    <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-2 gap-y-0.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto_auto]">
-      {rows.map(({ table, at, kind, company, standing, yours }) => (
+    <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs">
+      {rows.map(({ table, at, kind, company, standing, yours, time }) => (
         <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
           <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
-            <span className="max-w-24 truncate text-sm font-semibold">{table}</span>
-            <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
+            <span className="max-w-32 truncate text-sm font-semibold">{table}</span>
+            <span className={yours ? "font-semibold" : "opacity-75"}>{standing}</span>
+            <span className="text-right whitespace-nowrap opacity-50">{time}</span>
+            <span className="whitespace-nowrap opacity-75">{kind}</span>
             <span className="opacity-75">{company}</span>
-            <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
-            <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+            <span className="text-right whitespace-nowrap opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
           </Link>
           {remove && (
             <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">

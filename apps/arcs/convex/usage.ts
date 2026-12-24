@@ -55,6 +55,8 @@ const summary = (g: Doc<"games">) => ({
   progress: g.progress,
   winner: g.winner,
   turn: g.turn,
+  /** From the start to the last pick, in ms. */
+  time: (g.last ?? g._creationTime) - g._creationTime,
 });
 
 /** Each table's newest game: what kind it is, who sits at it and how far it got, for the home page's list of your tables. `finished` is the table's games before it that a review can open, by number. */
