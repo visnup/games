@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { Campaign } from "./campaign.ts";
 import { campaignExpert } from "./campaign-search.ts";
+import { easy } from "./easy.ts";
 import { fated } from "./fated.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { defaultPolicy } from "./players.ts";
@@ -61,6 +62,7 @@ console.log(
     base: engine("base", 60),
     leaders: engine("leaders", 60),
     campaign: engine("campaign", 10),
+    easy: bot(easy, false, 4000),
     medium: bot(defaultPolicy, false, 4000),
     "campaign medium": bot(fated(), true, 300),
     ...(!process.argv.includes("--no-hard") && { hard: bot(expert, false, 60), "campaign hard": bot(campaignExpert, true, 15) }),

@@ -2,8 +2,8 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { playersTable } from "kit/players.ts";
 
-/** A bot's kind: medium (the default player) or hard (the learned one with search, `src/search.ts`). */
-export const bot = v.union(v.literal("default"), v.literal("hard"));
+/** A bot's kind: easy (`src/easy.ts`), medium (the default player) or hard (the learned one with search, `src/search.ts`). */
+export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
 
 /** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. */
 export const settings = { bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean(), hints: v.optional(v.boolean()) };

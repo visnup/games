@@ -10,7 +10,7 @@ The same engine plays millions of games against itself. What it learned is in tw
 ## The online game
 
 - **Start a table** on the front page. The table's name is its address. Send it to friends, and they join by opening it.
-- **Seats.** Each seat is a person or a bot. Medium plays the base guide's cheat sheet. Hard is the strongest player here: it plays by learned models and searches its best options on many deals of the hidden cards.
+- **Seats.** Each seat is a person or a bot. Easy is for a first game. It plays Medium's rules without the Prelude, and it battles only when it has twice the ships or no ship defends. Campaigns don't offer it. Medium plays the base guide's cheat sheet. Hard is the strongest player here: it plays by learned models and searches its best options on many deals of the hidden cards.
 - **Games.** A table plays the base game at 2 to 5 players, with or without Leaders & Lore. It also plays the Blighted Reach campaign at 2 to 4.
 - **Playing.** Your options are listed under the board. You pick moves and battles on the map. Each card's name shows its image on hover. You can undo your picks back to the last one that drew something hidden, like a die or a Court card, or to another person's pick.
 - **Hints.** The Hint button shows what Medium would do. A table can turn it on or off before a game starts. It starts on for one person, and off for two or more.

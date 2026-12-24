@@ -11,6 +11,9 @@
 
 - 2026-12-24: 360 changes to the order of the action steps for the seat holding Rebel, and the same for Feastbringer, 2,000 games at each player count. Rebel skipping `gate` gained 3.5, 1.6 and 2.9 points at 4, 3 and 2 players on fresh games (50,000 each, ±0.6), and Medium has it now. Influencing before battling at 3 or more pips too added 0.5 to 0.9 more, not adopted. Feastbringer's best four all tied on fresh games.
 
+- 2026-12-24, the online Easy (`easy.ts`). One Medium against two of a candidate, at 3 players, where a fair share is 33%: 51% against Medium without its Prelude, 58% against one that battles only fleets half its size, 70% with both, and 55% with both but still hitting undefended buildings. I took the last, from a Fable review: at 0.8 battles a game, the one with both and no raids sat still. Its ships moved out and straight back in 17% of its turns with moves, since it turns down battles that Medium takes. Moving only somewhere better ended that. It gained 2.1 points at 3 players.
+- 2026-12-24, Easy's rule against out-and-back moves, tried on Medium: it lost 0.9, 2.6 and 2.3 points against the league at 4, 3 and 2 players, and 0.6, 2.1 and 2.7 with Leaders & Lore (40,000 games each, ±0.7).
+
 ## The guide
 
 What changed in `GUIDE-BASE.md`'s numbers, and why. The guide itself keeps only how things stand.

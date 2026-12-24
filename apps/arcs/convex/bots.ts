@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { replay, setup } from "../src/replay.ts";
 import { campaignExpert } from "../src/campaign-search.ts";
+import { easy } from "../src/easy.ts";
 import { expert } from "../src/search.ts";
 import { internal } from "./_generated/api.js";
 import { internalAction } from "./_generated/server.js";
@@ -15,7 +16,7 @@ export const play = internalAction({
     const start = Date.now();
     let made: number[];
     try {
-      ({ made } = replay(setup(game), log, { hard: expert, "campaign hard": campaignExpert }));
+      ({ made } = replay(setup(game), log, { easy, hard: expert, "campaign hard": campaignExpert }));
     } catch (e) {
       await ctx.runMutation(internal.errors.bot, { message: String(e), stack: e instanceof Error ? e.stack : undefined, game: id });
       throw e;

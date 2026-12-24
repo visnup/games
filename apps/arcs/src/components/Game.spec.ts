@@ -281,8 +281,13 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(b.getByRole("button", { name: "Hard", pressed: true })).toHaveCount(1);
   await expect(b.getByLabel("Leaders & Lore")).toBeChecked();
   await b.getByRole("button", { name: "Remove bot" }).last().click();
-  await b.getByLabel("The Blighted Reach").check();
   await expect(a.getByRole("button", { name: "Remove bot" })).toHaveCount(1);
+  await a.getByRole("button", { name: "Easy" }).click();
+  await expect(b.getByRole("button", { name: "Easy", pressed: true })).toHaveCount(1);
+  await b.getByLabel("The Blighted Reach").check();
+  // campaigns have no Easy bot
+  await expect(a.getByRole("button", { name: "Easy" })).toHaveCount(0);
+  await expect(a.getByRole("button", { name: "Medium", pressed: true })).toHaveCount(1);
   await expect(a.getByLabel("The Blighted Reach")).toBeChecked();
 });
 

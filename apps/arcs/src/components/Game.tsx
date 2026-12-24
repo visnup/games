@@ -162,17 +162,19 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             <li key={`bot${i}`} className={row}>
               <span className="flex-1">Bot</span>
               <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
-                {(Object.keys(LEVELS) as Level[]).map((level) => (
-                  <button
-                    key={level}
-                    aria-pressed={level === kind}
-                    title={LEVELS[level].title}
-                    className={`rounded-md px-2 py-0.5 text-sm transition-colors ${level === kind ? "bg-white font-semibold text-black" : "bg-transparent text-white/70 hover:text-white"}`}
-                    onClick={() => set({ bots: bots.map((k, j) => (j === i ? level : k)) })}
-                  >
-                    {LEVELS[level].name}
-                  </button>
-                ))}
+                {(Object.keys(LEVELS) as Level[])
+                  .filter((level) => !campaign || level !== "easy")
+                  .map((level) => (
+                    <button
+                      key={level}
+                      aria-pressed={level === kind}
+                      title={LEVELS[level].title}
+                      className={`rounded-md px-2 py-0.5 text-sm transition-colors ${level === kind ? "bg-white font-semibold text-black" : "bg-transparent text-white/70 hover:text-white"}`}
+                      onClick={() => set({ bots: bots.map((k, j) => (j === i ? level : k)) })}
+                    >
+                      {LEVELS[level].name}
+                    </button>
+                  ))}
               </span>
               <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Remove bot" title="Remove bot" onClick={() => set({ bots: bots.filter((_, j) => j !== i) })}>
                 ✕
@@ -195,7 +197,13 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
-          <input type="checkbox" className="size-4" checked={campaign} disabled={!campaign && players.length > 4} onChange={(e) => set({ campaign: e.target.checked })} />
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={campaign}
+            disabled={!campaign && players.length > 4}
+            onChange={(e) => set({ campaign: e.target.checked, ...(e.target.checked && { bots: settings.bots.map((k) => (k === "easy" ? "default" : k)) }) })}
+          />
         </label>
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile

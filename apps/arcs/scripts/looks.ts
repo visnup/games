@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { easy } from "../src/easy.ts";
 import { Game, mulberry32, type Policy } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
 import { defaultPolicy } from "../src/players.ts";
@@ -7,7 +8,7 @@ import { defaultPolicy } from "../src/players.ts";
 // actions go to, when ambitions are declared, how battles roll and how games end.
 
 const { values: args } = parseArgs({ options: { n: { type: "string", default: "500" }, players: { type: "string", default: "4,3,2" }, bot: { type: "string", default: "hard" } } });
-const bot: Policy = args.bot === "hard" ? hard : defaultPolicy;
+const bot: Policy = args.bot === "hard" ? hard : args.bot === "easy" ? easy : defaultPolicy;
 const pct = (x: number, of: number) => `${((100 * x) / of).toFixed(1)}%`;
 
 for (const players of args.players.split(",").map(Number)) {
@@ -44,7 +45,7 @@ for (const players of args.players.split(",").map(Number)) {
     power += sorted[0];
     margin += sorted[0] - sorted[1];
   }
-  console.log(`\n${n} games of ${players} among ${args.bot === "hard" ? "Hard" : "Medium"} bots`);
+  console.log(`\n${n} games of ${players} among ${args.bot === "hard" ? "Hard" : args.bot === "easy" ? "Easy" : "Medium"} bots`);
   console.log(`chapters ${(chapters / n).toFixed(2)}, winner's Power ${(power / n).toFixed(1)}, ahead of second by ${(margin / n).toFixed(1)}`);
   console.log(`card plays: ${[...plays].map(([k, v]) => `${k} ${pct(v, cardDecisions)}`).join(", ")}; seizes ${(seizes / n).toFixed(2)} a game`);
   console.log(

@@ -1,6 +1,6 @@
 # The bots
 
-Online, Medium is `defaultPolicy` (`players.ts`). Hard is `expert` (`search.ts`). In a campaign, Medium is `fated` and Hard is `campaignExpert` ([`campaign.md`](campaign.md)). `history/models.md` and `history/medium.md` have the settings that led here and the variations that lost.
+Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `defaultPolicy` (`players.ts`). Hard is `expert` (`search.ts`). In a campaign, Medium is `fated` and Hard is `campaignExpert` ([`campaign.md`](campaign.md)). `history/models.md` and `history/medium.md` have the settings that led here and the variations that lost.
 
 ## Medium: `players.ts`
 
@@ -10,9 +10,16 @@ Online, Medium is `defaultPolicy` (`players.ts`). Hard is `expert` (`search.ts`)
 - `scripts/bench.ts` plays 4-player games of Medium against the league on one core: about 1.4 ms a game. A 2-player game takes about 0.75 ms. `sim.ts` prints the time a game across all 20 cores, about 0.15 ms.
 - `scripts/hardbench.ts --test default|hard|expert` times games with one player in every seat and hashes them. The online Hard's playouts are Medium games. So Medium's speed is the search's.
 
+## Easy: `easy.ts`
+
+- It's Medium without the 7 steps that act in the Prelude. It battles a fleet at most half the size of its own, or buildings no ship defends. It never raids past a ship.
+- It moves only to a planet with more Rival cities to tax or room to build, or from an idle planet to a gate. So its ships never move out and straight back in a turn. Medium's do in 13% to 14% of its turns with moves.
+- Medium picks at random when no step answers. Easy leaves battles, moves, Prelude actions and spending out of that.
+- At 4, 3 and 2 players, one Easy at a table of Medium wins 14.9%, 19.0% and 32.2%. One Medium at a table of Easy wins 40.0%, 52.7% and 68.4% (12,000 games each).
+
 ## The league: `scripts/sim.ts` and `scripts/variants.ts`
 
-- `scripts/sim.ts` seats one player against a field and prints its win rate. `--test` and `--field` take `random`, `default`, `league`, a variant, or `-step` for the default without that step. `--test` takes a comma-separated list.
+- `scripts/sim.ts` seats one player against a field and prints its win rate. `--test` and `--field` take `random`, `easy`, `default`, `league`, a variant, or `-step` for the default without that step. `--test` takes a comma-separated list.
 - `--drops` measures every step by dropping it. `--variants` plays every entry in `scripts/variants.ts`. Both play against defaults.
 - `hard+<name>` seats the card model with `<name>` making the rest. `hard@<model.json>` seats the card model with that action model. `sim.ts` seats `hard`, or a model's JSON by its path.
 - `scripts/variants.ts` holds `LEAGUE`, a default from every version (`v1` to today's). It rebuilds them from today's steps and the old ones in `PREVIOUS`. A `league` field seats them in turn.

@@ -49,7 +49,7 @@ const unanswered = (f: Note) => !!f.text && !f.reply;
 /** How many seats, the people with names, then the bots by level: "3p: Ann, 2H". One unnamed person against one level is "4p: Hard". */
 const seated = (g: Row) => {
   const named = g.seats.flatMap((s) => (!s.bot && s.name ? [s.name] : []));
-  const bots = (["default", "hard"] as const).flatMap((level) => {
+  const bots = (["easy", "default", "hard"] as const).flatMap((level) => {
     const k = g.seats.filter((s) => s.bot === level).length;
     const { name } = LEVELS[level];
     return k ? [!named.length && k === g.seats.length - 1 ? name : `${k}${name[0]}`] : [];
@@ -288,7 +288,7 @@ function Progress({ games }: { games: Row[] }) {
 
 const over = (g: Row) => g.winner !== undefined;
 const bySeats = (g: Row) => `${g.seats.length} seats`;
-const strongest = (g: Row) => (g.seats.some((s) => s.bot === "hard") ? "Hard" : g.seats.some((s) => s.bot) ? "Medium" : "No bots");
+const strongest = (g: Row) => (g.seats.some((s) => s.bot === "hard") ? "Hard" : g.seats.some((s) => s.bot === "default") ? "Medium" : g.seats.some((s) => s.bot) ? "Easy" : "No bots");
 
 /** Each level's games against bots, then the same games by how many seats: "Medium", "Medium, 2 seats", "Medium, 3 seats". */
 const byLevel = (games: Row[]) =>
@@ -297,7 +297,7 @@ const byLevel = (games: Row[]) =>
     return [[level, gs] as const, ...[2, 3, 4, 5].map((n) => [`${level}, ${n} seats`, gs.filter((g) => g.seats.length === n)] as const)].filter(([, gs]) => gs.length);
   });
 /** Each level's color at 2 to 5 seats. */
-const SHADES: Record<string, string[]> = { Medium: ["#237a35", "#3ca951", "#86d494", "#cdf0d3"], Hard: ["#c2407c", "#ff8ab7", "#ffb8d3", "#ffe0ec"] };
+const SHADES: Record<string, string[]> = { Easy: ["#2f5fa8", "#4c8ae0", "#93baf0", "#d3e3fa"], Medium: ["#237a35", "#3ca951", "#86d494", "#cdf0d3"], Hard: ["#c2407c", "#ff8ab7", "#ffb8d3", "#ffe0ec"] };
 
 /** Each finished base or Leaders & Lore game's best person's Power minus its best bot's, by the table's strongest bot and its seats: more seats play to less Power. */
 function Margins({ margins }: { margins: { level: string; seats: number; margin: number }[] }) {

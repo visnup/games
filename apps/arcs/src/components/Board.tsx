@@ -33,6 +33,7 @@ import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateIm
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
+  easy: { name: "Easy", title: "For a first game: it keeps its turns simple and battles only when the odds are plain" },
   default: { name: "Medium", title: "The default player's rules" },
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };

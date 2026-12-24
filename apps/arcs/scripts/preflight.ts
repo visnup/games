@@ -7,6 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { campaignExpert } from "../src/campaign-search.ts";
+import { easy } from "../src/easy.ts";
 import { expert } from "../src/search.ts";
 import { check, report, type Saved } from "./export.ts";
 
@@ -17,7 +18,7 @@ const live: { game: Saved; log: number[] }[] = JSON.parse(
 const start = Date.now();
 const problems = live.flatMap(({ game, log }, k) => {
   if (k % 10 === 0 && k) process.stderr.write(`preflight: ${k} of ${live.length} after ${Math.round((Date.now() - start) / 1e3)}s\n`);
-  return check(game, log, { hard: expert, "campaign hard": campaignExpert });
+  return check(game, log, { easy, hard: expert, "campaign hard": campaignExpert });
 });
 // a bot's turn the server hasn't taken yet is usually one it's taking right now
 const broken = problems.filter((p) => p.kind !== "bot turn not taken");
