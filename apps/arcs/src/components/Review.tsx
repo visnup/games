@@ -96,8 +96,8 @@ const than = (r: Reviewed) => (r.lost ? r.best : r.first);
 
 /**
  * Each player's Power at the end of each chapter, as each play left it, and where they really
- * ended. On `seat`'s line, a red mark rises to what another play had, and a blue one drops to what
- * Hard's first choice had. A click shows the board: before `seat`'s play, or after anyone else's.
+ * ended. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
+ * what it gained over Hard's first choice. A click shows the board: before `seat`'s play, or after anyone else's.
  * On a touch screen the first tap shows the play in words.
  */
 function Lines({
@@ -120,13 +120,17 @@ function Lines({
   show: (n: number) => void;
 }) {
   const [w, setW] = useState(352);
-  const [h, left, top, bottom] = [125, 20, 8, 18];
+  const [h, left, top, bottom] = [165, 20, 8, 58];
   const hi = Math.max(10, ...power, ...lines.flatMap((p) => p.power));
   const at = new Map(all.map((a, i) => [a.n, i]));
   const step = (w - left) / (all.length + 1);
   const px = (j: number) => left + (j + 0.5) * step;
   const x = (n: number) => px(at.get(n)!);
   const y = (v: number) => top + ((hi - Math.min(hi, Math.max(0, v))) * (h - top - bottom)) / hi;
+  // the whiskers, in the space under the chapters
+  const up = Math.max(0, ...plays.map((r) => (r.lost ? 0 : r.beat)));
+  const down = Math.max(0, ...plays.map((r) => r.lost));
+  const dy = (v: number) => h - 4 - (32 * (v + down)) / Math.max(5, up + down);
   const [hover, setHover] = useState<number | null>(null);
   const tapped = useRef<number | null>(null);
   const firsts = all.flatMap((a, j) => (!j || all[j - 1].chapter !== a.chapter ? [j] : []));
@@ -152,7 +156,7 @@ function Lines({
           </g>
         ))}
         {firsts.map((j) => (
-          <text key={j} x={px(j)} y={h - 4} textAnchor="middle" className="fill-white/60 text-[9px]">
+          <text key={j} x={px(j)} y={h - bottom + 14} textAnchor="middle" className="fill-white/60 text-[9px]">
             {all[j].chapter}
           </text>
         ))}
@@ -170,10 +174,16 @@ function Lines({
               strokeLinejoin="round"
             />
           ))}
-        {lines.map((p) => {
-          const r = p.seat === seat && plays.find((r) => r.n === p.n);
-          return r && size(r) > 0 && <line key={p.n} x1={x(p.n)} x2={x(p.n)} y1={y(p.power[seat])} y2={y(p.power[seat] + (r.lost || -r.beat))} stroke={r.lost ? "#ff8a8a" : "#7fb3ff"} strokeWidth={2} />;
-        })}
+        {plays.length > 0 && <line x1={left} x2={w} y1={dy(0)} y2={dy(0)} stroke="white" strokeOpacity={0.4} />}
+        {[up, -down].map(
+          (v) =>
+            Math.abs(v) >= 1 && (
+              <text key={v} x={left - 4} y={dy(v) + 3} textAnchor="end" className="fill-white/60 text-[9px]">
+                {signed(v).replace(/\.\d/, "")}
+              </text>
+            ),
+        )}
+        {plays.map((r) => size(r) > 0 && <line key={r.n} x1={x(r.n)} x2={x(r.n)} y1={dy(0)} y2={dy(r.lost ? -r.lost : r.beat)} stroke={r.lost ? "#ff8a8a" : "#7fb3ff"} strokeWidth={2} />)}
         {lines.map((p) => (
           <rect
             key={p.n}
@@ -193,7 +203,7 @@ function Lines({
             }}
           />
         ))}
-        {p && <line x1={x(p.n)} x2={x(p.n)} y1={top} y2={h - bottom} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
+        {p && <line x1={x(p.n)} x2={x(p.n)} y1={top} y2={h} stroke="white" strokeOpacity={0.35} pointerEvents="none" />}
       </svg>
       <p className="m-0 min-h-[2.6em] text-xs opacity-75">
         {p ? (
@@ -202,7 +212,7 @@ function Lines({
             <WithIcons text={`${p.say}${r && r.lost ? `. Better: ${r.best}, ${signed(r.lost)}` : r && r.beat ? `, ${signed(r.beat)} over Hard's first choice` : ""}`} />
           </>
         ) : (
-          "Each player's Power at the end of the chapter, as each play left it. Red marks where another play did better, and blue where this one beat Hard's first choice."
+          "Each player's Power at the end of the chapter, as each play left it. Below, red is the Power a better play would have gained, and blue what this one gained over Hard's first choice."
         )}
       </p>
     </div>
