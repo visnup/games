@@ -9,6 +9,8 @@
 - 2026-12-24: 22 rules tried from those games tied or lost against the league. People hold twice as many starports as Medium and declare half again as often. A rule that builds a second or third starport before cities lost 1 to 8 points. Building them after cities tied. Declaring any tie, or an ambition Medium trails by 1, tied with a big hand and lost up to 3.6 points with a small one.
 - 2026-12-24: 506 changes to the order of Medium's action steps, each in one situation such as "on the last pip" or "in chapter 1", played 6,000 games at 3 and at 4 players. None passed 3 standard errors. The best 5 and 3 more played 100,000 games each at both counts. The best combination, tax before building and move before influencing at 3 or more pips, gained 0.5 and 0.2 points (±0.4).
 
+- 2026-12-24: 360 changes to the order of the action steps for the seat holding Rebel, and the same for Feastbringer, 2,000 games at each player count. Rebel skipping `gate` gained 3.5, 1.6 and 2.9 points at 4, 3 and 2 players on fresh games (50,000 each, ±0.6), and Medium has it now. Influencing before battling at 3 or more pips too added 0.5 to 0.9 more, not adopted. Feastbringer's best four all tied on fresh games.
+
 ## The guide
 
 What changed in `GUIDE-BASE.md`'s numbers, and why. The guide itself keeps only how things stand.

@@ -400,8 +400,11 @@ export const STEPS = {
    * Otherwise move every fresh ship into a neighboring gate no Rival holds, the most ships first.
    * From playouts: +0.1, +0.4 and +3.6 points at 4, 3 and 2 players against the league (80,000 games
    * at 2 and 3, 40,000 at 4). Moving into gates before the move step lost 30 to 41 points.
+   * Rebel moves 2 ships at a time, so it only splits its fleet: holding Rebel, staying gained 3.5,
+   * 1.6 and 2.9 points (50,000 games each).
    */
   gate(g, d) {
+    if (g.is(d.seat, "LEAD05")) return undefined;
     return best(d, "move", (c) => {
       if (c.damaged || !c.fresh || c.fresh !== g.fresh[c.from][d.seat] || !isGate(c.to)) return null;
       return g.players.some((q) => q.seat !== d.seat && g.fresh[c.to][q.seat]) ? null : c.fresh;

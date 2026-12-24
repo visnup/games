@@ -263,7 +263,7 @@ Each card needs its own play, and the table assumes the bots' play below. Each n
 - **Sprinter Drives:** turn down the extra move unless you meant to go further. Taking it after every move carried ships past where they meant to stop, and cost 7 to 14 points.
 - **Living Structures:** nurture for resources you want. Prune a starport into a city on the planet whose resource you want most, and don't prune otherwise. Those plays took it from -1.6 points to +6.7 at 4 players.
 - **Galactic Rifles:** no rule for firing helped. Never firing cost 1.2 points, and firing from the most fresh ships cost 2.7.
-- **Rebel:** it rolls 2 extra dice in every battle, so battle with any fresh ships, whatever the odds look like. That gained 3.6, 4.7 and 9.3 points at 4, 3 and 2 players. Hard's own battle choices do better still.
+- **Rebel:** it rolls 2 extra dice in every battle, so battle with any fresh ships, whatever the odds look like. That gained 3.6, 4.7 and 9.3 points at 4, 3 and 2 players. Hard's own battle choices do better still. Don't move spare ships out to empty gates, since it moves only 2 at a time and splits its fleet. Staying gained 3.5, 1.6 and 2.9 points.
 - **Feastbringer:** it must give away a Guild card to declare, but declare anyway. Never declaring cost 6.9 points at 4 players.
 - **Warrior:** it scores Empath at second place's Power even when first, so don't declare Empath. That gained 0.6 to 2.9 points for Medium and 0.8 to 1.0 for Hard.
 - **Elder:** its Just does the same to Tyrant, so don't declare Tyrant. That gained 0.2 to 2.0 points for Medium and 0.5 to 1.9 for Hard. Influencing any card with Beloved, as Bold does, tied.
