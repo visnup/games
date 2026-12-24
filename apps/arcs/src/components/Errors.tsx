@@ -17,8 +17,11 @@ function report(convex: ConvexReactClient, e: unknown) {
     e instanceof ConvexError ? `${e.message.split("\n")[0].replace(/ \[Request ID: \w+\]/, "")}: ${typeof e.data === "string" ? e.data : JSON.stringify(e.data)}` : e instanceof Error ? e.message : String(e);
   // a script from another origin, whose details the browser hides
   if (message === "Script error." || sent.has(message)) return;
+  const stack = e instanceof Error ? e.stack : undefined;
+  // a script that an app's built-in browser adds, like Instagram's
+  if (stack?.includes("iabjs://") && !stack.includes(location.origin)) return;
   sent.add(message);
-  convex.mutation(api.errors.report, { where: "client", message, stack: e instanceof Error ? e.stack : undefined, url: location.href, game: onScreen, built: Number(process.env.BUILT) }).catch(() => {});
+  convex.mutation(api.errors.report, { where: "client", message, stack, url: location.href, game: onScreen, built: Number(process.env.BUILT) }).catch(() => {});
 }
 
 /** Reports every uncaught error and rejection. A render that throws shows a way out in place of a blank page. */

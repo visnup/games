@@ -159,6 +159,13 @@ test("seizing waits behind an option", async ({ page }) => {
   await undo.click();
   await box.getByRole("button", { name: "End my turn" }).click();
   await expect(seize).toBeHidden();
+  // a double click sends a second, late undo
+  const errors: Error[] = [];
+  page.on("pageerror", (e) => errors.push(e));
+  await undo.click();
+  await page.getByRole("button", { name: "Undo", exact: true }).evaluate((b: HTMLElement) => (b.click(), b.click()));
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
 });
 
 test("plays a last chapter against Hard, then starts a new game", async ({ page }) => {

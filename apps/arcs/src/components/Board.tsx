@@ -259,7 +259,11 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     const before = picks[k - 1]?.choice;
     return !(all[i + 1] === k - 1 && before.kind === "seize" && !before.card);
   });
-  const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to }));
+  // a double click, or a pick sent just after a bot's
+  const late = (e: unknown) => {
+    if (!(e instanceof ConvexError && ["that decision has been made", "that pick can't be taken back"].includes(e.data))) throw e;
+  };
+  const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to }).catch(late));
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
@@ -276,13 +280,9 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     return () => showing();
   }, [saved._id]);
   const stale = useUpdate(saved.campaign ? "campaign" : saved.leaders ? "leaders" : "base", seat >= 0 && caught && (held === undefined ? decision?.seat === seat : held === seat), saved.log.length);
-  // a double click, or a pick sent just after a bot's
-  const made = (e: unknown) => {
-    if (!(e instanceof ConvexError && e.data === "that decision has been made")) throw e;
-  };
   const chooseAll = (picks: number[]) => {
     const [choice, ...then] = early ? [early.pass, ...picks] : picks;
-    return decide({ game: saved._id, player: me!, n, choice, then }).catch(made);
+    return decide({ game: saved._id, player: me!, n, choice, then }).catch(late);
   };
   const choose = (i: number) => chooseAll([i]);
   const [open, setOpen] = useState(true);
