@@ -332,6 +332,10 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
   const lying = !rolling && laid?.n === at && viewing === null && (mine ? picking.to === null && (picking.at ?? onward(mine)) === laid.at : at < end);
+  const stays = useMemo(() => rolling && hitting(replay(people, saved.log.slice(0, at + 1)).decision), [rolling, people, saved.log, at]);
+  // a battle's dice stay on the map while its hits land
+  const landed = !rolling && viewing === null && !!replayed.game.battle?.rolled && hitting(decision);
+  const threw = landed ? picks.findLastIndex((p, k) => k < at && p.lines.some((l) => l.startsWith("die "))) : at;
   /** The middle of the map that's in view, above the box. */
   const middle = (): [number, number] => {
     const map = frame.current!.getBoundingClientRect();
@@ -455,18 +459,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         </div>
       </div>
       <Replies game={saved._id} />
-      {(rolling || lying) && (
-        <Roll
-          dice={rolling ? thrown : spread(laid!.dice)}
-          rolled={rolling ? at : undefined}
-          roll={picks[at]?.roll}
-          intercept={picks[at]?.intercept}
-          title={rolling && <Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
-          sound={sound}
-          center={middle}
-          onDone={() => setShown(at + 1)}
-        />
-      )}
       {feedback && (
         <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
@@ -614,6 +606,20 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           </button>
         )}
       </section>
+      {(rolling || landed || lying) && (
+        <Roll
+          dice={rolling ? thrown : landed ? dice(picks, threw) : spread(laid!.dice)}
+          rolled={rolling || landed ? threw : undefined}
+          roll={picks[threw]?.roll}
+          intercept={picks[threw]?.intercept}
+          title={rolling && <Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
+          sound={sound}
+          center={middle}
+          stays={stays}
+          landed={landed}
+          onDone={() => setShown(at + 1)}
+        />
+      )}
       <div
         className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
       >

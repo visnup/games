@@ -77,7 +77,7 @@ const LIE = 0.5;
 const BEAT = 0.22;
 const HOLD = 0.7;
 
-/** `dice` on the map. While `rolled` is undefined they lie there. Each new `rolled` throws the fresh ones, then shows what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. `center` is where to lie, in the window. */
+/** `dice` on the map. While `rolled` is undefined they lie there. Each new `rolled` throws the fresh ones, then shows what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. With `stays`, the dice don't fade out first. While `landed`, the dice and what they came to stay, still. `center` is where to lie, in the window. */
 export function Roll({
   dice,
   rolled,
@@ -86,6 +86,8 @@ export function Roll({
   title,
   sound,
   center,
+  stays,
+  landed,
   onDone,
 }: {
   dice: Laid[];
@@ -95,6 +97,8 @@ export function Roll({
   title?: ReactNode;
   sound: boolean;
   center?: () => [number, number];
+  stays?: boolean;
+  landed?: boolean;
   onDone?: () => void;
 }) {
   const added = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
@@ -120,14 +124,22 @@ export function Roll({
       removeEventListener("scroll", put);
     };
   }, []);
+  // the box below grows for the hits, so the dice slide to the new middle
+  useLayoutEffect(() => {
+    if (!landed) return;
+    const from = host.current!.offsetTop;
+    put();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    host.current!.animate({ translate: [`-50% calc(-50% + ${from - host.current!.offsetTop}px)`, "-50% -50%"] }, { duration: 300, easing: "ease-out" });
+  }, [landed]);
   useEffect(() => {
     table.current = diceTable(host.current!, matchMedia("(prefers-reduced-motion: reduce)").matches);
     return () => table.current!.clear();
   }, []);
   const done = useEffectEvent(() => onDone?.());
   const start = useEffectEvent(() => {
-    table.current!.lay(dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait);
-    if (rolled === undefined) return;
+    table.current!.lay(landed ? dice.map((d) => ({ ...d, fresh: false })) : dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait);
+    if (rolled === undefined || landed) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const hush = sound
       ? clatter(
@@ -136,7 +148,7 @@ export function Roll({
         )
       : undefined;
     const timeout = setTimeout(done, total * 1000);
-    const fade = onDone && host.current!.animate({ opacity: [1, 0] }, { delay: (total - 0.2) * 1000, duration: 200, fill: "forwards" });
+    const fade = onDone && !stays ? host.current!.animate({ opacity: [1, 0] }, { delay: (total - 0.2) * 1000, duration: 200, fill: "forwards" }) : undefined;
     return () => {
       hush?.();
       clearTimeout(timeout);
@@ -144,13 +156,13 @@ export function Roll({
     };
   });
   const kinds = dice.map((d) => d.kind).join();
-  useEffect(() => start(), [rolled, kinds]);
+  useEffect(() => start(), [rolled, kinds, landed]);
   return (
     <button
       ref={host}
       className="roll"
-      data-rolled={rolled !== undefined || undefined}
-      inert={rolled === undefined || !onDone}
+      data-rolled={(rolled !== undefined && !landed) || undefined}
+      inert={rolled === undefined || landed || !onDone}
       onClick={onDone}
       aria-label="Skip the roll"
       style={{ "--die": `min(${dice.length > 8 ? 3 : 4}rem, 10vw)` } as CSSProperties}
@@ -163,7 +175,7 @@ export function Roll({
       </span>
       <span key={rolled} className="flex min-h-[3.2rem] items-center justify-center gap-5 text-2xl font-bold">
         {rolled === undefined ? null : symbols.length ? (
-          <Tally roll={roll} intercept={intercept} className="size-8" delay={at} />
+          <Tally roll={roll} intercept={intercept} className="size-8" delay={landed ? undefined : at} />
         ) : (
           <span className="animate-[pop_0.35s_both] text-base opacity-75" style={{ animationDelay: `${at(0)}s` }}>
             Nothing
