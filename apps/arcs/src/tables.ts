@@ -17,6 +17,12 @@ export function visit(table: string) {
   localStorage.setItem(KEY, JSON.stringify([{ table, at: Date.now() }, ...rest].slice(0, 20)));
 }
 
+/** Takes `table` off the list, until its next visit. */
+export function forget(table: string) {
+  localStorage.setItem(KEY, JSON.stringify(visits(localStorage.getItem(KEY)).filter((v) => v.table !== table)));
+  dispatchEvent(new Event("storage")); // the browser tells only other tabs
+}
+
 export const subscribe = (changed: () => void) => {
   addEventListener("storage", changed);
   return () => removeEventListener("storage", changed);

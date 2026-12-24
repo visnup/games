@@ -8,7 +8,7 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
-import { snapshot, subscribe, visits } from "../tables.ts";
+import { forget, snapshot, subscribe, visits } from "../tables.ts";
 import { Replies } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
@@ -34,18 +34,23 @@ function summary({ campaign, leaders, seats, progress, winner, turn }: Table, me
 }
 
 /** Tables or games, one a row, each a link to `/<table>`. */
-function Tables({ rows }: { rows: ({ table: string; at: number } & Partial<ReturnType<typeof summary>>)[] }) {
+function Tables({ rows, remove }: { rows: ({ table: string; at: number } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
   return (
-    <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto]">
+    <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-2 gap-y-0.5 p-0 text-left text-xs sm:grid-cols-[auto_auto_1fr_auto_auto_auto]">
       {rows.map(({ table, at, kind, company, standing, yours }) => (
-        <li key={table} className="contents">
-          <Link href={`/${table}`} className="col-span-full -mx-2 grid grid-cols-subgrid items-baseline rounded-sm px-2 py-1 hover:bg-white/10">
+        <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
+          <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
             <span className="max-w-24 truncate text-sm font-semibold">{table}</span>
             <span className="whitespace-nowrap opacity-75 max-sm:row-start-2">{kind}</span>
             <span className="opacity-75">{company}</span>
             <span className={`whitespace-nowrap max-sm:text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
             <span className="text-right whitespace-nowrap opacity-50 max-sm:col-start-3 max-sm:row-start-2">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
           </Link>
+          {remove && (
+            <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">
+              ✕
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -98,7 +103,7 @@ export default function Home() {
         {tables.length > 0 && (
           <>
             <h2 className="label mt-8 mb-3">Your tables</h2>
-            <Tables rows={rows} />
+            <Tables rows={rows} remove={forget} />
             {finished.length > 0 && (
               <>
                 <h2 className="label mt-6 mb-3">Finished games to review</h2>

@@ -119,6 +119,20 @@ test("the home page says when a table waits on you", async ({ browser }) => {
   await expect(b.getByText("Your turn")).toBeVisible();
 });
 
+test("a table comes off your list until you open it again", async ({ page }) => {
+  const table = randomUUID();
+  await page.goto(`/${table}`);
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await expect(page.getByText(/\(you\)/)).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: `Remove ${table}` }).click();
+  await expect(page.getByRole("link", { name: table })).toHaveCount(0);
+  await page.goto(`/${table}`);
+  await expect(page.getByText(/\(you\)/)).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: table })).toBeVisible();
+});
+
 test("moves ships on the map", async ({ page }) => {
   test.setTimeout(8e3);
   await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
