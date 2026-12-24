@@ -92,3 +92,12 @@ Medium had no step for Force Beams' Guide, Survival Overrides' Martyr, Tyrant's 
 | Shaper             | +3.1, +1.2, +8.3 | +2.6, +1.2 (from a Cartel only)    |
 
 Each is within the noise, about ±1 point. Two first tries lost. Martyr wherever we kept a fresh ship took Survival Overrides to -4.2 and -5.4. Mythic from our own resources took the Shaper to -4.3 and -4.7.
+
+## Draft values again (2026-12-24)
+
+I remeasured `WORTH` after the lore fixes with `scripts/lore.ts`: Hard in every seat, drafting at random, 100,000 games at each count from 2 to 5, with 1 and 2 lore each.
+
+- With 2 lore each the values are about the same as with 1. The leaders' values correlate at 0.99 or better, and the lore cards' at 0.93 to 0.97. So one table, from the 1-lore games, serves both.
+- Predictive Sensors fell from +1.7, +1.0 and +2.7 points at 4, 3 and 2 players to -0.7, -0.8 and -0.3. The attacker now picks dice after its moves. Railgun Arrays fell from +4.7, +5.1 and +9.1 to +4.1, +4.2 and +6.9.
+- The table had no column for 5 players, so bots drafted at random there. Medium drafting by the new column gained 7.1 points over drafting at random with 1 lore each, and 8.3 with 2 (±0.3).
+- One Medium drafting by the new values against a table on the old ones gained 0.2, 0.4 and 0.9 points at 4, 3 and 2 players with 1 lore each, and 0.4, -0.1 and 1.0 with 2 (100,000 games each, ±0.3).

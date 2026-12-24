@@ -13,7 +13,7 @@
 - The campaign's lore deck holds all 28 lore cards. The campaign's setup says "Use the same lore deck as you use in the base game. You can add any lore cards you want from expansion packs."
 - The Shaper's Mythic types live in `game.mythic`, read through `game.planet(s)`.
 - `sim.ts --leaders` plays with them. So does a game online when the lobby's box is ticked.
-- Bots draft the card worth the most in `WORTH` (`players.ts`). `scripts/lore.ts` measures `WORTH` with Hard in every seat. The packed models never saw leaders or lore.
+- Bots draft the card worth the most in `WORTH` (`players.ts`). `scripts/lore.ts` measures `WORTH` with Hard in every seat, at 2 to 5 players. The packed models never saw leaders or lore.
 - A game's `Player.leader` and `Player.lore` hold the cards' ids. `game.is(seat, id)` and `game.knows(seat, id)` check them.
 - Ancient Holdings adds a seventh slot, `slots[6]`, at 4 keys (`RAID[6]`).
 - Gate Ports, Gate Stations and Cloud Cities build past a system's slots. So `buildings[s]` can be longer than `SLOTS[s]`. `raze` removes those buildings. It empties the others.

@@ -204,59 +204,59 @@ Trade a resource for a Relic with Relic Fence, unless that resource counts for a
 
 ### Leaders & Lore: draft by worth
 
-Take Anarchist or Overseer if you can, and Railgun Arrays among the lore. Avoid Feastbringer, and Rebel at 2 players. The table is each card's win rate less the average seat's, in points. It comes from 100,000 games at each player count on 2026-12-20, with Hard in every seat drafting at random from the base game's and the pack's cards (±0.4 to ±1.5 points):
+Take Anarchist or Overseer if you can, and Living Structures or Railgun Arrays among the lore. Avoid Feastbringer, and Rebel at 2 players. The table is each card's win rate less the average seat's, in points. It comes from 100,000 games at each player count on 2026-12-24, with Hard in every seat drafting at random from the base game's and the pack's cards (±0.4 to ±1.5 points). With 2 lore cards each, the values are about the same:
 
-| leader        | 4 players | 3 players | 2 players |
-| ------------- | --------: | --------: | --------: |
-| Anarchist     |     +11.1 |     +12.6 |      +8.4 |
-| Overseer      |      +7.2 |      +7.3 |      +7.9 |
-| Upstart       |      +4.7 |      +4.4 |      +1.8 |
-| Elder         |      +3.5 |      +4.2 |      +4.3 |
-| Mystic        |      +2.9 |      +1.9 |      +2.2 |
-| Agitator      |      +2.3 |      +3.3 |      +6.2 |
-| Shaper        |      +0.9 |      +0.5 |      +7.7 |
-| Quartermaster |      +0.3 |      +2.8 |      +2.4 |
-| Corsair       |      -0.1 |      +2.0 |      +1.4 |
-| Noble         |      -0.5 |      -1.5 |       0.0 |
-| Fuel-Drinker  |      -1.9 |      +0.1 |      +1.2 |
-| Demagogue     |      -3.3 |      -3.1 |      -5.2 |
-| Archivist     |      -3.4 |      -7.5 |      -2.9 |
-| Warrior       |      -4.8 |      -3.4 |      +0.3 |
-| Rebel         |      -7.4 |      -7.0 |     -16.3 |
-| Feastbringer  |     -11.6 |     -16.6 |     -19.7 |
+| leader        | 5 players | 4 players | 3 players | 2 players |
+| ------------- | --------: | --------: | --------: | --------: |
+| Anarchist     |      +9.4 |     +10.8 |     +12.1 |      +8.3 |
+| Overseer      |      +8.7 |      +7.1 |      +7.6 |      +8.2 |
+| Upstart       |      +2.8 |      +4.5 |      +3.9 |      +3.2 |
+| Elder         |      +2.8 |      +4.2 |      +4.8 |      +3.7 |
+| Mystic        |      +3.8 |      +2.7 |      +2.0 |      +1.8 |
+| Agitator      |      +2.7 |      +2.0 |      +3.7 |      +7.0 |
+| Corsair       |      -1.9 |      +0.1 |      +2.7 |      +1.3 |
+| Shaper        |      +0.8 |      +0.1 |      -0.1 |      +5.5 |
+| Noble         |      -4.3 |      -0.4 |      -1.2 |      +0.8 |
+| Quartermaster |      -1.4 |      -0.6 |      +2.3 |      +2.3 |
+| Fuel-Drinker  |      -1.6 |      -1.7 |      -0.9 |      +0.6 |
+| Demagogue     |      -2.1 |      -2.8 |      -3.6 |      -5.1 |
+| Archivist     |      -0.9 |      -3.8 |      -7.7 |      -2.5 |
+| Warrior       |      -4.3 |      -5.0 |      -3.4 |      -1.2 |
+| Rebel         |      -7.0 |      -5.9 |      -5.9 |     -14.7 |
+| Feastbringer  |      -7.4 |     -11.3 |     -16.2 |     -19.1 |
 
-| lore                | 4 players | 3 players | 2 players |
-| ------------------- | --------: | --------: | --------: |
-| Railgun Arrays      |      +4.7 |      +5.1 |      +9.1 |
-| Living Structures   |      +3.7 |      +2.6 |      +3.0 |
-| Keeper's Trust      |      +2.3 |      +2.3 |      +4.1 |
-| Tool-Priests        |      +2.2 |      +2.6 |      +0.9 |
-| Empath's Vision     |      +2.2 |      +1.7 |      +2.1 |
-| Repair Drones       |      +1.9 |      +1.8 |      +2.7 |
-| Ancient Holdings    |      +1.8 |      +1.9 |      +1.9 |
-| Predictive Sensors  |      +1.7 |      +1.0 |      +2.7 |
-| Warlord's Cruelty   |      +1.4 |      +2.4 |      +3.2 |
-| Hidden Harbors      |      +1.0 |      +0.9 |      +1.5 |
-| Tyrant's Ego        |      +0.6 |      +1.2 |      +0.3 |
-| Tycoon's Charm      |      +0.5 |      +2.0 |      +2.4 |
-| Keeper's Solidarity |      +0.1 |      -0.9 |      -0.1 |
-| Gate Stations       |      -0.7 |      -0.9 |      -1.8 |
-| Empath's Bond       |      -0.8 |      -1.7 |      -1.4 |
-| Mirror Plating      |      -0.9 |      -2.1 |      -1.1 |
-| Tyrant's Authority  |      -1.2 |      -1.6 |      -0.4 |
-| Signal Breaker      |      -1.3 |      -1.7 |      -1.4 |
-| Tycoon's Ambition   |      -1.4 |      -3.0 |      -2.4 |
-| Force Beams         |      -1.5 |      -2.3 |      -1.2 |
-| Sprinter Drives     |      -1.6 |      -2.2 |      -2.1 |
-| Cloud Cities        |      -1.6 |      -1.5 |      -2.4 |
-| Seeker Torpedoes    |      -1.6 |      -3.0 |      -1.9 |
-| Warlord's Terror    |      -1.6 |      -2.2 |      -2.0 |
-| Raider Exosuits     |      -1.8 |      -2.2 |      -0.9 |
-| Galactic Rifles     |      -1.9 |      -2.0 |      -0.9 |
-| Gate Ports          |      -1.9 |      -1.8 |      -0.5 |
-| Survival Overrides  |      -2.2 |      -2.6 |      -2.6 |
+| lore                | 5 players | 4 players | 3 players | 2 players |
+| ------------------- | --------: | --------: | --------: | --------: |
+| Living Structures   |      +4.6 |      +4.1 |      +4.0 |      +3.4 |
+| Railgun Arrays      |      +3.0 |      +4.1 |      +4.2 |      +6.9 |
+| Keeper's Trust      |      +2.6 |      +2.6 |      +3.4 |      +5.0 |
+| Tool-Priests        |      +2.2 |      +2.5 |      +2.1 |      +1.0 |
+| Ancient Holdings    |      +1.5 |      +2.0 |      +1.3 |      +3.1 |
+| Warlord's Cruelty   |      +1.9 |      +1.6 |      +2.2 |      +3.4 |
+| Repair Drones       |      +1.6 |      +1.5 |      +1.5 |      +2.8 |
+| Hidden Harbors      |      -0.1 |      +0.7 |      +0.7 |      +1.5 |
+| Tyrant's Ego        |      +0.8 |      +0.7 |      +0.7 |      +1.8 |
+| Empath's Vision     |      +1.3 |      +0.5 |      +1.4 |      +3.5 |
+| Tycoon's Charm      |      +0.8 |      +0.3 |      +1.1 |      +1.7 |
+| Keeper's Solidarity |      +0.4 |      +0.2 |      -0.7 |      -0.9 |
+| Empath's Bond       |      +0.8 |       0.0 |      -1.4 |      -0.8 |
+| Cloud Cities        |      -0.9 |      -0.6 |      -1.9 |      -2.6 |
+| Predictive Sensors  |      -0.6 |      -0.7 |      -0.8 |      -0.3 |
+| Tyrant's Authority  |      -0.8 |      -0.8 |      -2.3 |      -1.5 |
+| Gate Stations       |      -0.5 |      -1.0 |      -0.9 |      -2.1 |
+| Gate Ports          |      -1.0 |      -1.1 |      -1.5 |      +0.3 |
+| Mirror Plating      |      -1.2 |      -1.2 |      -1.6 |      -1.4 |
+| Signal Breaker      |      -0.7 |      -1.3 |      -2.2 |      -1.5 |
+| Survival Overrides  |      -0.5 |      -1.3 |      -1.0 |      -0.3 |
+| Force Beams         |      -1.4 |      -1.4 |      -2.5 |      -1.9 |
+| Seeker Torpedoes    |      -0.9 |      -1.6 |      -2.3 |      -1.4 |
+| Galactic Rifles     |      -1.1 |      -1.7 |      -1.7 |      -1.1 |
+| Sprinter Drives     |      -1.4 |      -1.7 |      -2.1 |      -2.9 |
+| Warlord's Terror    |      -1.5 |      -1.7 |      -2.8 |      -2.3 |
+| Tycoon's Ambition   |      -1.5 |      -1.9 |      -2.2 |      -1.4 |
+| Raider Exosuits     |      -0.9 |      -2.3 |      -1.9 |      +0.1 |
 
-Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Both drafted by the base game's cards' table, which Hard measured before the pack was in. They draft by the table above now. Medium drafting by its own worths instead gained only +0.2, +1.6 and +0.5 points, and Hard drafting by Medium's lost 2.7 at 4 players (20,000 to 40,000 games). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
+Drafting the card worth the most gained 10.2, 8.6 and 9.8 points for Medium against the league, and 11.0, 7.6 and 6.5 for Hard (40,000 games each). Both drafted by the base game's cards' table, which Hard measured before the pack was in. They draft by the table above now. At 5 players, Medium drafting by it gained 7.1 points over drafting at random with 1 lore card each, and 8.3 with 2 (100,000 games each). Medium drafting by its own worths instead gained only +0.2, +1.6 and +0.5 points, and Hard drafting by Medium's lost 2.7 at 4 players (20,000 to 40,000 games). Feastbringer must give away a Guild card to declare, and Rebel moves at most 2 ships at a time.
 
 Each card needs its own play, and the table assumes the bots' play below. Each number is what the play gained for Medium over its old play (100,000 to 200,000 games each, Medium in every seat).
 
