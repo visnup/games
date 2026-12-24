@@ -6,7 +6,8 @@
 // through the deploy key in Vercel's build, which runs this before `convex deploy`. `--hours` sets a solo game's window.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { campaignExpert, expert } from "../src/search.ts";
+import { campaignExpert } from "../src/campaignsearch.ts";
+import { expert } from "../src/search.ts";
 import { check, report, type Saved } from "./export.ts";
 
 const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, hours: { type: "string", default: "48" } } });

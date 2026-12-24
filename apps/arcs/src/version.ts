@@ -6,10 +6,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { Campaign } from "./campaign.ts";
+import { campaignExpert } from "./campaignsearch.ts";
 import { fated } from "./fated.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { defaultPolicy } from "./players.ts";
-import { campaignExpert, expert } from "./search.ts";
+import { expert } from "./search.ts";
 
 function engine(kind: "base" | "leaders" | "campaign", games: number) {
   const hash = createHash("sha256");
