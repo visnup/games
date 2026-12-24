@@ -2,18 +2,18 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server.js";
 import { settings } from "./schema.js";
 
-const defaults = { bots: ["default" as const, "default" as const], leaders: false, campaign: false, split: true, hints: undefined };
+const defaults = { bots: ["default" as const, "default" as const], leaders: false, campaign: false, split: true, card: undefined, hints: undefined };
 
 /** What `table`'s next game will be. A table nobody changed has no document. */
 export const get = query({
   args: { table: v.string() },
   handler: async ({ db }, { table }) => {
-    const { bots, leaders, campaign, split, hints } =
+    const { bots, leaders, campaign, split, card, hints } =
       (await db
         .query("lobbies")
         .withIndex("byTable", (q) => q.eq("table", table))
         .unique()) ?? defaults;
-    return { bots, leaders, campaign, split, hints };
+    return { bots, leaders, campaign, split, card, hints };
   },
 });
 

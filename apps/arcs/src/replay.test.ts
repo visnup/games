@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hard } from "./hard.ts";
+import { SETUPS } from "./map.ts";
 import { replay, undoTo, unseized } from "./replay.ts";
 import { decisions, LEAST } from "./plays.ts";
 import { point, review } from "./review.ts";
@@ -122,4 +123,15 @@ test("starting resources stay in a Leaders & Lore game's 2 leftmost slots, unles
   };
   assert.equal(arranges().length, 3);
   assert.equal(arranges(true).length, 0);
+});
+
+test("a game with a picked setup card uses that card, and replays from its picks", () => {
+  for (const { name, seats } of SETUPS) {
+    const setup = { players: seats.length, seed: 5, bots: seats.map(() => "default"), card: name };
+    const { game, made } = replay(setup, []);
+    assert.equal(game.setup.name, name);
+    const again = replay({ ...setup, bots: seats.map(() => false as const) }, made);
+    assert.equal(again.decision, null);
+    assert.deepEqual(again.game.players, game.players);
+  }
 });

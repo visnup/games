@@ -101,8 +101,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 13. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
-14. **Setup options in the lobby.** The user asked on 2026-12-24. Haunt Roll Fail offers both (`arcs/meta.scala`).
-    - **Pick the setup card.** `Game` takes a `setup` already, and `setups(players)` lists them. Without one it deals a random card. Keep random as the default.
+14. **Setup options in the lobby.** The user asked on 2026-12-24. Haunt Roll Fail offers it (`arcs/meta.scala`). The lobby already picks the setup card.
     - **More lore each.** Double, Triple, Quad and Penta Lore on top of Leaders & Lore: 2 to 5 lore each and 1 leader. Discord calls Double Lore "L&2L". The draft lays out 1 more leader than players, and 1 more lore than the players take in all. The engine stops each player at 1 lore. Check that the bots draft and play several, and that the board shows them.
 
 ## 4. Bug hunts

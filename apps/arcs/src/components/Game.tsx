@@ -7,6 +7,7 @@ import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board, type Level, LEVELS } from "./Board";
+import { setups } from "../map.ts";
 import { useSky } from "./Sky";
 import { SpeedSelect } from "./SpeedSelect";
 
@@ -133,6 +134,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   // people come before bots, and a bot is back once they leave
   const bots = settings.bots.slice(0, Math.max(0, seats - players.length));
   const total = players.length + bots.length;
+  const cards = campaign ? [] : setups(total);
+  // the pick waits while the table has another number of players
+  const card = cards.find((s) => s.name === settings.card)?.name;
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
   return (
     <div className="grid min-h-dvh place-items-center p-4">
@@ -206,6 +210,17 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           />
         </label>
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
+          Setup card
+          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
+            <option value="">Random</option>
+            {cards.map(({ name }) => (
+              <option key={name} value={name}>
+                {name.replace(/^\d Player /, "")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
@@ -220,7 +235,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         <button
           className="primary mt-5 w-full py-2 text-lg"
           disabled={total < 2 || total > seats}
-          onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, hints, versions: JSON.parse(process.env.VERSIONS!) })}
+          onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, campaign, split, card, hints, versions: JSON.parse(process.env.VERSIONS!) })}
         >
           Start {total}-player game
         </button>
