@@ -231,7 +231,7 @@ function Lines({
           </g>
         ))}
         {firsts.map((j) => (
-          <text key={j} x={px(j)} y={h - bottom + 14} textAnchor={j ? "middle" : "start"} className="fill-white/60 text-[9px]">
+          <text key={j} x={px(j)} y={h - bottom + 14} textAnchor="middle" className="fill-white/60 text-[9px]">
             {j ? all[j].chapter : `Chapter ${all[j].chapter}`}
           </text>
         ))}
