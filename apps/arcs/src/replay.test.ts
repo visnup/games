@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { hard } from "./hard.ts";
 import { replay, undoTo, unseized } from "./replay.ts";
-import { decisions, review } from "./review.ts";
+import { decisions, point, review } from "./review.ts";
 
 test("a game replays the same from its picks", () => {
   for (const players of [2, 3, 4]) {
@@ -95,7 +95,16 @@ test("a review flags only a difference of a Power or more, and says what did bet
     const r = review(setup, 0, all[j], log[all[j].n]);
     assert.ok(r.medium, "Medium played this seat");
     assert.ok((r.lost === 0 || r.lost >= 1) && (r.beat === 0 || r.beat >= 1));
-    if (r.lost) assert.notEqual(r.best.say, r.chose.say);
+    if (r.lost) assert.notEqual(r.best, r.chose);
     if (r.hard) assert.equal(r.beat, 0);
   }
+});
+
+test("a game's lines cover everyone's decisions, and end near the real Power", () => {
+  const setup = { players: 3, seed: 2, bots: ["default", "default", "default"] };
+  const { made, game } = replay(setup, []);
+  const all = decisions(setup, made, undefined, true);
+  assert.deepEqual(new Set(all.map((a) => a.d.seat)), new Set([0, 1, 2]));
+  const last = point(setup, all.at(-1)!, made[all.at(-1)!.n]);
+  last.power.forEach((p, s) => assert.ok(Math.abs(p - game.players[s].power) < 10, `${p} for ${game.players[s].power}`));
 });

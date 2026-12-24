@@ -1,3 +1,4 @@
+import { shuffle } from "kit/rng.ts";
 import { describe } from "./describe.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { actionForest, forest } from "./hard.ts";
@@ -6,15 +7,15 @@ import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
 import { drop, redeal, sum } from "./search.ts";
 
-/** An option in words, and its mean Power margin at the end of the chapter. */
-type Played = { say: string; margin: number };
+/** A decision someone made, in words, and each seat's Power at the end of its chapter, on average, once they'd made it. */
+export type Point = { n: number; chapter: number; seat: number; say: string; power: number[] };
 
 /**
- * A decision `seat` made: what they chose, the best option raced, and the first choice of Hard's
- * models, and whether theirs was that or Medium's. `lost` is what the best gained over theirs, and
- * `beat` what theirs gained over the models', each 0 unless fresh deals bear it out.
+ * A decision `seat` made, in words: what they chose, the best option raced, and the first choice
+ * of Hard's models, and whether theirs was that or Medium's. `lost` is the Power the best gained
+ * over theirs, and `beat` what theirs gained over the models', each 0 unless fresh deals bear it out.
  */
-export type Reviewed = { n: number; chapter: number; chose: Played; best: Played; first: Played; hard: boolean; medium: boolean; lost: number; beat: number };
+export type Reviewed = { n: number; chapter: number; chose: string; best: string; first: string; hard: boolean; medium: boolean; lost: number; beat: number };
 
 /** The least difference worth a flag: a Power at the end of the chapter. */
 const POWER = 1;
@@ -23,26 +24,42 @@ const WIN = 20;
 /** The redeals each option is played out on. */
 export const DEALS = 96;
 
-/**
- * The card and action decisions `seat` made in `log` where there was a choice, by pick, with each
- * game then when `clone` is set. `margin` is the real game's score at the end of the decision's
- * chapter, as a playout's: `seat`'s Power margin, or `WIN` or `-WIN` if the game ended.
- */
-export function decisions(setup: Setup, log: number[], seat: number, clone = false) {
+/** The card and action decisions made in `log` where there was a choice, `seat`'s or everyone's, by pick, with a copy of each game then when `clone` is set. */
+export function decisions(setup: Setup, log: number[], seat?: number, clone = false) {
   const people = { ...setup, bots: setup.bots.map(() => false as const) };
-  const at: { n: number; chapter: number; margin: number; g?: Game; d: Decision }[] = [];
+  const at: { n: number; chapter: number; g?: Game; d: Decision }[] = [];
   let n = 0;
-  let open = 0;
-  const close = (margin: number) => {
-    for (; open < at.length; open++) at[open].margin = margin;
-  };
-  const { game } = replay(people, log, {}, (g, d) => {
-    if (open < at.length && at[open].chapter !== g.chapter) close(g.margin(seat));
-    if (d.seat === seat && (isCards(d) ? d.options.length > 1 : isAction(d))) at.push({ n, chapter: g.chapter, margin: 0, g: clone ? g.clone() : undefined, d });
+  replay(people, log, {}, (g, d) => {
+    if ((seat === undefined || d.seat === seat) && (isCards(d) ? d.options.length > 1 : isAction(d))) at.push({ n, chapter: g.chapter, g: clone ? g.clone() : undefined, d });
     n++;
   });
-  close(game.over ? (game.winner === seat ? WIN : -WIN) : game.margin(seat));
-  return at as { n: number; chapter: number; margin: number; g: Game; d: Decision }[];
+  return at as { n: number; chapter: number; g: Game; d: Decision }[];
+}
+
+/**
+ * One of `decisions`' plays, cloned, where its seat took option `chose`, played out to the end of
+ * the chapter `DEALS` times by Medium in every seat. Hands are the real ones. Only dice and draws
+ * differ. Every decision of a game plays the same seeds, so a line moves less by luck. Medium
+ * came as near the real end as Hard did, 2.9 Power off to 3.0, 13 times faster (8 games, 2026-12-23).
+ */
+export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decision }, chose: number, who?: (s: number) => string): Point {
+  const power = g.players.map(() => 0);
+  let played = 0;
+  for (let j = 0; j < DEALS; j++) {
+    const c = g.clone();
+    c.rng = mulberry32(setup.seed + j);
+    c.courtDeck = shuffle([...c.courtDeck], c.rng);
+    c.policies = c.policies.map(() => defaultPolicy);
+    try {
+      c.apply(d.options[chose]);
+      for (let e = c.decision(); e && c.chapter === g.chapter; e = c.decision()) c.apply(e.options[defaultPolicy.choose(c, e)]);
+    } catch {
+      continue;
+    }
+    played++;
+    c.players.forEach((p, s) => (power[s] += p.power));
+  }
+  return { n, chapter: g.chapter, seat: d.seat, say: describe(g, d.seat, d.options[chose], who), power: played ? power.map((x) => Math.round((10 * x) / played) / 10) : g.players.map((p) => p.power) };
 }
 
 const hard = learned(forest, defaultPolicy, actionForest, true);
@@ -59,7 +76,7 @@ function gap(a: number[], b: number[]) {
  * Hard's search weighs, plays out on redeals of what `seat` couldn't see, the same redeals for
  * every option, to the end of the chapter, with Hard's models in `seat` and Medium in the rest
  * after. Options race 8 redeals at a time. After 16, one drops out once it's 2 standard errors
- * behind the leader, or can't differ from `chose` by enough to flag. `chose` plays all `DEALS`. An
+ * behind the leader, or can't differ from `chose` by enough to flag. An
  * option scores `seat`'s Power margin over the best Rival then, its mean over the redeals it
  * played. The leader of a race looks better than it is, so a difference counts only once `DEALS`
  * fresh redeals show it too, by a Power and by 2 standard errors. A playout that ends the game
@@ -92,14 +109,14 @@ export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: 
   };
   const seeds = deal();
   let live = all;
-  for (let j = 0; j < DEALS; j += 8) {
+  for (let j = 0; j < DEALS && live.length > 1; j += 8) {
     for (const o of live) for (const seed of seeds.slice(j, j + 8)) o.v.push(playout(o.i, seed));
     if (j) live = drop(live, (o) => o === mine || o === first).filter((o) => o === mine || flaggable(o.v, mine.v) || (o === first && flaggable(mine.v, o.v)));
   }
   const margin = (o: { v: number[] }) => sum(o.v) / o.v.length;
   const best = live.reduce((a, b) => (margin(b) > margin(a) ? b : a));
   const gained = (a: typeof mine, b: typeof mine) => {
-    if (!live.includes(a) || !live.includes(b) || margin(a) - margin(b) < POWER) return 0;
+    if (a === b || !live.includes(a) || !live.includes(b) || margin(a) - margin(b) < POWER) return 0;
     const fresh = deal();
     const { mean, se } = gap(
       fresh.map((seed) => playout(a.i, seed)),
@@ -107,6 +124,6 @@ export function review(setup: Setup, seat: number, { n, g, d }: { n: number; g: 
     );
     return mean >= Math.max(POWER, 2 * se) ? mean : 0;
   };
-  const played = (o: typeof mine) => ({ say: describe(g, seat, d.options[o.i], who), margin: margin(o) });
-  return { n, chapter: g.chapter, chose: played(mine), best: played(best), first: played(first), hard: chose === top, medium: chose === hint, lost: gained(best, mine), beat: gained(mine, first) };
+  const say = (o: typeof mine) => describe(g, seat, d.options[o.i], who);
+  return { n, chapter: g.chapter, chose: say(mine), best: say(best), first: say(first), hard: chose === top, medium: chose === hint, lost: gained(best, mine), beat: gained(mine, first) };
 }

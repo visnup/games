@@ -277,8 +277,16 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [asked, setAsked] = useState<number[]>([]);
   const touch = useMedia("(pointer: coarse)");
   const names = saved.seats.map((_, s) => who(s));
-  const study = useReview(saved._id, replayed.game.over && !saved.campaign ? setup(saved) : null, saved.log, studied, names, asked.includes(studied) || (studied === seat && !touch));
-  const moment = viewing !== null ? study?.rows.find((r) => r.n === viewing + 1 || (r.n === 0 && viewing === 0)) : undefined;
+  const study = useReview(
+    saved._id,
+    replayed.game.over && !saved.campaign ? setup(saved) : null,
+    saved.log,
+    studied,
+    names,
+    asked.length > 0 || (seat >= 0 && !touch),
+    asked.includes(studied) || (studied === seat && !touch),
+  );
+  const moment = viewing !== null ? study?.plays.rows.find((r) => r.n === viewing + 1 || (r.n === 0 && viewing === 0)) : undefined;
   const reviewed = useMutation(api.games.reviewed);
   const counted = useRef(false);
   const showMoment = (k: number) => {
@@ -410,7 +418,9 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           <Feedback game={saved._id} me={me} pick={viewing ?? saved.log.length - 1} focus prompt="It's saved with this game and this decision." onSent={() => setTimeout(() => setFeedback(false), 1500)} />
         </div>
       )}
-      {study && <Review study={study} seat={studied} you={self} names={names} viewing={moment?.n} pick={setStudied} start={() => setAsked([...asked, studied])} show={showMoment} />}
+      {study && (
+        <Review study={study} seat={studied} you={self} names={names} power={replayed.game.players.map((p) => p.power)} viewing={viewing} pick={setStudied} start={() => setAsked([...asked, studied])} show={showMoment} />
+      )}
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
