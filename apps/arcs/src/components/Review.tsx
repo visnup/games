@@ -1,37 +1,42 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import type { Setup } from "../replay.ts";
 import { DEALS, decisions, type Point, type Reviewed } from "../review.ts";
+import type { Follow, Found } from "./idle.worker.ts";
 import { WithIcons } from "./Resource";
+import { engine, keep, kept, shape } from "./results.ts";
 import { SEATS } from "./seats";
 
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
 
-/** What a saved review depends on: the engine and the bots, by hash, and its shape here. */
-const VERSION = JSON.stringify({ ...JSON.parse(process.env.VERSIONS!), git: undefined, deals: DEALS, shape: 3 });
-const KEY = "reviews";
-type Saved = { id: string; version: string; rows: unknown[] };
-function saved(): Saved[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-/** Keeps the newest 16, about 30 KB each. */
-function save(id: string, rows: unknown[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify([{ id, version: VERSION, rows }, ...saved().filter((r) => r.id !== id)].slice(0, 16)));
-  } catch {}
-}
-
-/** `count` decisions of a finished game, `seat`'s or everyone's, played out in web workers once `run` is set. The browser keeps the results, by `id`. */
-function usePlayouts<T extends { n: number }>(id: string, setup: Setup | null, log: number[], names: string[], seat: number | undefined, count: number, run: boolean) {
+/**
+ * Decisions of a finished game, `seat`'s or everyone's, by pick in `list`. They come from the
+ * server if anyone's browser worked them out before. Otherwise web workers play out those this
+ * browser didn't get to during the game, if there are no more than `most`, and the server keeps
+ * them. `stale` results came from an older engine or bots, and `again` replaces them.
+ */
+function usePlayouts<T extends Point | Reviewed>(game: string, setup: Setup | null, log: number[], names: string[], seat: number | undefined, list: number[], most: number, again: boolean) {
   // in Chrome, 8 workers took 7.2 s, 12 8.8 s and 20 8.5 s
   const k = Math.min(8, globalThis.navigator?.hardwareConcurrency || 4);
   const over = !!setup;
-  const kept = useMemo(() => (over ? (saved().find((r) => r.id === id && r.version === VERSION)?.rows as T[] | undefined) : undefined), [over, id]);
+  const real = game !== "test";
+  const stored = useQuery(api.reviews.get, over && real ? { game: game as Id<"games">, seat } : "skip");
+  const store = useMutation(api.reviews.save);
+  const ready = over && (!real || stored !== undefined);
+  const id = `${game} ${setup?.seed} ${seat ?? ""}`;
+  const version = engine(setup?.leaders);
+  const form = over ? shape(log) : "";
+  const theirs = useMemo(() => (stored?.version.startsWith(`${form} `) ? (JSON.parse(stored.rows) as T[]) : null), [stored, form]);
+  const fresh = !!theirs && stored?.version === `${form} ${version}`;
+  const had = useMemo(() => (over ? kept<T>(id, version, log) : []), [over, id, version, form]); // eslint-disable-line react-hooks/exhaustive-deps
   const [got, setGot] = useState<{ id: string; rows: T[]; finished: number[] }>({ id: "", rows: [], finished: [] });
-  const on = over && run && !kept;
+  const mine = got.id === id ? [...had, ...got.rows].sort((a, b) => a.n - b.n) : had;
+  const whole = over && mine.length === list.length;
+  const use = !!theirs && (fresh || (!again && !whole));
+  const missing = list.flatMap((n, j) => (had.some((r) => r.n === n) ? [] : [j]));
+  const on = ready && !use && missing.length > 0 && missing.length <= (again ? Infinity : most);
   useEffect(() => {
     if (!on) return;
     const update = (f: (r: { rows: T[]; finished: number[] }) => { rows?: T[]; finished?: number[] }) =>
@@ -41,16 +46,17 @@ function usePlayouts<T extends { n: number }>(id: string, setup: Setup | null, l
       });
     // a worker per core, up to 8, each taking the next play when it finishes one
     const workers: Worker[] = [];
-    let next = 0;
+    const jobs = [...missing];
     const start = (i: number, retry: boolean, job?: number) => {
       const worker = new Worker(new URL("./review.worker.ts", import.meta.url), { type: "module" });
       const finish = () => update((g) => ({ finished: [...new Set([...g.finished, i])] }));
       worker.onmessage = ({ data }: MessageEvent<T | null>) => {
         if (data) {
-          update((g) => ({ rows: [...g.rows.filter((x) => x.n !== data.n), data].sort((a, b) => a.n - b.n) }));
+          keep(id, version, log, data);
+          update((g) => ({ rows: [...g.rows.filter((x) => x.n !== data.n), data] }));
           job = undefined;
         }
-        if (job === undefined && next < count) job = next++;
+        job ??= jobs.shift();
         if (job === undefined) finish();
         else worker.postMessage(job);
       };
@@ -67,36 +73,96 @@ function usePlayouts<T extends { n: number }>(id: string, setup: Setup | null, l
     return () => workers.forEach((w) => w.terminate());
     // a new setup and log arrive with every render, but only these change the results
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, id, k]);
-  const rows = kept ?? (got.id === id ? got.rows : []);
-  const done = !!kept || (got.id === id && got.finished.length >= k);
+  }, [on, id, form, k]);
+  const sent = useRef("");
   useEffect(() => {
-    if (done && !kept && rows.length === count) save(id, rows);
-  }, [done, kept, rows, count, id]);
-  return { rows, done, running: on && !done };
+    const as = `${form} ${version}`;
+    if (!real || !ready || !whole || fresh || !mine.length || sent.current === id + as) return;
+    sent.current = id + as;
+    store({ game: game as Id<"games">, seat, version: as, rows: JSON.stringify(mine) }).catch(() => {});
+  }, [real, ready, whole, fresh, mine, form, version, id, game, seat, store]);
+  const done = use || (ready && whole) || (got.id === id && got.finished.length >= k);
+  return { rows: use ? theirs : mine, done, ready, running: on && !done, stale: use && !fresh };
 }
 
 /** `all` is everyone's decisions, `lines` what each did to everyone's chances, and `plays` the review of one seat's. */
-export type Study = { all: { n: number; chapter: number; seat: number }[]; lines: ReturnType<typeof usePlayouts<Point>>; plays: ReturnType<typeof usePlayouts<Reviewed>> };
+export type Study = { all: { n: number; chapter: number; seat: number }[]; lines: ReturnType<typeof usePlayouts<Point>>; plays: ReturnType<typeof usePlayouts<Reviewed>>; again: () => void };
 
-/** A finished game's `lines`, worked out once `run` is set, and then `seat`'s `plays`, once `judge` is. Null for a game no review covers. */
-export function useReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], run: boolean, judge: boolean): Study | null {
-  const id = `${game} ${log.length} ${setup?.seed}`;
+/** A finished game's `lines`, and then `seat`'s `plays`, each worked out here only when no more than `most` and `judge` are missing. Null for a game no review covers. */
+export function useReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], most: number, judge: number): Study | null {
+  const [again, setAgain] = useState(false);
   // a replay of the log, about 15 ms, so the chart's axis is whole before the playouts start
   const over = !!setup;
-  const all = useMemo(() => (over ? decisions(setup, log).map(({ n, chapter, d }) => ({ n, chapter, seat: d.seat })) : []), [over, id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lines = usePlayouts<Point>(id, setup, log, names, undefined, all.length, run);
-  const plays = usePlayouts<Reviewed>(`${id} ${seat}`, setup, log, names, seat, all.filter((a) => a.seat === seat).length, judge && lines.done);
-  return setup ? { all, lines, plays } : null;
+  const all = useMemo(() => (over ? decisions(setup, log).map(({ n, chapter, d }) => ({ n, chapter, seat: d.seat })) : []), [over, game, setup?.seed, log.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lines = usePlayouts<Point>(
+    game,
+    setup,
+    log,
+    names,
+    undefined,
+    all.map((a) => a.n),
+    most,
+    again,
+  );
+  const plays = usePlayouts<Reviewed>(
+    game,
+    setup,
+    log,
+    names,
+    seat,
+    all.filter((a) => a.seat === seat).map((a) => a.n),
+    lines.done ? judge : 0,
+    again && lines.done,
+  );
+  return setup ? { all, lines, plays, again: () => setAgain(true) } : null;
+}
+
+/** Reviews `seat`'s game in one worker while they play, so it's ready at the end. Nothing shows until then: the lines use everyone's real hands. */
+export function useIdleReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[]) {
+  const worker = useRef<Worker>(null);
+  const on = !!setup && seat >= 0;
+  const now = useEffectEvent(() => ({ setup: setup!, log, names }));
+  useEffect(() => {
+    if (!on) return;
+    const { setup, log, names } = now();
+    const version = engine(setup.leaders);
+    const key = (line: boolean) => `${game} ${setup.seed} ${line ? "" : seat}`;
+    const w = new Worker(new URL("./idle.worker.ts", import.meta.url), { type: "module" });
+    w.onmessage = ({ data: { row, log, line } }: MessageEvent<Found>) => keep(key(line), version, log, row);
+    // the end of the game works out whatever's missing
+    w.onerror = (e) => {
+      e.preventDefault();
+      w.terminate();
+    };
+    const have = (line: boolean) => kept(key(line), version, log).map((r) => r.n);
+    w.postMessage({ log, names, start: { setup, seat, lines: have(true), plays: have(false) } } satisfies Follow);
+    worker.current = w;
+    return () => {
+      w.terminate();
+      worker.current = null;
+    };
+  }, [on, game, seat]);
+  const latest = shape(log);
+  useEffect(() => {
+    const { log, names } = now();
+    worker.current?.postMessage({ log, names } satisfies Follow);
+  }, [latest]);
 }
 
 const size = (r: Reviewed) => Math.max(r.lost, r.beat);
 /** What a flagged play is measured against. */
 const than = (r: Reviewed) => (r.lost ? r.best : r.first);
 
+/** The 95% interval of a chance of `p` seen in `DEALS` playouts (Wilson's). */
+function interval(p: number): [number, number] {
+  const z = 1.96 ** 2 / DEALS;
+  const half = 1.96 * Math.sqrt((p * (1 - p)) / DEALS + z / 4 / DEALS);
+  return [(p + z / 2 - half) / (1 + z), (p + z / 2 + half) / (1 + z)];
+}
+
 /**
  * Each player's chance of winning, or with `of` "power" their Power at the game's end, as each
- * play left it, and where they really ended. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
+ * play left it, and where they really ended. A band around `seat`'s line shows how sure it is. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
  * what it gained over Hard's first choice. A click shows the board: before `seat`'s play, or after anyone else's.
  * On a touch screen the first tap shows the play in words.
  */
@@ -123,7 +189,7 @@ function Lines({
 }) {
   const [w, setW] = useState(352);
   const [h, left, top, bottom] = [165, 28, 8, 58];
-  const hi = of === "win" ? 1 : Math.max(10, ...end, ...lines.flatMap((p) => p.power));
+  const hi = of === "win" ? 1 : Math.max(10, ...end, ...lines.flatMap((p) => p.high));
   const at = new Map(all.map((a, i) => [a.n, i]));
   const step = (w - left) / (all.length + 1);
   const px = (j: number) => left + (j + 0.5) * step;
@@ -139,6 +205,8 @@ function Lines({
   const p = hover === null ? viewing !== null && lines.findLast((p) => p.n <= viewing + +(p.seat === seat)) : lines.find((p) => p.n === hover);
   const r = p && p.seat === seat && plays.find((r) => r.n === p.n);
   const whole = lines.length === all.length;
+  const band = lines.map((p) => [x(p.n), ...(of === "win" ? interval(p.win[seat]) : [p.low[seat], p.high[seat]])]);
+  if (whole) band.push([px(all.length), end[seat], end[seat]]);
   return (
     <div
       className="mt-1"
@@ -167,6 +235,7 @@ function Lines({
             {all[j].chapter}
           </text>
         ))}
+        <polygon points={[...band.map(([x, , v]) => `${x},${y(v)}`), ...band.toReversed().map(([x, v]) => `${x},${y(v)}`)].join(" ")} fill={SEATS[seat]} fillOpacity={0.2} />
         {/* the chosen seat's last, on top */}
         {[...names.keys()]
           .sort((a, b) => +(a === seat) - +(b === seat))
@@ -266,7 +335,7 @@ export function Moment({ row: r, you }: { row: Reviewed; you: string }) {
  * `pick` changes the seat, `start` plays the decisions out, and clicking a play shows the board then, `viewing`.
  */
 export function Review({
-  study: { all, lines, plays },
+  study: { all, lines, plays, again },
   seat,
   you,
   names,
@@ -328,10 +397,11 @@ export function Review({
       </div>
       {open && explained && (
         <p className="mt-2 mb-0 text-xs opacity-75">
-          Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. They move with
-          luck as well as with plays, and early in a game they&apos;re little better than a guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS}{" "}
-          deals of the rest. They measure Power gained on the strongest Rival, where winning the game counts as 20 and losing it as −20, and show only when {DEALS} fresh deals agree. A play that sets up a later chapter
-          can look worse than it is. Hard&apos;s first choice is what its models like before it searches.
+          Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. The band is how
+          far off the win chance could be from so few games, 19 times in 20, or where Power ended in 8 games of 10. The lines move with luck as well as with plays, and early in a game they&apos;re little better than a
+          guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS} deals of the rest. They measure Power gained on the strongest Rival, where
+          winning the game counts as 20 and losing it as −20, and show only when {DEALS} fresh deals agree. A play that sets up a later chapter can look worse than it is. Hard&apos;s first choice is what its models like
+          before it searches.
           {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
         </p>
       )}
@@ -361,10 +431,18 @@ export function Review({
             </>
           )}
           {done && !rows.some((r) => r.lost) && <p className="my-1.5">No play clearly cost a Power or more.</p>}
-          {!lines.running && !running && !done && (
+          {lines.ready && plays.ready && !lines.running && !running && !done && (
             <button className="quiet my-2 w-full py-1.5" onClick={start}>
               Review {own ? "my" : `${names[seat]}’s`} plays
             </button>
+          )}
+          {(lines.stale || plays.stale) && (
+            <p className="my-1.5 text-xs opacity-75">
+              The bots have changed since this was worked out.{" "}
+              <button className="quiet px-2 py-0.5" onClick={again}>
+                Recalculate
+              </button>
+            </p>
           )}
         </>
       )}

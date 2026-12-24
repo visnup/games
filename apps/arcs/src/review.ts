@@ -8,8 +8,8 @@ import { defaultPolicy } from "./players.ts";
 import { replay, type Setup } from "./replay.ts";
 import { drop, redeal, sum } from "./search.ts";
 
-/** A decision someone made, in words, and what each seat could expect at the game's end once they'd made it: its Power, on average, and its chance of winning, from 0 to 1. */
-export type Point = { n: number; chapter: number; seat: number; say: string; power: number[]; win: number[] };
+/** A decision someone made, in words, and what each seat could expect at the game's end once they'd made it: its Power, on average, the `low` and `high` that 8 in 10 playouts fell between, and its chance of winning, from 0 to 1. */
+export type Point = { n: number; chapter: number; seat: number; say: string; power: number[]; low: number[]; high: number[]; win: number[] };
 
 /**
  * A decision `seat` made, in words: what they chose, the best option raced, and the first choice
@@ -47,9 +47,8 @@ export function decisions(setup: Setup, log: number[], seat?: number, clone = fa
  * 29% (2026-12-23).
  */
 export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decision }, chose: number, who?: (s: number) => string): Point {
-  const power = g.players.map(() => 0);
+  const power = g.players.map((): number[] => []);
   const won = g.players.map(() => 0);
-  let played = 0;
   for (let j = 0; j < DEALS; j++) {
     const c = g.clone();
     c.rng = mulberry32(setup.seed + j);
@@ -61,12 +60,22 @@ export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decisi
     } catch {
       continue;
     }
-    played++;
     won[c.winner!]++;
-    c.players.forEach((p, s) => (power[s] += p.power));
+    c.players.forEach((p, s) => power[s].push(p.power));
   }
-  const mean = (xs: number[], digits: number) => xs.map((x) => +(x / Math.max(1, played)).toFixed(digits));
-  return { n, chapter: g.chapter, seat: d.seat, say: describe(g, d.seat, d.options[chose], who), power: mean(power, 1), win: mean(won, 3) };
+  const played = Math.max(1, power[0].length);
+  for (const xs of power) xs.sort((a, b) => a - b);
+  const at = (q: number) => power.map((xs) => xs[Math.floor(q * (xs.length - 1))] ?? 0);
+  return {
+    n,
+    chapter: g.chapter,
+    seat: d.seat,
+    say: describe(g, d.seat, d.options[chose], who),
+    power: power.map((xs) => +(sum(xs) / played).toFixed(1)),
+    low: at(0.1),
+    high: at(0.9),
+    win: won.map((x) => +(x / played).toFixed(3)),
+  };
 }
 
 const hard = learned(forest, defaultPolicy, actionForest, true);

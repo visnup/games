@@ -62,6 +62,15 @@ export default defineSchema({
     /** Once they've opened a moment from the game's review. */
     reviewed: v.optional(v.boolean()),
   }).index("byGame", ["game", "seat"]),
+  /** A finished game's review, worked out by someone's browser: everyone's lines, or a seat's marks. About 20 to 40 KB each, so kept off `games`. */
+  reviews: defineTable({
+    game: v.id("games"),
+    seat: v.optional(v.number()),
+    /** The rows' shape, then the engine and bots that worked them out (`src/components/results.ts`). */
+    version: v.string(),
+    /** `Point`s or `Reviewed`s (`src/review.ts`), as JSON. */
+    rows: v.string(),
+  }).index("byGame", ["game", "seat"]),
   /** Each distinct error, from a browser, Next's server or a bot, with how often it came up. */
   errors: defineTable({
     where: v.union(v.literal("client"), v.literal("server"), v.literal("bot")),

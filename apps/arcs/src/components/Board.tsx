@@ -20,7 +20,7 @@ import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
-import { Moment, Review, useReview } from "./Review";
+import { Moment, Review, useIdleReview, useReview } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
@@ -76,6 +76,9 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
 }
 /** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
+
+/** The most decisions a phone reviews on its own at a game's end. More take a click, since they run hot. */
+const FEW = 40;
 
 /** Picks that start a turn. */
 const TURN = new Set<Choice["kind"]>(["lead", "play", "pass"]);
@@ -283,9 +286,10 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     saved.log,
     studied,
     names,
-    asked.length > 0 || (seat >= 0 && !touch),
-    asked.includes(studied) || (studied === seat && !touch),
+    asked.length > 0 ? Infinity : seat < 0 ? 0 : touch ? FEW : Infinity,
+    asked.includes(studied) ? Infinity : studied !== seat ? 0 : touch ? FEW : Infinity,
   );
+  useIdleReview(saved._id, !replayed.game.over && !saved.campaign ? setup(saved) : null, saved.log, seat, names);
   const moment = viewing !== null ? study?.plays.rows.find((r) => r.n === viewing + 1 || (r.n === 0 && viewing === 0)) : undefined;
   const reviewed = useMutation(api.games.reviewed);
   const counted = useRef(false);
