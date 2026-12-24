@@ -428,7 +428,7 @@ export function Review({
                     </button>
                   ))}
                 </div>
-                <span className="text-xs opacity-75">Each player&apos;s {of === "win" ? "chance of winning" : "Power at the end of the game"}.</span>
+                {of === "power" && <span className="text-xs opacity-75">Predicted by game end.</span>}
               </div>
               <Lines of={of} all={all} lines={lines.rows} plays={rows} seat={seat} names={names} end={of === "win" ? power.map((_, s) => +(s === winner)) : power} viewing={viewing} show={show} />
             </>
