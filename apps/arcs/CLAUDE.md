@@ -9,7 +9,7 @@ The rules are Buried Giant's rules library, copied into `rules/rules.yml` and `r
 Read the topic's doc before working in it.
 
 - [`docs/engine.md`](docs/engine.md): the base game's data (`map.ts`, `cards.ts`, `court.ts`, `leaders.ts`), the engine (`game.ts`) and the rules tests.
-- [`docs/bots.md`](docs/bots.md): Medium (`players.ts`), Hard's models (`learned.ts`, `hard.ts`), the searches (`search.ts`, `campaignsearch.ts`), the sims, the league and the rounds that fit the models.
+- [`docs/bots.md`](docs/bots.md): Medium (`players.ts`), Hard's models (`learned.ts`, `hard.ts`), the searches (`search.ts`, `campaign-search.ts`), the sims, the league and the rounds that fit the models.
 - [`docs/campaign.md`](docs/campaign.md): the Blighted Reach (`campaign.ts`, `fates.ts`), Campaign Kit One, the campaign's Medium (`fated.ts`), and the scripts that measure Fates (`campaign.ts`, `act.ts`, `funnel.ts`).
 - [`docs/online.md`](docs/online.md): the site at arcs.place. It covers replays, Convex, the board's components and the deploy.
 - `TODO.md` is the plan and the known gaps.

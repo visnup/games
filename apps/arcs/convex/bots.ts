@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { replay, setup } from "../src/replay.ts";
-import { campaignExpert } from "../src/campaignsearch.ts";
+import { campaignExpert } from "../src/campaign-search.ts";
 import { expert } from "../src/search.ts";
 import { internal } from "./_generated/api.js";
 import { internalAction } from "./_generated/server.js";

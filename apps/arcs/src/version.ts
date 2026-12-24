@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { Campaign } from "./campaign.ts";
-import { campaignExpert } from "./campaignsearch.ts";
+import { campaignExpert } from "./campaign-search.ts";
 import { fated } from "./fated.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { defaultPolicy } from "./players.ts";

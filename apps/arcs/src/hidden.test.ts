@@ -4,7 +4,7 @@ import { Campaign } from "./campaign.ts";
 import { mulberry32 } from "./game.ts";
 
 test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck in another order", async () => {
-  const { campaignSearch } = await import("./campaignsearch.ts");
+  const { campaignSearch } = await import("./campaign-search.ts");
   const { fated, SLOW } = await import("./fated.ts");
   const hard = campaignSearch(fated(), 4, undefined, false, fated(SLOW));
   const bot = fated();

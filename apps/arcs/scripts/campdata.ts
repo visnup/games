@@ -14,7 +14,7 @@ import { Campaign, READY } from "../src/campaign.ts";
 import { fated, SLOW } from "../src/fated.ts";
 import { mulberry32 } from "../src/game.ts";
 import { actionRows, isCards, rows } from "../src/learned.ts";
-import { campaignSearch } from "../src/campaignsearch.ts";
+import { campaignSearch } from "../src/campaign-search.ts";
 import { features } from "../src/value.ts";
 
 const DIR = "dataset/campdata";

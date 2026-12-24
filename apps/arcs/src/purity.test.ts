@@ -4,7 +4,7 @@ import { Campaign } from "./campaign.ts";
 import { mulberry32 } from "./game.ts";
 
 test("a bot's choice leaves the game it chose in unchanged, at every kind of decision", async () => {
-  const { campaignSearch } = await import("./campaignsearch.ts");
+  const { campaignSearch } = await import("./campaign-search.ts");
   const { fated, SLOW } = await import("./fated.ts");
   const bots = [fated(), campaignSearch(fated(), 2, undefined, false, fated(SLOW))];
   const fields = (g: Campaign) => Object.entries(g).flatMap(([k, v]) => (typeof v === "function" || k === "policies" ? [] : [[k, JSON.stringify(v)]]));

@@ -6,7 +6,7 @@
 // through the deploy key in Vercel's build, which runs this before `convex deploy`. `--hours` sets a solo game's window.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
-import { campaignExpert } from "../src/campaignsearch.ts";
+import { campaignExpert } from "../src/campaign-search.ts";
 import { expert } from "../src/search.ts";
 import { check, report, type Saved } from "./export.ts";
 

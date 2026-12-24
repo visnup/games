@@ -28,7 +28,7 @@ import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated, PLAYER, SLOW } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
-import { campaignSearch, spaces } from "../src/campaignsearch.ts";
+import { campaignSearch, spaces } from "../src/campaign-search.ts";
 import { swallowed } from "../src/search.ts";
 import { AMBITIONS } from "../src/cards.ts";
 import { RESOURCES } from "../src/map.ts";

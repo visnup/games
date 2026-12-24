@@ -74,7 +74,7 @@ Summits are propose and accept. A `talks` task goes round the table. Each propos
 - `fated()` is Medium with campaign steps first: Fate choice by `WORTH`, each Act's setup, the Imperial Council, Flagship upgrades and a few C Fate steps.
 - Its doc comment lists each step's worth and what lost.
 - A step should judge when its play pays, as a good player would. Taking a play whenever it's offered is a draft (`TODO.md`).
-- The campaign's Hard, `campaignExpert`, races `fated`'s top actions and every card play to the chapter's end on 16 redeals (`campaignSearch` in `campaignsearch.ts`). It takes about 20 s a campaign on one core (`scripts/campbench.ts`).
+- The campaign's Hard, `campaignExpert`, races `fated`'s top actions and every card play to the chapter's end on 16 redeals (`campaignSearch` in `campaign-search.ts`). It takes about 20 s a campaign on one core (`scripts/campbench.ts`).
 - It scores each playout's end by `value` (`value.ts`), a LightGBM model of a seat's chance to win the campaign from 39 numbers (`features`). `scripts/values.ts` writes its rows, and `scripts/value.py` fits it. `node ../../packages/kit/pack.ts dataset/value.json src/packed/value.ts` packs it.
 
 ## Measuring Fates
