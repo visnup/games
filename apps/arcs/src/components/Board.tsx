@@ -676,7 +676,7 @@ const Entry = memo(function Entry({
   view: (k: number) => void;
 }) {
   return (
-    <li className={`-mx-1 cursor-pointer rounded-sm px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-75"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
+    <li aria-current={picked || undefined} className={`-mx-1 cursor-pointer rounded-sm px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-75"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
       {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
       {p.lines
@@ -725,6 +725,14 @@ function Log({
   useEffect(() => {
     ref.current?.scrollTo({ top: 0 });
   }, [picks.length, folded]);
+  useEffect(() => {
+    const box = ref.current!;
+    const { top, bottom, height } = box.getBoundingClientRect();
+    const entry = box.querySelector("[aria-current]")?.getBoundingClientRect();
+    // 36px of sticky headers cover the top
+    if (!entry) box.scrollTo({ top: 0 });
+    else if (entry.top < top + 36 || entry.bottom > bottom) box.scrollBy({ top: entry.top - top - (height - entry.height) / 2 });
+  }, [viewing]);
   // entries only re-render when they change, so they reach the newest `view` through a ref
   const latest = useRef(view);
   useLayoutEffect(() => {
