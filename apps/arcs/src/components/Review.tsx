@@ -231,8 +231,8 @@ function Lines({
           </g>
         ))}
         {firsts.map((j) => (
-          <text key={j} x={px(j)} y={h - bottom + 14} textAnchor="middle" className="fill-white/60 text-[9px]">
-            {all[j].chapter}
+          <text key={j} x={px(j)} y={h - bottom + 14} textAnchor={j ? "middle" : "start"} className="fill-white/60 text-[9px]">
+            {j ? all[j].chapter : `Chapter ${all[j].chapter}`}
           </text>
         ))}
         <polygon points={[...band.map(([x, , v]) => `${x},${y(v)}`), ...band.toReversed().map(([x, v]) => `${x},${y(v)}`)].join(" ")} fill={SEATS[seat]} fillOpacity={0.2} />
