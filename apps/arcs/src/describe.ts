@@ -753,6 +753,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
 /** An engine log line in the site's words, or null for one a pick already says. */
 export function say(line: string, who: (seat: number) => string): string | null {
   if (/^\d (leads|surpass|copy|pivot|taxes|builds|declares|secures) /.test(line) || /^\d (copy|surpass|pivot)$/.test(line)) return null;
+  // the board throws these
+  if (line.startsWith("die ")) return null;
   // a deal's halves, which the accepted answer or the forced deal already says
   if (/^\d to \d: \{/.test(line)) return null;
   const battle = line.match(/^(\d) battles (\d) at ([\d.]+): (\{.*\})$/);

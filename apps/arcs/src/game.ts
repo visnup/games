@@ -2162,7 +2162,7 @@ export class Game {
       case "rifles": {
         const dice = Math.min(6, this.fresh[c.system][seat]);
         let hits = 0;
-        for (let i = dice; i > 0; i--) hits += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
+        for (let i = dice; i > 0; i--) hits += DICE.skirmish[this.die("skirmish")].hit;
         this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hits`);
         this.battle = { attacker: seat, defender: c.defender, system: c.target, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
         this.battle.roll.hit = hits;
@@ -2259,6 +2259,12 @@ export class Game {
   rerolls(seat: number) {
     return 0;
   }
+  /** Rolls a die: its face's index. */
+  die(kind: keyof typeof DICE) {
+    const f = Math.floor(this.rng() * 6);
+    this.log?.(`die ${kind} ${f}`);
+    return f;
+  }
   /** Rolls a battle's dice. */
   roll(c: Of<"battle">) {
     const b = this.battle!;
@@ -2272,19 +2278,19 @@ export class Game {
     const tricky = p.leader === "LEAD11";
     const counts = seeker || vision || this.rerolls(seat) ? [0, 0, 0, 0, 0, 0] : null;
     const raided = (tricky || vision) && raid ? [0, 0, 0, 0, 0, 0] : null;
-    const dice: [Face[], number][] = [
-      [DICE.assault, assault],
-      [DICE.skirmish, skirmish],
-      [DICE.raid, raid],
+    const dice: [keyof typeof DICE, number][] = [
+      ["assault", assault],
+      ["skirmish", skirmish],
+      ["raid", raid],
     ];
-    for (const [faces, k] of dice)
+    for (const [kind, k] of dice)
       for (let i = 0; i < k; i++) {
-        const j = Math.floor(this.rng() * 6);
-        const f = faces[j];
+        const j = this.die(kind);
+        const f = DICE[kind][j];
         for (const key in roll) roll[key as keyof Face] += f[key as keyof Face];
-        if (faces === DICE.assault && counts) counts[j === 3 ? 2 : j]++;
-        if (faces === DICE.raid && raided) raided[j === 3 ? 2 : j]++;
-        if (faces !== DICE.skirmish) continue;
+        if (kind === "assault" && counts) counts[j === 3 ? 2 : j]++;
+        if (kind === "raid" && raided) raided[j === 3 ? 2 : j]++;
+        if (kind !== "skirmish") continue;
         if (f.hit) hits++;
         else blanks++;
       }
@@ -2319,7 +2325,7 @@ export class Game {
       for (let i = 0; i < c.dice[f]; i++) {
         counts[f]--;
         for (const key in b.roll) b.roll[key as keyof Face] -= faces[f][key as keyof Face];
-        const g = Math.floor(this.rng() * 6);
+        const g = this.die(c.raid ? "raid" : "assault");
         counts[g === 3 ? 2 : g]++;
         for (const key in b.roll) b.roll[key as keyof Face] += faces[g][key as keyof Face];
       }
@@ -2328,7 +2334,7 @@ export class Game {
   shake(c: Of<"reroll">) {
     const roll = this.battle!.roll;
     roll.hit -= c.hits;
-    for (let i = 0; i < c.hits + c.blanks; i++) roll.hit += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
+    for (let i = 0; i < c.hits + c.blanks; i++) roll.hit += DICE.skirmish[this.die("skirmish")].hit;
   }
   /** Empath's Vision: whether `seat` may reroll the dice they roll. */
   visionary(seat: number) {

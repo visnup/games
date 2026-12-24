@@ -12,14 +12,16 @@ import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from 
 import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
+import { dice } from "../dice.ts";
 import { asks, cardName, cardTitle, describe, ended, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
-import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
+import { Roll, Tally } from "./Dice";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
@@ -181,12 +183,17 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
   const scoring = at === next ? scores(picks.slice(0, at)) : null;
+  // the pick whose state the board shows, from a click in the log
+  const [viewing, setViewing] = useState<number | null>(opened ?? null);
+  // the board waits at the pick before a roll until the dice land
+  const thrown = at < end && viewing === null ? dice(picks, at) : [];
+  const rolling = thrown.length > 0;
   useEffect(() => {
-    if (at === end) return;
+    if (at === end || rolling) return;
     const p = picks[at];
     const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
     return () => clearTimeout(timeout);
-  }, [at, end, picks, step, seat]);
+  }, [at, end, picks, step, seat, rolling]);
   // what shows while the tab is hidden isn't seen, and shows again on return
   useEffect(() => {
     if (seen && !document.hidden) localStorage.setItem(seen, String(at));
@@ -204,8 +211,6 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
     return () => document.removeEventListener("visibilitychange", returned);
   }, []);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
-  // the pick whose state the board shows, from a click in the log
-  const [viewing, setViewing] = useState<number | null>(opened ?? null);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
   const { decision, n } = replayed;
@@ -258,6 +263,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
+  const [sound, setSound] = useStored("sound", true);
   const [logFolded] = useStored("foldLog");
   // wide enough for three columns; a phone puts the map in a box under the seats
   const wide = useMedia("(min-width: 900px)");
@@ -392,7 +398,18 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             className="pointer-events-auto absolute! inset-0 bg-(--void) min-[640px]:fixed!"
             invert={invert}
             controls={
-              <MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} planets={planets} setPlanets={setPlanets} />
+              <MapMenu
+                all={all}
+                setAll={game.setup.blocked.length > 0 ? setAll : undefined}
+                invert={invert}
+                setInvert={setInvert}
+                counts={counts}
+                setCounts={setCounts}
+                planets={planets}
+                setPlanets={setPlanets}
+                sound={sound}
+                setSound={setSound}
+              />
             }
           >
             <Map
@@ -411,6 +428,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         </div>
       </div>
       <Replies game={saved._id} />
+      {rolling && <Roll key={at} dice={thrown} title={<Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />} sound={sound} onDone={() => setShown(at + 1)} />}
       {feedback && (
         <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
@@ -538,7 +556,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
           />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
-            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">Waiting for {waiting}</h2>
+            <h2 className="label m-0 flex min-h-[1.9rem] flex-1 animate-pulse items-center">{rolling ? "Rolling…" : `Waiting for ${waiting}`}</h2>
             {at < saved.log.length && (
               <button className="quiet px-2 py-0.5 text-sm" onClick={() => setShown(saved.log.length)}>
                 Skip ahead
@@ -2049,24 +2067,12 @@ const Undo = (props: SVGProps<SVGSVGElement>) => (
 /** A raid key, upright and 7 tall, centered on (x, y). */
 const Key = ({ x, y }: { x: number; y: number }) => <KeyIcon x={x - 1.75} y={y - 3.5} width={3.5} height={7} />;
 
-const ROLLED: [keyof Face, string, string][] = [
-  ["hit", "hit", "hits"],
-  ["building", "on buildings", "on buildings"],
-  ["key", "key", "keys"],
-  ["self", "self-hit", "self-hits"],
-  ["intercept", "intercept", "intercept"],
-];
-
 /** The battle under way: who's fighting where, each side's pieces there, and the dice between them once rolled. */
 function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?: Snapshot }) {
   const { attacker, defender, system: s, roll } = game.battle!;
   const p = at ?? pieces(game, s);
-  const told = (keys: (keyof Face)[]) =>
-    ROLLED.filter(([k]) => keys.includes(k) && roll[k])
-      .map(([k, one, many]) => (k === "intercept" ? one : `${roll[k]} ${roll[k] > 1 ? many : one}`))
-      .join(", ");
-  const down = told(["hit", "building", "key"]);
-  const up = told(["self", "intercept"]);
+  const down = roll.key || roll.building || roll.hit;
+  const up = roll.intercept || roll.self;
   const side = (seat: number) => {
     const color = tint(game, seat);
     const buildings = p.buildings.filter((b) => b?.owner === seat);
@@ -2101,8 +2107,16 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
           <>
             <span className="opacity-75">Rolled</span>
             <div className="flex flex-wrap justify-center gap-x-4 opacity-75">
-              {down && <span>{down} ↓</span>}
-              {up && <span>↑ {up}</span>}
+              {!!down && (
+                <span className="flex items-center gap-2">
+                  <Tally roll={roll} only={["key", "building", "hit"]} /> ↓
+                </span>
+              )}
+              {!!up && (
+                <span className="flex items-center gap-2">
+                  ↑ <Tally roll={roll} only={["intercept", "self"]} />
+                </span>
+              )}
             </div>
           </>
         )}

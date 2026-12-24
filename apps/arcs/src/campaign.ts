@@ -5549,7 +5549,7 @@ export class Campaign extends Game {
     // Planet-Eater Loose: a skirmish die per agent here, and under 3 hits the card and its agents stay
     if (card.id === "F1111") {
       let hits = 0;
-      for (let k = agents.reduce((x, n) => x + n, 0); k > 0; k--) hits += DICE.skirmish[Math.floor(this.rng() * 6)].hit;
+      for (let k = agents.reduce((x, n) => x + n, 0); k > 0; k--) hits += DICE.skirmish[this.die("skirmish")].hit;
       if (hits < 3) return;
     }
     // a card's own secure doesn't trigger it (card FAQ, Librarians and Council Insiders)
