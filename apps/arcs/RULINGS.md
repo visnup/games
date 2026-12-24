@@ -381,6 +381,13 @@ The second audit added these readings. Nobody has confirmed them:
 - Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice (the user ruled 2026-12-21). The Chosen builds their own ships at the Judge's Flagship, up to 2 a turn there, apart from their own Ship Crane. With Control Array the Chosen taxes any city in the cluster and gains the resource. Slipstream Drive is once in each player's own Prelude. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
 - The Green Vault's resources, once the card changes hands or is scrapped, stay in the old holder's Captives unfrozen (card FAQ: "still Captives, but they are no longer frozen"). They still count toward Tyrant, and toward Tycoon as resources (6.2.1). A steal outside battle can take them. A raid can't: the Captives box has no raid cost (7.7.5). Discards like Outrage reach them, and Transfer Asset can give them. They return to the supply when Tyrant scores (6.2.2.1). The Vault comes out only in the third act, so no Intermission follows. Their holder may spend them in a Prelude (the user ruled 2026-12-21).
 
+## Readings from the texts, 2026-12-24
+
+The user confirmed these on 2026-12-24:
+
+- A planet with a Broken World token can break again. Prepare asks only for control (F1104: "Place a Hammer token at a planet you control"). Breaking Worlds then resolves in full, and the objective advances 6 again (F1101B). Planet-Eater Loose breaks a broken planet again too (F1111: "place a Broken World token on the rolled planet").
+- Prepare returns only an unflipped Hammer token to the supply. Tokens on their Broken World side stay on the map.
+
 ## Not in the engine yet
 
 All of these are campaign rules for Acts II and III. `TODO.md` has the work each needs.

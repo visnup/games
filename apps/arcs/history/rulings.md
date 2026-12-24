@@ -102,3 +102,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
   - Empath's Vision outside battle: campaigns never deal Leaders, so no campaign roll can meet it.
   - Random choices: I read every `rng()` in `campaign.ts` and `game.ts`. Each is a die, a shuffle or a deal. None makes a choice a card gives a player.
   - Hidden state: the 2026-12-13 audit (`ceiling.md`) had covered the fields. I redealt 554 positions from 60 `fated` campaigns 40 times each. Rivals' hands, the Court and lore decks, the Portal, the Conspiracies and Sleeping Golems' kinds always varied for a seat that can't see them. A seat's own hand and Conspiracies never changed. No position had a Haven, which `campaign.test.ts` tests.
+- 2026-12-24: a ruling found that the engine never let a broken planet break again, by Prepare or by Planet-Eater Loose. The texts allow both. I fixed both. No baseline has been rerun since.

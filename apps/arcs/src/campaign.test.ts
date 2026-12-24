@@ -2210,6 +2210,22 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
   assert.deepEqual([g.scrapped.includes(card), g.rubble.length > 0, g.has(p, "F1102")], [true, true, true]);
   assert.ok([...g.courtDeck, ...g.court.map((c) => c.card)].some((c) => c.name.endsWith("Refugees") && c.suit === r));
   census(g);
+  // F1104: "Place a Hammer token at a planet you control." A Broken World is one.
+  {
+    const h = g.clone();
+    h.stack = [];
+    const again = h.actions(0, ["build"]).find((c) => c.kind === "prepare" && c.system === s);
+    assert.ok(again);
+    h.act(0, again, false);
+    h.prepared = false;
+    h.objective[0] = 12;
+    h.banners.push(s);
+    h.flags++;
+    const refugees = h.issued;
+    h.act(0, { kind: "breakWorld" }, false);
+    for (let e = h.decision(); e && h.hammer !== null; e = h.decision()) h.apply(e.options[0]);
+    assert.deepEqual([h.broken, h.hammer, h.objective[0], h.banners.includes(s), h.issued], [[s, s], null, 6, false, refugees]);
+  }
   // Book of Liberation spares Free buildings from Break World
   {
     const h = start();
@@ -3351,6 +3367,16 @@ test("Planet Breaker's Act III: a failed Planet Breaker leaves Planet-Eater Loos
   }
   assert.ok(broke > 0);
   census(g);
+  // F1111: "If you roll the same symbol, place a Broken World token on the rolled planet", broken already or not
+  {
+    const h = g.clone();
+    const s = h.broken[0];
+    h.broken = [s];
+    h.rolled = { ...h.rolled, cluster: Math.floor(s / 4), symbol: s % 4 };
+    h.rng = () => (s % 4) / 6 - 0.01;
+    h.crisis(card);
+    assert.deepEqual(h.broken, [s, s]);
+  }
   // 1 agent can't roll 3 hits
   const before = g.court.length;
   g.court.at(-1)!.agents[0] = 1;

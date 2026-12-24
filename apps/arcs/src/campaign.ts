@@ -2028,8 +2028,7 @@ export class Campaign extends Game {
       // Spore Ships' Spawn
       if (a === "build" && this.has(p, "F1302")) for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.B] && this.controls(s, seat)) out.push({ kind: "spawn", system: s });
       // Planet Hammer's Prepare: 6 Hammer tokens
-      if (a === "build" && this.knows(seat, "F1104") && this.broken.length < 6)
-        for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && s !== this.hammer && !this.broken.includes(s) && this.controls(s, seat)) out.push({ kind: "prepare", system: s });
+      if (a === "build" && this.knows(seat, "F1104") && this.broken.length < 6) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && s !== this.hammer && this.controls(s, seat)) out.push({ kind: "prepare", system: s });
       // Refugees' Resettle
       if (a === "build" && this.freeCities)
         for (const c of p.guild)
@@ -6040,7 +6039,7 @@ export class Campaign extends Game {
         const again = 1 + (Math.floor(this.rng() * 6) % 3);
         this.log?.(`Planet-Eater Loose rolls ${["arrow", "moon", "hex"][again - 1]}`);
         const s = this.rolled.cluster * 4 + symbol;
-        if (again !== symbol || this.broken.includes(s) || this.broken.length >= 6) return;
+        if (again !== symbol || this.broken.length >= 6) return;
         this.hammer = s;
         this.shatter();
         return;
