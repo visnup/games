@@ -97,9 +97,9 @@ export const Tally = ({ roll, intercept, only, className = "size-4", delay }: { 
 export const spread = (counts: Record<Laid["kind"], number>): Laid[] => (["assault", "skirmish", "raid"] as const).flatMap((kind) => Array.from({ length: counts[kind] }, () => ({ kind })));
 
 /** In seconds: how long dice nobody laid out first lie on the table, the gap between symbols, and how long the result stays. */
-const LIE = 0.5;
-const BEAT = 0.22;
-const HOLD = 0.7;
+const LIE = 0.33;
+const BEAT = 0.15;
+const HOLD = 0.47;
 
 /** `dice` on the map. While `rolled` is undefined they lie there. Each new `rolled` throws the fresh ones, then shows what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. With `stays`, the dice don't fade out first. While `landed`, the dice and what they came to stay, still. `center` is where to lie, in the window. A roll takes `pace` times as long. */
 export function Roll({
@@ -132,7 +132,7 @@ export function Roll({
   const [first] = useState(rolled);
   const wait = rolled === first ? LIE * pace : 0;
   const fresh = dice.filter((d) => d.fresh);
-  const at = (i: number) => wait + pace * (THROW + (fresh.length - 1) * APART + 0.1 + i * BEAT);
+  const at = (i: number) => wait + pace * (THROW + (fresh.length - 1) * APART + 0.07 + i * BEAT);
   const total = at(symbols.length) + HOLD * pace;
   const host = useRef<HTMLButtonElement>(null);
   const table = useRef<ReturnType<typeof diceTable>>(null);
