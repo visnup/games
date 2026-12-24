@@ -61,21 +61,16 @@ float noise(vec2 p) {
 // thin scratches, each layer its own way across the face
 float scratches(vec2 p) {
   float s = 0.0;
-  for (float i = 0.0; i < 5.0; i++) {
+  for (float i = 0.0; i < 3.0; i++) {
     float a = 6.28 * hash(vec2(i + 1.7, 3.1));
     vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * p * vec2(0.8, 4.5) * (1.0 + 0.25 * i) + 7.0 * i;
     vec2 f = fract(q);
     float h = hash(floor(q) + i);
     float line = smoothstep(0.08, 0.01, abs(f.y - 0.5 - (h - 0.5) * 0.5 * (f.x - 0.5)));
-    s += line * step(0.8, h) * h * smoothstep(0.0, 0.3, f.x) * smoothstep(1.0, 0.6, f.x);
+    s += line * step(0.86, h) * h * smoothstep(0.0, 0.3, f.x) * smoothstep(1.0, 0.6, f.x);
   }
   return min(s, 1.0);
 }
-// the worn surface's height: dents and grain, cut by scratches
-float worn(vec2 p) {
-  return 0.035 * noise(p * 3.0) + 0.008 * noise(p * 12.0) + 0.002 * noise(p * 23.0) - 0.01 * scratches(p);
-}
-
 void main() {
   if (shadow) {
     float soft = 0.5 + lift * 0.6;
@@ -115,15 +110,9 @@ void main() {
   vec2 slope = vec2(ink(c, uv + vec2(e, 0), base) - ink(c, uv - vec2(e, 0), base), ink(c, uv + vec2(0, e), base) - ink(c, uv - vec2(0, e), base));
   // each face of each die has its own wear
   vec2 w = uv + 13.0 * seed + 5.0 * c;
-  const float g = 0.02;
-  float flatness = worn(w);
-  vec2 rough = vec2(worn(w + vec2(g, 0)), worn(w + vec2(0, g))) - flatness;
-  n = normalize(n + 0.35 * (slope.x * right + slope.y * up) - rough.x / g * right - rough.y / g * up);
-  float scuff = smoothstep(0.45, 0.8, noise(w * 2.3 + 40.0));
+  n = normalize(n + 0.35 * (slope.x * right + slope.y * up));
+  float scuff = smoothstep(0.35, 0.8, 0.65 * noise(w * 2.3 + 40.0) + 0.35 * noise(w * 9.0));
   float scratch = scratches(w);
-  // paint rubs off along the edges, where two sides meet
-  float edge = a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z));
-  float chipped = smoothstep(0.8, 0.97, edge + 0.16 * (noise(w * 7.0) - 0.5));
   // the rim nearest the light shades the floor of the carving
   vec2 toward = normalize(vec2(dot(light, right), dot(light, up)) + 1e-4);
   float shade = m * (1.0 - ink(c, uv + toward * 0.07, base));
@@ -136,10 +125,9 @@ void main() {
   vec3 back = turn * reflect(ray, n);
   float window = smoothstep(0.25, 0.75, back.y) * smoothstep(1.0, 0.2, abs(back.x + 0.2));
   vec3 paint = mix(base * 1.05, vec3(0.97, 0.95, 0.9), m);
-  paint = mix(paint, paint * 0.72, 0.5 * scuff * (1.0 - 0.5 * m));
-  paint = mix(paint, mix(base, vec3(0.92, 0.88, 0.82), 0.45), clamp(0.55 * scratch * (1.0 - 0.7 * m) + 0.5 * chipped, 0.0, 1.0));
-  float gloss = (1.0 - 0.75 * m) * (1.0 - 0.6 * scuff) * (1.0 - 0.6 * chipped);
-  vec3 rgb = paint * (0.38 + 0.2 * m + 0.78 * lit) * (1.0 - 0.3 * shade) + gloss * (0.4 * pow(shine, 45.0) + 0.16 * pow(shine, 8.0) + 0.08 * window + 0.15 * rim);
+  paint = mix(paint, vec3(0.9, 0.87, 0.82), (0.07 * scuff + 0.16 * scratch) * (1.0 - m));
+  float gloss = (1.0 - 0.75 * m) * (1.0 - 0.6 * scuff);
+  vec3 rgb = paint * (0.38 + 0.2 * m + 0.78 * lit) * (1.0 - 0.3 * shade) + gloss * (0.3 * pow(shine, 50.0) + 0.1 * pow(shine, 8.0) + 0.05 * window + 0.12 * rim);
   color = vec4(min(rgb, 1.0), 1.0) * cover * fade;
 }`;
 
