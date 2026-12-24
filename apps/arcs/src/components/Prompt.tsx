@@ -1,5 +1,5 @@
 import { byHand } from "../cards.ts";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, cardName, describe, FATE_NAMES, place, row } from "../describe.ts";
 import OBJECTIVES from "../objectives.json";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -83,6 +83,7 @@ export function Prompt({
   seizing,
   hints,
   battle,
+  lay,
 }: {
   game: Game;
   seat: number;
@@ -101,6 +102,8 @@ export function Prompt({
   hints: boolean;
   /** The battle under way, under the heading. */
   battle?: ReactNode;
+  /** Shows the dice a battle at `at` would roll. */
+  lay?: (at: number, dice: Dice) => void;
 }) {
   const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card));
   const { at, to } = picking;
@@ -302,7 +305,7 @@ export function Prompt({
               {gate === null && game.catapults(seat, at) && " Catapult will allow you to keep moving within one action."}
             </p>
           )}
-          {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} />}
+          {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} lay={lay && ((dice) => lay(at, dice))} />}
           {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
           {sources.length > 0 && (
             <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
@@ -397,7 +400,7 @@ function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => n
   });
   const match = options.find((o) => dims.every(([, f], k) => f(o.c) === counts[k]));
   const steppers = shown.map(({ label, k, max }) => <Stepper key={label} label={label} value={counts[k]} max={max} onChange={(v) => setCounts(counts.map((x, j) => (j === k ? v : x)))} />);
-  return { match, steppers, setCounts };
+  return { match, steppers, counts, setCounts };
 }
 
 /** How many fresh and damaged ships to move to `to`. */
@@ -414,8 +417,26 @@ function Move({ options, verb = "Move", choose }: { options: { c: Of<"move">; i:
   );
 }
 
+export type Dice = Record<"assault" | "skirmish" | "raid", number>;
+
 /** Whom to battle here, and with which dice. It starts from the dice the default player would roll, or with hints off from the most dice. */
-function Battle({ hints, game, who, decision, options, choose }: { hints: boolean; game: Game; who: (s: number) => string; decision: Decision; options: { c: Of<"battle">; i: number }[]; choose: (i: number) => void }) {
+function Battle({
+  hints,
+  game,
+  who,
+  decision,
+  options,
+  choose,
+  lay,
+}: {
+  hints: boolean;
+  game: Game;
+  who: (s: number) => string;
+  decision: Decision;
+  options: { c: Of<"battle">; i: number }[];
+  choose: (i: number) => void;
+  lay?: (dice: Dice) => void;
+}) {
   const [start] = useState(() => {
     const copy = game.clone();
     copy.rng = mulberry32(1);
@@ -424,7 +445,10 @@ function Battle({ hints, game, who, decision, options, choose }: { hints: boolea
   });
   const [defender, setDefender] = useState(start.c.defender);
   const theirs = options.filter((o) => o.c.defender === defender);
-  const { match, steppers, setCounts } = useCounts(theirs, DICE, start.c);
+  const { match, steppers, counts, setCounts } = useCounts(theirs, DICE, start.c);
+  const [assault, skirmish, raid] = counts;
+  const show = useEffectEvent((dice: Dice) => lay?.(dice));
+  useEffect(() => show({ assault, skirmish, raid }), [assault, skirmish, raid]);
   const defenders = [...new Set(options.map((o) => o.c.defender))];
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-white/5 p-2">

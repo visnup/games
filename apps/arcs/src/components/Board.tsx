@@ -20,8 +20,8 @@ import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
-import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
-import { Roll, Tally } from "./Dice";
+import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
+import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
 import { Tip } from "./Tip";
@@ -254,6 +254,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
   const setPicking = (p: Picking) => setKept({ ...p, n });
+  // the dice picked for a battle lie on the map, through the pick, until they roll
+  const [laid, setLaid] = useState<{ n: number; at: number; dice: Dice } | null>(null);
   // a turn that ran out of actions, until its player confirms it
   const held = caught ? saved.held : undefined;
   const confirm = useMutation(api.games.confirm);
@@ -329,6 +331,13 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
+  const lying = !rolling && laid?.n === at && viewing === null && (mine ? picking.to === null && (picking.at ?? onward(mine)) === laid.at : at < end);
+  /** The middle of the map that's in view, above the box. */
+  const middle = (): [number, number] => {
+    const map = frame.current!.getBoundingClientRect();
+    const y = (Math.max(0, map.top) + Math.min(map.bottom, box.current!.getBoundingClientRect().top)) / 2;
+    return [map.left + map.width / 2, Math.min(innerHeight - 160, Math.max(160, y))];
+  };
   const play = (
     <>
       <Round game={game} who={who} pass={seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1)} choose={choose} />
@@ -446,14 +455,15 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         </div>
       </div>
       <Replies game={saved._id} />
-      {rolling && (
+      {(rolling || lying) && (
         <Roll
-          key={at}
-          dice={thrown}
-          roll={picks[at].roll}
-          intercept={picks[at].intercept ?? 0}
-          title={<Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
+          dice={rolling ? thrown : spread(laid!.dice)}
+          rolled={rolling ? at : undefined}
+          roll={picks[at]?.roll}
+          intercept={picks[at]?.intercept}
+          title={rolling && <Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
           sound={sound}
+          center={middle}
           onDone={() => setShown(at + 1)}
         />
       )}
@@ -580,6 +590,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
             seize={early ? () => (setPicking({ at: null, to: null }), setSeizing(n)) : undefined}
             seizing={seizing === n}
             hints={saved.hints !== false}
+            lay={(at, dice) => setLaid({ n, at, dice })}
             battle={game.battle && <Fight game={game} who={who} at={hitting(mine) ? game.battle.rolled : undefined} />}
           />
         ) : (

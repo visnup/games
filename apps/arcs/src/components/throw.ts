@@ -1,12 +1,13 @@
 import type { Die } from "../dice.ts";
 import { DICE } from "../game.ts";
 
-/** In seconds: how long a die tumbles, when it bounces, and how far apart the dice leave the hand. */
-export const THROW = 1;
-export const BOUNCES = [0.42, 0.7, 0.88];
+/** A die on the table. One without a face hasn't been rolled. */
+export type Laid = Pick<Die, "kind"> & Partial<Die>;
+
+/** In seconds: how long a die is in motion, when it bounces, as parts of that, and how far apart the dice leave the table. */
+export const THROW = 1.4;
+export const BOUNCES = [0.62, 0.82, 0.94];
 export const APART = 0.045;
-/** How long a blank takes to dim once it lands. */
-const DIM = 0.3;
 const KINDS = Object.keys(DICE) as Die["kind"][];
 
 const VERTEX = `#version 300 es
@@ -149,8 +150,15 @@ const about = (axis: "x" | "y" | "z", degrees: number): Matrix => {
   const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
   return { x: [1, 0, 0, 0, c, -s, 0, s, c], y: [c, 0, s, 0, 1, 0, -s, 0, c], z: [c, -s, 0, s, c, 0, 0, 0, 1] }[axis];
 };
-/** The turn that brings each face to the front, upright. */
-const FRONT: Matrix[] = [about("x", 0), about("y", -90), about("x", 90), about("x", -90), about("y", 90), about("y", 180)];
+/** The turns about x and y that bring each face to the front, upright. */
+const FRONT = [
+  [0, 0],
+  [0, -90],
+  [90, 0],
+  [-90, 0],
+  [0, 90],
+  [0, 180],
+];
 const TILT = times(about("x", 14), about("y", 12));
 
 /** A number from -1 to 1 that's always the same for `i` and `k`. */
@@ -159,19 +167,33 @@ const vary = (i: number, k: number) => {
   return (x - Math.floor(x)) * 2 - 1;
 };
 
-/** How high a die is `u` of the way through its throw, from 1 in the hand to 0 on the table. */
+/** How high a die is `u` of the way through its throw: up off the table, down, and two bounces. */
 function height(u: number) {
   const [a, b, c] = BOUNCES;
-  if (u < a) return 1 - (u / a) ** 2;
   const hop = (from: number, to: number, peak: number) => peak * 4 * ((u - from) / (to - from)) * ((to - u) / (to - from));
-  return u < b ? hop(a, b, 0.26) : u < c ? hop(b, c, 0.07) : 0;
+  return u < a ? hop(0, a, 1.3) : u < b ? hop(a, b, 0.22) : u < c ? hop(b, c, 0.05) : 0;
 }
 
-/** Draws `dice` on a canvas in `host`, tumbling to the centers of `places`, its descendants. `still` skips the throw. Returns a function that stops and clears it. */
-export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[], still: boolean) {
+const blank = (kind: Die["kind"], face: number) => !Object.values(DICE[kind][face]).some(Boolean);
+
+type Body = {
+  kind: Die["kind"];
+  seed: number;
+  face: number;
+  place: HTMLElement | null;
+  x: number;
+  y: number;
+  width: number;
+  opacity: number;
+  /** Its last throw. */ thrown?: { at: number; from: number };
+  rolled: boolean;
+};
+
+/** A canvas in `host` with dice on it. `lay` puts `dice` at the centers of `places`, descendants of `host`: new dice fade in, missing ones fade out, and the rest slide over. `toss` seconds later it throws the fresh ones. */
+export function diceTable(host: HTMLElement, still: boolean) {
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl2", { premultipliedAlpha: true });
-  if (!gl) return () => {};
+  if (!gl) return { lay: () => {}, clear: () => {} };
   host.append(canvas);
   const program = gl.createProgram();
   for (const [type, source] of [
@@ -196,12 +218,15 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  const started = performance.now();
-  const landed = THROW + (dice.length - 1) * APART;
+  let bodies: Body[] = [];
+  let made = 0;
   let frame = 0;
-  let ready = false;
+  let last = 0;
+  const textures: WebGLTexture[] = [];
   const draw = () => {
-    const now = still ? landed + DIM : (performance.now() - started) / 1000;
+    const now = performance.now() / 1000;
+    const ease = still ? 1 : 1 - Math.exp(-10 * (now - last));
+    last = now;
     const box = canvas.getBoundingClientRect();
     const scale = devicePixelRatio;
     const [w, h] = [Math.round(box.width * scale), Math.round(box.height * scale)];
@@ -210,42 +235,65 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.view, w, h);
-    const placed = dice.map((die, i) => {
-      const { left, top, width, height: tall } = places[i].getBoundingClientRect();
-      const t = die.fresh ? Math.min(1, Math.max(0, (now - i * APART) / THROW)) : 1;
-      const away = Math.max(0, 1 - t / BOUNCES[2]);
+    let moving = false;
+    const placed = bodies.map((b) => {
+      const t = b.thrown ? Math.min(1, Math.max(0, (now - b.thrown.at) / THROW)) : 1;
+      const target = !b.place ? 0 : b.rolled && t === 1 && blank(b.kind, b.face) ? 0.4 : 1;
+      b.opacity += (target - b.opacity) * ease;
+      if (b.place) {
+        const { left, top, width, height } = b.place.getBoundingClientRect();
+        const [x, y] = [left - box.left + width / 2, top - box.top + height / 2];
+        const by = Number.isNaN(b.x) ? 1 : ease;
+        if (by === 1) [b.x, b.y, b.width] = [x, y, width];
+        b.x += (x - b.x) * by;
+        b.y += (y - b.y) * by;
+        b.width += (width - b.width) * by;
+        moving ||= Math.abs(x - b.x) + Math.abs(y - b.y) + Math.abs(width - b.width) > 0.2;
+      }
+      moving ||= t < 1 || Math.abs(target - b.opacity) > 0.01;
+      const i = b.seed;
       const lift = height(t);
-      const rest = away ** 2.2;
-      const blank = !Object.values(DICE[die.kind][die.face]).some(Boolean);
-      const spin = [about("x", (540 + 300 * vary(i, 3)) * rest), about("y", 720 * vary(i, 4) * rest), about("z", 360 * vary(i, 5) * rest + 14 * vary(i, 6))].reduce(times);
-      return {
-        kind: KINDS.indexOf(die.kind),
-        x: (left - box.left + width / 2 + width * (0.06 * vary(i, 7) + 2.2 * vary(i, 1) * rest)) * scale,
-        y: (top - box.top + tall / 2 + width * (0.08 * vary(i, 8) + (3.4 + 0.8 * vary(i, 2)) * rest)) * scale,
-        // half a die's side, in pixels
-        size: (width / 2) * 0.86 * (1 + lift * 1.1) * scale,
-        lift,
-        seed: i + 1,
-        fade: blank ? 1 - 0.6 * Math.min(1, Math.max(0, (now - i * APART - THROW) / DIM)) : 1,
-        turn: times(times(TILT, spin), FRONT[die.face]),
-      };
+      // whole turns at first, so it leaves the table from how it lay
+      const rest = Math.max(0, 1 - t / BOUNCES[2]) ** 1.5;
+      const way = (k: number) => (vary(i, k) < 0 ? -360 : 360);
+      const [from, to] = [FRONT[b.thrown?.from ?? b.face], FRONT[b.face]];
+      const turn = [
+        TILT,
+        about("x", 2 * way(3) * rest),
+        about("y", way(4) * rest),
+        about("z", way(5) * rest + 14 * vary(i, 6)),
+        about("x", to[0] + (from[0] - to[0]) * rest),
+        about("y", to[1] + (from[1] - to[1]) * rest),
+      ].reduce(times);
+      const drift = Math.sin(Math.PI * Math.min(1, t / BOUNCES[2]));
+      const x = b.x + b.width * (0.06 * vary(i, 7) + 0.5 * vary(i, 1) * drift);
+      const y = b.y + b.width * (0.08 * vary(i, 8) + 0.3 * vary(i, 2) * drift);
+      // half a die's side, in pixels
+      const size = (b.width / 2) * 0.86 * (1 + lift * 0.9);
+      return { kind: KINDS.indexOf(b.kind), x, y, up: b.width * lift * 1.3, size, lift, seed: i, fade: b.opacity, turn };
     });
+    // the highest over the rest
+    placed.sort((a, b) => a.lift - b.lift);
     for (const shadow of [true, false])
       for (const d of placed) {
         gl.uniform1i(u.shadow, +shadow);
-        gl.uniform2f(u.center, d.x + (shadow ? d.size * (0.12 + d.lift * 0.5) : 0), d.y + (shadow ? d.size * (0.3 + d.lift * 0.9) : 0));
-        gl.uniform1f(u.size, d.size);
+        gl.uniform2f(u.center, (d.x + (shadow ? d.size * (0.12 + d.lift * 0.4) : 0)) * scale, (d.y + (shadow ? d.size * 0.3 : -d.up)) * scale);
+        gl.uniform1f(u.size, d.size * scale);
         gl.uniform1f(u.lift, d.lift);
         gl.uniform1f(u.fade, d.fade);
         gl.uniform1f(u.seed, d.seed);
         gl.uniformMatrix3fv(u.turn, true, d.turn);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, loaded[d.kind]);
+        gl.bindTexture(gl.TEXTURE_2D, textures[d.kind]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-    if (now < landed + DIM) frame = requestAnimationFrame(draw);
+    bodies = bodies.filter((b) => b.place || b.opacity > 0.01);
+    frame = moving ? requestAnimationFrame(draw) : 0;
   };
-  const loaded: WebGLTexture[] = [];
+  const wake = () => {
+    if (frame || !textures.length) return;
+    last = performance.now() / 1000;
+    draw();
+  };
   let stopped = false;
   void loadDice().then(
     (images) => {
@@ -257,25 +305,50 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        loaded.push(texture);
+        textures.push(texture);
       }
-      ready = true;
-      draw();
+      wake();
     },
     () => {},
   );
-  const resized = new ResizeObserver(() => {
-    if (!ready) return;
-    cancelAnimationFrame(frame);
-    draw();
-  });
+  const resized = new ResizeObserver(wake);
   resized.observe(host);
-  return () => {
-    stopped = true;
-    cancelAnimationFrame(frame);
-    resized.disconnect();
-    canvas.remove();
-    // browsers keep only so many contexts
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
+
+  const lay = (dice: Laid[], places: HTMLElement[], toss = 0) => {
+    const now = performance.now() / 1000;
+    const free = bodies.filter((b) => b.place);
+    for (const b of free) b.place = null;
+    const take = (match: (b: Body) => boolean) => {
+      const i = free.findIndex(match);
+      return i < 0 ? undefined : free.splice(i, 1)[0];
+    };
+    // a reroll's kept dice first, so each stays the die that shows its face
+    const order = dice.map((die, i) => ({ die, i })).sort((a, b) => +!!a.die.fresh - +!!b.die.fresh);
+    let thrown = 0;
+    for (const { die, i } of order) {
+      let b = (die.face !== undefined && !die.fresh && take((b) => b.kind === die.kind && b.face === die.face)) || take((b) => b.kind === die.kind);
+      if (!b) {
+        const seed = ++made;
+        const faces = [0, 1, 2, 3, 4, 5].filter((f) => !blank(die.kind, f));
+        b = { kind: die.kind, seed, face: die.fresh ? faces[seed % faces.length] : (die.face ?? faces[seed % faces.length]), place: null, x: NaN, y: NaN, width: 0, opacity: 0, rolled: false };
+        bodies.push(b);
+      }
+      b.place = places[i];
+      b.rolled = die.face !== undefined;
+      b.thrown = die.fresh && !still ? { at: now + toss + thrown++ * APART, from: b.face } : undefined;
+      b.face = die.face ?? b.face;
+    }
+    wake();
+  };
+  return {
+    lay,
+    clear: () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      canvas.remove();
+      // browsers keep only so many contexts
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    },
   };
 }

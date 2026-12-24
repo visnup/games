@@ -1,9 +1,8 @@
-import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Die } from "../dice.ts";
+import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { DICE, type Face } from "../game.ts";
 import { KeyIcon } from "./Resource";
 import { clatter } from "./sound.ts";
-import { APART, BOUNCES, THROW, throwDice } from "./throw.ts";
+import { APART, BOUNCES, diceTable, type Laid, THROW } from "./throw.ts";
 
 /** The dice's symbols, traced from arcs-ttpg's: each one's viewBox and path. */
 const ART: Record<Exclude<keyof Face, "key">, [string, string]> = {
@@ -70,57 +69,100 @@ export const Tally = ({ roll, intercept, only, className = "size-4", delay }: { 
     );
   });
 
-/** In seconds: the gap between symbols, and how long the result stays. */
+/** That many dice of each kind, not rolled yet. */
+export const spread = (counts: Record<Laid["kind"], number>): Laid[] => (["assault", "skirmish", "raid"] as const).flatMap((kind) => Array.from({ length: counts[kind] }, () => ({ kind })));
+
+/** In seconds: how long dice nobody laid out first lie on the table, the gap between symbols, and how long the result stays. */
+const LIE = 0.5;
 const BEAT = 0.22;
 const HOLD = 0.7;
 
-/** `dice` thrown over the map, then what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. */
-export function Roll({ dice, roll: final, intercept, title, sound, onDone }: { dice: Die[]; roll?: Face; intercept: number; title: ReactNode; sound: boolean; onDone?: () => void }) {
-  // a new log arrives with each pick someone makes meanwhile
-  const [thrown] = useState(dice);
+/** `dice` on the map. While `rolled` is undefined they lie there. Each new `rolled` throws the fresh ones, then shows what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. `center` is where to lie, in the window. */
+export function Roll({
+  dice,
+  rolled,
+  roll: final,
+  intercept = 0,
+  title,
+  sound,
+  center,
+  onDone,
+}: {
+  dice: Laid[];
+  rolled?: number;
+  roll?: Face;
+  intercept?: number;
+  title?: ReactNode;
+  sound: boolean;
+  center?: () => [number, number];
+  onDone?: () => void;
+}) {
   const added = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
-  for (const { kind, face } of thrown) for (const k in added) added[k as keyof Face] += DICE[kind][face][k as keyof Face];
+  for (const { kind, face } of dice) if (face !== undefined) for (const k in added) added[k as keyof Face] += DICE[kind][face][k as keyof Face];
   const roll = final ?? added;
   const symbols = SYMBOLS.filter(([k]) => roll[k]);
-  const landed = THROW + (thrown.length - 1) * APART;
-  const at = (i: number) => landed + 0.1 + i * BEAT;
+  const [first] = useState(rolled);
+  const wait = rolled === first ? LIE : 0;
+  const fresh = dice.filter((d) => d.fresh);
+  const at = (i: number) => wait + THROW + (fresh.length - 1) * APART + 0.1 + i * BEAT;
+  const total = at(symbols.length) + HOLD;
   const host = useRef<HTMLButtonElement>(null);
+  const table = useRef<ReturnType<typeof diceTable>>(null);
+  const put = useEffectEvent(() => {
+    if (center) [host.current!.style.left, host.current!.style.top] = center().map((n) => `${n}px`);
+  });
+  useLayoutEffect(() => {
+    put();
+    addEventListener("resize", put);
+    addEventListener("scroll", put, { passive: true });
+    return () => {
+      removeEventListener("resize", put);
+      removeEventListener("scroll", put);
+    };
+  }, []);
+  useEffect(() => {
+    table.current = diceTable(host.current!, matchMedia("(prefers-reduced-motion: reduce)").matches);
+    return () => table.current!.clear();
+  }, []);
   const done = useEffectEvent(() => onDone?.());
   const start = useEffectEvent(() => {
+    table.current!.lay(dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait);
+    if (rolled === undefined) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const clear = throwDice(host.current!, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], thrown, still);
-    if (!sound) return clear;
-    const hush = clatter(
-      thrown.flatMap((d, i) => (d.fresh && !still ? [BOUNCES.map((b) => b * THROW + i * APART)] : [])),
-      symbols.map(([symbol], i) => ({ symbol, at: at(i) })),
-    );
-    return () => (clear(), hush());
-  });
-  const total = at(symbols.length) + HOLD;
-  useEffect(() => {
-    const stop = start();
+    const hush = sound
+      ? clatter(
+          still ? [] : fresh.map((_, i) => BOUNCES.map((b) => wait + b * THROW + i * APART)),
+          symbols.map(([symbol], i) => ({ symbol, at: at(i) })),
+        )
+      : undefined;
     const timeout = setTimeout(done, total * 1000);
+    const fade = onDone && host.current!.animate({ opacity: [1, 0] }, { delay: (total - 0.2) * 1000, duration: 200, fill: "forwards" });
     return () => {
-      stop();
+      hush?.();
       clearTimeout(timeout);
+      fade?.cancel();
     };
-  }, [total]);
+  });
+  const kinds = dice.map((d) => d.kind).join();
+  useEffect(() => start(), [rolled, kinds]);
   return (
     <button
       ref={host}
-      className={`roll ${onDone ? "" : "pointer-events-none animate-none!"}`}
+      className="roll"
+      data-rolled={rolled !== undefined || undefined}
+      inert={rolled === undefined || !onDone}
       onClick={onDone}
       aria-label="Skip the roll"
-      style={{ "--die": thrown.length > 8 ? "3rem" : "4rem", animationDelay: `${total - 0.2}s` } as CSSProperties}
+      style={{ "--die": `min(${dice.length > 8 ? 3 : 4}rem, 10vw)` } as CSSProperties}
     >
-      <span className="text-sm font-semibold text-balance">{title}</span>
+      <span className="min-h-5 text-sm font-semibold text-balance">{title}</span>
       <span className="flex flex-wrap items-center justify-center gap-4">
-        {thrown.map((_, i) => (
+        {dice.map((_, i) => (
           <span key={i} data-die className="size-(--die)" />
         ))}
       </span>
-      <span className="flex min-h-9 items-center justify-center gap-5 text-2xl font-bold">
-        {symbols.length ? (
+      <span key={rolled} className="flex min-h-[3.2rem] items-center justify-center gap-5 text-2xl font-bold">
+        {rolled === undefined ? null : symbols.length ? (
           <Tally roll={roll} intercept={intercept} className="size-8" delay={at} />
         ) : (
           <span className="animate-[pop_0.35s_both] text-base opacity-75" style={{ animationDelay: `${at(0)}s` }}>

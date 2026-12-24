@@ -1,15 +1,15 @@
 import Head from "next/head";
 import { useState } from "react";
-import { Roll, SYMBOLS, DieSymbol } from "../../../components/Dice";
-import type { Die } from "../../../dice.ts";
+import { DieSymbol, Roll, spread, SYMBOLS } from "../../../components/Dice";
+import type { Laid } from "../../../components/throw.ts";
 
 const KINDS = ["assault", "skirmish", "raid"] as const;
 
-/** A roll of any dice, to watch and hear, against `fresh` defending ships. */
+/** Any dice, to lay out and roll, against `fresh` defending ships. */
 export default function Dice() {
   const [counts, setCounts] = useState({ assault: 3, skirmish: 2, raid: 1, fresh: 3 });
-  const [thrown, setThrown] = useState<{ n: number; dice: Die[] }>({ n: 0, dice: [] });
-  const roll = () => setThrown(({ n }) => ({ n: n + 1, dice: KINDS.flatMap((kind) => Array.from({ length: counts[kind] }, () => ({ kind, face: Math.floor(Math.random() * 6), fresh: true }))) }));
+  const [thrown, setThrown] = useState<{ n: number; dice: Laid[] | null }>({ n: 0, dice: null });
+  const roll = () => setThrown(({ n }) => ({ n: n + 1, dice: spread(counts).map(({ kind }) => ({ kind, face: Math.floor(Math.random() * 6), fresh: true })) }));
   return (
     <main className="flex min-h-dvh flex-col items-center gap-4 p-6">
       <Head>
@@ -24,7 +24,10 @@ export default function Dice() {
               min={0}
               max={k === "fresh" ? 15 : 6}
               value={counts[k]}
-              onChange={(e) => setCounts({ ...counts, [k]: Math.min(k === "fresh" ? 15 : 6, Math.max(0, +e.target.value)) })}
+              onChange={(e) => {
+                setCounts({ ...counts, [k]: Math.min(k === "fresh" ? 15 : 6, Math.max(0, +e.target.value)) });
+                if (k !== "fresh") setThrown({ ...thrown, dice: null });
+              }}
               className="w-12 rounded-md bg-white/10 px-2 py-1 text-white"
             />
           </label>
@@ -40,7 +43,7 @@ export default function Dice() {
           </span>
         ))}
       </div>
-      {thrown.dice.length > 0 && <Roll key={thrown.n} dice={thrown.dice} title={`Roll ${thrown.n}`} intercept={counts.fresh} sound />}
+      <Roll dice={thrown.dice ?? spread(counts)} rolled={thrown.dice ? thrown.n : undefined} title={thrown.dice && `Roll ${thrown.n}`} intercept={counts.fresh} sound />
     </main>
   );
 }
