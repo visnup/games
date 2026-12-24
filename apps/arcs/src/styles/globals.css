@@ -210,18 +210,9 @@ svg .animate-pulse {
     z-index: 19;
   }
 
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(closest-side, rgb(8 6 22 / 0.94) 60%, transparent);
-    opacity: 0;
-    transition: opacity 0.4s;
-  }
-
-  &[data-rolled]::before {
-    opacity: 1;
+  /* the words and counts stand out from the map */
+  > span {
+    filter: drop-shadow(0 0 2px rgb(8 6 22)) drop-shadow(0 1px 4px rgb(8 6 22 / 0.9));
   }
 
   /* the dice, with room for a throw */
