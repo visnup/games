@@ -2,7 +2,7 @@
  * What each leader and lore card is worth. Plays games with Leaders & Lore and `--test` in every
  * seat. The bots draft at random, so who holds a card is random too. A card's worth is its
  * holders' win rate and Power margin less every seat's.
- * `node scripts/lore.ts --players 4 --n 100000`
+ * `node scripts/lore.ts --players 4 --lores 2 --n 100000`
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
@@ -12,14 +12,14 @@ import { policy as named } from "./sim.ts";
 
 type Tally = Record<string, number>;
 
-export function worths(players: number, test: string, seed: number, n: number): Tally {
+export function worths(players: number, test: string, lores: number, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
   const base = named(test);
   const policy: Policy = { choose: (g, d) => (d.options[0].kind === "draft" ? randomPolicy : base).choose(g, d) };
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   for (let i = 0; i < n; i++) {
-    const g = new Game({ players, rng, leaders: true, policies: policy });
+    const g = new Game({ players, rng, leaders: true, lores, policies: policy });
     try {
       g.run();
     } catch {
@@ -42,13 +42,15 @@ export function worths(players: number, test: string, seed: number, n: number): 
 }
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" }, test: { type: "string", default: "hard" } } });
+  const { values: args } = parseArgs({
+    options: { n: { type: "string", default: "20000" }, players: { type: "string", default: "4" }, lores: { type: "string", default: "1" }, test: { type: "string", default: "hard" } },
+  });
   const players = Number(args.players);
-  const t = await parallel<Tally>(import.meta.url, "worths", [players, args.test], Number(args.n));
+  const t = await parallel<Tally>(import.meta.url, "worths", [players, args.test, Number(args.lores)], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
   const mean = (id: string, x: string) => get(`${id}|${x}`) / get(`${id}|n`);
   const se = (id: string, x: string) => Math.sqrt((mean(id, `${x}2`) - mean(id, x) ** 2) / get(`${id}|n`));
-  console.log(`${args.n} games of ${players} with Leaders & Lore, ${args.test} in every seat, drafting at random`);
+  console.log(`${args.n} games of ${players} with Leaders & Lore, ${args.lores} lore each, ${args.test} in every seat, drafting at random`);
   console.log("card                     held   win − all (±2se)   margin − all (±2se)");
   const sign = (x: number, d: number) => `${x >= 0 ? "+" : ""}${x.toFixed(d)}`;
   const rows = [...LEADERS, ...LORE].map(({ id, name }) => {
