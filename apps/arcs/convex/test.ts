@@ -17,6 +17,6 @@ export const start = internalMutation({
       .slice(0, people);
     const game = await db.insert("games", { table, seed, campaign, held, seats: [...players.map((p) => ({ player: p._id })), ...bots.map((bot) => ({ bot }))] });
     await db.insert("logs", { game, picks, bots: picks.map(() => false) });
-    await scheduler.runAfter(0, internal.games.bots, { game, n: picks.length });
+    await scheduler.runAfter(0, internal.bots.play, { game, n: picks.length });
   },
 });

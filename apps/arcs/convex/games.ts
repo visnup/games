@@ -1,10 +1,9 @@
 import { ConvexError, v } from "convex/values";
 import { shuffle } from "../src/game.ts";
-import { campaignExpert, expert } from "../src/search.ts";
 import { replay, setup, undoTo } from "../src/replay.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
+import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "kit/players.ts";
 import { bot } from "./schema.js";
 
@@ -34,7 +33,7 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
     ...(String(power) !== String(game.power) && { power }),
   };
   if (Object.keys(changes).length) await db.patch("games", game._id, changes);
-  if (held === undefined && decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.games.bots, { game: game._id, n: log.length + made.length });
+  if (held === undefined && decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.bots.play, { game: game._id, n: log.length + made.length });
 }
 
 /** How far `g` got, and each seat's Power. */
@@ -46,25 +45,6 @@ const standing = (g: ReturnType<typeof replay>["game"]) => ({
 export const state = internalQuery({
   args: { game: v.id("games") },
   handler: async ({ db }, { game }) => ({ game: (await db.get("games", game))!, log: await log(db, game) }),
-});
-
-/** The bots' picks from decision `n` up to the next person's. */
-export const bots = internalAction({
-  args: { game: v.id("games"), n: v.number() },
-  handler: async (ctx, { game: id, n }) => {
-    const { game, log } = await ctx.runQuery(internal.games.state, { game: id });
-    if (log.length !== n || game.winner !== undefined) return;
-    const start = Date.now();
-    let made: number[];
-    try {
-      ({ made } = replay(setup(game), log, { hard: expert, "campaign hard": campaignExpert }));
-    } catch (e) {
-      await ctx.runMutation(internal.errors.bot, { message: String(e), stack: e instanceof Error ? e.stack : undefined, game: id });
-      throw e;
-    }
-    console.log(`bots: ${made.length} picks in ${Date.now() - start} ms${game.campaign ? ", campaign" : ""}`);
-    if (made.length) await ctx.runMutation(internal.games.record, { game: id, n, picks: made, seats: JSON.stringify(game.seats) });
-  },
 });
 
 /** Saves the bots' `picks` from decision `n`, unless the game has moved on since or someone took a seat. */
