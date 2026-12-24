@@ -7,6 +7,7 @@ import { COURT } from "./court.ts";
 import { describe, ended, faceDown, row, say } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
+import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
 
 /** Every piece is somewhere: a supply, the map, a trophies or captives box, the Court, a Fate card or the Imperial Trust. */
@@ -4825,6 +4826,14 @@ test("describe words every option, and say every log line, of random campaign ga
       g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
     }
   }
+});
+
+test("the log names each leader and lore card a player takes", () => {
+  for (const { id, name } of [...LEADERS, ...LORE])
+    assert.equal(
+      say(`2 takes ${id}`, () => "Gold"),
+      `Gold takes ${name}`,
+    );
 });
 
 test("A Flagship's starports count as Loyal starports in its system for Foundries and Escalation (rule 20.6.1)", () => {

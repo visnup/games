@@ -788,7 +788,7 @@ export function say(line: string, who: (seat: number) => string): string | null 
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b(BC\d\d|CC\d+|AID\d+|FAITH\d+|L\d+|F\d{3,4})\b/g, (id) => courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id))
+    .replace(/\b(BC\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, (id) => courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id))
     .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
