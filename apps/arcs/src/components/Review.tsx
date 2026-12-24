@@ -95,7 +95,7 @@ const than = (r: Reviewed) => (r.lost ? r.best : r.first);
  */
 function Margins({ all, rows, viewing, show }: { all: Study["all"]; rows: Reviewed[]; viewing?: number; show: (n: number) => void }) {
   const [w, setW] = useState(352);
-  const [h, left, top, bottom] = [150, 28, 8, 18];
+  const [h, left, top, bottom] = [125, 28, 8, 18];
   // a finished game scores 20 either way, which would flatten every chapter before the last
   const last = all.at(-1)?.chapter;
   const ys = [...all, ...rows.map((r) => ({ chapter: r.chapter, margin: r.chose.margin })), ...rows.flatMap((r) => (size(r) ? [{ chapter: r.chapter, margin: than(r).margin }] : []))]
