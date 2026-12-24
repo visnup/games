@@ -1,0 +1,55 @@
+import { score, unpack } from "kit/trees.ts";
+import { AMBITIONS } from "./cards.ts";
+import { type Game, TARGET } from "./game.ts";
+import { RESOURCES, SYSTEMS } from "./map.ts";
+import model from "./packed/chance.ts";
+
+const forest = unpack(model);
+
+export const FEATURES = [
+  ...["players", "chapter", "power", "margin", "behind", "short", "rivalshort", "leaders", "initiative"],
+  ...["cities", "ports", "fresh", "damaged", "rivalships", "agents", "court", "guild", "rivalguild", "outrage"],
+  ...RESOURCES,
+  ...AMBITIONS.map((a) => `${a}lead`),
+];
+
+/** A seat's numbers at a chapter's end. */
+export function features(g: Game, seat: number): number[] {
+  const p = g.players[seat];
+  const rivals = g.players.filter((q) => q.seat !== seat);
+  const best = Math.max(...rivals.map((q) => q.power));
+  let [cities, ports, fresh, damaged] = [0, 0, 0, 0];
+  const fleet = rivals.map(() => 0);
+  for (let s = 0; s < SYSTEMS; s++) {
+    fresh += g.fresh[s][seat];
+    damaged += g.damaged[s][seat];
+    rivals.forEach((q, i) => (fleet[i] += g.fresh[s][q.seat] + g.damaged[s][q.seat]));
+    for (const b of g.buildings[s]) if (b?.owner === seat) b.kind === "city" ? cities++ : ports++;
+  }
+  return [
+    g.n,
+    g.chapter,
+    p.power,
+    p.power - best,
+    rivals.filter((q) => q.power > p.power).length,
+    TARGET[g.n] - p.power,
+    TARGET[g.n] - best,
+    +!!p.leader,
+    +(g.initiative === seat),
+    cities,
+    ports,
+    fresh,
+    damaged,
+    Math.max(...fleet),
+    p.agents,
+    g.court.reduce((x, c) => x + +(c.agents[seat] > Math.max(...c.agents.filter((_, o) => o !== seat))), 0),
+    p.guild.length,
+    Math.max(...rivals.map((q) => q.guild.length)),
+    p.outrage.length,
+    ...RESOURCES.map((r) => g.holding(p, r)),
+    ...AMBITIONS.map((a) => g.count(a, p) - Math.max(g.neutral?.[a] ?? 0, ...rivals.map((q) => g.count(a, q)))),
+  ];
+}
+
+/** A seat's chance of winning the game, from the board as a chapter starts. `scripts/basevalue.py` fits the model. */
+export const chance = (g: Game, seat: number) => (g.over ? +(g.winner === seat) : 1 / (1 + Math.exp(-score(forest, features(g, seat)))));

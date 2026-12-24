@@ -7,6 +7,8 @@
 - 2026-12-06: a 4-player game of Medium alone took 1.18 ms, and a Hard game 27 ms. Scoring was 77% of a Hard game. An online Hard game took 14.7 s, 92% of it in playouts.
 - 2026-12-06, tried and dropped: each node's threshold, feature and right child packed into 16 bytes (11% slower). Also both models compiled with the shared features as branches on the first row and a loop over rows at each frontier. Timed on recorded rows alone, the compiled code scored 1.5× faster. Whole games went from 28 to 41 ms with both models, and to 32 ms with the action model alone. The compiled code outgrows the cache once the rest of the game runs too.
 - 2026-12-07: the campaign's seams in `game.ts` (`controls`, `hostile`, `halts`, `cards`, `ends`, `following`, `scored`) left `bench.ts`'s hashes unchanged: `81830907815c` at 4 players and `5c9d5f8989f5` at 2. A 4-player game took 1.31 ms before and 1.28 after.
+- 2026-12-23: Medium against the league took 1.98 ms a game at 4 players with Leaders & Lore, and 1.77 without, on one core. The top lines were `choose` (14.6%) and `actions` (12.6%). Skipping repeated option kinds in `choose` kept the hashes and saved nothing.
+- 2026-12-24: the online Hard took 15.5 s a 4-player game on one core with its learned judge and wider search, against about 11 s before (4 games).
 
 ## The campaign
 

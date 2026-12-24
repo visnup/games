@@ -10,6 +10,53 @@
 
 ## Search
 
+### Judging by the chance of winning
+
+On 2026-12-24 the online Hard got a learned judge, `src/chance.ts`. Before, it scored each playout by Power margin plus 10 for a win. Now it scores each one by a seat's chance of winning from the board as the next chapter starts.
+
+The model's rows come from `scripts/basevalues.ts`: 200,000 games of 2 to 5, half of them Hard's and half with Leaders & Lore, 2.0M rows. On the held-out tenth of the games its log loss is 0.4734. A model of players, chapter, Power and margin alone gets 0.5001. Margin is 66% of its gain. Guild cards, ships, initiative and the leads in Tyrant and Warlord come next.
+
+The first fit used 60,000 games of 2 to 4. It changed only the score, against a Hard field (1,000 games each, up to ±3.2 points):
+
+| score of a playout                   | 4 players | 3 players | 2 players | 4, L&L | 3, L&L |
+| ------------------------------------ | --------: | --------: | --------: | -----: | -----: |
+| margin, plus 10 for a win            |     45.7% |     53.5% |     67.9% |  52.9% |  58.4% |
+| chance of winning                    |     55.2% |     66.6% |     73.5% |  60.9% |  68.3% |
+| 30 × chance of winning, plus margin  |     55.1% |     64.2% |     73.3% |  59.6% |  63.6% |
+| 100 × chance of winning, plus margin |     52.7% |           |           |        |        |
+
+The better judge made two searches pay that lost or tied before. At 3 players against a Hard field (800 games each), a difference is against the first row of its fit, on the same deals:
+
+| what it races                                 | fit    |   win |  difference |
+| --------------------------------------------- | ------ | ----: | ----------: |
+| top 8 actions                                 | first  | 64.9% |             |
+| top 12 actions                                | first  | 62.9% |  -2.0 ± 2.0 |
+| the best survivor, not the model's pick       | first  | 61.5% |  -3.4 ± 2.2 |
+| 128 redeals                                   | first  | 66.9% |  +2.0 ± 2.2 |
+| and the top 4 cards                           | first  | 70.8% |  +5.9 ± 2.3 |
+| and the top 6 cards, Hard playing its seat on | first  | 77.6% | +12.8 ± 2.2 |
+| and other decisions of up to 6 options        | first  | 71.0% |  +6.1 ± 2.1 |
+| and both the top 4 cards and those decisions  | first  | 75.9% | +11.0 ± 2.2 |
+| the same                                      | second | 77.9% |             |
+| top 8 cards                                   | second | 75.6% |             |
+| other decisions of up to 12 options           | second | 79.4% |             |
+| top 6 cards, other decisions of up to 30      | second | 78.5% |             |
+| top 6 cards, up to 12, the best survivor      | second | 66.4% |             |
+
+These ± are 1 standard error. Hard playing its own seat on took 7 times as long. The online Hard races the top 4 cards and other decisions of up to 12 options.
+
+One seat of it against a table of the Hard before it:
+
+| players | games |   win | fair share |
+| ------- | ----: | ----: | ---------: |
+| 2       |   600 | 68.3% |      50.0% |
+| 3       |   400 | 54.0% |      33.3% |
+| 3, L&L  |   400 | 55.5% |      33.3% |
+| 4       |   400 | 48.3% |      25.0% |
+| 5       |   300 | 36.0% |      20.0% |
+
+### Before the learned judge
+
 Against a Hard field on 2026-12-06 (1,000 or 2,000 games each):
 
 | player                         | 4 players | 3 players | 2 players |

@@ -1,11 +1,12 @@
 import { type Forest, scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
-import { ACTION, actionRows, candidates, isAction, isCards, learned } from "./learned.ts";
+import { ACTION, actionRows, candidates, isAction, isCards, OPTION, rows } from "./learned.ts";
 import type { Campaign } from "./campaign.ts";
 import { byHand, type Card } from "./cards.ts";
 import type { Court } from "./court.ts";
 import { fated, SLOW } from "./fated.ts";
+import { chance } from "./chance.ts";
 import { value } from "./value.ts";
 import { defaultPolicy } from "./players.ts";
 import { cluster, isGate, SYSTEMS } from "./map.ts";
@@ -73,26 +74,35 @@ export function redeal(g: Game, seat: number, seed: number) {
 }
 
 /**
- * Online Hard: Hard, with `model` making action decisions, but at action decisions it races the
- * models' top `k` options on up to `deals` redeals to the end of the chapter, everyone playing the
- * default after. It scores a playout by Power margin, plus 10 for a win. It keeps the models' top
- * pick unless the race drops it.
+ * Online Hard: at each decision it races options on up to `deals` redeals to the end of the
+ * chapter, everyone playing the default after, scored by `chance`. At action decisions it races
+ * `model`'s top `k`, at card decisions Hard's top `cards`, and at any other of up to `rest` options
+ * every one. It keeps the first, the models' or the default's own pick, unless the race drops it.
  */
-export function search(k: number, deals: number, model: Forest = actions): Policy {
-  const base = model === actions ? hard : learned(forest, defaultPolicy, model);
+export function search(k: number, deals: number, cards: number, rest: number, model: Forest = actions): Policy {
+  const options = (g: Game, d: Decision, pick: number) => {
+    if (isCards(d)) {
+      const xs = rows(g, d, pick);
+      const s = scoreFast(forest, xs, xs[0].length - OPTION);
+      const first = hard.choose(g, d);
+      const others = [...d.options.keys()].filter((i) => i !== first).sort((a, b) => s[b] - s[a]);
+      return [first, ...others].slice(0, cards);
+    }
+    if (!isAction(d)) return d.options[0].kind === "draft" || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
+    const which = candidates(g, d, pick);
+    const xs = actionRows(g, d, pick, which);
+    const s = scoreFast(model, xs, xs[0].length - ACTION);
+    return which
+      .map((i, j) => [i, s[j]])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, k)
+      .map(([i]) => i);
+  };
   return {
     choose(g: Game, d: Decision) {
-      const pick = defaultPolicy.choose(g, d);
-      if (isCards(d)) return base.choose(g, d);
-      if (!isAction(d)) return pick;
-      const which = candidates(g, d, pick);
-      const xs = actionRows(g, d, pick, which);
-      const scores = scoreFast(model, xs, xs[0].length - ACTION);
-      const top = which
-        .map((i, j) => [i, scores[j]] as const)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, k);
-      if (top.length < 2) return top[0][0];
+      if (d.options.length < 2) return 0;
+      const top = options(g, d, defaultPolicy.choose(g, d));
+      if (top.length < 2) return top[0];
       const seed = Math.floor(g.rng() * 2 ** 31);
       const playout = (i: number, j: number) => {
         const c = redeal(g, d.seat, seed + j);
@@ -100,19 +110,19 @@ export function search(k: number, deals: number, model: Forest = actions): Polic
         try {
           c.decision();
           c.apply(d.options[i]);
-          for (let e = c.decision(); e && c.chapter <= g.chapter; e = c.decision()) c.apply(e.options[c.policies[e.seat].choose(c, e)]);
+          for (let e = c.decision(); e && c.chapter <= g.chapter; e = c.decision()) c.apply(e.options[defaultPolicy.choose(c, e)]);
         } catch {
           swallowed.n++;
-          return -30;
+          return 0;
         }
-        return c.margin(d.seat) + (c.winner === d.seat ? 10 : 0);
+        return chance(c, d.seat);
       };
-      let live = top.map(([i]) => ({ i, v: [] as number[] }));
+      let live = top.map((i) => ({ i, v: [] as number[] }));
       for (let j = 0; j < deals && live.length > 1; j += 8) {
         for (const o of live) for (let t = j; t < Math.min(j + 8, deals); t++) o.v.push(playout(o.i, t));
         if (live[0].v.length >= 16) live = drop(live);
       }
-      return live.some((o) => o.i === top[0][0]) ? top[0][0] : best(live);
+      return live.some((o) => o.i === top[0]) ? top[0] : best(live);
     },
   };
 }
@@ -221,4 +231,4 @@ export const spaces =
  */
 export const campaignExpert = campaignSearch(fated(), 16, value, false, fated(SLOW));
 
-export const expert = search(8, 64);
+export const expert = search(8, 64, 4, 12);

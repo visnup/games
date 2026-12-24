@@ -21,7 +21,7 @@ export function policy(name: string): Policy {
   if (name in VARIANTS) return VARIANTS[name];
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);
   if (name === "expert") return expert;
-  if (name.startsWith("expert@")) return search(8, 64, flatten(JSON.parse(readFileSync(name.slice(7), "utf8"))));
+  if (name.startsWith("expert@")) return search(8, 64, 4, 12, flatten(JSON.parse(readFileSync(name.slice(7), "utf8"))));
   if (name.startsWith("playouts")) return playouts(Number(name.split("-")[1] ?? 16));
   if (name.endsWith(".json")) return learned(flatten(JSON.parse(readFileSync(name, "utf8"))));
   throw new Error(`no player ${name}`);

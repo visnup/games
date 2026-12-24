@@ -5,6 +5,10 @@
 - Rules cycle. Seizing won against defaults that never seized, then lost once every default seized. That's why a new rule must beat today's default against the league.
 - From `decisions.ts`: moving instead of influencing played out better at 1 influence decision in 8, and a default that always moves first lost 3 to 4 points.
 
+- 2026-12-24: people's games show no hole in Medium. `people.ts` played out 7,918 of people's picks from 305 online games against Medium's pick on the same 96 redeals. People agreed with Medium at 52%. Where they differed, theirs ended the chapter 0.01 Power behind (z -0.35). No step of Medium's passed 3 standard errors.
+- 2026-12-24: 22 rules tried from those games tied or lost against the league. People hold twice as many starports as Medium and declare half again as often. A rule that builds a second or third starport before cities lost 1 to 8 points. Building them after cities tied. Declaring any tie, or an ambition Medium trails by 1, tied with a big hand and lost up to 3.6 points with a small one.
+- 2026-12-24: 506 changes to the order of Medium's action steps, each in one situation such as "on the last pip" or "in chapter 1", played 6,000 games at 3 and at 4 players. None passed 3 standard errors. The best 5 and 3 more played 100,000 games each at both counts. The best combination, tax before building and move before influencing at 3 or more pips, gained 0.5 and 0.2 points (±0.4).
+
 ## The guide
 
 What changed in `GUIDE-BASE.md`'s numbers, and why. The guide itself keeps only how things stand.
