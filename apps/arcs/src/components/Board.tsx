@@ -332,9 +332,8 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
   const lying = !rolling && laid?.n === at && viewing === null && (mine ? picking.to === null && (picking.at ?? onward(mine)) === laid.at : at < end);
-  const stays = useMemo(() => rolling && hitting(replay(people, saved.log.slice(0, at + 1)).decision), [rolling, people, saved.log, at]);
-  // a battle's dice stay on the map while its hits land
-  const landed = !rolling && viewing === null && !!replayed.game.battle?.rolled && hitting(decision);
+  const stays = useMemo(() => rolling && resting(replay(people, saved.log.slice(0, at + 1))), [rolling, people, saved.log, at]);
+  const landed = !rolling && viewing === null && resting(replayed);
   const threw = landed ? picks.findLastIndex((p, k) => k < at && p.lines.some((l) => l.startsWith("die "))) : at;
   /** The middle of the map that's in view, above the box. */
   const middle = (): [number, number] => {
@@ -610,7 +609,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         <Roll
           dice={rolling ? thrown : landed ? dice(picks, threw) : spread(laid!.dice)}
           rolled={rolling || landed ? threw : undefined}
-          roll={picks[threw]?.roll}
+          roll={landed ? replayed.game.battle!.roll : picks[at]?.roll}
           intercept={picks[threw]?.intercept}
           title={rolling && <Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
           sound={sound}
@@ -716,6 +715,10 @@ function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s:
 
 /** How far `seat`'s objective is, or null for an A or B Fate kept into Act III, which has none. */
 const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[seat]} to go` : g.era < 3 || +g.fate[seat]!.slice(1) > 16 ? "done" : null);
+
+/** Whether a battle's dice lie on the map as they fell: while they're rerolled, then while their hits land. */
+const resting = ({ game: { battle }, decision: d }: { game: Game; decision: Decision | null }) =>
+  !!battle && !!d && (d.options.some((c) => c.kind === "reroll" || c.kind === "torpedo") || (!!battle.rolled && hitting(d)));
 
 /** `text` with each seat's name in its color. */
 function Named({ text, players, who }: { text: string; players: number; who: (s: number) => string }) {
