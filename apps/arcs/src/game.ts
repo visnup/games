@@ -308,7 +308,7 @@ export type Battle = {
   /** Guild cards ransacked in this battle. */
   kept?: string[];
   /** The system's pieces when the dice landed, for the site to show the hits against. */
-  rolled?: { fresh: number[]; damaged: number[]; buildings: (Building | null)[] };
+  rolled?: { fresh: number[]; damaged: number[]; buildings: (Building | null)[]; /** The hits an intercept lands. */ intercept: number };
   imperial?: boolean;
   judged?: boolean;
   guard?: boolean;
@@ -1629,7 +1629,7 @@ export class Game {
         if (roll.intercept && fresh && this.knows(attacker, "L06")) roll.intercept--;
         if (assaults && this.knows(defender, "L04")) roll.intercept++;
         this.log?.(`${attacker} battles ${defender} at ${name(system)}: ${JSON.stringify(roll)}`);
-        this.battle!.rolled = { fresh: [...this.fresh[system]], damaged: [...this.damaged[system]], buildings: this.buildings[system].map((b) => b && { ...b }) };
+        this.battle!.rolled = { fresh: [...this.fresh[system]], damaged: [...this.damaged[system]], buildings: this.buildings[system].map((b) => b && { ...b }), intercept: roll.intercept ? this.interception() : 0 };
         const steps: Task[] = [
           { t: "raid", keys: roll.key },
           { t: "outrage" },
@@ -1642,17 +1642,17 @@ export class Game {
         return;
       }
       case "intercept": {
-        const { defender, system } = this.battle!;
-        // Irregular: hits for Weapons instead of fresh ships, then a Weapon discarded
+        const { defender } = this.battle!;
+        // Irregular: a Weapon discarded
         if (t.rolled && defender < this.n && this.players[defender].leader === "LEAD15") {
           const d = this.players[defender];
-          const k = this.weapons(d);
+          const k = this.interception();
           const i = d.slots.indexOf("weapon");
           if (i >= 0) [d.slots[i], this.supply.weapon] = [null, this.supply.weapon + 1];
           if (k) this.stack.push({ t: "hits", on: "attacker", n: k });
           return;
         }
-        const k = this.fresh[system][defender];
+        const k = this.interception();
         if (!t.rolled || !k) return;
         this.log?.(`${defender} intercepts for ${k}`);
         this.stack.push({ t: "hits", on: "attacker", n: k });
@@ -2258,6 +2258,12 @@ export class Game {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   rerolls(seat: number) {
     return 0;
+  }
+  /** The hits an intercept would land in the battle under way: the defender's fresh ships, or the Irregular's Weapons instead. */
+  interception() {
+    const { defender, system } = this.battle!;
+    const d = this.players[defender] as Player | undefined;
+    return d?.leader === "LEAD15" ? this.weapons(d) : this.fresh[system][defender];
   }
   /** Rolls a die: its face's index. */
   die(kind: keyof typeof DICE) {

@@ -3436,9 +3436,7 @@ export class Campaign extends Game {
       case "intercept": {
         this.stack.pop();
         if (!t.rolled || b!.defender === this.B) return;
-        // a Flagship intercepts only with a Defense Array, for each fresh starport on its board
-        const f = this.aboard(b!.system, b!.defender);
-        const k = this.loose(b!.system, b!.defender) + (f?.upgrades[DEFENSE] ? this.ports(f) : 0) + (b!.guard ? this.fresh[b!.system][this.E] : 0);
+        const k = this.interception();
         if (k) this.stack.push({ t: "hits", on: "attacker", n: k });
         return;
       }
@@ -5541,6 +5539,14 @@ export class Campaign extends Game {
   /** The Partisan advances each time they get the initiative marker. */
   handed(before: number) {
     if (this.era === 1 && this.initiative !== before && this.fate[this.initiative] === "F6") this.advance(this.initiative, 1);
+  }
+
+  interception() {
+    const { system, defender, guard } = this.battle!;
+    if (defender === this.B) return 0;
+    // a Flagship intercepts only with a Defense Array, for each fresh starport on its board
+    const f = this.aboard(system, defender);
+    return this.loose(system, defender) + (f?.upgrades[DEFENSE] ? this.ports(f) : 0) + (guard ? this.fresh[system][this.E] : 0);
   }
 
   take(seat: number, i: number, as: "captives" | "trophies") {

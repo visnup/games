@@ -1,8 +1,9 @@
-import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Die } from "../dice.ts";
 import { DICE, type Face } from "../game.ts";
 import { KeyIcon } from "./Resource";
 import { clatter } from "./sound.ts";
+import { APART, BOUNCES, THROW, throwDice } from "./throw.ts";
 
 /** The dice's symbols, traced from arcs-ttpg's: each one's viewBox and path. */
 const ART: Record<Exclude<keyof Face, "key">, [string, string]> = {
@@ -43,91 +44,57 @@ export function DieSymbol({ symbol, className }: { symbol: keyof Face; className
   );
 }
 
-/** A roll's symbols, each with its count. An intercept doesn't stack, so it has none. */
-export const Tally = ({ roll, only, className = "size-4", delay }: { roll: Face; only?: (keyof Face)[]; className?: string; delay?: (i: number) => number }) =>
+/** A roll's symbols, each with its count. Intercepts don't stack: their symbol holds the hits they land. */
+export const Tally = ({ roll, intercept, only, className = "size-4", delay }: { roll: Face; intercept: number; only?: (keyof Face)[]; className?: string; delay?: (i: number) => number }) =>
   SYMBOLS.filter(([k]) => roll[k] && (!only || only.includes(k))).map(([k, one, many], i) => {
-    const label = k === "intercept" ? one : `${roll[k]} ${roll[k] > 1 ? many : one}`;
+    const label = k === "intercept" ? `intercept: ${intercept} hit${intercept === 1 ? "" : "s"}` : `${roll[k]} ${roll[k] > 1 ? many : one}`;
     return (
-      <span key={k} className={`inline-flex items-center gap-1 ${delay ? "animate-[pop_0.35s_both]" : ""}`} style={delay && { animationDelay: `${delay(i)}s` }} role="img" aria-label={label} data-tip={label}>
-        {k !== "intercept" && roll[k]}
-        <DieSymbol symbol={k} className={className} />
+      <span
+        key={k}
+        className={`relative inline-flex items-center justify-center gap-1 ${delay ? "animate-[pop_0.35s_both]" : ""}`}
+        style={delay && { animationDelay: `${delay(i)}s` }}
+        role="img"
+        aria-label={label}
+        data-tip={label}
+      >
+        {k === "intercept" ? (
+          <span className="absolute flex items-center gap-[0.1em] text-[0.65em] leading-none font-bold">
+            {intercept}
+            <DieSymbol symbol="hit" className="size-[1em]" />
+          </span>
+        ) : (
+          roll[k]
+        )}
+        <DieSymbol symbol={k} className={k === "intercept" ? "size-[2.1em]" : className} />
       </span>
     );
   });
 
-/** Where each face is in its texture's 3 by 3 grid: column, then row. */
-const CELL = [
-  [1, 0],
-  [0, 1],
-  [1, 1],
-  [1, 2],
-  [0, 2],
-  [2, 1],
-];
-/** Each face's place on the cube, and the turn that brings it to the front. */
-const SIDE = ["rotateY(0deg)", "rotateY(90deg)", "rotateX(90deg)", "rotateX(-90deg)", "rotateY(-90deg)", "rotateY(180deg)"];
-const FRONT = ["rotateY(0deg)", "rotateY(-90deg)", "rotateX(-90deg)", "rotateX(90deg)", "rotateY(90deg)", "rotateY(180deg)"];
-
-/** In seconds: how long a die tumbles, when it bounces, how far apart the dice leave the hand, the gap between symbols, and how long the result stays. */
-const THROW = 1;
-const BOUNCES = [0.42, 0.7, 0.88];
-const APART = 0.045;
+/** In seconds: the gap between symbols, and how long the result stays. */
 const BEAT = 0.22;
 const HOLD = 0.7;
 
-/** A number from 0 to 1 that's always the same for `i` and `k`. */
-const vary = (i: number, k: number) => {
-  const x = Math.sin(i * 127.1 + k * 311.7 + 74.7) * 43758.5453;
-  return x - Math.floor(x);
-};
-
-function Cube({ die: { kind, face, fresh }, i }: { die: Die; i: number }) {
-  const spread = (k: number, by: number) => (vary(i, k) - 0.5) * 2 * by;
-  const blank = !Object.values(DICE[kind][face]).some(Boolean);
-  return (
-    <div
-      className={`die ${fresh ? "thrown" : ""} ${blank ? "blank" : ""}`}
-      style={
-        {
-          "--x": `${spread(1, 9)}rem`,
-          "--y": `${14 + spread(2, 3)}rem`,
-          "--a": `${540 + spread(3, 300)}deg`,
-          "--b": `${spread(4, 720)}deg`,
-          "--c": `${spread(5, 360)}deg`,
-          "--twist": `${spread(6, 16)}deg`,
-          "--face": FRONT[face],
-          "--delay": `${i * APART}s`,
-          "--throw": `${THROW}s`,
-          translate: `${spread(7, 0.25)}rem ${spread(8, 0.35)}rem`,
-        } as CSSProperties
-      }
-    >
-      <div className="cube">
-        {SIDE.map((turn, f) => (
-          <div key={f} style={{ transform: `${turn} translateZ(calc(var(--die) / 2))`, backgroundImage: `url(/dice/${kind}.webp)`, backgroundPosition: `${CELL[f][0] * 50}% ${CELL[f][1] * 50}%` }} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** `dice` thrown over the map, then what they add up to. Calls `onDone` once that's shown, or on a click. */
-export function Roll({ dice, title, sound, onDone }: { dice: Die[]; title: ReactNode; sound: boolean; onDone: () => void }) {
+/** `dice` thrown over the map, then what they come to: `roll`, or their faces' sum. Calls `onDone` once that's shown, or on a click. Without one it stays. */
+export function Roll({ dice, roll: final, intercept, title, sound, onDone }: { dice: Die[]; roll?: Face; intercept: number; title: ReactNode; sound: boolean; onDone?: () => void }) {
   // a new log arrives with each pick someone makes meanwhile
   const [thrown] = useState(dice);
-  const roll = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
-  for (const { kind, face } of thrown) for (const k in roll) roll[k as keyof Face] += DICE[kind][face][k as keyof Face];
+  const added = { self: 0, intercept: 0, hit: 0, building: 0, key: 0 };
+  for (const { kind, face } of thrown) for (const k in added) added[k as keyof Face] += DICE[kind][face][k as keyof Face];
+  const roll = final ?? added;
   const symbols = SYMBOLS.filter(([k]) => roll[k]);
   const landed = THROW + (thrown.length - 1) * APART;
   const at = (i: number) => landed + 0.1 + i * BEAT;
-  const done = useEffectEvent(onDone);
+  const host = useRef<HTMLButtonElement>(null);
+  const done = useEffectEvent(() => onDone?.());
   const start = useEffectEvent(() => {
-    if (!sound) return () => {};
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return clatter(
+    const clear = throwDice(host.current!, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], thrown, still);
+    if (!sound) return clear;
+    const hush = clatter(
       thrown.flatMap((d, i) => (d.fresh && !still ? [BOUNCES.map((b) => b * THROW + i * APART)] : [])),
       symbols.map(([symbol], i) => ({ symbol, at: at(i) })),
     );
+    return () => (clear(), hush());
   });
   const total = at(symbols.length) + HOLD;
   useEffect(() => {
@@ -139,16 +106,22 @@ export function Roll({ dice, title, sound, onDone }: { dice: Die[]; title: React
     };
   }, [total]);
   return (
-    <button className="roll" onClick={onDone} aria-label="Skip the roll" style={{ "--die": thrown.length > 8 ? "3rem" : "4rem", animationDelay: `${total - 0.2}s` } as CSSProperties}>
+    <button
+      ref={host}
+      className={`roll ${onDone ? "" : "pointer-events-none animate-none!"}`}
+      onClick={onDone}
+      aria-label="Skip the roll"
+      style={{ "--die": thrown.length > 8 ? "3rem" : "4rem", animationDelay: `${total - 0.2}s` } as CSSProperties}
+    >
       <span className="text-sm font-semibold text-balance">{title}</span>
       <span className="flex flex-wrap items-center justify-center gap-4">
-        {thrown.map((d, i) => (
-          <Cube key={i} die={d} i={i} />
+        {thrown.map((_, i) => (
+          <span key={i} data-die className="size-(--die)" />
         ))}
       </span>
       <span className="flex min-h-9 items-center justify-center gap-5 text-2xl font-bold">
         {symbols.length ? (
-          <Tally roll={roll} className="size-8" delay={at} />
+          <Tally roll={roll} intercept={intercept} className="size-8" delay={at} />
         ) : (
           <span className="animate-[pop_0.35s_both] text-base opacity-75" style={{ animationDelay: `${at(0)}s` }}>
             Nothing

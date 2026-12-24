@@ -14,7 +14,7 @@ import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
 import { asks, cardName, cardTitle, describe, ended, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
-import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { Canvas } from "./Canvas";
@@ -22,6 +22,7 @@ import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { aboard, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, Tally } from "./Dice";
+import { loadDice } from "./throw.ts";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
 import { Tip } from "./Tip";
 import { useUpdate } from "./update";
@@ -38,7 +39,17 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
 
 type Saved = Doc<"games"> & { log: number[] };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
-type Pick = { seat: number; choice: Choice; text: string; lines: string[]; act: number; chapter: number; hand: number };
+type Pick = {
+  seat: number;
+  choice: Choice;
+  text: string;
+  lines: string[];
+  act: number;
+  chapter: number;
+  hand: number;
+  /** What its dice came to, once no reroll is left. */ roll?: Face;
+  /** The hits an intercept in it would land. */ intercept?: number;
+};
 
 /** No line under a count in no place, a solid one in first, a dotted one in second and a wavy one in third. */
 const UNDERLINES = ["", "underline decoration-1 underline-offset-4", "underline decoration-dotted decoration-1 underline-offset-4", "underline decoration-wavy decoration-1 underline-offset-4"];
@@ -149,7 +160,13 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
       if (g.chapter !== at.chapter) Object.assign(at, { chapter: g.chapter, hand: 0 });
       if (choice.kind === "lead") at.hand++;
       // what follows from each pick: dice, hits, captures, scoring
-      g.log ??= (line) => out.at(-1)?.lines.push(line);
+      g.log ??= (line) => {
+        const p = out.at(-1);
+        p?.lines.push(line);
+        if (!p || !g.battle) return;
+        if (line.startsWith("die ")) p.intercept = g.interception();
+        else if (/^\d battles /.test(line)) p.roll = { ...g.battle.roll };
+      };
       const act = g instanceof Campaign ? g.era : 0;
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(g, choice, seat, who)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
     });
@@ -188,6 +205,7 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
   // the board waits at the pick before a roll until the dice land
   const thrown = at < end && viewing === null ? dice(picks, at) : [];
   const rolling = thrown.length > 0;
+  useEffect(() => void loadDice().catch(() => {}), []);
   useEffect(() => {
     if (at === end || rolling) return;
     const p = picks[at];
@@ -428,7 +446,17 @@ export function Board({ game: saved, me, onNewGame, at: opened }: { game: Saved;
         </div>
       </div>
       <Replies game={saved._id} />
-      {rolling && <Roll key={at} dice={thrown} title={<Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />} sound={sound} onDone={() => setShown(at + 1)} />}
+      {rolling && (
+        <Roll
+          key={at}
+          dice={thrown}
+          roll={picks[at].roll}
+          intercept={picks[at].intercept ?? 0}
+          title={<Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
+          sound={sound}
+          onDone={() => setShown(at + 1)}
+        />
+      )}
       {feedback && (
         <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
@@ -2109,12 +2137,12 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
             <div className="flex flex-wrap justify-center gap-x-4 opacity-75">
               {!!down && (
                 <span className="flex items-center gap-2">
-                  <Tally roll={roll} only={["key", "building", "hit"]} /> ↓
+                  <Tally roll={roll} intercept={0} only={["key", "building", "hit"]} /> ↓
                 </span>
               )}
               {!!up && (
                 <span className="flex items-center gap-2">
-                  ↑ <Tally roll={roll} only={["intercept", "self"]} />
+                  ↑ <Tally roll={roll} intercept={game.battle!.rolled?.intercept ?? 0} only={["intercept", "self"]} />
                 </span>
               )}
             </div>
