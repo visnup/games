@@ -150,7 +150,7 @@ export function Prompt({
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {groups.map(({ picks, text }) => (
             <li key={picks.join()}>
-              <button className="option w-full px-2 text-left" onClick={() => chooseAll(picks)}>
+              <button className="option w-full px-2 text-left whitespace-pre-line" onClick={() => chooseAll(picks)}>
                 {text}
               </button>
             </li>
@@ -532,7 +532,7 @@ function batches(game: Game, decision: Decision, who: (s: number) => string): { 
       .map((seat) => [seat, losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat, seat === game.n + 1)] as const)
       .filter(([, l]) => l)
       .map(([seat, l]) => `${who(seat).replace(/^./, (x) => x.toUpperCase())}: ${l}`)
-      .join(" · ");
+      .join("\n");
     return { picks, text };
   });
 }
