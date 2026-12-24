@@ -59,6 +59,18 @@ export const record = internalMutation({
   },
 });
 
+/** Rewrites a game's log for a rules change, unless someone picked since `from`. `feedback` moves with the picks it points at. */
+export const migrate = internalMutation({
+  args: { game: v.id("games"), from: v.array(v.number()), picks: v.array(v.number()), bots: v.array(v.boolean()), feedback: v.array(v.object({ id: v.id("feedback"), pick: v.number() })) },
+  handler: async ({ db }, { game, from, picks, bots, feedback }) => {
+    const past = await load(db, game);
+    if (picks.length !== bots.length || String(past.picks) !== String(from)) return false;
+    await save(db, game, past, picks, bots);
+    for (const { id, pick } of feedback) await db.patch("feedback", id, { pick });
+    return true;
+  },
+});
+
 /** Games not over with a pick in the last `hours`, or in the last week with two or more people, and their logs, for `scripts/preflight.ts`. */
 export const live = internalQuery({
   args: { hours: v.number() },
