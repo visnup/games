@@ -5,8 +5,8 @@ import { DICE } from "../game.ts";
 export const THROW = 1;
 export const BOUNCES = [0.42, 0.7, 0.88];
 export const APART = 0.045;
-/** How long the light keeps moving over the dice once they've landed. */
-const GLINT = 1.2;
+/** How long a blank takes to dim once it lands. */
+const DIM = 0.3;
 const KINDS = Object.keys(DICE) as Die["kind"][];
 
 const VERTEX = `#version 300 es
@@ -25,7 +25,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 at;
 uniform mat3 turn;
-uniform float size, lift, fade, glint;
+uniform float size, lift, fade, seed;
 uniform bool shadow;
 uniform sampler2D faces;
 out vec4 color;
@@ -46,6 +46,34 @@ float ink(vec2 c, vec2 p, vec3 base) {
   p = clamp(p * 0.5 + 0.5, 0.01, 0.99);
   vec3 t = texture(faces, (c + vec2(p.x, 1.0 - p.y)) / 3.0).rgb;
   return clamp(dot(t - base, vec3(1) - base) / dot(vec3(1) - base, vec3(1) - base), 0.0, 1.0);
+}
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+// thin scratches, each layer its own way across the face
+float scratches(vec2 p) {
+  float s = 0.0;
+  for (float i = 0.0; i < 5.0; i++) {
+    float a = 6.28 * hash(vec2(i + 1.7, 3.1));
+    vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * p * vec2(0.8, 4.5) * (1.0 + 0.25 * i) + 7.0 * i;
+    vec2 f = fract(q);
+    float h = hash(floor(q) + i);
+    float line = smoothstep(0.08, 0.01, abs(f.y - 0.5 - (h - 0.5) * 0.5 * (f.x - 0.5)));
+    s += line * step(0.8, h) * h * smoothstep(0.0, 0.3, f.x) * smoothstep(1.0, 0.6, f.x);
+  }
+  return min(s, 1.0);
+}
+// the worn surface's height: dents and grain, cut by scratches
+float worn(vec2 p) {
+  return 0.035 * noise(p * 3.0) + 0.008 * noise(p * 12.0) + 0.002 * noise(p * 23.0) - 0.01 * scratches(p);
 }
 
 void main() {
@@ -81,11 +109,21 @@ void main() {
   vec2 c = cell(face);
   vec3 base = texture(faces, vec2(0.95, 0.05)).rgb;
 
-  vec3 light = normalize(vec3(-0.55 + glint * 1.3, 0.85, 1.1)) * turn;
+  vec3 light = normalize(vec3(-0.45, 0.85, 1.1)) * turn;
   float e = 0.035;
   float m = ink(c, uv, base);
   vec2 slope = vec2(ink(c, uv + vec2(e, 0), base) - ink(c, uv - vec2(e, 0), base), ink(c, uv + vec2(0, e), base) - ink(c, uv - vec2(0, e), base));
-  n = normalize(n + 0.75 * (slope.x * right + slope.y * up));
+  // each face of each die has its own wear
+  vec2 w = uv + 13.0 * seed + 5.0 * c;
+  const float g = 0.02;
+  float flatness = worn(w);
+  vec2 rough = vec2(worn(w + vec2(g, 0)), worn(w + vec2(0, g))) - flatness;
+  n = normalize(n + 0.35 * (slope.x * right + slope.y * up) - rough.x / g * right - rough.y / g * up);
+  float scuff = smoothstep(0.45, 0.8, noise(w * 2.3 + 40.0));
+  float scratch = scratches(w);
+  // paint rubs off along the edges, where two sides meet
+  float edge = a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z));
+  float chipped = smoothstep(0.8, 0.97, edge + 0.16 * (noise(w * 7.0) - 0.5));
   // the rim nearest the light shades the floor of the carving
   vec2 toward = normalize(vec2(dot(light, right), dot(light, up)) + 1e-4);
   float shade = m * (1.0 - ink(c, uv + toward * 0.07, base));
@@ -96,10 +134,12 @@ void main() {
   float rim = pow(1.0 - max(dot(n, look), 0.0), 3.0);
   // a soft window reflected in the plastic
   vec3 back = turn * reflect(ray, n);
-  float window = smoothstep(0.25, 0.75, back.y) * smoothstep(1.0, 0.2, abs(back.x + 0.35 - glint));
+  float window = smoothstep(0.25, 0.75, back.y) * smoothstep(1.0, 0.2, abs(back.x + 0.2));
   vec3 paint = mix(base * 1.05, vec3(0.97, 0.95, 0.9), m);
-  float gloss = 1.0 - 0.75 * m;
-  vec3 rgb = paint * (0.38 + 0.2 * m + 0.78 * lit) * (1.0 - 0.6 * shade) + gloss * (0.55 * pow(shine, 70.0) + 0.16 * pow(shine, 10.0) + 0.14 * window + 0.22 * rim);
+  paint = mix(paint, paint * 0.72, 0.5 * scuff * (1.0 - 0.5 * m));
+  paint = mix(paint, mix(base, vec3(0.92, 0.88, 0.82), 0.45), clamp(0.55 * scratch * (1.0 - 0.7 * m) + 0.5 * chipped, 0.0, 1.0));
+  float gloss = (1.0 - 0.75 * m) * (1.0 - 0.6 * scuff) * (1.0 - 0.6 * chipped);
+  vec3 rgb = paint * (0.38 + 0.2 * m + 0.78 * lit) * (1.0 - 0.3 * shade) + gloss * (0.4 * pow(shine, 45.0) + 0.16 * pow(shine, 8.0) + 0.08 * window + 0.15 * rim);
   color = vec4(min(rgb, 1.0), 1.0) * cover * fade;
 }`;
 
@@ -159,7 +199,7 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
   gl.linkProgram(program);
   gl.useProgram(program);
   const at = (name: string) => gl.getUniformLocation(program, name);
-  const u = { center: at("center"), view: at("view"), size: at("size"), turn: at("turn"), lift: at("lift"), fade: at("fade"), glint: at("glint"), shadow: at("shadow") };
+  const u = { center: at("center"), view: at("view"), size: at("size"), turn: at("turn"), lift: at("lift"), fade: at("fade"), seed: at("seed"), shadow: at("shadow") };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, "corner");
@@ -173,7 +213,7 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
   let frame = 0;
   let ready = false;
   const draw = () => {
-    const now = still ? landed + GLINT : (performance.now() - started) / 1000;
+    const now = still ? landed + DIM : (performance.now() - started) / 1000;
     const box = canvas.getBoundingClientRect();
     const scale = devicePixelRatio;
     const [w, h] = [Math.round(box.width * scale), Math.round(box.height * scale)];
@@ -182,8 +222,6 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.view, w, h);
-    const glint = Math.min(1, Math.max(0, (now - landed) / GLINT));
-    gl.uniform1f(u.glint, glint * glint * (3 - 2 * glint));
     const placed = dice.map((die, i) => {
       const { left, top, width, height: tall } = places[i].getBoundingClientRect();
       const t = die.fresh ? Math.min(1, Math.max(0, (now - i * APART) / THROW)) : 1;
@@ -199,7 +237,8 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
         // half a die's side, in pixels
         size: (width / 2) * 0.86 * (1 + lift * 1.1) * scale,
         lift,
-        fade: blank ? 1 - 0.6 * Math.min(1, Math.max(0, (now - i * APART - THROW) / 0.3)) : 1,
+        seed: i + 1,
+        fade: blank ? 1 - 0.6 * Math.min(1, Math.max(0, (now - i * APART - THROW) / DIM)) : 1,
         turn: times(times(TILT, spin), FRONT[die.face]),
       };
     });
@@ -210,12 +249,13 @@ export function throwDice(host: HTMLElement, places: HTMLElement[], dice: Die[],
         gl.uniform1f(u.size, d.size);
         gl.uniform1f(u.lift, d.lift);
         gl.uniform1f(u.fade, d.fade);
+        gl.uniform1f(u.seed, d.seed);
         gl.uniformMatrix3fv(u.turn, true, d.turn);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, loaded[d.kind]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-    if (now < landed + GLINT) frame = requestAnimationFrame(draw);
+    if (now < landed + DIM) frame = requestAnimationFrame(draw);
   };
   const loaded: WebGLTexture[] = [];
   let stopped = false;
