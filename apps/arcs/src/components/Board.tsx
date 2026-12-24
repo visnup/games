@@ -87,8 +87,14 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
     </div>
   );
 }
-/** Picks that show for a full step. The rest, like assigning hits, pass in a third of one. */
+/** Picks that show for a full step. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
+
+/** How long a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
+const showFor = ({ kind, card }: { kind: Choice["kind"]; card?: unknown }, speed: Speed) => {
+  const idle = kind === "stop" || kind === "done" || (kind === "seize" && !card);
+  return SPEEDS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed === "slow" && !idle ? 2 / 3 : 0.3);
+};
 
 /** The most decisions a phone reviews on its own at a game's end. More take a click, since they run hot. */
 const FEW = 40;
@@ -210,9 +216,9 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   useEffect(() => {
     if (at === end || rolling) return;
     const p = picks[at];
-    const timeout = setTimeout(() => setShown(at + 1), p.seat === seat ? 0 : step * (MAJOR.has(p.choice.kind) && !(p.choice.kind === "seize" && !p.choice.card) ? 1 : 0.3));
+    const timeout = setTimeout(() => setShown(at + 1), p.seat === seat && saved._id !== "test" ? 0 : showFor(p.choice, speed));
     return () => clearTimeout(timeout);
-  }, [at, end, picks, step, seat, rolling]);
+  }, [at, end, picks, speed, seat, rolling, saved._id]);
   // what shows while the tab is hidden isn't seen, and shows again on return
   useEffect(() => {
     if (seen && !document.hidden) localStorage.setItem(seen, String(at));
