@@ -19,6 +19,11 @@ const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "n
 /** The games, errors and feedback lists' table, and their sticky day headers. */
 const LIST =
   "w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10";
+/** On a phone, the errors and feedback lists' rows stack: the small facts on one line, and the `WIDE` cell under them. */
+const STACK =
+  "max-sm:block max-sm:[&_:is(thead,tbody)]:block max-sm:[&_tr]:flex max-sm:[&_tr]:flex-wrap max-sm:[&_tr]:items-center max-sm:[&_tr]:gap-x-3 max-sm:[&_tr]:py-1.5 max-sm:[&_:is(td,th)]:p-0! max-sm:[&_:is(td,th):empty]:hidden max-sm:[&_input]:block max-sm:[&_input]:size-5";
+const WIDE = "w-full max-w-0 max-sm:order-last max-sm:max-w-none";
+const LINK = "whitespace-nowrap max-sm:min-w-0 max-sm:flex-1 max-sm:truncate max-sm:text-right";
 const STICKY = "sticky -top-4 z-10 bg-[rgb(32_27_61/0.85)] backdrop-blur-xl";
 /** A list's header for `day`: `before` empty columns, the day, then `children` across `after` columns. */
 function Day({ day, before = 0, after, children }: { day: string; before?: number; after: number; children: React.ReactNode }) {
@@ -619,17 +624,17 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
           </Action>
         )}
       </div>
-      <table className={LIST}>
+      <table className={`${LIST} ${STACK}`}>
         <thead>
           <tr>
             <th>
               <input type="checkbox" aria-label="Check all" checked={picked.length > 0 && picked.length === shown.length} onChange={(ev) => setChecked(new Set(ev.target.checked ? shown.map((e) => e._id) : []))} />
             </th>
-            <th className="w-px text-right!">Last</th>
-            <th>Where</th>
-            <th className="text-right!">Count</th>
+            <th className="w-px text-right! max-sm:hidden">Last</th>
+            <th className="max-sm:hidden">Where</th>
+            <th className="text-right! max-sm:hidden">Count</th>
             <th>Error</th>
-            <th>Game</th>
+            <th className="max-sm:hidden">Game</th>
           </tr>
         </thead>
         {[...Map.groupBy(shown, (e) => day(e.last))].map(([d, rows]) => (
@@ -644,8 +649,8 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
                 </td>
                 <td className="text-right whitespace-nowrap tabular-nums">{time(e.last)}</td>
                 <td>{e.where}</td>
-                <td className="text-right tabular-nums">{e.count}</td>
-                <td className="w-full max-w-0">
+                <td className="text-right tabular-nums max-sm:before:content-['×']">{e.count}</td>
+                <td className={WIDE}>
                   <details>
                     <summary className="cursor-pointer break-words">
                       {e.reopened && !isFixed(e) && <span className="text-accent">reopened · </span>}
@@ -655,7 +660,7 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
                     {e.stack && <pre className="overflow-x-auto text-xs opacity-75">{e.stack}</pre>}
                   </details>
                 </td>
-                <td className="whitespace-nowrap">{e.link && <Link href={e.link}>{e.link}</Link>}</td>
+                <td className={LINK}>{e.link && <Link href={e.link}>{e.link}</Link>}</td>
               </tr>
             ))}
           </tbody>
@@ -728,8 +733,8 @@ function Feedback({ feedback, patch }: { feedback?: Note[]; patch: (id: string, 
           </Action>
         </div>
       )}
-      <table className={LIST}>
-        <thead>
+      <table className={`${LIST} ${STACK}`}>
+        <thead className="max-sm:hidden!">
           <tr>
             <th className="w-px text-right!">Sent</th>
             <th className="w-px" />
@@ -747,11 +752,11 @@ function Feedback({ feedback, patch }: { feedback?: Note[]; patch: (id: string, 
               <tr key={f._id}>
                 <td className="text-right whitespace-nowrap tabular-nums">{time(f._creationTime)}</td>
                 <td>{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
-                <td className="w-full max-w-0">
+                <td className={WIDE}>
                   <Reply f={f} patch={patch} />
                 </td>
                 <td className="whitespace-nowrap tabular-nums opacity-75">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
-                <td className="whitespace-nowrap">{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
+                <td className={LINK}>{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -794,7 +799,7 @@ export default function Dashboard() {
   // the busiest day's bars run the full width, and the others in proportion
   const most = Math.max(...[...days.values()].map((d) => d.length));
   return (
-    <main className="flex h-dvh flex-col p-6">
+    <main className="flex h-dvh flex-col p-6 max-sm:p-3">
       <Head>
         <title>Dashboard · Arcs</title>
       </Head>
@@ -802,6 +807,9 @@ export default function Dashboard() {
         {Object.entries(TABS).map(([t, name]) => (
           <Link
             key={t}
+            ref={(e) => {
+              if (t === tab) e?.scrollIntoView({ block: "nearest", inline: "center" });
+            }}
             href={{ query: { ...router.query, tab: t } }}
             shallow
             replace
