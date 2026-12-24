@@ -836,7 +836,7 @@ const jitter = (key: string) => {
 };
 
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
-type Token = { title: string; cell?: number; back?: boolean; src?: string; faded?: boolean; agents?: number[] };
+type Token = { title: string; cell?: number; back?: boolean; src?: string; faded?: boolean; agents?: number[]; letter?: string; color?: string };
 const SHEET = 822;
 const CELL = SHEET / 6;
 /** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
@@ -844,9 +844,18 @@ const TTPG = CITY[0] / 2.50541;
 const ROUND = 2.7 * TTPG;
 const PASSAGE = [4.5 * TTPG, 2.5 * TTPG];
 
+/** While Leaders & Lore are drafted, the letters the setup card has in `s`: each player's A, B and C, as on the leader cards. */
+const starts = (game: Game, s: number, who: (s: number) => string): Token[] =>
+  game.stack.some((t) => t.t === "setup")
+    ? game.setup.seats.flatMap((systems, i) => {
+        const seat = (game.initiative + i) % game.n;
+        return systems.flatMap((x, j) => (x === s ? [{ title: `${who(seat)} starts here: their leader’s ${"ABC"[Math.min(j, 2)]}`, letter: "ABC"[Math.min(j, 2)], color: tint(game, seat) }] : []));
+      })
+    : [];
+
 /** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
 function tokens(game: Game, s: number, seat: number, who: (s: number) => string): Token[] {
-  if (!(game instanceof Campaign)) return [];
+  if (!(game instanceof Campaign)) return starts(game, s, who);
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
   return [
@@ -900,6 +909,16 @@ function TokenImage({ token: t }: { token: Token }) {
       <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y}>
         <title>{t.title}</title>
       </image>
+    );
+  if (t.letter)
+    return (
+      <g>
+        <title>{t.title}</title>
+        <circle r={ROUND / 2 - 1} fill="var(--table)" stroke={t.color} strokeWidth={2} />
+        <text y={6} textAnchor="middle" fill={t.color} className="text-[17px] font-bold">
+          {t.letter}
+        </text>
+      </g>
     );
   const cell = t.cell!;
   return (

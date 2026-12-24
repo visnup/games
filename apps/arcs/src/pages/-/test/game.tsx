@@ -22,7 +22,7 @@ export default function TestGame() {
     const on = (k: string) => k in query && query[k] !== "0";
     const campaign = on("campaign");
     const players = Number(query.players ?? 3);
-    return { players, seed: Number(query.seed ?? 1), bots: Array.from({ length: players }, () => "default" as const), campaign, leaders: !campaign && on("leaders"), split: on("split") };
+    return { players, seed: Number(query.seed ?? 1), bots: Array.from({ length: players }, () => "default" as const), campaign, leaders: !campaign && on("leaders"), split: on("split"), fixed: true };
   }, [isReady, hydrated, query]);
   // the bots play in a worker, up to `?at=` or `?then=`, and the page shows how far they've got
   const [played, setPlayed] = useState<{ key: string; made?: number[]; n?: number; chapter?: number; act?: number }>();
@@ -50,7 +50,7 @@ export default function TestGame() {
     const at = Math.min(Number((later && query.then) || query.at) || made.length, made.length);
     const you = query.seat === undefined ? -1 : Number(query.seat);
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
-    return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, log: made.slice(0, at) };
+    return { _id: "test" as Id<"games">, _creationTime: 0, table: "test", seed, seats: seated, campaign, leaders: setup.leaders, split: setup.split, fixed: setup.fixed, log: made.slice(0, at) };
   }, [setup, played, key, query, later]);
   useSky(!saved);
   return (

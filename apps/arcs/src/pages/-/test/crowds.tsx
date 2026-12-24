@@ -34,7 +34,7 @@ export default function Crowds() {
 
 function Crowd({ i }: { i: number }) {
   const { state, system, campaign } = crowds[i];
-  const game = Object.assign(Object.create((campaign ? Campaign : Game).prototype), state) as Game;
+  const game = Object.assign(Object.create((campaign ? Campaign : Game).prototype), { stack: [] }, state) as Game;
   const clusters = [0, 1, 2, 3, 4, 5].filter((c) => !game.setup.blocked.includes(c));
   const k = system % 4;
   const step = 360 / clusters.length;

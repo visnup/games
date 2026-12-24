@@ -60,6 +60,11 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/c
 - Galactic Rifles ignores battle modifiers. So the Elder's Beloved doesn't stop its ransack.
 - Prune swaps only buildings in a planet's slots.
 
+Two readings from the rules, after a player's feedback on 2026-12-23:
+
+- Starting resources go in the 2 leftmost slots "in the order shown", and nobody rearranges them. The FAQ on rule 3.1.2.4: "They always go in your two leftmost slots."
+- Players see the setup card before they take a leader or lore card. Leaders & Lore replaces only the Starting Placement and Starting Resources steps, and the setup card comes before both.
+
 The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 - Cryptic's agents on the Material and Fuel Outrage slots are Outrage of both.

@@ -108,7 +108,7 @@ export const start = mutation({
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     const seed = Math.floor(Math.random() * 2 ** 32);
-    const id = await db.insert("games", { table, seed, seats, split, hints, versions, idle: true, ...(campaign ? { campaign } : { leaders }) });
+    const id = await db.insert("games", { table, seed, seats, split, hints, versions, idle: true, ...(campaign ? { campaign } : { leaders, fixed: true }) });
     await play(ctx, (await db.get("games", id))!, { picks: [], bots: [] }, []);
     return id;
   },

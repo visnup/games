@@ -18,6 +18,8 @@ export default defineSchema({
     seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()) }), v.object({ bot: bot }))),
     leaders: v.optional(v.boolean()),
     split: v.optional(v.boolean()),
+    /** Whether starting resources stay where setup puts them. Leaders & Lore games started before 2026-12-24 let players arrange them. */
+    fixed: v.optional(v.boolean()),
     /** False when the game has no Hint button. */
     hints: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),

@@ -364,6 +364,8 @@ export class Game {
   discard: Card[] = [];
   /** Split Discard Piles: the action cards discarded face up, in a pile of their own. */
   split = false;
+  /** Whether starting resources stay in the slots setup puts them in. */
+  fixed = true;
   faceup: Card[] = [];
   /** Action cards played face up this chapter, which every player has seen. */
   seen: Card[] = [];
@@ -388,6 +390,7 @@ export class Game {
     setup,
     leaders = false,
     split = false,
+    fixed = true,
     log,
   }: {
     players: number;
@@ -399,10 +402,13 @@ export class Game {
     leaders?: boolean;
     /** Split Discard Piles: action cards played face up go to a face-up pile. */
     split?: boolean;
+    /** False for a Leaders & Lore game saved while its players could still arrange their starting resources. */
+    fixed?: boolean;
     log?: (line: string) => void;
   }) {
     if (copying) return;
     this.split = split;
+    this.fixed = fixed;
     this.n = players;
     this.rng = rng;
     this.log = log;
@@ -1600,6 +1606,7 @@ export class Game {
       }
       case "setup": {
         this.deploy();
+        if (this.fixed) this.stack = this.stack.filter((x) => x.t !== "arrange");
         // Learned: the lore deck is what wasn't laid out
         const archivist = this.players.find((p) => p.leader === "LEAD09");
         if (!archivist) return;

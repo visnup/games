@@ -109,3 +109,16 @@ test("a game's lines cover everyone's decisions, and end near the real winner an
   assert.equal(last.win.indexOf(Math.max(...last.win)), game.winner);
   last.power.forEach((p, s) => assert.ok(Math.abs(p - game.players[s].power) < 10, `${p} for ${game.players[s].power}`));
 });
+
+test("starting resources stay in a Leaders & Lore game's 2 leftmost slots, unless it was saved without `fixed`", () => {
+  // "placing them in their 2 leftmost resource slots in the order shown". FAQ: "They always go in your two leftmost slots."
+  const arranges = (fixed?: boolean) => {
+    const out: number[] = [];
+    replay({ players: 3, seed: 4, leaders: true, bots: Array(3).fill("default"), fixed }, [], {}, (g, d, c) => {
+      if (c.kind === "arrange" && !g.players[d.seat].hand.length && !g.turn) out.push(d.seat);
+    });
+    return out;
+  };
+  assert.equal(arranges().length, 3);
+  assert.equal(arranges(true).length, 0);
+});
