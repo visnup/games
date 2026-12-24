@@ -4,6 +4,7 @@ import { type Speed, SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Head from "next/head";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
@@ -855,6 +856,12 @@ function Log({
         <button className="flex-1 bg-transparent p-0 text-left text-inherit" onClick={() => setFolded(!folded)}>
           Log
         </button>
+        <Link href="/" title="Home" className="text-inherit opacity-75 hover:opacity-100">
+          {/* Phosphor's house (MIT, github.com/phosphor-icons/core) */}
+          <svg viewBox="0 0 256 256" className="block size-4" fill="currentColor">
+            <path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z" />
+          </svg>
+        </Link>
         <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="text-xs text-inherit normal-case no-underline opacity-75 [font-variant-caps:normal] hover:opacity-100">
           Rules
         </a>
