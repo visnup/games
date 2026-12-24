@@ -128,7 +128,7 @@ export type Choice =
   | { kind: "seize"; card: Card | null }
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource; loyal?: true }
-  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; flagship?: true; judged?: true }
+  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; slot?: number; flagship?: true; judged?: true }
   | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
   | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true }
@@ -227,7 +227,6 @@ export type Task =
   | { t: "mythic"; seat: number; system: number }
   | { t: "resilient"; seat: number }
   | { t: "sensors"; seat: number; system: number; done: number[] }
-  | { t: "engage"; c: Of<"battle"> }
   | { t: "volley" }
   | { t: "guide"; seat: number; from: number; to: number; owner: number }
   | { t: "charm"; seat: number; n: number }
@@ -694,6 +693,8 @@ export class Game {
       if (!p.starports) return;
       p.starports--;
     }
+    // an empty slot taxed for Inspiring, or a city taxed as it was destroyed
+    this.renew(s, i);
     this.buildings[s][i] = { owner: seat, kind, damaged };
   }
   /** Gains `r` from the supply into the leftmost empty open slot. */
@@ -866,8 +867,23 @@ export class Game {
   }
   /** Empties building `i` in `s`. A building past the slots goes, so the slots stay first. */
   raze(s: number, i: number) {
+    this.renew(s, i);
     if (i < SLOTS[s]) this.buildings[s][i] = null;
-    else this.buildings[s].splice(i, 1);
+    else {
+      this.buildings[s].splice(i, 1);
+      const turn = this.turn;
+      if (turn?.taxed.length) for (let k = i + 1; k <= this.buildings[s].length; k++) turn.taxed = turn.taxed.map((x) => (x === `${s}.${k}` ? `${s}.${k - 1}` : x));
+    }
+  }
+  /** Building `i` in `s` leaves, so the next one there hasn't been taxed or built a ship this turn (rules 7.1.2, 7.2.1 and 22.3.5). */
+  renew(s: number, i: number) {
+    const turn = this.turn;
+    if (!turn) return;
+    if (turn.taxed.length) turn.taxed = turn.taxed.filter((x) => x !== `${s}.${i}`);
+    const b = this.buildings[s][i];
+    if (b?.kind !== "starport" || (b.owner !== turn.seat && !this.bonded(turn.seat))) return;
+    const k = turn.built.indexOf(s);
+    if (k >= 0) turn.built.splice(k, 1);
   }
   /** Whether `seat` has a fresh starport in `s`, for Gate Ports. */
   port(seat: number, s: number) {
@@ -1183,7 +1199,12 @@ export class Game {
         if (p.starports && p.lore.includes("L08") && !bs.some((b) => b?.kind === "starport")) out.push({ kind: "build", system: s, piece: "starport" });
         if (p.cities && p.lore.includes("L11") && !bs.some((b) => b?.kind === "city")) out.push({ kind: "build", system: s, piece: "city" });
       }
-      if (p.lore.includes("L09") && SLOTS[s] && bs.length === SLOTS[s] && p.cities && p.slots.includes(this.planet(s)!) && this.present(s, seat)) out.push({ kind: "build", system: s, piece: "city", cloud: true });
+      if (p.lore.includes("L09") && SLOTS[s] && bs.length === SLOTS[s] && p.cities && this.present(s, seat)) {
+        const r = this.planet(s)!;
+        // the slots that cost a raid different keys, since losing a resource doesn't rearrange the rest
+        const slots = p.slots.flatMap((x, i) => (x === r && !p.slots.some((y, j) => j < i && y === r && RAID[j] === RAID[i]) ? [i] : []));
+        for (const slot of slots) out.push({ kind: "build", system: s, piece: "city", cloud: true, ...(slots.length > 1 && { slot }) });
+      }
       if (p.lore.includes("L01") && !this.turn!.summoned && p.ships && bs.some((b) => b?.kind === "city") && this.controls(s, seat)) out.push({ kind: "build", system: s, piece: "ship", summon: true });
       if (p.lore.includes("L10"))
         bs.forEach((b, slot) => {
@@ -1692,8 +1713,6 @@ export class Game {
         this.fresh[s][t.seat] += k;
         return;
       }
-      case "engage":
-        return this.roll(t.c);
       case "vision":
         if (t.assault) this.torpedo({ kind: "torpedo", dice: t.assault });
         if (t.skirmish) this.shake({ kind: "reroll", hits: t.skirmish[0], blanks: t.skirmish[1] });
@@ -2145,6 +2164,7 @@ export class Game {
         const b = this.buildings[c.system][c.slot]!;
         this.log?.(`${seat} annexes ${b.owner}'s ${b.kind} at ${name(c.system)}`);
         this.restore(b.owner, PIECE[b.kind]);
+        this.renew(c.system, c.slot);
         this.buildings[c.system][c.slot] = { owner: seat, kind: b.kind, damaged: b.damaged };
         if (b.kind === "starport") p.starports--;
         else {
@@ -2166,6 +2186,7 @@ export class Game {
       case "prune": {
         const b = this.buildings[c.system][c.slot]!;
         const city = b.kind === "starport";
+        this.renew(c.system, c.slot);
         p.cities += city ? -1 : 1;
         p.starports += city ? 1 : -1;
         b.kind = city ? "city" : "starport";
@@ -2208,7 +2229,7 @@ export class Game {
         } else {
           if (c.cloud) {
             const r = this.planet(c.system)!;
-            p.slots[p.slots.indexOf(r)] = null;
+            p.slots[c.slot ?? p.slots.indexOf(r)] = null;
             this.supply[r]++;
           }
           this.found(seat, c.system, c.piece, damaged, c.cloud);
@@ -2352,8 +2373,14 @@ export class Game {
   /** Rerolls the skirmish dice `c` names. */
   shake(c: Of<"reroll">) {
     const roll = this.battle!.roll;
-    roll.hit -= c.hits;
-    for (let i = 0; i < c.hits + c.blanks; i++) roll.hit += DICE.skirmish[this.die("skirmish")].hit;
+    let hits = 0;
+    for (let i = 0; i < c.hits + c.blanks; i++) hits += DICE.skirmish[this.die("skirmish")].hit;
+    roll.hit += hits - c.hits;
+    // Skirmishers still to come, after Empath's Vision
+    const next = this.stack.findLast((t) => t.t === "reroll");
+    if (next?.t !== "reroll") return;
+    next.hits += hits - c.hits;
+    next.blanks -= hits - c.hits;
   }
   /** Empath's Vision: whether `seat` may reroll the dice they roll. */
   visionary(seat: number) {
@@ -2366,7 +2393,7 @@ export class Game {
     const sensors = this.knows(def, "L15") && this.adj[s].some((x) => this.fresh[x][def]);
     const railgun = this.knows(def, "L12") && this.fresh[s][def] > 0;
     if (!sensors && !railgun) return this.roll(c);
-    this.stack.push(railgun ? { t: "railgun", c } : { t: "engage", c });
+    this.stack.push({ t: "railgun", c });
     if (sensors) this.stack.push({ t: "sensors", seat: def, system: s, done: [] });
     if (railgun) this.stack.push({ t: "hits", on: "attacker", n: 1 });
   }

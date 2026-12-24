@@ -59,6 +59,15 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/c
 - Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
 - Galactic Rifles ignores battle modifiers. So the Elder's Beloved doesn't stop its ransack.
 - Prune swaps only buildings in a planet's slots.
+- Nurture taxes only the player's own cities, even with Empath's Bond. The FAQ on rule 23.1.15: abilities for Loyal buildings "do not apply to buildings you are using 'like they are Loyal.'"
+
+Readings of lore cards that meet. A judge that saw only the published texts ruled on each on 2026-12-24. The user hasn't confirmed them:
+
+- A city or starport that replaced another is a new piece. So a city that Prune, Annex or a build put where a taxed one stood can be taxed this turn (rule 7.1.2: "You cannot tax a city more than once per turn." Rule 22.3.5: "return it and place another piece in its place."). A starport placed this turn can build a ship, even where one that built stood (rule 7.2.1: "Each starport can only build one ship per turn.").
+- No ruling covers this one: when a system has two starports and one has built, the engine takes the one that leaves as the one that built.
+- The attacker picks dice after Predictive Sensors' moves, with or without Railgun Arrays ("before the attacker collects dice").
+- Cloud Cities: the player picks which slot's resource pays. The rest stay where they are (FAQ on 9.2.1: "Can I rearrange resources when I lose a resource? No, only when gaining.").
+- Seeker Torpedoes and Empath's Vision: the attacker orders them (rule 22.1.2). The engine always resolves Vision first and doesn't offer the choice.
 
 Two readings from the rules, after a player's feedback on 2026-12-23:
 

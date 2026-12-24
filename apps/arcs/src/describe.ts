@@ -263,7 +263,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "build":
       return c.summon
         ? `Summon a ship at ${at(c.system)}`
-        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}${c.slot === undefined ? "" : ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
       return `Annex ${whom(b.owner)}'s ${b.kind} at ${at(c.system)}`;

@@ -101,7 +101,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 
 13. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
 
-14. **Lore cards that meet.** The lobby offers 1 to 5 lore cards each since 2026-12-24. The rules' Extra Lore is 2, and Haunt Roll Fail goes to 5. The rules tests cover each card alone. 120 random games with 2 to 5 lore each lost no pieces. Audit the pairs that touch the same action: the battle cards, the builds, and the Preludes that clear Outrage. Then rerun `scripts/lore.ts` with 2 lore each, and check whether the draft values still hold.
+14. **Lore cards that meet.** The lobby offers 1 to 5 lore cards each since 2026-12-24. The rules' Extra Lore is 2, and Haunt Roll Fail goes to 5. I audited the pairs that touch the same action on 2026-12-24 (`src/lore.test.ts`, `history/rulings.md`). Left: rerun `scripts/lore.ts` with 1 and 2 lore each on the fixed engine, and check whether the draft values still hold. The engine also resolves Empath's Vision before Seeker Torpedoes without asking the attacker (rule 22.1.2).
 
 ## 4. Bug hunts
 

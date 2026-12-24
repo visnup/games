@@ -283,12 +283,14 @@ export const STEPS = {
   battle(g, d) {
     // Committed's 2 extra dice
     const rebel = g.is(d.seat, "LEAD05");
+    // the battle is on, and only its dice are left to pick (Railgun Arrays, Predictive Sensors)
+    const on = g.stack.at(-1)?.t === "railgun";
     let rich: boolean[] | undefined;
     let raids: Set<number> | undefined;
     return best(d, "battle", (c) => {
       if (c.assault) return null;
       const theirs = g.ships(c.system, c.defender);
-      if (!rebel && g.fresh[c.system][d.seat] <= theirs) return null;
+      if (!rebel && !on && g.fresh[c.system][d.seat] <= theirs) return null;
       if (!rich) {
         const stock = declared(g).filter((a) => STOCK.includes(a));
         rich = g.players.map((q) => stock.some((a) => ahead(g, q.seat, a)));

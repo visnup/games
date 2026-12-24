@@ -1892,8 +1892,11 @@ test("L15 Predictive Sensors: the defender moves fresh ships in from adjacent sy
   g.rng = dice(3, 3, 3, 5);
   g.apply({ kind: "stop" });
   assert.equal(g.fresh[x][1], 3);
+  // "before the attacker collects dice": the attacker picks its dice now (rule 7.7.1.3)
+  assert.equal(g.decision()!.seat, 0);
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 3, raid: 0 });
   g.decision();
-  assert.equal(g.rng(), 5 / 6 + 0.01, "then the attacker rolls its 3 dice as collected");
+  assert.equal(g.rng(), 5 / 6 + 0.01, "then the attacker rolls its 3 dice");
 
   // Rule 22.1.2: "the player taking their turn chooses their order." Railgun Arrays' "before the attacker collects dice, they must take 1 hit if any Loyal defending ships are fresh" comes first, since the attacker never gains by waiting for the moved ships.
   const h = blank(3);
@@ -1907,7 +1910,9 @@ test("L15 Predictive Sensors: the defender moves fresh ships in from adjacent sy
   const e = h.decision()!;
   assert.equal(e.seat, 1);
   h.apply(e.options.find((c) => c.kind === "move")!);
+  assert.equal(h.decision()!.seat, 0);
   h.rng = dice(0, 0);
+  h.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
   h.decision();
   assert.deepEqual([h.fresh[x][0], h.damaged[x][0]], [2, 0], "no hit: no defending ship was fresh before the move");
 

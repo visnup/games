@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Choice, Game, Of } from "./game.ts";
+import { blank, dice, give, kinds, learns, s, turn } from "./test.ts";
+
+// Two lore cards, or a lore card and a Guild card, that touch the same action.
+
+const x = s("1.1");
+const y = s("2.1");
+const act = (g: Game, c: Choice) => {
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply(c);
+};
+const taxes = (g: Game, at: number, slot: number) => kinds(g, 0, "tax").some((c) => c.kind === "tax" && c.system === at && c.slot === slot);
+const ships = (g: Game, at: number) => kinds(g, 0, "build").some((c) => c.kind === "build" && c.system === at && c.piece === "ship" && !c.summon);
+
+test("a city that replaced a taxed one can be taxed: L10 Prune twice, L26 Annex", () => {
+  // 7.1.2: "You cannot tax a city more than once per turn." 22.3.5: "If you replace a piece, return it and place another piece in its place."
+  const g = blank(3);
+  learns(g, 0, "L10");
+  g.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  g.players[0].cities--;
+  turn(g, 0);
+  act(g, { kind: "tax", system: x, slot: 0 });
+  assert.ok(!taxes(g, x, 0));
+  g.act(0, { kind: "prune", system: x, slot: 0 });
+  g.act(0, { kind: "prune", system: x, slot: 0 });
+  assert.ok(taxes(g, x, 0));
+
+  const h = blank(3);
+  learns(h, 0, "L26", "L10");
+  h.markers[0].box = "tyrant";
+  h.fresh[x] = [2, 0, 0];
+  h.buildings[x][0] = { owner: 1, kind: "city", damaged: false };
+  turn(h, 0);
+  act(h, { kind: "tax", system: x, slot: 0 });
+  h.act(0, { kind: "annex", system: x, slot: 0 });
+  assert.ok(taxes(h, x, 0));
+  assert.ok(
+    kinds(h, 0, "build").some((c) => c.kind === "nurture"),
+    "L10 Nurture too",
+  );
+});
+
+test("a city built where a taxed one was destroyed can be taxed", () => {
+  const g = blank(3);
+  g.fresh[x] = [2, 0, 0];
+  g.buildings[x][0] = { owner: 1, kind: "city", damaged: false };
+  turn(g, 0);
+  act(g, { kind: "tax", system: x, slot: 0 });
+  g.raze(x, 0);
+  g.act(0, { kind: "build", system: x, piece: "city" });
+  assert.ok(taxes(g, x, 0));
+});
+
+test("L08 Gate Ports and L11 Gate Stations: a gate's taxed city stays taxed when its starport is destroyed", () => {
+  const g = blank(3);
+  const gate = s("1.0");
+  learns(g, 1, "L08", "L11");
+  g.fresh[gate] = [2, 0, 0];
+  g.buildings[gate] = [
+    { owner: 1, kind: "starport", damaged: false },
+    { owner: 1, kind: "city", damaged: false },
+  ];
+  turn(g, 0);
+  act(g, { kind: "tax", system: gate, slot: 1 });
+  g.raze(gate, 0);
+  assert.equal(g.buildings[gate][0]?.kind, "city");
+  assert.ok(!taxes(g, gate, 0));
+});
+
+test("L10 Prune: the starport that built a ship leaves, and the system's other one can still build", () => {
+  // 7.2.1: "Each starport can only build one ship per turn."
+  const g = blank(3);
+  learns(g, 0, "L10");
+  g.buildings[y] = [
+    { owner: 0, kind: "starport", damaged: false },
+    { owner: 0, kind: "starport", damaged: false },
+  ];
+  g.players[0].starports -= 2;
+  turn(g, 0);
+  act(g, { kind: "build", system: y, piece: "ship" });
+  g.act(0, { kind: "prune", system: y, slot: 0 });
+  assert.ok(ships(g, y));
+  g.act(0, { kind: "build", system: y, piece: "ship" });
+  assert.ok(!ships(g, y));
+  g.act(0, { kind: "prune", system: y, slot: 0 });
+  assert.ok(ships(g, y), "a starport placed this turn hasn't built");
+});
+
+test("a Rival's destroyed starport doesn't let ours build twice", () => {
+  const g = blank(3);
+  g.buildings[y] = [
+    { owner: 0, kind: "starport", damaged: false },
+    { owner: 1, kind: "starport", damaged: false },
+  ];
+  turn(g, 0);
+  act(g, { kind: "build", system: y, piece: "ship" });
+  g.raze(y, 1);
+  assert.ok(!ships(g, y));
+});
+
+test("L15 Predictive Sensors: the attacker collects dice after the ships move in", () => {
+  // "before the attacker collects dice, you may move any number of fresh Loyal ships from systems adjacent to the battle system into it"
+  const g = blank(3);
+  learns(g, 1, "L15");
+  g.fresh[x] = [3, 1, 0];
+  g.fresh[g.adj[x][0]] = [0, 2, 0];
+  turn(g, 0);
+  act(g, { kind: "battle", system: x, defender: 1, assault: 3, skirmish: 0, raid: 0 });
+  g.apply(g.decision()!.options.find((c) => c.kind === "move" && c.fresh === 2)!);
+  const d = g.decision()!;
+  assert.equal(d.seat, 0);
+  assert.ok(d.options.every((c) => c.kind === "battle" && c.system === x && c.defender === 1));
+  assert.ok(d.options.some((c) => c.kind === "battle" && c.skirmish === 3));
+});
+
+test("L09 Cloud Cities and L13 Ancient Holdings: the player picks which slot pays", () => {
+  // 9.2.1's FAQ: "Can I rearrange resources when I lose a resource? No, only when gaining."
+  const g = blank(3);
+  learns(g, 0, "L09", "L13");
+  const fuel = s("1.2");
+  g.fresh[fuel] = [1, 0, 0];
+  g.buildings[fuel][0] = { owner: 1, kind: "city", damaged: false };
+  g.players[0].slots = ["fuel", "fuel", null, null, null, null, "fuel"];
+  g.supply.fuel = 2;
+  turn(g, 0);
+  const clouds = kinds(g, 0, "build").filter((c): c is Of<"build"> => c.kind === "build" && !!c.cloud);
+  assert.deepEqual(
+    clouds.map((c) => c.slot),
+    [0, 1, 6],
+  );
+  act(g, clouds[2]);
+  assert.deepEqual(g.players[0].slots, ["fuel", "fuel", null, null, null, null, null]);
+  assert.equal(g.supply.fuel, 3);
+});
+
+test("L19 Empath's Vision, then Skirmishers: they reroll the dice as Vision left them", () => {
+  const g = blank(3);
+  learns(g, 0, "L19");
+  give(g, 0, "BC13");
+  g.players[0].slots[0] = "weapon";
+  g.markers[0].box = "empath";
+  g.fresh[x] = [2, 3, 0];
+  turn(g, 0);
+  g.rng = dice(0, 0); // 2 hits
+  act(g, { kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
+  g.decision();
+  g.rng = dice(3, 3); // 2 blanks
+  g.apply({ kind: "reroll", hits: 2, blanks: 0 });
+  assert.deepEqual(
+    g.decision()!.options,
+    [0, 1, 2].map((blanks) => ({ kind: "reroll", hits: 0, blanks })),
+  );
+});
+
+test("L10 Nurture taxes only our own cities, even with L20 Empath's Bond", () => {
+  // FAQ on 23.1.15: abilities for Loyal buildings "do not apply to buildings you are using 'like they are Loyal.'"
+  const g = blank(3);
+  learns(g, 0, "L10", "L20");
+  g.markers[0].box = "empath";
+  g.buildings[x][0] = { owner: 1, kind: "city", damaged: false };
+  g.buildings[y][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0);
+  assert.deepEqual(
+    kinds(g, 0, "build").filter((c) => c.kind === "nurture"),
+    [{ kind: "nurture", system: y, slot: 0 }],
+  );
+  assert.ok(taxes(g, x, 0));
+});

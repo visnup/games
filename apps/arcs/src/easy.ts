@@ -6,13 +6,15 @@ import { best, heuristic, NAMES, picking, type StepName, STEPS } from "./players
 const PRELUDE: StepName[] = ["union", "muster", "interests", "silver", "fence", "charm", "spend"];
 
 /** Battle a fleet at most half the size of ours, or buildings no ship defends, with as many dice as we can. */
-const battle = picking(["battle"], (g: Game, d: Decision) =>
-  best(d, "battle", (c) => {
+const battle = picking(["battle"], (g: Game, d: Decision) => {
+  // the battle is on, and only its dice are left to pick
+  if (g.stack.at(-1)?.t === "railgun") return STEPS.battle(g, d);
+  return best(d, "battle", (c) => {
     const theirs = g.ships(c.system, c.defender);
     if (c.assault || g.fresh[c.system][d.seat] < 2 * theirs || (theirs ? c.raid : c.skirmish)) return null;
     return c.skirmish + c.raid;
-  }),
-);
+  });
+});
 
 /** Rival cities to tax and room to build, as Medium's `move` counts them. */
 const worth = (g: Game, seat: number, s: number) => 2 * g.buildings[s].filter((b) => b?.kind === "city" && b.owner !== seat).length + (SLOTS[s] && g.players[seat].cities && g.buildings[s].includes(null) ? 1 : 0);
