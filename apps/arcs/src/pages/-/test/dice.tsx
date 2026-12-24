@@ -43,7 +43,7 @@ export default function Dice() {
           </span>
         ))}
       </div>
-      <Roll dice={thrown.dice ?? spread(counts)} rolled={thrown.dice ? thrown.n : undefined} title={thrown.dice && `Roll ${thrown.n}`} intercept={counts.fresh} sound />
+      <Roll dice={thrown.dice ?? spread(counts)} rolled={thrown.dice ? thrown.n : undefined} title={thrown.dice && `Roll ${thrown.n}`} intercept={counts.fresh} />
     </main>
   );
 }

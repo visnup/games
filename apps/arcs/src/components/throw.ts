@@ -6,7 +6,7 @@ export type Laid = Pick<Die, "kind"> & Partial<Die>;
 
 /** In seconds: how long a die is in motion, when it bounces, as parts of that, and how far apart the dice leave the table. */
 export const THROW = 1.4;
-export const BOUNCES = [0.62, 0.82, 0.94];
+const BOUNCES = [0.62, 0.82, 0.94];
 export const APART = 0.045;
 const KINDS = Object.keys(DICE) as Die["kind"][];
 

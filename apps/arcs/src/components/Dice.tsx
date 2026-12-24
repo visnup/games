@@ -1,8 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { DICE, type Face } from "../game.ts";
 import { KeyIcon } from "./Resource";
-import { clatter } from "./sound.ts";
-import { APART, BOUNCES, diceTable, type Laid, THROW } from "./throw.ts";
+import { APART, diceTable, type Laid, THROW } from "./throw.ts";
 
 /** The dice's symbols, traced from arcs-ttpg's: each one's viewBox and path. */
 const ART: Record<Exclude<keyof Face, "key">, [string, string]> = {
@@ -109,7 +108,6 @@ export function Roll({
   roll: final,
   intercept = 0,
   title,
-  sound,
   center,
   stays,
   landed,
@@ -121,7 +119,6 @@ export function Roll({
   roll?: Face;
   intercept?: number;
   title?: ReactNode;
-  sound: boolean;
   center?: () => [number, number];
   stays?: boolean;
   landed?: boolean;
@@ -169,17 +166,9 @@ export function Roll({
   const start = useEffectEvent(() => {
     table.current!.lay(landed ? dice.map((d) => ({ ...d, fresh: false })) : dice, [...host.current!.querySelectorAll<HTMLElement>("[data-die]")], wait, pace);
     if (rolled === undefined || landed) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const hush = sound
-      ? clatter(
-          still ? [] : fresh.map((_, i) => BOUNCES.map((b) => wait + pace * (b * THROW + i * APART))),
-          symbols.map(([symbol], i) => ({ symbol, at: at(i) })),
-        )
-      : undefined;
     const timeout = setTimeout(done, total * 1000);
     const fade = onDone && !stays ? host.current!.animate({ opacity: [1, 0] }, { delay: (total - 0.2) * 1000, duration: 200, fill: "forwards" }) : undefined;
     return () => {
-      hush?.();
       clearTimeout(timeout);
       fade?.cancel();
     };

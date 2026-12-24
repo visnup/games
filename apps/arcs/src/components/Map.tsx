@@ -1158,8 +1158,6 @@ export function MapMenu({
   setCounts,
   planets,
   setPlanets,
-  sound,
-  setSound,
   speed,
   setSpeed,
 }: {
@@ -1171,8 +1169,6 @@ export function MapMenu({
   setCounts: (counts: boolean) => void;
   planets: boolean;
   setPlanets: (planets: boolean) => void;
-  sound: boolean;
-  setSound: (sound: boolean) => void;
   speed: Speed;
   setSpeed: (speed: Speed) => void;
 }) {
@@ -1209,10 +1205,6 @@ export function MapMenu({
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
           Invert scroll zoom
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} />
-          Play sounds
         </label>
         <label className="flex items-center justify-between gap-2">
           Show others’ plays one at a time

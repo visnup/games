@@ -284,7 +284,6 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   const [invert, setInvert] = useStored("invertZoom");
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
-  const [sound, setSound] = useStored("sound", true);
   const [logFolded] = useStored("foldLog");
   // wide enough for three columns; a phone puts the map in a box under the seats
   const wide = useMedia("(min-width: 900px)");
@@ -438,8 +437,6 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
                 setCounts={setCounts}
                 planets={planets}
                 setPlanets={setPlanets}
-                sound={sound}
-                setSound={setSound}
                 speed={speed}
                 setSpeed={(s) => {
                   // while it's off, `shown` stays behind
@@ -619,7 +616,6 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
           roll={landed ? replayed.game.battle!.roll : picks[at]?.roll}
           intercept={picks[threw]?.intercept}
           title={rolling && <Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
-          sound={sound}
           center={middle}
           stays={stays}
           landed={landed}
