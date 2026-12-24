@@ -238,7 +238,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
     let moving = false;
     const placed = bodies.map((b) => {
       const t = b.thrown ? Math.min(1, Math.max(0, (now - b.thrown.at) / THROW)) : 1;
-      const target = !b.place ? 0 : b.rolled && t === 1 && blank(b.kind, b.face) ? 0.4 : 1;
+      const target = !b.place ? 0 : b.rolled && t === 1 && blank(b.kind, b.face) ? 0.7 : 1;
       b.opacity += (target - b.opacity) * ease;
       if (b.place) {
         const { left, top, width, height } = b.place.getBoundingClientRect();

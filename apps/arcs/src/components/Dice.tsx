@@ -43,6 +43,24 @@ export function DieSymbol({ symbol, className }: { symbol: keyof Face; className
   );
 }
 
+/** Where each face is in its die's texture, as `cell` has them in `throw.ts`: a column and a row of three. */
+const CELLS = [
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [1, 2],
+  [0, 2],
+  [2, 1],
+];
+/** One face of a die, flat. */
+export const DieFace = ({ kind, face }: { kind: keyof typeof DICE; face: number }) => (
+  <span
+    aria-hidden
+    className="inline-block size-6 rounded-[0.3rem] bg-size-[300%] align-middle"
+    style={{ backgroundImage: `url(/dice/${kind}.webp)`, backgroundPosition: CELLS[face].map((k) => `${k * 50}%`).join(" ") }}
+  />
+);
+
 /** A roll's symbols, each with its count. Intercepts don't stack: their symbol holds the hits they land. */
 export const Tally = ({ roll, intercept, only, className = "size-4", delay }: { roll: Face; intercept: number; only?: (keyof Face)[]; className?: string; delay?: (i: number) => number }) =>
   SYMBOLS.filter(([k]) => roll[k] && (!only || only.includes(k))).map(([k, one, many], i) => {

@@ -6,6 +6,7 @@ import { type Choice, type Decision, type Game, mulberry32, type Of } from "../g
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
+import { DieFace } from "./Dice";
 import { SEATS, tint } from "./seats";
 import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
 
@@ -120,7 +121,13 @@ export function Prompt({
           data-tip={objective?.replace(/\*/g, "") ?? (c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined)}
           data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}
         >
-          <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+          {c.kind === "torpedo" && c.dice.some(Boolean) ? (
+            <span role="img" aria-label={describe(game, seat, c, who)} className="flex flex-wrap items-center gap-1">
+              Reroll {c.dice.flatMap((k, face) => Array.from({ length: k }, (_, j) => <DieFace key={`${face} ${j}`} kind={c.raid ? "raid" : "assault"} face={face} />))}
+            </span>
+          ) : (
+            <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+          )}
           {objective && <span className="block text-xs opacity-75">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
         </button>
       </li>
@@ -359,10 +366,13 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
   );
 }
 
-function Stepper({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
+function Stepper({ label, icon, value, max, onChange }: { label: string; icon?: ReactNode; value: number; max: number; onChange: (n: number) => void }) {
   return (
     <label className="flex items-center justify-between gap-2 text-sm">
-      <span>{label}</span>
+      <span className="flex items-center gap-2">
+        {icon}
+        {label}
+      </span>
       <span className="flex items-center gap-1">
         <button className="quiet size-7 p-0" aria-label={`Fewer ${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
           −
@@ -548,8 +558,8 @@ function Reroll({ header, options, choose }: { header: ReactNode; options: { c: 
     <>
       {header}
       <div className="flex flex-col gap-1">
-        <Stepper label="Hits" value={hits} max={most((c) => c.blanks === blanks, "hits")} onChange={setHits} />
-        <Stepper label="Blanks" value={blanks} max={most((c) => c.hits === hits, "blanks")} onChange={setBlanks} />
+        <Stepper label="Hits" icon={<DieFace kind="skirmish" face={0} />} value={hits} max={most((c) => c.blanks === blanks, "hits")} onChange={setHits} />
+        <Stepper label="Blanks" icon={<DieFace kind="skirmish" face={5} />} value={blanks} max={most((c) => c.hits === hits, "blanks")} onChange={setBlanks} />
       </div>
       <button className="primary mt-3 w-full py-1.5" onClick={() => choose(pick.i)}>
         {n ? `Reroll ${n} ${n === 1 ? "die" : "dice"}` : "Don’t reroll"}
