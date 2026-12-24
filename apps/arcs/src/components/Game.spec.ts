@@ -59,6 +59,53 @@ test("a reopened game resumes where you left it, once", async ({ page }) => {
   await expect(page.getByText("You left here")).toBeHidden();
 });
 
+test("a deploy reloads the page, but not during your turn", async ({ page, browser }) => {
+  test.setTimeout(15e3);
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0);
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  const watcher = await (await browser.newContext()).newPage();
+  await watcher.goto(page.url());
+  const live = await (await page.request.get("/api/version")).json();
+  const deploy = async (p: Page, change: object) => {
+    await expect(p.getByRole("img", { name: "The map", exact: true })).toBeVisible();
+    await p.route("**/api/version", (r) => r.fulfill({ json: { ...live, ...change } }), { times: 1 });
+    const checked = p.waitForResponse("**/api/version");
+    // a page checks at most every 30 seconds
+    await p.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 60e3;
+      dispatchEvent(new Event("focus"));
+    });
+    await checked;
+  };
+  const hide = (p: Page) =>
+    p.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+  let reloaded = watcher.waitForEvent("load");
+  await deploy(watcher, { base: "new" });
+  await reloaded;
+
+  let loads = 0;
+  watcher.on("load", () => loads++);
+  await deploy(watcher, { git: "new" });
+  await watcher.waitForTimeout(300);
+  expect(loads).toBe(0);
+  reloaded = watcher.waitForEvent("load");
+  await hide(watcher);
+  await reloaded;
+
+  loads = 0;
+  page.on("load", () => loads++);
+  await deploy(page, { base: "new", git: "new" });
+  await expect(page.getByText("The game updated. Reload before you pick.")).toBeVisible();
+  await hide(page);
+  await page.waitForTimeout(300);
+  expect(loads).toBe(0);
+});
+
 test("the home page says when a table waits on you", async ({ browser }) => {
   test.setTimeout(15e3);
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
