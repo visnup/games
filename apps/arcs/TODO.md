@@ -238,6 +238,6 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 - **Blanket "never" rules in the cheat sheet.** Find the case where each pays (`decisions.ts`).
 - **"Arcs has few written guides."** Check it, and say which guides the bots have seen.
 - **The base game's Hard.** Its features know nothing of the Court beyond counts.
-- **Leaders & Lore.** Feastbringer and Rebel still lose more than any other leader. Reordering Medium's steps doesn't help Feastbringer. Fire Rifles tied or lost every way tried.
+- **Leaders & Lore.** Feastbringer loses 12 to 20 points, and reordering Medium's steps doesn't help it. Rebel lost 7 to 16 before Medium learned to keep its fleet together on 2026-12-24. Measure it again. Fire Rifles tied or lost every way tried.
 - **The Magnate's Call to Order.**
 - **The BGG token** for the remaining Void Chroniclers guides ([index](https://boardgamegeek.com/thread/3329552/introducing-the-void-chroniclers)). Wait 5 seconds between requests.
