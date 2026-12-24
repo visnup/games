@@ -27,8 +27,8 @@ const ART: Record<Exclude<keyof Face, "key">, [string, string]> = {
 /** Each symbol in the order a battle resolves them, with its names for one and for more. */
 export const SYMBOLS: [keyof Face, string, string][] = [
   ["key", "key", "keys"],
-  ["building", "hit on buildings", "hits on buildings"],
-  ["hit", "hit on ships", "hits on ships"],
+  ["building", "building hit", "building hits"],
+  ["hit", "hit", "hits"],
   ["intercept", "intercept", "intercept"],
   ["self", "self-hit", "self-hits"],
 ];
