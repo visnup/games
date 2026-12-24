@@ -740,11 +740,11 @@ export const TRY: Record<string, Step> = {
   },
   /** The Planet Breaker takes every Fragment it can. */
   shards: take("fragment"),
-  /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's. */
+  /** With the Hammer, it prepares on the planet where its fresh ships most outnumber everyone else's, an unbroken one if it can. */
   forge(g, d) {
     const c = g as Campaign;
     if (c.hammer !== null) return;
-    const edge = (s: number) => 2 * c.fresh[s][d.seat] - c.fresh[s].reduce((x, k) => x + k, 0);
+    const edge = (s: number) => 2 * c.fresh[s][d.seat] - c.fresh[s].reduce((x, k) => x + k, 0) - (c.broken.includes(s) ? 1000 : 0);
     let best: number | undefined;
     d.options.forEach((o, i) => {
       if (o.kind === "prepare" && (best === undefined || edge(o.system) > edge((d.options[best] as Of<"prepare">).system))) best = i;
