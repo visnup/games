@@ -288,7 +288,7 @@ function Lines({
             <WithIcons text={`${p.say}${r && r.lost ? `. Better: ${r.best}, ${signed(r.lost)}` : r && r.beat ? `, ${signed(r.beat)} over Hard's first choice` : ""}`} />
           </>
         ) : (
-          `Each player's ${of === "win" ? "chance of winning" : "Power at the end of the game"}, as each play left it. Below, red is the Power a better play would have gained, and blue what this one gained over Hard's first choice.`
+          "Red is the Power the best play would have gained, and blue is how much better this one was than Hard's first choice."
         )}
       </p>
     </div>
@@ -415,17 +415,20 @@ export function Review({
           )}
           {lines.rows.length > 0 && (
             <>
-              <div className="mt-2 flex w-fit rounded-md bg-black/20">
-                {(["win", "power"] as const).map((k) => (
-                  <button
-                    key={k}
-                    aria-pressed={k === of}
-                    className={`rounded-md px-2 py-0.5 text-xs text-white ${k === of ? "bg-white/20 font-semibold" : "bg-transparent opacity-60 hover:opacity-100"}`}
-                    onClick={() => setOf(k)}
-                  >
-                    {k === "win" ? "Win chance" : "Power"}
-                  </button>
-                ))}
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <div className="flex w-fit rounded-md bg-black/20">
+                  {(["win", "power"] as const).map((k) => (
+                    <button
+                      key={k}
+                      aria-pressed={k === of}
+                      className={`rounded-md px-2 py-0.5 text-xs text-white ${k === of ? "bg-white/20 font-semibold" : "bg-transparent opacity-60 hover:opacity-100"}`}
+                      onClick={() => setOf(k)}
+                    >
+                      {k === "win" ? "Win chance" : "Power"}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs opacity-75">Each player&apos;s {of === "win" ? "chance of winning" : "Power at the end of the game"}.</span>
               </div>
               <Lines of={of} all={all} lines={lines.rows} plays={rows} seat={seat} names={names} end={of === "win" ? power.map((_, s) => +(s === winner)) : power} viewing={viewing} show={show} />
             </>
