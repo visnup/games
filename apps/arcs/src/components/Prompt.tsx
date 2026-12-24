@@ -6,7 +6,7 @@ import { type Choice, type Decision, type Game, mulberry32, type Of } from "../g
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
-import { DieFace } from "./Dice";
+import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
 import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
 
@@ -121,13 +121,7 @@ export function Prompt({
           data-tip={objective?.replace(/\*/g, "") ?? (c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined)}
           data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}
         >
-          {c.kind === "torpedo" && c.dice.some(Boolean) ? (
-            <span role="img" aria-label={describe(game, seat, c, who)} className="flex flex-wrap items-center gap-1">
-              Reroll {c.dice.flatMap((k, face) => Array.from({ length: k }, (_, j) => <DieFace key={`${face} ${j}`} kind={c.raid ? "raid" : "assault"} face={face} />))}
-            </span>
-          ) : (
-            <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
-          )}
+          <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
           {objective && <span className="block text-xs opacity-75">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
         </button>
       </li>
@@ -169,8 +163,12 @@ export function Prompt({
         </ul>
       </>
     );
-  const rerolls = of(options, "reroll");
-  if (rerolls.length === options.length && rerolls.length > 1) return <Reroll header={header("Reroll skirmish dice?")} options={rerolls} choose={choose} />;
+  const rerolls = options.flatMap(({ c, i }) => (c.kind === "reroll" ? [{ counts: [c.hits, 0, 0, 0, 0, c.blanks], i }] : c.kind === "torpedo" ? [{ counts: c.dice, i }] : []));
+  if (rerolls.length === options.length && rerolls.length > 1) {
+    const [{ c }] = options;
+    const kind = c.kind === "reroll" ? "skirmish" : c.kind === "torpedo" && c.raid ? "raid" : "assault";
+    return <Reroll header={header(`Reroll ${kind} dice?`)} kind={kind} options={rerolls} choose={choose} />;
+  }
   if (picking.aboard)
     return (
       <>
@@ -547,19 +545,22 @@ function batches(game: Game, decision: Decision): { picks: number[]; sides: { se
   });
 }
 
-/** How many of a skirmish roll's hits and blanks to reroll. */
-function Reroll({ header, options, choose }: { header: ReactNode; options: { c: Of<"reroll">; i: number }[]; choose: (i: number) => void }) {
-  const [hits, setHits] = useState(0);
-  const [blanks, setBlanks] = useState(0);
-  const most = (f: (c: Of<"reroll">) => boolean, k: "hits" | "blanks") => Math.max(...options.filter((o) => f(o.c)).map((o) => o.c[k]));
-  const pick = options.find((o) => o.c.hits === hits && o.c.blanks === blanks)!;
-  const n = hits + blanks;
+/** How many of a roll's dice to reroll, by the face they show. Each option counts them by face. */
+function Reroll({ header, kind, options, choose }: { header: ReactNode; kind: "assault" | "skirmish" | "raid"; options: { counts: number[]; i: number }[]; choose: (i: number) => void }) {
+  const [counts, setCounts] = useState([0, 0, 0, 0, 0, 0]);
+  const most = (face: number) => Math.max(...options.filter((o) => o.counts.every((k, f) => f === face || k === counts[f])).map((o) => o.counts[face]));
+  const pick = options.find((o) => o.counts.every((k, f) => k === counts[f]))!;
+  const n = counts.reduce((a, b) => a + b);
   return (
     <>
       {header}
       <div className="flex flex-col gap-1">
-        <Stepper label="Hits" icon={<DieFace kind="skirmish" face={0} />} value={hits} max={most((c) => c.blanks === blanks, "hits")} onChange={setHits} />
-        <Stepper label="Blanks" icon={<DieFace kind="skirmish" face={5} />} value={blanks} max={most((c) => c.hits === hits, "blanks")} onChange={setBlanks} />
+        {counts.map(
+          (value, face) =>
+            options.some((o) => o.counts[face]) && (
+              <Stepper key={face} label={faceName(kind, face)} icon={<DieFace kind={kind} face={face} />} value={value} max={most(face)} onChange={(v) => setCounts(counts.with(face, v))} />
+            ),
+        )}
       </div>
       <button className="primary mt-3 w-full py-1.5" onClick={() => choose(pick.i)}>
         {n ? `Reroll ${n} ${n === 1 ? "die" : "dice"}` : "Don’t reroll"}

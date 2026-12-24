@@ -61,6 +61,13 @@ export const DieFace = ({ kind, face }: { kind: keyof typeof DICE; face: number 
   />
 );
 
+/** What a face shows: "2 keys, intercept". */
+export const faceName = (kind: keyof typeof DICE, face: number) => {
+  const shows = DICE[kind][face];
+  const words = SYMBOLS.filter(([k]) => shows[k]).map(([k, one, many]) => (shows[k] > 1 ? `${shows[k]} ${many}` : one));
+  return (words.join(", ") || "blank").replace(/^./, (x) => x.toUpperCase());
+};
+
 /** A roll's symbols, each with its count. Intercepts don't stack: their symbol holds the hits they land. */
 export const Tally = ({ roll, intercept, only, className = "size-4", delay }: { roll: Face; intercept: number; only?: (keyof Face)[]; className?: string; delay?: (i: number) => number }) =>
   SYMBOLS.filter(([k]) => roll[k] && (!only || only.includes(k))).map(([k, one, many], i) => {
