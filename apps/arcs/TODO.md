@@ -20,6 +20,8 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 3. **Asynchronous play.** The user asked on 2026-12-23 for what makes a game over days easier or nicer. A Fable review shaped the order. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
    - **Your turn: a notification.** The user called notifications important on 2026-12-23. A browser notification shows when the turn comes back to you while the tab is in the background. Ask for permission when the player turns notifications on. Safari on an iPhone shows none.
    - **More motion.** Battle dice lie on the map, then fly up when rolled (`src/components/throw.ts`). Show what each other play does as it happens too. It needs its own plan first. Others' plays already show one at a time, so each has a moment to animate. Start with ships that move along their paths. Then cards that travel from hand to table. Anything that moves needs its own layer above the map: Safari repaints the whole map for each frame of an animation inside it (eaa85797).
+   - **Another pass on the dice.** The user asked on 2026-12-24 for less 3D and a more illustrated look (`src/components/throw.ts`, `/-/test/dice`).
+   - **After a game.** When one person starts the table's next game, everyone else's end screen and review go at once. And nothing links to a finished campaign once its table starts another game.
    - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.
    - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
    - Later: **sync your tables.** From "Your tables" on the home page, a passkey brings this browser's saved state to another one: its seats, name and settings. It replaces the seat link.
@@ -31,7 +33,8 @@ Each fix goes out after `pnpm preflight`. Fix them in one batch before the next 
 
 I checked this list against the code on 2026-12-22. Everything here is a narrow campaign case. The base game and Leaders & Lore have no known gap.
 
-1. **Missing rules,** all in Acts II and III.
+1. **Missing rules,** all in campaigns.
+   - Summit proposals trade at most one thing from each side. The rules allow "any number of Negotiation actions" at once, among any players (Multipart Negotiations). A player asked for it in feedback on 2026-12-24. Next: let either side of a proposal grow, with the new options after the old ones so live games replay.
    - The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own. First rule on whether one turn allows two Slipstreams, the Chosen's own and the Judge's.
    - Once the Green Vault leaves its holder, a steal outside battle (`rob`) and Transfer Asset should reach its resources. A new Guardian who freezes one takes over the old holder's (`keeper`).
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
