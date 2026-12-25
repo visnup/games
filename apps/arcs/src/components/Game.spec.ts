@@ -368,7 +368,8 @@ test("a table shares one feedback chat, and a reply badges it", async ({ browser
   await expect(dot(b)).toBeVisible();
   await link(b).click();
   await expect(b.getByText(text)).toBeVisible();
-  await close(b);
+  await box(b).press("Escape");
+  await expect(box(b)).toBeHidden();
   await expect(dot(b)).toBeHidden();
   await close(a);
   await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:reply", JSON.stringify({ text, reply: "Fixed!" })]);

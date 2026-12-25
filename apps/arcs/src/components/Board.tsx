@@ -320,6 +320,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     return player && self >= 0 ? { game: saved._id, player, seat: self, names: [], shared: saved.seats.filter((s) => "player" in s).length > 1 } : undefined;
   });
   const [[chat], see] = useChats(place ? [place] : []);
+  const closeFeedback = () => (setFeedback(false), chat && place && see(place));
   const [studied, setStudied] = useState(() => Math.max(0, self >= 0 ? self : saved.seats.findIndex((s) => "player" in s)));
   const [asked, setAsked] = useState<number[]>([]);
   const touch = useMedia("(pointer: coarse)");
@@ -481,10 +482,10 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
         </div>
       </div>
       {feedback && place && (
-        <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`}>
+        <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="label m-0">Feedback</h2>
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (setFeedback(false), chat && see(place))} title="Close">
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={closeFeedback} title="Close">
               ✕
             </button>
           </div>
