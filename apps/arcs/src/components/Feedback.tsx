@@ -120,6 +120,7 @@ export function Composer({
   };
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), submit())}>
+      {note && <p className="m-0 w-full px-3 text-xs opacity-60">{note}</p>}
       {error && <p className="m-0 w-full text-xs break-words text-accent">Not sent: {error}</p>}
       <textarea
         aria-label={label}
@@ -134,7 +135,6 @@ export function Composer({
       <button type="submit" className="px-3 py-1.5 text-sm" disabled={!text.trim()}>
         Send
       </button>
-      {note && <p className="m-0 w-full px-3 text-xs opacity-60">{note}</p>}
     </form>
   );
 }
