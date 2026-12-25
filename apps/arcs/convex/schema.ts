@@ -107,7 +107,5 @@ export default defineSchema({
     thread: v.optional(v.array(v.object({ text: v.string(), reply: v.string(), replied: v.number() }))),
     /** When the sender dismissed the reply. */
     seen: v.optional(v.number()),
-  })
-    .index("byFrom", ["from"])
-    .index("byGame", ["game", "seat"]),
+  }).index("byFrom", ["from"]),
 });

@@ -346,24 +346,31 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
   await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
 });
 
-test("a reply reaches someone still in their first game, and their answer joins the thread", async ({ page }) => {
+test("a reply badges Send feedback, and an answer joins the thread", async ({ page }) => {
   test.setTimeout(10e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await page.getByRole("button", { name: "Send feedback" }).click();
+  const link = page.getByRole("button", { name: "Send feedback" });
+  await link.click();
   const text = randomUUID();
-  const send = page.getByRole("button", { name: "Send", exact: true });
-  await page.getByRole("textbox").fill(text);
-  await send.click();
-  await expect(page.getByText("Thanks, it's sent.")).toBeVisible();
+  const box = page.getByRole("textbox", { name: "Your feedback" });
+  await box.fill(text);
+  await box.press("Enter");
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(box).toHaveValue("");
+  await page.getByTitle("Close", { exact: true }).click();
   const run = async (name: string, args: object) => JSON.parse((await promisify(execFile)("pnpm", ["exec", "convex", "run", name, JSON.stringify(args)], { maxBuffer: 1 << 26 })).stdout);
   const id = await run("test:reply", { text, reply: "Fixed!" });
-  const reply = page.getByRole("dialog", { name: "A reply to your feedback" });
-  await expect(reply.getByText("Fixed!")).toBeVisible();
-  await reply.getByRole("button", { name: "Reply" }).click();
-  await reply.getByRole("textbox").fill("Thanks!");
-  await send.click();
-  await expect(reply).toBeHidden();
+  await expect(link).toHaveText("Send feedback1");
+  await expect(page.getByText("Fixed!")).toBeHidden();
+  await link.click();
+  await expect(page.getByText("Fixed!")).toBeVisible();
+  await page.getByTitle("Close", { exact: true }).click();
+  await expect(link).toHaveText("Send feedback");
+  await link.click();
+  await box.fill("Thanks!");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Thanks!")).toBeVisible();
   const f = (await run("feedback:list", {})).find((f: { _id: string }) => f._id === id);
   expect(f).toMatchObject({ text: "Thanks!", thread: [{ text, reply: "Fixed!" }] });
   expect(f.reply).toBeUndefined();

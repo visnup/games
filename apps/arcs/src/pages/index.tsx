@@ -3,18 +3,17 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
-import { browser } from "../browser.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
-import { Chat, Replies } from "../components/Feedback";
+import { Chat, Unread, useFeedback } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
 type About = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
-type Table = Omit<About, "table" | "finished" | "feedback">;
+type Table = Omit<About, "table" | "finished" | "games">;
 
 /** A length of `ms` in its two largest units: "42m", "1h 5m" or "2d 3h". */
 function length(ms: number) {
@@ -44,36 +43,41 @@ function summary({ campaign, leaders, seats, progress, winner, turn, time }: Tab
 }
 
 /** Tables or games, one a row, each a link to `/<table>`, with the feedback you sent from it. */
-function Tables({ rows, remove }: { rows: ({ table: string; at: number; feedback?: About["feedback"] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
+function Tables({ rows, remove }: { rows: ({ table: string; at: number; games?: About["games"] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
+  const [sent, markSeen] = useFeedback();
   return (
     <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs">
-      {rows.map(({ table, at, kind, company, standing, yours, time, feedback }) => (
-        <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
-          <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
-            <span className="max-w-32 truncate text-sm font-semibold">{table}</span>
-            <span className={yours ? "font-semibold" : "opacity-75"}>{standing}</span>
-            <span className="text-right whitespace-nowrap opacity-50">{time}</span>
-            <span className="whitespace-nowrap opacity-75">{kind}</span>
-            <span className="opacity-75">{company}</span>
-            <span className="text-right whitespace-nowrap opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-          </Link>
-          {remove && (
-            <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">
-              ✕
-            </button>
-          )}
-          {!!feedback?.length && (
-            <details className="col-span-full pb-1">
-              <summary className="cursor-pointer opacity-50 hover:opacity-100">Your feedback</summary>
-              {feedback.map((f) => (
-                <div key={f._id} className="mt-1 mb-3">
-                  <Chat thread={f.thread} />
+      {rows.map(({ table, at, kind, company, standing, yours, time, games }) => {
+        const feedback = sent.filter((f) => f.game && games?.includes(f.game));
+        return (
+          <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
+            <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
+              <span className="max-w-32 truncate text-sm font-semibold">{table}</span>
+              <span className={yours ? "font-semibold" : "opacity-75"}>{standing}</span>
+              <span className="text-right whitespace-nowrap opacity-50">{time}</span>
+              <span className="whitespace-nowrap opacity-75">{kind}</span>
+              <span className="opacity-75">{company}</span>
+              <span className="text-right whitespace-nowrap opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+            </Link>
+            {remove && (
+              <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">
+                ✕
+              </button>
+            )}
+            {feedback.length > 0 && (
+              <details className="col-span-full pb-1" onToggle={(e) => e.currentTarget.open && markSeen(feedback)}>
+                <summary className="cursor-pointer opacity-75 hover:opacity-100">
+                  Your feedback
+                  <Unread sent={feedback} />
+                </summary>
+                <div className="py-2">
+                  <Chat sent={feedback} game={feedback.at(-1)!.game} />
                 </div>
-              ))}
-            </details>
-          )}
-        </li>
-      ))}
+              </details>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -82,12 +86,11 @@ export default function Home() {
   const router = useRouter();
   useSky();
   const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
-  const [from] = useState(() => (typeof window === "undefined" ? undefined : browser()));
-  const about = useQuery(api.usage.tables, { from, tables: tables.slice(0, 20).map((t) => t.table) });
+  const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
   const rows = tables
     .map((t, i) => {
       const g = about?.[i];
-      return { ...t, feedback: g?.feedback, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
+      return { ...t, games: g?.games, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
     })
     .toSorted((a, b) => +!!b.yours - +!!a.yours);
   // games you finished at a table that has started another since
@@ -136,7 +139,6 @@ export default function Home() {
         )}
         <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle.</p>
       </section>
-      <Replies tables={tables.slice(0, 20).map((t) => t.table)} />
     </main>
   );
 }

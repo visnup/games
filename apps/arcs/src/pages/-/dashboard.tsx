@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
-import { Chat } from "../../components/Feedback";
+import { Bubbles } from "../../components/Feedback";
 import { useSky } from "../../components/Sky";
 
 // Plot draws its tips on --plot-background, white unless set
@@ -680,7 +680,7 @@ function Reply({ f, patch }: { f: Note; patch: (id: string, change: Partial<Pick
   return (
     <div className="max-w-md">
       <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
-        <Chat site thread={[...(f.thread ?? []), { text: f.text, reply: open ? undefined : f.reply }]} />
+        <Bubbles site thread={[...(f.thread ?? []), { text: f.text, reply: open ? undefined : f.reply }]} />
         {!open && <p className="m-0 mt-1 text-right text-xs opacity-40">{f.reply ? (f.seen ? "Seen" : "Not seen yet") : "Reply…"}</p>}
       </div>
       {open && (

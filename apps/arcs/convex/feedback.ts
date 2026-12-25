@@ -20,6 +20,7 @@ export const send = mutation({
       const { reply, replied, thread = [] } = before;
       await db.patch("feedback", before._id, {
         text: text.slice(0, 4000),
+        ...(pick !== undefined && gameId === before.game && { pick }),
         ...(reply ? { thread: [...thread, { text: before.text, reply, replied: replied! }], reply: undefined, replied: undefined, seen: undefined } : { rating }),
       });
       return before._id;
@@ -65,50 +66,18 @@ export const reply = mutation({
   },
 });
 
-/** Replies not yet dismissed: to feedback sent from this browser, and to older feedback, sent before browsers had an id, from `game` or any game at `tables`. */
-export const replies = query({
-  // `game` is a string: the test pages pass "test"
-  args: { from: v.optional(v.string()), game: v.optional(v.string()), tables: v.optional(v.array(v.string())) },
-  handler: async ({ db }, { from, game, tables = [] }) => {
-    const id = game && db.normalizeId("games", game);
-    const games = [
-      ...(id ? [id] : []),
-      ...(
-        await Promise.all(
-          tables.slice(0, 20).map((table) =>
-            db
-              .query("games")
-              .withIndex("byTable", (q) => q.eq("table", table))
-              .collect(),
-          ),
-        )
-      )
-        .flat()
-        .map((g) => g._id),
-    ];
-    const mine = [
-      ...(from
-        ? await db
-            .query("feedback")
-            .withIndex("byFrom", (q) => q.eq("from", from))
-            .collect()
-        : []),
-      ...(
-        await Promise.all(
-          games.map((g) =>
-            db
-              .query("feedback")
-              .withIndex("byGame", (q) => q.eq("game", g))
-              .collect(),
-          ),
-        )
-      )
-        .flat()
-        .filter((f) => f.from === undefined),
-    ];
-    const open = new Map(mine.filter((f) => f.reply && !f.seen).map((f) => [f._id, { _id: f._id, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply! }] }]));
-    return [...open.values()];
-  },
+/** What browser `from` sent in words, oldest first, each with its replies. `unread` until they dismiss the newest. */
+export const mine = query({
+  args: { from: v.string() },
+  handler: async ({ db }, { from }) =>
+    (
+      await db
+        .query("feedback")
+        .withIndex("byFrom", (q) => q.eq("from", from))
+        .collect()
+    )
+      .filter((f) => f.text || f.reply)
+      .map(({ _id, game, text, reply, seen, thread = [] }) => ({ _id, game, unread: !!reply && !seen, thread: [...thread, { text, reply }] })),
 });
 
 export const dismiss = mutation({
@@ -125,4 +94,10 @@ export const join = internalMutation({
     await db.patch("feedback", id, { text: a.text, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }], reply: a.reply, replied: a.replied, seen: a.seen });
     await db.delete("feedback", answer);
   },
+});
+
+// TODO: drop after 2026-12-31. Pages opened before 2026-12-25 still subscribe to this.
+export const replies = query({
+  args: { from: v.optional(v.string()), game: v.optional(v.string()), tables: v.optional(v.array(v.string())) },
+  handler: () => [],
 });

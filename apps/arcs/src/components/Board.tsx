@@ -30,7 +30,7 @@ import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
-import { Feedback, Replies } from "./Feedback";
+import { Chat, Feedback, Unread, useFeedback } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
@@ -240,6 +240,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   }, []);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
   const [feedback, setFeedback] = useState(false);
+  const [sent, markSeen] = useFeedback();
   const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
   const { decision, n } = replayed;
   const caught = at === saved.log.length && viewing === null;
@@ -367,6 +368,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
       left={left !== null && !picks.slice(left, at).some((p) => p.seat === seat) ? left : null}
       view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)}
       onFeedback={() => setFeedback(true)}
+      unread={!feedback && <Unread sent={sent} />}
     />
   );
   const result = ended(game, who);
@@ -471,16 +473,15 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
           </Canvas>
         </div>
       </div>
-      <Replies game={saved._id} />
       {feedback && (
         <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="label m-0">Feedback</h2>
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setFeedback(false)} title="Close">
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (setFeedback(false), markSeen())} title="Close">
               ✕
             </button>
           </div>
-          <Feedback game={saved._id} me={me} pick={viewing ?? saved.log.length - 1} focus prompt="It's saved with this game and this decision." onSent={() => setTimeout(() => setFeedback(false), 1500)} />
+          <Chat sent={sent} game={saved._id} me={me} pick={viewing ?? saved.log.length - 1} focus />
         </div>
       )}
       {study && (
@@ -567,7 +568,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
             </div>
             {seat >= 0 && (
               <div className="mt-3 border-t border-white/10 pt-3">
-                <Feedback game={saved._id} me={me} pick={saved.log.length - 1} rate prompt="How was it?" />
+                <Feedback game={saved._id} me={me} pick={saved.log.length - 1} prompt="How was it?" />
               </div>
             )}
           </>
@@ -810,6 +811,7 @@ function Log({
   viewing,
   view,
   onFeedback,
+  unread,
 }: {
   game: Game;
   picks: Pick[];
@@ -819,6 +821,7 @@ function Log({
   viewing: number | null;
   view: (k: number) => void;
   onFeedback: () => void;
+  unread: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
@@ -867,6 +870,7 @@ function Log({
         </a>
         <button className="bg-transparent p-0 text-xs text-inherit normal-case opacity-75 [font-variant-caps:normal] hover:opacity-100" onClick={onFeedback}>
           Send feedback
+          {unread}
         </button>
         <button className="bg-transparent p-0 text-inherit" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
           <svg viewBox="0 0 16 16" className={`block size-4 ${folded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
