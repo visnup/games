@@ -231,7 +231,6 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
-   - Hard with the kit: a first run of 480 campaigns against Medium is under way (2026-12-25). Its `value` model has never seen the kit.
 2. **Open conflicts.** The new Pirate setup has 5 Rumors, and the engine has 4. The Radical and the Boss share ids between the PDF and the TTS sheet. The Edenlord's box reads as Tycoon or Tyrant.
 3. **Extract the cards** (medium). A script turns `pdftotext -raw` into YAML. Kit Three's `BC GUILD 01` ids collide with today's `BC` ids. No CDN has the images.
 4. **Kit Three's base-game content,** each with a test per card: the alternate Court deck, 10 leaders drafted two to a player with the Family Heirlooms and "Search the Archives", 6 Reach Politics cards, and 4 Reach Features that change the map. Its Brainbox and Underworld Goons make a Mandate's copy worth more than its pivot, so bots must weigh both.
