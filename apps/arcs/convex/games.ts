@@ -188,8 +188,9 @@ export const undo = mutation({
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     const { bots } = setup(game);
     if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
-    await save(db, id, loaded, past.slice(0, to), loaded.bots.slice(0, to));
-    await db.patch("games", id, { held: undefined, turn: seat });
+    const picks = past.slice(0, to);
+    await save(db, id, loaded, picks, loaded.bots.slice(0, to));
+    await db.patch("games", id, { held: undefined, turn: seat, ...standing(replay({ ...setup(game), bots: [] }, picks).game) });
   },
 });
 
