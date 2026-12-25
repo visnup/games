@@ -29,3 +29,38 @@ export const reply = internalMutation({
     await db.patch("chats", c._id, { messages: [...c.messages, { text: reply, at: Date.now() }] });
   },
 });
+
+const PREFIX = "smoke-test-";
+
+/** Deletes everything at the tables `scripts/smoke.ts` made, and returns how many games that was. */
+export const clear = internalMutation({
+  args: {},
+  handler: async ({ db }) => {
+    const end = PREFIX.slice(0, -1) + ".";
+    const games = await db
+      .query("games")
+      .withIndex("byTable", (q) => q.gte("table", PREFIX).lt("table", end))
+      .collect();
+    for (const { _id: game } of games) {
+      for (const table of ["logs", "devices", "reviews", "chats"] as const) {
+        const rows = await db
+          .query(table)
+          .withIndex("byGame", (q) => q.eq("game", game))
+          .collect();
+        for (const { _id } of rows) await db.delete(table, _id);
+      }
+      await db.delete("games", game);
+    }
+    const lobbies = await db
+      .query("lobbies")
+      .withIndex("byTable", (q) => q.gte("table", PREFIX).lt("table", end))
+      .collect();
+    for (const { _id } of lobbies) await db.delete("lobbies", _id);
+    const players = await db
+      .query("players")
+      .withIndex("byLastSeen", (q) => q.gte("table", PREFIX).lt("table", end))
+      .collect();
+    for (const { _id } of players) await db.delete("players", _id);
+    return games.length;
+  },
+});

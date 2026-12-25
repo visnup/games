@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node --test 'src/**/*.test.ts' && playwright test",
     "preflight": "node scripts/preflight.ts",
+    "smoke": "node scripts/smoke.ts",
     "errors": "node scripts/errors.ts",
     "feedback": "node scripts/feedback.ts"
   },
