@@ -319,6 +319,7 @@ test("everyone at a table shares its settings", async ({ browser }) => {
 });
 
 test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {
+  test.setTimeout(10e3);
   const url = `/${randomUUID()}`;
   const [first, ...rest] = await Promise.all(Array.from({ length: 6 }, async () => (await browser.newContext()).newPage()));
   await first.goto(url);
@@ -346,38 +347,41 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
   await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
 });
 
-test("a reply badges Send feedback, and an answer joins the thread", async ({ page }) => {
+test("a table shares one feedback chat, and a reply badges it", async ({ browser }) => {
   test.setTimeout(10e3);
-  await page.goto(`/${randomUUID()}`);
-  await page.getByRole("button", { name: "Start 3-player game" }).click();
-  const link = page.getByRole("button", { name: "Send feedback" });
-  await link.click();
+  const table = `/${randomUUID()}`;
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  await a.goto(table);
+  await b.goto(table);
+  await a.getByRole("button", { name: "Start 4-player game" }).click();
+  const link = (p: Page) => p.getByRole("button", { name: "Send feedback" });
+  const box = (p: Page) => p.getByRole("textbox", { name: "Your feedback" });
+  const close = (p: Page) => p.getByTitle("Close", { exact: true }).click();
+  await link(a).click();
   const text = randomUUID();
-  const box = page.getByRole("textbox", { name: "Your feedback" });
-  await box.fill(text);
-  await box.press("Enter");
-  await expect(page.getByText(text)).toBeVisible();
-  await expect(box).toHaveValue("");
-  await page.getByTitle("Close", { exact: true }).click();
-  const run = async (name: string, args: object) => JSON.parse((await promisify(execFile)("pnpm", ["exec", "convex", "run", name, JSON.stringify(args)], { maxBuffer: 1 << 26 })).stdout);
-  const id = await run("test:reply", { text, reply: "Fixed!" });
-  await expect(link).toHaveText("Send feedback1");
-  await expect(page.getByText("Fixed!")).toBeHidden();
-  await link.click();
-  await expect(page.getByText("Fixed!")).toBeVisible();
-  await page.getByTitle("Close", { exact: true }).click();
-  await expect(link).toHaveText("Send feedback");
-  await link.click();
-  await box.fill("Thanks!");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("Thanks!")).toBeVisible();
-  const f = (await run("feedback:all", {})).find((f: { _id: string }) => f._id === id);
-  expect(f).toMatchObject({ text: "Thanks!", thread: [{ text, reply: "Fixed!" }] });
-  expect(f.reply).toBeUndefined();
-  await page.goto("/");
-  await page.getByText("Your feedback").click();
-  for (const words of [text, "Fixed!", "Thanks!"]) await expect(page.getByText(words, { exact: true })).toBeVisible();
-  await page.goto("/-/dashboard?tab=feedback");
-  await page.getByRole("button", { name: "Thanks!" }).first().click();
-  for (const words of [text, "Fixed!"]) await expect(page.getByText(words, { exact: true })).toBeVisible();
+  await box(a).fill(text);
+  await box(a).press("Enter");
+  await expect(a.getByText(text)).toBeVisible();
+  await expect(box(a)).toHaveValue("");
+  await expect(link(b)).toHaveText("Send feedback1");
+  await link(b).click();
+  await expect(b.getByText(text)).toBeVisible();
+  await close(b);
+  await expect(link(b)).toHaveText("Send feedback");
+  await close(a);
+  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:reply", JSON.stringify({ text, reply: "Fixed!" })]);
+  for (const p of [a, b]) {
+    await expect(link(p)).toHaveText("Send feedback1");
+    await expect(p.getByText("Fixed!")).toBeHidden();
+  }
+  await link(b).click();
+  await box(b).fill("Thanks!");
+  await b.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(b.getByText("Thanks!")).toBeVisible();
+  await a.goto("/");
+  await a.getByText("Your feedback").click();
+  for (const words of [text, "Fixed!", "Thanks!"]) await expect(a.getByText(words, { exact: true })).toBeVisible();
+  await a.goto("/-/dashboard?tab=feedback");
+  await a.getByRole("button", { name: "Thanks!" }).first().click();
+  for (const words of [text, "Fixed!"]) await expect(a.getByText(words, { exact: true })).toBeVisible();
 });

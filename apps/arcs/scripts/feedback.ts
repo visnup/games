@@ -1,19 +1,20 @@
-// Prints the feedback without a reply, newest first. A rating with no words shows only with `--all`.
-// `pnpm feedback`. `--all` shows everything kept, with its replies, and `--deployment ""` reads the local backend.
+// Prints the chats waiting for a reply, newest first.
+// `pnpm feedback`. `--all` prints every chat kept, and `--deployment ""` reads the local backend.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, all: { type: "boolean" } } });
-type Feedback = { _creationTime: number; text: string; rating?: "up" | "down"; reply?: string; thread?: { text: string; reply: string }[]; url: string; link?: string; seat?: number };
-const feedback: Feedback[] = JSON.parse(execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "feedback:all"], { encoding: "utf8", maxBuffer: 1 << 26 }));
-const open = feedback.filter((f) => f.text.trim() && !f.reply);
-console.log(`${open.length} without a reply, of ${feedback.length} kept\n`);
-for (const f of args.all ? feedback : open) {
-  const rating = f.rating ? ` · ${f.rating === "up" ? "👍" : "👎"}` : "";
-  console.log(`${new Date(f._creationTime).toLocaleString()}${rating}${f.seat === undefined ? "" : ` · seat ${f.seat}`} · ${f.link ? `https://arcs.place${f.link}` : f.url}`);
-  for (const { text, reply } of [...(f.thread ?? []), f]) {
-    if (text.trim()) console.log(text.trim().replace(/^/gm, "    "));
-    if (reply) console.log(reply.replace(/^/gm, "    > "));
+type Chat = { link: string; people: { seat: number; name?: string }[]; messages: { at: number; text: string; seat?: number; pick?: number; rating?: "up" | "down" }[] };
+const chats: Chat[] = JSON.parse(execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "chats:all"], { encoding: "utf8", maxBuffer: 1 << 26 }));
+chats.sort((a, b) => b.messages.at(-1)!.at - a.messages.at(-1)!.at);
+const open = chats.filter((c) => c.messages.findLast((m) => m.text)?.seat !== undefined);
+console.log(`${open.length} waiting for a reply, of ${chats.length} kept\n`);
+for (const { link, people, messages } of args.all ? chats : open) {
+  console.log(`https://arcs.place${link}`);
+  for (const { at, text, seat, pick, rating } of messages) {
+    const who = seat === undefined ? "you" : (people.find((p) => p.seat === seat)?.name ?? `seat ${seat}`);
+    console.log(`  ${new Date(at).toLocaleString()} · ${who}${pick === undefined ? "" : ` · ?at=${pick}`}${rating ? ` · ${rating === "up" ? "👍" : "👎"}` : ""}`);
+    if (text) console.log(text.trim().replace(/^/gm, "    "));
   }
   console.log();
 }

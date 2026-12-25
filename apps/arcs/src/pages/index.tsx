@@ -7,9 +7,10 @@ import { useSyncExternalStore } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { LEVELS } from "../components/Board";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
-import { Chat, Unread, useFeedback } from "../components/Feedback";
+import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
 type About = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
@@ -42,13 +43,14 @@ function summary({ campaign, leaders, seats, progress, winner, turn, time }: Tab
   return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours, time: length(time) };
 }
 
-/** Tables or games, one a row, each a link to `/<table>`, with the feedback you sent from it. */
-function Tables({ rows, remove }: { rows: ({ table: string; at: number; games?: About["games"] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
-  const [sent, markSeen] = useFeedback();
+/** Tables or games, one a row, each a link to `/<table>`, with the chats of your games at it. */
+function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
+  const [chats, see] = useChats(rows.flatMap((r) => r.places ?? []));
   return (
     <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs">
-      {rows.map(({ table, at, kind, company, standing, yours, time, games }) => {
-        const feedback = sent.filter((f) => f.game && games?.includes(f.game));
+      {rows.map(({ table, at, kind, company, standing, yours, time, places }) => {
+        const here = chats.filter((c) => places?.some((p) => p.game === c.place.game));
+        const last = here.at(-1);
         return (
           <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
             <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
@@ -64,14 +66,19 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; games?: 
                 ✕
               </button>
             )}
-            {feedback.length > 0 && (
-              <details className="col-span-full pb-1" onToggle={(e) => e.currentTarget.open && markSeen(feedback)}>
+            {last && (
+              <details className="col-span-full pb-1" onToggle={(e) => e.currentTarget.open && here.forEach((c) => c.unread && see(c.place))}>
                 <summary className="cursor-pointer opacity-75 hover:opacity-100">
                   Your feedback
-                  <Unread sent={feedback} />
+                  <Unread n={here.reduce((n, c) => n + c.unread, 0)} />
                 </summary>
                 <div className="py-2">
-                  <Chat sent={feedback} game={feedback.at(-1)!.game} />
+                  {here.slice(0, -1).map((c) => (
+                    <div key={c.place.game} className="mb-3">
+                      <Bubbles messages={c.messages} you={c.place.seat} names={c.place.names} />
+                    </div>
+                  ))}
+                  <Chat messages={last.messages} place={last.place} />
                 </div>
               </details>
             )}
@@ -90,7 +97,9 @@ export default function Home() {
   const rows = tables
     .map((t, i) => {
       const g = about?.[i];
-      return { ...t, games: g?.games, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
+      const me = localStorage.getItem(`player ${t.table}`) as Id<"players"> | null;
+      const places = (me && g?.games.map(({ id, seats }) => ({ game: id, player: me, seat: seats.findIndex((s) => s.id === me), names: seats.map((s) => s.name) })).filter((p) => p.seat >= 0)) || [];
+      return { ...t, places, ...(g && summary(g, me)) };
     })
     .toSorted((a, b) => +!!b.yours - +!!a.yours);
   // games you finished at a table that has started another since

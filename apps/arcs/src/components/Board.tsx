@@ -30,7 +30,7 @@ import { Tip } from "./Tip";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
-import { Chat, Feedback, Unread, useFeedback } from "./Feedback";
+import { Chat, Rate, Unread, useChats } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
@@ -243,7 +243,6 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   }, []);
   const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
   const [feedback, setFeedback] = useState(false);
-  const [sent, markSeen] = useFeedback();
   const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
   const { decision, n } = replayed;
   const caught = at === saved.log.length && viewing === null;
@@ -316,6 +315,11 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
 
   // a finished game's review, of your seat until you pick another
   const [self] = useState(() => (seat >= 0 ? seat : saved.seats.findIndex((s) => "player" in s && s.player === localStorage.getItem(`player ${saved.table}`))));
+  const [place] = useState(() => {
+    const player = me ?? (localStorage.getItem(`player ${saved.table}`) as Id<"players"> | null);
+    return player && self >= 0 ? { game: saved._id, player, seat: self, names: [] } : undefined;
+  });
+  const [[chat], see] = useChats(place ? [place] : []);
   const [studied, setStudied] = useState(() => Math.max(0, self >= 0 ? self : saved.seats.findIndex((s) => "player" in s)));
   const [asked, setAsked] = useState<number[]>([]);
   const touch = useMedia("(pointer: coarse)");
@@ -370,8 +374,8 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
       viewing={viewing}
       left={left !== null && !picks.slice(left, at).some((p) => p.seat === seat) ? left : null}
       view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)}
-      onFeedback={() => setFeedback(true)}
-      unread={!feedback && <Unread sent={sent} />}
+      onFeedback={place && (() => setFeedback(true))}
+      unread={feedback ? 0 : (chat?.unread ?? 0)}
     />
   );
   const result = ended(game, who);
@@ -476,15 +480,15 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
           </Canvas>
         </div>
       </div>
-      {feedback && (
+      {feedback && place && (
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="label m-0">Feedback</h2>
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (setFeedback(false), markSeen())} title="Close">
+            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (setFeedback(false), chat && see(place))} title="Close">
               ✕
             </button>
           </div>
-          <Chat sent={sent} game={saved._id} me={me} pick={viewing ?? saved.log.length - 1} focus />
+          <Chat messages={chat?.messages ?? []} place={{ ...place, names }} pick={viewing ?? saved.log.length - 1} focus />
         </div>
       )}
       {study && (
@@ -569,9 +573,9 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
                 Home
               </button>
             </div>
-            {seat >= 0 && (
+            {place && (
               <div className="mt-3 border-t border-white/10 pt-3">
-                <Feedback game={saved._id} me={me} pick={saved.log.length - 1} prompt="How was it?" />
+                <Rate place={place} pick={saved.log.length - 1} />
               </div>
             )}
           </>
@@ -823,8 +827,8 @@ function Log({
   left: number | null;
   viewing: number | null;
   view: (k: number) => void;
-  onFeedback: () => void;
-  unread: ReactNode;
+  onFeedback?: () => void;
+  unread: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
@@ -868,13 +872,20 @@ function Log({
             <path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z" />
           </svg>
         </Link>
-        <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="text-xs text-inherit normal-case no-underline opacity-75 [font-variant-caps:normal] hover:opacity-100">
+        <a
+          href="https://buriedgiant.visnup.com/arcs"
+          target="_blank"
+          rel="noopener"
+          className="font-sans text-xs font-medium tracking-normal text-inherit normal-case no-underline opacity-75 [font-variant-caps:normal] hover:opacity-100"
+        >
           Rules
         </a>
-        <button className="bg-transparent p-0 text-xs text-inherit normal-case opacity-75 [font-variant-caps:normal] hover:opacity-100" onClick={onFeedback}>
-          Send feedback
-          {unread}
-        </button>
+        {onFeedback && (
+          <button className="bg-transparent p-0 font-sans text-xs font-medium tracking-normal text-inherit normal-case opacity-75 [font-variant-caps:normal] hover:opacity-100" onClick={onFeedback}>
+            Send feedback
+            <Unread n={unread} />
+          </button>
+        )}
         <button className="bg-transparent p-0 text-inherit" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
           <svg viewBox="0 0 16 16" className={`block size-4 ${folded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 6l5 5 5-5" />

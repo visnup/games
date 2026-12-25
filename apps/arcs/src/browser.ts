@@ -1,4 +1,4 @@
-/** This browser's random id, kept in `localStorage` as `id`, made on first use. Feedback replies find their sender by it, and the dashboard counts a person's games by it. */
+/** This browser's random id, kept in `localStorage` as `id`, made on first use. The dashboard counts a person's games by it. */
 export function browser() {
   // TODO: drop after 2027-01-21. Feedback kept this id as `sender` before 2026-12-21.
   const old = localStorage.getItem("sender");

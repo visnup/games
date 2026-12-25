@@ -8,6 +8,9 @@ export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("h
 /** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. */
 export const settings = { bots: v.array(bot), leaders: v.boolean(), lores: v.optional(v.number()), campaign: v.boolean(), split: v.boolean(), card: v.optional(v.string()), hints: v.optional(v.boolean()) };
 
+/** One thing said in a chat. With no `seat`, the site's owner said it. `pick` is the decision its sender had on screen. */
+export const message = { at: v.number(), text: v.string(), seat: v.optional(v.number()), pick: v.optional(v.number()), rating: v.optional(v.union(v.literal("up"), v.literal("down"))) };
+
 export default defineSchema({
   players: playersTable,
   lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
@@ -91,7 +94,15 @@ export default defineSchema({
     /** When a report reopened it. */
     reopened: v.optional(v.number()),
   }).index("byMessage", ["where", "message", "game"]),
-  /** What people send from a game's menu or its end, with the pick on screen. */
+  /** A game's chat between the people at its table and the site's owner. */
+  chats: defineTable({
+    game: v.id("games"),
+    /** Oldest first. */
+    messages: v.array(v.object(message)),
+    /** When each seat last read it, or 0. */
+    seen: v.array(v.number()),
+  }).index("byGame", ["game"]),
+  // TODO: drop once `chats:migrate` has run on production.
   feedback: defineTable({
     text: v.string(),
     rating: v.optional(v.union(v.literal("up"), v.literal("down"))),

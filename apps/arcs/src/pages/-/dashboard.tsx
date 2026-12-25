@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
-import { Bubbles, Composer } from "../../components/Feedback";
+import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
+import { SEAT_NAMES, SEATS } from "../../components/seats";
 import { useSky } from "../../components/Sky";
 
 // Plot draws its tips on --plot-background, white unless set
@@ -44,9 +45,12 @@ const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${
 
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 type Failure = FunctionReturnType<typeof api.errors.list>[number];
-type Note = FunctionReturnType<typeof api.feedback.list>[number];
-/** Feedback with words and no reply. A bare 👍 or 👎 needs none. */
-const unanswered = (f: Note) => !!f.text && !f.reply;
+type Talks = FunctionReturnType<typeof api.chats.list>[number];
+/** Someone at the table had the last word. A bare 👍 or 👎 needs no reply. */
+const unanswered = (c: Talks) => {
+  const last = c.messages.findLast((m) => m.text);
+  return !!last && last.seat !== undefined;
+};
 /** How many seats, the people with names, then the bots by level: "3p: Ann, 2H". One unnamed person against one level is "4p: Hard". */
 const seated = (g: Row) => {
   const named = g.seats.flatMap((s) => (!s.bot && s.name ? [s.name] : []));
@@ -671,61 +675,64 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
   );
 }
 
-/** A person's feedback as one conversation, the latest said last. `last` is what a reply goes to. */
-function conversations(feedback: Note[]) {
-  return [...Map.groupBy(feedback, (f) => f.from ?? f._id)]
-    .map(([key, notes]) => {
-      notes = notes.toSorted((a, b) => a.at - b.at);
-      const last = notes.findLast((f) => f.text || f.reply) ?? notes.at(-1)!;
-      return { key, notes, last, name: notes.findLast((f) => f.name)?.name ?? notes.findLast((f) => f.link)?.link?.split("/")[1] ?? "Someone", device: notes.findLast((f) => f.device)?.device };
-    })
-    .sort((a, b) => b.notes.at(-1)!.at - a.notes.at(-1)!.at);
-}
-type Conversation = ReturnType<typeof conversations>[number];
-const thumb = (f: Note) => (f.rating ? (f.rating === "up" ? "👍" : "👎") : "");
+const lastSaid = (c: Talks) => c.messages.at(-1)!;
+/** The people at a chat's table, or their seat's color where they have no name. */
+const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)?.name ?? (seat === undefined ? "You" : SEAT_NAMES[seat]);
 
-/** One person's conversation, and a box to reply, saved with `?k=`. A line names the game when it changes, and the time after an hour's gap. Pulling left shows each message's time, then snaps back. */
-function Talk({ c: { notes, last, name, device }, back, reload }: { c: Conversation; back: () => void; reload: () => Promise<void> }) {
-  const send = useMutation(api.feedback.reply);
+/** One game's chat, and a box to reply, saved with `?k=`. A line shows the time after an hour's gap, and the pick on screen when it changes. Pulling left shows each message's time, then snaps back. */
+function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => Promise<void> }) {
+  const send = useMutation(api.chats.reply);
   const router = useRouter();
   const [edit, setEdit] = useState(false);
+  const last = lastSaid(c);
+  const readers = c.people.filter((p) => c.seen[p.seat] >= last.at);
   return (
     <>
       <header className="flex items-baseline gap-3 border-b border-white/10 px-4 py-2.5">
         <button className="bg-transparent p-0 text-inherit sm:hidden" onClick={back}>
           ‹ All
         </button>
-        <b className="truncate">{name}</b>
-        {device && (
-          <span className="ml-auto text-xs whitespace-nowrap tabular-nums opacity-60">
-            {device.width}×{device.height}
-            {device.coarse && ", touch"}
-          </span>
-        )}
+        <Link href={c.link} className="font-bold">
+          {c.table}
+        </Link>
+        <span className="ml-auto flex gap-3 truncate text-xs tabular-nums">
+          {c.people.map(({ seat, device }) => (
+            <span key={seat}>
+              <span style={{ color: SEATS[seat] }}>{named(c, seat)}</span>
+              {device && (
+                <span className="opacity-60">
+                  {" "}
+                  {device.width}×{device.height}
+                  {device.coarse && ", touch"}
+                </span>
+              )}
+            </span>
+          ))}
+        </span>
       </header>
       <div className="flex min-h-0 flex-1 snap-x snap-mandatory flex-col-reverse overflow-auto overscroll-x-contain px-4 [scrollbar-width:none]">
         <div className="mb-auto snap-start scroll-ml-4 pb-3">
-          {notes.map((f, i) => {
-            const before = notes[i - 1];
-            const later = !before || f._creationTime - before.at > 3600e3;
-            const moved = (f.link ?? f.url) !== (before?.link ?? before?.url);
-            return (
-              <div key={f._id} className="mt-1">
-                {(later || moved) && (
-                  <p className="m-0 mt-4 mb-2 text-center text-xs opacity-60">
-                    {later && `${day(f._creationTime)}, ${time(f._creationTime)}`}
+          <Bubbles
+            messages={c.messages}
+            time={time}
+            names={c.people.length > 1 ? SEATS.map((_, seat) => c.people.find((p) => p.seat === seat)?.name) : undefined}
+            above={(m, before) => {
+              const later = !before || m.at - before.at > 3600e3;
+              const moved = m.pick !== undefined && m.pick >= 0 && m.pick !== c.messages.slice(0, c.messages.indexOf(m)).findLast((o) => o.pick !== undefined)?.pick;
+              return (
+                (later || moved) && (
+                  <p className="m-0 mt-4 mb-1 text-center text-xs opacity-60">
+                    {later && `${day(m.at)}, ${time(m.at)}`}
                     {later && moved && " · "}
-                    {moved && (f.link ? <Link href={f.link}>{f.link}</Link> : f.url)}
+                    {moved && <Link href={`${c.link}?at=${m.pick}`}>pick {m.pick}</Link>}
                   </p>
-                )}
-                {f.rating && <p className="m-0 mb-1 text-3xl">{thumb(f)}</p>}
-                <Bubbles site time={time} thread={[...(f.thread ?? []), f].map((t, i) => (i ? t : { ...t, sent: f._creationTime }))} />
-              </div>
-            );
-          })}
-          {last.reply && (
+                )
+              );
+            }}
+          />
+          {last.seat === undefined && (
             <p className="m-0 mt-1 text-right text-xs">
-              <span className="opacity-60">{last.seen ? `Seen ${time(last.seen)}` : "Not seen yet"} · </span>
+              <span className="opacity-60">{readers.length ? `Seen${c.people.length > 1 ? ` by ${readers.map((p) => named(c, p.seat)).join(", ")}` : ` ${time(c.seen[readers[0].seat])}`}` : "Not seen yet"} · </span>
               <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => setEdit(!edit)}>
                 {edit ? "Cancel edit" : "Edit"}
               </button>
@@ -739,9 +746,9 @@ function Talk({ c: { notes, last, name, device }, back, reload }: { c: Conversat
           label="Your reply"
           placeholder="Reply"
           focus={edit}
-          initial={edit ? last.reply : ""}
+          initial={edit ? last.text : ""}
           onSend={(text) =>
-            send({ id: last._id, text, edit, k: String(router.query.k ?? "") })
+            send({ id: c._id, text, edit, k: String(router.query.k ?? "") })
               .then(reload)
               .then(() => setEdit(false))
           }
@@ -751,33 +758,50 @@ function Talk({ c: { notes, last, name, device }, back, reload }: { c: Conversat
   );
 }
 
-/** What people sent, as a messages app: a conversation for each person, the latest first, beside the open one. On a phone, one or the other. */
-function Feedback({ feedback, now, reload }: { feedback?: Note[]; now: number; reload: () => Promise<void> }) {
-  const [key, setKey] = useState<string>();
-  if (!feedback) return <p className="animate-pulse p-4">Loading…</p>;
-  if (!feedback.length) return <p className="p-4 opacity-60">None yet.</p>;
-  const all = conversations(feedback);
-  const open = all.find((c) => c.key === key) ?? all[0];
+/** The games' chats, as a messages app: a list, the latest first, beside the open one. On a phone, one or the other. */
+function Feedback({ chats, now, reload }: { chats?: Talks[]; now: number; reload: () => Promise<void> }) {
+  const [id, setId] = useState<string>();
+  if (!chats) return <p className="animate-pulse p-4">Loading…</p>;
+  if (!chats.length) return <p className="p-4 opacity-60">None yet.</p>;
+  const all = chats.toSorted((a, b) => lastSaid(b).at - lastSaid(a).at);
+  const open = all.find((c) => c._id === id) ?? all[0];
   return (
     <div className="flex h-full text-sm">
-      <ul className={`m-0 w-72 shrink-0 list-none overflow-y-auto border-r border-white/10 p-2 max-sm:w-full max-sm:border-0 ${key ? "max-sm:hidden" : ""}`}>
-        {all.map(({ key, notes, last, name }) => (
-          <li key={key}>
-            <button
-              className={`grid w-full grid-cols-[0.5rem_1fr_auto] items-center gap-x-2 rounded-lg px-2 py-2 text-left font-normal text-inherit ${key === open.key ? "bg-white/15 max-sm:bg-transparent" : "bg-transparent hover:bg-white/5"}`}
-              aria-current={key === open.key}
-              onClick={() => setKey(key)}
-            >
-              <span>{unanswered(last) && <span role="img" aria-label="Waiting for a reply" className="block size-2 rounded-full bg-accent" />}</span>
-              <b className="truncate">{name}</b>
-              <span className="text-xs tabular-nums opacity-60">{day(last.at) === day(now) ? time(last.at) : day(last.at)}</span>
-              <span className="col-[2/-1] line-clamp-2 text-xs break-words opacity-60">{last.reply ? `You: ${last.reply}` : last.text || notes.map(thumb).join("")}</span>
-            </button>
-          </li>
-        ))}
+      <ul className={`m-0 w-72 shrink-0 list-none overflow-y-auto border-r border-white/10 p-2 max-sm:w-full max-sm:border-0 ${id ? "max-sm:hidden" : ""}`}>
+        {all.map((c) => {
+          const { at, seat, text, rating } = lastSaid(c);
+          return (
+            <li key={c._id}>
+              <button
+                className={`grid w-full grid-cols-[0.5rem_1fr_auto] items-center gap-x-2 rounded-lg px-2 py-2 text-left font-normal text-inherit ${c === open ? "bg-white/15 max-sm:bg-transparent" : "bg-transparent hover:bg-white/5"}`}
+                aria-current={c === open}
+                onClick={() => setId(c._id)}
+              >
+                <span>{unanswered(c) && <span role="img" aria-label="Waiting for a reply" className="block size-2 rounded-full bg-accent" />}</span>
+                <b className="truncate">
+                  {c.people.some((p) => p.name)
+                    ? c.people
+                        .filter((p) => p.name)
+                        .map((p, i) => (
+                          <Fragment key={p.seat}>
+                            {i > 0 && ", "}
+                            <span style={{ color: SEATS[p.seat] }}>{p.name}</span>
+                          </Fragment>
+                        ))
+                    : c.table}
+                </b>
+                <span className="text-xs tabular-nums opacity-60">{day(at) === day(now) ? time(at) : day(at)}</span>
+                <span className="col-[2/-1] line-clamp-2 text-xs break-words opacity-60">
+                  {(seat === undefined || c.people.length > 1) && `${named(c, seat)}: `}
+                  {rating && THUMBS[rating]} {text}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      <section className={`flex min-w-0 flex-1 flex-col ${key ? "" : "max-sm:hidden"}`}>
-        <Talk key={open.key} c={open} back={() => setKey(undefined)} reload={reload} />
+      <section className={`flex min-w-0 flex-1 flex-col ${id ? "" : "max-sm:hidden"}`}>
+        <Talk key={open._id} c={open} back={() => setId(undefined)} reload={reload} />
       </section>
     </div>
   );
@@ -806,13 +830,13 @@ export default function Dashboard() {
   const [now] = useState(Date.now);
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
   const [errors, setErrors] = useState<Failure[]>();
-  const [feedback, setFeedback] = useState<Note[]>();
+  const [chats, setChats] = useState<Talks[]>();
   useEffect(() => {
     void convex.query(api.errors.list, { k }).then(setErrors);
   }, [convex, k]);
-  const loadFeedback = useCallback(() => convex.query(api.feedback.list, { k }).then(setFeedback), [convex, k]);
-  useEffect(() => void loadFeedback(), [loadFeedback]);
-  const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: feedback && conversations(feedback).filter((c) => unanswered(c.last)).length };
+  const loadChats = useCallback(() => convex.query(api.chats.list, { k }).then(setChats), [convex, k]);
+  useEffect(() => void loadChats(), [loadChats]);
+  const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: chats?.filter(unanswered).length };
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -843,7 +867,7 @@ export default function Dashboard() {
         {tab === "errors" ? (
           <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
         ) : tab === "feedback" ? (
-          <Feedback feedback={feedback} now={now} reload={loadFeedback} />
+          <Feedback chats={chats} now={now} reload={loadChats} />
         ) : !games ? (
           <p className="animate-pulse">Loading…</p>
         ) : (

@@ -21,12 +21,11 @@ export const start = internalMutation({
   },
 });
 
-/** Replies to the feedback that says `text`, and returns its id. For `Game.spec.ts`. */
+/** Replies in the chat where someone said `text`. For `Game.spec.ts`. */
 export const reply = internalMutation({
   args: { text: v.string(), reply: v.string() },
   handler: async ({ db }, { text, reply }) => {
-    const f = (await db.query("feedback").order("desc").take(20)).find((f) => f.text === text)!;
-    await db.patch("feedback", f._id, { reply, replied: Date.now() });
-    return f._id;
+    const c = (await db.query("chats").order("desc").take(20)).find((c) => c.messages.some((m) => m.text === text))!;
+    await db.patch("chats", c._id, { messages: [...c.messages, { text: reply, at: Date.now() }] });
   },
 });
