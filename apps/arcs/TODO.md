@@ -43,7 +43,6 @@ I checked this list against the code on 2026-12-22. Everything here is a narrow 
    - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
    - Resource slots on cards (9.3.1). Run the `ruling` skill on two cases first: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude.
-2. **Campaigns stall.** With Hard in every seat, 5 of 2,000 campaigns at 3a15c40 threw `Error: stalled` from `Campaign.decision`. Their stacks ended in `eliminated` after `follow`, in `arrange` at `endChapter`, and in `chapter`. The seeds are in that run's chunks 4, 10, 45 and 100. Replay one and find the task that loops.
 
 ### Finding bugs
 
