@@ -200,6 +200,17 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         <p className="mt-5 mb-2 text-center text-sm opacity-75">Add a player by sending them this link:</p>
         <Share />
         <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-75">
+          Setup card
+          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
+            <option value="">Random</option>
+            {cards.map(({ name }) => (
+              <option key={name} value={name}>
+                {name.replace(/^\d Player /, "")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Leaders &amp; Lore
           <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => set({ leaders: e.target.checked })} />
         </label>
@@ -224,17 +235,6 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           />
         </label>
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
-          Setup card
-          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
-            <option value="">Random</option>
-            {cards.map(({ name }) => (
-              <option key={name} value={name}>
-                {name.replace(/^\d Player /, "")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
