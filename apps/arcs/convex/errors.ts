@@ -1,5 +1,6 @@
 import { type ObjectType, v } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server.js";
+import { owner } from "./owner.js";
 
 const error = {
   message: v.string(),
@@ -35,7 +36,7 @@ export const bot = internalMutation({ args: error, handler: (ctx, e) => add(ctx,
 export const resolve = mutation({
   args: { ids: v.array(v.id("errors")), fixed: v.boolean(), k: v.string() },
   handler: async ({ db }, { ids, fixed, k }) => {
-    if (!process.env.SECRET || k !== process.env.SECRET) throw new Error("Not allowed");
+    owner(k);
     for (const id of ids) await db.patch("errors", id, { resolved: fixed ? Date.now() : undefined, reopened: undefined });
   },
 });

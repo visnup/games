@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel.js";
 import { internalMutation, mutation, query } from "./_generated/server.js";
+import { owner } from "./owner.js";
 
 /** When either side last said something. */
 const at = (f: Doc<"feedback">) => Math.max(f._creationTime, f.sent ?? 0, f.replied ?? 0);
@@ -66,7 +67,7 @@ export const list = query({
 export const reply = mutation({
   args: { id: v.id("feedback"), text: v.string(), edit: v.optional(v.boolean()), k: v.string() },
   handler: async ({ db }, { id, text, edit, k }) => {
-    if (!process.env.SECRET || k !== process.env.SECRET) throw new Error("Not allowed");
+    owner(k);
     const f = (await db.get("feedback", id))!;
     if (f.reply && !edit) await db.patch("feedback", id, { text: "", thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }] });
     await db.patch("feedback", id, { reply: text.trim() || undefined, replied: Date.now(), seen: undefined });

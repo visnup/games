@@ -59,7 +59,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The Errors tab lists the errors that browsers, Next's server and the bots reported, and counts the open ones. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens the error. A page left open on an older build only adds to its count.
 - The Feedback tab shows a conversation for each browser that sent something, the latest first, and counts those waiting for a reply. A reply goes to what they said last. A second reply follows the first, and Edit changes the newest. A 👍 or 👎 at a game's end saves on its click. Words sent after it go on the same feedback. `pnpm feedback` prints those.
 - A reply finds its sender by their browser's id. It badges "Send feedback" at any table, and "Your feedback" under the game's table on the home page. Both open the chat: what that browser sent and the replies, with a box to say more. Closing the one at a table, or opening the one on the home page, marks the replies seen. The tab then says when. An answer joins the same feedback: the earlier words and reply move to its `thread`, and it waits for a reply again.
-- `feedback:reply` checks `?k=` against Convex's own `SECRET` env var. Vercel's build copies its `SECRET` there before each deploy.
+- `feedback:reply` checks `?k=` against Convex's own `SECRET` env var. A local backend with no `SECRET` lets anyone reply. Vercel's build copies its `SECRET` there before each deploy.
 
 ## Test pages
 

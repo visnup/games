@@ -13,6 +13,7 @@ import type * as errors from "../errors.js";
 import type * as feedback from "../feedback.js";
 import type * as games from "../games.js";
 import type * as lobbies from "../lobbies.js";
+import type * as owner from "../owner.js";
 import type * as players from "../players.js";
 import type * as reviews from "../reviews.js";
 import type * as test from "../test.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   feedback: typeof feedback;
   games: typeof games;
   lobbies: typeof lobbies;
+  owner: typeof owner;
   players: typeof players;
   reviews: typeof reviews;
   test: typeof test;
