@@ -1795,7 +1795,7 @@ export class Game {
         this.stack.pop();
         const seat = this.initiative;
         const p = this.players[seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         this.lead = c.card;
         this.round++;
         this.leadNumber = c.card.number;
@@ -1815,7 +1815,7 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const p = this.players[seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         const lead = this.lead!;
         this.played.push({ seat, card: c.card, up: c.mode !== "copy" });
         if (c.mode !== "copy") this.seen.push(c.card);
@@ -1838,7 +1838,7 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         if (!c.card) return;
-        this.players[seat].hand = this.players[seat].hand.filter((x) => !same(x, c.card!));
+        this.players[seat].hand = without(this.players[seat].hand, c.card);
         this.played.push({ seat, card: c.card, up: false });
         this.seized = seat;
         this.log?.(`${seat} seizes the initiative`);
@@ -2018,14 +2018,14 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const [p, o] = [this.players[seat], this.players[c.seat]];
-        p.hand = [...p.hand.filter((x) => !same(x, c.give)), c.take];
-        o.hand = [...o.hand.filter((x) => !same(x, c.take)), c.give];
+        p.hand = [...without(p.hand, c.give), c.take];
+        o.hand = [...without(o.hand, c.take), c.give];
         return;
       }
       case "toss": {
         const toss = t as Extract<Task, { t: "toss" }>;
         const p = this.players[toss.seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         if (!c.card.mandate) (this.discard.push(c.card), toss.tossed++);
         toss.k++;
         return;
@@ -2650,6 +2650,11 @@ export class Game {
 }
 
 export const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.number;
+/** `hand` less one `card`. All five Mandates are the same card, and a hand can hold two. */
+const without = (hand: Card[], card: Card) => {
+  const i = hand.findIndex((x) => same(x, card));
+  return i < 0 ? hand : hand.toSpliced(i, 1);
+};
 
 function seatOf(t: Task, g: Game): number {
   if ("seat" in t) return t.seat;
