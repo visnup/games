@@ -5,11 +5,13 @@ import { test } from "node:test";
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
 const { COUNCIL } = await import("./fates.ts");
-const { AGENT, mulberry32 } = await import("./game.ts");
+const { AGENT, face, mulberry32, SHIP } = await import("./game.ts");
 
 test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
-  const r = spawnSync(process.execPath, ["--test", "--test-name-pattern", "^random campaigns", "src/campaign.test.ts"], { env: { ...process.env, KIT: "1" }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--test", "--test-name-pattern", "^random campaigns", "src/campaign.test.ts"], { env: { ...process.env, KIT: "1", NODE_TEST_CONTEXT: undefined }, encoding: "utf8" });
   assert.equal(r.status, 0, r.stdout);
+  // node skips a nested run, and passes, while NODE_TEST_CONTEXT is set
+  assert.match(r.stdout, /pass 1\b/);
 });
 
 function start() {
@@ -99,6 +101,35 @@ test("Campaign Kit One: Judge's Chosen takes first place on a tie for first only
   const before = g.players.map((p) => p.power);
   g.endChapter();
   assert.ok(g.players[1].power - before[1] > g.players[2].power - before[2]);
+});
+
+test("Campaign Kit One: F2404 Judge's Chosen tied for first in Tyrant has won it, so the Hegemon's grand ambition fails", () => {
+  // Objective F1011B: "No Rival won the Tyrant ambition."
+  for (const chosen of [1, null]) {
+    const g = start();
+    g.era = 3;
+    g.fate = ["F10", "F3", "F24"];
+    g.chosen = chosen;
+    g.markers.forEach((m, i) => (m.box = i ? null : "tyrant"));
+    g.count = (_, p) => (p === g.players[0] ? 0 : 3);
+    const power = g.players[0].power;
+    g.endChapter();
+    assert.equal(g.players[0].power > power, chosen === null);
+  }
+});
+
+test("Campaign Kit One: F1403 Well of Empathy returns Trophies taken defending or outside battle, each for a Psionic", () => {
+  // "If you take Trophies, return them and gain 1 Psionic for each Trophy returned unless you were attacking."
+  for (const defending of [true, false]) {
+    const g = start();
+    const [p, q] = g.players;
+    p.lore = ["F1403"];
+    g.battle = defending ? { attacker: 1, defender: 0, system: 0, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false } : null;
+    const ships = q.ships;
+    const supply = g.supply.psionic;
+    g.trophy(0, 1, SHIP);
+    assert.deepEqual([p.trophies[1][SHIP], q.ships, g.supply.psionic], [0, ships + 1, supply - 1]);
+  }
 });
 
 test("Campaign Kit One: with an Outlaw title and the Council at a round's end, the initiative holder picks which resolves first", () => {

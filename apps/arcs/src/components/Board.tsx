@@ -34,7 +34,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, CardText, Pieces, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, CardText, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -1874,20 +1874,11 @@ function Faithful({ id, tip, className = "relative", style }: { id: string; tip:
   );
 }
 
-/** A card Campaign Kit One changes, by its printed `id`. No image has its new words, so its face is its name, and its words show on hover. */
-function Reworded({ id, suit, className = "relative", style }: { id: string; suit?: string; className?: string; style?: React.CSSProperties }) {
-  const { name, text } = kitCard(id)!;
-  return (
-    <div
-      data-tip={`${name}. ${text.replace(/\*/g, "")}`}
-      data-card={cardImage({ id })}
-      className={`flex aspect-[744/1039] w-full flex-col items-center gap-1 rounded-[6%/4.3%] border border-white/20 bg-(--table) p-1 text-center leading-tight [container-type:inline-size] ${className}`}
-      style={style}
-    >
-      <CourtSuit suit={suit} className="size-4 shrink-0" />
-      <b className="w-full text-[16cqw]">{name}</b>
-    </div>
-  );
+/** A Court card's image and words, from Campaign Kit One where `game` plays with it and it changes the card. */
+function printed(game: Game, card: { id: string; print?: string; name: string; text: string }) {
+  const changed = game instanceof Campaign && game.kit ? kitCard(card.id) : undefined;
+  const { name, text } = changed ?? card;
+  return { image: changed ? kitImage(card.id) : cardImage(card), text: `${name}. ${text.replace(/\*/g, "")}` };
 }
 
 /** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
@@ -2076,18 +2067,10 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       {discards && (
         <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">
           {game.courtDiscard.map((card, i, all) => {
-            const changed = game instanceof Campaign && game.kit ? kitCard(card.id) : undefined;
-            const image = cardImage(card);
-            const text = card.text.replace(/\*/g, "");
+            const { image, text } = printed(game, card);
             return (
               <li key={i} className="relative w-16 shrink-0 text-[0.6rem] hover:z-10" style={i ? { marginLeft: `min(0.25rem, (100% - ${all.length} * 4rem) / ${all.length - 1})` } : undefined}>
-                {changed ? (
-                  <Reworded id={card.id} suit={card.suit} />
-                ) : image ? (
-                  <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
-                ) : (
-                  <span data-tip={text}>{card.name}</span>
-                )}
+                {image ? <img src={image} alt={text} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" /> : <span data-tip={text}>{card.name}</span>}
               </li>
             );
           })}
@@ -2097,33 +2080,27 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${Math.max(4, game.court.length < 6 ? game.court.length : Math.ceil(game.court.length / 2))}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
           const face = card.kind === "council" && game instanceof Campaign ? { id: game.session ? "AID01A" : "AID01B" } : card;
-          const changed = game instanceof Campaign && game.kit ? kitCard(face.id) : undefined;
-          const image = cardImage(face);
+          const { image, text } = printed(game, { ...card, ...face });
           const peeks = game instanceof Campaign ? Math.max(0, ...game.court.map((c) => game.attachments.filter((a) => a.under === c.card).length)) : 0;
-          const text = card.text.replace(/\*/g, "");
           const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];
           return (
             <li key={i} className="flex min-w-0 flex-col gap-1 text-xs" style={peeks ? { paddingTop: `${1.1 * peeks}em` } : undefined}>
               <div className="relative">
                 {/* attached cards peek out above the card they're under, the way a union shows on a played card */}
                 {attached.map(({ card: a }, k) => {
-                  const src = cardImage(a);
-                  const tip = `Attached: ${a.name}. ${a.text.replace(/\*/g, "")}`;
+                  const { image: src, text } = printed(game, a);
+                  const tip = `Attached: ${text}`;
                   const style = { top: `${-1.1 * (k + 1)}em` };
-                  return game instanceof Campaign && game.kit && kitCard(a.id) ? (
-                    <Reworded key={k} id={a.id} suit={a.suit} className="absolute left-0" style={style} />
-                  ) : src ? (
+                  return src ? (
                     <img key={k} src={src} alt={tip} data-tip={tip} data-card={src} className="absolute left-0 aspect-[744/1039] w-full rounded-[6%/4.3%] object-cover" style={style} />
                   ) : (
                     <Faithful key={k} id={a.id} tip={tip} className="absolute left-0" style={style} />
                   );
                 })}
-                {changed ? (
-                  <Reworded id={face.id} suit={card.suit} />
-                ) : image ? (
-                  <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="relative aspect-[744/1039] w-full rounded-[6%/4.3%]" />
+                {image ? (
+                  <img src={image} alt={text} data-tip={text} data-card={image} className="relative aspect-[744/1039] w-full rounded-[6%/4.3%]" />
                 ) : card.id.startsWith("FAITH") ? (
-                  <Faithful id={card.id} tip={`${card.name}. ${text}`} />
+                  <Faithful id={card.id} tip={text} />
                 ) : (
                   <div className="relative">
                     <div className="flex items-center gap-2">

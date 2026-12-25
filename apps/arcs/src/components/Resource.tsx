@@ -157,6 +157,9 @@ const PIECES = new RegExp(
 /** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none. */
 export const cardImage = (c: { id: string; print?: string }) => (c.id.startsWith("FAITH") ? undefined : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`);
 
+/** A card's face as Campaign Kit One reprints it, by the id of the card it replaces. Buried Giant's CDN doesn't have these. */
+export const kitImage = (id: string) => `/kit/${id}.webp`;
+
 /** A Fate's card, `F1` to `F24`. */
 export const fateImage = (fate: string) => cardImage({ id: `FATE${fate.slice(1).padStart(2, "0")}` });
 

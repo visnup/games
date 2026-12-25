@@ -1,5 +1,5 @@
 import { kitCard } from "../describe.ts";
-import { CardText } from "./Resource";
+import { kitImage } from "./Resource";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 const CARD = 240;
@@ -10,7 +10,7 @@ type Notes = Record<string, { errata?: string[]; faq?: [string, string][] }>;
 let NOTES: Notes | undefined;
 const NOTE = 288;
 
-/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows its new words, since no image has them. */
+/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows the kit's image. */
 export function Tip({ kit }: { kit?: boolean }) {
   const [tip, setTip] = useState<{ text: string; card: string | null; caption: string | null; nowrap: boolean; x: number; y: number; below: boolean } | null>(null);
   const scale = useSyncExternalStore(
@@ -87,14 +87,7 @@ export function Tip({ kit }: { kit?: boolean }) {
         style={{ ...style, width: beside ? width + NOTE + 4 : width }}
       >
         <div className="flex flex-col gap-1" style={{ width }}>
-          {changed ? (
-            <div className="rounded-xl bg-neutral-950 p-3 text-white shadow-lg">
-              <b>{changed.name}</b>
-              <CardText text={changed.text} />
-            </div>
-          ) : (
-            <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
-          )}
+          <img src={changed ? kitImage(id!) : tip.card} alt={changed ? `${changed.name}. ${changed.text.replace(/\*/g, "")}` : tip.text} className="w-full rounded-xl shadow-lg" />
           {tip.caption && <div className={`self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg ${tip.nowrap ? "whitespace-pre" : ""}`}>{tip.caption}</div>}
         </div>
         {notes && (

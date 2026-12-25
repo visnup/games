@@ -226,8 +226,7 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in, and the lobby offers them on a campaign, off by default (`history/kit.md`). Today's cards stay the default until the next kit that updates the Fates.
 
 1. **Kit One.** In the lobby as a beta since 2026-12-25.
-   - Card images. The changed cards show their words, since Buried Giant's CDN has no images of them. The Tabletop Simulator sheets in the kit's zip have the art. Hosting it is the user's call, with Buried Giant's blessing (section 3, step 2).
-   - The user confirms the open readings in `RULINGS.md`, Campaign Kit One.
+   - The user rules on Well of Empathy when the Pacifist attacks (`RULINGS.md`, Campaign Kit One).
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.

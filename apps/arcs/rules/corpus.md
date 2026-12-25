@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 1b11594d 2026-12-24, 
+Made by `scripts/corpus.ts` from the rules library at 4f2fb13c 2026-12-25, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules

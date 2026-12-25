@@ -330,11 +330,16 @@ The user ruled on 2026-12-15:
 - An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
 - Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
 
-Campaign Kit One readings from the card's words, not yet confirmed by the user:
+Rulings from the texts, 2026-12-25 (the `ruling` skill):
 
-- Judge's Chosen breaks a tie for first only "when scoring ambitions": the declared ambitions and the grand ambitions at a chapter's end. Everywhere else the Chosen ties as usual: whether a seat is winning or placing, Faithful Disciples, Conspiracies and Rebuke of the Keepers.
-- Well of Empathy: an attacking Pacifist keeps its Trophies and gains no Psionic. Today's card applies only "when defending in battle". The kit's "unless you were attacking" keeps that exclusion and widens the card to Trophies taken outside battle. No ruling online or in the FAQ covers it.
-- An Outlaw title and the Council both act "at the end of the round". Choice Order (rule 22.1.2 in `rules.yml`) lets the player with initiative pick their order, since no one is taking a turn. Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
+- Judge's Chosen breaks a tie for first only while ambitions score: "When **scoring** ambitions, if you tie for first place, you get first place." Whether a seat is winning, and Faithful Disciples, Conspiracies and Rebuke of the Keepers, still count the tie.
+- The Chosen who ties for first has won the ambition, for grand ambitions too. So a tied Chosen in Tyrant fails the Hegemon's "No Rival won the Tyrant ambition". Winning "means you get first place" (12.5.2), and cards supersede the rulebook (22.4.2).
+- Well of Empathy returns Trophies the Pacifist takes defending or outside battle, each for a Psionic.
+- When an Outlaw title and the Council both resolve at a round's end, the player with initiative picks their order: "If no one is taking a turn, the player with initiative chooses" (22.1.2). Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
+
+Open, for the user:
+
+- Well of Empathy, when the Pacifist attacks. "Return them and gain 1 Psionic for each Trophy returned **unless you were attacking**" can limit the whole effect or only the gain. The engine limits the whole effect: the Pacifist keeps the Trophies and gains no Psionic.
 
 ## The 2026-12-15 rules audit
 

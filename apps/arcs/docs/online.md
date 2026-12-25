@@ -6,7 +6,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them.
 - A game saved with `campaign` replays as a `Campaign`. [`bots.md`](bots.md) names the player behind each level.
-- A campaign saved with `kit` plays Campaign Kit One. No image has the kit's new words, so `src/kit.json` has them, by the id of the card each replaces. `Tip.tsx` shows them in place of the image. The Court draws a changed card as its name. `node scripts/notes.ts` writes the file from `rules/kit-one.md`.
+- A campaign saved with `kit` plays Campaign Kit One. Buried Giant's CDN doesn't have the kit's cards, so `public/kit/` does, by the id of the card each replaces. `scripts/kitcards.sh` cuts them from the kit's Tabletop Simulator sheets. `src/kit.json` has their words. `node scripts/notes.ts` writes it from `rules/kit-one.md`.
 - A whole campaign replays in about 15 ms.
 - Bots pick on a clone with dice of their own. So a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
