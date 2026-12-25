@@ -89,6 +89,27 @@ export function Feedback({
   );
 }
 
+/** Feedback and its replies as chat bubbles, the reader's own on the right: the player's words, or the site's with `site`. */
+export function Chat({ thread, site = false }: { thread: { text: string; reply?: string }[]; site?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1 text-left">
+      {thread
+        .flatMap(({ text, reply }) => [
+          { words: text, own: !site },
+          { words: reply, own: site },
+        ])
+        .map(
+          ({ words, own }, i) =>
+            words && (
+              <p key={i} className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "self-end rounded-br-sm bg-accent text-black" : "rounded-bl-sm bg-white/15"}`}>
+                {words}
+              </p>
+            ),
+        )}
+    </div>
+  );
+}
+
 /** Replies to this browser's feedback, and to older feedback from `game` or `tables`, one at a time until dismissed. An answer joins the same feedback. */
 export function Replies({ game, tables }: { game?: Id<"games">; tables?: string[] }) {
   const [from] = useState(() => (typeof window === "undefined" ? undefined : browser()));
@@ -104,8 +125,9 @@ export function Replies({ game, tables }: { game?: Id<"games">; tables?: string[
   return (
     <div role="dialog" aria-label="A reply to your feedback" className="panel fixed top-1/2 left-1/2 z-40 w-[24rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 text-left text-sm shadow-2xl">
       <h2 className="label mt-0 mb-2">A reply to your feedback</h2>
-      {r.text && <blockquote className="m-0 mb-2 border-l-2 border-white/30 pl-2 whitespace-pre-wrap opacity-60">{r.text}</blockquote>}
-      <p className="m-0 mb-3 whitespace-pre-wrap">{r.reply}</p>
+      <div className="mb-3 max-h-[50dvh] overflow-y-auto">
+        <Chat thread={r.thread} />
+      </div>
       {answering ? (
         <Feedback key={r._id} id={r._id} game={game} focus prompt="Your answer:" onSent={close} />
       ) : (

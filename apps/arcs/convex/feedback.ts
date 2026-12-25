@@ -106,7 +106,7 @@ export const replies = query({
         .flat()
         .filter((f) => f.from === undefined),
     ];
-    const open = new Map(mine.filter((f) => f.reply && !f.seen).map((f) => [f._id, { _id: f._id, text: f.text, reply: f.reply!, replied: f.replied! }]));
+    const open = new Map(mine.filter((f) => f.reply && !f.seen).map((f) => [f._id, { _id: f._id, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply! }] }]));
     return [...open.values()];
   },
 });

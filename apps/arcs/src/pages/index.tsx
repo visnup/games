@@ -3,14 +3,14 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
-import { Fragment, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
 import { browser } from "../browser.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
-import { Replies } from "../components/Feedback";
+import { Chat, Replies } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
 type About = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
@@ -66,13 +66,8 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; feedback
             <details className="col-span-full pb-1">
               <summary className="cursor-pointer opacity-50 hover:opacity-100">Your feedback</summary>
               {feedback.map((f) => (
-                <div key={f._id} className="mt-1 mb-2">
-                  {f.thread.map((t, i) => (
-                    <Fragment key={i}>
-                      {t.text && <p className="m-0 mt-1 break-words whitespace-pre-wrap opacity-75">{t.text}</p>}
-                      {t.reply && <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 break-words whitespace-pre-wrap">{t.reply}</p>}
-                    </Fragment>
-                  ))}
+                <div key={f._id} className="mt-1 mb-3">
+                  <Chat thread={f.thread} />
                 </div>
               ))}
             </details>

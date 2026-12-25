@@ -9,6 +9,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
+import { Chat } from "../../components/Feedback";
 import { useSky } from "../../components/Sky";
 
 // Plot draws its tips on --plot-background, white unless set
@@ -677,28 +678,14 @@ function Reply({ f, patch }: { f: Note; patch: (id: string, change: Partial<Pick
   const [text, setText] = useState(f.reply ?? "");
   const [open, setOpen] = useState(false);
   return (
-    <>
+    <div className="max-w-md">
       <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
-        {f.thread?.map((t) => (
-          <div key={t.replied} className="mb-2 opacity-60">
-            {t.text && <p className="m-0 break-words whitespace-pre-wrap">{t.text}</p>}
-            <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 text-xs whitespace-pre-wrap">{t.reply}</p>
-          </div>
-        ))}
-        {f.text && <p className="m-0 break-words whitespace-pre-wrap">{f.text}</p>}
-        {!open &&
-          (f.reply ? (
-            <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 text-xs whitespace-pre-wrap">
-              {f.reply}
-              <span className="opacity-60"> · {f.seen ? "seen" : "not seen yet"}</span>
-            </p>
-          ) : (
-            <p className="m-0 mt-1 text-xs opacity-40">Reply…</p>
-          ))}
+        <Chat site thread={[...(f.thread ?? []), { text: f.text, reply: open ? undefined : f.reply }]} />
+        {!open && <p className="m-0 mt-1 text-right text-xs opacity-40">{f.reply ? (f.seen ? "Seen" : "Not seen yet") : "Reply…"}</p>}
       </div>
       {open && (
         <form
-          className="mt-1 flex max-w-xl flex-col gap-1"
+          className="mt-1 flex flex-col gap-1"
           onSubmit={(e) => {
             e.preventDefault();
             void send({ id: f._id, text, k: String(router.query.k ?? "") }).then(() => {
@@ -718,7 +705,7 @@ function Reply({ f, patch }: { f: Note; patch: (id: string, change: Partial<Pick
           </div>
         </form>
       )}
-    </>
+    </div>
   );
 }
 
