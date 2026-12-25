@@ -787,29 +787,30 @@ function Feedback({ feedback, now, reload }: { feedback?: Note[]; now: number; r
 export default function Dashboard() {
   // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
   const convex = useConvex();
+  const router = useRouter();
+  const k = String(router.query.k ?? "");
   const [games, setGames] = useState<Row[]>();
   useSky();
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
   const loadMore = useCallback(
     (from: string | null) =>
-      convex.query(api.usage.games, { paginationOpts: { numItems: 1000, cursor: from } }).then((page) => {
+      convex.query(api.usage.games, { paginationOpts: { numItems: 1000, cursor: from }, k }).then((page) => {
         setGames((games) => [...(from ? (games ?? []) : []), ...page.page]);
         setCursor(page.continueCursor);
         setStatus(page.isDone ? "Exhausted" : "CanLoadMore");
       }),
-    [convex],
+    [convex, k],
   );
   useEffect(() => void loadMore(null), [loadMore]);
   const [now] = useState(Date.now);
-  const router = useRouter();
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
   const [errors, setErrors] = useState<Failure[]>();
   const [feedback, setFeedback] = useState<Note[]>();
   useEffect(() => {
-    void convex.query(api.errors.list, {}).then(setErrors);
-  }, [convex]);
-  const loadFeedback = useCallback(() => convex.query(api.feedback.list, {}).then(setFeedback), [convex]);
+    void convex.query(api.errors.list, { k }).then(setErrors);
+  }, [convex, k]);
+  const loadFeedback = useCallback(() => convex.query(api.feedback.list, { k }).then(setFeedback), [convex, k]);
   useEffect(() => void loadFeedback(), [loadFeedback]);
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: feedback && conversations(feedback).filter((c) => unanswered(c.last)).length };
   const shown = games ?? [];

@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, all: { type: "boolean" } } });
 type Feedback = { _creationTime: number; text: string; rating?: "up" | "down"; reply?: string; thread?: { text: string; reply: string }[]; url: string; link?: string; seat?: number };
-const feedback: Feedback[] = JSON.parse(execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "feedback:list"], { encoding: "utf8", maxBuffer: 1 << 26 }));
+const feedback: Feedback[] = JSON.parse(execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "feedback:all"], { encoding: "utf8", maxBuffer: 1 << 26 }));
 const open = feedback.filter((f) => f.text.trim() && !f.reply);
 console.log(`${open.length} without a reply, of ${feedback.length} kept\n`);
 for (const f of args.all ? feedback : open) {

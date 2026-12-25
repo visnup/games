@@ -2,11 +2,13 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel.js";
 import { query } from "./_generated/server.js";
+import { owner } from "./owner.js";
 
-/** The games, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. */
+/** The games, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. For the site's owner. */
 export const games = query({
-  args: { paginationOpts: paginationOptsValidator },
-  handler: async ({ db }, { paginationOpts }) => {
+  args: { paginationOpts: paginationOptsValidator, k: v.string() },
+  handler: async ({ db }, { paginationOpts, k }) => {
+    owner(k);
     const page = await db.query("games").order("desc").paginate(paginationOpts);
     const rows = await Promise.all(
       page.page.map(async (g) => {

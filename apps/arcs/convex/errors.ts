@@ -1,5 +1,5 @@
 import { type ObjectType, v } from "convex/values";
-import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server.js";
+import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { owner } from "./owner.js";
 
 const error = {
@@ -42,22 +42,31 @@ export const resolve = mutation({
 });
 
 /** The newest errors, each with a link to its game: `/<table>/<n>`. */
+const newest = async ({ db }: QueryCtx) =>
+  Promise.all(
+    (await db.query("errors").order("desc").take(200))
+      .sort((a, b) => b.last - a.last)
+      .map(async (e) => {
+        const g = e.game && (await db.get("games", e.game));
+        if (!g) return { ...e, link: undefined };
+        const n = (
+          await db
+            .query("games")
+            .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
+            .collect()
+        ).length;
+        return { ...e, link: `/${g.table}/${n}` };
+      }),
+  );
+
+/** `newest`, for the site's owner. */
 export const list = query({
-  args: {},
-  handler: async ({ db }) =>
-    Promise.all(
-      (await db.query("errors").order("desc").take(200))
-        .sort((a, b) => b.last - a.last)
-        .map(async (e) => {
-          const g = e.game && (await db.get("games", e.game));
-          if (!g) return { ...e, link: undefined };
-          const n = (
-            await db
-              .query("games")
-              .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
-              .collect()
-          ).length;
-          return { ...e, link: `/${g.table}/${n}` };
-        }),
-    ),
+  args: { k: v.string() },
+  handler: (ctx, { k }) => {
+    owner(k);
+    return newest(ctx);
+  },
 });
+
+/** `newest`, for `scripts/errors.ts`. */
+export const all = internalQuery({ args: {}, handler: newest });

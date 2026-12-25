@@ -371,7 +371,7 @@ test("a reply badges Send feedback, and an answer joins the thread", async ({ pa
   await box.fill("Thanks!");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Thanks!")).toBeVisible();
-  const f = (await run("feedback:list", {})).find((f: { _id: string }) => f._id === id);
+  const f = (await run("feedback:all", {})).find((f: { _id: string }) => f._id === id);
   expect(f).toMatchObject({ text: "Thanks!", thread: [{ text, reply: "Fixed!" }] });
   expect(f.reply).toBeUndefined();
   await page.goto("/");

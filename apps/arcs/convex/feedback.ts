@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel.js";
-import { internalMutation, mutation, query } from "./_generated/server.js";
+import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server.js";
 import { owner } from "./owner.js";
 
 /** When either side last said something. */
@@ -39,31 +39,40 @@ export const send = mutation({
 });
 
 /** The newest feedback, each with its sender's name, its device and a link to its game at the pick: `/<table>/<n>?at=<pick>`. */
+const newest = async ({ db }: QueryCtx) =>
+  Promise.all(
+    (await db.query("feedback").order("desc").take(200)).map(async (f) => {
+      const g = f.game && (await db.get("games", f.game));
+      if (!g) return { ...f, at: at(f), name: undefined, link: undefined, device: undefined };
+      const n = (
+        await db
+          .query("games")
+          .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
+          .collect()
+      ).length;
+      const device =
+        f.seat === undefined
+          ? undefined
+          : await db
+              .query("devices")
+              .withIndex("byGame", (q) => q.eq("game", g._id).eq("seat", f.seat!))
+              .unique();
+      const s = f.seat === undefined ? undefined : g.seats[f.seat];
+      return { ...f, at: at(f), name: s && "name" in s ? s.name : undefined, link: `/${g.table}/${n}${f.pick === undefined ? "" : `?at=${f.pick}`}`, device: device ?? undefined };
+    }),
+  );
+
+/** `newest`, for the site's owner. */
 export const list = query({
-  args: {},
-  handler: async ({ db }) =>
-    Promise.all(
-      (await db.query("feedback").order("desc").take(200)).map(async (f) => {
-        const g = f.game && (await db.get("games", f.game));
-        if (!g) return { ...f, at: at(f), name: undefined, link: undefined, device: undefined };
-        const n = (
-          await db
-            .query("games")
-            .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
-            .collect()
-        ).length;
-        const device =
-          f.seat === undefined
-            ? undefined
-            : await db
-                .query("devices")
-                .withIndex("byGame", (q) => q.eq("game", g._id).eq("seat", f.seat!))
-                .unique();
-        const s = f.seat === undefined ? undefined : g.seats[f.seat];
-        return { ...f, at: at(f), name: s && "name" in s ? s.name : undefined, link: `/${g.table}/${n}${f.pick === undefined ? "" : `?at=${f.pick}`}`, device: device ?? undefined };
-      }),
-    ),
+  args: { k: v.string() },
+  handler: (ctx, { k }) => {
+    owner(k);
+    return newest(ctx);
+  },
 });
+
+/** `newest`, for `scripts/feedback.ts`. */
+export const all = internalQuery({ args: {}, handler: newest });
 
 /** Answers `id` as the site's owner, whose `k` matches Convex's `SECRET`. The sender sees it until they dismiss it. A second reply follows the first, or replaces it with `edit`. */
 export const reply = mutation({
