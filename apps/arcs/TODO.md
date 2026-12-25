@@ -25,8 +25,8 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
    - **Share cards.** The user asked on 2026-12-24 for a sweet-looking preview image when someone shares a link: one for the site, and a custom one for each table. A table's could show its name, who's playing, the kind of game and how far it got. Link previews don't run JavaScript, so the server has to put the tags in the page. `[table].tsx` fetches everything in the browser today.
    - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.
    - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
-   - Later: **sync your tables.** From "Your tables" on the home page, a passkey brings this browser's saved state to another one: its seats, name and settings. It replaces the seat link.
    - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, notes, and chat.
+4. **Accounts, by passkey.** Your seats, tables, name, and settings live only in one browser's `localStorage`. Clearing it loses your previous games and any replies to your feedback. The user asked for this on 2026-12-24. A passkey saved from "Your tables" on the home page would keep them in Convex and bring them back on any browser. It replaces the seat link. Playing stays possible without one. Next: a plan, for a Fable review. It decides what the account document holds, how it joins the `players` ids and the browser's id, and what happens when two browsers with their own tables meet.
 
 ## 2. Engine correctness
 
