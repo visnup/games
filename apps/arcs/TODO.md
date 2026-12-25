@@ -57,7 +57,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 ## 3. Online play: next
 
 1. **Study tools, like chess sites.** The user raised their priority on 2026-12-23: clean them up, then get more people using them. A Fable review shaped the order. The first release is out (`history/online.md`). Few people reach it: 46 of 406 games had finished by 2026-12-22, and 82 at most reached a chapter's end.
-   - **The review's win chances are too sure late.** In the last chapter of 8 games people finished (2026-12-24), a seat given 95% or more won 94% of the time, and the review said nearly 100%. All 21 misses came from 2 games. At /eagle-9b8/1 it gave 100% to two seats that lost. `point` plays the real hands out with Medium in every seat. Untested: redeal the hidden hands, or play Hard's models. Next: score both on many finished games against who won, and keep the one that matches.
    - **Watch the count.** The dashboard's Progress tab shows how many finished games had someone open a moment, from 2026-12-24. Read it at about 30 finished games.
    - **Share a moment.** `/<table>/<n>?at=<pick>` opens the board there. Add the seat and the review's words.
    - **Review a game so far.** Offer it from "Your tables" for a game nobody finished. `decisions()` handles an unfinished log. Only for games against bots.
