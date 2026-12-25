@@ -377,4 +377,7 @@ test("a reply badges Send feedback, and an answer joins the thread", async ({ pa
   await page.goto("/");
   await page.getByText("Your feedback").click();
   for (const words of [text, "Fixed!", "Thanks!"]) await expect(page.getByText(words, { exact: true })).toBeVisible();
+  await page.goto("/-/dashboard?tab=feedback");
+  await page.getByRole("button", { name: "Thanks!" }).first().click();
+  for (const words of [text, "Fixed!"]) await expect(page.getByText(words, { exact: true })).toBeVisible();
 });

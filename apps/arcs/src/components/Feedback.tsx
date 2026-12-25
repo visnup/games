@@ -103,17 +103,41 @@ export const Unread = ({ sent }: { sent: Sent[] }) => {
   return n > 0 && <span className="font-numbers ml-1 rounded-full bg-accent px-1.5 text-black">{n}</span>;
 };
 
-/** `sent` as one chat, with a box to say more, saved with `game` and `pick`. It answers the newest reply when that's unread or from the same game. */
-export function Chat({ sent, game, me, pick, focus }: { sent: Sent[]; game?: Id<"games">; me?: Id<"players">; pick?: number; focus?: boolean }) {
-  const send = useMutation(api.feedback.send);
-  const [text, setText] = useState("");
-  const last = sent.at(-1);
-  const answers = !!last?.thread.at(-1)!.reply && (last.unread || last.game === game);
+/** A chat's input. Enter sends, and Shift+Enter starts a new line. A message that fails to send comes back with the reason. */
+export function Composer({ label, placeholder, initial = "", focus, onSend }: { label: string; placeholder: string; initial?: string; focus?: boolean; onSend: (text: string) => Promise<unknown> }) {
+  const [text, setText] = useState(initial);
+  const [error, setError] = useState("");
   const submit = () => {
     if (!text.trim()) return;
     setText("");
-    send({ id: answers ? last._id : undefined, text, game, player: me, pick, url: location.href, from: browser() }).catch(() => setText(text));
+    setError("");
+    onSend(text).catch((e: Error) => (setText(text), setError(e.message)));
   };
+  return (
+    <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), submit())}>
+      {error && <p className="m-0 w-full text-xs break-words text-accent">Not sent: {error}</p>}
+      <textarea
+        aria-label={label}
+        autoFocus={focus}
+        rows={1}
+        className="field-sizing-content max-h-40 min-w-0 flex-1 resize-none rounded-2xl bg-black/30 px-3 py-1.5 text-base pointer-fine:text-sm"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), submit())}
+        placeholder={placeholder}
+      />
+      <button type="submit" className="px-3 py-1.5 text-sm" disabled={!text.trim()}>
+        Send
+      </button>
+    </form>
+  );
+}
+
+/** `sent` as one chat, with a box to say more, saved with `game` and `pick`. It answers the newest reply when that's unread or from the same game. */
+export function Chat({ sent, game, me, pick, focus }: { sent: Sent[]; game?: Id<"games">; me?: Id<"players">; pick?: number; focus?: boolean }) {
+  const send = useMutation(api.feedback.send);
+  const last = sent.at(-1);
+  const answers = !!last?.thread.at(-1)!.reply && (last.unread || last.game === game);
   return (
     <>
       {sent.length > 0 && (
@@ -121,21 +145,12 @@ export function Chat({ sent, game, me, pick, focus }: { sent: Sent[]; game?: Id<
           <Bubbles thread={sent.flatMap((f) => f.thread)} />
         </div>
       )}
-      <form className="flex items-end gap-2" onSubmit={(e) => (e.preventDefault(), submit())}>
-        <textarea
-          aria-label="Your feedback"
-          autoFocus={focus}
-          rows={1}
-          className="field-sizing-content max-h-40 min-w-0 flex-1 resize-none rounded-2xl bg-black/30 px-3 py-1.5 text-base pointer-fine:text-sm"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), submit())}
-          placeholder={answers ? "Reply" : sent.length ? "Say more" : "What happened?"}
-        />
-        <button type="submit" className="px-3 py-1.5 text-sm" disabled={!text.trim()}>
-          Send
-        </button>
-      </form>
+      <Composer
+        label="Your feedback"
+        placeholder={answers ? "Reply" : sent.length ? "Say more" : "What happened?"}
+        focus={focus}
+        onSend={(text) => send({ id: answers ? last._id : undefined, text, game, player: me, pick, url: location.href, from: browser() })}
+      />
     </>
   );
 }

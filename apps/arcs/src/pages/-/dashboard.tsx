@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
-import { Bubbles } from "../../components/Feedback";
+import { Bubbles, Composer } from "../../components/Feedback";
 import { useSky } from "../../components/Sky";
 
 // Plot draws its tips on --plot-background, white unless set
@@ -17,10 +17,10 @@ const dark = "background: transparent; --plot-background: var(--table)";
 
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" }).replace(",", "");
 const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (_, m) => m.toLowerCase());
-/** The games, errors and feedback lists' table, and their sticky day headers. */
+/** The games and errors lists' table, and their sticky day headers. */
 const LIST =
   "w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_tr]:border-b [&_tr]:border-white/10";
-/** On a phone, the errors and feedback lists' rows stack: the small facts on one line, and the `WIDE` cell under them. */
+/** On a phone, the errors list's rows stack: the small facts on one line, and the `WIDE` cell under them. */
 const STACK =
   "max-sm:block max-sm:[&_:is(thead,tbody)]:block max-sm:[&_tr]:flex max-sm:[&_tr]:flex-wrap max-sm:[&_tr]:items-center max-sm:[&_tr]:gap-x-3 max-sm:[&_tr]:py-1.5 max-sm:[&_:is(td,th)]:p-0! max-sm:[&_:is(td,th):empty]:hidden max-sm:[&_input]:block max-sm:[&_input]:size-5";
 const WIDE = "w-full max-w-0 max-sm:order-last max-sm:max-w-none";
@@ -671,90 +671,105 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
   );
 }
 
-/** `f`'s text and your reply to it. Click either to write or edit the reply, saved with `?k=`. The sender sees it on their next visit, until they dismiss it. */
-function Reply({ f, patch }: { f: Note; patch: (id: string, change: Partial<Pick<Note, "reply" | "seen">>) => void }) {
+/** A person's feedback as one conversation, the latest said last. `last` is what a reply goes to. */
+function conversations(feedback: Note[]) {
+  return [...Map.groupBy(feedback, (f) => f.from ?? f._id)]
+    .map(([key, notes]) => {
+      notes = notes.toSorted((a, b) => a.at - b.at);
+      const last = notes.findLast((f) => f.text || f.reply) ?? notes.at(-1)!;
+      return { key, notes, last, name: notes.findLast((f) => f.name)?.name ?? notes.findLast((f) => f.link)?.link?.split("/")[1] ?? "Someone", device: notes.findLast((f) => f.device)?.device };
+    })
+    .sort((a, b) => b.notes.at(-1)!.at - a.notes.at(-1)!.at);
+}
+type Conversation = ReturnType<typeof conversations>[number];
+const thumb = (f: Note) => (f.rating ? (f.rating === "up" ? "👍" : "👎") : "");
+
+/** One person's conversation, with each piece's game and time, and a box to reply, saved with `?k=`. */
+function Talk({ c: { notes, last, name, device }, back, reload }: { c: Conversation; back: () => void; reload: () => Promise<void> }) {
   const send = useMutation(api.feedback.reply);
   const router = useRouter();
-  const [text, setText] = useState(f.reply ?? "");
-  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState(false);
   return (
-    <div className="max-w-md">
-      <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
-        <Bubbles site thread={[...(f.thread ?? []), { text: f.text, reply: open ? undefined : f.reply }]} />
-        {!open && <p className="m-0 mt-1 text-right text-xs opacity-40">{f.reply ? (f.seen ? "Seen" : "Not seen yet") : "Reply…"}</p>}
+    <>
+      <header className="flex items-baseline gap-3 border-b border-white/10 px-4 py-2.5">
+        <button className="bg-transparent p-0 text-inherit sm:hidden" onClick={back}>
+          ‹ All
+        </button>
+        <b className="truncate">{name}</b>
+        {device && (
+          <span className="ml-auto text-xs whitespace-nowrap tabular-nums opacity-60">
+            {device.width}×{device.height}
+            {device.coarse && ", touch"}
+          </span>
+        )}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4">
+        <div className="mb-auto py-3">
+          {notes.map((f) => (
+            <Fragment key={f._id}>
+              <p className="m-0 mt-4 mb-2 text-center text-xs opacity-60 first:mt-0">
+                {day(f._creationTime)}, {time(f._creationTime)} · {f.link ? <Link href={f.link}>{f.link}</Link> : f.url}
+              </p>
+              {f.rating && <p className="m-0 mb-1 text-3xl">{thumb(f)}</p>}
+              <Bubbles site thread={[...(f.thread ?? []), { text: f.text, reply: f.reply }]} />
+            </Fragment>
+          ))}
+          {last.reply && (
+            <p className="m-0 mt-1 text-right text-xs">
+              <span className="opacity-60">{last.seen ? `Seen ${time(last.seen)}` : "Not seen yet"} · </span>
+              <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => setEdit(!edit)}>
+                {edit ? "Cancel edit" : "Edit"}
+              </button>
+            </p>
+          )}
+        </div>
       </div>
-      {open && (
-        <form
-          className="mt-1 flex flex-col gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send({ id: f._id, text, k: String(router.query.k ?? "") }).then(() => {
-              patch(f._id, { reply: text.trim() || undefined, seen: undefined });
-              setOpen(false);
-            });
-          }}
-        >
-          <textarea autoFocus className="min-h-16 rounded-lg bg-black/30 p-2 text-base" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
-          <div className="flex gap-2">
-            <Action type="submit" className="primary">
-              Send reply
-            </Action>
-            <Action type="button" onClick={() => setOpen(false)}>
-              Cancel
-            </Action>
-          </div>
-        </form>
-      )}
-    </div>
+      <div className="border-t border-white/10 p-3">
+        <Composer
+          key={String(edit)}
+          label="Your reply"
+          placeholder="Reply"
+          focus={edit}
+          initial={edit ? last.reply : ""}
+          onSend={(text) =>
+            send({ id: last._id, text, edit, k: String(router.query.k ?? "") })
+              .then(reload)
+              .then(() => setEdit(false))
+          }
+        />
+      </div>
+    </>
   );
 }
 
-/** What people sent, the newest first and by day, each with its device and a link to its game at the pick. Those whose sender saw the reply hide until asked for. */
-function Feedback({ feedback, patch }: { feedback?: Note[]; patch: (id: string, change: Partial<Pick<Note, "reply" | "seen">>) => void }) {
-  const [all, setAll] = useState(false);
-  if (!feedback) return <p className="animate-pulse">Loading…</p>;
-  if (!feedback.length) return <p className="opacity-60">None yet.</p>;
-  const isDone = (f: Note) => !!f.reply && f.seen !== undefined;
-  const done = feedback.filter(isDone).length;
-  const shown = feedback.filter((f) => all || !isDone(f));
+/** What people sent, as a messages app: a conversation for each person, the latest first, beside the open one. On a phone, one or the other. */
+function Feedback({ feedback, now, reload }: { feedback?: Note[]; now: number; reload: () => Promise<void> }) {
+  const [key, setKey] = useState<string>();
+  if (!feedback) return <p className="animate-pulse p-4">Loading…</p>;
+  if (!feedback.length) return <p className="p-4 opacity-60">None yet.</p>;
+  const all = conversations(feedback);
+  const open = all.find((c) => c.key === key) ?? all[0];
   return (
-    <div className="text-sm">
-      {done > 0 && (
-        <div className="mb-3 flex">
-          <Action className="ml-auto" onClick={() => setAll(!all)}>
-            {all ? "Hide" : "Show"} {done} seen
-          </Action>
-        </div>
-      )}
-      <table className={`${LIST} ${STACK}`}>
-        <thead className="max-sm:hidden!">
-          <tr>
-            <th className="w-px text-right!">Sent</th>
-            <th className="w-px" />
-            <th>Feedback</th>
-            <th>Device</th>
-            <th>Game</th>
-          </tr>
-        </thead>
-        {[...Map.groupBy(shown, (f) => day(f._creationTime))].map(([d, rows]) => (
-          <tbody key={d}>
-            <Day day={d} after={4}>
-              {rows.length} sent{rows.some(unanswered) && `, ${rows.filter(unanswered).length} without a reply`}
-            </Day>
-            {rows.map((f) => (
-              <tr key={f._id}>
-                <td className="text-right whitespace-nowrap tabular-nums">{time(f._creationTime)}</td>
-                <td>{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
-                <td className={WIDE}>
-                  <Reply f={f} patch={patch} />
-                </td>
-                <td className="whitespace-nowrap tabular-nums opacity-75">{f.device && `${f.device.width}×${f.device.height}${f.device.coarse ? ", touch" : ""}`}</td>
-                <td className={LINK}>{f.link ? <Link href={f.link}>{f.link}</Link> : <span className="opacity-60">{f.url}</span>}</td>
-              </tr>
-            ))}
-          </tbody>
+    <div className="flex h-full text-sm">
+      <ul className={`m-0 w-72 shrink-0 list-none overflow-y-auto border-r border-white/10 p-2 max-sm:w-full max-sm:border-0 ${key ? "max-sm:hidden" : ""}`}>
+        {all.map(({ key, notes, last, name }) => (
+          <li key={key}>
+            <button
+              className={`grid w-full grid-cols-[0.5rem_1fr_auto] items-center gap-x-2 rounded-lg px-2 py-2 text-left font-normal text-inherit ${key === open.key ? "bg-white/15 max-sm:bg-transparent" : "bg-transparent hover:bg-white/5"}`}
+              aria-current={key === open.key}
+              onClick={() => setKey(key)}
+            >
+              <span>{unanswered(last) && <span role="img" aria-label="Waiting for a reply" className="block size-2 rounded-full bg-accent" />}</span>
+              <b className="truncate">{name}</b>
+              <span className="text-xs tabular-nums opacity-60">{day(last.at) === day(now) ? time(last.at) : day(last.at)}</span>
+              <span className="col-[2/-1] line-clamp-2 text-xs break-words opacity-60">{last.reply ? `You: ${last.reply}` : last.text || notes.map(thumb).join("")}</span>
+            </button>
+          </li>
         ))}
-      </table>
+      </ul>
+      <section className={`flex min-w-0 flex-1 flex-col ${key ? "" : "max-sm:hidden"}`}>
+        <Talk key={open.key} c={open} back={() => setKey(undefined)} reload={reload} />
+      </section>
     </div>
   );
 }
@@ -784,9 +799,10 @@ export default function Dashboard() {
   const [feedback, setFeedback] = useState<Note[]>();
   useEffect(() => {
     void convex.query(api.errors.list, {}).then(setErrors);
-    void convex.query(api.feedback.list, {}).then(setFeedback);
   }, [convex]);
-  const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: feedback?.filter(unanswered).length };
+  const loadFeedback = useCallback(() => convex.query(api.feedback.list, {}).then(setFeedback), [convex]);
+  useEffect(() => void loadFeedback(), [loadFeedback]);
+  const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: feedback && conversations(feedback).filter((c) => unanswered(c.last)).length };
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
@@ -813,11 +829,11 @@ export default function Dashboard() {
           </Link>
         ))}
       </nav>
-      <section className="panel min-h-0 flex-1 overflow-auto p-4">
+      <section className={`panel min-h-0 flex-1 ${tab === "feedback" ? "overflow-hidden" : "overflow-auto p-4"}`}>
         {tab === "errors" ? (
           <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
         ) : tab === "feedback" ? (
-          <Feedback feedback={feedback} patch={(id, change) => setFeedback((all) => all?.map((f) => (f._id === id ? { ...f, ...change } : f)))} />
+          <Feedback feedback={feedback} now={now} reload={loadFeedback} />
         ) : !games ? (
           <p className="animate-pulse">Loading…</p>
         ) : (

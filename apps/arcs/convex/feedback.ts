@@ -1,5 +1,9 @@
 import { v } from "convex/values";
+import type { Doc } from "./_generated/dataModel.js";
 import { internalMutation, mutation, query } from "./_generated/server.js";
+
+/** When either side last said something. */
+const at = (f: Doc<"feedback">) => Math.max(f._creationTime, f.sent ?? 0, f.replied ?? 0);
 
 /** Saves feedback and returns its id. With `id`, changes what the same browser sent: a rating saves on its click, and any words come later. Words sent after a reply answer it. */
 export const send = mutation({
@@ -21,7 +25,7 @@ export const send = mutation({
       await db.patch("feedback", before._id, {
         text: text.slice(0, 4000),
         ...(pick !== undefined && gameId === before.game && { pick }),
-        ...(reply ? { thread: [...thread, { text: before.text, reply, replied: replied! }], reply: undefined, replied: undefined, seen: undefined } : { rating }),
+        ...(reply ? { thread: [...thread, { text: before.text, reply, replied: replied! }], sent: Date.now(), reply: undefined, replied: undefined, seen: undefined } : { rating }),
       });
       return before._id;
     }
@@ -31,14 +35,14 @@ export const send = mutation({
   },
 });
 
-/** The newest feedback, each with its device and a link to its game at the pick: `/<table>/<n>?at=<pick>`. */
+/** The newest feedback, each with its sender's name, its device and a link to its game at the pick: `/<table>/<n>?at=<pick>`. */
 export const list = query({
   args: {},
   handler: async ({ db }) =>
     Promise.all(
       (await db.query("feedback").order("desc").take(200)).map(async (f) => {
         const g = f.game && (await db.get("games", f.game));
-        if (!g) return { ...f, link: undefined, device: undefined };
+        if (!g) return { ...f, at: at(f), name: undefined, link: undefined, device: undefined };
         const n = (
           await db
             .query("games")
@@ -52,21 +56,24 @@ export const list = query({
                 .query("devices")
                 .withIndex("byGame", (q) => q.eq("game", g._id).eq("seat", f.seat!))
                 .unique();
-        return { ...f, link: `/${g.table}/${n}${f.pick === undefined ? "" : `?at=${f.pick}`}`, device: device ?? undefined };
+        const s = f.seat === undefined ? undefined : g.seats[f.seat];
+        return { ...f, at: at(f), name: s && "name" in s ? s.name : undefined, link: `/${g.table}/${n}${f.pick === undefined ? "" : `?at=${f.pick}`}`, device: device ?? undefined };
       }),
     ),
 });
 
-/** Answers `id` as the site's owner, whose `k` matches Convex's `SECRET`. The sender sees it until they dismiss it. */
+/** Answers `id` as the site's owner, whose `k` matches Convex's `SECRET`. The sender sees it until they dismiss it. A second reply follows the first, or replaces it with `edit`. */
 export const reply = mutation({
-  args: { id: v.id("feedback"), text: v.string(), k: v.string() },
-  handler: async ({ db }, { id, text, k }) => {
+  args: { id: v.id("feedback"), text: v.string(), edit: v.optional(v.boolean()), k: v.string() },
+  handler: async ({ db }, { id, text, edit, k }) => {
     if (!process.env.SECRET || k !== process.env.SECRET) throw new Error("Not allowed");
+    const f = (await db.get("feedback", id))!;
+    if (f.reply && !edit) await db.patch("feedback", id, { text: "", thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }] });
     await db.patch("feedback", id, { reply: text.trim() || undefined, replied: Date.now(), seen: undefined });
   },
 });
 
-/** What browser `from` sent in words, oldest first, each with its replies. `unread` until they dismiss the newest. */
+/** What browser `from` sent in words, the latest said last, each with its replies. `unread` until they dismiss the newest. */
 export const mine = query({
   args: { from: v.string() },
   handler: async ({ db }, { from }) =>
@@ -77,6 +84,7 @@ export const mine = query({
         .collect()
     )
       .filter((f) => f.text || f.reply)
+      .sort((a, b) => at(a) - at(b))
       .map(({ _id, game, text, reply, seen, thread = [] }) => ({ _id, game, unread: !!reply && !seen, thread: [...thread, { text, reply }] })),
 });
 
@@ -91,7 +99,7 @@ export const join = internalMutation({
   handler: async ({ db }, { id, answer }) => {
     const [f, a] = [(await db.get("feedback", id))!, (await db.get("feedback", answer))!];
     if (!f.reply || f.from !== a.from) throw new Error("Not an answer to that reply");
-    await db.patch("feedback", id, { text: a.text, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }], reply: a.reply, replied: a.replied, seen: a.seen });
+    await db.patch("feedback", id, { text: a.text, sent: a._creationTime, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }], reply: a.reply, replied: a.replied, seen: a.seen });
     await db.delete("feedback", answer);
   },
 });
