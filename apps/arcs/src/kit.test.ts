@@ -132,6 +132,17 @@ test("Campaign Kit One: F1403 Well of Empathy returns Trophies taken defending o
   }
 });
 
+test("Campaign Kit One: F1403 an attacking Pacifist keeps their Trophies and gains no Psionic", () => {
+  const g = start();
+  const [p, q] = g.players;
+  p.lore = ["F1403"];
+  g.battle = { attacker: 0, defender: 1, system: 0, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
+  const ships = q.ships;
+  const supply = g.supply.psionic;
+  g.trophy(0, 1, SHIP);
+  assert.deepEqual([p.trophies[1][SHIP], q.ships, g.supply.psionic], [1, ships, supply]);
+});
+
 test("Campaign Kit One: with an Outlaw title and the Council at a round's end, the initiative holder picks which resolves first", () => {
   for (const now of [true, false]) {
     const g = start();

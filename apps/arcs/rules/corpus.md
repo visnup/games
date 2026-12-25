@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 4f2fb13c 2026-12-25, 
+Made by `scripts/corpus.ts` from the rules library at 8347ac76 2026-12-25, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -8262,6 +8262,10 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - The Monopolies Crisis returns the held Monopoly with the fewest resources. An unheld Monopoly is already in the supply, so it can't return there.
 - An Outlaw's Ransack may secure the Imperial Council in Session, and takes the agents there as Trophies. A Regent's may not, as the card says.
 - Becoming a Regent: the Summit's caller may return a Favor of the First Regent to force their consent, as with Petition Council.
+
+### Campaign Kit One: The user ruled on 2026-12-25:
+
+- An attacking Pacifist keeps their Trophies and gains no Psionic under Well of Empathy. "Unless you were attacking" limits the whole of "return them and gain 1 Psionic for each Trophy returned". Today's card also leaves an attacker's Trophies alone.
 
 ### The user's rulings, 2026-12-16
 
