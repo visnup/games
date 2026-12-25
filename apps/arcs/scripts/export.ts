@@ -1,11 +1,11 @@
 // Replays every game in a Convex export and lists what looks wrong: a log with gaps, a replay
 // that throws, picks past the game's end, a bot's turn nobody took, or a saved winner the replay
-// doesn't reach. `pnpm exec convex export --deployment visnup:arcs:prod --path dataset/production/<date>.zip`
+// doesn't reach, or another board than the saved one: its chapter, round, Power or turn. `pnpm exec convex export --deployment visnup:arcs:prod --path dataset/production/<date>.zip`
 // (Convex's production flag reads the local backend here), unzip it beside the zip, then
 // `node scripts/export.ts dataset/production/<date>`. `scripts/preflight.ts` checks only the live games.
 import { existsSync, readFileSync } from "node:fs";
 import type { Policy } from "../src/game.ts";
-import { replay, setup } from "../src/replay.ts";
+import { replay, setup, standing } from "../src/replay.ts";
 
 export type Saved = {
   _id: string;
@@ -18,6 +18,9 @@ export type Saved = {
   campaign?: boolean;
   winner?: number | null;
   held?: number;
+  turn?: number;
+  progress?: object;
+  power?: number[];
 };
 export type Problem = { kind: string; game: Saved; detail: string };
 
@@ -40,6 +43,13 @@ export function check(g: Saved, log: number[], bots: Record<string, Policy> = {}
     // the server plays every bot's turn as it comes, so a replay that has to pick for one is a stall,
     // unless a person still has to confirm their turn (`held`)
     if (r.made.length && g.winner === undefined && g.held === undefined) problems.push({ kind: "bot turn not taken", game: g, detail: `at decision ${log.length}, seat ${r.last}` });
+    if (g.power && g.progress) {
+      const { game, decision } = replay({ ...setup(g), bots: [] }, log);
+      const turn = g.turn === undefined ? undefined : (g.held ?? decision?.seat); // games from before 2026-12-23 may have none saved
+      const saved = JSON.stringify([g.progress, g.power, g.turn]);
+      const now = JSON.stringify([...Object.values(standing(game)), turn]);
+      if (saved !== now) problems.push({ kind: "board differs", game: g, detail: `saved ${saved}, replay ${now}` });
+    }
     const over = r.game.over ? r.game.winner : undefined;
     if (g.winner !== undefined && g.winner !== over) problems.push({ kind: "winner differs", game: g, detail: `saved ${g.winner}, replay ${over}` });
     if (g.winner === undefined && r.game.over) problems.push({ kind: "over but unsaved", game: g, detail: `replay winner ${r.game.winner}` });

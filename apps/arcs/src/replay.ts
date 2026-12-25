@@ -96,6 +96,12 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
   return { game, decision: d, n, made, last, drawn, seats };
 }
 
+/** How far `g` got, and each seat's Power, as a saved game keeps them. */
+export const standing = (g: Game) => ({
+  progress: { ...("era" in g && { act: g.era as number }), chapter: g.chapter, round: g.round },
+  power: g.players.map((p) => p.power),
+});
+
 /**
  * The picks `seat` may take back to, newest first: their own since the last that drew something
  * hidden, with only bots' picks between them and now. `bots` is the setup's.

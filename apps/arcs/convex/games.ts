@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { shuffle } from "../src/game.ts";
 import { setups } from "../src/map.ts";
-import { replay, setup, undoTo } from "../src/replay.ts";
+import { replay, setup, standing, undoTo } from "../src/replay.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
@@ -37,12 +37,6 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
   if (held === undefined && decision && "bot" in game.seats[decision.seat]) await scheduler.runAfter(0, internal.bots.play, { game: game._id, n: log.length + made.length });
 }
 
-/** How far `g` got, and each seat's Power. */
-const standing = (g: ReturnType<typeof replay>["game"]) => ({
-  progress: { ...("era" in g && { act: g.era as number }), chapter: g.chapter, round: g.round },
-  power: g.players.map((p) => p.power),
-});
-
 export const state = internalQuery({
   args: { game: v.id("games") },
   handler: async ({ db }, { game }) => ({ game: (await db.get("games", game))!, log: await log(db, game) }),
@@ -66,6 +60,8 @@ export const migrate = internalMutation({
     const past = await load(db, game);
     if (picks.length !== bots.length || String(past.picks) !== String(from)) return false;
     await save(db, game, past, picks, bots);
+    const saved = (await db.get("games", game))!;
+    await db.patch("games", game, standing(replay({ ...setup(saved), bots: [] }, picks).game));
     for (const { id, pick } of feedback) await db.patch("feedback", id, { pick });
     return true;
   },
