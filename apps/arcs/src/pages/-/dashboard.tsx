@@ -1,5 +1,5 @@
 import Head from "next/head";
-import { useConvex, useMutation } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -45,7 +45,8 @@ const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${
 
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 type Failure = FunctionReturnType<typeof api.errors.list>[number];
-type Talks = FunctionReturnType<typeof api.chats.list>[number];
+type Details = FunctionReturnType<typeof api.chats.details>[number];
+type Talks = FunctionReturnType<typeof api.chats.list>[number] & Details;
 /** Someone at the table had the last word, and you haven't resolved it since. A bare 👍 or 👎 needs no reply. */
 const unanswered = (c: Talks) => {
   const last = c.messages.findLast((m) => m.text);
@@ -680,7 +681,7 @@ const lastSaid = (c: Talks) => c.messages.at(-1)!;
 const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)?.name ?? (seat === undefined ? "You" : SEAT_NAMES[seat]);
 
 /** One game's chat, and a box to reply, saved with `?k=`. A line shows the time after an hour's gap, and the pick on screen when it changes. Pulling left shows each message's time, then snaps back. */
-function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => Promise<void> }) {
+function Talk({ c, back }: { c: Talks; back: () => void }) {
   const send = useMutation(api.chats.reply);
   const resolve = useMutation(api.chats.resolve);
   const k = String(useRouter().query.k ?? "");
@@ -735,7 +736,7 @@ function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => P
           {(waiting || (c.resolved && last.seat !== undefined)) && (
             <p className="m-0 mt-1 text-right text-xs">
               {!waiting && <span className="opacity-60">Resolved · </span>}
-              <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => void resolve({ id: c._id, resolved: waiting, k }).then(reload)}>
+              <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => void resolve({ id: c._id, resolved: waiting, k })}>
                 {waiting ? "Resolve" : "Reopen"}
               </button>
             </p>
@@ -751,30 +752,20 @@ function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => P
         </div>
       </div>
       <div className="border-t border-white/10 p-3">
-        <Composer
-          key={String(edit)}
-          label="Your reply"
-          placeholder="Reply"
-          focus={edit}
-          initial={edit ? last.text : ""}
-          onSend={(text) =>
-            send({ id: c._id, text, edit, k })
-              .then(reload)
-              .then(() => setEdit(false))
-          }
-        />
+        <Composer key={String(edit)} label="Your reply" placeholder="Reply" focus={edit} initial={edit ? last.text : ""} onSend={(text) => send({ id: c._id, text, edit, k }).then(() => setEdit(false))} />
       </div>
     </>
   );
 }
 
 /** The games' chats, as a messages app: a list, the latest first, beside the open one. On a phone, one or the other. */
-function Feedback({ chats, now, reload }: { chats?: Talks[]; now: number; reload: () => Promise<void> }) {
+function Feedback({ chats, now }: { chats: Talks[]; now: number }) {
   const [id, setId] = useState<string>();
-  if (!chats) return <p className="animate-pulse p-4">Loading…</p>;
-  if (!chats.length) return <p className="p-4 opacity-60">None yet.</p>;
   const all = chats.toSorted((a, b) => lastSaid(b).at - lastSaid(a).at);
-  const open = all.find((c) => c._id === id) ?? all[0];
+  // kept, so a new message elsewhere doesn't swap the open chat
+  const [first] = useState(all[0]?._id);
+  const open = all.find((c) => c._id === (id ?? first)) ?? all[0];
+  if (!open) return <p className="p-4 opacity-60">None yet.</p>;
   return (
     <div className="flex h-full text-sm">
       <ul className={`m-0 w-72 shrink-0 list-none overflow-y-auto border-r border-white/10 p-2 max-sm:w-full max-sm:border-0 ${id ? "max-sm:hidden" : ""}`}>
@@ -811,9 +802,28 @@ function Feedback({ chats, now, reload }: { chats?: Talks[]; now: number; reload
         })}
       </ul>
       <section className={`flex min-w-0 flex-1 flex-col ${id ? "" : "max-sm:hidden"}`}>
-        <Talk key={open._id} c={open} back={() => setId(undefined)} reload={reload} />
+        <Talk key={open._id} c={open} back={() => setId(undefined)} />
       </section>
     </div>
+  );
+}
+
+/** The chats, live. Each new one waits for its game's details. */
+function useTalks(k: string): Talks[] | undefined {
+  const convex = useConvex();
+  const chats = useQuery(api.chats.list, { k });
+  const [details, setDetails] = useState<Details[]>([]);
+  const missing = JSON.stringify(chats?.map((c) => c.game).filter((g) => !details.some((d) => d.game === g)) ?? []);
+  useEffect(() => {
+    const games = JSON.parse(missing) as Details["game"][];
+    if (games.length) void convex.query(api.chats.details, { games, k }).then((more) => setDetails((all) => [...all, ...more]));
+  }, [convex, k, missing]);
+  if (!chats || (chats.length && !details.length)) return;
+  return chats.flatMap((c) =>
+    details
+      .filter((d) => d.game === c.game)
+      .slice(0, 1)
+      .map((d) => ({ ...c, ...d })),
   );
 }
 
@@ -840,12 +850,10 @@ export default function Dashboard() {
   const [now] = useState(Date.now);
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
   const [errors, setErrors] = useState<Failure[]>();
-  const [chats, setChats] = useState<Talks[]>();
+  const chats = useTalks(k);
   useEffect(() => {
     void convex.query(api.errors.list, { k }).then(setErrors);
   }, [convex, k]);
-  const loadChats = useCallback(() => convex.query(api.chats.list, { k }).then(setChats), [convex, k]);
-  useEffect(() => void loadChats(), [loadChats]);
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: chats?.filter(unanswered).length };
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
@@ -877,7 +885,11 @@ export default function Dashboard() {
         {tab === "errors" ? (
           <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
         ) : tab === "feedback" ? (
-          <Feedback chats={chats} now={now} reload={loadChats} />
+          chats ? (
+            <Feedback chats={chats} now={now} />
+          ) : (
+            <p className="animate-pulse p-4">Loading…</p>
+          )
         ) : !games ? (
           <p className="animate-pulse">Loading…</p>
         ) : (

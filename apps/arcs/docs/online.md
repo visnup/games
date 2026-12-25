@@ -59,7 +59,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The Errors tab lists the errors that browsers, Next's server and the bots reported, and counts the open ones. Resolve hides one. Each report carries its build's time (`BUILT`). A report from a build made after the resolve reopens the error. A page left open on an older build only adds to its count.
 - The `chats` table holds one feedback chat per game. The people seated at the game share it with the site's owner. "Send feedback" at the table opens it, and so does "Your feedback" under the table on the home page. A gold dot on each means a message you haven't read, from the owner or from others at the table. Closing the chat at a table, or opening it on the home page, marks it read for your seat (`seen`). Someone watching has no chat.
 - Each message keeps the pick its sender had on screen. A 👍 or 👎 at a game's end saves on its click, as a message with no words.
-- The Feedback tab lists the chats, the latest first. It counts those where a player had the last word. Resolve takes one off the count without a reply, until someone says more. Edit changes your newest message. `pnpm feedback` prints the chats waiting for a reply.
+- The Feedback tab lists the chats, the latest first, and updates live. The names and devices load once. It counts those where a player had the last word. Resolve takes one off the count without a reply, until someone says more. Edit changes your newest message. `pnpm feedback` prints the chats waiting for a reply.
 - The dashboard's queries and mutations check `?k=` against Convex's own `SECRET` env var (`convex/owner.ts`). A local backend with no `SECRET` lets anyone in. Vercel's build copies its `SECRET` there before each deploy.
 
 ## Test pages

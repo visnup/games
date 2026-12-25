@@ -49,27 +49,26 @@ export const get = query({
   handler: async (ctx, { games }) => (await Promise.all(games.slice(0, 200).map((g) => chat(ctx, g)))).filter((c) => c !== null),
 });
 
-/** The newest chats, each with its table, a link to its game, and its people's names and devices by seat. */
-const newest = async ({ db }: QueryCtx) =>
-  Promise.all(
-    (await db.query("chats").order("desc").take(200)).map(async (c) => {
-      const g = (await db.get("games", c.game))!;
-      const n = (
-        await db
-          .query("games")
-          .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
-          .collect()
-      ).length;
-      const devices = await db
-        .query("devices")
-        .withIndex("byGame", (q) => q.eq("game", g._id))
-        .collect();
-      const people = g.seats.flatMap((s, seat) => ("player" in s ? [{ seat, name: s.name, device: devices.find((d) => d.seat === seat) }] : []));
-      return { ...c, table: g.table, link: `/${g.table}/${n}`, people };
-    }),
-  );
+const newest = ({ db }: QueryCtx) => db.query("chats").order("desc").take(200);
 
-/** `newest`, for the site's owner. */
+/** `game`'s table, a link to it, and its people's names and devices by seat. */
+async function about({ db }: QueryCtx, game: Id<"games">) {
+  const g = (await db.get("games", game))!;
+  const n = (
+    await db
+      .query("games")
+      .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
+      .collect()
+  ).length;
+  const devices = await db
+    .query("devices")
+    .withIndex("byGame", (q) => q.eq("game", game))
+    .collect();
+  const people = g.seats.flatMap((s, seat) => ("player" in s ? [{ seat, name: s.name, device: devices.find((d) => d.seat === seat) }] : []));
+  return { game, table: g.table, link: `/${g.table}/${n}`, people };
+}
+
+/** The newest chats, for the site's owner to watch. Like `get`, it doesn't read the games. */
 export const list = query({
   args: { k: v.string() },
   handler: (ctx, { k }) => {
@@ -78,8 +77,17 @@ export const list = query({
   },
 });
 
-/** `newest`, for `scripts/feedback.ts`. */
-export const all = internalQuery({ args: {}, handler: newest });
+/** What `list` leaves out about `games`. Fetch it once: a subscription would rerun on each pick. */
+export const details = query({
+  args: { games: v.array(v.id("games")), k: v.string() },
+  handler: (ctx, { games, k }) => {
+    owner(k);
+    return Promise.all(games.slice(0, 200).map((g) => about(ctx, g)));
+  },
+});
+
+/** The newest chats with their details, for `scripts/feedback.ts`. */
+export const all = internalQuery({ args: {}, handler: async (ctx) => Promise.all((await newest(ctx)).map(async (c) => ({ ...c, ...(await about(ctx, c.game)) }))) });
 
 /** Says `text` in chat `id` as the site's owner, or with `edit` changes the last thing they said. */
 export const reply = mutation({
