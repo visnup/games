@@ -151,7 +151,7 @@ export default function Home() {
           </>
         )}
         <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">
-          A fan-made game, not affiliated with or endorsed by Buried Giant Studios or Leder Games. Arcs was designed by Cole Wehrle and illustrated by Kyle Ferrin.
+          A fan-made game, not affiliated with or endorsed by Buried Giant Studios. Arcs was designed by Cole Wehrle and illustrated by Kyle Ferrin.
         </p>
       </section>
     </main>
