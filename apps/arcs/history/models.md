@@ -100,3 +100,4 @@ These lost or tied:
 - Playing every option a chapter further when an influence or secure is among the top 8: 46.3%, 56.3% and 70.4%.
 - Playing only those options further: 38.7%, 47.0% and 62.9%.
 - Card search that keeps the card model's pick unless the race drops it: 43.5%, 53.8% and 67.8%.
+- 2026-12-25, more search for Hard's leads. In 7 finished games, a wrong lead was its costliest kind of flagged choice. Three variants changed only how Hard picks a lead, each in one seat against two of today's Hard. Each played the same 1,600 base games of 3. Today's Hard won 34.6%. Racing every lead option won 34.9% (+0.3 points, ±2.6 at 2 standard errors). 192 deals in place of 64 won 34.2% (-0.4, ±2.2). Both together won 33.4% (-1.3, ±2.9). None beat the noise, so Hard's leads stay as they are. The review judges with Hard's own models, so its flags on leads may be the models' error.
