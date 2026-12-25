@@ -280,6 +280,8 @@ export type Turn = {
   summoned: boolean;
   /** Ruthless, once per turn. */
   ruthless?: true;
+  /** The resources held at the last Tycoon's Charm, which waits until they change. Bots that declined it played it forever. */
+  charmed?: string;
 };
 /** An ambition box: the five ambitions, and the campaign's Edenguard and Blightkin beside Tycoon and Empath. */
 export type Box = Ambition | "edenguard" | "blightkin";
@@ -1261,7 +1263,7 @@ export class Game {
     if (p.lore.includes("L25") && this.live("tyrant") && this.actions(seat, ["secure"], true).length) p.captives.forEach((k, target) => k && out.push({ kind: "prelude", card: "L25", target }));
     if (p.lore.includes("L27") && this.live("tycoon") && !turn.preludes && this.markers.some((m) => !m.box) && this.canDeclare(seat))
       for (const ambition of AMBITIONS) if (!this.live(ambition) && !this.barred(seat, ambition)) out.push({ kind: "prelude", card: "L27", ambition });
-    if (p.lore.includes("L28") && this.live("tycoon") && (p.slots.includes("material") || p.slots.includes("fuel"))) out.push({ kind: "prelude", card: "L28" });
+    if (p.lore.includes("L28") && this.live("tycoon") && (p.slots.includes("material") || p.slots.includes("fuel")) && turn.charmed !== p.slots.toSorted().join()) out.push({ kind: "prelude", card: "L28" });
   }
   /** A lore card's Prelude action. */
   rite(seat: number, c: Of<"prelude">) {
@@ -1291,6 +1293,7 @@ export class Game {
         }
         return this.declare(seat, c.ambition!);
       case "L28":
+        this.turn!.charmed = p.slots.toSorted().join();
         this.stack.push({ t: "charm", seat, n: p.slots.filter((r) => r === "material" || r === "fuel").length });
         return;
     }

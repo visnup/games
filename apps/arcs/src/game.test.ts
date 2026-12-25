@@ -2195,6 +2195,25 @@ test("L27 Tycoon's Ambition: while Tycoon is declared, before other Prelude acti
   census(g);
 });
 
+test("L28 Tycoon's Charm waits for new resources once a use of it changed nothing", () => {
+  const charms = (g: Game) => g.preludes(0).filter((c) => c.kind === "prelude" && c.card === "L28" && !c.clear).length;
+  for (const used of [{ kind: "stop" }, { kind: "charm", give: "material", gain: "material" }] as const) {
+    const g = blank(3);
+    learns(g, 0, "L28");
+    g.players[0].slots = ["material", null, null, null, null, null];
+    g.supply.material = 4;
+    prelude(g, 0);
+    g.markers[0].box = "tycoon";
+    assert.equal(charms(g), 1);
+    g.apply({ kind: "prelude", card: "L28" });
+    g.decision();
+    g.apply(used);
+    assert.equal(charms(g), 0, used.kind);
+    g.players[0].slots[1] = "fuel";
+    assert.equal(charms(g), 1);
+  }
+});
+
 test("L28 Tycoon's Charm: while Tycoon is declared, discard Material and Fuel to gain a resource for each; discard it to clear Material and Fuel Outrage", () => {
   // "you may discard any number of Material and Fuel to gain 1 resource for each"
   const g = blank(3);
