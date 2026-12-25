@@ -1,6 +1,6 @@
 # Arcs
 
-Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players. Cole Wehrle designed it. Leder Games published it. Buried Giant Studios owns it now. This is a fan-made version you can play online at [arcs.place](https://arcs.place), with friends and with bots in the empty seats. It isn't affiliated with or endorsed by Buried Giant Studios or Leder Games.
+Arcs is a game of fleets, cities and a shifting Court for 2 to 5 players. Cole Wehrle designed it. Kyle Ferrin illustrated it. Leder Games published it. Buried Giant Studios owns it now. This is a fan-made version you can play online at [arcs.place](https://arcs.place), with friends and with bots in the empty seats. It isn't affiliated with or endorsed by Buried Giant Studios or Leder Games.
 
 The same engine plays millions of games against itself. What it learned is in two strategy guides:
 
