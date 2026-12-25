@@ -149,6 +149,9 @@ const previous = new globalThis.Map<string, Pick[]>();
 const same = (a: Pick, b: Pick) =>
   a.seat === b.seat && a.text === b.text && a.act === b.act && a.chapter === b.chapter && a.hand === b.hand && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
 
+/** The width and place across the map that the decision and feedback boxes share. */
+const MIDDLE = "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)]";
+
 export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   useDevice(saved._id, seat >= 0 ? me : undefined);
@@ -474,7 +477,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
         </div>
       </div>
       {feedback && (
-        <div className="panel fixed top-1/2 left-1/2 z-30 w-[22rem] max-w-[calc(100vw-1rem)] -translate-1/2 p-4 shadow-2xl">
+        <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="label m-0">Feedback</h2>
             <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => (setFeedback(false), markSeen())} title="Close">
@@ -501,7 +504,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
-        className={`panel fixed bottom-2 left-1/2 z-20 ${study ? "max-h-[45svh]" : "max-h-[70vh]"} w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)] overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
+        className={`panel fixed bottom-2 z-20 ${study ? "max-h-[45svh]" : "max-h-[70vh]"} ${MIDDLE} overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>

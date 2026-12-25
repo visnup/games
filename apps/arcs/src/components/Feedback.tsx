@@ -125,12 +125,12 @@ export function Chat({ sent, game, me, pick, focus }: { sent: Sent[]; game?: Id<
         <textarea
           aria-label="Your feedback"
           autoFocus={focus}
-          rows={sent.length ? 1 : 3}
+          rows={1}
           className="field-sizing-content max-h-40 min-w-0 flex-1 resize-none rounded-2xl bg-black/30 px-3 py-1.5 text-base pointer-fine:text-sm"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), submit())}
-          placeholder={answers ? "Reply" : sent.length ? "Say more" : "What happened, what confused you, what you'd change"}
+          placeholder={answers ? "Reply" : sent.length ? "Say more" : "What happened?"}
         />
         <button type="submit" className="px-3 py-1.5 text-sm" disabled={!text.trim()}>
           Send
