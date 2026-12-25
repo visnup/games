@@ -1,3 +1,5 @@
+import { kitCard } from "../describe.ts";
+import { CardText } from "./Resource";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 const CARD = 240;
@@ -8,8 +10,8 @@ type Notes = Record<string, { errata?: string[]; faq?: [string, string][] }>;
 let NOTES: Notes | undefined;
 const NOTE = 288;
 
-/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. */
-export function Tip() {
+/** Shows the `data-tip` of whatever the pointer is over at once, where `title` waits a second. A `data-card` shows that card's image, with the tip as its alt text, `data-caption` under it and the card's errata and FAQ beside it. Shift+scroll over it resizes cards, remembered in localStorage. With `data-nowrap`, the tip's lines don't wrap. In a game with Campaign Kit One, `kit`, a card the kit changes shows its new words, since no image has them. */
+export function Tip({ kit }: { kit?: boolean }) {
   const [tip, setTip] = useState<{ text: string; card: string | null; caption: string | null; nowrap: boolean; x: number; y: number; below: boolean } | null>(null);
   const scale = useSyncExternalStore(
     (changed) => (scaled.add(changed), () => void scaled.delete(changed)),
@@ -66,14 +68,13 @@ export function Tip() {
     };
   }, []);
   if (!tip) return null;
-  const notes = tip.card
-    ? NOTES?.[
-        tip.card
-          .split("/")
-          .pop()!
-          .replace(/\.webp$/, "")
-      ]
-    : undefined;
+  const id = tip.card
+    ?.split("/")
+    .pop()!
+    .replace(/\.webp$/, "");
+  const changed = kit && id ? kitCard(id) : undefined;
+  // the notes are on today's words
+  const notes = id && !changed ? NOTES?.[id] : undefined;
   // beside the card where there's room, on the side toward the middle of the screen, and under it on a phone
   const beside = !!notes && window.innerWidth >= width + NOTE + 24;
   const half = tip.card ? (width + (beside ? NOTE + 4 : 0)) / 2 + 8 : 152;
@@ -86,7 +87,14 @@ export function Tip() {
         style={{ ...style, width: beside ? width + NOTE + 4 : width }}
       >
         <div className="flex flex-col gap-1" style={{ width }}>
-          <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
+          {changed ? (
+            <div className="rounded-xl bg-neutral-950 p-3 text-white shadow-lg">
+              <b>{changed.name}</b>
+              <CardText text={changed.text} />
+            </div>
+          ) : (
+            <img src={tip.card} alt={tip.text} className="w-full rounded-xl shadow-lg" />
+          )}
           {tip.caption && <div className={`self-center rounded-md bg-neutral-950 px-2 py-1 text-center text-xs text-white shadow-lg ${tip.nowrap ? "whitespace-pre" : ""}`}>{tip.caption}</div>}
         </div>
         {notes && (

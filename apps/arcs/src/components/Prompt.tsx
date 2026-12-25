@@ -113,7 +113,7 @@ export function Prompt({
   const button = ({ c, i }: Option) => {
     // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
     const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
-    const aim = c.kind === "fate" ? objective(c.fate, act) : undefined;
+    const aim = c.kind === "fate" ? objective(c.fate, act, (game as Campaign).kit) : undefined;
     return (
       <li key={i}>
         <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-stop={c.kind === "stop" || undefined} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>

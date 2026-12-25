@@ -1,3 +1,4 @@
+import { kitCard } from "../describe.ts";
 import { type SVGProps, useId } from "react";
 import type { Ambition } from "../cards.ts";
 import { COURT } from "../court.ts";
@@ -141,6 +142,8 @@ export function Icon({ name, color, field, print, ...props }: { name: string; co
 export const Resource = ({ r, ...props }: { r: string } & SVGProps<SVGSVGElement>) => <Icon name={r} color={RESOURCE_COLORS[r]} field={FIELDS[r]} {...props} />;
 
 const BY_NAME = new Map<string, { id: string; print?: string; text: string; suit?: string; court?: boolean }>([
+  // Campaign Kit One's two renamed Vox cards
+  ...["CC12", "CC14"].map((id) => [kitCard(id)!.name, { id, text: kitCard(id)!.text, court: true }] as const),
   ...[...COURT, ...[...CAMPAIGN_CARDS.values()].filter((c) => c.kind !== "lore")].map((c) => [c.name, { ...c, court: true }] as const),
   ...[...LEADERS, ...LORE, ...UPGRADE_CARDS].map((c) => [c.name, c] as const),
 ]);
@@ -376,3 +379,19 @@ export const Pieces = ({ color, k, kind, leads }: { color: string; k: number; ki
     {k}
   </span>
 );
+
+/** A Court card's text: its **bold** and *italic* runs, a paragraph to a line. */
+export function CardText({ text }: { text: string }) {
+  return (
+    <div className="mt-1 text-xs opacity-75">
+      {text
+        .split(/\n\s*/)
+        .filter(Boolean)
+        .map((line, i) => (
+          <p key={i} className="m-0 mt-1 first:mt-0">
+            {line.split(/(\*{2,3}[^*]+\*{2,3}|\*[^*]+\*)/).map((run, j) => (run.startsWith("**") ? <b key={j}>{run.replace(/\*/g, "")}</b> : run.startsWith("*") ? <i key={j}>{run.slice(1, -1)}</i> : run))}
+          </p>
+        ))}
+    </div>
+  );
+}

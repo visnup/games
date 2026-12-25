@@ -15,7 +15,7 @@ import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
-import { actName, asks, cardName, cardTitle, describe, ended, faceDown, FATE_NAMES, place, say, systems } from "../describe.ts";
+import { actName, asks, cardName, cardTitle, describe, ended, faceDown, FATE_NAMES, kitCard, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { type Past, rerun } from "../past.ts";
@@ -34,7 +34,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, CardText, Pieces, CourtName, CourtSuit, fateImage, Icon, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -423,7 +423,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           <title>{`${game.over ? "Game over" : mine || held === seat ? "Your turn" : `Waiting on ${waiting}`} · ${saved.table} · Arcs`}</title>
         </Head>
       )}
-      <Tip />
+      <Tip kit={game instanceof Campaign && game.kit} />
       {stale && (
         <div className="glass fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 p-2 text-sm">
           The game updated. Reload before you pick.
@@ -801,7 +801,7 @@ function Powers({ last, end, chapters, game, who }: { last: Pick; end: ReturnTyp
             return (
               objective && (
                 <li key={s}>
-                  <Named text={say(objective, who)!.replace("their objective", `${FATE_NAMES[game.fate[s]!]}'s objective${end.left[s] ? ` (${end.left[s]} to go)` : ""}`)} players={game.n} who={who} />
+                  <Named text={say(objective, who, game.kit)!.replace("their objective", `${FATE_NAMES[game.fate[s]!]}'s objective${end.left[s] ? ` (${end.left[s]} to go)` : ""}`)} players={game.n} who={who} />
                 </li>
               )
             );
@@ -907,6 +907,7 @@ const Entry = memo(function Entry({
   back,
   players,
   who,
+  kit,
   view,
 }: {
   p: Pick;
@@ -916,6 +917,7 @@ const Entry = memo(function Entry({
   back: boolean;
   players: number;
   who: (s: number) => string;
+  kit?: boolean;
   view: (k: number) => void;
 }) {
   return (
@@ -923,7 +925,7 @@ const Entry = memo(function Entry({
       {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
       {p.lines
-        .flatMap((l) => say(l, who) ?? [])
+        .flatMap((l) => say(l, who, kit) ?? [])
         .map((l, j) => (
           <div key={j} className="pl-3 text-xs font-normal opacity-75">
             <Named text={l} players={players} who={who} />
@@ -1030,7 +1032,17 @@ function Log({
         <div className="text-sm">
           <Heading {...hands.at(-1)!} />
           <ol className="m-0 list-none p-0">
-            <Entry p={picks.at(-1)!} k={picks.length - 1} bold={bold(picks.length - 1)} picked={false} back={back.includes(picks.length - 1)} players={game.players.length} who={who} view={pick} />
+            <Entry
+              p={picks.at(-1)!}
+              k={picks.length - 1}
+              bold={bold(picks.length - 1)}
+              picked={false}
+              back={back.includes(picks.length - 1)}
+              players={game.players.length}
+              who={who}
+              kit={(game as Partial<Campaign>).kit}
+              view={pick}
+            />
           </ol>
         </div>
       )}
@@ -1045,7 +1057,7 @@ function Log({
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.toReversed().map(([p, k]) => (
                   <Fragment key={k}>
-                    <Entry p={p} k={k} bold={bold(k)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} view={pick} />
+                    <Entry p={p} k={k} bold={bold(k)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} kit={(game as Partial<Campaign>).kit} view={pick} />
                     {k === left && <li className="flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">You left here</li>}
                   </Fragment>
                 ))}
@@ -1163,7 +1175,15 @@ function Seats({
                   <span key={id}>
                     {i > 0 && ", "}
                     {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
-                    {id === "F1103" ? p.lore.includes("F1104") ? <CourtName name="Breaking Worlds" id="F1103B" /> : <CourtName name="Hammer Fragments" id="F1103A" /> : <CourtName name={cardTitle(id)} id={id} />}
+                    {id === "F1103" ? (
+                      p.lore.includes("F1104") ? (
+                        <CourtName name="Breaking Worlds" id="F1103B" />
+                      ) : (
+                        <CourtName name="Hammer Fragments" id="F1103A" />
+                      )
+                    ) : (
+                      <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
+                    )}
                     {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
                     {id === "F503" && game instanceof Campaign && <Hearth game={game} seat={p.seat} />}
                     {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && <Rubble game={game} />}
@@ -1314,7 +1334,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         {actName(game.era)}
       </span>
       {name ? (
-        <b data-tip={objective(fate, game.era)?.replace(/\*/g, "")} data-card={objectiveImage(fate, game.era)} className="tip">
+        <b data-tip={objective(fate, game.era, game.kit)?.replace(/\*/g, "")} data-card={objectiveImage(fate, game.era)} className="tip">
           {name}
         </b>
       ) : (
@@ -1363,8 +1383,13 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
             {game.trust.length > 0 ? <Stock rs={game.trust as ResourceType[]} /> : <Empty className="" />}
           </span>
         )}
-        <span className="opacity-75" data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"} data-card={cardImage({ id: game.regent[seat] ? "AID06A" : "AID06B" })}>
-          {game.regent[seat] ? `${game.first === seat ? "1st " : ""}Regent` : "Outlaw"}
+        <span
+          className="opacity-75"
+          data-tip={game.first === seat ? "The First Regent" : game.regent[seat] ? "A Regent" : "An Outlaw"}
+          data-card={cardImage({ id: !game.regent[seat] ? "AID06B" : game.senior[seat] ? "SENIOR" : game.probate[seat] ? "PROBATE" : "AID06A" })}
+          data-caption={game.rebels[seat] ? "Becomes an Outlaw when the round ends" : undefined}
+        >
+          {game.regent[seat] ? `${game.first === seat ? "1st " : ""}${game.senior[seat] ? "Senior Regent" : game.probate[seat] ? "Regent Probate" : "Regent"}${game.rebels[seat] ? " → Outlaw" : ""}` : "Outlaw"}
         </span>
       </span>
     </div>
@@ -1849,6 +1874,22 @@ function Faithful({ id, tip, className = "relative", style }: { id: string; tip:
   );
 }
 
+/** A card Campaign Kit One changes, by its printed `id`. No image has its new words, so its face is its name, and its words show on hover. */
+function Reworded({ id, suit, className = "relative", style }: { id: string; suit?: string; className?: string; style?: React.CSSProperties }) {
+  const { name, text } = kitCard(id)!;
+  return (
+    <div
+      data-tip={`${name}. ${text.replace(/\*/g, "")}`}
+      data-card={cardImage({ id })}
+      className={`flex aspect-[744/1039] w-full flex-col items-center gap-1 rounded-[6%/4.3%] border border-white/20 bg-(--table) p-1 text-center leading-tight [container-type:inline-size] ${className}`}
+      style={style}
+    >
+      <CourtSuit suit={suit} className="size-4 shrink-0" />
+      <b className="w-full text-[16cqw]">{name}</b>
+    </div>
+  );
+}
+
 /** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
 /** The rules booklet's cards by the type printed on them. The Laws row takes the rest. */
 const BOOKLET = {
@@ -1926,7 +1967,11 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
         {now && (
           <>
             {" · "}
-            <span className="tip" data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : DEMAND[now].join(" or ")}.`} data-card={edict(now)}>
+            <span
+              className="tip"
+              data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : [...DEMAND[now], ...(game.kit && now === "peace" ? ["weapon"] : [])].join(" or ")}.`}
+              data-card={edict(now)}
+            >
               {name(now)}
             </span>
             {rest.length > 0 && (
@@ -1963,7 +2008,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
               ...states,
               ...cards.map((id) => (
                 <span key={id}>
-                  <CourtName name={cardTitle(id)} id={id} />
+                  <CourtName name={(game.kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
                   <Kept game={game} id={id} />
                 </span>
               )),
@@ -2031,11 +2076,18 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       {discards && (
         <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">
           {game.courtDiscard.map((card, i, all) => {
+            const changed = game instanceof Campaign && game.kit ? kitCard(card.id) : undefined;
             const image = cardImage(card);
             const text = card.text.replace(/\*/g, "");
             return (
               <li key={i} className="relative w-16 shrink-0 text-[0.6rem] hover:z-10" style={i ? { marginLeft: `min(0.25rem, (100% - ${all.length} * 4rem) / ${all.length - 1})` } : undefined}>
-                {image ? <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" /> : <span data-tip={text}>{card.name}</span>}
+                {changed ? (
+                  <Reworded id={card.id} suit={card.suit} />
+                ) : image ? (
+                  <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
+                ) : (
+                  <span data-tip={text}>{card.name}</span>
+                )}
               </li>
             );
           })}
@@ -2044,7 +2096,9 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       {/* 6 cards or more wrap to two rows, never narrower than 4 across */}
       <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${Math.max(4, game.court.length < 6 ? game.court.length : Math.ceil(game.court.length / 2))}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
-          const image = cardImage(card.kind === "council" && game instanceof Campaign && !game.session ? { id: "AID01B" } : card);
+          const face = card.kind === "council" && game instanceof Campaign ? { id: game.session ? "AID01A" : "AID01B" } : card;
+          const changed = game instanceof Campaign && game.kit ? kitCard(face.id) : undefined;
+          const image = cardImage(face);
           const peeks = game instanceof Campaign ? Math.max(0, ...game.court.map((c) => game.attachments.filter((a) => a.under === c.card).length)) : 0;
           const text = card.text.replace(/\*/g, "");
           const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];
@@ -2056,13 +2110,17 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                   const src = cardImage(a);
                   const tip = `Attached: ${a.name}. ${a.text.replace(/\*/g, "")}`;
                   const style = { top: `${-1.1 * (k + 1)}em` };
-                  return src ? (
+                  return game instanceof Campaign && game.kit && kitCard(a.id) ? (
+                    <Reworded key={k} id={a.id} suit={a.suit} className="absolute left-0" style={style} />
+                  ) : src ? (
                     <img key={k} src={src} alt={tip} data-tip={tip} data-card={src} className="absolute left-0 aspect-[744/1039] w-full rounded-[6%/4.3%] object-cover" style={style} />
                   ) : (
                     <Faithful key={k} id={a.id} tip={tip} className="absolute left-0" style={style} />
                   );
                 })}
-                {image ? (
+                {changed ? (
+                  <Reworded id={face.id} suit={card.suit} />
+                ) : image ? (
                   <img src={image} alt={`${card.name}. ${text}`} data-tip={text} data-card={image} className="relative aspect-[744/1039] w-full rounded-[6%/4.3%]" />
                 ) : card.id.startsWith("FAITH") ? (
                   <Faithful id={card.id} tip={`${card.name}. ${text}`} />
@@ -2274,22 +2332,6 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
           Ambition declared
         </span>
       )}
-    </div>
-  );
-}
-
-/** A Court card's text: its **bold** and *italic* runs, a paragraph to a line. */
-function CardText({ text }: { text: string }) {
-  return (
-    <div className="mt-1 text-xs opacity-75">
-      {text
-        .split(/\n\s*/)
-        .filter(Boolean)
-        .map((line, i) => (
-          <p key={i} className="m-0 mt-1 first:mt-0">
-            {line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).map((run, j) => (run.startsWith("**") ? <b key={j}>{run.slice(2, -2)}</b> : run.startsWith("*") ? <i key={j}>{run.slice(1, -1)}</i> : run))}
-          </p>
-        ))}
     </div>
   );
 }

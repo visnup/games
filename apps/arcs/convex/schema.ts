@@ -5,8 +5,17 @@ import { playersTable } from "kit/players.ts";
 /** A bot's kind: easy (`src/easy.ts`), medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
 
-/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. */
-export const settings = { bots: v.array(bot), leaders: v.boolean(), lores: v.optional(v.number()), campaign: v.boolean(), split: v.boolean(), card: v.optional(v.string()), hints: v.optional(v.boolean()) };
+/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. `kit` plays the campaign with Campaign Kit One. */
+export const settings = {
+  bots: v.array(bot),
+  leaders: v.boolean(),
+  lores: v.optional(v.number()),
+  campaign: v.boolean(),
+  kit: v.optional(v.boolean()),
+  split: v.boolean(),
+  card: v.optional(v.string()),
+  hints: v.optional(v.boolean()),
+};
 
 /** One thing said in a chat. With no `seat`, the site's owner said it. `pick` is the decision its sender had on screen. */
 export const message = { at: v.number(), text: v.string(), seat: v.optional(v.number()), pick: v.optional(v.number()), rating: v.optional(v.union(v.literal("up"), v.literal("down"))) };
@@ -30,6 +39,8 @@ export default defineSchema({
     /** False when the game has no Hint button. */
     hints: v.optional(v.boolean()),
     campaign: v.optional(v.boolean()),
+    /** Whether a campaign plays with Campaign Kit One. */
+    kit: v.optional(v.boolean()),
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */
     held: v.optional(v.number()),

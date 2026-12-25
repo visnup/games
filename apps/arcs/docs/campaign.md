@@ -67,7 +67,7 @@ Summits are propose and accept. A `talks` task goes round the table. Each propos
 
 ## Campaign Kit One
 
-`KIT=1` in the environment plays Buried Giant's Campaign Kit One: `KIT` in `campaign.ts`. It's off by default. `src/kit.test.ts` sets it before importing the engine. `HRF=1` plays Haunt Roll Fail's readings where they differ from ours, only for comparing with people's numbers (`scripts/reality.ts`).
+A `Campaign` made with `kit: true` plays Buried Giant's Campaign Kit One. Online, the lobby sets it for each game. `KIT=1` in the environment turns it on for every campaign a script makes. `src/kit.test.ts` sets it before importing the engine. `HRF=1` plays Haunt Roll Fail's readings where they differ from ours, only for comparing with people's numbers (`scripts/reality.ts`).
 
 ## The campaign's Medium: `fated.ts`
 

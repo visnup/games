@@ -18,6 +18,7 @@ export type Saved = {
   leaders?: boolean;
   split?: boolean;
   campaign?: boolean;
+  kit?: boolean;
   winner?: number | null;
   held?: number;
   turn?: number;
@@ -26,7 +27,7 @@ export type Saved = {
 };
 export type Problem = { kind: string; game: Saved; detail: string };
 
-export const kindOf = (g: Saved) => (g.campaign ? "campaign" : g.leaders ? "leaders" : "base");
+export const kindOf = (g: Saved) => (g.kit ? "kit" : g.campaign ? "campaign" : g.leaders ? "leaders" : "base");
 
 /** Replays `game` through `log`, each pick on the engine `engines` says, with `bots` playing any bot turns past it, and lists what looks wrong. */
 export async function check(g: Saved, log: number[], engines?: Stretch[], bots: Record<string, Policy> = {}): Promise<Problem[]> {

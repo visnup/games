@@ -12,11 +12,18 @@ test("goals gives two grand ambitions for each A and B Fate", () => {
   assert.deepEqual(goals("F11")[0], "Every player has Outrage.");
 });
 
+test("Campaign Kit One words the objectives it changes, and leaves the rest", () => {
+  assert.match(objective("F7", 1, true)!, /each time you place an Imperial ship/);
+  assert.doesNotMatch(objective("F7", 1)!, /each time you place an Imperial ship/);
+  assert.equal(objective("F2", 1, true), objective("F2", 1));
+});
+
 test("every objective has a title", () => {
   for (let k = 1; k <= 24; k++)
-    for (const act of [1, 2, 3]) {
-      const text = objective(`F${k}`, act);
-      if (text) assert.match(title(text) ?? "", /^[A-Z][^*\n]+$/, `F${k}, Act ${act}`);
-    }
+    for (const act of [1, 2, 3])
+      for (const kit of [false, true]) {
+        const text = objective(`F${k}`, act, kit);
+        if (text) assert.match(title(text) ?? "", /^[A-Z][^*\n]+$/, `F${k}, Act ${act}`);
+      }
   assert.equal(title(objective("F12", 2)!), "Grow Your Hoard of Resources");
 });

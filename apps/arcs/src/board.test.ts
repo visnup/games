@@ -8,6 +8,7 @@ const kinds = {
   base: (rng: () => number) => new Game({ players: 4, rng, split: true }),
   leaders: (rng: () => number) => new Game({ players: 3, rng, leaders: true, lores: 2 }),
   campaign: (rng: () => number) => new Campaign({ players: 4, rng, split: true }),
+  kit: (rng: () => number) => new Campaign({ players: 4, rng, split: true, kit: true }),
 };
 
 for (const [kind, make] of Object.entries(kinds))

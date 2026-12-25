@@ -356,6 +356,12 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.getByRole("button", { name: "Easy" })).toHaveCount(0);
   await expect(a.getByRole("button", { name: "Medium", pressed: true })).toHaveCount(1);
   await expect(a.getByLabel("The Blighted Reach")).toBeChecked();
+  await a.getByLabel("Campaign Kit One").check();
+  await expect(b.getByLabel("Campaign Kit One")).toBeChecked();
+  await b.getByRole("button", { name: /^Start/ }).click();
+  await expect(a.getByRole("heading", { name: /^Court/ })).toBeVisible();
+  // the kit's words, which no image has
+  await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();
 });
 
 test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {

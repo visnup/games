@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ENGINES } from "../engines/index.ts";
-import { save } from "./board.ts";
+import { load, save } from "./board.ts";
+import { begin } from "./frozen.ts";
 import { mulberry32 } from "./game.ts";
 import { knows, pastOf, rerun } from "./past.ts";
 import { replay, type Setup, undoTo } from "./replay.ts";
@@ -55,7 +56,10 @@ for (const [name, setup] of setups)
     assert.equal(save(end.game), save(rerun(setup, more, past).game));
 
     // and any earlier board still shows
-    for (const n of [0, 1, 60, 119]) assert.equal(save(rerun(setup, more.slice(0, n), later).game), play(setup, more.slice(0, n)).leave().board);
+    for (const n of [0, 1, 60, 119]) {
+      const { board } = play(setup, more.slice(0, n)).leave();
+      assert.equal(save(rerun(setup, more.slice(0, n), later).game), save(load(begin(setup, mulberry32(0)), board)));
+    }
   });
 
 test("a game this engine plays whole has no past", async () => {

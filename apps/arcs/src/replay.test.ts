@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Campaign } from "./campaign.ts";
 import { hard } from "./hard.ts";
 import { SETUPS } from "./map.ts";
 import { replay, undoTo, unseized } from "./replay.ts";
@@ -31,6 +32,14 @@ test("a campaign the bots played replays from its log", () => {
   const setup = { players: 3, seed: 3, bots: Array(3).fill("default"), campaign: true };
   const { made } = replay(setup, []);
   assert.equal(replay({ ...setup, bots: [false, false, false] }, made).n, made.length);
+});
+
+test("Campaign Kit One is each game's own choice, and its campaign replays from its log", () => {
+  const setup = { players: 3, seed: 3, bots: ["default", "default", "default"], campaign: true };
+  const [today, kit] = [replay(setup, []), replay({ ...setup, kit: true }, [])];
+  assert.deepEqual([(today.game as Campaign).kit, (kit.game as Campaign).kit], [false, true]);
+  assert.notDeepEqual(kit.made, today.made);
+  assert.equal(replay({ ...setup, kit: true }, kit.made).game.winner, kit.game.winner);
 });
 
 test("a bot that throws plays as Medium", (t) => {

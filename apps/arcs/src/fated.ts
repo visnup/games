@@ -1,5 +1,5 @@
 import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
-import { type Campaign, type Deal, KIT, proposal } from "./campaign.ts";
+import { type Campaign, type Deal, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { B_FATES, C_FATES } from "./fates.ts";
@@ -1007,12 +1007,12 @@ Object.assign(TRY, {
    */
   leave2(g, d) {
     const c = g as Campaign;
-    if (KIT && c.era === 1 && c.chapter === 2) return first(d, "leave");
+    if (c.kit && c.era === 1 && c.chapter === 2) return first(d, "leave");
   },
   /** Campaign Kit One's Pathfinder, whose Uncover is an Influence action: with its Flagship where it can uncover, it leads or follows for an Influence pip. */
   survey(g, d) {
     const c = g as Campaign;
-    if (!KIT || c.era !== 2 || c.opened) return;
+    if (!c.kit || c.era !== 2 || c.opened) return;
     const can: Choice[] = [];
     c.uncoverable(d.seat, can);
     if (!can.length) return;
@@ -1495,6 +1495,7 @@ function toward(c: Campaign, d: Decision, goal: (s: number) => boolean, ok: (o: 
 /** Campaign Kit One's new choices, for every Fate. Only the Founder's `leave` goes Outlaw on a declare. */
 const kit: Step = (g, d) => {
   const c = g as Campaign;
+  if (!c.kit) return;
   const t = c.stack.at(-1)!;
   const power = (seat: number) => c.players[seat].power;
   switch (t.t) {
@@ -1539,7 +1540,7 @@ Object.assign(FATED, {
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
-if (KIT) FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
+FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);
 

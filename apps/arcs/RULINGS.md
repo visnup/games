@@ -313,7 +313,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 
 ## Campaign Kit One
 
-Campaign Kit One plays with `KIT=1`. The user ruled on 2026-12-14:
+A campaign made with `kit` plays Campaign Kit One. The user ruled on 2026-12-14:
 
 - The kit's Vox cards replace every copy with their id, the Fate sets' copies included.
 - Free States Revolt's securer picks how many resources to gain.

@@ -223,7 +223,7 @@ A kept B Fate goes on to its Act III objective, and a kept A Fate too. Hard agai
 
 ## Campaign Kit One
 
-Campaign Kit One is Buried Giant's November 2026 print-and-play update to the Blighted Reach. It changes the core cards: titles, Summits, the Imperial Policies, the Council's timing and Guild Envoys Convene. It also tweaks about a dozen Fates. The simulator plays it behind an option, off by default. Everything above, and all of people's numbers, are on today's cards. `RULINGS.md` lists the kit readings nobody has confirmed yet.
+Campaign Kit One is Buried Giant's November 2026 print-and-play update to the Blighted Reach. It changes the core cards: titles, Summits, the Imperial Policies, the Council's timing and Guild Envoys Convene. It also tweaks about a dozen Fates. The lobby offers it as an option on a campaign, off by default. Everything above, and all of people's numbers, are on today's cards. `RULINGS.md` lists the kit readings nobody has confirmed yet.
 
 These numbers compare the two rule sets with the Fate-player in every seat, 5,000 campaigns each, on 2026-12-15. A Fate held in fewer than about 300 seats tells you nothing. Otherwise a done rate is within 1 to 2.5 points. The kit's Fate-player has two steps of its own, for the Founder and the Pathfinder, described below.
 

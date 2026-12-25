@@ -78,7 +78,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Hold for growth: section 4's bug hunts, section 5's guide and bot research, and section 6's kits.
 
 3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
-   - **The order,** from the user on 2026-12-25. The stalls, the Act summary, and clearer Fates are done. Next, Summit proposals of more than one thing, with the other missing rules (section 2). Then Kit One in the lobby (section 6).
+   - **The order,** from the user on 2026-12-25. The stalls, the Act summary, clearer Fates, and Kit One in the lobby are done. Next, Summit proposals of more than one thing, with the other missing rules (section 2).
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 
@@ -223,15 +223,15 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 
 ## 6. Beyond the Reach
 
-The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in behind `KIT=1`, off by default (`history/kit.md`). Today's cards stay the default until the next kit that updates the Fates.
+The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in, and the lobby offers them on a campaign, off by default (`history/kit.md`). Today's cards stay the default until the next kit that updates the Fates.
 
-1. **Kit One.** The user brought it back on 2026-12-25, last in the campaign's order (section 3, step 3). It would draw players.
-   - Online: only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game, so campaigns in progress keep their rules. Then the board shows its Probate and Senior Regent titles (`probate`, `senior`), the new card text, and card images if we can get them. Offer it as a beta with Medium bots until Hard has had a run with it.
+1. **Kit One.** In the lobby as a beta since 2026-12-25.
+   - Card images. The changed cards show their words, since Buried Giant's CDN has no images of them. The Tabletop Simulator sheets in the kit's zip have the art. Hosting it is the user's call, with Buried Giant's blessing (section 3, step 2).
    - The user confirms the open readings in `RULINGS.md`, Campaign Kit One.
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
-   - Hard with the kit: no run yet, no lobby option, and `redeal` unchecked against the kit's hidden state.
+   - Hard with the kit: a first run of 480 campaigns against Medium is under way (2026-12-25). Its `value` model has never seen the kit.
 2. **Open conflicts.** The new Pirate setup has 5 Rumors, and the engine has 4. The Radical and the Boss share ids between the PDF and the TTS sheet. The Edenlord's box reads as Tycoon or Tyrant.
 3. **Extract the cards** (medium). A script turns `pdftotext -raw` into YAML. Kit Three's `BC GUILD 01` ids collide with today's `BC` ids. No CDN has the images.
 4. **Kit Three's base-game content,** each with a test per card: the alternate Court deck, 10 leaders drafted two to a player with the Family Heirlooms and "Search the Archives", 6 Reach Politics cards, and 4 Reach Features that change the map. Its Brainbox and Underworld Goons make a Mandate's copy worth more than its pivot, so bots must weigh both.

@@ -102,7 +102,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { leaders, lores = 1, campaign, split } = settings;
+  const { leaders, lores = 1, campaign, kit, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -233,6 +233,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             onChange={(e) => set({ campaign: e.target.checked, ...(e.target.checked && { bots: settings.bots.map((k) => (k === "easy" ? "default" : k)) }) })}
           />
         </label>
+        {campaign && (
+          <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75" title="Buried Giant's 2026 print-and-play update to the campaign's cards">
+            Campaign Kit One (beta)
+            <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
+          </label>
+        )}
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
@@ -259,7 +265,21 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         <button
           className="primary mt-5 w-full py-2 text-lg"
           disabled={total < 2 || total > seats}
-          onClick={() => start({ table, players: players.map((p) => p._id), bots, leaders, lores: leaders && lores > 1 ? lores : undefined, campaign, split, card, hints, versions: JSON.parse(process.env.VERSIONS!) })}
+          onClick={() =>
+            start({
+              table,
+              players: players.map((p) => p._id),
+              bots,
+              leaders,
+              lores: leaders && lores > 1 ? lores : undefined,
+              campaign,
+              kit: campaign && kit,
+              split,
+              card,
+              hints,
+              versions: JSON.parse(process.env.VERSIONS!),
+            })
+          }
         >
           Start {total}-player game
         </button>
