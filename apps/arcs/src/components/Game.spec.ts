@@ -387,4 +387,6 @@ test("a table shares one feedback chat, and a reply badges it", async ({ browser
   await a.goto("/-/dashboard?tab=feedback");
   await a.getByRole("button", { name: "Thanks!" }).first().click();
   for (const words of [text, "Fixed!"]) await expect(a.getByText(words, { exact: true })).toBeVisible();
+  await a.getByRole("button", { name: "Resolve" }).click();
+  await expect(a.getByRole("button", { name: "Reopen" })).toBeVisible();
 });

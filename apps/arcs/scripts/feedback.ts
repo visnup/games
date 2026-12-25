@@ -4,10 +4,13 @@ import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, all: { type: "boolean" } } });
-type Chat = { link: string; people: { seat: number; name?: string }[]; messages: { at: number; text: string; seat?: number; pick?: number; rating?: "up" | "down" }[] };
+type Chat = { link: string; resolved?: number; people: { seat: number; name?: string }[]; messages: { at: number; text: string; seat?: number; pick?: number; rating?: "up" | "down" }[] };
 const chats: Chat[] = JSON.parse(execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "chats:all"], { encoding: "utf8", maxBuffer: 1 << 26 }));
 chats.sort((a, b) => b.messages.at(-1)!.at - a.messages.at(-1)!.at);
-const open = chats.filter((c) => c.messages.findLast((m) => m.text)?.seat !== undefined);
+const open = chats.filter((c) => {
+  const last = c.messages.findLast((m) => m.text);
+  return last?.seat !== undefined && last.at > (c.resolved ?? 0);
+});
 console.log(`${open.length} waiting for a reply, of ${chats.length} kept\n`);
 for (const { link, people, messages } of args.all ? chats : open) {
   console.log(`https://arcs.place${link}`);

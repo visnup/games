@@ -101,6 +101,8 @@ export default defineSchema({
     messages: v.array(v.object(message)),
     /** When each seat last read it, or 0. */
     seen: v.array(v.number()),
+    /** When the owner marked it as needing no reply. A later message needs one again. */
+    resolved: v.optional(v.number()),
   }).index("byGame", ["game"]),
   // TODO: drop once `chats:migrate` has run on production.
   feedback: defineTable({

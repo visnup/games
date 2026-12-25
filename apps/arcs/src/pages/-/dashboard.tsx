@@ -46,10 +46,10 @@ const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 type Failure = FunctionReturnType<typeof api.errors.list>[number];
 type Talks = FunctionReturnType<typeof api.chats.list>[number];
-/** Someone at the table had the last word. A bare 👍 or 👎 needs no reply. */
+/** Someone at the table had the last word, and you haven't resolved it since. A bare 👍 or 👎 needs no reply. */
 const unanswered = (c: Talks) => {
   const last = c.messages.findLast((m) => m.text);
-  return !!last && last.seat !== undefined;
+  return !!last && last.seat !== undefined && last.at > (c.resolved ?? 0);
 };
 /** How many seats, the people with names, then the bots by level: "3p: Ann, 2H". One unnamed person against one level is "4p: Hard". */
 const seated = (g: Row) => {
@@ -682,7 +682,9 @@ const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)
 /** One game's chat, and a box to reply, saved with `?k=`. A line shows the time after an hour's gap, and the pick on screen when it changes. Pulling left shows each message's time, then snaps back. */
 function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => Promise<void> }) {
   const send = useMutation(api.chats.reply);
-  const router = useRouter();
+  const resolve = useMutation(api.chats.resolve);
+  const k = String(useRouter().query.k ?? "");
+  const waiting = unanswered(c);
   const [edit, setEdit] = useState(false);
   const last = lastSaid(c);
   const readers = c.people.filter((p) => c.seen[p.seat] >= last.at);
@@ -730,6 +732,14 @@ function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => P
               );
             }}
           />
+          {(waiting || (c.resolved && last.seat !== undefined)) && (
+            <p className="m-0 mt-1 text-right text-xs">
+              {!waiting && <span className="opacity-60">Resolved · </span>}
+              <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => void resolve({ id: c._id, resolved: waiting, k }).then(reload)}>
+                {waiting ? "Resolve" : "Reopen"}
+              </button>
+            </p>
+          )}
           {last.seat === undefined && (
             <p className="m-0 mt-1 text-right text-xs">
               <span className="opacity-60">{readers.length ? `Seen${c.people.length > 1 ? ` by ${readers.map((p) => named(c, p.seat)).join(", ")}` : ` ${time(c.seen[readers[0].seat])}`}` : "Not seen yet"} · </span>
@@ -748,7 +758,7 @@ function Talk({ c, back, reload }: { c: Talks; back: () => void; reload: () => P
           focus={edit}
           initial={edit ? last.text : ""}
           onSend={(text) =>
-            send({ id: c._id, text, edit, k: String(router.query.k ?? "") })
+            send({ id: c._id, text, edit, k })
               .then(reload)
               .then(() => setEdit(false))
           }

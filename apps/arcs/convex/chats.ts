@@ -92,6 +92,15 @@ export const reply = mutation({
   },
 });
 
+/** Marks chat `id` as needing no reply, or undoes that, as the site's owner. */
+export const resolve = mutation({
+  args: { id: v.id("chats"), resolved: v.boolean(), k: v.string() },
+  handler: async ({ db }, { id, resolved, k }) => {
+    owner(k);
+    await db.patch("chats", id, { resolved: resolved ? Date.now() : undefined });
+  },
+});
+
 // TODO: drop once it has run on production, with the `feedback` table. Copies each piece of feedback into its game's chat, and returns those it couldn't place.
 export const migrate = internalMutation({
   args: {},
