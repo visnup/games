@@ -101,7 +101,7 @@ export function Chat({ thread, site = false }: { thread: { text: string; reply?:
         .map(
           ({ words, own }, i) =>
             words && (
-              <p key={i} className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "self-end rounded-br-sm bg-accent text-black" : "rounded-bl-sm bg-white/15"}`}>
+              <p key={i} className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "self-end rounded-br-sm bg-white/20" : "rounded-bl-sm bg-black/30"}`}>
                 {words}
               </p>
             ),
