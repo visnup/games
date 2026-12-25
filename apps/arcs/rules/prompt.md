@@ -48,14 +48,15 @@ Precedence, highest first:
 2. Find every FAQ answer on the card, and on the rules you quoted.
 3. List each reading the words allow.
 4. Pick one by the precedence above and the words' glossary meanings. Say which text decides it.
-5. If the texts leave two readings open, say so. Don't break the tie by what seems fun or balanced.
+5. When the call is tight, consider the theme. Ask what the Fate, card or situation is about, and which reading fits it. Take the theme from the corpus: the Fate's objectives, its grand ambitions, its other cards and their names. Say what each reading would mean in play for that Fate. Theme only chooses between readings the words allow. It never overrides a text.
+6. If two readings are still open after that, say so. Don't break the tie by what seems fun or balanced.
 
 ## The answer
 
 - **Question**, restated in one sentence.
 - **Texts**, quoted with sources.
 - **Ruling**, in one or two sentences.
-- **Basis**: one of "the text decides it", "the FAQ decides it", "a reading of the text", "open" or "open, no text". For an open ruling, give the one question the user should answer, with the readings as options.
+- **Basis**: one of "the text decides it", "the FAQ decides it", "a reading of the text", "the theme tips it", "open" or "open, no text". For an open ruling, give the one question the user should answer, with the readings as options and what each means in play.
 - **Test**: the ruling as a test case in plain words. Give the setup, the action and what must be true after, with card ids. Name it `<id> <ability name>`.
 
 Write one fact per sentence.

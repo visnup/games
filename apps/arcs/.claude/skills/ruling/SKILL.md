@@ -19,8 +19,8 @@ description: Rule on an Arcs rules question from the published texts, with an ag
 
 ## After
 
-- An answer with a basis other than "open" settles the question. Record it in `RULINGS.md` as a reading from the texts, with the deciding quote.
-- Bring the user open rulings one at a time, as the agent's question with its readings as options.
+- An answer with a basis other than "open" settles the question. Record it in `RULINGS.md` as a reading from the texts, with the deciding quote. When the theme tipped it, say so and give the theme.
+- Bring the user open rulings one at a time, as the agent's question with its readings as options. Say what the Fate or card is about, and what each reading means in play.
 - Write the agent's test into `src/*.test.ts` before you look at the engine's code for it. Name the test as the agent named it. Then run it. A failing test is a bug, and its fix cites the ruling.
 - A fix that changes an existing test's expected value needs a ruling first.
 - Record in `history/` that a ruling found the bug.
