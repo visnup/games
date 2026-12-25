@@ -2,6 +2,7 @@
 
 @theme {
   /* The game sets FM Bolyar Pro for titles and Neue Kabel for text. Optima Bold in caps and Avenir are the nearest that ship with Apple systems. */
+  --color-gold: #f2b134;
   --font-display: Optima, Candara, "Noto Sans", source-sans-pro, sans-serif;
   --font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
   --font-numbers: Bahnschrift, "DIN Alternate", "Franklin Gothic Medium", "Nimbus Sans Narrow", sans-serif-condensed, sans-serif;
@@ -19,7 +20,7 @@
     /* past the map's edge, and through its rifts */
     --void: #0c0a1c;
     --seat: rgb(255 255 255 / 0.06);
-    --accent: #f2b134;
+    --accent: var(--color-gold);
     --shadow: 0 4px 16px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }

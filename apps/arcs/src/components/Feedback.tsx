@@ -5,11 +5,11 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { SEAT_NAMES, SEATS } from "./seats";
 
 type Message = Doc<"chats">["messages"][number];
-/** Your seat in a game, for its chat, and everyone's names by seat. */
-export type Place = { game: Id<"games">; player: Id<"players">; seat: number; names: (string | undefined)[] };
+/** Your seat in a game, for its chat, and everyone's names by seat. `shared` when other people sit there too. */
+export type Place = { game: Id<"games">; player: Id<"players">; seat: number; names: (string | undefined)[]; shared: boolean };
 
 /** A 👍 or 👎 for a finished game, saved on its click, then any words. */
-export function Rate({ place: { game, player }, pick }: { place: Place; pick: number }) {
+export function Rate({ place: { game, player, shared }, pick }: { place: Place; pick: number }) {
   const send = useMutation(api.chats.send);
   const [rating, setRating] = useState<"up" | "down">();
   const [sent, setSent] = useState(false);
@@ -37,11 +37,12 @@ export function Rate({ place: { game, player }, pick }: { place: Place; pick: nu
         </span>
         {rating && <span className="opacity-75">Saved, thanks!</span>}
       </div>
-      {rating && <Composer label="Your feedback" placeholder="What would you change?" onSend={(text) => send({ game, player, pick, text }).then(() => setSent(true))} />}
+      {rating && <Composer label="Your feedback" note={shared && SHARED} placeholder="What would you change?" onSend={(text) => send({ game, player, pick, text }).then(() => setSent(true))} />}
     </div>
   );
 }
 
+const SHARED = "The other players can see this chat too.";
 export const THUMBS = { up: "👍", down: "👎" };
 
 /** A chat's messages as bubbles, those from seat `you`, or the site's without one, on the right. `names` are the people's by seat, to label the others'. `above` goes over a message, given the one before it. With `time`, each one's time sits past the right edge, for a scroller to reveal. */
@@ -71,7 +72,7 @@ export function Bubbles({ messages, you, names, above, time }: { messages: Messa
   );
 }
 
-/** The chats at `places` that anyone has started, each with your place and how many messages you haven't read, and a function that marks a place's read. */
+/** The chats at `places` that anyone has started, each with your place and whether it has messages you haven't read, and a function that marks a place's read. */
 export function useChats(places: Place[]) {
   const games = places.map((p) => p.game).filter((g) => g !== ("test" as string));
   const chats = useQuery(api.chats.get, games.length ? { games } : "skip") ?? [];
@@ -79,17 +80,36 @@ export function useChats(places: Place[]) {
   return [
     chats.map(({ game, messages, seen }) => {
       const place = places.find((p) => p.game === game)!;
-      return { place, messages, unread: messages.filter((m) => m.seat !== place.seat && m.at > seen[place.seat]).length };
+      return { place, messages, unread: messages.some((m) => m.seat !== place.seat && m.at > seen[place.seat]) };
     }),
     ({ game, player }: Place) => void see({ game, player }),
   ] as const;
 }
 
-/** A count of unread messages. */
-export const Unread = ({ n }: { n: number }) => n > 0 && <span className="font-numbers ml-1 rounded-full bg-accent px-1.5 text-black">{n}</span>;
+/** `children`, with a gold dot at the top right while there are unread messages. */
+export const Unread = ({ on, children }: { on: boolean; children: ReactNode }) => (
+  <span className="relative">
+    {children}
+    {on && <span role="img" aria-label="New messages" className="absolute -top-0.5 -right-2 size-2 rounded-full bg-gold" />}
+  </span>
+);
 
 /** A chat's input. Enter sends, and Shift+Enter starts a new line. A message that fails to send comes back with the reason. */
-export function Composer({ label, placeholder, initial = "", focus, onSend }: { label: string; placeholder: string; initial?: string; focus?: boolean; onSend: (text: string) => Promise<unknown> }) {
+export function Composer({
+  label,
+  note,
+  placeholder,
+  initial = "",
+  focus,
+  onSend,
+}: {
+  label: string;
+  note?: ReactNode;
+  placeholder: string;
+  initial?: string;
+  focus?: boolean;
+  onSend: (text: string) => Promise<unknown>;
+}) {
   const [text, setText] = useState(initial);
   const [error, setError] = useState("");
   const submit = () => {
@@ -114,12 +134,13 @@ export function Composer({ label, placeholder, initial = "", focus, onSend }: { 
       <button type="submit" className="px-3 py-1.5 text-sm" disabled={!text.trim()}>
         Send
       </button>
+      {note && <p className="m-0 w-full px-3 text-xs opacity-60">{note}</p>}
     </form>
   );
 }
 
 /** A game's chat, with a box to say more. What you say is saved with `pick`. */
-export function Chat({ messages, place: { game, player, seat, names }, pick, focus }: { messages: Message[]; place: Place; pick?: number; focus?: boolean }) {
+export function Chat({ messages, place: { game, player, seat, names, shared }, pick, focus }: { messages: Message[]; place: Place; pick?: number; focus?: boolean }) {
   const send = useMutation(api.chats.send);
   return (
     <>
@@ -128,7 +149,7 @@ export function Chat({ messages, place: { game, player, seat, names }, pick, foc
           <Bubbles messages={messages} you={seat} names={names} />
         </div>
       )}
-      <Composer label="Your feedback" placeholder={messages.length ? "Reply" : "What happened?"} focus={focus} onSend={(text) => send({ game, player, pick, text })} />
+      <Composer label="Your feedback" note={shared && SHARED} placeholder={messages.length ? "Reply" : "What happened?"} focus={focus} onSend={(text) => send({ game, player, pick, text })} />
     </>
   );
 }

@@ -317,7 +317,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   const [self] = useState(() => (seat >= 0 ? seat : saved.seats.findIndex((s) => "player" in s && s.player === localStorage.getItem(`player ${saved.table}`))));
   const [place] = useState(() => {
     const player = me ?? (localStorage.getItem(`player ${saved.table}`) as Id<"players"> | null);
-    return player && self >= 0 ? { game: saved._id, player, seat: self, names: [] } : undefined;
+    return player && self >= 0 ? { game: saved._id, player, seat: self, names: [], shared: saved.seats.filter((s) => "player" in s).length > 1 } : undefined;
   });
   const [[chat], see] = useChats(place ? [place] : []);
   const [studied, setStudied] = useState(() => Math.max(0, self >= 0 ? self : saved.seats.findIndex((s) => "player" in s)));
@@ -375,7 +375,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
       left={left !== null && !picks.slice(left, at).some((p) => p.seat === seat) ? left : null}
       view={(k) => setViewing(k === viewing || (k === at - 1 && !back.includes(k)) ? null : k)}
       onFeedback={place && (() => setFeedback(true))}
-      unread={feedback ? 0 : (chat?.unread ?? 0)}
+      unread={!feedback && !!chat?.unread}
     />
   );
   const result = ended(game, who);
@@ -828,7 +828,7 @@ function Log({
   viewing: number | null;
   view: (k: number) => void;
   onFeedback?: () => void;
-  unread: number;
+  unread: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [folded, setFolded] = useStored("foldLog");
@@ -862,11 +862,11 @@ function Log({
   const bold = (k: number) => k >= first && k <= newest && picks[k].seat === picks[first].seat;
   return (
     <section className={`flex flex-col ${folded ? "" : "max-h-96 min-h-48 min-[900px]:max-h-none min-[900px]:flex-1"}`}>
-      <h2 className="label m-0 mb-1 flex items-center gap-3">
-        <button className="flex-1 bg-transparent p-0 text-left text-inherit" onClick={() => setFolded(!folded)}>
+      <h2 className="label m-0 mb-1 flex items-center gap-3 opacity-100">
+        <button className="flex-1 bg-transparent p-0 text-left text-inherit opacity-75" onClick={() => setFolded(!folded)}>
           Log
         </button>
-        <Link href="/" title="Home" className="text-inherit opacity-75 hover:opacity-100">
+        <Link href="/" title="Home" className="text-inherit opacity-55 hover:opacity-100">
           {/* Phosphor's house (MIT, github.com/phosphor-icons/core) */}
           <svg viewBox="0 0 256 256" className="block size-4" fill="currentColor">
             <path d="M222.14,105.85l-80-80a20,20,0,0,0-28.28,0l-80,80A19.86,19.86,0,0,0,28,120v96a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V164h24v52a12,12,0,0,0,12,12h64a12,12,0,0,0,12-12V120A19.86,19.86,0,0,0,222.14,105.85ZM204,204H164V152a12,12,0,0,0-12-12H104a12,12,0,0,0-12,12v52H52V121.65l76-76,76,76Z" />
@@ -876,17 +876,16 @@ function Log({
           href="https://buriedgiant.visnup.com/arcs"
           target="_blank"
           rel="noopener"
-          className="font-sans text-xs font-medium tracking-normal text-inherit normal-case no-underline opacity-75 [font-variant-caps:normal] hover:opacity-100"
+          className="font-sans text-xs font-medium tracking-normal text-inherit normal-case no-underline opacity-55 [font-variant-caps:normal] hover:opacity-100"
         >
           Rules
         </a>
         {onFeedback && (
-          <button className="bg-transparent p-0 font-sans text-xs font-medium tracking-normal text-inherit normal-case opacity-75 [font-variant-caps:normal] hover:opacity-100" onClick={onFeedback}>
-            Send feedback
-            <Unread n={unread} />
+          <button className={`bg-transparent p-0 font-sans text-xs font-medium tracking-normal text-inherit normal-case [font-variant-caps:normal] hover:opacity-100 ${unread ? "" : "opacity-55"}`} onClick={onFeedback}>
+            <Unread on={unread}>Send feedback</Unread>
           </button>
         )}
-        <button className="bg-transparent p-0 text-inherit" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
+        <button className="bg-transparent p-0 text-inherit opacity-75" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
           <svg viewBox="0 0 16 16" className={`block size-4 ${folded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 6l5 5 5-5" />
           </svg>

@@ -68,9 +68,8 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
             )}
             {last && (
               <details className="col-span-full pb-1" onToggle={(e) => e.currentTarget.open && here.forEach((c) => c.unread && see(c.place))}>
-                <summary className="cursor-pointer opacity-75 hover:opacity-100">
-                  Your feedback
-                  <Unread n={here.reduce((n, c) => n + c.unread, 0)} />
+                <summary className={`cursor-pointer hover:opacity-100 ${here.some((c) => c.unread) ? "" : "opacity-75"}`}>
+                  <Unread on={here.some((c) => c.unread)}>Your feedback</Unread>
                 </summary>
                 <div className="py-2">
                   {here.slice(0, -1).map((c) => (
@@ -98,7 +97,12 @@ export default function Home() {
     .map((t, i) => {
       const g = about?.[i];
       const me = localStorage.getItem(`player ${t.table}`) as Id<"players"> | null;
-      const places = (me && g?.games.map(({ id, seats }) => ({ game: id, player: me, seat: seats.findIndex((s) => s.id === me), names: seats.map((s) => s.name) })).filter((p) => p.seat >= 0)) || [];
+      const places =
+        (me &&
+          g?.games
+            .map(({ id, seats }) => ({ game: id, player: me, seat: seats.findIndex((s) => s.id === me), names: seats.map((s) => s.name), shared: seats.filter((s) => s.id).length > 1 }))
+            .filter((p) => p.seat >= 0)) ||
+        [];
       return { ...t, places, ...(g && summary(g, me)) };
     })
     .toSorted((a, b) => +!!b.yours - +!!a.yours);

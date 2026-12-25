@@ -354,24 +354,26 @@ test("a table shares one feedback chat, and a reply badges it", async ({ browser
   await a.goto(table);
   await b.goto(table);
   await a.getByRole("button", { name: "Start 4-player game" }).click();
-  const link = (p: Page) => p.getByRole("button", { name: "Send feedback" });
+  const link = (p: Page) => p.getByRole("button", { name: /^Send feedback/ });
+  const dot = (p: Page) => link(p).getByRole("img", { name: "New messages" });
   const box = (p: Page) => p.getByRole("textbox", { name: "Your feedback" });
   const close = (p: Page) => p.getByTitle("Close", { exact: true }).click();
   await link(a).click();
+  await expect(a.getByText("The other players can see this chat too.")).toBeVisible();
   const text = randomUUID();
   await box(a).fill(text);
   await box(a).press("Enter");
   await expect(a.getByText(text)).toBeVisible();
   await expect(box(a)).toHaveValue("");
-  await expect(link(b)).toHaveText("Send feedback1");
+  await expect(dot(b)).toBeVisible();
   await link(b).click();
   await expect(b.getByText(text)).toBeVisible();
   await close(b);
-  await expect(link(b)).toHaveText("Send feedback");
+  await expect(dot(b)).toBeHidden();
   await close(a);
   await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:reply", JSON.stringify({ text, reply: "Fixed!" })]);
   for (const p of [a, b]) {
-    await expect(link(p)).toHaveText("Send feedback1");
+    await expect(dot(p)).toBeVisible();
     await expect(p.getByText("Fixed!")).toBeHidden();
   }
   await link(b).click();
