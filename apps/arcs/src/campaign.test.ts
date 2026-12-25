@@ -556,6 +556,39 @@ test("Passage Storms attached to a Court card resolves its Crisis before its hos
   assert.deepEqual([g.attachments.some((x) => x.card.id === "F2206"), g.courtDeck[1].id], [false, "F2206"]);
 });
 
+// rule 5.2.3.1: "take the initiative marker and lay it down to show it is seized"
+test("Passage Storms drawn after a seize is the seizer's to attach", () => {
+  const g = start();
+  g.seized = 2;
+  g.courtDeck.unshift(FATE_CARDS.F2206);
+  g.stack = [];
+  g.refill(g.court.length);
+  assert.deepEqual(g.stack, [{ t: "storms", seat: 2 }]);
+});
+
+test("Lords Gain Power, after a round: a Lord who secures Song of Freedom and seizes leads next, and both others follow", () => {
+  const g = start();
+  const x = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0 && b.kind === "city"));
+  g.seats[cluster(x)] = [x, g.buildings[x].findIndex((b) => b?.owner === 0 && b.kind === "city")];
+  g.court[0] = { card: CAMPAIGN_COURT.find((c) => c.id === "CC14")!, agents: [2, 0, 0] };
+  g.courts = [{ card: g.court[0].card, fief: cluster(x) }];
+  g.initiative = 2;
+  g.stack = [{ t: "lead" }, { t: "lords", cluster: cluster(x) }];
+  g.decision();
+  g.apply({ kind: "secure", card: 0 });
+  g.apply(g.decision()!.options.find((o) => o.kind === "liberate")!);
+  g.decision();
+  g.apply({ kind: "initiative" });
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, g.stack.at(-1)!.t], [0, "lead"]);
+  // the Lord who passes instead gives the marker on, seize and all
+  const passed = g.clone();
+  passed.apply({ kind: "pass" });
+  assert.deepEqual([passed.decision()!.seat, passed.seized], [1, null]);
+  g.apply(d.options.find((o) => o.kind === "lead")!);
+  assert.deepEqual([g.stack.flatMap((t) => (t.t === "follow" ? [t.seat] : [])).reverse(), g.seized], [[1, 2], null]);
+});
+
 test("Passage Storms: When Drawn, the player with initiative attaches it to a Court card, and the slot draws again", () => {
   const g = start();
   g.courtDeck.unshift(FATE_CARDS.F2206);
@@ -785,6 +818,7 @@ test("Extortion counts the play area and discards off the board, not from frozen
 test("Partisan: seizing Provokes Outrage instead of discarding a card; getting the initiative advances 1, and an ambition won without its Outrage 2", () => {
   const g = start("F6");
   g.initiative = 1;
+  g.lead = g.players[1].hand[0]; // a seize in a round
   g.stack = [{ t: "seize", seat: 0 }];
   assert.deepEqual(kinds(g.options(g.stack[0])), ["seize", "outrage"]);
   g.apply({ kind: "outrage", resource: "weapon" });

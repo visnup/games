@@ -3917,7 +3917,7 @@ export class Campaign extends Game {
       case "outrage":
         if (t.t !== "seize") break;
         this.stack.pop();
-        this.seized = t.seat;
+        this.seize(t.seat);
         this.log?.(`${t.seat} seizes the initiative`);
         return this.outrage(t.seat, c.resource, null);
       case "parade": {
@@ -5330,7 +5330,7 @@ export class Campaign extends Game {
       this.refill(i);
       if (!this.court.length) return void this.court.splice(i, 0, this.seated(storms));
       this.attachments.push({ under: this.court[Math.min(i, this.court.length - 1)].card, card: storms });
-      this.stack.push({ t: "storms", seat: this.initiative });
+      this.stack.push({ t: "storms", seat: this.initiativeSeat() });
       return;
     } else super.refill(i);
     // Feudal Courts: a Vassal's secure leaves the Court token on the refilled card
@@ -5724,7 +5724,7 @@ export class Campaign extends Game {
       switch (card.id) {
         // Guild Conspiracy: seize the initiative, then the Crisis, in place of the secure's refill
         case "CC12": {
-          if (this.canSeize(seat)) this.seized = seat;
+          if (this.canSeize(seat)) this.seize(seat);
           const k = this.stack.findLastIndex((x) => x.t === "refill");
           const [{ i }] = this.stack.splice(k, 1) as Extract<Task, { t: "refill" }>[];
           this.conspire(i, card);
@@ -6536,6 +6536,7 @@ export class Campaign extends Game {
     this.tattered = [];
     // E. Shift Initiative & Power
     this.initiative = this.ahead()[0];
+    this.seized = null;
     for (const p of this.players) if (p.power > 1) p.power -= Math.floor(p.power / 2);
     this.log?.(`Act ${this.era} ends: objectives ${this.objective.join(" ")}, Power ${this.players.map((p) => p.power).join(" ")}`);
     // F. Choose Fate: 1 new Fate beside their own for a completed objective, 2 new Fates for a failed one

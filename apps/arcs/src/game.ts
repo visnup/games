@@ -661,6 +661,10 @@ export class Game {
         return 0;
     }
   }
+  /** Who has the initiative marker. A seizer takes it at once (rule 5.2.3.1). `initiative` is who led until the round ends. */
+  initiativeSeat() {
+    return this.seized ?? this.initiative;
+  }
   order(): number[] {
     return Array.from({ length: this.n }, (_, i) => (this.initiative + i) % this.n);
   }
@@ -670,6 +674,11 @@ export class Game {
   }
   canSeize(seat: number) {
     return this.seized === null && this.initiative !== seat;
+  }
+  seize(seat: number) {
+    this.seized = seat;
+    // between rounds (an Edict's secure) no round's end will move the marker
+    if (!this.lead) this.initiative = seat;
   }
   /** Sworn Guardians: Rivals can steal only the Guardians themselves. */
   guarded(seat: number) {
@@ -1797,6 +1806,7 @@ export class Game {
         const p = this.players[seat];
         p.hand = without(p.hand, c.card);
         this.lead = c.card;
+        this.seized = null;
         this.round++;
         this.leadNumber = c.card.number;
         this.played.push({ seat, card: c.card, up: true });
@@ -1830,7 +1840,7 @@ export class Game {
                 ? { t: "turn", seat, card: c.card, suit: lead.suit, pips: lead.pips, mode: "pivot" }
                 : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: 1, mode: "pivot" };
         this.stack.push(turn);
-        if (c.mode === "surpass" && c.card.number === 7 && this.seized === null) this.seized = seat;
+        if (c.mode === "surpass" && c.card.number === 7 && this.seized === null) this.seize(seat);
         else this.stack.push({ t: "seize", seat });
         return;
       }
@@ -1840,7 +1850,7 @@ export class Game {
         if (!c.card) return;
         this.players[seat].hand = without(this.players[seat].hand, c.card);
         this.played.push({ seat, card: c.card, up: false });
-        this.seized = seat;
+        this.seize(seat);
         this.log?.(`${seat} seizes the initiative`);
         return;
       }
@@ -2054,7 +2064,7 @@ export class Game {
       case "initiative": {
         const { seat } = t as { seat: number };
         this.stack.pop();
-        this.seized = seat;
+        this.seize(seat);
         this.log?.(`${seat} seizes the initiative`);
         return;
       }
@@ -2124,7 +2134,7 @@ export class Game {
       this.place(seat, c.system, 3);
     } else if (id === "BC16") {
       this.drop(seat, id);
-      this.seized = seat;
+      this.seize(seat);
     } else if (id === "BC17") {
       this.drop(seat, id);
       this.stack.push({ t: "toss", seat, k: 1, tossed: 0 });
@@ -2506,6 +2516,7 @@ export class Game {
       this.stack.push({ t: "endChapter" });
       return;
     }
+    this.seized = null;
     for (let i = 1; i <= this.n; i++) {
       const seat = (this.initiative + i) % this.n;
       if (this.players[seat].hand.length) {
