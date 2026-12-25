@@ -68,6 +68,8 @@ test("a deploy reloads the page, but not during your turn", async ({ page, brows
   const live = await (await page.request.get("/api/version")).json();
   const deploy = async (p: Page, change: object) => {
     await expect(p.getByRole("img", { name: "The map", exact: true })).toBeVisible();
+    // the page's own first check, whose late answer would undo the one below
+    await p.waitForFunction(() => performance.getEntriesByType("resource").some((e) => e.name.endsWith("/api/version")));
     await p.route("**/api/version", (r) => r.fulfill({ json: { ...live, ...change } }), { times: 1 });
     const checked = p.waitForResponse("**/api/version");
     // a page checks at most every 30 seconds
@@ -345,6 +347,7 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
 });
 
 test("a reply reaches someone still in their first game, and their answer joins the thread", async ({ page }) => {
+  test.setTimeout(10e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await page.getByRole("button", { name: "Send feedback" }).click();
