@@ -66,21 +66,22 @@ export function Feedback({ game, me, pick, prompt }: { game: Id<"games">; me?: I
   );
 }
 
-/** Feedback and its replies as chat bubbles, the reader's own on the right: the player's words, or the site's with `site`. */
-export function Bubbles({ thread, site = false }: { thread: { text: string; reply?: string }[]; site?: boolean }) {
+/** Feedback and its replies as chat bubbles, the reader's own on the right: the player's words, or the site's with `site`. With `time`, each one's time sits past the right edge, for a scroller to reveal. */
+export function Bubbles({ thread, site = false, time }: { thread: { text: string; sent?: number; reply?: string; replied?: number }[]; site?: boolean; time?: (t: number) => string }) {
   return (
     <div className="flex flex-col gap-1 text-left">
       {thread
-        .flatMap(({ text, reply }) => [
-          { words: text, own: !site },
-          { words: reply, own: site },
+        .flatMap(({ text, sent, reply, replied }) => [
+          { words: text, at: sent, own: !site },
+          { words: reply, at: replied, own: site },
         ])
         .map(
-          ({ words, own }, i) =>
+          ({ words, at, own }, i) =>
             words && (
-              <p key={i} className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "self-end rounded-br-sm bg-white/20" : "rounded-bl-sm bg-black/30"}`}>
-                {words}
-              </p>
+              <div key={i} className="relative">
+                <p className={`m-0 w-fit max-w-[85%] rounded-2xl px-3 py-1.5 break-words whitespace-pre-wrap ${own ? "ml-auto rounded-br-sm bg-white/20" : "rounded-bl-sm bg-black/30"}`}>{words}</p>
+                {time && at && <span className="absolute top-1/2 left-full -translate-y-1/2 px-4 text-xs whitespace-nowrap tabular-nums opacity-60">{time(at)}</span>}
+              </div>
             ),
         )}
     </div>

@@ -6,6 +6,9 @@ import { owner } from "./owner.js";
 /** When either side last said something. */
 const at = (f: Doc<"feedback">) => Math.max(f._creationTime, f.sent ?? 0, f.replied ?? 0);
 
+/** `f`'s thread, with its newest words and their reply moved to the end. */
+const threaded = ({ thread = [], text, sent, reply, replied }: Doc<"feedback">) => [...thread, { text, sent, reply: reply!, replied: replied! }];
+
 /** Saves feedback and returns its id. With `id`, changes what the same browser sent: a rating saves on its click, and any words come later. Words sent after a reply answer it. */
 export const send = mutation({
   args: {
@@ -22,11 +25,10 @@ export const send = mutation({
     if (!text.trim() && !rating) return;
     const before = id && (await db.get("feedback", id));
     if (before && before.from !== undefined && before.from === from) {
-      const { reply, replied, thread = [] } = before;
       await db.patch("feedback", before._id, {
         text: text.slice(0, 4000),
         ...(pick !== undefined && gameId === before.game && { pick }),
-        ...(reply ? { thread: [...thread, { text: before.text, reply, replied: replied! }], sent: Date.now(), reply: undefined, replied: undefined, seen: undefined } : { rating }),
+        ...(before.reply ? { thread: threaded(before), sent: Date.now(), reply: undefined, replied: undefined, seen: undefined } : { rating }),
       });
       return before._id;
     }
@@ -69,7 +71,7 @@ export const reply = mutation({
   handler: async ({ db }, { id, text, edit, k }) => {
     owner(k);
     const f = (await db.get("feedback", id))!;
-    if (f.reply && !edit) await db.patch("feedback", id, { text: "", thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }] });
+    if (f.reply && !edit) await db.patch("feedback", id, { text: "", sent: undefined, thread: threaded(f) });
     await db.patch("feedback", id, { reply: text.trim() || undefined, replied: Date.now(), seen: undefined });
   },
 });
@@ -100,7 +102,7 @@ export const join = internalMutation({
   handler: async ({ db }, { id, answer }) => {
     const [f, a] = [(await db.get("feedback", id))!, (await db.get("feedback", answer))!];
     if (!f.reply || f.from !== a.from) throw new Error("Not an answer to that reply");
-    await db.patch("feedback", id, { text: a.text, sent: a._creationTime, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }], reply: a.reply, replied: a.replied, seen: a.seen });
+    await db.patch("feedback", id, { text: a.text, sent: a._creationTime, thread: threaded(f), reply: a.reply, replied: a.replied, seen: a.seen });
     await db.delete("feedback", answer);
   },
 });

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
@@ -684,7 +684,7 @@ function conversations(feedback: Note[]) {
 type Conversation = ReturnType<typeof conversations>[number];
 const thumb = (f: Note) => (f.rating ? (f.rating === "up" ? "👍" : "👎") : "");
 
-/** One person's conversation, with each piece's game and time, and a box to reply, saved with `?k=`. */
+/** One person's conversation, and a box to reply, saved with `?k=`. A line names the game when it changes, and the time after an hour's gap. Pulling left shows each message's time, then snaps back. */
 function Talk({ c: { notes, last, name, device }, back, reload }: { c: Conversation; back: () => void; reload: () => Promise<void> }) {
   const send = useMutation(api.feedback.reply);
   const router = useRouter();
@@ -703,17 +703,26 @@ function Talk({ c: { notes, last, name, device }, back, reload }: { c: Conversat
           </span>
         )}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4">
-        <div className="mb-auto py-3">
-          {notes.map((f) => (
-            <Fragment key={f._id}>
-              <p className="m-0 mt-4 mb-2 text-center text-xs opacity-60 first:mt-0">
-                {day(f._creationTime)}, {time(f._creationTime)} · {f.link ? <Link href={f.link}>{f.link}</Link> : f.url}
-              </p>
-              {f.rating && <p className="m-0 mb-1 text-3xl">{thumb(f)}</p>}
-              <Bubbles site thread={[...(f.thread ?? []), { text: f.text, reply: f.reply }]} />
-            </Fragment>
-          ))}
+      <div className="flex min-h-0 flex-1 snap-x snap-mandatory flex-col-reverse overflow-auto overscroll-x-contain px-4 [scrollbar-width:none]">
+        <div className="mb-auto snap-start scroll-ml-4 pb-3">
+          {notes.map((f, i) => {
+            const before = notes[i - 1];
+            const later = !before || f._creationTime - before.at > 3600e3;
+            const moved = (f.link ?? f.url) !== (before?.link ?? before?.url);
+            return (
+              <div key={f._id} className="mt-1">
+                {(later || moved) && (
+                  <p className="m-0 mt-4 mb-2 text-center text-xs opacity-60">
+                    {later && `${day(f._creationTime)}, ${time(f._creationTime)}`}
+                    {later && moved && " · "}
+                    {moved && (f.link ? <Link href={f.link}>{f.link}</Link> : f.url)}
+                  </p>
+                )}
+                {f.rating && <p className="m-0 mb-1 text-3xl">{thumb(f)}</p>}
+                <Bubbles site time={time} thread={[...(f.thread ?? []), f].map((t, i) => (i ? t : { ...t, sent: f._creationTime }))} />
+              </div>
+            );
+          })}
           {last.reply && (
             <p className="m-0 mt-1 text-right text-xs">
               <span className="opacity-60">{last.seen ? `Seen ${time(last.seen)}` : "Not seen yet"} · </span>
