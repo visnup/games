@@ -360,7 +360,7 @@ test("a reply reaches someone still in their first game, and their answer joins 
   const id = await run("test:reply", { text, reply: "Fixed!" });
   const reply = page.getByRole("dialog", { name: "A reply to your feedback" });
   await expect(reply.getByText("Fixed!")).toBeVisible();
-  await reply.getByRole("button", { name: "Answer" }).click();
+  await reply.getByRole("button", { name: "Reply" }).click();
   await reply.getByRole("textbox").fill("Thanks!");
   await send.click();
   await expect(reply).toBeHidden();

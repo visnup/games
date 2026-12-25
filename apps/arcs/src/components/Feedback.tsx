@@ -129,14 +129,14 @@ export function Replies({ game, tables }: { game?: Id<"games">; tables?: string[
         <Chat thread={r.thread} />
       </div>
       {answering ? (
-        <Feedback key={r._id} id={r._id} game={game} focus prompt="Your answer:" onSent={close} />
+        <Feedback key={r._id} id={r._id} game={game} focus prompt="Your reply:" onSent={close} />
       ) : (
-        <div className="flex gap-2">
-          <button className="primary flex-1 py-1.5" onClick={close}>
-            Got it
+        <div className="flex items-center justify-between">
+          <button className="bg-transparent p-0 text-inherit underline opacity-75 hover:opacity-100" onClick={() => setAnswering(true)}>
+            Reply
           </button>
-          <button className="flex-1 py-1.5" onClick={() => setAnswering(true)}>
-            Answer
+          <button className="primary px-4 py-1.5" onClick={close}>
+            Close
           </button>
         </div>
       )}
