@@ -1,4 +1,3 @@
-import type { Speed } from "kit/speed.ts";
 import { arrange, type Area, reach } from "./arrange.ts";
 import { useId, useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
@@ -7,7 +6,6 @@ import { cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE } from "../map.ts";
 import { outfitted, place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
-import { SpeedSelect } from "./SpeedSelect";
 import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 /** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
@@ -1158,8 +1156,6 @@ export function MapMenu({
   setCounts,
   planets,
   setPlanets,
-  speed,
-  setSpeed,
 }: {
   all: boolean;
   setAll?: (all: boolean) => void;
@@ -1169,8 +1165,6 @@ export function MapMenu({
   setCounts: (counts: boolean) => void;
   planets: boolean;
   setPlanets: (planets: boolean) => void;
-  speed: Speed;
-  setSpeed: (speed: Speed) => void;
 }) {
   const id = useId();
   const [at, setAt] = useState({ top: 0, right: 0 });
@@ -1205,10 +1199,6 @@ export function MapMenu({
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={invert} onChange={(e) => setInvert(e.target.checked)} />
           Invert scroll zoom
-        </label>
-        <label className="flex items-center justify-between gap-2">
-          Show others’ plays one at a time
-          <SpeedSelect speed={speed} setSpeed={setSpeed} className="px-1 py-0.5" />
         </label>
       </div>
     </div>

@@ -195,7 +195,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     return { picks: kept, now: chapterOf(end) };
   }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
-  const [speed, setSpeed] = useState(() => pace ?? stepSpeed());
+  const [speed] = useState(() => pace ?? stepSpeed());
   const step = SPEEDS[speed];
   const seen = me && saved._id !== "test" ? `seen ${saved._id}` : null;
   /** The pick to resume from: the last this browser showed, else your last. */
@@ -448,22 +448,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
             className="pointer-events-auto absolute! inset-0 bg-(--void) min-[640px]:fixed!"
             invert={invert}
             controls={
-              <MapMenu
-                all={all}
-                setAll={game.setup.blocked.length > 0 ? setAll : undefined}
-                invert={invert}
-                setInvert={setInvert}
-                counts={counts}
-                setCounts={setCounts}
-                planets={planets}
-                setPlanets={setPlanets}
-                speed={speed}
-                setSpeed={(s) => {
-                  // while it's off, `shown` stays behind
-                  setShown(at);
-                  setSpeed(s);
-                }}
-              />
+              <MapMenu all={all} setAll={game.setup.blocked.length > 0 ? setAll : undefined} invert={invert} setInvert={setInvert} counts={counts} setCounts={setCounts} planets={planets} setPlanets={setPlanets} />
             }
           >
             <Map
