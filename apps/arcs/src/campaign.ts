@@ -274,6 +274,8 @@ export type CampaignTask =
   | { t: "looms"; seat: number; keep?: true }
   | { t: "anger"; seat: number; rolled: number }
   | { t: "edict"; id: "F1412" | "F1510" }
+  /** Rebuke of the Empaths with too little Psionic: `left` of the players `among` gain 1. */
+  | { t: "empaths"; seat: number; among: number[]; left: number }
   | { t: "balk"; seat: number }
   | { t: "feast"; seat: number }
   | { t: "agenda"; seat: number }
@@ -2728,6 +2730,7 @@ export class Campaign extends Game {
         return out.length ? out : null;
       }
       case "tiebreak":
+      case "empaths":
         return t.among.map((seat): Choice => ({ kind: "anoint", seat }));
       case "rogue": {
         const out: Choice[] = [];
@@ -3653,8 +3656,11 @@ export class Campaign extends Game {
               this.supply[r]++;
             });
             if (p.outrage.includes("psionic") && this.knows(seat, "F1403")) [this.supply.psionic, this.well] = [this.supply.psionic + this.well, 0];
-            if (!p.outrage.includes("psionic") && this.supply.psionic) this.gain(seat, "psionic");
           });
+          const among = this.players.flatMap((p, seat) => (p.outrage.includes("psionic") ? [] : [seat]));
+          // card FAQ, not enough Psionic: "The player with initiative chooses who gains Psionic."
+          if (this.supply.psionic && this.supply.psionic < among.length) this.stack.push({ t: "empaths", seat: this.initiativeSeat(), among, left: this.supply.psionic });
+          else if (this.supply.psionic) for (const seat of among) this.gain(seat, "psionic");
           return;
         }
         // Peace Dividends: the First Regent's Empire-controlled systems count under a Policy of Peace
@@ -4649,6 +4655,12 @@ export class Campaign extends Game {
         return;
       }
       case "anoint":
+        if (t.t === "empaths") {
+          t.among.splice(t.among.indexOf(c.seat), 1);
+          // counted here, not by the supply: a pick can throw theirs back into it
+          if (!--t.left) this.stack.pop();
+          return this.gain(c.seat, "psionic");
+        }
         if (t.t === "forfeit") {
           this.stack.pop();
           this.favors[t.seat][c.seat]--;

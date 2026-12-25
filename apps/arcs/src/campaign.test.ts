@@ -4447,6 +4447,37 @@ test("Summits: a proposal can't spend a player's last agent twice, as a Favor an
   assert.equal(asks().length, 1);
 });
 
+test("Rebuke of the Empaths: with too little Psionic, the player with initiative chooses who gains", () => {
+  const rebuke = (psionic: number) => {
+    const g = start();
+    g.markers[0].box = "empath";
+    g.players.forEach((p) => ((p.slots = p.slots.map(() => null)), (p.outrage = [])));
+    g.supply.psionic = psionic;
+    g.stack = [{ t: "edict", id: "F1412" }];
+    return g;
+  };
+  const gained = (g: Campaign) => g.players.map((p) => p.slots.includes("psionic"));
+  // 2 for three players: asked twice, and never about the same player
+  const g = rebuke(2);
+  g.initiative = 2;
+  assert.deepEqual(g.decision(), { seat: 2, options: [0, 1, 2].map((seat) => ({ kind: "anoint", seat })) });
+  assert.equal(describe(g, 2, { kind: "anoint", seat: 1 }), "Give seat 2 1 Psionic");
+  g.apply({ kind: "anoint", seat: 1 });
+  assert.deepEqual(
+    g.decision()!.options,
+    [0, 2].map((seat) => ({ kind: "anoint", seat })),
+  );
+  g.apply({ kind: "anoint", seat: 2 });
+  g.decision();
+  assert.deepEqual([gained(g), g.supply.psionic, g.stack.some((t) => t.t === "empaths")], [[false, true, true], 0, false]);
+  // enough for both, once the Outraged have discarded theirs: nobody is asked
+  const h = rebuke(1);
+  h.players[2].outrage = ["psionic"];
+  h.players[2].slots[0] = "psionic";
+  h.decision();
+  assert.deepEqual([gained(h), h.supply.psionic], [[true, true, false], 0]);
+});
+
 test("Rebuke of the Empaths discards Psionic Outrage from the Well of Empathy too", () => {
   const g = start();
   const p = g.players[0];

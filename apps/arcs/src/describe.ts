@@ -156,6 +156,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   enlist: ["Join the Empire?", "Stay an Outlaw"],
   hero: ["People’s Hero", "Calm no Outrage"],
   quorum: (t) => (t.step === "action" ? ["Take the Imperial Action?", "Take no Imperial Action"] : ["Change the policy?", "Keep the policy"]),
+  empaths: ["Rebuke of the Empaths", ""],
   demand: (t, _, who) => ["Imperial Demand", KIT ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
   parade: ["Parade Fleets", "Place no ships"],
   defect: ["Leave the Empire?", "Stay in the Empire"],
@@ -560,7 +561,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "agenda":
       return `Declare ${c.ambition} with marker ${c.marker + 1}`;
     case "anoint":
-      return `Name ${who(c.seat)} the Judge's Chosen`;
+      return g.stack.at(-1)?.t === "empaths" ? `Give ${who(c.seat)} 1 Psionic` : `Name ${who(c.seat)} the Judge's Chosen`;
     case "stash":
       return `Take ${c.r} from the Hoard`;
     case "outfit":
