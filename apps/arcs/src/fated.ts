@@ -1538,6 +1538,8 @@ Object.assign(FATED, {
   unclue: (_g: Game, d: Decision) => first(d, "unclue"),
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
+  /** Rebuke of the Empaths: scarce Psionic for its own seat first, then for the weakest Rival. */
+  empaths: picking(["anoint"], (g, d) => (g.stack.at(-1)!.t === "empaths" ? (first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -g.players[o.seat].power)) : undefined)),
 });
 if (KIT) FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);

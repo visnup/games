@@ -438,6 +438,24 @@ test("5 players: a Mandate Pivots with the lead card's suit and pips, and can se
   assert.deepEqual(g.stack.at(-1), { t: "turn", seat: 1, card: MANDATE, suit: "construction", pips: 3, mode: "pivot" });
 });
 
+test("5 players: with a Rival's Mandate from Farseers beside their own, a player who swaps or plays one keeps the other", () => {
+  const g = blank(5);
+  const [a, b] = [card("construction", 3), card("aggression", 2)];
+  g.players[0].hand = [a, MANDATE];
+  g.players[1].hand = [MANDATE];
+  g.players[2].hand = [b];
+  fleet(g);
+  g.stack = [{ t: "lead" }, { t: "farseers", seat: 0 }];
+  g.apply({ kind: "swap", seat: 1, give: a, take: MANDATE });
+  assert.deepEqual(g.players[0].hand, [MANDATE, MANDATE]);
+  const swapped = g.clone();
+  swapped.stack.push({ t: "farseers", seat: 0 });
+  swapped.apply({ kind: "swap", seat: 2, give: MANDATE, take: b });
+  assert.deepEqual([swapped.players[0].hand, swapped.players[2].hand], [[MANDATE, b], [MANDATE]]);
+  g.apply({ kind: "lead", card: MANDATE, declare: null });
+  assert.deepEqual(g.players[0].hand, [MANDATE]);
+});
+
 test("5 players: three places, and players tied for a place take the next one", () => {
   const g = blank(5);
   assert.deepEqual(

@@ -661,6 +661,10 @@ export class Game {
         return 0;
     }
   }
+  /** Who has the initiative marker. A seizer takes it at once (rule 5.2.3.1). `initiative` is who led until the round ends. */
+  initiativeSeat() {
+    return this.seized ?? this.initiative;
+  }
   order(): number[] {
     return Array.from({ length: this.n }, (_, i) => (this.initiative + i) % this.n);
   }
@@ -670,6 +674,11 @@ export class Game {
   }
   canSeize(seat: number) {
     return this.seized === null && this.initiative !== seat;
+  }
+  seize(seat: number) {
+    this.seized = seat;
+    // between rounds (an Edict's secure) no round's end will move the marker
+    if (!this.lead) this.initiative = seat;
   }
   /** Sworn Guardians: Rivals can steal only the Guardians themselves. */
   guarded(seat: number) {
@@ -1795,8 +1804,9 @@ export class Game {
         this.stack.pop();
         const seat = this.initiative;
         const p = this.players[seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         this.lead = c.card;
+        this.seized = null;
         this.round++;
         this.leadNumber = c.card.number;
         this.played.push({ seat, card: c.card, up: true });
@@ -1815,7 +1825,7 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const p = this.players[seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         const lead = this.lead!;
         this.played.push({ seat, card: c.card, up: c.mode !== "copy" });
         if (c.mode !== "copy") this.seen.push(c.card);
@@ -1830,7 +1840,7 @@ export class Game {
                 ? { t: "turn", seat, card: c.card, suit: lead.suit, pips: lead.pips, mode: "pivot" }
                 : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: 1, mode: "pivot" };
         this.stack.push(turn);
-        if (c.mode === "surpass" && c.card.number === 7 && this.seized === null) this.seized = seat;
+        if (c.mode === "surpass" && c.card.number === 7 && this.seized === null) this.seize(seat);
         else this.stack.push({ t: "seize", seat });
         return;
       }
@@ -1838,9 +1848,9 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         if (!c.card) return;
-        this.players[seat].hand = this.players[seat].hand.filter((x) => !same(x, c.card!));
+        this.players[seat].hand = without(this.players[seat].hand, c.card);
         this.played.push({ seat, card: c.card, up: false });
-        this.seized = seat;
+        this.seize(seat);
         this.log?.(`${seat} seizes the initiative`);
         return;
       }
@@ -2018,14 +2028,14 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const [p, o] = [this.players[seat], this.players[c.seat]];
-        p.hand = [...p.hand.filter((x) => !same(x, c.give)), c.take];
-        o.hand = [...o.hand.filter((x) => !same(x, c.take)), c.give];
+        p.hand = [...without(p.hand, c.give), c.take];
+        o.hand = [...without(o.hand, c.take), c.give];
         return;
       }
       case "toss": {
         const toss = t as Extract<Task, { t: "toss" }>;
         const p = this.players[toss.seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         if (!c.card.mandate) (this.discard.push(c.card), toss.tossed++);
         toss.k++;
         return;
@@ -2054,7 +2064,7 @@ export class Game {
       case "initiative": {
         const { seat } = t as { seat: number };
         this.stack.pop();
-        this.seized = seat;
+        this.seize(seat);
         this.log?.(`${seat} seizes the initiative`);
         return;
       }
@@ -2124,7 +2134,7 @@ export class Game {
       this.place(seat, c.system, 3);
     } else if (id === "BC16") {
       this.drop(seat, id);
-      this.seized = seat;
+      this.seize(seat);
     } else if (id === "BC17") {
       this.drop(seat, id);
       this.stack.push({ t: "toss", seat, k: 1, tossed: 0 });
@@ -2506,6 +2516,7 @@ export class Game {
       this.stack.push({ t: "endChapter" });
       return;
     }
+    this.seized = null;
     for (let i = 1; i <= this.n; i++) {
       const seat = (this.initiative + i) % this.n;
       if (this.players[seat].hand.length) {
@@ -2650,6 +2661,11 @@ export class Game {
 }
 
 export const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.number;
+/** `hand` less one `card`. All five Mandates are the same card, and a hand can hold two. */
+const without = (hand: Card[], card: Card) => {
+  const i = hand.findIndex((x) => same(x, card));
+  return i < 0 ? hand : hand.toSpliced(i, 1);
+};
 
 function seatOf(t: Task, g: Game): number {
   if ("seat" in t) return t.seat;
