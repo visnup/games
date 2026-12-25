@@ -343,3 +343,28 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
   await b.close({ runBeforeUnload: true });
   await expect(a.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
 });
+
+test("a reply reaches someone still in their first game, and their answer joins the thread", async ({ page }) => {
+  await page.goto(`/${randomUUID()}`);
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await page.getByRole("button", { name: "Send feedback" }).click();
+  const text = randomUUID();
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await page.getByRole("textbox").fill(text);
+  await send.click();
+  await expect(page.getByText("Thanks, it's sent.")).toBeVisible();
+  const run = async (name: string, args: object) => JSON.parse((await promisify(execFile)("pnpm", ["exec", "convex", "run", name, JSON.stringify(args)], { maxBuffer: 1 << 26 })).stdout);
+  const id = await run("test:reply", { text, reply: "Fixed!" });
+  const reply = page.getByRole("dialog", { name: "A reply to your feedback" });
+  await expect(reply.getByText("Fixed!")).toBeVisible();
+  await reply.getByRole("button", { name: "Answer" }).click();
+  await reply.getByRole("textbox").fill("Thanks!");
+  await send.click();
+  await expect(reply).toBeHidden();
+  const f = (await run("feedback:list", {})).find((f: { _id: string }) => f._id === id);
+  expect(f).toMatchObject({ text: "Thanks!", thread: [{ text, reply: "Fixed!" }] });
+  expect(f.reply).toBeUndefined();
+  await page.goto("/");
+  await page.getByText("Your feedback").click();
+  for (const words of [text, "Fixed!", "Thanks!"]) await expect(page.getByText(words, { exact: true })).toBeVisible();
+});

@@ -20,3 +20,13 @@ export const start = internalMutation({
     await scheduler.runAfter(0, internal.bots.play, { game, n: picks.length });
   },
 });
+
+/** Replies to the feedback that says `text`, and returns its id. For `Game.spec.ts`. */
+export const reply = internalMutation({
+  args: { text: v.string(), reply: v.string() },
+  handler: async ({ db }, { text, reply }) => {
+    const f = (await db.query("feedback").order("desc").take(20)).find((f) => f.text === text)!;
+    await db.patch("feedback", f._id, { reply, replied: Date.now() });
+    return f._id;
+  },
+});

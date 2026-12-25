@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server.js";
+import { internalMutation, mutation, query } from "./_generated/server.js";
 
-/** Saves feedback and returns its id. With `id`, changes what the same browser sent: a rating saves on its click, and any words come later. */
+/** Saves feedback and returns its id. With `id`, changes what the same browser sent: a rating saves on its click, and any words come later. Words sent after a reply answer it. */
 export const send = mutation({
   args: {
     id: v.optional(v.id("feedback")),
@@ -17,7 +17,11 @@ export const send = mutation({
     if (!text.trim() && !rating) return;
     const before = id && (await db.get("feedback", id));
     if (before && before.from !== undefined && before.from === from) {
-      await db.patch("feedback", before._id, { text: text.slice(0, 4000), rating });
+      const { reply, replied, thread = [] } = before;
+      await db.patch("feedback", before._id, {
+        text: text.slice(0, 4000),
+        ...(reply ? { thread: [...thread, { text: before.text, reply, replied: replied! }], reply: undefined, replied: undefined, seen: undefined } : { rating }),
+      });
       return before._id;
     }
     const game = gameId && (await db.get("games", gameId));
@@ -110,4 +114,15 @@ export const replies = query({
 export const dismiss = mutation({
   args: { id: v.id("feedback") },
   handler: ({ db }, { id }) => db.patch("feedback", id, { seen: Date.now() }),
+});
+
+// TODO: drop once it has run on production. Moves an answer saved as its own feedback, `answer`, onto the feedback it answers.
+export const join = internalMutation({
+  args: { id: v.id("feedback"), answer: v.id("feedback") },
+  handler: async ({ db }, { id, answer }) => {
+    const [f, a] = [(await db.get("feedback", id))!, (await db.get("feedback", answer))!];
+    if (!f.reply || f.from !== a.from) throw new Error("Not an answer to that reply");
+    await db.patch("feedback", id, { text: a.text, thread: [...(f.thread ?? []), { text: f.text, reply: f.reply, replied: f.replied! }], reply: a.reply, replied: a.replied, seen: a.seen });
+    await db.delete("feedback", answer);
+  },
 });

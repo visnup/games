@@ -103,6 +103,8 @@ export default defineSchema({
     from: v.optional(v.string()),
     reply: v.optional(v.string()),
     replied: v.optional(v.number()),
+    /** Earlier words and their replies, oldest first. Answering a reply moves both here. */
+    thread: v.optional(v.array(v.object({ text: v.string(), reply: v.string(), replied: v.number() }))),
     /** When the sender dismissed the reply. */
     seen: v.optional(v.number()),
   })

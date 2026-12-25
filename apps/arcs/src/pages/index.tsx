@@ -3,16 +3,18 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { LEVELS } from "../components/Board";
+import { browser } from "../browser.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
 import { Replies } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
-type Table = Omit<NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>, "table" | "finished">;
+type About = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
+type Table = Omit<About, "table" | "finished" | "feedback">;
 
 /** A length of `ms` in its two largest units: "42m", "1h 5m" or "2d 3h". */
 function length(ms: number) {
@@ -41,11 +43,11 @@ function summary({ campaign, leaders, seats, progress, winner, turn, time }: Tab
   return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours, time: length(time) };
 }
 
-/** Tables or games, one a row, each a link to `/<table>`. */
-function Tables({ rows, remove }: { rows: ({ table: string; at: number } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
+/** Tables or games, one a row, each a link to `/<table>`, with the feedback you sent from it. */
+function Tables({ rows, remove }: { rows: ({ table: string; at: number; feedback?: About["feedback"] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
   return (
     <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs">
-      {rows.map(({ table, at, kind, company, standing, yours, time }) => (
+      {rows.map(({ table, at, kind, company, standing, yours, time, feedback }) => (
         <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
           <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
             <span className="max-w-32 truncate text-sm font-semibold">{table}</span>
@@ -60,6 +62,21 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number } & Parti
               ✕
             </button>
           )}
+          {!!feedback?.length && (
+            <details className="col-span-full pb-1">
+              <summary className="cursor-pointer opacity-50 hover:opacity-100">Your feedback</summary>
+              {feedback.map((f) => (
+                <div key={f._id} className="mt-1 mb-2">
+                  {f.thread.map((t, i) => (
+                    <Fragment key={i}>
+                      {t.text && <p className="m-0 mt-1 break-words whitespace-pre-wrap opacity-75">{t.text}</p>}
+                      {t.reply && <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 break-words whitespace-pre-wrap">{t.reply}</p>}
+                    </Fragment>
+                  ))}
+                </div>
+              ))}
+            </details>
+          )}
         </li>
       ))}
     </ul>
@@ -70,11 +87,12 @@ export default function Home() {
   const router = useRouter();
   useSky();
   const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
-  const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
+  const [from] = useState(() => (typeof window === "undefined" ? undefined : browser()));
+  const about = useQuery(api.usage.tables, { from, tables: tables.slice(0, 20).map((t) => t.table) });
   const rows = tables
     .map((t, i) => {
       const g = about?.[i];
-      return { ...t, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
+      return { ...t, feedback: g?.feedback, ...(g && summary(g, localStorage.getItem(`player ${t.table}`))) };
     })
     .toSorted((a, b) => +!!b.yours - +!!a.yours);
   // games you finished at a table that has started another since

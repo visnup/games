@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { LEVELS } from "../../components/Board";
@@ -679,6 +679,12 @@ function Reply({ f, patch }: { f: Note; patch: (id: string, change: Partial<Pick
   return (
     <>
       <div role="button" tabIndex={0} className="cursor-pointer" onClick={() => setOpen(true)} onKeyDown={(e) => e.key === "Enter" && setOpen(true)}>
+        {f.thread?.map((t) => (
+          <div key={t.replied} className="mb-2 opacity-60">
+            {t.text && <p className="m-0 break-words whitespace-pre-wrap">{t.text}</p>}
+            <p className="m-0 mt-1 border-l-2 border-white/30 pl-2 text-xs whitespace-pre-wrap">{t.reply}</p>
+          </div>
+        ))}
         {f.text && <p className="m-0 break-words whitespace-pre-wrap">{f.text}</p>}
         {!open &&
           (f.reply ? (
@@ -793,6 +799,8 @@ export default function Dashboard() {
     void convex.query(api.errors.list, {}).then(setErrors);
     void convex.query(api.feedback.list, {}).then(setFeedback);
   }, [convex]);
+  const patch = (id: string, change: Partial<Pick<Note, "reply" | "seen">>) => setFeedback((all) => all?.map((f) => (f._id === id ? { ...f, ...change } : f)));
+  const notes = Map.groupBy(feedback ?? [], (f) => f.game);
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: feedback?.filter(unanswered).length };
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
@@ -824,7 +832,7 @@ export default function Dashboard() {
         {tab === "errors" ? (
           <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
         ) : tab === "feedback" ? (
-          <Feedback feedback={feedback} patch={(id, change) => setFeedback((all) => all?.map((f) => (f._id === id ? { ...f, ...change } : f)))} />
+          <Feedback feedback={feedback} patch={patch} />
         ) : !games ? (
           <p className="animate-pulse">Loading…</p>
         ) : (
@@ -849,27 +857,38 @@ export default function Dashboard() {
                     {games.map((g) => {
                       const gone = isGone(g, now);
                       return (
-                        <tr key={g.id} className={g.idle ? "opacity-50" : undefined}>
-                          <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
-                          <td>
-                            <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
-                            {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
-                          </td>
-                          <td>{kind(g)}</td>
-                          <td>{seated(g)}</td>
-                          <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
-                          <td className="whitespace-nowrap">{reached(g)}</td>
-                          <td>
-                            {result(g, gone)}
-                            {margin(g) !== undefined && (
-                              <span className="opacity-60 tabular-nums">
-                                {" "}
-                                {margin(g)! > 0 ? "+" : ""}
-                                {String(margin(g)).replace("-", "−")}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
+                        <Fragment key={g.id}>
+                          <tr className={g.idle ? "opacity-50" : undefined}>
+                            <td className="text-right whitespace-nowrap tabular-nums">{time(g.created)}</td>
+                            <td>
+                              <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
+                              {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
+                            </td>
+                            <td>{kind(g)}</td>
+                            <td>{seated(g)}</td>
+                            <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
+                            <td className="whitespace-nowrap">{reached(g)}</td>
+                            <td>
+                              {result(g, gone)}
+                              {margin(g) !== undefined && (
+                                <span className="opacity-60 tabular-nums">
+                                  {" "}
+                                  {margin(g)! > 0 ? "+" : ""}
+                                  {String(margin(g)).replace("-", "−")}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                          {notes.get(g.id)?.map((f) => (
+                            <tr key={f._id}>
+                              <td className="text-right">{f.rating && (f.rating === "up" ? "👍" : "👎")}</td>
+                              <td>{f.link && f.pick !== undefined && <Link href={f.link}>pick {f.pick}</Link>}</td>
+                              <td colSpan={5}>
+                                <Reply f={f} patch={patch} />
+                              </td>
+                            </tr>
+                          ))}
+                        </Fragment>
                       );
                     })}
                   </tbody>
