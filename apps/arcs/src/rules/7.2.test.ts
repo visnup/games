@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isDeepStrictEqual } from "node:util";
-import { blank, kinds, s, turn } from "../test.ts";
-
-const has = (options: unknown[], want: unknown) => options.some((c) => isDeepStrictEqual(c, want));
+import { blank, has, kinds, s, turn } from "../test.ts";
 
 test("7.2.1 Build: each starport can only build one ship per turn", () => {
   const g = blank();

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AGENT, CITY, type Of, SHIP } from "../game.ts";
 import { TYPE } from "../map.ts";
-import { blank, court, dice, give, ids, s, turn } from "../test.ts";
+import { blank, city, court, dice, give, ids, s, turn } from "../test.ts";
 
 const x = s("1.1");
 const start = (g: ReturnType<typeof blank>) => {
@@ -13,7 +13,6 @@ const battles = (g: ReturnType<typeof blank>) => g.actions(0, ["battle"]).filter
 const hits = (g: ReturnType<typeof blank>) => {
   for (let d = g.decision(); d && d.options.length && d.options.every((c) => c.kind === "hit"); d = g.decision()) g.apply(d.options[0]);
 };
-const city = (owner: number, damaged = false) => ({ owner, kind: "city" as const, damaged });
 
 test("7.7.1.2 defender: a Rival with no pieces in the battle system is no legal defender", () => {
   const g = blank();

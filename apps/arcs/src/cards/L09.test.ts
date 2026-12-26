@@ -3,11 +3,10 @@ import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import type { Choice } from "../game.ts";
 import { RESOURCES, SLOTS, TYPE } from "../map.ts";
-import { blank, kinds, learns, s, turn } from "../test.ts";
+import { blank, held, kinds, learns, s, turn } from "../test.ts";
 
 const x = s("1.1");
 const cloud = { kind: "build", system: x, piece: "city", cloud: true } as Choice;
-const held = (p: { slots: (string | null)[]; extra: string[] }, r: string) => [...p.slots, ...p.extra].filter((c) => c === r).length;
 
 /** Seat 0 has Cloud Cities and a Loyal ship on a planet whose building slots a Rival filled. */
 function setup() {

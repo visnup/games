@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
-import type { Choice, Player } from "../game.ts";
-import { blank, fleet, give, ids, prelude } from "../test.ts";
+import type { Choice } from "../game.ts";
+import { blank, fleet, give, held, ids, prelude } from "../test.ts";
 
-const held = (p: Player) => [...p.slots, ...p.extra].filter((r) => r !== null).length;
 const steals = (options: Choice[]) => options.filter((c) => c.kind === "prelude" && c.card === "BC20" && !c.empty);
 
 /** Applies the first real steal, then answers any follow-up steal or take choice. */

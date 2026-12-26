@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TYPE } from "../map.ts";
-import { blank, fleet, kinds, learns, s, turn } from "../test.ts";
+import { blank, city, fleet, kinds, learns, s, turn } from "../test.ts";
 
 const gate = s("1.0");
 const planets = [s("1.1"), s("1.2"), s("1.3")];
-const city = (owner: number) => ({ owner, kind: "city" as const, damaged: false });
 const gateCities = (g: ReturnType<typeof blank>, seat: number) => kinds(g, seat, "build").filter((c) => c.kind === "build" && c.system === gate && c.piece === "city");
 
 test("L11 Gate Stations: you may build cities on gates, max 1 per gate", () => {

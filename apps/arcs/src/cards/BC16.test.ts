@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isDeepStrictEqual } from "node:util";
 import type { Choice } from "../game.ts";
-import { blank, fleet, give, ids, prelude } from "../test.ts";
+import { blank, fleet, give, has, ids, prelude } from "../test.ts";
 
 const spies = { kind: "prelude", card: "BC16" } as Choice;
 const empty = { kind: "prelude", card: "BC16", empty: true } as Choice;
-const has = (options: Choice[], c: Choice) => options.some((o) => isDeepStrictEqual(o, c));
 
 test("BC16 Prelude: you may discard this to seize the initiative, or decline", () => {
   const g = blank();

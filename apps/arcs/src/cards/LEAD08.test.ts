@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isDeepStrictEqual } from "node:util";
-import type { Choice } from "../game.ts";
-import { blank, court, kinds, leads, turn } from "../test.ts";
-
-const has = (options: Choice[], c: Choice) => options.some((o) => isDeepStrictEqual(o, c));
+import { blank, court, has, kinds, leads, turn } from "../test.ts";
 
 test("LEAD08 Bold: on declaring, may influence each Court card once, one agent per card, and may stop", () => {
   const g = blank(3);

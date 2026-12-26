@@ -944,7 +944,7 @@ export class Game {
       this.fit(owner);
     }
   }
-  /** `by` destroyed `owner`'s ships, outside a battle's hits. */
+  /** `owner` lost `count` ships, outside a battle's hits. */
   perish(owner: number, count: number) {
     this.restore(owner, SHIP, count);
   }
@@ -1037,11 +1037,11 @@ export class Game {
     // Connected, after Farseers' window (card FAQ)
     if (p.leader === "LEAD12" && this.markers.filter((m) => m.box === a).length === 1) this.connect(seat);
   }
-  /** Connected: `seat` draws and secures the top card of the Court deck, without its Prelude action this turn. */
   /** A Court entry for `card`, with no agents on it. */
   seated(card: Court) {
     return { card, agents: Array(this.n).fill(0) };
   }
+  /** Connected: `seat` draws and secures the top card of the Court deck, without its Prelude action this turn. */
   connect(seat: number) {
     const card = this.courtDeck.shift();
     if (!card) return;

@@ -637,7 +637,7 @@ export class Campaign extends Game {
   peace: boolean[] = [];
   /** Blight Hunger: the pieces Blight Crises destroyed this chapter, by owner and kind. */
   hunger: number[][] = [];
-  /** The Pirate's Act III: the Haven's planet, and the 4 Rumor tokens with the agents on each by seat. */
+  /** The Pirate's Act III: the Haven's planet, and the Rumor tokens with the agents on each by seat. */
   haven: number | null = null;
   /** The Rivals who guessed the Haven right. */
   finders: number[] = [];
@@ -993,12 +993,12 @@ export class Campaign extends Game {
     const f = this.aboard(s, seat);
     return this.buildings[s].filter((b) => b?.owner === seat && b.kind === "starport").length + (f ? [...f.upgrades, ...f.armor].filter((x) => x?.kind === "starport").length : 0);
   }
-  /** Fresh starports on a Flagship board: the dice the Flagship collects. */
   /** Gate Ports counts a Flagship's starports as in its system. */
   port(seat: number, s: number) {
     const f = this.aboard(s, seat);
     return super.port(seat, s) || (!!f && this.ports(f) > 0);
   }
+  /** Fresh starports on a Flagship board: the dice the Flagship collects. */
   ports(f: Flagship) {
     return [...f.upgrades, ...f.armor].filter((x) => x?.kind === "starport" && !x.damaged).length;
   }
@@ -4471,7 +4471,6 @@ export class Campaign extends Game {
       case "offer": {
         const talks = t as Extract<Task, { t: "talks" }>;
         const seat = talks.seat;
-        // a clone shares its tasks' arrays
         talks.made = talks.made.with(seat, talks.made[seat] + 1);
         talks.passes = 0;
         talks.seat = (seat + 1) % n;
@@ -4495,7 +4494,6 @@ export class Campaign extends Game {
         const a = t.t === "consent" ? { ...t, seat: t.to } : (t as Extract<Task, { t: "answer" }>);
         this.stack.pop();
         if (!c.accept) {
-          // a clone shares its tasks' arrays
           const talks = this.stack.findLast((x) => x.t === "talks");
           if (talks) talks.refused = [...(talks.refused ?? []), proposal(a.from, a.seat, a.give, a.get)];
           return;
@@ -7360,7 +7358,6 @@ export class Campaign extends Game {
     if (this.armistices && least.length === 1) out.push({ t: "armistice", seat: least[0] });
     // Mass Call for Armistice: then the Founder may do the same
     if (this.armistices && members.length && this.laws.includes("F226") && this.fate.includes("F2")) out.push({ t: "armistice", seat: this.fate.indexOf("F2") });
-    // Set Doctrine
     // Set Lay Doctrine: whoever reveals the highest Faithful card sets it instead
     const top = (p: Player) => Math.max(0, ...p.hand.filter((c) => c.faithful).map((c) => c.number));
     const lay = this.players.reduce((best, p, seat) => (top(p) > top(this.players[best]) ? seat : best), 0);
@@ -7368,7 +7365,6 @@ export class Campaign extends Game {
     if (this.doctrine && light >= 0) out.push({ t: "doctrine", seat: light });
     return out;
   }
-  /** `seat` won ambition `a`, first place and not tied, for `power` Power. */
   /** The Edenguard Ambition's count: the Fuel and Material planets `seat` controls. The Twisted Passage is a gate, so a system. */
   edenguard(seat: number) {
     let k = 0;
@@ -7381,6 +7377,7 @@ export class Campaign extends Game {
     for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.B] > 0 && this.holds(s, seat)) k++;
     return k;
   }
+  /** `seat` won ambition `a`, first place and not tied, for `power` Power. */
   won(seat: number, a: Ambition, power: number) {
     const p = this.players[seat];
     this.victors[seat] = true;

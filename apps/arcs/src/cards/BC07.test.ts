@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isDeepStrictEqual } from "node:util";
-import { blank, fleet, give, ids, prelude } from "../test.ts";
-
-const has = (options: readonly object[], want: object) => options.some((c) => isDeepStrictEqual(c, want));
+import { blank, fleet, give, has, ids, prelude } from "../test.ts";
 
 test("BC07 Loyal Pilots: may spend any resource as Fuel, offered as a choice and only with the card", () => {
   const g = blank();

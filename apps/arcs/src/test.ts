@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { DECK, deck, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { AGENT, CITY, Game, mulberry32, type Player, SHIP } from "./game.ts";
@@ -92,3 +93,8 @@ export function census(g: Game) {
 export const leads = (g: Game, seat: number, leader: string) => (g.players[seat].leader = leader);
 export const learns = (g: Game, seat: number, ...lore: string[]) => (g.players[seat].lore = lore);
 export const kinds = (g: Game, seat: number, ...allowed: ("tax" | "build" | "repair" | "move" | "battle" | "influence" | "secure")[]) => g.actions(seat, allowed);
+/** Whether `options` includes `want` exactly. */
+export const has = (options: readonly object[], want: object) => options.some((o) => isDeepStrictEqual(o, want));
+/** How many resources `p` holds, or how many `r`. */
+export const held = (p: Pick<Player, "slots" | "extra">, r?: string) => [...p.slots, ...p.extra].filter((x) => (r ? x === r : x)).length;
+export const city = (owner: number, damaged = false) => ({ owner, kind: "city" as const, damaged });

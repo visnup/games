@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isDeepStrictEqual } from "node:util";
 import type { Card } from "../cards.ts";
 import type { Choice } from "../game.ts";
-import { blank, card, fleet, s } from "../test.ts";
+import { blank, card, fleet, has, s } from "../test.ts";
 
 /** Seat 1 is to follow seat 0's lead card, holding `hand`. */
 function follow(players: number, lead: Card, hand: Card[]) {
@@ -21,7 +20,6 @@ function follow(players: number, lead: Card, hand: Card[]) {
   return g;
 }
 const plays = (options: Choice[]) => options.filter((c): c is Extract<Choice, { kind: "play" }> => c.kind === "play");
-const has = (options: Choice[], c: Choice) => options.some((o) => isDeepStrictEqual(o, c));
 
 test("5.2.2.1 Surpass: only a card of the lead suit with a higher number may surpass", () => {
   const lead = card("aggression", 4);

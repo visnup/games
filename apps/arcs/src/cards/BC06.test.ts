@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import type { Choice } from "../game.ts";
-import { fleet, give, ids, prelude } from "../test.ts";
+import { blank, fleet, give, ids, prelude } from "../test.ts";
 
 const fuel = (p: { slots: (string | null)[]; extra: string[] }) => [...p.slots, ...p.extra].filter((r) => r === "fuel").length;
 
@@ -48,8 +48,3 @@ test("BC06 supply: the Fuel kept on the card counts for you but can't be stolen"
   assert.ok(g.owned(1, "fuel") > 0);
   assert.equal(g.stealable(1, "fuel"), false);
 });
-
-function blank() {
-  return blankGame();
-}
-import { blank as blankGame } from "../test.ts";

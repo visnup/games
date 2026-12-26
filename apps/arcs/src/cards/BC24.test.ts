@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Choice, Player } from "../game.ts";
-import { blank, fleet, give, prelude } from "../test.ts";
+import { blank, fleet, give, held, prelude } from "../test.ts";
 
 const fence = (c: Choice) => c.kind === "prelude" && c.card === "BC24";
 const relics = (p: Player) => [...p.slots, ...p.extra].filter((r) => r === "relic").length;
-const held = (p: Player) => [...p.slots, ...p.extra].filter((r) => r !== null).length;
 
 test("BC24 Prelude: may be taken or skipped, offered while holding a resource", () => {
   const g = blank();

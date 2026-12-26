@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import type { Choice } from "../game.ts";
-import { blank, fleet, secure, s } from "../test.ts";
+import { blank, city, fleet, s, secure } from "../test.ts";
 
-const city = (owner: number) => ({ owner, kind: "city" as const, damaged: false });
 const free = (system: string, slot = 0): Choice => ({ kind: "liberate", system: s(system), slot });
 
 test("BC29 When Secured: may return any one city you control, Rival's too, but not one you don't control", () => {
