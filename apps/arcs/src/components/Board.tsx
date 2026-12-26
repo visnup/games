@@ -14,7 +14,7 @@ import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
-import { actName, asks, cardName, cardTitle, describe, ended, faceDown, FATE_NAMES, kitCard, place, say, systems } from "../describe.ts";
+import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { type Past, rerun } from "../past.ts";
@@ -1851,7 +1851,7 @@ function Faithful({ id, tip, className = "relative", style }: { id: string; tip:
 function printed(game: Game, card: { id: string; print?: string; name: string; text: string }) {
   const changed = game instanceof Campaign && game.kit ? kitCard(card.id) : undefined;
   const { name, text } = changed ?? card;
-  return { image: changed ? kitImage(card.id) : cardImage(card), text: `${name}. ${text.replace(/\*/g, "")}` };
+  return { image: changed ? kitImage(card.id) : cardImage(card), text: `${faithTitle(card.id) ?? name}. ${text.replace(/\*/g, "")}` };
 }
 
 /** The rules booklet's cards by the type printed on them. The Laws row takes the rest. */
@@ -2048,7 +2048,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
             const { image, text } = printed(game, card);
             return (
               <li key={i} className="relative w-16 shrink-0 text-[0.6rem] hover:z-10" style={i ? { marginLeft: `min(0.25rem, (100% - ${all.length} * 4rem) / ${all.length - 1})` } : undefined}>
-                {image ? <img src={image} alt={text} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" /> : <span data-tip={text}>{card.name}</span>}
+                {image ? <img src={image} alt={text} data-tip={text} data-card={image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" /> : <span data-tip={text}>{faithTitle(card.id) ?? card.name}</span>}
               </li>
             );
           })}

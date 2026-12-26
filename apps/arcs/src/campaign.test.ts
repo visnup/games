@@ -5,7 +5,7 @@ import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, ended, faceDown, row, say } from "./describe.ts";
-import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
+import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -5529,6 +5529,15 @@ test("F2404 Judge's Chosen: builds their own ships at the Judge's Flagship, 2 wi
   assert.ok(g.actions(1, ["tax"]).some((c) => c.kind === "tax" && c.system === s && c.slot === slot));
   g.act(1, { kind: "tax", system: s, slot });
   assert.equal(g.players[1].captives[2], 0);
+});
+
+test("each Faithful card in the Court goes by its number and pips", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
+  g.court = [3, 9].map((k) => ({ card: FAITH(k), agents: [0, 0, 0] }));
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  assert.equal(describe(g, 0, { kind: "influence", card: 0 }, who), "Influence Faithful 3 ✦✦✦");
+  assert.equal(describe(g, 0, { kind: "secure", card: 1 }, who), "Secure Faithful 9 ✦");
+  assert.equal(say("0 gains FAITH3", who), "Red gains Faithful 3 ✦✦✦");
 });
 
 test("an action splits into its row and its button", () => {

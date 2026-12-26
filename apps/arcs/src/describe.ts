@@ -1,5 +1,5 @@
 import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
-import type { Card } from "./cards.ts";
+import { type Card, FAITHFUL } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
@@ -17,8 +17,14 @@ export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ?
 /** Campaign Kit One's version of the card with printed id `id`, if it has one. */
 export const kitCard = (id: string) => (KIT as Record<string, { name: string; text: string } | undefined>)[id];
 
+/** A Faithful card's name in the Court by id, `FAITH1` to `FAITH9`, like "Faithful 3 ✦✦✦". Undefined for other cards. */
+export const faithTitle = (id: string) => {
+  const c = id.startsWith("FAITH") ? FAITHFUL[+id.slice(5) - 1] : undefined;
+  return c && `Faithful ${c.number} ${"✦".repeat(c.pips)}`;
+};
+
 /** A Court card's name in `g`. */
-const courtTitle = (g: Game, card: { id: string; name: string }) => ((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name;
+const courtTitle = (g: Game, card: { id: string; name: string }) => faithTitle(card.id) ?? (((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name);
 
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");
@@ -54,7 +60,7 @@ export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
 export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
 
 /** A Court card's name by id, from wherever it is in `g`. */
-const named = (g: Game, id: string) => [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
+const named = (g: Game, id: string) => faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
 
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
 const trophy = (g: Game, k: number, of: number, who: (s: number) => string) => (of === g.n + 1 && !k ? "a Blight Trophy" : `a ${TROPHIES[k]} Trophy of ${who(of)}`);
@@ -815,7 +821,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "inter":
       return c.bury ? "Bury Imperial Defectors" : "Discard Imperial Defectors";
     case "search":
-      return `Take ${(c.discard ? g.courtDiscard : g.courtDeck)[c.card].name} from the Court ${c.discard ? "discard" : "deck"}`;
+      return `Take ${courtTitle(g, (c.discard ? g.courtDiscard : g.courtDeck)[c.card])} from the Court ${c.discard ? "discard" : "deck"}`;
     case "gift":
       return `Pass ${guild(c.card)}`;
     case "summon":
@@ -905,7 +911,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
 
 /** An engine log line in the site's words, or null for one a pick already says. */
 export function say(line: string, who: (seat: number) => string, kit = false): string | null {
-  const title = (id: string) => (kit && kitCard(id)?.name) || (courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id));
+  const title = (id: string) => faithTitle(id) ?? ((kit && kitCard(id)?.name) || (courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id)));
   if (/^\d (leads|surpass|copy|pivot|taxes|builds|declares|secures) /.test(line) || /^\d (copy|surpass|pivot)$/.test(line)) return null;
   // the board throws these
   if (line.startsWith("die ")) return null;
