@@ -73,8 +73,9 @@ const weekly = (games: Row[], t: number, now: number, all: boolean) => {
   return before ? count(start, at(1, start)) / before - 1 : undefined;
 };
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
-/** The lobby's options a game plays with, by its kind: lore cards each, the new Court deck, and Campaign Kit One. */
-const variants = (g: Row) => [g.lores && `${g.lores} lore`, g.vaults && "new Court", g.kit && "Kit One"].filter((x) => typeof x === "string");
+/** A Leaders & Lore game's kind with its lore cards each, like "Leaders & 3 Lore". */
+const lored = (g: Row) => (g.lores ? `Leaders & ${g.lores} Lore` : kind(g));
+const extras = (g: Row) => [...(g.vaults ? ["new Court"] : []), ...(g.kit ? ["Kit One"] : [])];
 const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((s) => "seen" in s && (s.seen ?? 0) <= now - window);
 /** The best person's Power minus the best bot's, in a game with both. */
 const margin = (g: Row) => {
@@ -435,7 +436,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
             columns={["games", "of their kind", "finished"]}
             rows={[
               ...Map.groupBy(
-                games.filter((g) => !g.idle).flatMap((g) => variants(g).map((v) => [`${kind(g)}, ${v}`, g] as const)),
+                games.filter((g) => !g.idle).flatMap((g) => [...(g.lores ? [lored(g)] : []), ...extras(g).map((x) => `${kind(g)}, ${x}`)].map((k) => [k, g] as const)),
                 ([k]) => k,
               ),
             ]
@@ -937,7 +938,7 @@ export default function Dashboard() {
                             <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
                             {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
                           </td>
-                          <td>{[kind(g), ...variants(g)].join(", ")}</td>
+                          <td>{[lored(g), ...extras(g)].join(", ")}</td>
                           <td>{seated(g)}</td>
                           <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
                           <td className="whitespace-nowrap">{reached(g)}</td>
