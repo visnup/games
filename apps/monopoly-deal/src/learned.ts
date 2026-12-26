@@ -5,7 +5,7 @@ import { ACTIONS, memory } from "./memory.ts";
 import { payment, payments } from "./paying.ts";
 import { refusal } from "./refusing.ts";
 import { encode, key, observe } from "./replay.ts";
-import { type Forest, flatten, score, scoreFast, unpack } from "kit/trees.ts";
+import { type Forest, flatten, load, score, scoreFast } from "kit/trees.ts";
 
 // A move scorer learned from the dataset: gradient-boosted trees (`scripts/learn.py`) over what
 // the mover sees and what each move does, fitted to its two-round playout value.
@@ -132,21 +132,12 @@ const PAY = "src/packed/pay.ts";
 const NO = "src/packed/sayno.ts";
 const DISCARD = "src/packed/discard.ts";
 type Rate = (x: ArrayLike<number>) => number;
-const loaded: Record<string, Forest | Rate> = {};
-
-// fetched here rather than imported, so Convex and browsers can load this module, given trees
-function load(file: string): Forest | Rate {
-  const fs = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): { readFileSync(file: string, encoding: "utf8"): string } } }).process.getBuiltinModule("node:fs");
-  const text = fs.readFileSync(file, "utf8");
-  if (file.endsWith(".ts")) return unpack(JSON.parse(text.slice(text.indexOf('"'), text.lastIndexOf('"') + 1)));
-  const json = JSON.parse(text);
-  return json.layers ? network(json) : flatten(json);
-}
-
 /** A model to score by: a JSON file's path, or packed trees (`src/packed`). */
 type Model = string | Forest;
 
-const resolve = (model: Model) => (typeof model === "string" ? (loaded[model] ??= load(model)) : model);
+// `learn_mlx.py`'s JSON has layers
+const read = (path: string) => load<Forest | Rate>(path, (json) => ("layers" in json ? network(json as unknown as Parameters<typeof network>[0]) : flatten(json)));
+const resolve = (model: Model) => (typeof model === "string" ? read(model) : model);
 
 /** `model` as a function of `board` and `move`'s numbers. */
 export const scorer = (model: Model = MODEL): Rate => {

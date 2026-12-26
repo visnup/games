@@ -3,6 +3,17 @@ import { Worker } from "node:worker_threads";
 
 const CHUNKS = 256;
 
+const sizes = (n: number) => {
+  const k = Math.min(CHUNKS, n);
+  return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
+};
+
+/** How many of `n` games `parallel` plays in the chunks before `seed`'s. */
+export const offset = (n: number, seed: number) =>
+  sizes(n)
+    .slice(0, seed - 1)
+    .reduce((a, b) => a + b, 0);
+
 /**
  * Runs `n` games' worth of `task` in up to 256 chunks, seeded 1, 2, …, that a worker per core
  * (or `WORKERS` of them) takes in turn, then adds up what they return (numbers, arrays, objects or Maps of them) in chunk
@@ -11,8 +22,8 @@ const CHUNKS = 256;
  * scripts guard their main code with `import.meta.main`.
  */
 export async function parallel<T>(module: string, task: string, args: unknown[], n: number, combine: (a: T, b: T) => T = add): Promise<T> {
-  const k = Math.min(CHUNKS, n);
-  const sizes = Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
+  const size = sizes(n);
+  const k = size.length;
   const parts: T[] = [];
   let next = 0,
     done = 0;
@@ -25,7 +36,7 @@ export async function parallel<T>(module: string, task: string, args: unknown[],
         const take = () => {
           if (next === k) return void worker.terminate().then(() => resolve());
           i = next++;
-          worker.postMessage({ seed: i + 1, n: sizes[i] });
+          worker.postMessage({ seed: i + 1, n: size[i] });
         };
         worker.on("message", (part: T) => {
           parts[i] = part;

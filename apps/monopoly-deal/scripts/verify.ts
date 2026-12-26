@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { parallel } from "kit/parallel.ts";
+import { offset, parallel } from "kit/parallel.ts";
 import { unpack as trees } from "kit/trees.ts";
 import { defaultPolicy, moves, mulberry32, type Policy } from "../src/game.ts";
 import { ranked } from "../src/learned.ts";
@@ -17,9 +17,7 @@ import { playout } from "../src/strategies.ts";
  */
 export function verify(file: string, deals: number, total: number, seed: number, n: number): (Puzzle | null)[] {
   const { games, puzzles }: Puzzles = JSON.parse(readFileSync(file, "utf8"));
-  // parallel's chunks are sized this way, in order
-  const k = Math.min(256, total);
-  const from = Array.from({ length: seed - 1 }, (_, i) => Math.floor(total / k) + (i < total % k ? 1 : 0)).reduce((a, b) => a + b, 0);
+  const from = offset(total, seed);
   const rank = ranked(trees(rollout));
   const fast: Policy = { ...defaultPolicy, move: (game, p, left) => rank(game, p, left)[0] };
   return puzzles.slice(from, from + n).map((puzzle, j) => {

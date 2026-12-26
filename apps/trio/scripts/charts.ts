@@ -1,7 +1,8 @@
 import * as Plot from "@observablehq/plot";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 // @ts-expect-error jsdom ships no types, and fives' tsconfig skips scripts/ instead
 import { JSDOM } from "jsdom";
+import { signedTick, write } from "kit/charts.ts";
 import { num, tables } from "kit/markdown.ts";
 
 /** Draws the charts in README.md into charts/, from the README's own tables, as in fives. */
@@ -10,26 +11,14 @@ const table = tables(readFileSync(new URL("../README.md", import.meta.url), "utf
 const { document } = new JSDOM("").window;
 
 const art = { pink: "#e3266f", turquoise: "#139e9c", paper: "#ffffff", ink: "#1a1a1a", gray: "#8c8c8c" };
-const ns = "http://www.w3.org/2000/svg";
 
-/** Dark mode flips lightness and keeps hue, so paper goes dark and ink light. */
-function save(name: string, options: Plot.PlotOptions) {
-  const svg = Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }) as unknown as SVGSVGElement;
-  svg.setAttribute("xmlns", ns);
-  const dark = document.createElementNS(ns, "style");
-  dark.textContent = "@media (prefers-color-scheme: dark) { :root { filter: invert(1) hue-rotate(180deg); background: none !important } }";
-  svg.prepend(dark);
-  writeFileSync(new URL(`${name}.svg`, dir), svg.outerHTML + "\n");
-}
-
-mkdirSync(dir, { recursive: true });
+const save = (name: string, options: Plot.PlotOptions) => write(dir, name, Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }));
 
 const counts = [3, 4, 5, 6];
 const modes = ["Simple", "Spicy"];
 const fair = (k: number) => 100 / k;
 const dashed = { stroke: art.ink, strokeDasharray: "3,3" };
 const halo = { fill: "currentColor", stroke: art.paper };
-const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}`;
 // Player counts are ordered, so they're one hue, light to dark.
 const players = { domain: counts.map((k) => `${k} players`), range: ["#7fd3d1", "#3fb3b0", "#139e9c", "#0b5f5e"] };
 
@@ -57,7 +46,7 @@ save("rules", {
   height: 340,
   marginRight: 230,
   x: { label: "Players", type: "point", domain: counts, padding: 0.3 },
-  y: { label: "Wins from a fair share (points)", grid: true, tickFormat: signed },
+  y: { label: "Wins from a fair share (points)", grid: true, tickFormat: signedTick },
   fx: { label: null, domain: modes },
   color: { domain: [...new Set(rules.map((d) => d.rule))], range: [art.pink, art.turquoise, "#ee7a12", "#2f6fd0", art.gray] },
   marks: [

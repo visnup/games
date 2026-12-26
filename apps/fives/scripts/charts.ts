@@ -1,6 +1,7 @@
 import * as Plot from "@observablehq/plot";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { signedTick, write } from "kit/charts.ts";
 import { num, type Row, tables } from "kit/markdown.ts";
 
 /** Draws the charts in README.md into charts/, from the README's own tables, as in monopoly-deal. */
@@ -10,25 +11,13 @@ const { document } = new JSDOM("").window;
 
 /** The booklet's inks: the magenta of the Magenta line, and its blue. */
 const art = { magenta: "#de35a2", blue: "#2f5db1", paper: "#ffffff", ink: "#1a1a1a", gray: "#8c8c8c" };
-const ns = "http://www.w3.org/2000/svg";
 
-/** Dark mode flips lightness and keeps hue, so paper goes dark and ink light. */
-function save(name: string, options: Plot.PlotOptions) {
-  const svg = Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }) as unknown as SVGSVGElement;
-  svg.setAttribute("xmlns", ns);
-  const dark = document.createElementNS(ns, "style");
-  dark.textContent = "@media (prefers-color-scheme: dark) { :root { filter: invert(1) hue-rotate(180deg); background: none !important } }";
-  svg.prepend(dark);
-  writeFileSync(new URL(`${name}.svg`, dir), svg.outerHTML + "\n");
-}
-
-mkdirSync(dir, { recursive: true });
+const save = (name: string, options: Plot.PlotOptions) => write(dir, name, Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }));
 
 const counts = [3, 4];
 const fair = (players: number) => 100 / players;
 const dashed = { stroke: art.ink, strokeDasharray: "3,3" };
 const halo = { fill: "currentColor", stroke: art.paper };
-const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}`;
 const fairCell = (r: Row, k: number) => num(r[`${k} players`] ?? r[`${k} players (fair ${fair(k).toFixed(1)}%)`]);
 // Player counts are ordered, so they're one hue, light to dark.
 const playerColor = { domain: counts.map((k) => `${k} players`), range: ["#e576be", "#8a1462"] };
@@ -75,7 +64,7 @@ save("rounds", {
   width: 760,
   height: 320,
   x: { label: "Round", type: "point", domain: roundNames, padding: 0.3, insetLeft: 60 },
-  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signed },
+  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signedTick },
   fx: { label: null, domain: versus },
   color: playerColor,
   marks: [
@@ -95,7 +84,7 @@ const chips = table(ahead).flatMap((r) => counts.flatMap((k) => left.map((l) => 
 save("chips", {
   width: 760,
   height: 320,
-  x: { label: "Chips ahead of the next best player", tickFormat: signed },
+  x: { label: "Chips ahead of the next best player", tickFormat: signedTick },
   y: { label: "Chance to win (%)", grid: true, domain: [0, 100] },
   fx: { label: null },
   marginRight: 90,
@@ -125,7 +114,7 @@ save("payoff", {
   width: 760,
   height: 300,
   x: { label: "A hand's total (40 and over in the last point)", ticks: [0, 5, 10, 15, 20, 25, 30, 35, 40], tickFormat: (t: number) => (t === 40 ? "40+" : String(t)) },
-  y: { label: "Chips gained that hand", grid: true, tickFormat: signed },
+  y: { label: "Chips gained that hand", grid: true, tickFormat: signedTick },
   fx: { label: null },
   marks: [
     Plot.ruleY([0], dashed),
@@ -151,7 +140,7 @@ save("rules", {
   height: 360,
   marginLeft: 240,
   marginRight: 70,
-  x: { label: "Wins over a fair share (points)", grid: true, tickFormat: signed },
+  x: { label: "Wins over a fair share (points)", grid: true, tickFormat: signedTick },
   y: { label: null, axis: "right", tickSize: 0 },
   fy: { label: null, domain: [...new Set(rules.map((d) => d.rule))], axis: "left" },
   color: playerColor,

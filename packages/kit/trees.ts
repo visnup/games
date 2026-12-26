@@ -29,6 +29,20 @@ export function flatten(json: { tree_info: { tree_structure: Node }[]; v?: numbe
   return { roots: Int32Array.from(roots), feature: Int16Array.from(feature), threshold: Float64Array.from(threshold), right: Int32Array.from(right), v: json.v ?? 1 };
 }
 
+type Json = Parameters<typeof flatten>[0];
+const loaded = new Map<string, unknown>();
+
+/** The model in the file at `path`, read once: `pack.ts`'s module, or `learn.py`'s JSON as `parse` reads it. */
+export function load<T = Forest>(path: string, parse = flatten as (json: Json) => T): Forest | T {
+  if (!loaded.has(path)) {
+    // getBuiltinModule, so a bundler for a browser or Convex, which have no file system, never sees an import of node:fs
+    const fs = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): { readFileSync(file: string, encoding: "utf8"): string } } }).process.getBuiltinModule("node:fs");
+    const text = fs.readFileSync(path, "utf8");
+    loaded.set(path, path.endsWith(".ts") ? unpack(JSON.parse(text.slice(text.indexOf('"'), text.lastIndexOf('"') + 1))) : parse(JSON.parse(text)));
+  }
+  return loaded.get(path) as Forest | T;
+}
+
 export function score({ roots, feature, threshold, right }: Forest, x: ArrayLike<number>) {
   let s = 0;
   for (let i of roots) {

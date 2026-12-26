@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
+import { useActive, useName, useSeat } from "kit/seat.ts";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board, counting, type Level, LEVELS, setCounting } from "./Board";
@@ -8,31 +9,8 @@ import { Board, counting, type Level, LEVELS, setCounting } from "./Board";
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-80";
 
 export function Game({ table }: { table: string }) {
-  const join = useMutation(api.players.join);
-  const ping = useMutation(api.players.ping);
-  const [player, setPlayer] = useState<Awaited<ReturnType<typeof join>>>();
-  const joining = useRef(false);
+  const player = useSeat(api.players, table);
   const game = useQuery(api.games.get, { table });
-
-  useEffect(() => {
-    if (player) sessionStorage.setItem(`player ${table}`, player.id);
-  }, [player, table]);
-
-  useEffect(() => {
-    if (!player && !joining.current) {
-      joining.current = true;
-      // kept by table, so visiting another table in this tab doesn't give up a seat at this one
-      const id = (sessionStorage.getItem(`player ${table}`) as Id<"players"> | null) ?? undefined;
-      join({ table, id }).then(setPlayer);
-    }
-  }, [join, table, player]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (player) ping({ id: player.id });
-    }, 5e3);
-    return () => clearInterval(interval);
-  }, [ping, player]);
 
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
   if (player === null)
@@ -56,36 +34,11 @@ export function Game({ table }: { table: string }) {
 /** Who's at the table and the bots to deal in; `alone` centers it in the window when there's no board above. */
 function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: boolean }) {
   const start = useMutation(api.games.start);
-  const rename = useMutation(api.players.rename);
-  // remembered across tables in this browser, and saved shortly after typing stops
-  const [name, setName] = useState(() => {
-    try {
-      return localStorage.getItem("name") ?? "";
-    } catch {
-      return "";
-    }
-  });
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      rename({ id: me, name });
-      try {
-        localStorage.setItem("name", name);
-      } catch {}
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [rename, me, name]);
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 5e3) * 5e3);
+  const [name, setName] = useName(api.players, me);
   const [bots, setBots] = useState<Level[]>(["default", "default", "default"]);
   const [step, setStep] = useState(stepSpeed);
   const [count, setCount] = useState(counting);
-  // each new `now` is a new query, so keep showing the last list while it loads
-  const active = useQuery(api.players.active, { table, now });
-  const [players, setPlayers] = useState<NonNullable<typeof active>>([]);
-  if (active && active !== players) setPlayers(active);
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Math.floor(Date.now() / 5e3) * 5e3), 5e3);
-    return () => clearInterval(interval);
-  }, []);
+  const players = useActive(api.players, table);
   const total = players.length + bots.length;
   const row = "flex min-h-11 items-center gap-2 rounded-lg bg-ink/5 px-3 py-1.5";
   return (

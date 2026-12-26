@@ -1,6 +1,7 @@
 import * as Plot from "@observablehq/plot";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { signedTick, write } from "kit/charts.ts";
 import { num, type Row, tables } from "kit/markdown.ts";
 
 /** Draws the charts in README.md into charts/, from the README's own tables, as in monopoly-deal. */
@@ -10,26 +11,14 @@ const { document } = new JSDOM("").window;
 
 /** The booklet's inks, averaged from its pages: the magenta of the Magenta line, and the orange chip. */
 const art = { magenta: "#de35a2", orange: "#eb801d", blue: "#305fb3", paper: "#ffffff", ink: "#1a1a1a", gray: "#8c8c8c" };
-const ns = "http://www.w3.org/2000/svg";
 
-/** Dark mode flips lightness and keeps hue, so paper goes dark and ink light. */
-function save(name: string, options: Plot.PlotOptions) {
-  const svg = Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }) as unknown as SVGSVGElement;
-  svg.setAttribute("xmlns", ns);
-  const dark = document.createElementNS(ns, "style");
-  dark.textContent = "@media (prefers-color-scheme: dark) { :root { filter: invert(1) hue-rotate(180deg); background: none !important } }";
-  svg.prepend(dark);
-  writeFileSync(new URL(`${name}.svg`, dir), svg.outerHTML + "\n");
-}
-
-mkdirSync(dir, { recursive: true });
+const save = (name: string, options: Plot.PlotOptions) => write(dir, name, Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }));
 
 const counts = [3, 4, 5, 6];
 const fair = (players: number) => 100 / players;
 const dashed = { stroke: art.ink, strokeDasharray: "3,3" };
 const halo = { fill: "currentColor", stroke: art.paper };
 const plus = (x: number) => `${x > -0.05 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
-const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}`;
 const fairCell = (r: Row, k: number) => num(r[`${k} players`] ?? r[`${k} players (fair ${fair(k).toFixed(1)}%)`]);
 // Player counts are ordered, so they're one hue, light to dark.
 const playerColor = { domain: counts.map((k) => `${k} players`), range: ["#f2b3dc", "#e576be", art.magenta, "#8a1462"] };
@@ -51,7 +40,7 @@ function lollipop(name: string, data: { label: string; players: string; over: nu
     width: 760,
     height: 60 + order.length * 24,
     ...options,
-    x: { label: options.xLabel, grid: true, tickFormat: signed, insetLeft: 40, insetRight: 40 },
+    x: { label: options.xLabel, grid: true, tickFormat: signedTick, insetLeft: 40, insetRight: 40 },
     y: { label: null, domain: order },
     fx: { label: null, domain: [...new Set(data.map((d) => d.players))] },
     color: change,
@@ -86,7 +75,7 @@ save("seats", {
   height: 300,
   marginRight: 70,
   x: { label: "Seat, the Favor's first", type: "point", domain: [1, 2, 3, 4, 5, 6], padding: 0.4 },
-  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signed, insetTop: 12 },
+  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signedTick, insetTop: 12 },
   color: playerColor,
   marks: [
     Plot.ruleY([0], dashed),
@@ -189,7 +178,7 @@ save("rounds", {
   width: 760,
   height: 320,
   x: { label: "Round", type: "point", domain: table("round").map((r) => r.round), padding: 0.3, insetLeft: 60 },
-  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signed },
+  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signedTick },
   fx: { label: null, domain: versus },
   color: playerColor,
   marks: [

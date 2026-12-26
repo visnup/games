@@ -1,4 +1,5 @@
 import "../styles/globals.css";
+import "kit/common.css";
 import "kit/learn.css";
 import { Analytics } from "@vercel/analytics/next";
 import type { AppProps } from "next/app";

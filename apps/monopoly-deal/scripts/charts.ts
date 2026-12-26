@@ -1,6 +1,7 @@
 import * as Plot from "@observablehq/plot";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { signedTick, write } from "kit/charts.ts";
 import { num, type Row, tables } from "kit/markdown.ts";
 
 /** Draws the charts in README.md into charts/, from the README's own tables. */
@@ -27,7 +28,6 @@ const art = {
   ink: "#1a1a1a",
   gray: "#8c8c8c",
 };
-const ns = "http://www.w3.org/2000/svg";
 
 /**
  * Dark mode flips lightness and keeps hue, so paper goes dark and ink light. With `trueColors`,
@@ -36,24 +36,15 @@ const ns = "http://www.w3.org/2000/svg";
  * SVG elements.)
  */
 function save(name: string, options: Plot.PlotOptions, trueColors = false) {
-  const svg = Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }) as unknown as SVGSVGElement;
-  svg.setAttribute("xmlns", ns);
-  const dark = document.createElementNS(ns, "style");
-  dark.textContent = trueColors
-    ? `@media (prefers-color-scheme: dark) { :root { background: ${art.ink} !important; color: ${art.paper} !important } [stroke="${art.ink}"] { stroke: ${art.paper} } [stroke="${art.paper}"] { stroke: ${art.ink} } }`
-    : "@media (prefers-color-scheme: dark) { :root { filter: invert(1) hue-rotate(180deg); background: none !important } }";
-  svg.prepend(dark);
-  writeFileSync(new URL(`${name}.svg`, dir), svg.outerHTML + "\n");
+  const swap = `@media (prefers-color-scheme: dark) { :root { background: ${art.ink} !important; color: ${art.paper} !important } [stroke="${art.ink}"] { stroke: ${art.paper} } [stroke="${art.paper}"] { stroke: ${art.ink} } }`;
+  write(dir, name, Plot.plot({ document, style: { background: art.paper, color: art.ink }, ...options }), trueColors ? swap : undefined);
 }
-
-mkdirSync(dir, { recursive: true });
 
 const counts = [2, 3, 4, 5];
 const fair = (players: number) => 100 / players;
 const dashed = { stroke: art.ink, strokeDasharray: "3,3" };
 const halo = { fill: "currentColor", stroke: art.paper };
 const plus = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
-const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}`;
 // Player counts are ordered, so they're one hue, light to dark.
 const playerColor = { domain: counts.map((k) => `${k} players`), range: ["#9ecae1", "#4292c6", "#2171b5", "#08306b"] };
 const diverging = { type: "diverging", scheme: "RdYlGn", pivot: 0 } as const;
@@ -67,7 +58,7 @@ save("seats", {
   height: 300,
   marginRight: 70,
   x: { label: "Seat in turn order", type: "point", domain: [1, 2, 3, 4, 5], padding: 0.4 },
-  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signed },
+  y: { label: "Wins over a fair share (points)", grid: true, tickFormat: signedTick },
   color: playerColor,
   marks: [
     Plot.ruleY([0], dashed),
@@ -115,7 +106,7 @@ save("variants", {
   width: 760,
   height: 600,
   marginLeft: 380,
-  x: { label: "Wins over a fair share (points)", grid: true, tickFormat: signed, insetLeft: 40, insetRight: 30 },
+  x: { label: "Wins over a fair share (points)", grid: true, tickFormat: signedTick, insetLeft: 40, insetRight: 30 },
   y: { label: null, domain: variantOrder },
   fx: { label: null },
   color: diverging,
@@ -191,7 +182,7 @@ save("worth", {
   height: 760,
   marginRight: 70,
   x: { label: "Worth as money ($M)", grid: true, ticks: levels.map((_, i) => i), tickFormat: (i: number) => levels[i], insetLeft: 12, insetRight: 12 },
-  y: { label: "Value (points)", grid: true, tickFormat: signed },
+  y: { label: "Value (points)", grid: true, tickFormat: signedTick },
   fy: { label: null, domain: Object.keys(kinds) },
   color: playerColor,
   marks: [
@@ -228,7 +219,7 @@ save("strong", {
   width: 760,
   height: 60 + findings.length * 30,
   marginLeft: 330,
-  x: { label: "Wins against the default player's (points)", grid: true, tickFormat: signed, insetLeft: 30, insetRight: 30 },
+  x: { label: "Wins against the default player's (points)", grid: true, tickFormat: signedTick, insetLeft: 30, insetRight: 30 },
   y: { label: null, domain: findings.map((r) => r.player) },
   fx: { label: null },
   color: { domain: ["default players", "strong players"], range: [art.gray, art["dark blue"]] },
@@ -264,7 +255,7 @@ save("used", {
   width: 760,
   height: 60 + usedRows.length * 20,
   marginLeft: 170,
-  x: { label: "Value (points)", grid: true, tickFormat: signed, insetLeft: 36, insetRight: 10 },
+  x: { label: "Value (points)", grid: true, tickFormat: signedTick, insetLeft: 36, insetRight: 10 },
   y: { label: null, domain: usedRows.map((r) => r.card) },
   fx: { label: null },
   color: { domain: ["played", "banked"], range: [art["dark blue"], art.gray] },

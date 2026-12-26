@@ -1,5 +1,5 @@
 import { type Card, COLORS, DECK, type Fate } from "./cards.ts";
-import { type Forest, flatten, scoreFast, unpack } from "kit/trees.ts";
+import { type Forest, load, scoreFast } from "kit/trees.ts";
 import { chaseWithin, crowsBefore, decisive, defaultPolicy, doveTheirs, finishIn, type Game, heuristic, type Move, moves, needed, openWith, others, type Player, type Policy, stall } from "./game.ts";
 
 /** The default every model so far was trained on, from before `hold` (2026-11-20): its pick is one of a move's numbers. */
@@ -108,16 +108,6 @@ const FEATURES = {
 export const VERSION = 2;
 export const features = (v: number = VERSION) => FEATURES[v as keyof typeof FEATURES];
 
-const forests = new Map<string, Forest>();
-const load = (path: string) => {
-  // getBuiltinModule, so Convex's bundler, which has no file system, never sees an import of node:fs
-  const fs = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): { readFileSync(file: string, encoding: "utf8"): string } } }).process.getBuiltinModule("node:fs");
-  if (!forests.has(path)) {
-    const text = fs.readFileSync(path, "utf8");
-    forests.set(path, path.endsWith(".ts") ? unpack(JSON.parse(text.slice(text.indexOf('"'), text.lastIndexOf('"') + 1))) : flatten(JSON.parse(text)));
-  }
-  return forests.get(path)!;
-};
 /** `src/packed/model.ts`, found when first needed, since Convex can't evaluate `import.meta` as it loads a module. */
 const MODEL = () => new URL("./packed/model.ts", import.meta.url).pathname;
 

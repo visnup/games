@@ -72,10 +72,6 @@
     color: var(--ink);
   }
 
-  p {
-    margin-block: 1em;
-  }
-
   button {
     padding: 0.3em 0.8em;
     border-radius: 0.5em;
@@ -83,21 +79,9 @@
     color: var(--bar);
     cursor: pointer;
   }
-
-  button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
 }
 
 @layer components {
-  /* The bars, the floating panel and the lobby */
-  .panel {
-    border-radius: 0.75rem;
-    background: var(--bar);
-    box-shadow: var(--shadow);
-  }
-
   /* A card's size, shared by cards and face-down backs */
   .card {
     box-sizing: border-box;
@@ -161,36 +145,6 @@
       translate: 0 -3em;
       rotate: 8deg;
       opacity: 0;
-    }
-  }
-
-  /* The start page's hand, fanned out from one stack along an arc. `--o` is a card's offset from the middle. */
-  .fan {
-    position: relative;
-    height: 7rem;
-  }
-
-  .fan > * {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    translate: -50% 0;
-    transform-origin: 50% 300%;
-    rotate: calc(var(--o) * 10deg);
-    transition:
-      rotate 0.25s ease,
-      translate 0.25s ease;
-    animation: fan 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  }
-
-  .fan:hover > * {
-    translate: calc(-50% + var(--o) * 1.1rem) 0;
-    rotate: calc(var(--o) * 12deg);
-  }
-
-  @keyframes fan {
-    from {
-      rotate: 0deg;
     }
   }
 

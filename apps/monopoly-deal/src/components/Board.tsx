@@ -3,6 +3,7 @@ import Head from "next/head";
 import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { chime } from "kit/chime.ts";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
+import { decisionsTo } from "kit/log.ts";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { BIRTHDAY, type Card as CardType, COLORS, DEBT } from "../cards.ts";
@@ -90,17 +91,6 @@ function arrivals(before: Game, after: Game) {
   return out;
 }
 
-/** How many of a game's decisions it takes for its log to reach `line`. */
-function decisionsTo(game: Props["game"], line: number) {
-  let [lo, hi] = [0, game.log.length];
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if ((until(game, mid).game.log?.length ?? 0) > line) hi = mid;
-    else lo = mid + 1;
-  }
-  return lo;
-}
-
 export function Board({ game, me, onDecide, children }: Props) {
   const decide = useMutation(api.games.decide);
   const [error, setError] = useState<string>();
@@ -160,7 +150,7 @@ export function Board({ game, me, onDecide, children }: Props) {
   const g = view.game;
   const entries = turns((past ? state : view).game.log ?? [], who);
   const visit = (line: number) => {
-    const decisions = decisionsTo(game, line);
+    const decisions = decisionsTo(game.log.length, (n) => until(game, n).game.log?.length ?? 0, line);
     setPast(decisions >= game.log.length ? undefined : { decisions, line });
   };
   // the past play's line, centered in the log; by hand, since scrollIntoView would move the page too

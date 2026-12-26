@@ -1,6 +1,6 @@
 import * as Plot from "@observablehq/plot";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { write } from "kit/charts.ts";
 import { CELLS, colOf, rowOf, SHIPS, shipPlacements } from "../src/board.ts";
 import { PLACERS } from "../src/fleets.ts";
 import { parquet, query } from "../src/results.ts";
@@ -53,15 +53,8 @@ function save(name: string, options: Plot.PlotOptions, legend?: { label: string;
     plot.setAttribute("y", String(h[1]));
     svg.append(key, plot);
   }
-  svg.setAttribute("xmlns", ns);
-  // Dark mode flips lightness and keeps hue: paper goes dark, the sea light, pegs stay red.
-  const dark = document.createElementNS(ns, "style");
-  dark.textContent = "@media (prefers-color-scheme: dark) { :root { filter: invert(1) hue-rotate(180deg); background: none !important } }";
-  svg.prepend(dark);
-  writeFileSync(new URL(`${name}.svg`, dir), svg.outerHTML + "\n");
+  write(dir, name, svg);
 }
-
-mkdirSync(dir, { recursive: true });
 
 // The sea's blue is how often a cell holds a ship, or how much longer a fleet survives; the pegs'
 // red is how much sooner it sinks. Dashed lines are a reference, solid ones zero difference.

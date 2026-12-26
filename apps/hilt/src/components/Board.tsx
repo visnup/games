@@ -3,6 +3,7 @@ import Head from "next/head";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { chime } from "kit/chime.ts";
 import { SPEEDS, stepSpeed } from "kit/speed.ts";
+import { decisionsTo } from "kit/log.ts";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
@@ -26,17 +27,6 @@ const until = (game: Props["game"], n: number) => {
   const s = setup(game);
   return replay({ ...s, bots: s.bots.map(() => false) }, game.log.slice(0, n));
 };
-
-/** How many of a game's decisions it takes for its log to reach `line`. */
-function decisionsTo(game: Props["game"], line: number) {
-  let [lo, hi] = [0, game.log.length];
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (until(game, mid).lines.length > line) hi = mid;
-    else lo = mid + 1;
-  }
-  return lo;
-}
 
 const cardName = (s: string) => (/^\d+$/.test(s) ? s : s[0].toUpperCase() + s.slice(1));
 
@@ -83,7 +73,7 @@ export function Board({ game, me, onDecide, children }: Props) {
   const [past, setPast] = useState<{ decisions: number; line: number }>();
   const view = useMemo(() => (past ? until(game, past.decisions) : stepping ? until(game, shown) : state), [past, stepping, shown, game, state]);
   const visit = (line: number) => {
-    const decisions = decisionsTo(game, line);
+    const decisions = decisionsTo(game.log.length, (n) => until(game, n).lines.length, line);
     setPast(decisions >= game.log.length ? undefined : { decisions, line });
   };
   const who = (n: number) => (n === seat ? "You" : "bot" in game.seats[n] ? `Bot ${n + 1}` : (game.names[n] ?? `Player ${n + 1}`));

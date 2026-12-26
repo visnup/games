@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { parallel } from "kit/parallel.ts";
+import { offset, parallel } from "kit/parallel.ts";
 import { COLORS } from "../src/cards.ts";
 import { moves, mulberry32 } from "../src/game.ts";
 import { hard } from "../src/hard.ts";
@@ -15,9 +15,7 @@ import { sample } from "../src/strategies.ts";
  */
 export function verify(file: string, deals: number, total: number, seed: number, n: number): (Puzzle | null)[] {
   const all: Puzzle[] = JSON.parse(readFileSync(file, "utf8"));
-  // parallel's chunks are sized this way, in order
-  const k = Math.min(256, total);
-  const from = Array.from({ length: seed - 1 }, (_, i) => Math.floor(total / k) + (i < total % k ? 1 : 0)).reduce((a, b) => a + b, 0);
+  const from = offset(total, seed);
   const policy = hard();
   return all.slice(from, from + n).map((puzzle, j) => {
     const { setup, log, seat } = puzzle;
