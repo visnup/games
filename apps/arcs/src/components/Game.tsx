@@ -211,6 +211,16 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             ))}
           </select>
         </label>
+        <label
+          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
+          title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+        >
+          Court deck
+          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
+            <option value="original">Original</option>
+            <option value="new">New (beta)</option>
+          </select>
+        </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           Leaders &amp; Lore
           <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => set({ leaders: e.target.checked })} />
@@ -225,16 +235,6 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             </select>
           </label>
         )}
-        <label
-          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
-          title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-        >
-          Court deck
-          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
-            <option value="original">Original</option>
-            <option value="new">New (beta)</option>
-          </select>
-        </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
           <input
