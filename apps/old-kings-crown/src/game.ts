@@ -170,7 +170,6 @@ export type Pick =
   | "secrets"
   | "secretsClaim"
   | "govern"
-  | "journey"
   | "rumours"
   | "innkeeper"
   | "falseOrders"
@@ -186,7 +185,6 @@ export type Pick =
   | "tourneyWin"
   | "deploy"
   | "sundial"
-  | "book"
   | "lantern"
   | "mirror"
   | "lanes"
@@ -223,10 +221,9 @@ export type Pick =
   | "bringer"
   | "tooth"
   | "ploy"
-  | "simulacrum"
   | "queen";
 
-const has = (xs: readonly number[], x: number) => xs.indexOf(x) >= 0;
+const has = <T>(xs: readonly T[], x: T) => xs.indexOf(x) >= 0;
 const remove = (xs: number[], x: number) => {
   const i = xs.indexOf(x);
   if (i >= 0) xs.splice(i, 1);
@@ -261,7 +258,7 @@ export class Game {
   players: Player[];
   policies: Policy[];
   rng: () => number;
-  rounds: number;
+  readonly rounds = 5;
   round = 1;
   /** Seats in turn order. */
   order: number[];
@@ -305,27 +302,10 @@ export class Game {
   winners: number[] | null = null;
   stack: Task[] = [];
   steps = 0;
-  log?: (line: string) => void;
 
-  constructor({
-    players,
-    rng,
-    rounds = 5,
-    factions,
-    policies = randomPolicy,
-    log,
-  }: {
-    players: number;
-    rng: () => number;
-    rounds?: number;
-    factions?: number[];
-    policies?: Policy | Policy[];
-    log?: (line: string) => void;
-  }) {
+  constructor({ players, rng, factions, policies = randomPolicy }: { players: number; rng: () => number; factions?: number[]; policies?: Policy | Policy[] }) {
     if (players < 2 || players > 4) throw new Error("2 to 4 players");
     this.rng = rng;
-    this.rounds = rounds;
-    this.log = log;
     this.policies = Array.isArray(policies) ? policies : Array.from({ length: players }, () => policies);
     factions ??= shuffle([0, 1, 2, 3], rng).slice(0, players);
     this.seatOf = [-1, -1, -1, -1];
@@ -583,10 +563,6 @@ export class Game {
     return out;
   }
 
-  unresolved(region: number) {
-    return this.clashOrder.indexOf(region) >= this.resolved;
-  }
-
   /** A seat's total Strength in the current Clash. */
   total(seat: number) {
     const c = this.clash!;
@@ -676,7 +652,6 @@ export class Game {
       p.supply.splice(benefactor, 1);
       this.kdiscard.push(KC[4]);
     } else if (p.handSize > MIN_HAND) p.handSize--;
-    this.log?.(`${seat} attrition: hand size ${p.handSize}`);
     if (p.hand.length > p.handSize) this.stack.push({ t: "overflow", seat });
     return true;
   }
@@ -742,7 +717,6 @@ export class Game {
   acquire(seat: number, k: number, occ: number, cove = false) {
     const n = KINGDOM[k].n;
     const p = this.players[seat];
-    this.log?.(`${seat} acquires ${KINGDOM[k].name}`);
     if (this.holdsHq(seat, "syndicate")) {
       const c = KINGDOM[k].suit;
       if (this.syndicate[c][seat] < 2) this.syndicate[c][seat]++;
@@ -852,7 +826,6 @@ export class Game {
         this.clashed = 0;
         this.resolved = 0;
         this.sealed = -1;
-        this.log?.(`round ${this.round}`);
         this.push(...(this.round > 1 ? [{ t: "year" } as Task] : []), { t: "spring" });
         return;
       }
@@ -884,7 +857,7 @@ export class Game {
         this.tourney = [];
         const unique = played.filter((x) => played.filter((y) => CARDS[y.card].strength === CARDS[x.card].strength).length === 1);
         for (const x of played) {
-          if (has(unique as never[], x as never)) this.toHand(x.card);
+          if (has(unique, x)) this.toHand(x.card);
           else this.toDiscard(x.card);
         }
         const best = unique.sort((a, b) => CARDS[b.card].strength - CARDS[a.card].strength)[0];
@@ -935,7 +908,6 @@ export class Game {
           s.used = 0;
           s.clash = 0;
         }
-        this.log?.(`clash in ${t.region}`);
         const skip = this.sundial(t.region);
         this.push(...(skip ? [] : t.players.map((seat) => ({ t: "act", seat, step: "day" }) as Task)), { t: "fresh" }, ...(skip ? [] : [{ t: "night" } as Task]), {
           t: "tally",
@@ -961,10 +933,7 @@ export class Game {
         return this.tally();
       case "retie": {
         const c = this.clash!;
-        if (!t.played.length) {
-          this.log?.(`region ${c.region} tied`);
-          return this.resolveRegion(-1);
-        }
+        if (!t.played.length) return this.resolveRegion(-1);
         for (const s of this.regions[c.region]) if (s.up) s.spent = true;
         for (let seat = 0; seat < this.players.length; seat++) this.spentSupporters[c.region][seat] = this.mapSupporters[c.region][seat];
         for (const s of this.regions[c.region]) if (!s.up && !s.spent) s.fresh = false;
@@ -1035,7 +1004,6 @@ export class Game {
     }
     const res = new Set(cards.filter((s) => this.resilient(s, region)));
     for (const s of doomed) if (!safe.has(s)) this.eliminate(s, res.has(s));
-    if (doomed.size) this.log?.(`eliminated ${[...doomed].map((s) => CARDS[s.card].name).join(", ")}`);
     const paid: number[] = [];
     for (const s of killers) {
       if (CARDS[s.card].arch === "heir" && this.holds(s.seat, 35)) this.players[s.seat].inf++;
@@ -1058,7 +1026,6 @@ export class Game {
       best = pos.length ? Math.min(...pos) : Math.max(...totals);
     } else best = Math.max(...totals);
     const tied = c.players.filter((_, i) => totals[i] === best);
-    this.log?.(`totals ${c.players.map((s, i) => `${s}:${totals[i]}`).join(" ")}`);
     if (tied.length === 1) return this.resolveRegion(tied[0]);
     this.push(...tied.map((seat) => ({ t: "tie", seat, tied, played: [] }) as Task), { t: "retie", tied, played: [] });
   }
@@ -1078,7 +1045,6 @@ export class Game {
     this.resolved++;
     this.clash = null;
     if (winner < 0) return;
-    this.log?.(`${winner} wins region ${region}`);
     const active = this.regions[region].filter((s) => s.seat === winner && s.up);
     if (active.some((s) => this.hasRule(s, region, "riders"))) this.players[winner].inf++;
     if (this.holds(winner, 17) && active.some((s) => CARDS[s.card].arch === "heir")) this.players[winner].inf++;
@@ -1089,7 +1055,6 @@ export class Game {
     const p = this.players[seat];
     for (const m of this.placed) if (m.k === KC[11] && m.loc === loc) this.players[m.seat].inf++;
     if (inf) p.inf += loc === BATTLEFIELD ? 2 : 1;
-    this.log?.(`${seat} claims ${loc}`);
     switch (loc) {
       case CASTLE:
         return this.push({ t: "castle", seat });
@@ -1146,7 +1111,6 @@ export class Game {
     const tied = this.players.filter((p) => p.inf === best).map((p) => p.seat);
     const winner = tied.length === 1 ? tied[0] : has(tied, this.favour) ? this.favour : this.order.find((s) => has(tied, s))!;
     this.winners = [winner];
-    this.log?.(`winner ${winner}: ${this.players.map((p) => p.inf).join(" ")}`);
   }
 
   // ---- options
@@ -1396,7 +1360,7 @@ export class Game {
 
   /** Prototype Simulacrum: an opponent's Kingdom's Favour Action, once a Round. */
   simulacrum(seat: number, step: Step, out: Choice[]) {
-    if (!this.holds(seat, 28) || has(this.players[seat].acted as never[], "simulacrum" as never)) return;
+    if (!this.holds(seat, 28) || has(this.players[seat].acted, "simulacrum")) return;
     for (const o of this.players) if (o.seat !== seat && FAVOUR_STEP[o.faction] === step && this.favourOk(seat, o.faction)) out.push({ kind: "simulacrum", a: o.faction });
   }
 
@@ -1681,8 +1645,6 @@ export class Game {
         return mine(this.lost).map((a) => ({ kind: "card", a }));
       case "ploy":
         return [{ kind: "inf" }, { kind: "lore" }];
-      case "simulacrum":
-        return [];
       case "queen": {
         if (!t.n) return [];
         const out: Choice[] = [done];
@@ -1871,7 +1833,7 @@ export class Game {
     p.bid = -1;
     if (c.kind === "return") return this.toHand(card);
     if (c.kind === "take") {
-      if (this.kdeck[this.kdeck.length - 1] === c.a || this.kdeck.indexOf(c.a!) >= 0) this.takenTop = true;
+      if (has(this.kdeck, c.a!)) this.takenTop = true;
       this.takeRoad(c.a!);
       return this.acquire(t.seat, c.a!, card);
     }
@@ -1887,7 +1849,6 @@ export class Game {
     }
     if (k.k === KC[9]) p.inf++;
     else for (const q of brigands) q.inf++;
-    this.log?.(`${t.seat} steals ${KINGDOM[k.k].name} from ${victim}`);
     this.acquire(t.seat, k.k, card);
   }
 
@@ -1895,7 +1856,6 @@ export class Game {
     const p = this.players[seat];
     remove(p.site, card);
     if (pay) p.lore -= CARDS[card].cost;
-    this.log?.(`${seat} acquires ${CARDS[card].name}`);
     const c = CARDS[card];
     if (c.hq) {
       p.hq.push(card);

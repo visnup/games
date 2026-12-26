@@ -18,15 +18,13 @@ export const setup = ({ seats, seed }: { seats: ({ bot: string } | object)[]; se
 /**
  * Plays `setup` through `log`, with bots picking for their seats as the player of their kind in
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
- * many decisions came before it, the bots' picks made past `log`, the game's log lines, each
- * pick's seat, and the last pick that showed something hidden, or -1. `onPick` sees each pick
- * before it's made.
+ * many decisions came before it, the bots' picks made past `log`, each pick's seat, and the last
+ * pick that showed something hidden, or -1. `onPick` sees each pick before it's made.
  */
 export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
-  const lines: string[] = [];
   const dice = mulberry32(setup.seed);
   let draws = 0;
-  const game = new Game({ players: setup.players, rng: () => (draws++, dice()), log: (line) => lines.push(line) });
+  const game = new Game({ players: setup.players, rng: () => (draws++, dice()) });
   const made: number[] = [];
   const seats: number[] = [];
   let n = 0;
@@ -42,7 +40,6 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       // on a copy with its own dice, so a bot's random picks don't change the game's
       const copy = game.clone();
       copy.rng = mulberry32(setup.seed + n);
-      copy.log = undefined;
       i = (bots[kind] ?? defaultPolicy).choose(copy, d);
       made.push(i);
     }
@@ -54,7 +51,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
   }
   if (seen(game, draws) !== mark) drawn = n - 1;
   if (n < log.length) throw new Error(`${log.length - n} decisions past the end of the game`);
-  return { game, decision: d, n, made, lines, seats, drawn };
+  return { game, decision: d, n, made, seats, drawn };
 }
 
 /** What changes when a pick shows something hidden: a die or shuffle, a draw, a Kingdom Card turned up, a card revealed, or Bids revealed. */

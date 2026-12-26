@@ -1,23 +1,6 @@
 import { CARDS, KINGDOM, OATHS, SECRETS } from "../src/cards.ts";
-import type { Choice, Decision, Game, Policy } from "../src/game.ts";
-import { any, defaultPolicy, estimate, focus, heuristic, NAMES, rival, SKIP, swaps, type Step, type StepName } from "../src/players.ts";
-
-const best = (d: Decision, score: (c: Choice) => number) => {
-  let bi: number | undefined;
-  let bs = -Infinity;
-  d.options.forEach((c, i) => {
-    const s = score(c);
-    if (s > bs) {
-      bs = s;
-      bi = i;
-    }
-  });
-  return bi;
-};
-const indexOf = (d: Decision, f: (c: Choice) => boolean) => {
-  const i = d.options.findIndex(f);
-  return i < 0 ? undefined : i;
-};
+import type { Choice, Game, Policy } from "../src/game.ts";
+import { any, best, defaultPolicy, estimate, focus, heuristic, indexOf, NAMES, rival, SKIP, swaps, type Step, type StepName } from "../src/players.ts";
 
 /** Bids the card closest to `target` Strength, never a 0. */
 const bidAt =
@@ -206,9 +189,7 @@ const version = (v: string) => {
 export const LEAGUE: Policy[] = [...Object.keys(PREVIOUS).map(version), defaultPolicy];
 
 /** Candidate changes to the default, each measured against it. A variant that wins moves into `STEPS`; one that loses is deleted, its result kept in the README. */
-export const VARIANTS: Record<string, Policy> = {
-  ...Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)])),
-};
+export const VARIANTS: Record<string, Policy> = Object.fromEntries(Object.keys(PREVIOUS).map((v) => [v, version(v)]));
 
 /** A herald step that goes where rival Heralds are, else to `loc`. */
 function heraldTo(loc: number): Step {

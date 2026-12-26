@@ -22,7 +22,7 @@ webp -crop 1990 3714 3610 1536 -resize 1400 0 tts/board/board.jpg -o $out/platea
 webp -crop 1990 5250 3610 1570 -resize 1400 0 tts/board/board.jpg -o $out/lowlands.webp
 webp -resize 1800 0 tts/board/councils.png -o $out/councils.webp
 
-for f in influence-1 lore clash-1 clash-2 clash-3 round kingdoms-favour active-player; do
+for f in influence-1 lore clash-1 clash-2 clash-3 round kingdoms-favour; do
   webp -resize 96 0 tts/tokens/$f.png -o $out/$f.webp
 done
 du -sh $out

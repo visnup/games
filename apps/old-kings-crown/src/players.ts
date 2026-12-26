@@ -44,12 +44,12 @@ export function rival(g: Game, seat: number, region: number) {
 }
 
 export const strength = (c: number) => CARDS[c].strength;
-const indexOf = (d: Decision, f: (c: Choice) => boolean) => {
+export const indexOf = (d: Decision, f: (c: Choice) => boolean) => {
   const i = d.options.findIndex(f);
   return i < 0 ? undefined : i;
 };
 /** The option with the highest score, ignoring those scored -Infinity. */
-function best(d: Decision, score: (c: Choice) => number) {
+export function best(d: Decision, score: (c: Choice) => number) {
   let bi: number | undefined;
   let bs = -Infinity;
   d.options.forEach((c, i) => {
