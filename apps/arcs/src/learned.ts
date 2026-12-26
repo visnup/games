@@ -3,7 +3,7 @@ import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import { type Choice, type Decision, type Game, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
 import { isGate, RESOURCES, SLOTS } from "./map.ts";
-import { defaultPolicy, inverted, want } from "./players.ts";
+import { creative, defaultPolicy, expansionist, inverted, rigid, want } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
 const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
@@ -221,12 +221,17 @@ export function learned(forest: Forest, base: Policy = defaultPolicy, actions?: 
         const s = cards(forest, xs, xs[0].length - OPTION);
         // At 4, 3 and 2 players (100,000 Hard games each): Warrior +0.8, +0.9 and +1.0 points, Elder +0.5, +0.6 and +1.9
         d.options.forEach((c, i) => c.kind === "lead" && c.declare && inverted(g, d.seat, c.declare) && (s[i] = -Infinity));
-        return argmax(s);
+        d.options.forEach((c, i) => rigid(g, d.seat, c) && (s[i] = -Infinity));
+        const i = argmax(s);
+        const c = d.options[i];
+        return c.kind === "play" && c.mode !== "surpass" ? (creative(g, d) ?? i) : i;
       }
       if (!actions || !isAction(d)) return pick;
       const which = candidates(g, d, pick);
       const xs = actionRows(g, d, pick, which);
-      return which[argmax(acts(actions, xs, xs[0].length - ACTION))];
+      const i = which[argmax(acts(actions, xs, xs[0].length - ACTION))];
+      const c = d.options[i];
+      return c.kind === "build" && c.piece === "city" ? (expansionist(g, d, c.system) ?? i) : i;
     },
   };
 }

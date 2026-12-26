@@ -45,18 +45,30 @@ const STOCK: Ambition[] = ["tycoon", "keeper", "empath"];
  */
 export const inverted = (g: Game, seat: number, a: Ambition) => (a === "empath" && g.is(seat, "LEAD06")) || (a === "tyrant" && g.is(seat, "LEAD01")) || (a === "tycoon" && g.is(seat, "LEAD09"));
 
+/** Rigid: whether `c` is a Pivot of the Brainbox's, who discards for it and gets a second action for a Copy. */
+export const rigid = (g: Game, seat: number, c: Choice) => c.kind === "play" && c.mode === "pivot" && g.is(seat, "LEAD21");
+
+/** Creative: the Poet's Pivot with the most pips, where the card outranks the lead card and has 2 or more. */
+export const creative = (g: Game, d: Decision) => (g.is(d.seat, "LEAD18") ? best(d, "play", (c) => (c.mode === "pivot" && c.card.number > g.leadNumber && c.card.pips > 1 ? c.card.pips : null)) : undefined);
+
+/** Expansionist: a starport the Imperator can build, at `system` if it can. Its starports uncover its building slots. */
+export const expansionist = (g: Game, d: Decision, system?: number) => (g.is(d.seat, "LEAD17") ? best(d, "build", (c) => (c.piece !== "starport" ? null : +(c.system === system))) : undefined);
+
 /** The Rival with the most Power. */
 const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== seat).sort((a, b) => b.power - a.power)[0].seat;
 
 /** The order to spend action cards in when copying, the first soonest. */
 const KEEP = ["mobilization", "construction", "administration", "aggression"];
 
+/** The artifacts worth stealing, the best first. */
+const LOOT = ["KA10", "KA09", "KA01", "KA04", "KA07", "KA05", "KA06"];
+
 const top = (g: Game) => g.stack[g.stack.length - 1];
 
 /**
  * Each leader's and lore card's win rate less the average, in points, at 5, 4, 3 and 2 players: Hard in
  * every seat, drafting at random from the base game's and the pack's cards (`scripts/lore.ts`, 100,000
- * games each, 2026-12-24). LEAD17 to LEAD22 are from 15,000 to 35,000 games with artifacts
+ * games each, 2026-12-24). LEAD17 to LEAD22 are from 12,000 to 35,000 games with artifacts
  * (`--artifacts`, 2026-12-26). With 2 lore cards each the values are about the same.
  */
 export const WORTH: Record<string, [number, number, number, number]> = {
@@ -76,12 +88,12 @@ export const WORTH: Record<string, [number, number, number, number]> = {
   LEAD14: [0.8, 0.1, -0.1, 5.5],
   LEAD15: [2.7, 2.0, 3.7, 7.0],
   LEAD16: [-1.4, -0.6, 2.3, 2.3],
-  LEAD17: [-6.8, -7.6, -9.1, -17.4],
-  LEAD18: [-6.3, -7.5, -8.9, -4.5],
-  LEAD19: [5.9, 9.2, 7.8, 9.1],
-  LEAD20: [0.3, -0.5, 0.9, 10.4],
-  LEAD21: [-2.9, 2.0, 1.5, 3.3],
-  LEAD22: [-8.2, -8.7, -8.7, -3.4],
+  LEAD17: [-0.9, 2.6, 2.7, 3.6],
+  LEAD18: [-0.4, -1.9, -3.5, -4.9],
+  LEAD19: [5.9, 7.9, 6.6, 9.0],
+  LEAD20: [-1.1, -1.4, 1.2, 7.4],
+  LEAD21: [1.6, 6.0, 5.5, 6.7],
+  LEAD22: [-9.8, -9.4, -9.6, -6.8],
   L01: [2.2, 2.5, 2.1, 1.0],
   L02: [-1.1, -1.7, -1.7, -1.1],
   L03: [-1.4, -1.7, -2.1, -2.9],
@@ -120,6 +132,7 @@ export const STEPS = {
    * Trumpet, using it when we win at once or gain 8 Power on every Rival: -4.0 to +4.4 at 4.
    * Ancient Prophecy for Keeper over Tyrant: +0.6 to +5.5 at 4. Emperor's Writ and Glass Diadem
    * lost points at every threshold tried, and Crafty gained none.
+   * A raid steals only an artifact in `LOOT`: +0.8, +1.3 and +1.5 (7,000 to 25,000 games each).
    */
   trove(g, d) {
     if (!g.trove) return undefined;
@@ -131,7 +144,7 @@ export const STEPS = {
       best(d, "slip", (c) => (t.t === "gathering" ? 3 * c.card.pips + c.card.number : low(c.card))) ??
       best(d, "prophesy", (c) => (c.ambition === "keeper" ? 1 : 0)) ??
       best(d, "inquire", (c) => (g.players[c.of].hand.length > 1 && c.suit === "aggression" ? g.players[c.of].hand.length : null)) ??
-      best(d, "pilfer", () => 0) ??
+      best(d, "pilfer", (c) => (LOOT.includes(c.artifact) ? -LOOT.indexOf(c.artifact) : null)) ??
       best(d, "keep", (c) => want(g, c.resource)) ??
       best(d, "repatriate", (c) => (c.owner === seat ? 1 : 0) + (declared(g).includes(c.piece === undefined ? "tyrant" : "warlord") ? 2 : 0)) ??
       best(d, "prelude", (c) => {
@@ -202,11 +215,18 @@ export const STEPS = {
     return best(d, "play", (c) => (c.mode === "surpass" ? c.card.pips + c.card.number / 10 : null));
   },
   /**
+   * The Poet's Pivots with every pip, one player with this rule and the Poet against a table without it,
+   * at 4, 3 and 2 players: +4.5, +3.3 and +3.2 points for Medium, and +6.9, +4.9 and +2.7 for Hard.
+   * The Brainbox never Pivots: +4.3, +6.2 and +5.0, and +2.9, +5.6 and +1.5 (5,000 to 7,000 games
+   * each for Medium, 1,700 to 2,900 for Hard).
+   */
+  creative,
+  /**
    * Otherwise pivot with a 1 or 2, the lowest first: +1.2 points over copying with it (40,000 games
    * of 4). Not on an Administration or Aggression lead, where copying gives the better action.
    */
   pivot(g, d) {
-    if (g.lead?.suit === "administration" || g.lead?.suit === "aggression") return undefined;
+    if (g.lead?.suit === "administration" || g.lead?.suit === "aggression" || g.is(d.seat, "LEAD21")) return undefined;
     return best(d, "play", (c) => (c.mode === "pivot" && c.card.number <= 2 ? -c.card.number : null));
   },
   /**
@@ -218,7 +238,7 @@ export const STEPS = {
    * lead, where Hard copies with a Mobilization card instead.
    */
   aggression(g, d) {
-    if (g.lead?.suit === "administration") return undefined;
+    if (g.lead?.suit === "administration" || g.is(d.seat, "LEAD21")) return undefined;
     const admin = g.lead?.suit === "mobilization" || g.lead?.suit === "construction";
     return (
       best(d, "play", (c) => (c.mode === "pivot" && c.card.suit === "aggression" ? -c.card.number : null)) ??
@@ -243,6 +263,16 @@ export const STEPS = {
   hold(g, d) {
     const i = d.options.findIndex((c) => (c.kind === "seize" && !c.card) || (c.kind === "mulligan" && !c.redraw));
     return i < 0 ? undefined : i;
+  },
+  /**
+   * Relic Auditor's Prelude, stealing while Keeper is declared or a Rival holds another Relic card.
+   * Holding the card: +1.4, +1.7 and +2.8 points at 4, 3 and 2 players (17,000 to 23,000 games each).
+   * The same rule for the Psionic Auditor tied.
+   */
+  auditor(g, d) {
+    return best(d, "prelude", (c) =>
+      c.card === "KC25" && !c.empty && (declared(g).includes("keeper") || g.players.some((q) => q.seat !== d.seat && q.guild.some((x) => x.suit === "relic" && x.id !== "KC23"))) ? 1 : null,
+    );
   },
   /**
    * Place a Union by the face-up played card of its suit with the most pips, to draw it back at the
@@ -326,11 +356,7 @@ export const STEPS = {
    * against the table to +5.0, +7.3 and +6.8 at 4, 3 and 2 players (12,000 to 22,000 games each).
    */
   city(g, d) {
-    if (g.is(d.seat, "LEAD17")) {
-      const i = best(d, "build", (c) => (c.piece === "starport" ? 0 : null));
-      if (i !== undefined) return i;
-    }
-    return best(d, "build", (c) => (c.piece === "city" ? want(g, g.planet(c.system)!) : null));
+    return expansionist(g, d) ?? best(d, "build", (c) => (c.piece === "city" ? want(g, g.planet(c.system)!) : null));
   },
   /**
    * Survival Overrides' Martyr: trade a fresh ship for a Rival's fresh one, as a Trophy, while Warlord
@@ -609,10 +635,12 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   declare: ["lead"],
   lead: ["lead"],
   surpass: ["play"],
+  creative: ["play"],
   pivot: ["play"],
   aggression: ["play"],
   copy: ["play"],
   hold: ["seize", "mulligan"],
+  auditor: ["prelude"],
   union: ["prelude"],
   muster: ["prelude"],
   interests: ["prelude"],

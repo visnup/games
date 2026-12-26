@@ -241,8 +241,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 6. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
 7. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
 8. **Bots and online for the kits.** `WORTH` values and `fated` steps for the Fated Leaders and the new Fates. `redeal` for Spies and Dance Partners. Refit the models. Lobby options, words, map tokens and card images.
-   - Hard plays the Imperator badly: holding it is worth -7.6, -9.1 and -17.4 points at 4, 3 and 2 players. Its action model never saw a leader who needs starports first. Try Medium's rule in Hard.
-   - The Schemer and the Poet lose 3 to 9 points in Hard's hands. Neither bot weighs the resource they discard to play a card.
+   - The Schemer loses 7 to 10 points in either bot's hands. Nobody has found a rule that helps.
    - Medium never uses Emperor's Writ or Glass Diadem.
 
 ## Later

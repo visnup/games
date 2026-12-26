@@ -17,6 +17,13 @@
 - 2026-12-26: the new Court deck. Medium's `vaults` step gained 2.9, 2.9 and 3.8 points at 4, 3 and 2 players, one player with it against a table without it (57,000, 76,000 and 109,000 games). Hard needed no change: with that deck it won 48.3%, 64.1% and 84.1% against Mediums at 4, 3 and 2 players (about 3,800 games each).
 - 2026-12-26: the new leaders and artifacts. Medium got a `trove` step, measured with one player against a table of the default (±0.6). An extra action card gained 4.6, 6.7 and 6.9 points over a lore card at 4, 3 and 2 players. Herald's Trumpet's holder went from -4.0 to +4.4 at 4 players by using it only to win at once or to gain 8 Power on every Rival. Writing Keeper on Ancient Prophecy beat Tyrant by 4.9 points at 4 players. Emperor's Writ and Glass Diadem lost points at every threshold tried, so Medium never uses them. Crafty's reveal gained nothing. The Imperator builds starports before cities: its holder went from -13.0, -16.6 and -23.1 points to +5.0, +7.3 and +6.8. A Schemer who never Surpasses while holding a resource fell from -13.1 to -22.6.
 - 2026-12-26: Hard needed no change for the artifacts. With them it won 47.9%, 64.9% and 83.4% against Mediums at 4, 3 and 2 players (about 9,000 games each).
+- 2026-12-26, a pass on the new base-game cards, from playouts of the decisions that offer them (`decisions.ts --only`). Each figure is one seat with the change, holding the card or leader, against a table without it, at 4, 3 and 2 players.
+  - The Poet's Pivots with every pip gained 4.5, 3.3 and 3.2 points for Medium, and 6.9, 4.9 and 2.7 for Hard without its search. A Brainbox who never Pivots gained 4.3, 6.2 and 5.0, and 2.9, 5.6 and 1.5. Hard building the Imperator's starports before cities gained 16, 18 and 17.
+  - The Relic Auditor's Prelude gained 1.4, 1.7 and 2.8. The same rule for the Psionic Auditor tied. Stealing only the artifacts worth having gained about 1 point.
+  - These tied or lost: using Herald's Trumpet for 4 to 6 Power, the Smugglers' Recruit four ways, not declaring an ambition that discards a card you hold, not declaring Tyrant under Tax Riots, not declaring under a Rival's Crystal Egg, Soul Waters or Glass Diadem, eight other questions for the Oracle, and Hard always taking Medium's pick when it uses a new card. A Brainbox who also skips weak Surpasses lost 10 at 4 players.
+  - The Schemer's playouts showed no pattern to fix.
+  - Playouts overstate a card's worth. They showed 12.5 points a game from the Relic Auditor, and the rule gained about 2 while holding it.
+  - Online Hard, which searches, won about 90% against Mediums at 4 players holding the Imperator or the Poet (about 90 games each).
 
 ## The guide
 
