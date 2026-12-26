@@ -744,3 +744,20 @@ test("random games with artifacts keep every piece, resource and card, and a boa
   }
   for (const id of [...ARTIFACTS.map((a) => a.id), "pilfer", "repatriate", "inquire", "slip", "gather"]) assert.ok(seen.has(id), `no game used ${id}`);
 });
+
+test("playing on from a clone leaves the game it came from alone", () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const rng = mulberry32(seed);
+    const g = new Game({ players: 2 + (seed % 4), rng, leaders: true, artifacts: true, vaults: seed % 2 === 0, lores: 1 + (seed % 3) });
+    for (let d = g.decision(), n = 0; d; d = g.decision(), n++) {
+      if (n < 20 || n % 25 === 0) {
+        const before = save(g);
+        const c = g.clone();
+        c.rng = mulberry32(n);
+        for (let e = c.decision(), k = 0; e && k < 150; e = c.decision(), k++) c.apply(e.options[Math.floor(c.rng() * e.options.length)]);
+        assert.equal(save(g), before, `seed ${seed}, decision ${n}`);
+      }
+      g.apply(d.options[Math.floor(rng() * d.options.length)]);
+    }
+  }
+});

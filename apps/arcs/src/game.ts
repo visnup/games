@@ -2900,7 +2900,8 @@ export class Game {
     } else if (c.kind === "gather") {
       this.stack.pop();
       const { seat } = t as { seat: number };
-      const [gone] = this.lore.splice(Math.floor(this.rng() * this.lore.length), 1);
+      const gone = this.lore[Math.floor(this.rng() * this.lore.length)];
+      this.lore = this.lore.filter((x) => x !== gone);
       this.log?.(`${seat} gathers support, discarding ${gone}`);
       this.stack.push({ t: "gathering", seat });
     } else if (t.t === "gathering" && c.kind === "slip") {
