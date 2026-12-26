@@ -2126,11 +2126,17 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   );
 }
 
+/** A card's name in the hand, with its number to tell two Event cards apart. */
+const inHand = (c: CardType) => `${cardName(c)} ${c.number}`;
+
 function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
   const sorted = cards.toSorted(byHand);
   const plays = Object.groupBy(
-    (decision?.options ?? []).flatMap((c, i) => (played(c) ? [{ c, i }] : [])),
-    ({ c }) => cardName(played(c)!),
+    (decision?.options ?? []).flatMap((c, i) => {
+      const card = c.kind === "event" ? c.card : played(c);
+      return card ? [{ c, i, name: inHand(card) }] : [];
+    }),
+    ({ name }) => name,
   );
   const seizing = decision?.options.some((c) => c.kind === "seize" && !c.card) ?? false;
   // kept with its decision's number: remounting on each decision would make the cards' faces flash
@@ -2142,7 +2148,7 @@ function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; c
         {/* each card takes its width and a gap, or less once the row is full, so the next one overlaps it */}
         {sorted.length ? (
           sorted.map((c) => {
-            const name = cardName(c);
+            const name = inHand(c);
             const mine = plays[name];
             return (
               <div
@@ -2158,7 +2164,7 @@ function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; c
                     <OnCard>
                       {mine.map(({ c, i }) => (
                         <button key={i} className="primary px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={(e) => (e.stopPropagation(), choose(i))}>
-                          {how(c)}
+                          {c.kind === "event" ? "Play" : how(c)}
                         </button>
                       ))}
                     </OnCard>
