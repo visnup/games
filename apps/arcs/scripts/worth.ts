@@ -16,7 +16,7 @@ import { Campaign, READY } from "../src/campaign.ts";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
-import { player } from "./campaign.ts";
+import { player, takes } from "./campaign.ts";
 
 type Tally = Record<string, number>;
 
@@ -35,12 +35,7 @@ export function worth(test: string, act: number, fate: string, seed: number, n: 
   const rng = mulberry32(seed);
   const bot = fated();
   const mine = test ? player(test) : bot;
-  const pick: Policy = {
-    choose(g, d) {
-      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
-      return k >= 0 ? k : bot.choose(g, d);
-    },
-  };
+  const pick = takes(fate, bot);
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   for (let i = seed; i < seed + n; i++) {

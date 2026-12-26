@@ -10,12 +10,11 @@
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
 import { parallel } from "kit/parallel.ts";
-import { shuffle } from "kit/rng.ts";
-import { Campaign, READY } from "../src/campaign.ts";
+import { Campaign } from "../src/campaign.ts";
 import { fated } from "../src/fated.ts";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
-import { mulberry32, type Choice, type Policy } from "../src/game.ts";
-import { player } from "./campaign.ts";
+import { mulberry32, type Choice } from "../src/game.ts";
+import { deal, player, takes } from "./campaign.ts";
 import { SHEETS } from "./sheets.ts";
 
 type Tally = Record<string, number>;
@@ -103,20 +102,9 @@ export function run(fate: string, act: number, test: string, grants: string[], c
   for (let i = 0, runs = 0; i < n * 4 && runs < n; i++) {
     const players = counts[i % counts.length];
     const seat = Math.floor(i / counts.length) % players;
-    const pick: Policy = {
-      choose: (g, d) => {
-        const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
-        return k >= 0 ? k : bot.choose(g, d);
-      },
-    };
+    const pick = takes(fate, bot);
     const rng = mulberry32(seed * 100_003 + i);
-    const dealt = READY.includes(fate)
-      ? shuffle(
-          READY.filter((f) => f !== fate),
-          rng,
-        ).slice(0, players)
-      : shuffle(READY.slice(), rng).slice(0, players);
-    if (READY.includes(fate)) dealt[seat] = fate;
+    const dealt = deal(rng, players, seat, fate);
     const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
     try {
       let d = g.decision();

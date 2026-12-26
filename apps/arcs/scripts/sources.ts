@@ -6,11 +6,10 @@
  */
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
-import { shuffle } from "kit/rng.ts";
-import { Campaign, READY } from "../src/campaign.ts";
+import { Campaign } from "../src/campaign.ts";
 import { fated } from "../src/fated.ts";
-import { mulberry32, type Policy } from "../src/game.ts";
-import { player } from "./campaign.ts";
+import { mulberry32 } from "../src/game.ts";
+import { deal, player, takes } from "./campaign.ts";
 
 const { values: args } = parseArgs({
   options: { fate: { type: "string" }, act: { type: "string", default: "1" }, test: { type: "string", default: "fated" }, n: { type: "string", default: "400" }, kept: { type: "boolean" } },
@@ -30,7 +29,7 @@ Campaign.prototype.advance = function (this: Campaign, seat: number, k: number, 
   if (this === on && seat === me && this.era === era && ((rest[0] as number | undefined) ?? 1) === era && this.objective[seat] > 0 && k > 0) {
     const line = Number(new Error().stack!.split("\n")[2].match(/campaign\.ts:(\d+)/)?.[1] ?? 0);
     let at = line;
-    while (at > 0 && !/^ {2}[a-zA-Z]+\(.*\) \{$/.test(src[at - 1])) at--;
+    while (at > 0 && !/^ {2}[a-zA-Z]+\(.*\)(: [^{]*)? \{$/.test(src[at - 1])) at--;
     const where = `${line} ${at ? src[at - 1].trim().split("(")[0] : "?"}: ${src[line - 1]?.trim().slice(0, 60)}`;
     add(where, Math.min(k, this.objective[seat]));
   }
@@ -42,20 +41,9 @@ let done = 0;
 for (let i = 0; i < n * 4 && runs < n; i++) {
   const players = 3 + (i % 2);
   const seat = Math.floor(i / 2) % players;
-  const pick: Policy = {
-    choose: (g, d) => {
-      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
-      return k >= 0 ? k : bot.choose(g, d);
-    },
-  };
+  const pick = takes(fate, bot);
   const rng = mulberry32(i);
-  const dealt = READY.includes(fate)
-    ? shuffle(
-        READY.filter((f) => f !== fate),
-        rng,
-      ).slice(0, players)
-    : shuffle(READY.slice(), rng).slice(0, players);
-  if (READY.includes(fate)) dealt[seat] = fate;
+  const dealt = deal(rng, players, seat, fate);
   const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   try {
     let d = g.decision();

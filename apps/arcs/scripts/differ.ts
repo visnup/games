@@ -8,12 +8,11 @@
  * `node scripts/differ.ts --fate F2 --act 1 --search spaces16 --n 20`
  */
 import { parseArgs } from "node:util";
-import { shuffle } from "kit/rng.ts";
-import { Campaign, READY } from "../src/campaign.ts";
+import { Campaign } from "../src/campaign.ts";
 import { isGate, SYSTEMS } from "../src/map.ts";
 import { fated } from "../src/fated.ts";
-import { mulberry32, type Choice, type Policy } from "../src/game.ts";
-import { player } from "./campaign.ts";
+import { mulberry32, type Choice } from "../src/game.ts";
+import { deal, player, takes } from "./campaign.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -89,18 +88,9 @@ let runs = 0;
 for (let i = Number(args.from); runs < n; i++) {
   const players = 3 + (i % 2);
   const seat = Math.floor(i / 2) % players;
-  const pick: Policy = {
-    choose: (g, d) => {
-      const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
-      return k >= 0 ? k : bot.choose(g, d);
-    },
-  };
+  const pick = takes(fate, bot);
   const rng = mulberry32(i);
-  const dealt = shuffle(
-    READY.filter((f) => f !== fate),
-    rng,
-  ).slice(0, players);
-  if (READY.includes(fate)) dealt[seat] = fate;
+  const dealt = deal(rng, players, seat, fate);
   const g = new Campaign({ players, rng, fates: dealt, policies: Array.from({ length: players }, (_, s) => (s === seat ? pick : bot)) });
   let d = g.decision();
   for (; d && g.era < era; d = g.decision()) {

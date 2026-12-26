@@ -4,3 +4,4 @@ test-results
 scripts/*
 !scripts/preflight.ts
 !scripts/export.ts
+!scripts/freeze.ts

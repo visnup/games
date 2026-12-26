@@ -7,7 +7,7 @@
  * `--force` offers the test seat `--fate` at the Act before's Fate choice, so every campaign holds it.
  * `--kept` completes the test seat's objective in the Act before, so `--fate F3,F3 --act 2 --kept` plays a kept Magnate's Act II.
  * Each run saves an `ActRow` per campaign to `dataset/runs/<time>-act-<test>-<fate>-<act>/`.
- * `node scripts/act.ts --test searchv16 --fate F11 --n 480`
+ * `node scripts/act.ts --test search16 --fate F11 --n 480`
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
@@ -15,9 +15,9 @@ import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { fated } from "../src/fated.ts";
 import { B_FATES, C_FATES } from "../src/fates.ts";
-import { mulberry32, type Policy } from "../src/game.ts";
+import { mulberry32 } from "../src/game.ts";
 import { redeal } from "../src/search.ts";
-import { chapters, player, runs, save, type Row } from "./campaign.ts";
+import { chapters, player, runs, save, takes, type Row } from "./campaign.ts";
 
 type Tally = Record<string, number>;
 
@@ -42,12 +42,7 @@ export function act(test: string, field: string, fates: string, era: number, rol
   for (let i = seed * 1_000_000; i < seed * 1_000_000 + n; i++) {
     const players = 2 + (i % 3);
     const seat = Math.floor(i / 3) % players;
-    const pick: Policy = {
-      choose(g, d) {
-        const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
-        return k >= 0 ? k : bot.choose(g, d);
-      },
-    };
+    const pick = takes(fate, bot);
     const rng = mulberry32(i);
     const dealt = first
       ? shuffle(

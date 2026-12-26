@@ -7,11 +7,10 @@ import { easy } from "../src/easy.ts";
 import { flatten } from "kit/trees.ts";
 import { actionForest, forest, hard } from "../src/hard.ts";
 import { learned } from "../src/learned.ts";
-import { playouts } from "./playouts.ts";
 import { expert, search } from "../src/search.ts";
 import { LEAGUE, VARIANTS } from "./variants.ts";
 
-/** `random`, `easy`, `default`, a variant, `-step` for the default without that step, `playouts-n` for card play by playouts on n redeals, `expert` for the online Hard, `expert@<model.json>` for it with that action model, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard#<model.json>` is `hard` with that model making card decisions. */
+/** `random`, `easy`, `default`, a variant, `-step` for the default without that step, `expert` for the online Hard, `expert@<model.json>` for it with that action model, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard#<model.json>` is `hard` with that model making card decisions. */
 export function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
@@ -24,7 +23,6 @@ export function policy(name: string): Policy {
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);
   if (name === "expert") return expert;
   if (name.startsWith("expert@")) return search(8, 64, 4, 12, flatten(JSON.parse(readFileSync(name.slice(7), "utf8"))));
-  if (name.startsWith("playouts")) return playouts(Number(name.split("-")[1] ?? 16));
   if (name.endsWith(".json")) return learned(flatten(JSON.parse(readFileSync(name, "utf8"))));
   throw new Error(`no player ${name}`);
 }

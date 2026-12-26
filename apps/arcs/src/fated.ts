@@ -225,7 +225,6 @@ export const FATED: Record<string, Step> = {
       for (let s = c.system & ~3; s < (c.system & ~3) + 4; s++) built += g.buildings[s].filter((b) => b).length;
       return (c.piece === "city" ? 10 : 0) + want(g, TYPE[c.system]!) - built;
     }),
-  /** Conspire on the player in or tied for first in the box's ambition now. With nobody there, on the player with the most Power. */
   /**
    * A Rival foils a Conspiracy that names whom `conspire` named when the Conspirator placed it: the sole
    * leader of its box's ambition then, which the table saw. With every seat doing it the Conspirator wins
@@ -245,6 +244,7 @@ export const FATED: Record<string, Step> = {
     };
     return first(d, "foil", (o) => o.of < c.n && !!c.plots[o.plot].seen && named(o.plot).length === 1 && named(o.plot)[0] === o.of) ?? first(d, "stop");
   },
+  /** Conspire on the player in or tied for first in the box's ambition now. With nobody there, on the player with the most Power. */
   conspire(g, d) {
     const c = g as Campaign;
     const t = c.stack.at(-1) as { t: string; box: Ambition };
@@ -846,7 +846,6 @@ Object.assign(TRY, {
       return slot >= 0 && !refused.includes(proposal(me, o.to, o.deal, { a: "resource", slot }));
     });
   },
-  /** Foil a Conspiracy only when the guess is right, seeing the facedown token: the bound people can't beat. */
   nest(g, d) {
     const c = g as Campaign;
     const me = d.seat;
@@ -1055,13 +1054,14 @@ Object.assign(TRY, {
     }
     if (d.options.some((o) => o.kind === "discard")) return best(d, "discard", (o) => (o.resource === "weapon" ? null : 1));
   },
+  /** Foil a Conspiracy only when the guess is right, seeing the facedown token: the bound people can't beat. */
   oracle(g, d) {
     const c = g as Campaign;
     return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
   },
   /**
    * The Founder leaves the Empire in Act I's first chapter at 3 or more players, and in Act II whenever
-   * it can. Paired forks (`scripts/when.ts`, 4,437) found leaving completes Act I only from chapter 1,
+   * it can. Paired forks (4,437) found leaving completes Act I only from chapter 1,
    * and costs about 10 points of wins at 2 players. Against `fated` (2,000 campaigns each, ±0.06):
    * this 0.988× a fair share and 15% complete, leaving whenever it can 0.929× and 31%, never 1.022×
    * and 0%. Against Medium: 1.615×, 1.405× and 1.834×. Every Fate leaving lost wins for 12 of the
@@ -1078,13 +1078,6 @@ Object.assign(TRY, {
     const c = g as Campaign;
     if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
     return best(d, "battle", (o) => (o.imperial ? 10 * o.assault + o.skirmish : null));
-  },
-  /** `navy`, sparing Free cities on Weapon planets: destroying one Provokes Weapons Outrage, which discards Imperial Officers. */
-  navy2(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
-    const outrage = (s: number) => TYPE[s] === "weapon" && c.buildings[s].some((b) => b?.owner === c.F && b.kind === "city");
-    return best(d, "battle", (o) => (o.imperial && !(o.defender === c.F && outrage(o.system)) ? 10 * o.assault + o.skirmish : null));
   },
   /** The Admiral in Act I moves Imperial ships toward the nearest Blight or Free building. */
   patrol(g, d) {
@@ -1140,37 +1133,6 @@ Object.assign(TRY, {
       (s) => !isGate(s) && !c.fresh[s][c.E],
       (o) => !!o.imperial?.[0] && (isGate(o.from) || c.fresh[o.from][c.E] > o.imperial[0]),
     );
-  },
-  /** The Admiral in Act I sets up starports, on the planet whose resource we want most (the Void Chroniclers' double-starport start). */
-  docks(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 1 || c.fate[d.seat] !== "F7") return;
-    return best(d, "settle", (o) => (o.piece === "starport" ? 10 : 0) + want(g, TYPE[o.system]!));
-  },
-  /** The Admiral in Act I builds a starport where it has a ship, up to 3, and a ship at a starport with no fresh Loyal ship for the Foundries. */
-  yard(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
-    let ports = 0;
-    for (let s = 0; s < SYSTEMS; s++) ports += c.starports(s, d.seat);
-    return first(d, "build", (o) => o.piece === "ship" && c.starports(o.system, d.seat) > 0 && !c.loose(o.system, d.seat)) ?? (ports < 3 ? first(d, "build", (o) => o.piece === "starport") : undefined);
-  },
-  /** The Admiral in Act I uses the Foundries only while winning an ambition, when they advance it. */
-  forges(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 1 || !c.objective[d.seat]) return;
-    return c.regent[d.seat] && c.winning(d.seat) ? (first(d, "foundry", (o) => o.piece === "damaged") ?? first(d, "foundry")) : first(d, "stop");
-  },
-  /** The Admiral in Act I, winning an ambition with a starport ready for the Foundries, secures the Council to call the Edicts, or else influences it. */
-  timing(g, d) {
-    const c = g as Campaign;
-    if (c.era !== 1 || !c.objective[d.seat] || !c.regent[d.seat]) return;
-    if (d.options.some((o) => o.kind === "resolve")) return c.winning(d.seat) ? first(d, "resolve", (o) => o.what === "edicts") : undefined;
-    let ready = false;
-    for (let s = 0; s < SYSTEMS; s++) if (c.starports(s, d.seat) && c.loose(s, d.seat)) ready = true;
-    if (!ready || !c.winning(d.seat)) return;
-    const council = (o: { card: number }) => c.court[o.card]?.card.kind === "council";
-    return first(d, "secure", council) ?? first(d, "influence", council);
   },
   /**
    * `recover` under a Guild card whose Prelude discards it first, then any Guild card, so one secure takes two. Found by
@@ -1283,8 +1245,6 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   tribute: ["enforce", "policy"],
   rally: ["secure", "influence"],
   relic: ["tax", "gain"],
-  bargain: ["bargain"],
-  parade: ["parade"],
   psi: ["tax", "gain"],
   route: ["move"],
   lean: ["move"],
@@ -1315,12 +1275,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   escalate: ["enforce", "policy"],
   recover2: ["recover"],
   balance: ["bestow", "stop"],
-  docks: ["settle"],
-  yard: ["build"],
-  forges: ["foundry"],
-  timing: ["secure", "influence", "resolve"],
   navy: ["battle"],
-  navy2: ["battle"],
   patrol: ["move"],
   occupy: ["move"],
   levy: ["tax"],
@@ -1445,7 +1400,6 @@ function plan(c0: Campaign, d: Decision): number | undefined {
 /** The Advocate holding Guild Overseers in Act I, its objective not done. */
 const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(c.players[seat], "F403");
 
-/** Each system's distance to the nearest one `goal` accepts. */
 /** Each system's cheapest way from any of `from`, paying `cost(t)` to enter `t`. */
 function reach(c: Campaign, from: number[], cost: (s: number) => number): number[] {
   const dist: number[] = Array(c.adj.length).fill(Infinity);
@@ -1472,6 +1426,7 @@ function ships(c: Campaign, seat: number): number[] {
   return out;
 }
 
+/** Each system's distance to the nearest one `goal` accepts. */
 function hops(c: Campaign, goal: (s: number) => boolean): number[] {
   const dist = Array(c.adj.length).fill(Infinity);
   const queue: number[] = [];
@@ -1609,7 +1564,6 @@ const TRY_OWN: Record<string, string> = {
   ore: "F11",
   hunt: "F11",
   navy: "F7",
-  navy2: "F7",
   patrol: "F7",
   levy: "F7",
   staging: "F7",
@@ -1618,10 +1572,6 @@ const TRY_OWN: Record<string, string> = {
   escalate: "F7",
   recover2: "F4",
   balance: "F24",
-  docks: "F7",
-  yard: "F7",
-  forges: "F7",
-  timing: "F7",
 };
 for (const [name, fate] of Object.entries(OWN)) Object.assign(FATED[name], { fate });
 for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { fate });
@@ -1636,7 +1586,7 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * Founder's `leave`, 0% to 7.4%, wins 36.3% to 31.5% (people 37% and 33%, 20,000). The Admiral's
  * `escalate`, `navy` and `patrol`, 12.4 spaces left to 8.1, wins 33.8% to 28.8% (people 28%). Summits
  * with every seat calling and proposing: the Magnate 0.3% complete to 78% (people 40%, 200
- * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner, from `values.ts`'s `PLAN`.
+ * campaigns of Act I). Rivals answer on their own merits: helping each other finish is part of the fun. The Planet Breaker's planner joined too.
  * The Peacekeeper's `armory`, in Act II under the Fate-player: 1.7% complete to 8.8%, wins 25.0% to
  * 23.9% (people 14% and 14%, 1,855 campaigns). The Blight Speaker's `nest`, moving ships to Blight
  * where it has none: 12.7% complete to 33.7%, wins 36.6% to 37.4% (people 26% and 24%, 1,915). The Advocate's

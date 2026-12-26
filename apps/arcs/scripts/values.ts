@@ -19,11 +19,9 @@ import { mulberry32, type Policy } from "../src/game.ts";
 import { features } from "../src/value.ts";
 import type { Row } from "./campaign.ts";
 
-export const PLAN = ["raid", "suit", "shards", "forge", "smash", "siege", "ore", "hunt"];
-
 export function rows(seed: number, n: number): number[][] {
   const rng = mulberry32(seed);
-  const bots = [fated(PLAYER, PLAN), fated(undefined, PLAN)];
+  const bots = [fated(PLAYER), fated()];
   const out: number[][] = [];
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);

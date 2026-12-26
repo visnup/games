@@ -8,7 +8,7 @@ import { ACTION, actionRows, candidates, isCards, learned } from "./learned.ts";
 import { defaultPolicy } from "./players.ts";
 import { DEALS, LEAST, type Point, type Reviewed } from "./plays.ts";
 import type { Setup } from "./replay.ts";
-import { drop, redeal, sum } from "./search.ts";
+import { drop, redeal, spread, sum } from "./search.ts";
 
 /** How many actions each of Medium and Hard puts in the race. */
 const BEST = 5;
@@ -55,11 +55,7 @@ export function point(setup: Setup, { n, g, d }: { n: number; g: Game; d: Decisi
 const hard = learned(forest, defaultPolicy, actionForest, true);
 
 /** The mean of `a` over `b`, deal by deal, and its standard error. */
-function gap(a: number[], b: number[]) {
-  const diff = a.map((x, t) => x - b[t]);
-  const mean = sum(diff) / diff.length;
-  return { mean, se: Math.sqrt(sum(diff.map((x) => (x - mean) ** 2)) / (diff.length - 1) / diff.length) };
-}
+const gap = (a: number[], b: number[]) => spread(a.map((x, t) => x - b[t]));
 
 /**
  * One of `decisions`' plays, cloned, where `seat` took option `chose`. Each option, as many as

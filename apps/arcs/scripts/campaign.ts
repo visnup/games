@@ -34,6 +34,24 @@ import { AMBITIONS } from "../src/cards.ts";
 import { RESOURCES } from "../src/map.ts";
 import { features } from "../src/value.ts";
 
+/** `bot`, but taking `fate` whenever it's offered. */
+export const takes = (fate: string, bot: Policy): Policy => ({
+  choose(g, d) {
+    const k = d.options.findIndex((c) => c.kind === "fate" && c.fate === fate);
+    return k >= 0 ? k : bot.choose(g, d);
+  },
+});
+
+/** Fates for `players`, with `fate` at `seat` if it's an A Fate. */
+export function deal(rng: () => number, players: number, seat: number, fate: string) {
+  const dealt = shuffle(
+    READY.filter((f) => f !== fate),
+    rng,
+  ).slice(0, players);
+  if (READY.includes(fate)) dealt[seat] = fate;
+  return dealt;
+}
+
 type Tally = Record<string, number>;
 
 /**
@@ -118,7 +136,7 @@ export function player(name: string): Policy {
     return campaignSearch(base, deals || 64, spaces(weight || 1000), knobs.endsWith("a"), fated(SLOW, add));
   }
   if (name.startsWith("search")) {
-    const [deals, ...add] = name.replace(/^searchv?/, "").split("+");
+    const [deals, ...add] = name.replace(/^search/, "").split("+");
     return campaignSearch(fated(undefined, add), Number(deals) || 64, undefined, false, fated(SLOW, add));
   }
   throw new Error(`no player ${name}`);

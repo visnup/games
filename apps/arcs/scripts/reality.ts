@@ -41,7 +41,7 @@ export const PEOPLE: Record<string, { pick: number; win: number; done?: number; 
   Conspirator: { pick: 7, win: 39 },
   Judge: { pick: 9, win: 9 },
 };
-const SEATS = 200 * 3.5;
+export const SEATS = 200 * 3.5;
 const C_DONE = 39;
 
 if (import.meta.main) {

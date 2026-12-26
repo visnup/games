@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { gunzipSync } from "node:zlib";
 import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import type { Row } from "./campaign.ts";
-import { PEOPLE } from "./reality.ts";
+import { PEOPLE, SEATS } from "./reality.ts";
 
 const ROOT = new URL("../dataset/runs/", import.meta.url).pathname;
 const NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
@@ -132,7 +132,7 @@ function people(f: string, act: number) {
   if (!p) return;
   const done = act === 0 && A.has(f) ? p.done : act === 1 && A.has(f) ? p.kept : act === 1 && B.has(f) ? p.done : undefined;
   if (done === undefined) return;
-  const n = (700 * p.pick) / 100;
+  const n = (SEATS * p.pick) / 100;
   const n2 = act === 1 && A.has(f) ? (n * (p.done ?? 0)) / 100 : n;
   const e = (q: number, k: number) => 200 * Math.sqrt(((q / 100) * (1 - q / 100)) / Math.max(1, k));
   return { win: p.win, done, ew: e(p.win, n), ed: e(done, n2) };

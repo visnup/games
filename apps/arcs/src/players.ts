@@ -528,7 +528,6 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
 /** Each kind a step picks, numbered. */
 const BIT: Partial<Record<Choice["kind"], number>> = {};
 const bit = (k: Choice["kind"]) => (BIT[k] ??= Object.keys(BIT).length);
-for (const k of Object.values(PICKS).flat()) bit(k);
 
 /** A step that runs only when the decision has an option of one of `kinds`. */
 export const picking = (kinds: Choice["kind"][], step: Step): Step => Object.assign(step, { picks: kinds });

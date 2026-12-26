@@ -21,7 +21,7 @@ Write tests for one Arcs card (a Court card, a Leader or a Lore card), or for on
 # The engine's types and fields (src/game.ts)
 EOF
   echo '```ts'
-  sed -n 1,336p src/game.ts
+  sed -n '1,/^  constructor/p' src/game.ts | sed '$d'
   echo
   echo "// methods"
   grep -B1 -E '^  [a-z][A-Za-z]*\(.*\)(: [^{]+)? \{$' src/game.ts | grep -v '^--$' | sed 's/ {$/;/'

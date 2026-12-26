@@ -129,6 +129,12 @@ export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 export const mean = (xs: number[]) => sum(xs) / xs.length;
 
+/** The mean of `xs` and its standard error. */
+export function spread(xs: number[]) {
+  const m = mean(xs);
+  return { mean: m, se: Math.sqrt(sum(xs.map((x) => (x - m) ** 2)) / (xs.length - 1) / xs.length) };
+}
+
 /**
  * Options race on shared redeals, 8 at a time. This drops each one 2 standard errors behind the
  * leader on their paired playouts, but the leader and those `keep` spares.
@@ -137,10 +143,8 @@ export function drop<T extends { v: number[] }>(live: T[], keep: (o: T) => boole
   const lead = live.reduce((a, b) => (sum(b.v) > sum(a.v) ? b : a));
   return live.filter((o) => {
     if (o === lead || keep(o)) return true;
-    const diff = o.v.map((x, t) => lead.v[t] - x);
-    const m = mean(diff);
-    const se = Math.sqrt(diff.reduce((x, y) => x + (y - m) ** 2, 0) / (diff.length - 1) / diff.length);
-    return m < 2 * se;
+    const { mean, se } = spread(o.v.map((x, t) => lead.v[t] - x));
+    return mean < 2 * se;
   });
 }
 
