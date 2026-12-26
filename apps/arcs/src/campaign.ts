@@ -5415,7 +5415,8 @@ export class Campaign extends Game {
       if (!KIT && ROGUES.includes(id) && this.imperial) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
     }
     // Guild Overseers, which spares lore
-    return this.has(p, "F403") && !this.placing(seat) ? out.filter((c) => c.kind !== "prelude" || p.lore.includes(c.card)) : out;
+    const barred = this.has(p, "F403") && !this.placing(seat);
+    return out.filter((c) => c.kind !== "prelude" || (!this.turn!.secured.includes(c.card) && (!barred || p.lore.includes(c.card))));
   }
   prelude(seat: number, c: Of<"prelude">) {
     if (this.players[seat].lore.includes(c.card)) return super.prelude(seat, c);
@@ -5583,6 +5584,8 @@ export class Campaign extends Game {
       const guesses = +(card.kind === "vox" || !!agents[conspirator]) + this.attachments.filter((x) => x.under === card && x.card.kind === "vox").length;
       for (let k = 0; k < guesses; k++) this.stack.push({ t: "foil", seat });
     }
+    // attached cards are secured too (13.2.2), so their Prelude actions wait as well
+    if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id, ...this.attachments.filter((x) => x.under === card).map((x) => x.card.id));
     // the Armistice scatters in When Secured, before the refill
     let scatter: Task | null = null;
     for (const { card: attached } of this.attachments.filter((x) => x.under === card)) {

@@ -5,7 +5,7 @@ import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { describe, ended, faceDown, row, say } from "./describe.ts";
-import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, lores, REFUGEES } from "./fates.ts";
+import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -4896,6 +4896,35 @@ test("a steal outside battle reaches the Imperial Trust", () => {
   assert.deepEqual([g.trust, g.players[0].slots.filter(Boolean)], [["material", "material"], ["psionic"]]);
   g.players[1].guild = [COURT.find((c) => c.id === "BC22")!];
   assert.ok(!g.options({ t: "rob", seat: 0, what: "any", n: 1, optional: false })!.some((c) => c.kind === "steal"));
+});
+
+test("no Prelude actions on an attached card or a lore card secured in the same Prelude", () => {
+  // 13.2.2: "When you secure a card, also secure its attached card."
+  // 8.1.2: "You cannot use Prelude actions on cards that you secured from the Court in the same Prelude."
+  const g = start();
+  const p = g.players[0];
+  p.guild = [];
+  p.lore = [];
+  p.slots = p.slots.map((_, i) => (i ? null : "fuel"));
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.markers[0].box = "tycoon";
+  const [top, under, charm] = [COURT.find((c) => c.id === "BC05")!, COURT.find((c) => c.id === "BC23")!, LORE_COURT.find((c) => c.id === "L28")!];
+  g.court = [
+    { card: top, agents: g.players.map(() => 0) },
+    { card: charm, agents: g.players.map(() => 0) },
+  ];
+  g.attachments = [{ under: top, card: under }];
+  g.take(0, 0, "captives");
+  g.take(
+    0,
+    g.court.findIndex((x) => x.card === charm),
+    "captives",
+  );
+  const offered = () => new Set(g.preludes(0).flatMap((c) => (c.kind === "prelude" ? [c.card] : [])));
+  assert.deepEqual([p.guild.map((c) => c.id), p.lore], [["BC23", "BC05"], ["L28"]]);
+  assert.deepEqual([...offered()], []);
+  g.turn!.secured = [];
+  assert.ok(offered().has("BC23") && offered().has("L28"));
 });
 
 test("F823 Doctrinal Faith", () => {
