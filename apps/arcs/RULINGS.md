@@ -373,7 +373,7 @@ A game made with `vaults` deals the 31 cards of Lost Vaults & Fated Leaders' "Ne
 The engine departs from the judge on two:
 
 - **Logistics Chief** (KC09): "place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each". It moves ships that are already on the map (the user ruled 2026-12-26). The judge placed any number of ships from the supply (rule 22.3.3).
-- **Voice of Triumph** (KC20): "score and clean up a declared ambition", "Resolve exactly as in chapter end". The engine returns only the scored ambition's markers, all of them if players declared it more than once, and flips none. The judge returned every ambition's markers and flipped the lowest. The user leans toward the engine's reading and hasn't settled it.
+- **Voice of Triumph** (KC20): "score and clean up a declared ambition", "Resolve exactly as in chapter end". It returns only the scored ambition's markers, all of them if players declared it more than once. It flips none (the user ruled 2026-12-26). The judge returned every ambition's markers and flipped the lowest.
 
 **Seizing and passing**
 
