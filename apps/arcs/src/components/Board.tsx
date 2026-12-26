@@ -14,7 +14,7 @@ import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
-import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems } from "../describe.ts";
+import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { type Past, rerun } from "../past.ts";
@@ -899,7 +899,7 @@ const Entry = memo(function Entry({
     <li aria-current={picked || undefined} className={`-mx-1 cursor-pointer rounded-sm px-1 hover:bg-white/5 ${bold ? "font-semibold" : "opacity-75"} ${picked ? "bg-white/10" : ""}`} onClick={() => view(k)}>
       {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
-      {p.lines
+      {unsaid(p.choice, p.lines)
         .flatMap((l) => say(l, who, kit) ?? [])
         .map((l, j) => (
           <div key={j} className="pl-3 text-xs font-normal opacity-75">

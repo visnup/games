@@ -4,7 +4,7 @@ import { ARSENAL, Campaign, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, WEL
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { describe, ended, faceDown, row, say } from "./describe.ts";
+import { describe, ended, faceDown, row, say, unsaid } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
@@ -5541,6 +5541,17 @@ test("each Faithful card in the Court goes by its number and pips", () => {
   assert.equal(describe(g, 0, { kind: "influence", card: 0 }, who), "Influence Faithful 3 ✦✦✦");
   assert.equal(describe(g, 0, { kind: "secure", card: 1 }, who), "Secure Faithful 9 ✦");
   assert.equal(say("0 gains FAITH3", who), "Red gains Faithful 3 ✦✦✦");
+});
+
+test("the log says an action the engine took as the only option", () => {
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  const log = (c: Choice, lines: string[]) => unsaid(c, lines).flatMap((l) => say(l, who) ?? []);
+  assert.deepEqual(log({ kind: "spend", slot: 1, as: "material" }, ["1 builds a ship at 6.1"]), ["Teal builds a ship at 6 material"]);
+  assert.deepEqual(log({ kind: "build", system: 21, piece: "ship" }, ["1 builds a ship at 6.1"]), []);
+  assert.deepEqual(log({ kind: "tax", system: 21, slot: 0 }, ["1 taxes 6.1", "1 secures BC01"]), ["Teal secures Loyal Engineers"]);
+  const card = { suit: "aggression", number: 5, pips: 2 } as const;
+  assert.deepEqual(log({ kind: "play", card, mode: "copy" }, ["1 copy", "2 copy"]), ["Gold copies"]);
+  assert.deepEqual(log({ kind: "play", card, mode: "pivot" }, ["1 pivot 5Agg", "2 copy"]), ["Gold copies"]);
 });
 
 test("an action splits into its row and its button", () => {

@@ -997,10 +997,20 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
   }
 }
 
-/** An engine log line in the site's words, or null for one a pick already says. */
+const SAID: Partial<Record<Choice["kind"], string>> = { build: "builds", upgrade: "builds", tax: "taxes", secure: "secures", ransack: "secures", lead: "declares", declare: "declares", agenda: "declares" };
+
+/** The engine log lines after a pick, without the one that repeats it. An action the engine took because it was the only option stays. */
+export function unsaid(c: Choice, lines: string[]): string[] {
+  const verb = c.kind === "play" ? c.mode : SAID[c.kind];
+  const own = lines.findIndex((l) => l.split(" ")[1] === verb);
+  return lines.filter((_, i) => i !== own);
+}
+
+/** An engine log line in the site's words, or null for one it leaves out. */
 export function say(line: string, who: (seat: number) => string, kit = false): string | null {
   const title = (id: string) => faithTitle(id) ?? ((kit && kitCard(id)?.name) || (courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id)));
-  if (/^\d (leads|surpass|copy|pivot|taxes|builds|declares|secures) /.test(line) || /^\d (copy|surpass|pivot)$/.test(line)) return null;
+  // only ever a pick
+  if (/^\d (leads|surpass|pivot) /.test(line)) return null;
   // the board throws these
   if (line.startsWith("die ")) return null;
   // a deal's halves, which the accepted answer or the forced deal already says
@@ -1053,6 +1063,7 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
+    .replace(/ copy$/, " copies")
     .replace(/^everyone passes$/, "Everyone passes")
     .replace(/^./, (x) => x.toUpperCase());
 }
