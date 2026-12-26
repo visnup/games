@@ -113,7 +113,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   charm: ["Tycoon’s Charm", "Discard nothing more"],
 
   doctrine: (_, g) => ["Set Doctrine", `Keep the doctrine at ${(g as Campaign).doctrine}`],
-  society: ["Blight Society", "Keep my Psionic"],
+  society: ["Blight Society", "Keep my psionic"],
   court: ["Feudal Courts", "Place no Court token"],
   sow: ["Sower of Division", "Place no agent"],
   scheme: ["Conspiracies", "Refill the Court from its deck"],
@@ -451,8 +451,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return up ? `Hit the ${UPGRADES[+up[2]]} on ${up[1] ? "the Judge's" : "the"} Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
     }
     case "steal":
-      if (k && c.slot === ARSENAL) return `Steal a Weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;
-      if (k && c.slot === WELL) return `Steal a Psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
+      if (k && c.slot === ARSENAL) return `Steal a weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;
+      if (k && c.slot === WELL) return `Steal a psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
       if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
@@ -491,9 +491,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "reroll":
       return c.hits || c.blanks ? `Reroll ${c.hits} hits and ${c.blanks} blanks` : "Don't reroll";
     case "manufacture":
-      return "Manufacture: gain 1 Material";
+      return "Manufacture: gain 1 material";
     case "synthesize":
-      return "Synthesize: gain 1 Fuel";
+      return "Synthesize: gain 1 fuel";
     case "pressgang":
       return "Pressgang: return Captives for resources";
     case "execute":
@@ -703,7 +703,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "anger":
       return "Anger the Blight";
     case "assemble":
-      return "Assemble: gain 1 Weapon";
+      return "Assemble: gain 1 weapon";
     case "levy":
       return `Levy a ship from ${who(c.vassal)}`;
     case "feast":
@@ -731,7 +731,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "precede":
       return c.cartel ? "The Relic Cartel first" : "The Redeemer's Relics first";
     case "relics":
-      return c.k ? `Return ${c.k} Relic${c.k > 1 ? "s" : ""}` : "Keep my Relics";
+      return c.k ? `Return ${c.k} relic${c.k > 1 ? "s" : ""}` : "Keep my relics";
     case "guess":
       return `Guess the Haven is at ${at(c.system)}`;
     case "alt": {
@@ -807,7 +807,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "compel":
       return `Spend a Favor to compel ${who(c.holder)}`;
     case "absolve":
-      return `Give ${who(c.from)} Psionic to forgive my ${c.r} Outrage`;
+      return `Give ${who(c.from)} psionic to forgive my ${c.r} Outrage`;
     case "shelve":
       return "Put a lore card under it";
     case "shelf":
@@ -865,7 +865,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "drift":
       return `Drift ${of([c.fresh, c.damaged], "Blight").filter(Boolean).join(", ")} from ${at(c.from)} to ${at(c.to)}`;
     case "society":
-      return "Spend Psionic to spare my ships";
+      return "Spend psionic to spare my ships";
     case "dread":
       return `Provoke ${c.resource} Outrage for 2 ships at ${at(c.system)}`;
     case "scheme":
