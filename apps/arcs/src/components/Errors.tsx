@@ -21,7 +21,7 @@ function report(convex: ConvexReactClient, e: unknown) {
   // a script that an app's built-in browser adds, like Instagram's
   if (stack?.includes("iabjs://") && !stack.includes(location.origin)) return;
   sent.add(message);
-  convex.mutation(api.errors.report, { where: "client", message, stack, url: location.href, game: onScreen, built: Number(process.env.BUILT) }).catch(() => {});
+  convex.mutation(api.errors.report, { where: "client", message, stack, url: location.href, game: onScreen, agent: navigator.userAgent, built: Number(process.env.BUILT) }).catch(() => {});
 }
 
 /** Reports every uncaught error and rejection. A render that throws shows a way out in place of a blank page. */

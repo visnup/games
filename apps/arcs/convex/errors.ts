@@ -8,6 +8,7 @@ const error = {
   stack: v.optional(v.string()),
   url: v.optional(v.string()),
   game: v.optional(v.id("games")),
+  agent: v.optional(v.string()),
   /** When the reporting page or server was built. Bots run the deployed code, so theirs is now. */
   built: v.optional(v.number()),
 };
@@ -22,8 +23,8 @@ async function add({ db }: MutationCtx, where: "client" | "server" | "bot", e: O
     .first();
   // a page left open on a build from before the fix doesn't reopen it
   const again = seen?.resolved !== undefined && (e.built ?? Date.now()) > seen.resolved;
-  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...(again && { resolved: undefined, reopened: Date.now() }) });
-  await db.insert("errors", { where, message, stack: clip(e.stack, 4000), url: clip(e.url, 300), game: e.game, count: 1, last: Date.now() });
+  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...(e.agent && { agent: clip(e.agent, 300) }), ...(again && { resolved: undefined, reopened: Date.now() }) });
+  await db.insert("errors", { where, message, stack: clip(e.stack, 4000), url: clip(e.url, 300), game: e.game, agent: clip(e.agent, 300), count: 1, last: Date.now() });
 }
 
 export const report = mutation({

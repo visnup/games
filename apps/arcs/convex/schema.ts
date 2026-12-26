@@ -106,6 +106,8 @@ export default defineSchema({
     stack: v.optional(v.string()),
     url: v.optional(v.string()),
     game: v.optional(v.id("games")),
+    /** The user agent of the browser that last reported it. */
+    agent: v.optional(v.string()),
     count: v.number(),
     last: v.number(),
     /** When it was marked fixed. A report from a build made after then reopens it. */
