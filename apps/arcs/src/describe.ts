@@ -39,8 +39,12 @@ export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) =>
   return null;
 }
 
-/** A leader's or lore card's name. */
-export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? (NAMES as Record<string, string>)[id] ?? id;
+const NAMED = NAMES as Record<string, string>;
+/** An Act's name, like "Act II". */
+export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
+
+/** A leader's or lore card's name. A two-sided card goes by its front. */
+export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
 
 /** A Court card's name by id, from wherever it is in `g`. */
 const named = (g: Game, id: string) => [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
@@ -782,8 +786,17 @@ export function say(line: string, who: (seat: number) => string): string | null 
   }
   const advance = line.match(/^(\d) advances (\d+), to (\d+)$/);
   if (advance) return `${who(+advance[1])}'s objective advances ${advance[2]}: ${+advance[3] ? `${advance[3]} to go` : "done"}`;
+  const objective = line.match(/^(\d) (completes|fails) their objective(?:: (.*))?$/);
+  if (objective) {
+    const parts = (objective[3]?.split("; ") ?? []).map((part) => {
+      const [, verb, cards] = part.match(/^(gains|loses|adds to the Court deck|adds to the Laws|removes from the Laws) (.*)$/)!;
+      const names = Map.groupBy(cards.split(", "), (id) => courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id));
+      return `${verb} ${[...names].map(([name, { length }]) => (length > 1 ? `${name} ×${length}` : name)).join(", ")}`;
+    });
+    return `${who(+objective[1])} ${objective[2]} their objective${parts.length ? `: ${parts.join("; ")}` : ""}`;
+  }
   const act = line.match(/^Act (\d) ends/);
-  if (act) return `Act ${act[1]} ends`;
+  if (act) return `${actName(+act[1])} ends`;
   const roll = line.match(/^rolls (arrow|hex|moon) (crisis|edict) and (\d)$/);
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line

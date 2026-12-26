@@ -185,22 +185,22 @@ test("plays a last chapter against Hard, then starts a new game", async ({ page 
   await expect(page.getByRole("heading", { name: "How you played" })).toBeVisible();
 });
 
-test("plays a campaign's Act 1", async ({ page }) => {
+test("plays a campaign's Act I", async ({ page }) => {
   test.setTimeout(30e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("The Blighted Reach").check();
   await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await expect(page.getByText("Act 1").first()).toBeVisible();
-  await play(page, page.getByText("Act 2").first(), ending);
+  await expect(page.getByText("Act I", { exact: true }).first()).toBeVisible();
+  await play(page, page.getByText("Act II", { exact: true }).first(), ending);
 });
 
-test("plays a campaign's Act 2", async ({ page }) => {
+test("plays a campaign's Act II", async ({ page }) => {
   test.setTimeout(30e3);
   await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 2);
-  await play(page, page.getByText("Act 3").first(), ending);
+  await play(page, page.getByText("Act III", { exact: true }).first(), ending);
 });
 
-test("plays a campaign's Act 3", async ({ page }) => {
+test("plays a campaign's Act III", async ({ page }) => {
   test.setTimeout(30e3);
   await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 3);
   await playToTheEnd(page);
@@ -242,7 +242,7 @@ type Order = (k: Record<"end" | "option" | "confirm" | "lit", Locator>) => Locat
 async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   const box = page.locator("[data-decision]");
   const k = {
-    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Pass|Keep my hand|Don’t seize|Don’t reroll)$/ }).or(box.locator("[data-stop]")),
+    end: box.getByRole("button", { name: /^(End my turn|Start the next chapter|Continue|Pass|Keep my hand|Don’t seize|Don’t reroll)$/ }).or(box.locator("[data-stop]")),
     option: box.locator("button.option"),
     confirm: box.getByRole("button", { name: /^(Lead|Surpass|Copy|Pivot|Battle|Move)$/ }),
     lit: page.locator("g[data-system]:has(.animate-pulse)"),

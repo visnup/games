@@ -6465,14 +6465,41 @@ export class Campaign extends Game {
     this.monopolies[i] = null;
     this.retired.push(i);
   }
+  /** The cards `seat` holds, the Court deck's, and the Laws, for `recount`. */
+  dealt(seat: number) {
+    const { guild, lore } = this.players[seat];
+    return { gains: [...guild.map((c) => c.id), ...lore], adds: this.courtDeck.map((c) => c.id), laws: [...this.laws] };
+  }
+  /** Logs `seat`'s objective, and what resolving it changed since `before`. */
+  recount(seat: number, before: ReturnType<Campaign["dealt"]>) {
+    const now = this.dealt(seat);
+    const fresh = (a: string[], b: string[]) => a.filter((id) => !b.includes(id));
+    const adds = fresh(now.adds, before.adds);
+    // the Caretaker's lore cards come off the deck unseen
+    const lore = adds.filter((id) => /^L\d/.test(id)).length;
+    const faith = adds.filter((id) => id.startsWith("FAITH")).length;
+    const many = (n: number, card: string) => (n ? [`${n} ${card}${n > 1 ? "s" : ""}`] : []);
+    const parts = [
+      ["gains", fresh(now.gains, before.gains)],
+      ["loses", fresh(before.gains, [...now.gains, ...adds])],
+      ["adds to the Court deck", [...adds.filter((id) => !/^(L\d|FAITH)/.test(id)), ...many(lore, "lore card"), ...many(faith, "Faithful action card")]],
+      ["adds to the Laws", fresh(now.laws, before.laws)],
+      ["removes from the Laws", fresh(before.laws, now.laws)],
+    ] as const;
+    const said = parts.flatMap(([verb, ids]) => (ids.length ? [`${verb} ${ids.join(", ")}`] : []));
+    this.log!(`${seat} ${this.objective[seat] ? "fails" : "completes"} their objective${said.length ? `: ${said.join("; ")}` : ""}`);
+  }
   /** The Intermission after Acts I and II: each player chooses a Fate and the next Act begins. Act III ends the campaign instead. */
   intermission() {
     const n = this.n;
     if (this.era === 3) return this.finish(this.order());
     for (const seat of this.order()) {
+      const before = this.log && this.dealt(seat);
       if (this.era === 1) this.resolve(seat);
       else this.conclude(seat);
+      if (before) this.recount(seat, before);
     }
+    const power = this.players.map((p) => p.power);
     this.players.forEach((p, seat) => (p.power = Math.max(0, p.power - this.objective[seat])));
     // B. Clear Court
     for (const { card, agents } of this.court) {
@@ -6537,7 +6564,7 @@ export class Campaign extends Game {
     // E. Shift Initiative & Power
     this.initiative = this.ahead()[0];
     for (const p of this.players) if (p.power > 1) p.power -= Math.floor(p.power / 2);
-    this.log?.(`Act ${this.era} ends: objectives ${this.objective.join(" ")}, Power ${this.players.map((p) => p.power).join(" ")}`);
+    this.log?.(`Act ${this.era} ends: Power ${power.join(" ")}, objectives ${this.objective.join(" ")}, then ${this.players.map((p) => p.power).join(" ")}`);
     // F. Choose Fate: 1 new Fate beside their own for a completed objective, 2 new Fates for a failed one
     const fates = shuffle(
       (this.era === 1 ? B_FATES : C_FATES).map((f) => f.id),

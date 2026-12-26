@@ -9,6 +9,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { LEVELS } from "../components/Board";
+import { actName } from "../describe.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
@@ -36,8 +37,7 @@ function summary({ campaign, leaders, seats, progress, winner, turn, time }: Tab
   const unnamed = people.length - names.length;
   const friends = [...names, ...(unnamed ? [unnamed > 1 ? "friends" : "a friend"] : []), ...(levels.length ? ["bots"] : [])];
   const company = people.length ? `with ${friends.join(", ")}` : `vs ${levels.length > 1 ? "bots" : levels[0]}`;
-  const standing =
-    winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? `Act ${["I", "II", "III"][progress.act - 1]}` : `Chapter ${progress.chapter}`);
+  const standing = winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? actName(progress.act) : `Chapter ${progress.chapter}`);
   // a game against only bots always waits on you
   const yours = people.length > 0 && winner === undefined && !!you && turn !== undefined && seats[turn] === you;
   return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours, time: length(time) };

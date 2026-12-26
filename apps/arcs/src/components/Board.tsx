@@ -15,7 +15,7 @@ import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import OBJECTIVES from "../objectives.json";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
-import { asks, cardName, cardTitle, describe, ended, FATE_NAMES, faceDown, place, say, systems } from "../describe.ts";
+import { actName, asks, cardName, cardTitle, describe, ended, faceDown, FATE_NAMES, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
@@ -165,12 +165,18 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : unnamed(s)));
   }, [roster]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
-  const { picks, now } = useMemo(() => {
+  const { picks, now, starts } = useMemo(() => {
     const out: Pick[] = [];
+    const starts = new globalThis.Map<number, number[]>();
     const at = { chapter: 0, hand: 0 };
     const { game: end } = replay(people, saved.log, {}, (g, d, choice) => {
       if (g.chapter !== at.chapter) Object.assign(at, { chapter: g.chapter, hand: 0 });
       if (choice.kind === "lead") at.hand++;
+      if (!starts.has(chapterOf(g)))
+        starts.set(
+          chapterOf(g),
+          g.players.map((p) => p.power),
+        );
       // what follows from each pick: dice, hits, captures, scoring
       g.log ??= (line) => {
         const p = out.at(-1);
@@ -192,7 +198,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     const old = previous.get(saved._id) ?? [];
     const kept = out.map((p, i) => (old[i] && same(old[i], p) ? old[i] : p));
     previous.set(saved._id, kept);
-    return { picks: kept, now: chapterOf(end) };
+    return { picks: kept, now: chapterOf(end), starts };
   }, [people, saved.log, seat, who, saved._id]);
   // Others' picks show one at a time: `shown` of them so far.
   const [speed] = useState(() => pace ?? stepSpeed());
@@ -212,7 +218,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   const next = seat < 0 ? -1 : picks.findIndex((p, k) => after(k + 1) > started && after(k + 1) !== keyOf(p) && !between(p)) + 1 || -1;
   const end = next > 0 ? next : saved.log.length;
   const at = step ? Math.min(shown, end) : end;
-  const scoring = at === next ? scores(picks.slice(0, at)) : null;
+  const scoring = at === next;
   // the pick whose state the board shows, from a click in the log
   const [viewing, setViewing] = useState<number | null>(opened ?? null);
   // the board waits at the pick before a roll until the dice land
@@ -382,7 +388,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   const result = ended(game, who);
   return (
     <div
-      className="mx-auto grid max-w-[max(56rem,calc(38.5rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_19rem] min-[640px]:gap-2"
+      className="mx-auto grid max-w-[max(56rem,calc(37rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_17.5rem] min-[640px]:gap-2"
       style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
     >
       {me && (
@@ -494,7 +500,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
       <section
         ref={box}
         data-decision={scoring ? "chapter" : held === seat ? "held" : mine ? (seizing === n ? `${n} seize` : n) : undefined}
-        className={`panel fixed bottom-2 z-20 ${study ? "max-h-[45svh]" : "max-h-[70vh]"} ${MIDDLE} overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
+        className={`panel fixed bottom-2 z-20 ${scoring || (game.over && !study) ? "max-h-[calc(100svh-1rem)]" : study ? "max-h-[45svh]" : "max-h-[70vh]"} ${MIDDLE} overflow-y-auto border-2 border-transparent p-4 shadow-2xl ${mine ? (open ? "pt-2.5" : "animate-pulse") : ""}`}
         style={mine ? { borderColor: SEATS[seat] } : undefined}
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
@@ -532,8 +538,8 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
             {moment && <Moment row={moment} you={studied === self ? "You" : who(studied)} />}
             {(game.over || after(viewing + 1) !== keyOf(picks[viewing])) && !between(picks[viewing]) && (
               <div className="mt-3">
-                <h2 className="label m-0 mb-2">Chapter {picks[viewing].chapter} scored</h2>
-                <Scores scoring={scores(picks.slice(0, viewing + 1))} game={game} who={who} />
+                <h2 className="label m-0 mb-2">{heading(picks[viewing])}</h2>
+                <Scored picks={picks.slice(0, viewing + 1)} starts={starts} game={game} who={who} />
               </div>
             )}
           </>
@@ -542,13 +548,13 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
             className={`label m-0 flex min-h-[1.9rem] w-full items-center bg-transparent p-0 text-left ${(mine || held === seat) && !game.over ? "text-accent opacity-100" : "text-inherit"} ${pad}`}
             onClick={() => setOpen(true)}
           >
-            {game.over ? "Game over" : scoring ? `Chapter ${picks[at - 1].chapter} scored` : held === seat ? "End your turn?" : mine ? (asks(game, who) ?? "Your decision") : `Waiting for ${waiting}`}
+            {game.over ? "Game over" : scoring ? heading(picks[at - 1]) : held === seat ? "End your turn?" : mine ? (asks(game, who) ?? "Your decision") : `Waiting for ${waiting}`}
           </button>
         ) : game.over ? (
           <>
             <p className="m-0 mb-1 text-lg leading-snug font-semibold">{result ? result[0] : "The game ended"}</p>
             {result && <p className="mt-1 mb-2 text-sm text-pretty opacity-75">{result[1]}</p>}
-            <Scores scoring={scores(picks)} game={game} who={who} />
+            <Scored picks={picks} starts={starts} game={game} who={who} />
             <div className="mt-3 flex gap-2">
               {onNewGame && (
                 <button className="primary flex-1 py-1.5" onClick={onNewGame}>
@@ -567,10 +573,10 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
           </>
         ) : scoring ? (
           <>
-            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>Chapter {picks[at - 1].chapter} scored</h2>
-            <Scores scoring={scoring} game={game} who={who} />
+            <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>{heading(picks[at - 1])}</h2>
+            <Scored picks={picks.slice(0, at)} starts={starts} game={game} who={who} />
             <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
-              Start the next chapter
+              {act(picks[at - 1]) ? "Continue" : "Start the next chapter"}
             </button>
           </>
         ) : held === seat ? (
@@ -664,22 +670,135 @@ function scores(picks: Pick[]): Scoring {
   return grand.length ? [...out, { of: "grand", gain: grand }] : out;
 }
 
+/** Act I or II's end after `p`: everyone's Power, what their objectives had left, and their Power once those are paid and the rest is halved. */
+function act(p: Pick) {
+  const m = p.lines.map((l) => l.match(/^Act \d ends: Power ([\d ]+), objectives ([\d ]+), then ([\d ]+)$/)).find(Boolean);
+  if (!m) return null;
+  const [power, left, then] = m.slice(1).map((x) => x.split(" ").map(Number));
+  return { power, left, then };
+}
+/** What `p` ended. */
+const heading = (p: Pick) => (act(p) ? `${actName(p.act)} ended` : `Chapter ${p.chapter} scored`);
+
+/** The scoring of the chapter `picks` end: a table, or at an Act's end a chart of the Act. */
+function Scored({ picks, starts, game, who }: { picks: Pick[]; starts: globalThis.Map<number, number[]>; game: Game; who: (s: number) => string }) {
+  const last = picks.at(-1)!;
+  const end = act(last);
+  const scoring = scores(picks);
+  return (
+    <>
+      {!scoring.length && <p className="m-0 mb-2 text-sm">No ambition scored.</p>}
+      {game instanceof Campaign && (end || game.over) ? (
+        <Powers
+          last={last}
+          end={end}
+          chapters={[...[...starts].filter(([k]) => Math.floor(k / 100) === last.act && k <= keyOf(last)).map(([, p]) => p), end ? end.power : game.players.map((p) => p.power)]}
+          game={game}
+          who={who}
+        />
+      ) : (
+        <Scores scoring={scoring} last={last} game={game} who={who} />
+      )}
+    </>
+  );
+}
+
+/** `ys` moved at least `gap` apart, in order, between `lo` and `hi`. */
+function dodge(ys: number[], gap: number, lo: number, hi: number) {
+  const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
+  const out = [...ys];
+  order.forEach((i, k) => (out[i] = Math.max(ys[i], k ? out[order[k - 1]] + gap : lo)));
+  order.reverse().forEach((i, k) => (out[i] = Math.min(out[i], k ? out[order[k - 1]] - gap : hi)));
+  return out;
+}
+
+/** An Act as a chart: everyone's Power at its start, at each chapter's end, once their objective is paid, then halved for the next Act. Under it, what each objective changed. */
+function Powers({ last, end, chapters, game, who }: { last: Pick; end: ReturnType<typeof act>; chapters: number[][]; game: Campaign; who: (s: number) => string }) {
+  const of = end ? [...chapters, end.power.map((p, s) => Math.max(0, p - end.left[s])), end.then] : chapters;
+  const [left, right, top, base] = [12, 256, 14, 92];
+  const hi = Math.max(5, ...of.flat());
+  const x = (k: number) => left + (k * (right - left)) / (of.length - 1);
+  const y = (v: number) => base - (v * (base - top)) / hi;
+  const names = dodge(
+    of.at(-1)!.map((v) => y(v)),
+    15,
+    top,
+    base,
+  );
+  const seats = game.players.map((p) => p.seat).sort((a, b) => of.at(-1)![b] - of.at(-1)![a]);
+  return (
+    <>
+      <svg viewBox={`0 0 352 ${base + 18}`} className="w-full" role="img" aria-label="Everyone's Power through the Act">
+        <line x1={left} x2={right} y1={base} y2={base} stroke="white" strokeOpacity={0.3} />
+        {of.map((_, k) => (
+          <text key={k} x={x(k)} y={base + 14} textAnchor={k ? "middle" : "start"} dx={k ? 0 : -left} className="fill-white/60 text-[10px]">
+            {!k ? actName(last.act) : k < chapters.length ? `Ch ${k}` : k === chapters.length ? "Obj" : actName(last.act + 1)}
+          </text>
+        ))}
+        {seats.map((s) => (
+          <g key={s} stroke={SEATS[s]} fill={SEATS[s]}>
+            <polyline points={of.map((p, k) => `${x(k)},${y(p[s])}`).join(" ")} fill="none" strokeWidth={2} strokeLinejoin="round" />
+            {of.map((p, k) => (
+              <circle key={k} cx={x(k)} cy={y(p[s])} r={2.5} stroke="none" />
+            ))}
+          </g>
+        ))}
+        {of.slice(0, -1).map((p, k) => {
+          // negated, so a crowded number moves up, off the points
+          const at = dodge(
+            p.map((v) => 5 - y(v)),
+            11,
+            4 - base,
+            -8,
+          );
+          return seats.map((s) => (
+            <text key={`${k} ${s}`} x={x(k)} y={-at[s]} textAnchor="middle" fill={SEATS[s]} stroke="#1b1930" strokeWidth={3} paintOrder="stroke" className="text-[10px] font-semibold tabular-nums">
+              {p[s]}
+            </text>
+          ));
+        })}
+        {seats.map((s) => (
+          <foreignObject key={s} x={right + 6} y={names[s] - 9} width={352 - right - 6} height={16}>
+            <div className="flex gap-1.5 text-xs leading-tight" style={{ color: SEATS[s] }}>
+              <b className="w-4 text-right tabular-nums">{of.at(-1)![s]}</b>
+              <span className="min-w-0 truncate">{who(s)}</span>
+              {game.over && s === game.winner && "🎉"}
+            </div>
+          </foreignObject>
+        ))}
+      </svg>
+      {end && (
+        <ul className="m-0 my-1 flex list-none flex-col gap-1 p-0 text-xs">
+          {seats.map((s) => {
+            const objective = last.lines.find((l) => l.startsWith(`${s} `) && / their objective/.test(l));
+            return (
+              objective && (
+                <li key={s}>
+                  <Named text={say(objective, who)!.replace("their objective", `${FATE_NAMES[game.fate[s]!]}'s objective${end.left[s] ? ` (${end.left[s]} to go)` : ""}`)} players={game.n} who={who} />
+                </li>
+              )
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** A chapter's scoring as a table: each player's Power before, what each ambition gave them, and their Power after. A campaign's names each Fate and how far its objective is. */
-function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s: number) => string }) {
+function Scores({ scoring, last, game, who }: { scoring: Scoring; last: Pick; game: Game; who: (s: number) => string }) {
   const campaign = game instanceof Campaign ? game : null;
   const gained = (s: number) => scoring.reduce((x, { gain }) => x + (gain[s] ?? 0), 0);
   const first = scoring.find((x) => x.after);
   const before = game.players.map((p) => (first ? first.after![p.seat] - (first.gain[p.seat] ?? 0) : p.power - gained(p.seat)));
-  // an Intermission has already halved the Power in `game`
   const after = game.players.map((p) => (game.over ? p.power : before[p.seat] + gained(p.seat)));
   const won = (s: number) => +(game.over && s === game.winner);
   const cell = "py-0.5 pl-2 text-right tabular-nums";
   return (
     <>
-      {!scoring.length && <p className="m-0 mb-2 text-sm">No ambition scored.</p>}
       <table className="mb-1 w-full border-collapse text-sm">
         <thead>
-          <tr className="opacity-60">
+          <tr className="align-bottom opacity-60">
             <th />
             <th className={`${cell} font-normal`}>From</th>
             {scoring.map(({ of }) => (
@@ -687,7 +806,9 @@ function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s:
                 <AmbitionIcon a={of} className="pointer-events-none size-4" />
               </th>
             ))}
-            <th className={`${cell} font-normal`}>Power</th>
+            <th className={`${cell} font-normal whitespace-nowrap`} data-tip={`Power after chapter ${last.chapter}`}>
+              Ch {last.chapter}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -699,8 +820,9 @@ function Scores({ scoring, game, who }: { scoring: Scoring; game: Game; who: (s:
                 <th className="py-0.5 text-left leading-tight font-normal whitespace-nowrap">
                   <div className={LINE_AFTER}>
                     <div>
-                      <span className="block max-w-28 truncate" style={{ color: SEATS[s] }}>
-                        {who(s)}
+                      <span className="flex gap-1.5" style={{ color: SEATS[s] }}>
+                        <span className="max-w-28 truncate">{who(s)}</span>
+                        {won(s) > 0 && "🎉"}
                       </span>
                       {campaign?.fate[s] && (
                         <span className="block text-xs opacity-60">
@@ -787,7 +909,7 @@ const Entry = memo(function Entry({
 function Heading({ act, chapter, hand }: { act: number; chapter: number; hand: number }) {
   return (
     <h3 className="label sticky top-0 z-2 m-0 py-1 text-white/45 opacity-100">
-      {act > 0 && `Act ${["I", "II", "III"][act - 1]} · `}
+      {act > 0 && `${actName(act)} · `}
       {act > 0 && chapter > (act < 3 ? 3 : 4) ? "Intermission" : `Chapter ${chapter}`}
       {hand > 0 && ` · Hand ${hand}`}
     </h3>
@@ -1160,7 +1282,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
       <span className="whitespace-nowrap opacity-75" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
-        Act {game.era}
+        {actName(game.era)}
       </span>
       {name ? (
         <b data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")} data-card={objectiveImage(fate, game.era)} className="tip">

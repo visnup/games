@@ -4820,7 +4820,7 @@ test("describe words every option, and say every log line, of random campaign ga
         const s = describe(g, d.seat, c);
         assert.ok(!/undefined|NaN|null|^Stop$/.test(s) && s !== c.kind, `${s}: ${JSON.stringify(c)}`);
       }
-      if (g.era < 3) g.objective.fill(0);
+      if (g.era < 3) g.objective.fill(seed % 2);
       g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
     }
   }

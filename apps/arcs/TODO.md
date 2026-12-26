@@ -77,7 +77,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Hold for growth: section 4's bug hunts, section 5's guide and bot research, and section 6's kits.
 
 3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
-   - **Act boundaries.** Intermission does its steps silently (`intermission()`, `resolve()`, `conclude()`), and the log says only "Act N ends". Show each seat's objective done or failed, the cards gained, and Power before, lost, halved and after.
    - **Act III.** A kept A or B Fate's row says nothing of its goals (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met.
    - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.

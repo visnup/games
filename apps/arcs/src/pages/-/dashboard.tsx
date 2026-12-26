@@ -12,6 +12,7 @@ import { LEVELS } from "../../components/Board";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
 import { SEAT_NAMES, SEATS } from "../../components/seats";
 import { useSky } from "../../components/Sky";
+import { actName } from "../../describe.ts";
 
 // Plot draws its tips on --plot-background, white unless set
 const dark = "background: transparent; --plot-background: var(--table)";
@@ -81,7 +82,7 @@ const margin = (g: Row) => {
 const result = (g: Row, gone: boolean) => (g.winner === undefined ? (gone ? "gone" : "playing") : g.winner === null ? "ended" : `${"bot" in g.seats[g.winner] ? "bot" : "person"} won`);
 const people = (g: Row) => g.seats.filter((s) => !("bot" in s)).length;
 const minutes = (g: Row) => (g.last ? (g.last - g.created) / 60e3 : 0);
-const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `Act ${g.progress.act}, ch ${g.progress.chapter}` : `Ch ${g.progress.chapter}`);
+const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `${actName(g.progress.act)}, ch ${g.progress.chapter}` : `Ch ${g.progress.chapter}`);
 const pct = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)}%` : "—");
 
 /** A small table of counts: a header row, then a row per key. */
@@ -205,7 +206,7 @@ function Progress({ games }: { games: Row[] }) {
       });
       const ticks = chapters.flatMap((c, i) => {
         const [act, chapter] = c.split(" ");
-        return act === "0" ? [{ x: (side * i * 6) / end, label: `Ch ${chapter}` }] : [{ x: (side * i * 6) / end, label: chapter === "1" ? `Act ${act}` : `ch ${chapter}` }];
+        return act === "0" ? [{ x: (side * i * 6) / end, label: `Ch ${chapter}` }] : [{ x: (side * i * 6) / end, label: chapter === "1" ? actName(+act) : `ch ${chapter}` }];
       });
       return { points, ticks };
     });
@@ -571,8 +572,8 @@ function Summary({ day, games, now, most, change }: { day: string; games: Row[];
       <th>
         <Chart
           plot={segments(
-            games.map((g) => (g.progress ? (g.campaign ? `act ${g.progress.act}` : `ch ${g.progress.chapter}`) : "unknown")),
-            ["ch 1", "ch 2", "ch 3", "ch 4", "ch 5", "ch 6", "act 1", "act 2", "act 3", "unknown"],
+            games.map((g) => (g.progress ? (g.campaign ? actName(g.progress.act!) : `ch ${g.progress.chapter}`) : "unknown")),
+            ["ch 1", "ch 2", "ch 3", "ch 4", "ch 5", "ch 6", ...[1, 2, 3].map(actName), "unknown"],
             "reached",
             most,
           )}
