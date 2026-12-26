@@ -73,6 +73,8 @@ const weekly = (games: Row[], t: number, now: number, all: boolean) => {
   return before ? count(start, at(1, start)) / before - 1 : undefined;
 };
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
+/** The lobby's options a game plays with, by its kind: lore cards each, the new Court deck, and Campaign Kit One. */
+const variants = (g: Row) => [g.lores && `${g.lores} lore`, g.vaults && "new Court", g.kit && "Kit One"].filter((x) => typeof x === "string");
 const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((s) => "seen" in s && (s.seen ?? 0) <= now - window);
 /** The best person's Power minus the best bot's, in a game with both. */
 const margin = (g: Row) => {
@@ -428,6 +430,21 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
         <>
           <Progress games={games} />
           <Tables games={games} />
+          <Counts
+            title="Options"
+            columns={["games", "of their kind", "finished"]}
+            rows={[
+              ...Map.groupBy(
+                games.filter((g) => !g.idle).flatMap((g) => variants(g).map((v) => [`${kind(g)}, ${v}`, g] as const)),
+                ([k]) => k,
+              ),
+            ]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, pairs]) => {
+                const same = games.filter((g) => !g.idle && kind(g) === kind(pairs[0][1]));
+                return [k, pairs.length, pct(pairs.length, same.length), pct(pairs.filter(([, g]) => over(g)).length, pairs.length)];
+              })}
+          />
           <Counts
             title="Reviews, since they were counted"
             columns={["finished", "opened a moment"]}
@@ -920,7 +937,7 @@ export default function Dashboard() {
                             <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
                             {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
                           </td>
-                          <td>{kind(g)}</td>
+                          <td>{[kind(g), ...variants(g)].join(", ")}</td>
                           <td>{seated(g)}</td>
                           <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
                           <td className="whitespace-nowrap">{reached(g)}</td>
