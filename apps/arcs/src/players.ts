@@ -441,7 +441,7 @@ export const STEPS = {
   },
   /** Steal the resource we want most, from the leader. */
   steal(g, d) {
-    return best(d, "steal", (c) => want(g, g.players[c.from].slots[c.slot]!) + (c.from === leader(g, d.seat) ? 0.5 : 0)) ?? best(d, "take", () => 0);
+    return best(d, "steal", (c) => want(g, g.loot(c.from, c.slot)!) + (c.from === leader(g, d.seat) ? 0.5 : 0)) ?? best(d, "take", () => 0);
   },
   /** Discard the resource we want least. */
   discard(g, d) {

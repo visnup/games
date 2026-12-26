@@ -1,4 +1,4 @@
-import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, KIT, LIGHTS, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, KIT, LIGHTS, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import type { Card } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
@@ -311,6 +311,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "steal":
       if (k && c.slot === ARSENAL) return `Steal a Weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;
       if (k && c.slot === WELL) return `Steal a Psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
+      if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
     case "take":

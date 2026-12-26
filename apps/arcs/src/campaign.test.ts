@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TWISTED, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TRUST, TWISTED, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
@@ -4880,6 +4880,22 @@ test("a steal outside battle and a Cartel's discard reach the Pirate Hoard and t
   );
   g.cartel(0, "psionic");
   assert.deepEqual([g.hoard, g.well], [["fuel"], 0]);
+});
+
+test("a steal outside battle reaches the Imperial Trust", () => {
+  // 19.2.1: "These resources have no raid cost, so they cannot be stolen in battle. However, cards such as Silver-Tongues can steal them"
+  const g = start();
+  g.players.forEach((p) => ((p.slots = p.slots.map(() => null)), (p.guild = [])));
+  g.first = 1;
+  g.trust = ["material", "psionic", "material"];
+  const slots = (seat: number, what: Resource | "any") => g.options({ t: "rob", seat, what, n: 1, optional: false })?.map((c) => (c as Of<"steal">).slot) ?? null;
+  assert.deepEqual([slots(0, "any"), slots(0, "material"), slots(0, "fuel"), slots(1, "any")], [[TRUST, TRUST + 1], [TRUST], null, null]);
+  assert.deepEqual([g.stealable(1, "psionic"), g.stealable(1, "fuel"), g.stealable(2, "psionic")], [true, false, false]);
+  assert.equal(describe(g, 0, { kind: "steal", from: 1, slot: TRUST + 1 }), "Steal psionic from the Imperial Trust");
+  g.steal(0, 1, TRUST + 1);
+  assert.deepEqual([g.trust, g.players[0].slots.filter(Boolean)], [["material", "material"], ["psionic"]]);
+  g.players[1].guild = [COURT.find((c) => c.id === "BC22")!];
+  assert.ok(!g.options({ t: "rob", seat: 0, what: "any", n: 1, optional: false })!.some((c) => c.kind === "steal"));
 });
 
 test("F823 Doctrinal Faith", () => {

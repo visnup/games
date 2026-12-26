@@ -62,7 +62,7 @@ Summits are propose and accept. A `talks` task goes round the table. Each propos
 - The Planet Breaker's is `fragments`, `hammers`, `hammer`, `broken` and `rubble`.
 - The Pirate's is `hoard` and `looted`. The Pacifist's is `witnesses`, `minted` and `well`. The Peacekeeper's is `arsenal`.
 - The Warden's is `seats`, read through `lord(c)` and `vassal(seat, c)`.
-- A `steal` or `spend` slot past the board is `WELL`, `ARSENAL` or `HOARD + i`.
+- A `steal` or `spend` slot past the board is `WELL`, `ARSENAL` or `HOARD + i`. A `steal` slot can also be `TRUST + i`.
 - `grant(seat, id)` and `hire(seat, card)` give a seat a Fate's lore or Guild card, and count it in `issued`. `forget(id)` takes a lore card back.
 
 ## Campaign Kit One

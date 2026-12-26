@@ -426,6 +426,7 @@ export const HOARD = 8;
 export const WELL = 7;
 export const ARSENAL = 99;
 const VAULT = 100;
+export const TRUST = 200;
 /** The Young Light and The Prodigal One. */
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
@@ -473,7 +474,7 @@ export class Campaign extends Game {
   /** The two Imperial clusters of setup. */
   clusters!: number[];
   regent!: boolean[];
-  /** The First Regent's seat, and the Imperial Trust on their tile. */
+  /** The First Regent's seat, and the Imperial Trust on their tile. A `steal` slot of `TRUST + i` is the Trust's resource `i`. */
   first: number | null = null;
   trust: Resource[] = [];
   /** Favors: `favors[holder][owner]` agents of `owner` on `holder`'s Fate card. */
@@ -1064,10 +1065,12 @@ export class Campaign extends Game {
     this.rumored(seat, from);
     if (slot < WELL && !this.knows(seat, "F1202")) return super.steal(seat, from, slot);
     const d = this.players[from];
-    const r = slot < WELL ? d.slots[slot]! : slot === WELL ? ("psionic" as const) : slot === ARSENAL ? ("weapon" as const) : this.hoard.splice(slot - HOARD, 1)[0];
+    const r = this.loot(from, slot)!;
     if (slot < WELL) d.slots[slot] = null;
-    if (slot === WELL) this.well--;
-    if (slot === ARSENAL) this.arsenal--;
+    else if (slot === WELL) this.well--;
+    else if (slot === ARSENAL) this.arsenal--;
+    else if (slot >= TRUST) this.trust.splice(slot - TRUST, 1);
+    else this.hoard.splice(slot - HOARD, 1);
     this.log?.(`${seat} steals ${r}`);
     if (this.knows(seat, "F1202")) this.stack.push({ t: "stow", seat, r, to: "hoard" });
     else this.hold(seat, r);
@@ -1351,7 +1354,7 @@ export class Campaign extends Game {
     return c.kind === "take" && this.players[c.from].guild[c.card].suit === "weapon" && this.has(this.players[c.from], "F705") && this.owned(c.from, "weapon") > 0;
   }
   loot(from: number, slot: number): Resource | null {
-    return slot < WELL ? super.loot(from, slot) : slot === WELL ? "psionic" : slot === ARSENAL ? "weapon" : this.hoard[slot - HOARD];
+    return slot < WELL ? super.loot(from, slot) : slot === WELL ? "psionic" : slot === ARSENAL ? "weapon" : slot >= TRUST ? this.trust[slot - TRUST] : this.hoard[slot - HOARD];
   }
   /** A discarded lore card goes to the Court discard pile. */
   unlearn(seat: number, id: string) {
@@ -2965,7 +2968,7 @@ export class Campaign extends Game {
       }
       case "rob": {
         const out = (super.options(t) ?? []).filter((c) => !this.honored(t.seat, c) && c.kind !== "stop");
-        // a Rival's play area includes the Pirate Hoard and the Well of Empathy
+        // a Rival's play area includes the Pirate Hoard, the Well of Empathy and the Imperial Trust (19.2.1)
         if (t.what !== "guild")
           for (let from = 0; from < this.n; from++) {
             if (from === t.seat || this.guarded(from)) continue;
@@ -2975,6 +2978,7 @@ export class Campaign extends Game {
             };
             if (this.knows(from, "F1403") && this.well && (t.what === "any" || t.what === "psionic")) steal(WELL);
             if (this.knows(from, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(HOARD + i));
+            if (this.first === from) this.trust.forEach((r, i) => this.trust.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(TRUST + i));
           }
         return out.length ? (t.optional ? [{ kind: "stop" }, ...out] : out) : null;
       }
@@ -6423,7 +6427,7 @@ export class Campaign extends Game {
   }
 
   stealable(seat: number, r: Resource) {
-    return super.stealable(seat, r) || (r === "psionic" && this.knows(seat, "F1403") && this.well > 0) || (this.knows(seat, "F1202") && this.hoard.includes(r));
+    return super.stealable(seat, r) || (r === "psionic" && this.knows(seat, "F1403") && this.well > 0) || (this.knows(seat, "F1202") && this.hoard.includes(r)) || (this.first === seat && this.trust.includes(r));
   }
   /** A Cartel's holder's Rivals discard their resources of its type, from the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
   cartel(seat: number, r: Resource) {
