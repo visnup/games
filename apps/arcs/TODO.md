@@ -229,8 +229,16 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **Open conflicts.** [`docs/beyond-the-reach.md`](docs/beyond-the-reach.md) lists them. A ruling settles each before its card goes in.
-3. **Extract the cards** (medium). A script turns `pdftotext -raw` into YAML. Kit Three's `BC GUILD 01` ids collide with today's `BC` ids. No CDN has the images.
-4. **Kit Three's base-game content,** each with a test per card: the alternate Court deck, 10 leaders drafted two to a player with the Family Heirlooms and "Search the Archives", 6 Reach Politics cards, and 4 Reach Features that change the map. Its Brainbox and Underworld Goons make a Mandate's copy worth more than its pivot, so bots must weigh both.
+3. **Kit Three's base-game content,** each card with a test, from `rules/kit-three.md`. Fable reviewed this order on 2026-12-26. Each slice is a lobby option, off by default. `scripts/bench.ts` runs before and after each one, and today's games must not change.
+   1. Structure (small). The new cards need ids of their own, since the kit's `BC Guild 01` clashes with today's `BC` ids. The deck becomes an option, where `game.ts` always shuffles `COURT`. New cards join `OWN` in `src/board.ts`. Artifacts become a kind of their own, so nothing treats them as Guild cards.
+   2. The alternate Court deck, 31 cards (large). It brings triggers the engine lacks: on seizing, on passing the initiative, on a Pivot or Copy, and on being stolen.
+   3. The 11 artifacts, one dealt to each player (medium to large). Six change ambition markers.
+   4. The two-leader pick, Search the Archives, and the six leaders who aren't Fated (medium).
+   5. The six Politics cards (medium).
+   6. The Current, the Psionic Storm and Lost Vaults (medium).
+   7. The four Fated Leaders (large). They use campaign rules the base engine lacks, and name markers the kit doesn't print.
+   8. The Void (large). A planet becomes a gate mid-game, and `src/map.ts` fixes both as constants.
+4. **Hidden information in Kit Three.** Pragmatic Politics' revealed card, Ancient Prophecy's secret ambition and the Lightbringer's scrapped cards each need a line in `redeal` and a case in `src/hidden.test.ts`.
 5. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
 6. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
 7. **Bots and online for the kits.** `WORTH` values and `fated` steps for new leaders, artifacts and Fates. `redeal` for Spies, Dance Partners and tucked cards. Refit the models. Lobby options, words, map tokens and card images.
