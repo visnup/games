@@ -227,10 +227,13 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         )}
         <label
           className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
-          title="31 other Court cards in place of the base game's, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+          title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
         >
-          New Court deck (beta)
-          <input type="checkbox" className="size-4" checked={!!vaults && !campaign} disabled={campaign} onChange={(e) => set({ vaults: e.target.checked })} />
+          Court deck
+          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
+            <option value="original">Original</option>
+            <option value="new">New (beta)</option>
+          </select>
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
@@ -253,7 +256,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
-          Hints: see what a Medium bot would do
+          Hints button: see Medium bot&apos;s suggestion
           <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
         </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
