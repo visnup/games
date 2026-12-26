@@ -36,6 +36,8 @@ const ICONS: Record<string, [string, string]> = {
     "M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z",
     "M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z",
   ],
+  // a gate's slice of the map, around the center
+  gate: ["M13,92A200,200,0,0,1,243,92L168,199A70,70,0,0,0,88,199Z", ""],
   // the Blight on the Blightkin Ambition card
   blightkin: [
     "M177,16L158,18L145,33L131,42L126,50L103,51L98,55L89,51L73,51L70,56L58,54L50,67L62,71L63,76L48,74L37,84L41,104L47,112L85,124L99,132L105,140L104,158L97,177L100,210L91,222L92,226L115,223L120,232L132,225L146,240L156,228L176,240L181,230L199,233L201,224L212,216L209,207L196,203L194,189L197,180L214,160L218,142L209,133L190,157L190,141L187,138L170,154L166,154L168,142L176,139L178,128L187,129L192,126L199,129L202,126L198,106L206,109L207,102L199,76L215,46L211,35L201,36L196,27L179,23ZM143,137L162,142L151,149Z",
@@ -151,7 +153,7 @@ const PIECES = new RegExp(
   `(${[...BY_NAME.keys()]
     .sort((a, b) => b.length - a.length)
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic)s?\\b|(?:(?<=^Build )a|^A) (city|starport|ship)\\b|([▲☾⬡])`,
+    .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic|(?<=\\d )gate)s?\\b|(?:(?<=^Build )a|^A) (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
 /** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none. */
@@ -231,7 +233,7 @@ export const WithPips = ({ text }: { text: string }) =>
     ),
   );
 
-/** `text` with each Court card's name hovering its text, each resource's name as its icon, and a built piece as its icon in `color`. */
+/** `text` with each Court card's name hovering its text, each resource's name and a system's "gate" as its icon, and a built piece as its icon in `color`. */
 export function WithIcons({ text, color }: { text: string; color?: string }) {
   const icon = "inline size-[1.1em] align-[-0.2em]";
   return text
@@ -240,7 +242,11 @@ export function WithIcons({ text, color }: { text: string; color?: string }) {
       run === undefined ? null : i % 5 === 1 ? (
         <CourtName key={i} name={run} />
       ) : i % 5 === 2 ? (
-        <Resource key={i} r={run} className={icon} />
+        run === "gate" ? (
+          <Icon key={i} name="gate" color="#b9b4d6" field="#57518a" className={icon} />
+        ) : (
+          <Resource key={i} r={run} className={icon} />
+        )
       ) : i % 5 === 4 ? (
         <Icon key={i} name={run} color="currentColor" className={icon} />
       ) : i % 5 === 3 ? (

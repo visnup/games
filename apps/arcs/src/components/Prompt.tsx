@@ -150,23 +150,40 @@ export function Prompt({
           // Mind Managers takes a card nobody has seen, so its options for one card of yours look the same
           const blind = shared[0].c.kind === "manipulate";
           const at = (c: Choice) => ("system" in c && c.system) || 0;
+          const buttons = [...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
+            .sort(([a], [b]) => at(a.c) - at(b.c))
+            .map((same) => {
+              const [{ c, i, shares }] = same;
+              return {
+                text: shares![1],
+                button: (
+                  <button
+                    key={i}
+                    className="option px-2 py-1 text-sm"
+                    onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}
+                    data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
+                  >
+                    <WithIcons text={shares![1]} color={SEATS[seat]} />
+                  </button>
+                ),
+              };
+            });
+          // a long list of systems gets a line for each cluster, when they average 3 or more
+          const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(\d) \w+$/)?.[1]);
+          const grid = buttons.length > 8 && !clusters.has(undefined) && buttons.length >= 3 * clusters.size;
           return (
             <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
-              {[...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
-                .sort(([a], [b]) => at(a.c) - at(b.c))
-                .map((same) => {
-                  const [{ c, i, shares }] = same;
-                  return (
-                    <button
-                      key={i}
-                      className="option px-2 py-1 text-sm"
-                      onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}
-                      data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
-                    >
-                      <WithIcons text={shares![1]} color={SEATS[seat]} />
-                    </button>
-                  );
-                })}
+              {grid ? (
+                <span className="flex flex-col gap-1">
+                  {[...clusters].map(([k, group]) => (
+                    <span key={k} className="flex gap-1">
+                      {group.map((b) => b.button)}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                buttons.map((b) => b.button)
+              )}
             </Row>
           );
         })}
@@ -362,8 +379,8 @@ export function Prompt({
 
 /** An action: its words, then its buttons. */
 const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
-  <li className="flex flex-wrap items-center justify-end gap-1">
-    <span className="mr-auto pl-2 text-sm">{label}</span>
+  <li className="flex flex-wrap items-start justify-end gap-1">
+    <span className="mr-auto py-1 pl-2 text-sm">{label}</span>
     {children}
   </li>
 );
