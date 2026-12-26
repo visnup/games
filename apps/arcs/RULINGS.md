@@ -370,10 +370,10 @@ When Guild Envoys buries a card from the Court, its replacement takes the same s
 
 A game made with `vaults` deals the 31 cards of Lost Vaults & Fated Leaders' "New Court Deck (Base Game)" (`KC01` to `KC31`). The judges ruled on 19 questions about them on 2026-12-26. The kit has no FAQ, so these are readings from the texts. Each card's test in `src/vaults.test.ts` checks them.
 
-**The user hasn't ruled on two. The engine departs from the judge in both:**
+The engine departs from the judge on two:
 
-- **Logistics Chief** (KC09): "place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each". The judge places any number of ships from the supply (rule 22.3.3: "Pieces that you place and return come from and go to their original supply by default"). The engine moves ships that are already on the map. It reads "Loyal ships on the map" as one phrase.
-- **Voice of Triumph** (KC20): "score and clean up a declared ambition", "Resolve exactly as in chapter end". The judge returns every ambition's markers and flips the lowest. The engine returns only the scored ambition's markers and flips none.
+- **Logistics Chief** (KC09): "place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each". It moves ships that are already on the map (the user ruled 2026-12-26). The judge placed any number of ships from the supply (rule 22.3.3).
+- **Voice of Triumph** (KC20): "score and clean up a declared ambition", "Resolve exactly as in chapter end". The engine returns only the scored ambition's markers, all of them if players declared it more than once, and flips none. The judge returned every ambition's markers and flipped the lowest. The user leans toward the engine's reading and hasn't settled it.
 
 **Seizing and passing**
 
