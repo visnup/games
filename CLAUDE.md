@@ -8,7 +8,7 @@ matches. pnpm is the root `packageManager`, and Vercel reads it too. Install onc
 with `pnpm install`. Run an app's scripts from its own directory.
 
 - The toolchain lives once, at the root. That's its `devDependencies` (TypeScript, ESLint,
-  Prettier, Playwright, Tailwind, concurrently, jsdom, vercel), `eslint.config.mjs`,
+  Prettier, Playwright, Tailwind, concurrently, esbuild, jsdom, vercel), `eslint.config.mjs`,
   `.prettierrc.json`, `.prettierignore` and `tsconfig.base.json`. Each package's
   `tsconfig.json` extends the base. An app's `package.json` lists only what it runs.
 - At the root, `pnpm lint`, `pnpm check` (tsc) and `pnpm test` run in every package.
@@ -28,17 +28,23 @@ with `pnpm install`. Run an app's scripts from its own directory.
   - `chime.ts`, `speed.ts` (how fast others' plays show), `table.ts` (the markdown table header
     scripts print under) and `words.ts` (table names).
   - `players.ts`: the Convex `players` table and the functions that seat people at a table.
+  - `seat.ts`: the lobbies' React hooks for a tab's seat, your name and who's at the table.
+  - `common.css`: the styles fives, hilt and monopoly-deal share.
+  - `pin.ts`: pins the point you click on a review's chart.
+  - `log.ts`: finds the decision that wrote a line of a game's log.
+  - `charts.ts`: writes the SVGs that each app's `charts.ts` draws.
 - A file moves to the kit once it's the same in every app that has it. These are still copied,
-  and drifting: `round.sh`, `learn.py`, `Game.tsx`, `Review.tsx` and the rest of `convex/`.
+  and drifting: `round.sh`, `learn.py`, `Game.tsx`, `Review.tsx` and the rest of `convex/`. The
+  kit has `Game.tsx`'s seat hooks and `Review.tsx`'s chart pinning.
 - Change an engine freely. Online games in progress don't block a rule or decision change. Old
   history and datasets matter only when the change means rerunning a baseline. arcs is the
   exception: people play it live since 2026-12-18 (its `CLAUDE.md`).
 
 ## Deploys
 
-- Each app is its own Vercel project, rooted at `apps/<name>`. Each Next app has its own Convex
-  deployment. `pnpm exec vercel` from an app's directory acts on its project, except for
-  `deploy`.
+- Each app but trio is its own Vercel project, rooted at `apps/<name>`. Each of those Next apps
+  has its own Convex deployment. `pnpm exec vercel` from an app's directory acts on its project,
+  except for `deploy`. Trio is local only: it has no Vercel project.
 - Only arcs deploys on a push. The other five projects are disconnected from GitHub since
   2026-12-22: each push made a deployment in all six, and the skipped ones seemed to use up
   Hobby's 100 a day. On 2026-12-20 a push was refused after 29 builds and 145 skips in 24 hours.

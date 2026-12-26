@@ -1,6 +1,6 @@
 import { type Game, type Move, type Player, rent, STEPS } from "./game.ts";
 
-export type StepName = keyof typeof STEPS;
+type StepName = keyof typeof STEPS;
 
 /** The step of `STEPS` that makes Medium's move, the Hint, or undefined when Medium ends the turn. */
 export function step(game: Game, p: Player, left: number): StepName | undefined {
@@ -8,7 +8,7 @@ export function step(game: Game, p: Player, left: number): StepName | undefined 
 }
 
 /** Each step of `STEPS` in words. */
-export const WHY: Record<StepName, string> = {
+const WHY: Record<StepName, string> = {
   bankForcedDeal: "In the first round at 3+ players, bank a Forced Deal.",
   passGo: "Play Pass Go while a play is left after it.",
   complete: "Lay down a property that completes a set.",

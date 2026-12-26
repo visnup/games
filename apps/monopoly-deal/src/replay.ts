@@ -54,7 +54,7 @@ export type Choice =
 export type Prompt =
   { kind: "move"; seat: number; left: number } | { kind: "pay"; seat: number; amount: number; to: number } | { kind: "sayNo"; seat: number; move: Move; from: number } | { kind: "discard"; seat: number; n: number };
 
-/** A decision as saved: the choice, whether a bot made it, and every hand when it was made. */
+/** A decision as saved: the choice, and whether a bot made it. */
 type Decision = { choice: Choice; bot: boolean };
 
 /** A game to replay, with each seat's kind of bot, or false for a person. */

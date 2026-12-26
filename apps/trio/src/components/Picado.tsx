@@ -2,6 +2,7 @@
 const FLAGS = ["#e3266f", "#f6c21c", "#19b3b1", "#f28c28", "#8e44ad", "#7cc242", "#ff5fa2", "#2f6fd0"];
 const W = 64;
 const H = 58;
+const COUNT = 16;
 
 /** A flag's outline: straight top and sides, and a zigzag hem. */
 const outline = `M0 0H${W}V${H - 8}${Array.from({ length: 8 }, (_, i) => `L${W - i * 8 - 4} ${H}L${W - i * 8 - 8} ${H - 8}`).join("")}Z`;
@@ -44,9 +45,9 @@ const CUTS = [
   </g>,
 ];
 
-export function Picado({ count = 16 }: { count?: number }) {
+export function Picado() {
   const gap = 8;
-  const width = count * (W + gap);
+  const width = COUNT * (W + gap);
   return (
     <svg className="picado" viewBox={`0 0 ${width} ${H + 6}`} preserveAspectRatio="xMidYMin slice" aria-hidden>
       <defs>
@@ -58,7 +59,7 @@ export function Picado({ count = 16 }: { count?: number }) {
         ))}
       </defs>
       <path d={`M0 3Q${width / 2} 9 ${width} 3`} stroke="rgb(255 255 255 / 0.5)" strokeWidth="1.5" fill="none" />
-      {Array.from({ length: count }, (_, i) => (
+      {Array.from({ length: COUNT }, (_, i) => (
         <g key={i} transform={`translate(${i * (W + gap) + gap / 2} 4)`}>
           <g className="flag" style={{ animationDelay: `${-((i * 0.37) % 3)}s` }}>
             <rect width={W} height={H} fill={FLAGS[i % FLAGS.length]} mask={`url(#cut${i % CUTS.length})`} />

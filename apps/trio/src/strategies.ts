@@ -40,14 +40,14 @@ export const STRATEGIES: Record<string, (seed: number) => Policy> = {
   "recall 0.99": () => medium({ recall: 0.99 }),
 };
 
-/** One player of `make` against `field` (the default player) everywhere else, rotating seats. */
-export function headToHead(make: (seed: number) => Policy, players: number, mode: Mode, seed: number, n: number, field?: (seed: number) => Policy) {
+/** One player of `make` against the default player everywhere else, rotating seats. */
+export function headToHead(make: (seed: number) => Policy, players: number, mode: Mode, seed: number, n: number) {
   const seeds = mulberry32(seed);
   let wins = 0;
   for (let i = 0; i < n; i++) {
     const s = Math.floor(seeds() * 2 ** 32);
     const seat = i % players;
-    const policies = Array.from({ length: players }, (_, j) => (j === seat ? make(s) : field ? field(s + j) : defaultPolicy));
+    const policies = Array.from({ length: players }, (_, j) => (j === seat ? make(s) : defaultPolicy));
     wins += +(new Game({ players, mode, rng: mulberry32(s), policies }).run().winner === seat);
   }
   return { wins };

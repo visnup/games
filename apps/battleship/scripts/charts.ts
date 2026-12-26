@@ -21,7 +21,6 @@ const art = {
   peg: "#d1242f",
   paper: "#ffffff",
   ink: "#14202b",
-  gray: "#8794a1",
 };
 const between = (...stops: string[]) => {
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

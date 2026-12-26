@@ -14,7 +14,7 @@
 This follows magical-athlete's "Finding better choices".
 
 1. `scripts/decisions.ts` plays out every legal move at each of the default player's decisions. It groups the decisions where playouts clearly disagree with the default. It rechecks each group on fresh deals: the best of 30 noisy estimates overstates its gain.
-2. Write the pattern as a variant in `scripts/variants.ts`. Or reorder steps with `scripts/order.ts`. `order.ts` moves one step at a time and keeps what wins at 2 and 5 players.
+2. Write the pattern as a variant in `scripts/variants.ts`. Or reorder steps with `scripts/order.ts`. `order.ts` moves one step at a time. It keeps a move that gains over 2 to 5 players, summed.
 3. Adopt the change in `STEPS` if it beats the default beyond the noise: ±0.3 points at 100,000 games. Keep the old behavior in `variants.ts` and mark it "(previous)".
 4. Rerun the README's tables with `scripts/tables.sh`. Every table plays by or against the default.
 

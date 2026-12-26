@@ -87,7 +87,7 @@
             turn worse than the model ranks moves. Needs a better end-of-turn value first, such
             as one trained on playouts from the end of a turn.
       - [ ] Expert iteration: label moves by playouts where everyone is the learned player
-            (`dataset.ts --strong`, `scripts/overnight.sh`). Round 13 is Hard's model. Search
+            (`dataset.ts --strong`, `STRONG=200 scripts/round.sh`). Round 13 is Hard's model. Search
             over its top 5 moves on 32 deals, with round 10's 200-tree players inside, gains
             5.95 ± 2.35 points at 5 players (2,000 deals). Rounds 7 to 13, what caps round 13
             and the headroom are in `HISTORY.md`'s "Expert iteration". The review's
