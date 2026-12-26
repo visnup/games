@@ -171,6 +171,30 @@ test("seizing waits behind an option", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a viewed pick that's taken back gives way to the board", async ({ page }) => {
+  test.setTimeout(10e3);
+  await page.goto(`/${randomUUID()}`);
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  const seize = page.locator("[data-decision]").getByRole("button", { name: "Seize the initiative…" });
+  const undo = page.getByTitle("Take back your last pick");
+  await play(page, seize, ending);
+  const errors: Error[] = [];
+  page.on("pageerror", (e) => errors.push(e));
+  await undo.click();
+  // opens the pick again before the server takes it back
+  await page.getByRole("button", { name: "Undo", exact: true }).evaluate(async (b: HTMLElement) => {
+    b.click();
+    let arrow: HTMLElement | null;
+    while (!(arrow = document.querySelector("[title='Take back your last pick']"))) await new Promise((r) => setTimeout(r));
+    arrow.click();
+  });
+  await expect(seize).toBeHidden();
+  await expect(page.locator("[data-decision]")).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}/1?at=9999`);
+  await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("plays a last chapter against Hard, then starts a new game", async ({ page }) => {
   test.setTimeout(20e3);
   await startAt(page, { bots: ["hard"] }, (g) => g.chapter === 5);

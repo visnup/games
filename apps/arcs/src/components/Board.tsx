@@ -241,7 +241,10 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const at = step ? Math.min(shown, end) : end;
   const scoring = at === next;
   // the pick whose state the board shows, from a click in the log
-  const [viewing, setViewing] = useState<number | null>(opened ?? null);
+  const [viewed, setViewing] = useState<number | null>(opened ?? null);
+  // an undo can take back the pick on view
+  const viewing = viewed !== null && picks[viewed] ? viewed : null;
+  if (viewing !== viewed) setViewing(null);
   // the board waits at the pick before a roll until the dice land
   const thrown = at < end && viewing === null ? dice(picks, at) : [];
   const rolling = thrown.length > 0;
