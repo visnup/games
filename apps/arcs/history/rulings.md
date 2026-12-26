@@ -45,6 +45,7 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
   - An Outlaw's gate didn't end a Catapult that brought Imperial ships.
   - Agents on Rumors didn't let their owners build there.
   - Rogue Admirals' attacking Imperial ships also defended.
+  - `fated` in every seat before and after, 2,000 campaigns each: 0.973× a fair share and 0.956× with the kit off, 1.032× and 0.974× with it on (±0.063). That's inside the noise. These runs came before Guild Envoys' replacements moved to the buried card's spot.
   - One finding was wrong: that an Outlaw may keep Rogue Admirals. Only a Regent may.
 
 - 2026-12-17, tests from the base rules. `scripts/tests.sh` also takes a rules section. One Sonnet call per section wrote tests for 19 sections of the base rules, battle, secure, the actions, ambitions, resources, Guild cards and the fine print: 113 tests in `src/rules/`. They found 1 engine bug: Feastbringer let the player pick among Rivals tied for the least Power, where rule 22.1.1 breaks the tie in turn order. 4 tests were wrong: 3 misused the API and 1 put Outrage on the defender. `src/meta.test.ts` fails for any Court card, Leader or Lore card without its own test file.

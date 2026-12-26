@@ -3625,19 +3625,18 @@ export class Campaign extends Game {
       case "dividends":
         this.stack.pop();
         return;
-      case "envoys":
+      case "envoys": {
         this.stack.pop();
+        const idle = this.court.flatMap((c, i) => (c.card.kind === "guild" && !c.agents.some(Boolean) ? [i] : []));
         // Campaign Kit One: the event die's hex buries the leftmost unagented Guild card, its arrow the rightmost, and its moon all of them
-        if (this.kit) {
-          const idle = this.court.flatMap((c, i) => (c.card.kind === "guild" && !c.agents.some(Boolean) ? [i] : []));
-          const gone = this.rolled.symbol === 3 ? idle.slice(0, 1) : this.rolled.symbol === 1 ? idle.slice(-1) : idle;
-          for (const i of gone.toReversed()) this.courtDeck.push(this.court.splice(i, 1)[0].card);
-          while (this.court.length < (n === 2 ? 4 : 5) && this.courtDeck.length) this.refill(this.court.length);
-          return;
+        const gone = !this.kit || this.rolled.symbol === 2 ? idle : this.rolled.symbol === 3 ? idle.slice(0, 1) : idle.slice(-1);
+        for (const i of gone) {
+          this.courtDeck.push(this.court.splice(i, 1)[0].card);
+          this.refill(i);
         }
-        for (let i = this.court.length - 1; i >= 0; i--) if (this.court[i].card.kind === "guild" && !this.court[i].agents.some(Boolean)) this.courtDeck.push(this.court.splice(i, 1)[0].card);
         while (this.court.length < (n === 2 ? 4 : 5) && this.courtDeck.length) this.refill(this.court.length);
         return;
+      }
       case "demand": {
         this.stack.pop();
         if (t.from !== t.seat) this.favor(t.from, t.seat);

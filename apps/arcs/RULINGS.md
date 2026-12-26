@@ -364,7 +364,7 @@ And these hold with the kit:
 - A power that discards action cards can't discard an Event card: "cannot be discarded".
 - Regents can't capture Regent agents from the Council by any means, Abduct included. The Admiral gets no spaces for the agents returned.
 
-Open: where a card goes when an Edict or a Crisis buries one from the Court. Rule 7.6.1.3 says "same spot" for a secure only. The engine adds Guild Envoys' new cards at the right end.
+When Guild Envoys buries a card from the Court, its replacement takes the same spot, as after a secure. No text says where it goes. It's our choice, and the user hasn't ruled on it.
 
 ## The 2026-12-15 rules audit
 

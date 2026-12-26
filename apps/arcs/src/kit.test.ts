@@ -63,11 +63,16 @@ test("Campaign Kit One: Guild Envoys Convene buries unagented Guild cards by the
   assert.ok(guilds.length >= 2);
   g.court.forEach((c) => (c.agents = c.agents.map(() => 0)));
   const last = g.court.findLast((c) => c.card.kind === "guild")!.card;
+  const before = g.court.map((c) => c.card);
   g.rolled.symbol = 1;
   g.stack = [{ t: "envoys" }];
   g.decision();
   assert.ok(!g.court.some((c) => c.card === last));
-  assert.equal(g.court.length, 5);
+  // the replacement takes the same spot
+  assert.deepEqual(
+    g.court.flatMap((c, i) => (c.card === before[i] ? [] : [i])),
+    [before.indexOf(last)],
+  );
 });
 
 test("Campaign Kit One: Petition Council is a Summit deal with the First Regent's consent, forced by one of their Favors, and impossible with no First Regent", () => {
