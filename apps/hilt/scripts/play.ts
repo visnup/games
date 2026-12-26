@@ -18,8 +18,8 @@ let state: { setup: Setup; log: Choice[] };
 if (cmd === "new") {
   const bots = (b ?? "learned,learned,learned").split(",");
   state = { setup: { players: bots.length + 1, seed: Number(a), first: Number(a) % (bots.length + 1), bots: [false, ...bots] }, log: [] };
-} else state = JSON.parse(readFileSync(file, "utf8"));
-if (cmd !== "new" && !existsSync(file)) throw new Error(`no game in ${file}: start one with new <seed>`);
+} else if (existsSync(file)) state = JSON.parse(readFileSync(file, "utf8"));
+else throw new Error(`no game in ${file}: start one with new <seed>`);
 
 const policies = { "first default": STRATEGIES["first default"](0), learned: hard() };
 const choice: Choice | undefined =

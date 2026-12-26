@@ -101,7 +101,7 @@ function Lobby({ table, me, alone }: { table: string; me: Id<"players">; alone: 
             <option value="off">Off</option>
           </select>
         </label>
-        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2} onClick={() => start({ table, players: players.map((p) => p._id), bots })}>
+        <button className="primary mt-5 w-full py-2 text-lg" disabled={total < 2 || total > 5} onClick={() => start({ table, players: players.map((p) => p._id), bots })}>
           Deal {total} players
         </button>
       </section>

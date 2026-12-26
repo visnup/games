@@ -107,7 +107,9 @@ export default function Puzzles() {
     const best = mine === top(puzzle).label;
     const s = { best: score.best + +best, tried: score.tried + 1, streak: best ? score.streak + 1 : 0 };
     setScore(s);
-    localStorage.setItem(SCORE, JSON.stringify(s));
+    try {
+      localStorage.setItem(SCORE, JSON.stringify(s));
+    } catch {}
     setAnswer({ mine, why });
     return Promise.resolve(true);
   };
