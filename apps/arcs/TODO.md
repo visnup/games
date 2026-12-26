@@ -233,7 +233,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    1. Structure (small). The new cards need ids of their own, since the kit's `BC Guild 01` clashes with today's `BC` ids. The deck becomes an option, where `game.ts` always shuffles `COURT`. New cards join `OWN` in `src/board.ts`. Artifacts become a kind of their own, so nothing treats them as Guild cards.
    2. The alternate Court deck, 31 cards (large). It brings triggers the engine lacks: on seizing, on passing the initiative, on a Pivot or Copy, and on being stolen.
    3. The 11 artifacts, one dealt to each player (medium to large). Six change ambition markers.
-   4. The two-leader pick, Search the Archives, and the six leaders who aren't Fated (medium).
+   4. The two-leader pick, Search the Archives, and the six leaders who aren't Fated (medium). They get a lobby option of their own beside Leaders & Lore (the user, 2026-12-26).
    5. The six Politics cards (medium).
    6. The Current, the Psionic Storm and Lost Vaults (medium).
    7. The four Fated Leaders (large). They use campaign rules the base engine lacks, and name markers the kit doesn't print.
