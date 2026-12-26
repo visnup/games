@@ -85,6 +85,13 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `/-/test/arrows` draws the move arrows.
 - `/-/test/decisions` draws the decision box for every kind of option that random games reach in 10 seconds. `?kind=build` shows 24 decisions with that kind. `?seed=2` plays other games, and "More boxes" goes to the next seed.
 
+## Share cards
+
+- `Share.tsx` writes a page's preview tags. Previews don't run JavaScript, so `getInitialProps` gives `/<table>` and `/<table>/<n>` their names on the server. The CDN keeps those pages until the next deploy.
+- `/api/card?table=` draws a table's card: its board, its name, the kind of game, how far it got, and each seat's name and Power. `&n=` draws its `n`th game. Before a game, it shows who's in the lobby. A card is cached for a minute.
+- `src/components/art.tsx` draws the board. It renders `Map` to an SVG and draws that with `sharp`, without a browser. `sharp` doesn't know `color-mix` or CSS variables, so `art` works those out first. It drops the map's words, since the server has no fonts. If a board can't be drawn, the card falls back to the art of a table with no game.
+- `node scripts/share.ts http://localhost:3050` redraws `public/share.jpg` for the site, `public/share-table.jpg` for a table with no game, and `public/share-title.png` for the rest. They hold the title, since the server has neither Optima nor Avenir. The other words are in Geist, the font `next/og` comes with.
+
 ## Look
 
 - The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them.

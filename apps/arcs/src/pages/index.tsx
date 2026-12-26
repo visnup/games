@@ -8,6 +8,7 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { Share } from "../components/Share";
 import { LEVELS } from "../components/seats";
 import { actName } from "../describe.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
@@ -124,6 +125,7 @@ export default function Home() {
         />
         <link rel="canonical" href="https://arcs.place/" />
       </Head>
+      <Share title="Arcs Online" description="Fleets, cities, and a fickle Court, for 2 to 5. Play the board game online with friends or bots, for free." image="/share.jpg" />
       <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>

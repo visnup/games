@@ -449,3 +449,10 @@ test("a table shares one feedback chat, and a reply badges it", async ({ browser
   await box(b).press("Enter");
   await expect(a.getByRole("button", { name: "Resolve" })).toBeVisible();
 });
+
+test("a table's link has a preview image", async ({ request }) => {
+  const page = await (await request.get("/maple-ku8")).text();
+  const image = page.match(/property="og:image" content="https:\/\/arcs\.place([^"]+)"/)![1];
+  const card = await request.get(image.replaceAll("&amp;", "&"));
+  expect([card.status(), card.headers()["content-type"]]).toEqual([200, "image/webp"]);
+});

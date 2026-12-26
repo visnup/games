@@ -9,6 +9,7 @@ const config = (phase: string): NextConfig => ({
   devIndicators: false,
   allowedDevOrigins: ["box.home.arpa"],
   transpilePackages: ["kit"],
+  outputFileTracingIncludes: { "/api/card": ["public/share-*", "public/prints/*", "public/tokens/*"] },
   typescript: { tsconfigPath: "tsconfig.build.json" },
   env: { VERSIONS: versions(phase), BUILT: String(Date.now()) },
 });
