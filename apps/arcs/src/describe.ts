@@ -450,7 +450,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
   const slot = (s: number, armor: boolean) => `${UPGRADES[s]}${armor ? " Armor" : ""}`;
   switch (c.kind) {
     case "fate":
-      return `Take the ${FATE_NAMES[c.fate] ?? c.fate} Fate`;
+      return `${(g as Campaign).fate[seat] === c.fate ? "Keep" : "Take"} the ${FATE_NAMES[c.fate] ?? c.fate}`;
     case "settle":
       return `Place a ${c.piece} at ${at(c.system)}`;
     case "event":

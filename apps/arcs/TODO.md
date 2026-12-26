@@ -76,9 +76,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Hold for growth: section 4's bug hunts, section 5's guide and bot research, and section 6's kits.
 
 3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
-   - **The order,** from the user on 2026-12-25. First, the stalls (section 2). Second, Act III and Fate choice, below. Third, Summit proposals of more than one thing, with the other missing rules (section 2). Fourth, Kit One in the lobby (section 6).
-   - **Act III.** A kept A or B Fate's row says nothing of its goals (`Board.tsx` `Fate()`). Show its two grand ambitions from `grand()` and whether each is met.
-   - **Fate choice.** The prompt shows each Fate's first objective, not the coming Act's. Keeping your Fate reads the same as switching.
+   - **The order,** from the user on 2026-12-25. The stalls, the Act summary, and clearer Fates are done. Next, Summit proposals of more than one thing, with the other missing rules (section 2). Then Kit One in the lobby (section 6).
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 
@@ -225,7 +223,7 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 
 The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in behind `KIT=1`, off by default (`history/kit.md`). Today's cards stay the default until the next kit that updates the Fates.
 
-1. **Kit One.** The user brought it back on 2026-12-25, fourth in the campaign's order (section 3, step 3). It would draw players.
+1. **Kit One.** The user brought it back on 2026-12-25, last in the campaign's order (section 3, step 3). It would draw players.
    - Online: only the `KIT` env var turns it on, for every game. The lobby needs a per-game flag stored with the game, so campaigns in progress keep their rules. Then the board shows its Probate and Senior Regent titles (`probate`, `senior`), the new card text, and card images if we can get them. Offer it as a beta with Medium bots until Hard has had a run with it.
    - The user confirms the open readings in `RULINGS.md`, Campaign Kit One.
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.

@@ -12,7 +12,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import type { bot } from "../../convex/schema";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
 import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
-import OBJECTIVES from "../objectives.json";
+import { goals, objective } from "./goals.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, FATE_NAMES, place, say, systems } from "../describe.ts";
@@ -1278,6 +1278,8 @@ function Kept({ game, id }: { game: Game; id: string }) {
 function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
   const name = fate && FATE_NAMES[fate];
+  // the Pirate and the Caretaker choose at the chapter's end, and the Pirate's would tell where the Haven is
+  const met = game.era === 3 && fate && +fate.slice(1) <= 16 && fate !== "F12" && fate !== "F5" && game.chapter <= GRAND.length ? game.grand(seat) : null;
   const stores: [string, string[]][] = [...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : []))];
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
@@ -1285,13 +1287,23 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         {actName(game.era)}
       </span>
       {name ? (
-        <b data-tip={(OBJECTIVES as Record<string, Record<string, string>>)[name]?.[game.era]?.replace(/\*/g, "")} data-card={objectiveImage(fate, game.era)} className="tip">
+        <b data-tip={objective(fate, game.era)?.replace(/\*/g, "")} data-card={objectiveImage(fate, game.era)} className="tip">
           {name}
         </b>
       ) : (
         <span className="opacity-60">no Fate yet</span>
       )}
       {name && togo(game, seat) && <span className="font-numbers whitespace-nowrap opacity-75">{togo(game, seat)}</span>}
+      {met && (
+        <span
+          className="tip font-numbers whitespace-nowrap opacity-75"
+          data-tip={`Grand ambitions, as the board stands. One gives ${GRAND[game.chapter - 1][0]} Power this chapter and both give ${GRAND[game.chapter - 1][1]}.\n${goals(fate!)
+            .map((x, k) => `${met[k] ? "✓" : "✗"} ${x}`)
+            .join("\n")}`}
+        >
+          {+met[0] + +met[1]}/2 met
+        </span>
+      )}
       {stores.map(
         ([label, rs]) =>
           rs.length > 0 && (

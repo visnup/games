@@ -1,14 +1,14 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, cardName, describe, FATE_NAMES, place, row } from "../describe.ts";
-import OBJECTIVES from "../objectives.json";
+import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
 import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
-import { AmbitionIcon, fateImage, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, objectiveImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -111,18 +111,23 @@ export function Prompt({
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
   const button = ({ c, i }: Option) => {
-    const objective = c.kind === "fate" ? Object.values((OBJECTIVES as Record<string, Record<string, string>>)[FATE_NAMES[c.fate]] ?? {})[0] : undefined;
+    // an Intermission is its Act's 4th chapter, and its Fates are for the next Act
+    const act = game instanceof Campaign ? game.era + +(game.chapter > 3) : 0;
+    const aim = c.kind === "fate" ? objective(c.fate, act) : undefined;
     return (
       <li key={i}>
-        <button
-          className="option w-full px-2 text-left"
-          onClick={() => choose(i)}
-          data-stop={c.kind === "stop" || undefined}
-          data-tip={objective?.replace(/\*/g, "") ?? (c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined)}
-          data-card={c.kind === "fate" ? fateImage(c.fate) : undefined}
-        >
-          <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
-          {objective && <span className="block text-xs opacity-75">{objective.match(/^\*{3}(.+?)\*{3}/)?.[1]}</span>}
+        <button className="option w-full px-2 text-left" onClick={() => choose(i)} data-stop={c.kind === "stop" || undefined} data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}>
+          {c.kind === "fate" ? (
+            <>
+              {describe(game, seat, c, who).replace(FATE_NAMES[c.fate], "")}
+              <span className="tip" data-tip={aim?.replace(/\*/g, "")} data-card={objectiveImage(c.fate, act)}>
+                {FATE_NAMES[c.fate]}
+              </span>
+              {aim && `: ${title(aim)}`}
+            </>
+          ) : (
+            <WithIcons text={describe(game, seat, c, who)} color={SEATS[seat]} />
+          )}
         </button>
       </li>
     );
