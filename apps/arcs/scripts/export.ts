@@ -5,7 +5,9 @@
 // `node scripts/export.ts dataset/production/<date>`. `scripts/preflight.ts` checks only the live games.
 import { existsSync, readFileSync } from "node:fs";
 import type { Policy } from "../src/game.ts";
+import { pastOf } from "../src/past.ts";
 import { replay, setup, standing } from "../src/replay.ts";
+import { type Stretch, stretchesOf } from "../src/stretches.ts";
 
 export type Saved = {
   _id: string;
@@ -26,16 +28,17 @@ export type Problem = { kind: string; game: Saved; detail: string };
 
 export const kindOf = (g: Saved) => (g.campaign ? "campaign" : g.leaders ? "leaders" : "base");
 
-/** Replays `game` through `log`, with `bots` playing any bot turns past it, and lists what looks wrong. */
-export function check(g: Saved, log: number[], bots: Record<string, Policy> = {}): Problem[] {
+/** Replays `game` through `log`, each pick on the engine `engines` says, with `bots` playing any bot turns past it, and lists what looks wrong. */
+export async function check(g: Saved, log: number[], engines?: Stretch[], bots: Record<string, Policy> = {}): Promise<Problem[]> {
   const problems: Problem[] = [];
   try {
+    const start = (await pastOf({ ...setup(g), bots: [] }, log, stretchesOf({ picks: log, engines })))?.start;
     const errors: unknown[] = [];
     const error = console.error;
     console.error = (...a) => errors.push(a.join(" "));
     let r;
     try {
-      r = replay(setup(g), log, bots);
+      r = replay(setup(g), log, bots, undefined, start);
     } finally {
       console.error = error;
     }
@@ -44,8 +47,8 @@ export function check(g: Saved, log: number[], bots: Record<string, Policy> = {}
     // unless a person still has to confirm their turn (`held`)
     if (r.made.length && g.winner === undefined && g.held === undefined) problems.push({ kind: "bot turn not taken", game: g, detail: `at decision ${log.length}, seat ${r.last}` });
     if (g.power && g.progress) {
-      const { game, decision } = replay({ ...setup(g), bots: [] }, log);
-      const turn = g.turn === undefined ? undefined : (g.held ?? decision?.seat); // games from before 2026-12-23 may have none saved
+      const { game, decision } = replay({ ...setup(g), bots: [] }, log, {}, undefined, start);
+      const turn = g.turn === undefined || start?.n === log.length ? g.turn : (g.held ?? decision?.seat); // games from before 2026-12-23 may have none saved, and new rules can give the turn to someone else
       const saved = JSON.stringify([g.progress, g.power, g.turn]);
       const now = JSON.stringify([...Object.values(standing(game)), turn]);
       if (saved !== now) problems.push({ kind: "board differs", game: g, detail: `saved ${saved}, replay ${now}` });
@@ -88,7 +91,7 @@ if (import.meta.main) {
           .map((l) => JSON.parse(l));
   const games = rows<Saved>("games");
   const logs = Map.groupBy(rows<{ game: string; n: number; choice: number }>("decisions"), (d) => d.game);
-  const packed = new Map(rows<{ game: string; picks: number[] }>("logs").map((l) => [l.game, l.picks]));
+  const packed = new Map(rows<{ game: string; picks: number[]; engines?: Stretch[] }>("logs").map((l) => [l.game, l]));
   const problems: Problem[] = [];
   const kinds = new Map<string, number>();
   const start = Date.now();
@@ -98,10 +101,11 @@ if (import.meta.main) {
     const ds = (logs.get(g._id) ?? []).sort((a, b) => a.n - b.n);
     const gaps = ds.filter((d, i) => d.n !== i);
     if (gaps.length && !packed.has(g._id)) problems.push({ kind: "gaps", game: g, detail: `first at ${gaps[0].n}, ${ds.length} decisions` });
-    problems.push(...check(g, packed.get(g._id) ?? ds.map((d) => d.choice)));
+    const log = packed.get(g._id);
+    problems.push(...(await check(g, log?.picks ?? ds.map((d) => d.choice), log?.engines)));
   }
   console.log(
-    `${games.length} games (${[...kinds].map(([k, n]) => `${n} ${k}`).join(", ")}), ${games.reduce((t, g) => t + (packed.get(g._id)?.length ?? logs.get(g._id)?.length ?? 0), 0)} decisions, in ${((Date.now() - start) / 1e3).toFixed(1)} s\n`,
+    `${games.length} games (${[...kinds].map(([k, n]) => `${n} ${k}`).join(", ")}), ${games.reduce((t, g) => t + (packed.get(g._id)?.picks.length ?? logs.get(g._id)?.length ?? 0), 0)} decisions, in ${((Date.now() - start) / 1e3).toFixed(1)} s\n`,
   );
   report(problems);
 }

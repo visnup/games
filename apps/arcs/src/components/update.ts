@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
-type Versions = { git: string; base: string; leaders: string; campaign: string };
-type Kind = "base" | "leaders" | "campaign";
+type Versions = { git: string; engine: string };
 const built: Versions = JSON.parse(process.env.VERSIONS!);
 
 /**
  * Watches for a deploy, on focus and after each pick, at most every 30 seconds. When the engine
- * for `kind` changed, the page reloads at once, or after the player's turn. When only the site
+ * changed, the page reloads at once, or after the player's turn. When only the site
  * changed, it reloads the next time the tab hides between turns. Returns whether a reload waits on
  * the player's turn.
  */
-export function useUpdate(kind: Kind, turn: boolean, picks: number): boolean {
+export function useUpdate(turn: boolean, picks: number): boolean {
   const [live, setLive] = useState<Versions>();
   const checked = useRef(0);
   useEffect(() => {
@@ -31,7 +30,7 @@ export function useUpdate(kind: Kind, turn: boolean, picks: number): boolean {
       removeEventListener("focus", check);
     };
   }, [picks]);
-  const engine = !!live && live[kind] !== built[kind];
+  const engine = !!live && live.engine !== built.engine;
   const site = !!live && live.git !== built.git;
   useEffect(() => {
     if (engine && !turn) location.reload();

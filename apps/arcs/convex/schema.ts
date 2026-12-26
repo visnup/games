@@ -53,6 +53,8 @@ export default defineSchema({
     game: v.id("games"),
     picks: v.array(v.number()),
     bots: v.array(v.boolean()),
+    /** Which engine (`engines/`) made the picks from each `from` on. Games from before 2026-12-26 have none: `FIRST` made them all. */
+    engines: v.optional(v.array(v.object({ engine: v.string(), from: v.number() }))),
   }).index("byGame", ["game"]),
   /** The device each person plays a game on, as of their last visit or resize. Kept off `games`, so an update doesn't rerun `games:get` for everyone watching. */
   devices: defineTable({

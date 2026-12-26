@@ -1,12 +1,22 @@
 import { v } from "convex/values";
+import { ENGINE } from "../src/stretches.ts";
 import { internal } from "./_generated/api.js";
 import { internalMutation } from "./_generated/server.js";
 import { bot } from "./schema.js";
 
-/** Starts a game at `table` already played through `picks`, with the table's last arrivals in the first seats, one unless `people` says. The game waits on seat `held` to end its turn. For `Game.spec.ts`. */
+/** Starts a game at `table` already played through `picks`, with the table's last arrivals in the first seats, one unless `people` says. The game waits on seat `held` to end its turn. `engine` made the picks, or else today's. For `Game.spec.ts`. */
 export const start = internalMutation({
-  args: { table: v.string(), seed: v.number(), picks: v.array(v.number()), bots: v.array(bot), campaign: v.optional(v.boolean()), people: v.optional(v.number()), held: v.optional(v.number()) },
-  handler: async ({ db, scheduler }, { table, seed, picks, bots, campaign, people = 1, held }) => {
+  args: {
+    table: v.string(),
+    seed: v.number(),
+    picks: v.array(v.number()),
+    bots: v.array(bot),
+    campaign: v.optional(v.boolean()),
+    people: v.optional(v.number()),
+    held: v.optional(v.number()),
+    engine: v.optional(v.string()),
+  },
+  handler: async ({ db, scheduler }, { table, seed, picks, bots, campaign, people = 1, held, engine = ENGINE }) => {
     const players = (
       await db
         .query("players")
@@ -16,7 +26,7 @@ export const start = internalMutation({
       .sort((a, b) => b._creationTime - a._creationTime)
       .slice(0, people);
     const game = await db.insert("games", { table, seed, campaign, held, seats: [...players.map((p) => ({ player: p._id })), ...bots.map((bot) => ({ bot }))] });
-    await db.insert("logs", { game, picks, bots: picks.map(() => false) });
+    await db.insert("logs", { game, picks, bots: picks.map(() => false), engines: [{ engine, from: 0 }] });
     await scheduler.runAfter(0, internal.bots.play, { game, n: picks.length });
   },
 });

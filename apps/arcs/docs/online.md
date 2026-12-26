@@ -12,6 +12,17 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
 - When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
 
+## Engines
+
+- `engines/<id>.js` is an engine that has been live, bundled from `src/frozen.ts` and named by its hash. Its first line names the commit. `pnpm freeze` writes it, its query in `convex/engines/`, and the lists of them. A freeze replaces the newest file if it was never pushed.
+- A game's log says which engine made its picks from each number on (`engines` in `convex/schema.ts`). Games from before 2026-12-26 say nothing: the first engine made all their picks.
+- To load a game, each earlier engine plays its stretch and hands on its board and its count of dice drawn. The live engine loads the board (`src/board.ts`), skips that many dice, and goes on (`src/stretches.ts`). So a game is still only its seed and its picks.
+- A game changes engines at its first pick after a deploy. Until then its log stays as it was. Nobody can take back a pick made on an earlier engine.
+- Convex can't `import()` in a mutation. So each earlier engine is an internal query in its own file, and a call loads only those its game needs. On the local backend, a 529-pick campaign took 31 ms a call with an earlier engine and 23 without.
+- The page loads earlier engines the same way (`src/past.ts`), and draws their boards as the live engine's games. A long campaign's log takes about a second to build, once.
+- A review skips a decision whose options the live engine would offer differently.
+- `decide` and `undo` refuse a page built with another engine, and the page reloads. Bots caught mid-turn by a deploy pick again.
+
 ## The board
 
 - The site draws its own map, cards and pieces in `src/components/`.
@@ -42,8 +53,8 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## Reloading after a deploy
 
-- `src/version.ts` hashes the option lists along seeded random-pick games of each kind (base, Leaders & Lore, campaign). It also hashes each online bot's picks along seeded games. The dev server skips Hard's hashes, which take seconds.
-- `next.config.ts` bakes those hashes and the git commit into both bundles. `/api/version` serves the live ones. Each new game saves them in `versions`.
+- `src/version.ts` names the engine, by its id in `engines/`. It also hashes each online bot's picks along seeded games. The dev server skips Hard's hashes, which take seconds.
+- `next.config.ts` bakes those and the git commit into both bundles. `/api/version` serves the live ones. Each new game saves them in `versions`.
 - `useUpdate` checks on focus and after each pick. When the engine for the page's kind of game changed, the page reloads at once. During your turn it shows a banner and waits. When only the site changed, the page reloads the next time the tab hides between turns.
 
 ## The dashboard

@@ -10,9 +10,12 @@
 
 import type * as bots from "../bots.js";
 import type * as chats from "../chats.js";
+import type * as engines_e1ccbba6b28f5 from "../engines/e1ccbba6b28f5.js";
+import type * as engines_ede6209e03b67 from "../engines/ede6209e03b67.js";
 import type * as errors from "../errors.js";
 import type * as feedback from "../feedback.js";
 import type * as games from "../games.js";
+import type * as handoff from "../handoff.js";
 import type * as lobbies from "../lobbies.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
@@ -29,9 +32,12 @@ import type {
 declare const fullApi: ApiFromModules<{
   bots: typeof bots;
   chats: typeof chats;
+  "engines/e1ccbba6b28f5": typeof engines_e1ccbba6b28f5;
+  "engines/ede6209e03b67": typeof engines_ede6209e03b67;
   errors: typeof errors;
   feedback: typeof feedback;
   games: typeof games;
+  handoff: typeof handoff;
   lobbies: typeof lobbies;
   owner: typeof owner;
   players: typeof players;

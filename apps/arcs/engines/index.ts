@@ -1,0 +1,6 @@
+import type { play, save } from "../src/frozen.ts";
+
+// Written by scripts/freeze.ts, oldest first.
+export const ENGINES: Record<string, () => Promise<{ play: typeof play; save: typeof save }>> = {
+  "1ccbba6b28f5": () => import("./1ccbba6b28f5.js") as never,
+};

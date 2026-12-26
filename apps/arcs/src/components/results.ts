@@ -7,7 +7,7 @@ type Entry = { version: string; log: number[]; rows: Row[] };
 const FORM = 5;
 const versions: Record<string, string> = JSON.parse(process.env.VERSIONS!);
 /** The engine and bots a review of a game depends on, by hash. */
-export const engine = (leaders?: boolean) => [versions[leaders ? "leaders" : "base"], versions.medium, versions.hard, DEALS, FORM].join(" ");
+export const engine = () => [versions.engine, versions.medium, versions.hard, DEALS, FORM].join(" ");
 /** The shape of a review's rows and the picks they're for. Results for another can't show. */
 export const shape = (log: number[]) => `${FORM}.${log.length}.${log.reduce((h, x) => (Math.imul(h, 31) + x) | 0, 7)}`;
 

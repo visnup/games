@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { Campaign } from "../campaign.ts";
 import type { Decision, Game } from "../game.ts";
 import { replay } from "../replay.ts";
+import { FIRST } from "../stretches.ts";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -87,7 +88,7 @@ test("a deploy reloads the page, but not during your turn", async ({ page, brows
     });
 
   let reloaded = watcher.waitForEvent("load");
-  await deploy(watcher, { base: "new" });
+  await deploy(watcher, { engine: "new" });
   await reloaded;
 
   let loads = 0;
@@ -101,7 +102,7 @@ test("a deploy reloads the page, but not during your turn", async ({ page, brows
 
   loads = 0;
   page.on("load", () => loads++);
-  await deploy(page, { base: "new", git: "new" });
+  await deploy(page, { engine: "new", git: "new" });
   await expect(page.getByText("The game updated. Reload before you pick.")).toBeVisible();
   await hide(page);
   await page.waitForTimeout(300);
@@ -206,8 +207,23 @@ test("plays a campaign's Act III", async ({ page }) => {
   await playToTheEnd(page);
 });
 
-/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`. */
-async function startAt(page: Page, { bots, campaign, other, held }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number }, there: (g: Game, d: Decision) => boolean) {
+test("a game begun before a rules change plays on, and is reviewed", async ({ page }) => {
+  test.setTimeout(20e3);
+  await startAt(page, { bots: ["default", "default"], engine: FIRST }, (g) => g.chapter === 5);
+  await playToTheEnd(page);
+  await expect(page.getByRole("heading", { name: "How you played" })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}/1?at=40`);
+  await expect(page.getByText(/^After .*’s pick$/)).toBeVisible();
+});
+
+test("a campaign begun before a rules change plays on", async ({ page }) => {
+  test.setTimeout(30e3);
+  await startAt(page, { bots: ["default", "default"], campaign: true, engine: FIRST }, (g) => (g as Campaign).era === 2);
+  await play(page, page.getByText("Act III", { exact: true }).first(), ending);
+});
+
+/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`, on `engine` or today's. */
+async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: (g: Game, d: Decision) => boolean) {
   let seed = 0;
   let picks = -1;
   let made: number[] = [];
@@ -225,7 +241,7 @@ async function startAt(page: Page, { bots, campaign, other, held }: { bots: ("de
     await p.goto(`/${table}`);
     await expect(p.getByRole("button", { name: /^Start \d-player game$/ })).toBeVisible();
   }
-  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks: made.slice(0, picks), bots, campaign, people: other ? 2 : 1, held })]);
+  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks: made.slice(0, picks), bots, campaign, people: other ? 2 : 1, held, engine })]);
 }
 
 /** Picks that end your turns soonest. */

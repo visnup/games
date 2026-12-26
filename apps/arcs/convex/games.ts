@@ -2,10 +2,12 @@ import { ConvexError, v } from "convex/values";
 import { shuffle } from "../src/game.ts";
 import { setups } from "../src/map.ts";
 import { replay, setup, standing, undoTo } from "../src/replay.ts";
+import { ENGINE, extend, FIRST, type Start, startOf, type Stretch, stretchesOf, UPDATED } from "../src/stretches.ts";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "kit/players.ts";
+import { leaveBy } from "./handoff.js";
 import { bot } from "./schema.js";
 
 /**
@@ -16,12 +18,12 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
   const log = past.picks;
   let replayed;
   try {
-    replayed = replay({ ...setup(game), bots: [] }, [...log, ...made]);
+    replayed = replay({ ...setup(game), bots: [] }, [...log, ...made], {}, undefined, past.start);
   } catch (e) {
     throw new ConvexError(String(e)); // else the client sees only "Server Error"
   }
   const { game: g, decision } = replayed;
-  if (made.length) await save(db, game._id, past, [...log, ...made], [...past.bots, ...made.map(() => bot)]);
+  if (made.length) await save(db, game._id, past, { picks: [...log, ...made], bots: [...past.bots, ...made.map(() => bot)], engines: extend(past.engines, log.length) });
   const { progress, power } = standing(g);
   const turn = held ?? decision?.seat;
   const changes = {
@@ -39,31 +41,19 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
 
 export const state = internalQuery({
   args: { game: v.id("games") },
-  handler: async ({ db }, { game }) => ({ game: (await db.get("games", game))!, log: await log(db, game) }),
+  handler: async ({ db }, { game }) => ({ game: (await db.get("games", game))!, ...(await picksOf(db, game)) }),
 });
 
 /** Saves the bots' `picks` from decision `n`, unless the game has moved on since or someone took a seat. */
 export const record = internalMutation({
-  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()), seats: v.string() },
-  handler: async (ctx, { game: id, n, picks, seats }) => {
+  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()), seats: v.string(), engine: v.optional(v.string()) },
+  handler: async (ctx, { game: id, n, picks, seats, engine }) => {
     const game = (await ctx.db.get("games", id))!;
-    const past = await load(ctx.db, id);
+    const past = await load(ctx, game);
+    // bots that started before a deploy picked from the old engine's options
+    if (engine !== ENGINE) return void (await ctx.scheduler.runAfter(0, internal.bots.play, { game: id, n: past.picks.length }));
     if (past.picks.length !== n || JSON.stringify(game.seats) !== seats) return;
     await play(ctx, game, past, picks, true);
-  },
-});
-
-/** Rewrites a game's log for a rules change, unless someone picked since `from`. `feedback` moves with the picks it points at. */
-export const migrate = internalMutation({
-  args: { game: v.id("games"), from: v.array(v.number()), picks: v.array(v.number()), bots: v.array(v.boolean()), feedback: v.array(v.object({ id: v.id("feedback"), pick: v.number() })) },
-  handler: async ({ db }, { game, from, picks, bots, feedback }) => {
-    const past = await load(db, game);
-    if (picks.length !== bots.length || String(past.picks) !== String(from)) return false;
-    await save(db, game, past, picks, bots);
-    const saved = (await db.get("games", game))!;
-    await db.patch("games", game, standing(replay({ ...setup(saved), bots: [] }, picks).game));
-    for (const { id, pick } of feedback) await db.patch("feedback", id, { pick });
-    return true;
   },
 });
 
@@ -77,27 +67,40 @@ export const live = internalQuery({
       .withIndex("byLast", (q) => q.gt("last", Math.min(since, Date.now() - 7 * 24 * 3600e3)))
       .collect();
     const live = games.filter((g) => g.winner === undefined && (g.last! > since || g.seats.filter((s) => "player" in s).length > 1));
-    return Promise.all(live.map(async (game) => ({ game, log: await log(db, game._id) })));
+    return Promise.all(live.map(async (game) => ({ game, ...(await picksOf(db, game._id)) })));
   },
 });
 
-type Log = { _id?: Id<"logs">; picks: number[]; bots: boolean[] };
+type Log = { _id?: Id<"logs">; picks: number[]; bots: boolean[]; engines: Stretch[]; start?: Start };
 
 /** `game`'s log. A game nobody picked in yet has none. */
-async function load(db: QueryCtx["db"], game: Id<"games">): Promise<Log> {
-  return (
-    (await db
-      .query("logs")
-      .withIndex("byGame", (q) => q.eq("game", game))
-      .unique()) ?? { picks: [], bots: [] }
-  );
+async function read(db: QueryCtx["db"], game: Id<"games">): Promise<Log> {
+  const log = await db
+    .query("logs")
+    .withIndex("byGame", (q) => q.eq("game", game))
+    .unique();
+  return { picks: [], bots: [], ...log, engines: stretchesOf(log ?? { picks: [] }) };
 }
 
-const log = async (db: QueryCtx["db"], game: Id<"games">) => (await load(db, game)).picks;
+/** `game`'s log, and where this engine takes it over. */
+async function load(ctx: QueryCtx, game: Doc<"games">): Promise<Log> {
+  const log = await read(ctx.db, game._id);
+  return { ...log, start: await startOf({ ...setup(game), bots: [] }, log.picks, log.engines, leaveBy(ctx)) };
+}
 
-async function save(db: MutationCtx["db"], game: Id<"games">, log: Log, picks: number[], bots: boolean[]) {
-  if (log._id) await db.patch("logs", log._id, { picks, bots });
-  else await db.insert("logs", { game, picks, bots });
+const picksOf = async (db: QueryCtx["db"], game: Id<"games">) => {
+  const { picks, engines } = await read(db, game);
+  return { log: picks, engines };
+};
+
+/** Refuses a page built with another engine: its option numbers may not be this one's. */
+function sameEngine(engine: string = FIRST) {
+  if (engine !== ENGINE) throw new ConvexError(UPDATED);
+}
+
+async function save(db: MutationCtx["db"], game: Id<"games">, { _id }: Log, log: { picks: number[]; bots: boolean[]; engines: Stretch[] }) {
+  if (_id) await db.patch("logs", _id, log);
+  else await db.insert("logs", { game, ...log });
 }
 
 export const start = mutation({
@@ -122,23 +125,24 @@ export const start = mutation({
     if (lores !== undefined && ![1, 2, 3, 4, 5].includes(lores)) throw new ConvexError("1 to 5 lore cards each");
     const seed = Math.floor(Math.random() * 2 ** 32);
     const id = await db.insert("games", { table, seed, seats, split, hints, versions, idle: true, ...(campaign ? { campaign } : { leaders, ...(leaders && { lores }), fixed: true, card }) });
-    await play(ctx, (await db.get("games", id))!, { picks: [], bots: [] }, []);
+    await play(ctx, (await db.get("games", id))!, { picks: [], bots: [], engines: [] }, []);
     return id;
   },
 });
 
 /** Makes `player`'s pick at decision `n`, which must be the one the game waits on. */
 export const decide = mutation({
-  args: { game: v.id("games"), player: v.id("players"), n: v.number(), choice: v.number(), then: v.optional(v.array(v.number())) },
-  handler: async (ctx, { game: id, player, n, choice, then = [] }) => {
+  args: { game: v.id("games"), player: v.id("players"), n: v.number(), choice: v.number(), then: v.optional(v.array(v.number())), engine: v.optional(v.string()) },
+  handler: async (ctx, { game: id, player, n, choice, then = [], engine }) => {
+    sameEngine(engine);
     const { db } = ctx;
     const game = (await db.get("games", id))!;
     if (game.winner !== undefined) throw new ConvexError("the game is over");
-    const loaded = await load(db, id);
+    const loaded = await load(ctx, game);
     const past = loaded.picks;
     if (n !== past.length) throw new ConvexError("that decision has been made");
     if (game.held !== undefined) throw new ConvexError("the last turn isn't confirmed");
-    const { game: g, decision } = replay(setup(game), past);
+    const { game: g, decision } = replay(setup(game), past, {}, undefined, loaded.start);
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (!decision || decision.seat !== seat) throw new ConvexError("not your decision");
     if (!decision.options[choice]) throw new ConvexError(`decision ${n} has no option ${choice}`);
@@ -159,7 +163,7 @@ export const decide = mutation({
     // a turn that ran out of actions waits for its player, unless they chose to end it
     let held: number | undefined;
     if (turn?.seat === seat && last.kind !== "done") {
-      const next = replay({ ...setup(game), bots: [] }, [...past, choice, ...then]);
+      const next = replay({ ...setup(game), bots: [] }, [...past, choice, ...then], {}, undefined, loaded.start);
       if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
     }
     await play(ctx, game, loaded, [choice, ...then], false, held);
@@ -174,23 +178,25 @@ export const confirm = mutation({
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     if (game.held === undefined || game.held !== seat) return;
     await ctx.db.patch("games", id, { held: undefined });
-    await play(ctx, { ...game, held: undefined }, await load(ctx.db, id), []);
+    await play(ctx, { ...game, held: undefined }, await load(ctx, game), []);
   },
 });
 
 /** Takes back `player`'s pick, if it was the last one made and drew nothing hidden. */
 export const undo = mutation({
-  args: { game: v.id("games"), player: v.id("players"), n: v.number(), to: v.number() },
-  handler: async ({ db }, { game: id, player, n, to }) => {
+  args: { game: v.id("games"), player: v.id("players"), n: v.number(), to: v.number(), engine: v.optional(v.string()) },
+  handler: async (ctx, { game: id, player, n, to, engine }) => {
+    sameEngine(engine);
+    const { db } = ctx;
     const game = (await db.get("games", id))!;
-    const loaded = await load(db, id);
+    const loaded = await load(ctx, game);
     const past = loaded.picks;
     const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
     const { bots } = setup(game);
-    if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
+    if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past, {}, undefined, loaded.start), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
     const picks = past.slice(0, to);
-    await save(db, id, loaded, picks, loaded.bots.slice(0, to));
-    await db.patch("games", id, { held: undefined, turn: seat, ...standing(replay({ ...setup(game), bots: [] }, picks).game) });
+    await save(db, id, loaded, { picks, bots: loaded.bots.slice(0, to), engines: loaded.engines });
+    await db.patch("games", id, { held: undefined, turn: seat, ...standing(replay({ ...setup(game), bots: [] }, picks, {}, undefined, loaded.start).game) });
   },
 });
 
@@ -199,7 +205,7 @@ export const nudge = mutation({
   args: { game: v.id("games") },
   handler: async (ctx, { game: id }) => {
     const game = (await ctx.db.get("games", id))!;
-    if (game.winner === undefined) await play(ctx, game, await load(ctx.db, id), []);
+    if (game.winner === undefined) await play(ctx, game, await load(ctx, game), []);
   },
 });
 
@@ -252,7 +258,7 @@ export const replace = mutation({
     if (!game.seats.some((s) => "player" in s && s.player === player) || !(await gone(ctx, game, seat))) return;
     const seats = game.seats.map((s, i) => (i === seat ? { bot: "default" as const } : s));
     await ctx.db.patch("games", id, { seats });
-    await play(ctx, { ...game, seats }, await load(ctx.db, id), [], false, game.held === seat ? undefined : game.held);
+    await play(ctx, { ...game, seats }, await load(ctx, game), [], false, game.held === seat ? undefined : game.held);
   },
 });
 
@@ -276,7 +282,7 @@ export const get = query({
       .order("desc")
       .first();
     if (!game) return game;
-    return { ...game, log: await log(db, game._id) };
+    return { ...game, ...(await picksOf(db, game._id)) };
   },
 });
 
@@ -291,7 +297,7 @@ export const nth = query({
         .withIndex("byTable", (q) => q.eq("table", table))
         .take(n)
     )[n - 1];
-    return game ? { ...game, log: await log(db, game._id) } : null;
+    return game ? { ...game, ...(await picksOf(db, game._id)) } : null;
   },
 });
 

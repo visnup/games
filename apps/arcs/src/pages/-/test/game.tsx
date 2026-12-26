@@ -7,6 +7,7 @@ import { Board } from "../../../components/Board";
 import { useSky } from "../../../components/Sky";
 import { useHydrated } from "../../../components/hydrated";
 import { actName } from "../../../describe.ts";
+import { ENGINE } from "../../../stretches.ts";
 
 /** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?leaders`, `?lores=` (lore cards each), `?split` and `?card=` (a setup card's name) set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. `?speed=` is the Options menu's: fast, slow or off. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
 export default function TestGame() {
@@ -75,6 +76,7 @@ export default function TestGame() {
       fixed: setup.fixed,
       card: setup.card,
       log: made.slice(0, at),
+      engines: [{ engine: ENGINE, from: 0 }],
     };
   }, [setup, played, key, query, later]);
   useSky(!saved);

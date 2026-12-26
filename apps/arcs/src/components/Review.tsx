@@ -2,7 +2,9 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { Past } from "../past.ts";
 import type { Setup } from "../replay.ts";
+import type { Stretch } from "../stretches.ts";
 import { DEALS, decisions, LEAST, type Point, type Reviewed } from "../plays.ts";
 import type { Follow, Found } from "./idle.worker.ts";
 import { WithIcons } from "./Resource";
@@ -17,7 +19,7 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(100 * Math.ab
  * browser didn't get to during the game, if there are no more than `most`, and the server keeps
  * them. `stale` results came from an older engine or bots, and `again` replaces them.
  */
-function usePlayouts<T extends Point | Reviewed>(game: string, setup: Setup | null, log: number[], names: string[], seat: number | undefined, list: number[], most: number, again: boolean) {
+function usePlayouts<T extends Point | Reviewed>(game: string, setup: Setup | null, log: number[], names: string[], seat: number | undefined, list: number[], most: number, again: boolean, engines: Stretch[]) {
   // in Chrome, 8 workers took 7.2 s, 12 8.8 s and 20 8.5 s
   const k = Math.min(8, globalThis.navigator?.hardwareConcurrency || 4);
   const over = !!setup;
@@ -26,7 +28,7 @@ function usePlayouts<T extends Point | Reviewed>(game: string, setup: Setup | nu
   const store = useMutation(api.reviews.save);
   const ready = over && (!real || stored !== undefined);
   const id = `${game} ${setup?.seed} ${seat ?? ""}`;
-  const version = engine(setup?.leaders);
+  const version = engine();
   const form = over ? shape(log) : "";
   const theirs = useMemo(() => (stored?.version.startsWith(`${form} `) ? (JSON.parse(stored.rows) as T[]) : null), [stored, form]);
   const fresh = !!theirs && stored?.version === `${form} ${version}`;
@@ -66,7 +68,7 @@ function usePlayouts<T extends Point | Reviewed>(game: string, setup: Setup | nu
         e.preventDefault();
         start(i, false, job);
       };
-      worker.postMessage([setup, log, names, seat]);
+      worker.postMessage([setup, log, names, seat, engines]);
       workers[i] = worker;
     };
     for (let i = 0; i < k; i++) start(i, true);
@@ -89,11 +91,11 @@ function usePlayouts<T extends Point | Reviewed>(game: string, setup: Setup | nu
 export type Study = { all: { n: number; chapter: number; seat: number }[]; lines: ReturnType<typeof usePlayouts<Point>>; plays: ReturnType<typeof usePlayouts<Reviewed>>; again: () => void };
 
 /** A finished game's `lines`, and then `seat`'s `plays`, each worked out here only when no more than `most` and `judge` are missing. Null for a game no review covers. */
-export function useReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], most: number, judge: number): Study | null {
+export function useReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], most: number, judge: number, engines: Stretch[], past?: Past): Study | null {
   const [again, setAgain] = useState(false);
   // a replay of the log, about 15 ms, so the chart's axis is whole before the playouts start
   const over = !!setup;
-  const all = useMemo(() => (over ? decisions(setup, log).map(({ n, chapter, d }) => ({ n, chapter, seat: d.seat })) : []), [over, game, setup?.seed, log.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => (over ? decisions(setup, log, undefined, false, past).map(({ n, chapter, d }) => ({ n, chapter, seat: d.seat })) : []), [over, game, setup?.seed, log.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const lines = usePlayouts<Point>(
     game,
     setup,
@@ -103,6 +105,7 @@ export function useReview(game: string, setup: Setup | null, log: number[], seat
     all.map((a) => a.n),
     most,
     again,
+    engines,
   );
   const plays = usePlayouts<Reviewed>(
     game,
@@ -113,19 +116,20 @@ export function useReview(game: string, setup: Setup | null, log: number[], seat
     all.filter((a) => a.seat === seat).map((a) => a.n),
     lines.done ? judge : 0,
     again && lines.done,
+    engines,
   );
   return setup ? { all, lines, plays, again: () => setAgain(true) } : null;
 }
 
 /** Reviews `seat`'s game in one worker while they play, so it's ready at the end. Nothing shows until then: the lines use everyone's real hands. */
-export function useIdleReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[]) {
+export function useIdleReview(game: string, setup: Setup | null, log: number[], seat: number, names: string[], engines: Stretch[]) {
   const worker = useRef<Worker>(null);
   const on = !!setup && seat >= 0;
-  const now = useEffectEvent(() => ({ setup: setup!, log, names }));
+  const now = useEffectEvent(() => ({ setup: setup!, log, names, engines }));
   useEffect(() => {
     if (!on) return;
-    const { setup, log, names } = now();
-    const version = engine(setup.leaders);
+    const { setup, log, names, engines } = now();
+    const version = engine();
     const key = (line: boolean) => `${game} ${setup.seed} ${line ? "" : seat}`;
     const w = new Worker(new URL("./idle.worker.ts", import.meta.url), { type: "module" });
     w.onmessage = ({ data: { row, log, line } }: MessageEvent<Found>) => keep(key(line), version, log, row);
@@ -135,7 +139,7 @@ export function useIdleReview(game: string, setup: Setup | null, log: number[], 
       w.terminate();
     };
     const have = (line: boolean) => kept(key(line), version, log).map((r) => r.n);
-    w.postMessage({ log, names, start: { setup, seat, lines: have(true), plays: have(false) } } satisfies Follow);
+    w.postMessage({ log, names, start: { setup, engines, seat, lines: have(true), plays: have(false) } } satisfies Follow);
     worker.current = w;
     return () => {
       w.terminate();

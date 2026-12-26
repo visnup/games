@@ -18,7 +18,9 @@ import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, FATE_NAMES, place, say, systems } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
+import { type Past, rerun } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
+import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
 import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
@@ -27,6 +29,7 @@ import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
 import { Tip } from "./Tip";
+import { usePast } from "./past.ts";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
@@ -40,7 +43,8 @@ export const LEVELS: Record<Level, { name: string; title: string }> = {
   hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
 };
 
-type Saved = Doc<"games"> & { log: number[] };
+type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
+type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
 /** A pick, and where it fell: a campaign's Act (0 outside one), the chapter and the hand. */
 type Pick = {
   seat: number;
@@ -152,7 +156,16 @@ const same = (a: Pick, b: Pick) =>
 /** The width and place across the map that the decision and feedback boxes share. */
 const MIDDLE = "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)]";
 
-export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed }) {
+type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
+
+/** A game's table, once any earlier engines it was played on load. */
+export function Board(props: Props) {
+  const earlier = usePast(props.game);
+  if (earlier === null) return <p className="m-0 grid min-h-dvh animate-pulse place-items-center text-xl font-semibold tracking-wide opacity-80">Loading…</p>;
+  return <Table {...props} earlier={earlier} />;
+}
+
+function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props & { earlier?: Past }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   useDevice(saved._id, seat >= 0 ? me : undefined);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
@@ -165,11 +178,12 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : unnamed(s)));
   }, [roster]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
-  const { picks, now, starts } = useMemo(() => {
-    const out: Pick[] = [];
-    const starts = new globalThis.Map<number, number[]>();
-    const at = { chapter: 0, hand: 0 };
-    const { game: end } = replay(people, saved.log, {}, (g, d, choice) => {
+  // what each of `log`'s picks says, after the `before` of an earlier engine's
+  const tell = (log: number[], before?: Told): Told => {
+    const out: Pick[] = before ? before.out.map((p) => ({ ...p, lines: [...p.lines] })) : [];
+    const starts = new globalThis.Map(before?.starts);
+    const at = before ? { ...before.at } : { chapter: 0, hand: 0 };
+    const each = (g: Game, d: Decision, choice: Choice, live: Game) => {
       if (g.chapter !== at.chapter) Object.assign(at, { chapter: g.chapter, hand: 0 });
       if (choice.kind === "lead") at.hand++;
       if (!starts.has(chapterOf(g)))
@@ -178,16 +192,23 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
           g.players.map((p) => p.power),
         );
       // what follows from each pick: dice, hits, captures, scoring
-      g.log ??= (line) => {
+      live.log ??= (line) => {
         const p = out.at(-1);
         p?.lines.push(line);
-        if (!p || !g.battle) return;
-        if (line.startsWith("die ")) p.intercept = g.interception();
-        else if (/^\d battles /.test(line)) p.roll = { ...g.battle.roll };
+        if (!p || !live.battle) return;
+        if (line.startsWith("die ")) p.intercept = live.interception();
+        else if (/^\d battles /.test(line)) p.roll = { ...live.battle.roll };
       };
       const act = g instanceof Campaign ? g.era : 0;
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(g, choice, seat, who)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
-    });
+    };
+    const { game: end } = before ? replay(people, log, {}, (g, d, c) => each(g, d, c, g), earlier!.start) : rerun(people, log, earlier, each);
+    return { out, starts, at, end };
+  };
+  // a pick redraws the whole log, and an earlier engine's part of it takes longest and never changes
+  const before = useMemo(() => earlier && tell(saved.log.slice(0, earlier.start.n)), [earlier, seat, who]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { picks, now, starts } = useMemo(() => {
+    const { out, starts, end } = tell(saved.log, before);
     // Fates are chosen secretly and revealed together (21.6.2): others' picks hide until the last one
     for (let i = out.length - 1, k = end instanceof Campaign ? end.picked.filter(Boolean).length : 0; i >= 0 && k > 0; i--)
       if (out[i].choice.kind === "fate") {
@@ -199,7 +220,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     const kept = out.map((p, i) => (old[i] && same(old[i], p) ? old[i] : p));
     previous.set(saved._id, kept);
     return { picks: kept, now: chapterOf(end), starts };
-  }, [people, saved.log, seat, who, saved._id]);
+  }, [people, saved.log, seat, who, saved._id, before]); // eslint-disable-line react-hooks/exhaustive-deps
   // Others' picks show one at a time: `shown` of them so far.
   const [speed] = useState(() => pace ?? stepSpeed());
   const step = SPEEDS[speed];
@@ -247,9 +268,9 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     document.addEventListener("visibilitychange", returned);
     return () => document.removeEventListener("visibilitychange", returned);
   }, []);
-  const replayed = useMemo(() => replay(people, saved.log.slice(0, at)), [people, saved.log, at]);
+  const replayed = useMemo(() => rerun(people, saved.log.slice(0, at), earlier), [people, saved.log, at, earlier]);
   const [feedback, setFeedback] = useState(false);
-  const past = useMemo(() => (viewing === null ? null : replay(people, saved.log.slice(0, viewing + 1)).game), [people, saved.log, viewing]);
+  const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
   const caught = at === saved.log.length && viewing === null;
   // few seize, so your turn's first options show at once, with seizing one of them
@@ -270,9 +291,10 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   });
   // a double click, or a pick sent just after a bot's
   const late = (e: unknown) => {
+    if (e instanceof ConvexError && e.data === UPDATED) return location.reload();
     if (!(e instanceof ConvexError && ["that decision has been made", "that pick can't be taken back"].includes(e.data))) throw e;
   };
-  const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to }).catch(late));
+  const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to, engine: ENGINE }).catch(late));
   // kept with its decision's number, so a pick never outlives the decision it was for
   const [kept, setKept] = useState<Picking & { n: number }>({ at: null, to: null, n });
   const picking: Picking = kept.n === n ? kept : { at: null, to: null };
@@ -288,10 +310,10 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     showing(saved._id);
     return () => showing();
   }, [saved._id]);
-  const stale = useUpdate(saved.campaign ? "campaign" : saved.leaders ? "leaders" : "base", seat >= 0 && caught && (held === undefined ? decision?.seat === seat : held === seat), saved.log.length);
+  const stale = useUpdate(seat >= 0 && caught && (held === undefined ? decision?.seat === seat : held === seat), saved.log.length);
   const chooseAll = (picks: number[]) => {
     const [choice, ...then] = early ? [early.pass, ...picks] : picks;
-    return decide({ game: saved._id, player: me!, n, choice, then }).catch(late);
+    return decide({ game: saved._id, player: me!, n, choice, then, engine: ENGINE }).catch(late);
   };
   const choose = (i: number) => chooseAll([i]);
   const [open, setOpen] = useState(true);
@@ -339,8 +361,10 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
     names,
     asked.length > 0 ? Infinity : seat < 0 ? 0 : touch ? FEW : Infinity,
     asked.includes(studied) ? Infinity : studied !== seat ? 0 : touch ? FEW : Infinity,
+    saved.engines,
+    earlier,
   );
-  useIdleReview(saved._id, !replayed.game.over && !saved.campaign ? setup(saved) : null, saved.log, seat, names);
+  useIdleReview(saved._id, !replayed.game.over && !saved.campaign ? setup(saved) : null, saved.log, seat, names, saved.engines);
   const moment = viewing !== null ? study?.plays.rows.find((r) => r.n === viewing + 1 || (r.n === 0 && viewing === 0)) : undefined;
   const reviewed = useMutation(api.games.reviewed);
   const counted = useRef(false);
@@ -357,7 +381,7 @@ export function Board({ game: saved, me, onNewGame, at: opened, pace }: { game: 
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
   const lying = !rolling && laid?.n === at && viewing === null && (mine ? picking.to === null && (picking.at ?? onward(mine)) === laid.at : at < end);
-  const stays = useMemo(() => rolling && resting(replay(people, saved.log.slice(0, at + 1))), [rolling, people, saved.log, at]);
+  const stays = useMemo(() => rolling && resting(rerun(people, saved.log.slice(0, at + 1), earlier)), [rolling, people, saved.log, at, earlier]);
   const landed = !rolling && viewing === null && resting(replayed);
   const threw = landed ? picks.findLastIndex((p, k) => k < at && p.lines.some((l) => l.startsWith("die "))) : at;
   /** The middle of the map that's in view, above the box. */

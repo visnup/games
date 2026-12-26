@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test 'src/**/*.test.ts' && playwright test",
+    "freeze": "node scripts/freeze.ts",
     "preflight": "node scripts/preflight.ts",
     "smoke": "node scripts/smoke.ts",
     "errors": "node scripts/errors.ts",

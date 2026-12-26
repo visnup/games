@@ -1,7 +1,5 @@
-// Prints this checkout's versions as JSON: the git commit, for each kind of game a hash of the
-// option lists along seeded games of random picks, and for each bot online a hash of its picks. An
-// engine hash changes only when a change to the engine changes what a saved game of that kind
-// replays to. A bot's hash changes when it picks differently. `--no-hard` skips Hard's, which take
+// Prints this checkout's versions as JSON: the git commit, the engine (`engines/`), and for each bot
+// online a hash of its picks. A bot's hash changes when it picks differently. `--no-hard` skips Hard's, which take
 // seconds. next.config.ts reads it.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -12,25 +10,7 @@ import { fated } from "./fated.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
 import { defaultPolicy } from "./players.ts";
 import { expert } from "./search.ts";
-
-function engine(kind: "base" | "leaders" | "campaign", games: number) {
-  const hash = createHash("sha256");
-  for (let seed = 1; seed <= games; seed++) {
-    const rng = mulberry32(seed);
-    const players = kind === "campaign" ? 2 + (seed % 3) : 2 + (seed % 4);
-    const g = kind === "campaign" ? new Campaign({ players, rng }) : new Game({ players, rng, leaders: kind === "leaders" });
-    const pick = mulberry32(seed + 1e6);
-    try {
-      for (let d = g.decision(), n = 0; d && n < 5000; d = g.decision(), n++) {
-        hash.update(`${d.seat} ${JSON.stringify(d.options)}\n`);
-        g.apply(d.options[Math.floor(pick() * d.options.length)]);
-      }
-    } catch (e) {
-      hash.update(String(e));
-    }
-  }
-  return hash.digest("hex").slice(0, 12);
-}
+import { ENGINE } from "./stretches.ts";
 
 /** A hash of the picks `policy` makes in every seat of seeded games, up to `picks` of them. Hard's searches cost about 13 ms a pick, and the campaign's about 110 ms. */
 function bot(policy: { choose(g: Game, d: Decision): number }, campaign: boolean, picks: number) {
@@ -59,9 +39,8 @@ const git = (() => {
 console.log(
   JSON.stringify({
     git: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || git,
-    base: engine("base", 60),
-    leaders: engine("leaders", 60),
-    campaign: engine("campaign", 10),
+    engine: ENGINE,
+    ...{ base: ENGINE, leaders: ENGINE, campaign: ENGINE }, // pages open since before 2026-12-26 reload when these change
     easy: bot(easy, false, 4000),
     medium: bot(defaultPolicy, false, 4000),
     "campaign medium": bot(fated(), true, 300),

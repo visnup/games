@@ -1,8 +1,8 @@
-import { Campaign } from "./campaign.ts";
 import { fated } from "./fated.ts";
-import { type Choice, type Decision, Game, mulberry32, type Policy } from "./game.ts";
-import { setups } from "./map.ts";
+import { takeOver } from "./frozen.ts";
+import { type Choice, type Decision, type Game, mulberry32, type Policy } from "./game.ts";
 import { defaultPolicy } from "./players.ts";
+import type { Start } from "./stretches.ts";
 
 const campaignBot = fated();
 
@@ -49,23 +49,19 @@ export const setup = ({
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
  * many decisions came before it, the bots' picks made past `log`, the seat of the last pick, and
  * the last pick that drew something hidden (a die, a shuffle or a Court card), or -1. `onPick` sees
- * each pick before it's made.
+ * each pick before it's made. `from` is where an earlier engine left the game: `log` still counts from
+ * the first pick, and `seats` has none of the earlier engine's.
  */
-export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void) {
-  const dice = mulberry32(setup.seed);
-  let draws = 0;
-  const rng = () => (draws++, dice());
-  const game = setup.campaign
-    ? new Campaign({ players: setup.players, rng, split: setup.split })
-    : new Game({ players: setup.players, rng, setup: setups(setup.players).find((s) => s.name === setup.card), leaders: setup.leaders, lores: setup.lores, split: setup.split, fixed: !!setup.fixed });
+export function replay(setup: Setup, log: number[], bots: Record<string, Policy> = {}, onPick?: (game: Game, d: Decision, choice: Choice) => void, from?: Start) {
+  const { game, drawn: draws } = takeOver(setup, from);
   const made: number[] = [];
-  let n = 0;
-  let drawn = -1;
+  let n = from?.n ?? 0;
+  let drawn = n - 1;
   let last = -1;
-  const seats: number[] = [];
+  const seats: number[] = new Array(n);
   let d: Decision | null = game.decision();
-  let mark = [draws, game.courtDeck[0]];
-  const hidden = () => draws !== mark[0] || game.courtDeck[0] !== mark[1];
+  let mark = [draws(), game.courtDeck[0]];
+  const hidden = () => draws() !== mark[0] || game.courtDeck[0] !== mark[1];
   for (; d; d = game.decision(), n++) {
     if (hidden()) drawn = n - 1;
     let i = log[n];
@@ -86,7 +82,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
     }
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);
     onPick?.(game, d, d.options[i]);
-    mark = [draws, game.courtDeck[0]];
+    mark = [draws(), game.courtDeck[0]];
     last = d.seat;
     seats.push(d.seat);
     game.apply(d.options[i]);

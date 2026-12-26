@@ -30,6 +30,11 @@ export function save(game: Game): string {
   return JSON.stringify(pack(Object.fromEntries(Object.entries(game).filter(([k]) => !MADE.includes(k)))));
 }
 
+/** Fields a board from an earlier engine may lack, where a new game's value is right mid-game too. */
+const ADDED: string[] = [];
+/** Fields only an earlier engine has. */
+const DROPPED: string[] = [];
+
 /** Puts a saved board on `game`, a new game with the same setup. */
 export function load<G extends Game>(game: G, board: string): G {
   const seen: unknown[] = [];
@@ -50,5 +55,9 @@ export function load<G extends Game>(game: G, board: string): G {
     const own = "text" in out && OWN.get(named(out));
     return own ? (seen[at] = own) : out;
   };
-  return Object.assign(game, open(JSON.parse(board) as Saved));
+  const fields = open(JSON.parse(board) as Saved) as object;
+  const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
+  const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
+  if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);
+  return Object.assign(game, fields);
 }
