@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { load, save } from "./board.ts";
+import { Campaign } from "./campaign.ts";
+import { Game, mulberry32 } from "./game.ts";
+
+const kinds = {
+  base: (rng: () => number) => new Game({ players: 4, rng, split: true }),
+  leaders: (rng: () => number) => new Game({ players: 3, rng, leaders: true, lores: 2 }),
+  campaign: (rng: () => number) => new Campaign({ players: 4, rng, split: true }),
+};
+
+for (const [kind, make] of Object.entries(kinds))
+  test(`a ${kind} game saved and loaded every 25 picks plays the same`, () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const game = make(mulberry32(seed));
+      let twin = make(mulberry32(seed));
+      const pick = mulberry32(seed + 1e6);
+      for (let n = 0; n < 1500; n++) {
+        const [d, e] = [game.decision(), twin.decision()];
+        assert.deepEqual(e, d, `seed ${seed}, decision ${n}`);
+        if (!d) break;
+        const i = Math.floor(pick() * d.options.length);
+        game.apply(d.options[i]);
+        twin.apply(e!.options[i]);
+        if (n % 25) continue;
+        const board = save(twin);
+        const { rng } = twin;
+        twin = Object.assign(load(make(mulberry32(0)), board), { rng });
+        assert.equal(save(twin), board, `seed ${seed}, decision ${n}`);
+      }
+    }
+  });
