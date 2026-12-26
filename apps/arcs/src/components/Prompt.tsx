@@ -168,15 +168,16 @@ export function Prompt({
                 ),
               };
             });
-          // a long list of systems gets a line for each cluster, when they average 3 or more
-          const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(\d) \w+$/)?.[1]);
-          const grid = buttons.length > 8 && !clusters.has(undefined) && buttons.length >= 3 * clusters.size;
+          // a long list of systems gets a line for each cluster, unless most clusters have only one or two. Pieces at systems fill a line sooner
+          const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(?:a (?:city|starport|ship) at )?(\d) \w+/i)?.[1]);
+          const [many, each] = /^\d/.test(buttons[0].text) ? [9, 3] : [4, 2];
+          const grid = !clusters.has(undefined) && clusters.size > 1 && buttons.length >= many && buttons.length >= each * clusters.size;
           return (
             <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
               {grid ? (
-                <span className="flex flex-col gap-1">
+                <span className="flex max-w-[85%] flex-col gap-1">
                   {[...clusters].map(([k, group]) => (
-                    <span key={k} className="flex gap-1">
+                    <span key={k} className="flex flex-wrap gap-1">
                       {group.map((b) => b.button)}
                     </span>
                   ))}
