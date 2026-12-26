@@ -11,7 +11,7 @@ Checked on 2026-12-26 against the Kickstarter's 14 updates and the PDFs in `buri
 | 3, Fated Leaders                  | 2026-04    | 12 leaders and their support cards                                | Kit Three replaces it                                     |
 | 4, Fifth Player                   | 2026-04    | Mandates, 5 setup cards, ambition markers                         | In the engine, for games without a campaign               |
 | Lost Vaults & Fated Leaders 2     | 2026-07    | Court deck, artifacts, windfalls, special systems, 12 leaders     | Kit Three replaces it                                     |
-| Lost Vaults & Fated Leaders 3     | 2026-09    | Court deck, artifacts, leaders, Reach Politics and Reach Features | Not in the engine. The transcript is `rules/kit-three.md` |
+| Lost Vaults & Fated Leaders 3     | 2026-09    | Court deck, artifacts, leaders, Reach Politics and Reach Features | The Court deck is in, as a lobby option (`src/vaults.ts`). The rest isn't. The transcript is `rules/kit-three.md` |
 | Campaign Kit One, core and tweaks | 2026-11    | New Vox, Council, titles, policies, aids, and tweaks to 11 Fates  | In the engine, off by default                             |
 | Campaign Kit One, 7 new Fates     | 2026-11    | 2 A Fates, 3 B Fates, 2 C Fates                                   | Not in the engine. The transcript is `rules/kit-one.md`   |
 | A second campaign kit             | early 2027 | The other 5 new Fates                                             | Not out yet                                               |
@@ -25,7 +25,7 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 ## Kit Three, for the base game
 
 - **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup.
-- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original.
+- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby offers it as "New Court deck", the name printed on its sheets.
 - **Artifacts,** 11.
 - **Leaders,** 10: the Imperator, Poet, Scavenger, Oracle, Brainbox, Schemer, Lightbringer, Firebrand, Edenlord and Profiteer. The last four are the Fated Leaders. Each brings a piece of a Fate: the Lightbringer the Believer's Faithful cards, the Firebrand the Partisan's Seizing, the Edenlord the Naturalist's Edenguard, and the Profiteer the Magnate's Weapon Cartel.
 - **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule.

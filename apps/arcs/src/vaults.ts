@@ -12,7 +12,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "material",
     keys: 1,
     text: "***When this card is stolen, shuffle it into the Court deck.***\n\n**Smuggle (Move):** Gain 1 Material.\n\n**Recruit (Influence):** Place a damaged ship at any Material planet.",
-    print: "BC Guild 01",
   },
   {
     id: "KC02",
@@ -21,7 +20,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "material",
     keys: 3,
     text: "***Discard this if you declare Tycoon.***\n\nWhen you **seize the initiative**, you may discard this to discard all Material held by Rivals and gain 1 Power for each discarded.",
-    print: "BC Guild 02",
   },
   {
     id: "KC03",
@@ -30,7 +28,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "material",
     keys: 2,
     text: "When you play a Construction card to **Surpass**, you seize the initiative.\n\nWhen you play a Construction card to **Pivot**, you seize the initiative if you spend none of the card's action pips.",
-    print: "BC Guild 03",
   },
   {
     id: "KC04",
@@ -39,7 +36,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "material",
     keys: 2,
     text: "After attacking in **battle**, you may discard this card to repair all Loyal damaged ships in the battle system.",
-    print: "BC Guild 04",
   },
   { id: "KC05", name: "AutoClerk", kind: "guild", suit: "material", keys: 2, text: "You may spend action pips of Construction cards to **tax**.", print: "BC Guild 05" },
   {
@@ -49,7 +45,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "fuel",
     keys: 1,
     text: "***When this card is stolen, shuffle it into the Court deck.***\n\n**Siphon (Move):** Gain 1 Fuel.\n\n**Recruit (Influence):** Place a damaged ship at any Fuel planet.",
-    print: "BC Guild 06",
   },
   {
     id: "KC07",
@@ -58,7 +53,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "fuel",
     keys: 3,
     text: "***Discard this if you declare Tycoon.***\n\nWhen you **seize the initiative**, you may discard this to discard all Fuel held by Rivals and gain 1 Power for each discarded.",
-    print: "BC Guild 07",
   },
   { id: "KC08", name: "Dust Dealer", kind: "guild", suit: "fuel", keys: 2, text: "**Prelude:** You may discard this to gain Material and Fuel in any mixture up to your empty resource slots.", print: "BC Guild 08" },
   {
@@ -68,7 +62,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "fuel",
     keys: 3,
     text: "When you **pass the initiative**, you may discard this to place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each Loyal starport.",
-    print: "BC Guild 09",
   },
   {
     id: "KC10",
@@ -77,7 +70,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "fuel",
     keys: 2,
     text: "After attacking in **battle**, you may move fresh ships once from the battle system.\n\nIf you steal Elite Pilots, you cannot use them in the same battle.",
-    print: "BC Guild 10",
   },
   {
     id: "KC11",
@@ -86,7 +78,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "weapon",
     keys: 1,
     text: "***When this card is stolen, shuffle it into the Court deck.***\n\n**Hijack (Battle):** Gain or steal 1 Weapon.\n\n**Prelude:** You may discard this to place 3 ships in a system you control.",
-    print: "BC Guild 11",
   },
   {
     id: "KC12",
@@ -95,7 +86,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "weapon",
     keys: 2,
     text: "When you **seize the initiative**, you may return all Rival agents from a card in the Court.\n\n**Prelude:** You may discard this to place 3 ships in a system you control.",
-    print: "BC Guild 12",
   },
   {
     id: "KC13",
@@ -104,7 +94,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "weapon",
     keys: 2,
     text: "When you **Pivot**, you may discard this to seize the initiative and use all action pips on your played card *(instead of one)*.\n\n**Prelude:** You may discard this to place 3 ships in a system you control.",
-    print: "BC Guild 13",
   },
   {
     id: "KC14",
@@ -113,7 +102,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "weapon",
     keys: 2,
     text: "When you **Copy**, you may discard this to seize the initiative and use all action pips on the lead card *(instead of one)*.\n\n**Prelude:** You may discard this to place 3 ships in a system you control.",
-    print: "BC Guild 14",
   },
   {
     id: "KC15",
@@ -122,7 +110,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "weapon",
     keys: 2,
     text: "Once per turn, when you **tax** a fresh city, you may damage it to tax it again. *(This tax doesn't spend another action.)*\n\n**Prelude:** You may discard this to place 3 ships in a system you control.",
-    print: "BC Guild 15",
   },
   {
     id: "KC16",
@@ -131,7 +118,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "psionic",
     keys: 3,
     text: "***Discard this if you declare Tyrant.***\n\n**Whisper (Secure):** Choose a Rival who has any of your agents in their Captives. Capture an agent from their supply.",
-    print: "BC Guild 16",
   },
   {
     id: "KC17",
@@ -140,7 +126,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "psionic",
     keys: 1,
     text: "When you **declare an ambition**, you may gain 1 Psionic.\n\n**Prelude:** You may discard this to steal a Psionic or Psionic card.",
-    print: "BC Guild 17",
   },
   {
     id: "KC18",
@@ -149,7 +134,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "psionic",
     keys: 3,
     text: "***Discard this if you provoke Outrage of any suit.***\n\nWhen you **seize the initiative**, you may replace a Rival city with a Loyal city.",
-    print: "BC Guild 18",
   },
   {
     id: "KC19",
@@ -158,7 +142,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "psionic",
     keys: 3,
     text: "***Discard this if you declare Warlord.***\n\nWhen you would **provoke Outrage**, you may discard this to not provoke Outrage.",
-    print: "BC Guild 19",
   },
   {
     id: "KC20",
@@ -167,7 +150,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "psionic",
     keys: 1,
     text: "When you **seize the initiative**, you may score and clean up a declared ambition, then discard this card.\n\n*(Resolve this exactly as in chapter end. This does not resolve Reach features.)*",
-    print: "BC Guild 20",
   },
   {
     id: "KC21",
@@ -176,7 +158,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "relic",
     keys: 2,
     text: "When you **declare an ambition**, you may draw and secure the bottommost Guild card of the Court deck. If it's the same suit as a Guild card you already have, discard Seeker.",
-    print: "BC Guild 21",
   },
   {
     id: "KC22",
@@ -185,7 +166,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "relic",
     keys: 3,
     text: "***Discard this if you declare Empath.***\n\nWhen **scoring** an ambition you're winning, you may discard this to also score second place. The player currently in second places gains no Power.",
-    print: "BC Guild 22",
   },
   {
     id: "KC23",
@@ -194,7 +174,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "relic",
     keys: 1,
     text: "When you **declare an ambition** as lead player, you may place this by your action card. Rivals cannot Surpass you *(but can seize)* this round. At the end of the round, shuffle this into the Court deck.",
-    print: "BC Guild 23",
   },
   {
     id: "KC24",
@@ -203,7 +182,6 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "relic",
     keys: 3,
     text: "***Discard this if you declare Empath.***\n\nWhen you **pass the initiative**, you may discard this to gain any number of resources, then declare any ambition.",
-    print: "BC Guild 24",
   },
   {
     id: "KC25",
@@ -212,48 +190,41 @@ export const VAULTS_COURT: readonly Court[] = [
     suit: "relic",
     keys: 1,
     text: "When you **declare an ambition**, you may gain 1 Relic.\n\n**Prelude:** You may discard this to steal a Relic or Relic card.",
-    print: "BC Guild 25",
   },
   {
     id: "KC26",
     name: "War Propaganda",
     kind: "vox",
     text: "**While in the Court:** Players may **declare Warlord** with any card number.\n\n**When Secured:** Steal a Weapon card or take one from the Court discard pile. If there are none, search and take one from the Court deck, then shuffle it. Discard this card.",
-    print: "BC Vox 26",
   },
   {
     id: "KC27",
     name: "Peace Talks",
     kind: "vox",
     text: "**While in the Court:** Players may **declare Empath** with any card number.\n\n**When Secured:** Return all Trophies *(even ones from Ransacking this card)*. Gain 1 Power for each Trophy you return from your board. Discard this card.",
-    print: "BC Vox 27",
   },
   {
     id: "KC28",
     name: "Tax Riots",
     kind: "vox",
     text: "**When Revealed:** Damage all cities. *(Don't take Trophies or provoke Outrage.)*\n\n**While in the Court:** Tyrant **scores** negative Power for its ambition markers. To **tax** a Loyal city, you must place a Loyal agent in your own Captives.\n\n**When Secured:** You may tax all Loyal cities *(ignore above power)*. Discard this card.",
-    print: "BC Vox 28",
   },
   {
     id: "KC29",
     name: "Starport Strikes",
     kind: "vox",
     text: "**When Revealed:** Damage all starports. *(Destroyed ones don't become Trophies.)*\n\n**While in the Court:** Starports always **build** damaged ships.\n\n**When Secured:** You may build 1 ship with each Loyal starport. *(Ignore above power.)* Discard this card.",
-    print: "BC Vox 29",
   },
   {
     id: "KC30",
     name: "Sweeping Protests",
     kind: "vox",
     text: "**When Revealed:** Return the declared ambition marker of highest Power to Available.\n\n**While in the Court:** When a player **declares an ambition**, they place the lowest Available marker.\n\n**When Secured:** You may declare any ambition. *(Ignore above power.)* Discard this card.",
-    print: "BC Vox 30",
   },
   {
     id: "KC31",
     name: "Keepers' Jubilee",
     kind: "vox",
     text: "**While in the Court:** Players may **declare Keeper** with any card number.\n\n**When Secured:** Return all Captives *(even ones taken from this card)*. Gain 1 Power for each Captive you return from your board. Discard this card.",
-    print: "BC Vox 31",
   },
 ];

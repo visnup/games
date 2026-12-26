@@ -14,6 +14,8 @@
 - 2026-12-24, the online Easy (`easy.ts`). One Medium against two of a candidate, at 3 players, where a fair share is 33%: 51% against Medium without its Prelude, 58% against one that battles only fleets half its size, 70% with both, and 55% with both but still hitting undefended buildings. I took the last, from a Fable review: at 0.8 battles a game, the one with both and no raids sat still. Its ships moved out and straight back in 17% of its turns with moves, since it turns down battles that Medium takes. Moving only somewhere better ended that. It gained 2.1 points at 3 players.
 - 2026-12-24, Easy's rule against out-and-back moves, tried on Medium: it lost 0.9, 2.6 and 2.3 points against the league at 4, 3 and 2 players, and 0.6, 2.1 and 2.7 with Leaders & Lore (40,000 games each, ±0.7).
 
+- 2026-12-26: the new Court deck. Medium's `vaults` step gained 2.9, 2.9 and 3.8 points at 4, 3 and 2 players, one player with it against a table without it (57,000, 76,000 and 109,000 games). Hard needed no change: with that deck it won 48.3%, 64.1% and 84.1% against Mediums at 4, 3 and 2 players (about 3,800 games each).
+
 ## The guide
 
 What changed in `GUIDE-BASE.md`'s numbers, and why. The guide itself keeps only how things stand.

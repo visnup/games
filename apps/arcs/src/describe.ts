@@ -272,6 +272,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   foil: /^(Guess Conspiracy \d+ is) (.*)$/,
   force: /^(Return .* to give) (.*)$/,
   foundry: /^(Trade) (.*)$/,
+  fetch: [/^Take (.*) from the Court (.*)$/, "Take from the Court $2", "$1"],
   fragment: /^(Repair the Hammer fragment at) (.*)$/,
   gain: /^(Gain|The) (.*)$/,
   gate: /^(Into) (.*)$/,
@@ -361,6 +362,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   toss: /^(Discard) (.*)$/,
   trade: [/^Trade (.*) at (.*)$/, "Trade at $2", "$1"],
   upgrade: [/^Build a (.*) as (.*)$/, "Build as $2", "$1"],
+  use: /^(Recruit a damaged ship at|Return Rival agents from|Replace .* at|Place .* at|Discard .* to score|Hijack: steal 1 weapon from|Whisper: capture an agent of) (?!second place)(.*)$/,
   withdraw: /^(Return) (.*)$/,
   witness: /^(Move a Witness from .* to) (.*)$/,
   worship: /^(Give up my city at) (.*)$/,
@@ -535,7 +537,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         case "KC16":
           return `Whisper: capture an agent of ${who(c.target!)}`;
         case "KC18":
-          return `Replace ${who(g.buildings[c.system!][c.slot!]!.owner)}'s city at ${at(c.system!)}`;
+          return `Replace ${who(g.buildings[c.system!][c.slot!]!.owner)}'s city with mine at ${at(c.system!)}`;
         case "KC20":
           return `Discard ${card} to score ${c.ambition}`;
         case "KC02":
@@ -1043,7 +1045,7 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b(BC\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

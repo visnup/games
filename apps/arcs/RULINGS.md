@@ -366,6 +366,49 @@ And these hold with the kit:
 
 When Guild Envoys buries a card from the Court, its replacement takes the same spot, as after a secure. No text says where it goes. It's our choice, and the user hasn't ruled on it.
 
+## The new Court deck
+
+A game made with `vaults` deals the 31 cards of Lost Vaults & Fated Leaders' "New Court Deck (Base Game)" (`KC01` to `KC31`). The judges ruled on 19 questions about them on 2026-12-26. The kit has no FAQ, so these are readings from the texts. Each card's test in `src/vaults.test.ts` checks them.
+
+**The user hasn't ruled on two. The engine departs from the judge in both:**
+
+- **Logistics Chief** (KC09): "place any Loyal ships on the map at Loyal starports, repair all Loyal ships at Loyal starport, then build a ship at each". The judge places any number of ships from the supply (rule 22.3.3: "Pieces that you place and return come from and go to their original supply by default"). The engine moves ships that are already on the map. It reads "Loyal ships on the map" as one phrase.
+- **Voice of Triumph** (KC20): "score and clean up a declared ambition", "Resolve exactly as in chapter end". The judge returns every ambition's markers and flips the lowest. The engine returns only the scored ambition's markers and flips none.
+
+**Seizing and passing**
+
+- Any seize triggers "when you seize the initiative", a card's included. A seize that can't happen triggers nothing (rule 23.1.25: "You cannot do this if you have the initiative marker or if someone has already seized the initiative this round").
+- Both ways of passing trigger "when you pass the initiative": by choice, and with no cards left (rule 5.1.2). A skipped turn isn't a pass.
+- Labor Boss seizes at the end of a Pivot's turn, if no pip was spent. The Prelude's resource actions spend no pips. A Mandate isn't a Construction card.
+- Mercenary Outfit and Data Eater may be discarded for all the pips after someone has seized. They don't seize then.
+- Highborn gains any number and mix of resources, and its player then discards what doesn't fit (rule 9.2.1). Its declaration belongs to the round that ended. A player may discard it with no marker free (Lesser Regent's FAQ).
+
+**Taxing, moving and building**
+
+- AutoClerk taxes with any pip of a Construction card, and with a Copy's pip when the lead card is Construction.
+- Pillager Gang's second tax is a full tax. It captures again. It works on a Loyal city too.
+- Smugglers recruit at any planet of the type in play, with no piece or control there. Only a steal shuffles them into the Court deck.
+- Elite Pilots' move is a standard move, so it may Catapult. It isn't offered in the battle that stole the card. Fixer Crew works at once.
+- Logistics Chief's ships are built damaged where a Rival controls the system (rule 7.2.2).
+- Hijack needs no ship on the map.
+
+**Outrage and cities**
+
+- Bliss Monger skips one Outrage. Its player still ransacks (rule 7.7.4). A second city destroyed in the same battle provokes Outrage.
+- Brainwasher replaces any Rival city on the map. A damaged one stays damaged (rule 22.3.5: "Replacing a piece does not destroy it"). It gives no Trophy and no Outrage.
+- Tax Riots and Starport Strikes, revealed, damage every city or starport. A damaged one goes home. The Court dealt at setup reveals nothing.
+- Tax Riots, secured, taxes every Loyal city or none, and skips the ones already taxed this turn. Starport Strikes' builds share the limit of 1 ship a starport each turn.
+
+**Ambitions**
+
+- Tax Riots makes Tyrant's markers score negative Power. The city bonus stays positive. A player's Power can go below 0. With no agent in the supply, nobody can tax a Loyal city. An agent in your own Captives counts for Tyrant.
+- Parade-Masters scores second place's Power even when nobody is second or players tie for it. The city bonus isn't paid twice. Third place still scores at 5 players: the card takes only second place's Power, and this is our reading.
+- Seeker counts itself: a Relic card drawn makes its player discard Seeker.
+- Sweeping Protests returns the declared marker with the most Power for first place. No two markers tie on it.
+- War Propaganda, Peace Talks and Keepers' Jubilee change only the lead player's own card. The zero marker still goes on it.
+- War Propaganda, secured, steals a Weapon card or takes one from the discard pile. It searches the deck only when neither has one. Taking a card isn't securing it.
+- Voice of Triumph can't end the game. A player can declare the ambition again.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:

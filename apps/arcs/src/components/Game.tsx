@@ -104,7 +104,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { leaders, lores = 1, campaign, kit, split } = settings;
+  const { leaders, lores = 1, campaign, kit, vaults, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -225,6 +225,13 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             </select>
           </label>
         )}
+        <label
+          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
+          title="31 other Court cards in place of the base game's, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+        >
+          New Court deck (beta)
+          <input type="checkbox" className="size-4" checked={!!vaults && !campaign} disabled={campaign} onChange={(e) => set({ vaults: e.target.checked })} />
+        </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
           <input
@@ -276,6 +283,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               lores: leaders && lores > 1 ? lores : undefined,
               campaign,
               kit: campaign && kit,
+              vaults: !campaign && vaults,
               split,
               card,
               hints,

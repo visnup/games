@@ -233,8 +233,8 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - A single game gets a "Lost Vaults & Fated Leaders" heading. Proposed switches under it, which the user hasn't confirmed: New Court deck, New leaders & artifacts (it replaces Leaders & Lore), Map feature and Politics card.
    - A campaign's "Campaign Kit One (beta)" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates get a "Beyond the Reach & Halls of Power" switch.
 4. **Kit Three's base-game content,** each card with a test, from `rules/kit-three.md`. Fable reviewed this order on 2026-12-26. Each slice is a lobby option, off by default. `scripts/bench.ts` runs before and after each one, and today's games must not change.
-   1. Structure: the second Court deck has ids of its own (`KC01` to `KC31`, `src/vaults.ts`) and a `vaults` option on `Game` and `Setup`. No card's rules are in yet, and the lobby doesn't offer it. Left for the artifacts' slice: a card kind of their own, so nothing treats them as Guild cards.
-   2. The alternate Court deck, 31 cards (large). It brings triggers the engine lacks: on seizing, on passing the initiative, on a Pivot or Copy, and on being stolen.
+   1. The new Court deck. In the lobby as a beta, off by default. Two readings wait on the user: Logistics Chief and Voice of Triumph (`RULINGS.md`).
+   2. A card kind of their own for artifacts, so nothing treats them as Guild cards.
    3. The 11 artifacts, one dealt to each player (medium to large). Six change ambition markers.
    4. The two-leader pick, Search the Archives, and the six leaders who aren't Fated (medium). They get a lobby option of their own beside Leaders & Lore (the user, 2026-12-26).
    5. The six Politics cards (medium).
