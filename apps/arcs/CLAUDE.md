@@ -41,6 +41,7 @@ People play at arcs.place since a Reddit post on 2026-12-18.
 
 ## Conventions
 
+- Check a UI change at three window sizes: 1500×900 (a typical desktop), 1280×700 (a short one) and 411×732 (a phone, in portrait). They come from the 60 devices in finished games on 2026-12-26: 65% desktops and 35% phones. Height is what desktops run short of: 9 of 29 people had less than 800 px.
 - When you mention a card, in docs or in a reply, link it to `https://buriedgiant.visnup.com/arcs/c/ARCS-<id>`, by the engine's id: [Merchant League](https://buriedgiant.visnup.com/arcs/c/ARCS-F302), [Court Enforcers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC14).
 - The bots have a second goal beside the guide: to play challengingly, interestingly and for fun with people online. Bot work weighs how a bot plays for a person, along with its win rate. That covers its speed, whether its moves make sense, and Summits with people.
 - People's numbers are a gut check. They're Haunt Roll Fail's count of about 200 finished campaigns, from a BGG post of 2026-05-13. `PEOPLE` in `scripts/reality.ts` holds them. BGG blocks automated fetches. Read them from `reality.ts`. One group's 31 campaigns at 4 players, from [r/Arcs](https://www.reddit.com/r/Arcs/s/NfPhrDBMho), are a second gut check. The campaign guide quotes them. `PEOPLE` doesn't hold them.
