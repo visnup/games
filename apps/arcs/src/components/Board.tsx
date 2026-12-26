@@ -1856,7 +1856,7 @@ function printed(game: Game, card: { id: string; print?: string; name: string; t
 
 /** The rules booklet's cards by the type printed on them, the Edicts in the order they resolve. The Laws row takes the rest. */
 const BOOKLET = {
-  Edicts: new Set(["F113", "F124", "F123", "F521", "F2405", "F318", "F215", "F226", "F1509", "F1510", "F413", "F703", "F1412", "F1703", "F1903", "F619", "F1619", "F1805", "F827"]),
+  Edicts: new Set(["F113", "F124", "F123", "F521", "F2405", "F318", "F215", "F226", "F1509", "F1510", "F413", "F703", "F1412", "F1703", "F1903", "F619", "F1619", "F1805", "F821", "F827"]),
   Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514"]),
   Laws: new Set<string>(),
 };
@@ -1962,7 +1962,10 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
       {(game.laws.length > 0 || game.doctrine) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
-            const cards = side === "Laws" ? game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id))) : [...ids].filter((id) => game.laws.includes(id));
+            const cards =
+              side === "Laws"
+                ? game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id)))
+                : [...ids].filter((id) => game.laws.includes(id) || (id === "F821" && game.doctrine && !game.laws.includes("F827")));
             // two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side
             const states =
               side !== "Laws"
