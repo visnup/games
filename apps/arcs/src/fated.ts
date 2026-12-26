@@ -648,6 +648,7 @@ const WORTH: Record<string, number> = {
 
 const FREE = new Set<Choice["kind"]>(["commonwealth", "deliver", "colors", "release", "fawn", "dread", "refit"]);
 const KINDS: Record<string, Choice["kind"][]> = {
+  salve: ["salve"],
   empath: ["declare"],
   well: ["spend"],
   escort: ["witness"],
