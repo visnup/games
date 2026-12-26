@@ -572,6 +572,10 @@ export class Game {
   ships(s: number, seat: number) {
     return this.fresh[s][seat] + this.damaged[s][seat];
   }
+  /** `seat`'s fresh ships in `s` that can leave the map: a campaign's Flagships can't. */
+  loose(s: number, seat: number) {
+    return this.fresh[s][seat];
+  }
   /** The battle's attacking ships that survived its hits and are still there. */
   raiders() {
     const b = this.battle!;
@@ -1244,11 +1248,11 @@ export class Game {
       }
     if (p.lore.includes("L18"))
       for (let s = 0; s < this.fresh.length; s++) {
-        if (!this.fresh[s][seat]) continue;
+        if (!this.loose(s, seat)) continue;
         out.push({ kind: "martyr", system: s });
         for (let o = 0; o < this.navies(); o++) {
           if (o === seat) continue;
-          if (this.fresh[s][o]) out.push({ kind: "martyr", system: s, owner: o });
+          if (this.loose(s, o)) out.push({ kind: "martyr", system: s, owner: o });
           if (this.damaged[s][o]) out.push({ kind: "martyr", system: s, owner: o, damaged: true });
         }
       }

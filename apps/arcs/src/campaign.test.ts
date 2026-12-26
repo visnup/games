@@ -2449,6 +2449,27 @@ test("Pacifist: Outrage clears and a Witness sits on each Weapon planet; a Witne
   assert.equal(g.objective[0], 7);
 });
 
+test("L18 Survival Overrides: Martyr can't destroy a Flagship, its own or a Rival's", () => {
+  // 20.2.1: "Your Flagship is a fresh Loyal ship that cannot be removed from the map."
+  const g = fated("F9");
+  const s = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
+  g.players[0].lore.push("L18");
+  g.stack.push({ t: "flagship", seat: 0 });
+  g.apply({ kind: "flagship", system: s });
+  const at = (seat: number) => g.actions(seat, ["move"]).filter((c) => c.kind === "martyr" && c.system === s);
+  g.fresh[s] = g.fresh[s].map((_, o) => (o < 2 ? 1 : 0));
+  g.damaged[s] = g.damaged[s].map(() => 0);
+  assert.deepEqual(at(0), []);
+  g.fresh[s][0] = 2;
+  assert.deepEqual(at(0), [
+    { kind: "martyr", system: s },
+    { kind: "martyr", system: s, owner: 1 },
+  ]);
+  g.players[1].lore.push("L18");
+  g.fresh[s][0] = 1;
+  assert.deepEqual(at(1), [{ kind: "martyr", system: s }]);
+});
+
 test("F1202 Pirate Hoard", () => {
   // F1202: "You may place resources you steal here."
   const g = fated("F12");
