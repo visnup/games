@@ -8,5 +8,5 @@ export default defineConfig([
   nextTs,
   { rules: { "@typescript-eslint/no-unused-expressions": "off" } }, // (a(), b()) as a statement
   prettierRecommended,
-  globalIgnores(["**/.next/**", "**/next-env.d.ts", "**/convex/_generated/**", "**/src/packed/**", "**/cheat/dist/**", "apps/arcs/engines/*.js", "engines/*.js"]),
+  globalIgnores(["**/.next/**", "**/next-env.d.ts", "**/convex/_generated/**", "**/src/packed/**", "**/cheat/dist/**", "apps/arcs/engines/**", "engines/**"]),
 ]);

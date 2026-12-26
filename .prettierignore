@@ -10,5 +10,4 @@
 pnpm-lock.yaml
 **/public/puzzles.json
 **/test/crowds.json
-**/arcs/engines/*.js
-**/arcs/engines/list.json
+/apps/arcs/engines/
