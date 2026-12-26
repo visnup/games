@@ -4,4 +4,5 @@ import type { play, save } from "../src/frozen.ts";
 export const ENGINES: Record<string, () => Promise<{ play: typeof play; save: typeof save }>> = {
   "1ccbba6b28f5": () => import("./1ccbba6b28f5.js") as never,
   "de6209e03b67": () => import("./de6209e03b67.js") as never,
+  "96771e4e3cfa": () => import("./96771e4e3cfa.js") as never,
 };
