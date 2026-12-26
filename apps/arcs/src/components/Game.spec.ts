@@ -247,6 +247,17 @@ test("a campaign begun before a rules change plays on", async ({ page }) => {
 });
 
 /** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`, on `engine` or today's. */
+test("a bot for someone who left mid-turn moves the game on", async ({ browser }) => {
+  test.setTimeout(15e3);
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  let n = 0;
+  await startAt(a, { bots: ["default"], other: b, held: 0 }, (g, d) => n++ > 20 && d.seat === 1 && g.chapter === 1);
+  await expect(a.getByRole("button", { name: "End my turn" })).toBeVisible();
+  await a.close({ runBeforeUnload: true });
+  await b.getByRole("button", { name: "Replace with bot" }).click();
+  await expect(b.locator("[data-decision]")).toBeVisible();
+});
+
 async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: (g: Game, d: Decision) => boolean) {
   let seed = 0;
   let picks = -1;

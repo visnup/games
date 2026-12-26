@@ -258,8 +258,9 @@ export const replace = mutation({
     const game = (await ctx.db.get("games", id))!;
     if (!game.seats.some((s) => "player" in s && s.player === player) || !(await gone(ctx, game, seat))) return;
     const seats = game.seats.map((s, i) => (i === seat ? { bot: "default" as const } : s));
-    await ctx.db.patch("games", id, { seats });
-    await play(ctx, { ...game, seats }, await load(ctx, game), [], false, game.held === seat ? undefined : game.held);
+    const held = game.held === seat ? undefined : game.held;
+    await ctx.db.patch("games", id, { seats, held });
+    await play(ctx, { ...game, seats, held }, await load(ctx, game), []);
   },
 });
 
