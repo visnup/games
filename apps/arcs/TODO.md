@@ -83,7 +83,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 
 4. **The board's rough edges.**
-   - **The decision box's groups.** Next up: the user asked on 2026-12-26 for a design pass to make them more consistent. Some options share a row under their common words, some stand on a line each, and Court cards always do. `ROWS` in `src/describe.ts` picks the rows, and `Prompt.tsx` draws them.
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.

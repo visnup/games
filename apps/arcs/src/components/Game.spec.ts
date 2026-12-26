@@ -329,7 +329,7 @@ test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
   await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
-  await expect(page.locator("[data-decision] .option").first()).toHaveText(/Slipstream/);
+  await expect(page.locator("[data-decision]").getByText("Slipstream to")).toBeVisible();
 });
 
 test("two people at one table each see the game", async ({ browser }) => {

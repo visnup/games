@@ -132,6 +132,50 @@ export function Prompt({
       </li>
     );
   };
+  // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
+  const list = (from: Option[], more?: ReactNode) => {
+    const said = from.map((o) => ({ ...o, shares: row(o.c, describe(game, seat, o.c, who)) }));
+    // doing one thing or not, like "Resettle my Flagship" or "Keep my Flagship", reads better as two lines
+    const either = options.length === 2 && !options.some((o) => o.c.kind === "done") && said.some((o) => !o.shares);
+    const split = either ? said.map((o) => ({ ...o, shares: null })) : said;
+    const lines = split.filter((o) => !o.shares);
+    const ends = (o: Option) => ["stop", "done", "pass", "hush"].includes(o.c.kind);
+    const rows = Map.groupBy(
+      split.filter((o) => o.shares),
+      (o) => o.shares![0],
+    );
+    return (
+      <>
+        {[...rows].map(([label, shared]) => {
+          // Mind Managers takes a card nobody has seen, so its options for one card of yours look the same
+          const blind = shared[0].c.kind === "manipulate";
+          const at = (c: Choice) => ("system" in c && c.system) || 0;
+          return (
+            <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
+              {[...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
+                .sort(([a], [b]) => at(a.c) - at(b.c))
+                .map((same) => {
+                  const [{ c, i, shares }] = same;
+                  return (
+                    <button
+                      key={i}
+                      className="option px-2 py-1 text-sm"
+                      onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}
+                      data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
+                    >
+                      <WithIcons text={shares![1]} color={SEATS[seat]} />
+                    </button>
+                  );
+                })}
+            </Row>
+          );
+        })}
+        {lines.filter((o) => !ends(o)).map(button)}
+        {more}
+        {lines.filter(ends).map(button)}
+      </>
+    );
+  };
   const header = (title: string) => (
     <>
       <div className="relative mb-2 flex min-h-[1.9rem] items-baseline justify-between gap-2 pr-14">
@@ -219,11 +263,6 @@ export function Prompt({
     const battles = of(options, "battle");
     const event = options.find((o) => o.c.kind === "event");
     const rest = options.filter((o) => !["move", "battle", "slipstream"].includes(o.c.kind) && !played(o.c) && (o.c.kind !== "event" || o === event));
-    // "Propose to Teal, giving" beside a button for each thing to give
-    const rows = Map.groupBy(
-      rest.map((o) => ({ ...o, shares: row(o.c, describe(game, seat, o.c, who)) })),
-      (o) => o.shares?.[0] ?? o.i,
-    );
     const cards = Map.groupBy(
       options.filter((o) => played(o.c)),
       (o) => cardName(played(o.c)!),
@@ -242,54 +281,36 @@ export function Prompt({
           </p>
         )}
         <ul className="-mx-2 my-0 flex max-h-[28rem] list-none flex-col gap-1 overflow-y-auto p-0">
-          {seize && (
-            <li>
-              <button className="option w-full px-2 text-left" onClick={seize}>
-                Seize the initiative…
-              </button>
-            </li>
-          )}
           {[...cards]
             .sort(([, a], [, b]) => byHand(played(a[0].c)!, played(b[0].c)!))
             .map(([name, plays]) => (
-              <li key={name} className="flex flex-wrap items-center justify-end gap-1">
-                <span className="mr-auto pl-2 text-sm">
-                  <WithPips text={name} />
-                </span>
+              <Row key={name} label={<WithPips text={name} />}>
                 {plays.map(({ c, i }) => (
                   <button key={i} className="option px-2 py-1 text-sm" onClick={() => choose(i)}>
                     {how(c)}
                   </button>
                 ))}
-              </li>
+              </Row>
             ))}
-          {[...slips.keys()].map((to) => (
-            <li key={`slip-${to}`}>
-              <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: null, to })}>
-                <WithIcons text={`Slipstream to ${place(to, game)}…`} color={SEATS[seat]} />
-              </button>
-            </li>
-          ))}
-          {[...rows].map(([label, shared]) => {
-            if (shared.length === 1) return button(shared[0]);
-            // Mind Managers takes a card nobody has seen, so its options for one card of yours look the same
-            const blind = shared[0].c.kind === "manipulate";
-            const at = (c: Choice) => ("system" in c && c.system) || 0;
-            return (
-              <li key={label} className="flex flex-wrap items-center justify-end gap-1">
-                <span className="mr-auto pl-2 text-sm">
-                  <WithIcons text={`${label}`} color={SEATS[seat]} />
-                </span>
-                {[...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
-                  .sort(([a], [b]) => at(a.c) - at(b.c))
-                  .map((same) => (
-                    <button key={same[0].i} className="option px-2 py-1 text-sm" onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}>
-                      <WithIcons text={same[0].shares![1]} color={SEATS[seat]} />
-                    </button>
-                  ))}
+          {slips.size > 0 && (
+            <Row label="Slipstream to">
+              {[...slips.keys()].map((to) => (
+                <button key={to} className="option px-2 py-1 text-sm" onClick={() => setPicking({ at: null, to })}>
+                  <WithIcons text={`${place(to, game)}…`} color={SEATS[seat]} />
+                </button>
+              ))}
+            </Row>
+          )}
+          {list(
+            rest,
+            seize && (
+              <li>
+                <button className="option w-full px-2 text-left" onClick={seize}>
+                  Seize the initiative…
+                </button>
               </li>
-            );
-          })}
+            ),
+          )}
         </ul>
       </>
     );
@@ -320,16 +341,16 @@ export function Prompt({
             </p>
           )}
           {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} lay={lay && ((dice) => lay(at, dice))} />}
-          {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{rest.map(button)}</ul>}
+          {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{list(rest)}</ul>}
           {sources.length > 0 && (
             <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
-              {sources.map((s) => (
-                <li key={s}>
-                  <button className="option w-full px-2 text-left" onClick={() => setPicking({ at: s, to: at })}>
-                    <WithIcons text={`Move ships in from ${place(s, game)}`} />
+              <Row label="Move ships in from">
+                {sources.map((s) => (
+                  <button key={s} className="option px-2 py-1 text-sm" onClick={() => setPicking({ at: s, to: at })}>
+                    <WithIcons text={place(s, game)} />
                   </button>
-                </li>
-              ))}
+                ))}
+              </Row>
             </ul>
           )}
           {!from.length && only && !sources.length && <p className="m-0 text-sm opacity-75">Nothing to do here.</p>}
@@ -338,6 +359,14 @@ export function Prompt({
     </>
   );
 }
+
+/** An action: its words, then its buttons. */
+const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
+  <li className="flex flex-wrap items-center justify-end gap-1">
+    <span className="mr-auto pl-2 text-sm">{label}</span>
+    {children}
+  </li>
+);
 
 const campaignBot = fated();
 

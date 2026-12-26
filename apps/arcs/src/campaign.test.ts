@@ -5531,13 +5531,16 @@ test("F2404 Judge's Chosen: builds their own ships at the Judge's Flagship, 2 wi
   assert.equal(g.players[1].captives[2], 0);
 });
 
-test("options that differ in their last words share a row", () => {
+test("an action splits into its row and its button", () => {
   const tax = { kind: "tax", system: 1, slot: 0 } as const;
   assert.deepEqual(row(tax, "Tax a Rival's city at 1 weapon like it's Loyal (supply empty)"), ["Tax a Rival's city like it's Loyal at", "1 weapon (supply empty)"]);
   assert.deepEqual(row({ kind: "build", system: 1, piece: "city" }, "Build a cloud city at 5 relic, paying relic"), ["Build", "A cloud city at 5 relic, paying relic"]);
   assert.deepEqual(row({ kind: "captive", owner: 1, resource: null }, "Return a Captive of Teal"), ["Return a Captive of Teal for", "Nothing"]);
   assert.deepEqual(row({ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 }, "Give psionic to Teal"), ["Give psionic to", "Teal"]);
   assert.equal(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take a card from Teal and give it back"), null);
+  assert.deepEqual(row({ kind: "secure", card: 0 }, "Secure Call to Action"), ["Secure", "Call to Action"]);
+  assert.deepEqual(row({ kind: "anoint", seat: 1 }, "Name Teal the Judge's Chosen"), ["Name the Judge's Chosen", "Teal"]);
+  assert.equal(row({ kind: "done" }, "End my turn"), null);
   const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
   g.players[0].slots = ["material", "material", null, null, "fuel", null];
   const spend = (slot: number, as: Resource) => describe(g, 0, { kind: "spend", slot, as });
