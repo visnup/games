@@ -19,7 +19,7 @@ The corpus follows these instructions, in full. It holds every text you may use.
 
 Other cards' FAQ answers may mention the card you're ruling on. Look for its name across the whole corpus.
 
-Some things have no text in the corpus: Campaign Kit One, the Flagship board's back and the aid sheets. A question about them quotes their printed words, and those words count as a card's text. A question that turns on words it doesn't quote is open, with no text.
+Some things have no text in the corpus: Campaign Kit One, the second Court deck in the Lost Vaults & Fated Leaders print-and-play, the Flagship board's back and the aid sheets. A question about them quotes their printed words, and those words count as a card's text. A question that turns on words it doesn't quote is open, with no text.
 
 ## How the texts are written
 

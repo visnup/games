@@ -99,6 +99,16 @@ export function outfitted(f: Flagship) {
 type Words = [asks: string, stop: string];
 type Ask<K extends Task["t"]> = Words | ((t: Extract<Task, { t: K }>, g: Game, who: (s: number) => string) => Words);
 
+/** The second Court deck: what each moment its cards work asks. */
+const WHENS: Record<Extract<Task, { t: "when" }>["on"], Words> = {
+  seize: ["You seized the initiative", "Use nothing"],
+  pass: ["You passed the initiative", "Use nothing"],
+  play: ["Use all the pips?", "Keep the card"],
+  declare: ["You declared an ambition", "Use nothing"],
+  battle: ["After the battle", "Use nothing"],
+  tax: ["Pillager Gang", "Don't damage the city"],
+};
+
 /** What each task that can be stopped asks, and what stopping does. */
 const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   extra: ["Another action?", "Take no more actions"],
@@ -107,6 +117,13 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   beloved: ["Beloved", "Don't influence"],
   bold: ["Bold", "Influence no more cards"],
   gain: ["Ambitious", "Gain nothing"],
+  when: (t) => WHENS[t.on],
+  spare: (t) => ["Bliss Monger", `Provoke ${t.resource} Outrage`],
+  muster: ["Logistics Chief", "Move no more ships, then repair and build"],
+  hoard: ["Highborn", "Gain no more resources"],
+  riots: ["Tax Riots", "Tax no cities"],
+  strikes: ["Starport Strikes", "Build no more ships"],
+  scoring: (t) => ["Parade-Masters", `Score only first place in ${t.a}`],
   raid: ["Raid", "End the raid"],
   rob: ["Steal", "Steal nothing"],
   captives: ["Return Captives", "Return no more Captives"],
@@ -491,9 +508,62 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (c.card === "L25") return `Spend a Captive of ${whom(c.target!)} to secure`;
       const by = (x: Game["played"][number]) => (x.up || x.seat === seat ? cardName(x.card) : `${who(x.seat)}'s face-down card`);
       const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${courtTitle(g, g.court[c.target].card)}` : `by ${by(g.played[c.target])}`;
-      const what = [c.system !== undefined && `at ${at(c.system)}`, c.count !== undefined && `×${c.count}`, target].filter(Boolean).join(" ");
+      const what = [
+        c.system !== undefined && `at ${at(c.system)}`,
+        c.count !== undefined && (c.fuel === undefined ? `×${c.count}` : `for ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}`),
+        target,
+      ]
+        .filter(Boolean)
+        .join(" ");
       const cost = LIGHTS.includes(c.card) ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}` : "";
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
+    }
+    case "fetch":
+      return `Take ${courtName(c.card)} from the Court ${g.courtDiscard.some((x) => x.id === c.card) ? "discard pile" : "deck"}`;
+    case "use": {
+      const card = courtName(c.card);
+      switch (c.card) {
+        case "KC01":
+        case "KC06":
+          return c.system === undefined ? `${c.card === "KC01" ? "Smuggle: gain 1 material" : "Siphon: gain 1 fuel"}` : `Recruit a damaged ship at ${at(c.system)}`;
+        case "KC09":
+          return c.system === undefined ? `Discard ${card} to muster at my starports` : `Place ${ships({ fresh: c.fresh!, damaged: c.damaged! })} from ${at(c.system)} at ${at(c.to!)}`;
+        case "KC11":
+          return c.target === undefined ? "Hijack: gain 1 weapon" : `Hijack: steal 1 weapon from ${who(c.target)}`;
+        case "KC12":
+          return `Return Rival agents from ${courtTitle(g, g.court[c.target!].card)}`;
+        case "KC16":
+          return `Whisper: capture an agent of ${who(c.target!)}`;
+        case "KC18":
+          return `Replace ${who(g.buildings[c.system!][c.slot!]!.owner)}'s city at ${at(c.system!)}`;
+        case "KC20":
+          return `Discard ${card} to score ${c.ambition}`;
+        case "KC02":
+        case "KC07":
+          return `Discard ${card} to clear Rivals' ${c.card === "KC02" ? "material" : "fuel"}`;
+        case "KC04":
+          return `Discard ${card} to repair my ships`;
+        case "KC13":
+        case "KC14":
+          return `Discard ${card} for every pip`;
+        case "KC15":
+          return "Damage the city to tax it again";
+        case "KC17":
+        case "KC25":
+          return `Gain 1 ${c.card === "KC17" ? "psionic" : "relic"} with ${card}`;
+        case "KC19":
+          return `Discard ${card} to provoke no Outrage`;
+        case "KC21":
+          return `Secure the bottom Guild card with ${card}`;
+        case "KC22":
+          return `Discard ${card} to score second place too`;
+        case "KC23":
+          return `Place ${card} by my card, so nobody can Surpass`;
+        case "KC24":
+          return `Discard ${card} to gain resources and declare`;
+        default:
+          return "Tax all my cities"; // Tax Riots
+      }
     }
     case "captive":
       return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;

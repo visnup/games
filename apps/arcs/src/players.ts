@@ -202,7 +202,7 @@ export const STEPS = {
   },
   /** Mining and Shipping Interest's Prelude, gaining all it can: +1.7, +0.9 and +0.3 alone (40,000 games). */
   interests(g, d) {
-    return best(d, "prelude", (c) => c.count ?? null);
+    return best(d, "prelude", (c) => (c.count === undefined ? null : c.count + (c.fuel ?? 0)));
   },
   /** Silver-Tongues' Prelude, stealing: +0.4, +0.6 and +0.2 on top of the rest. */
   silver(g, d) {
@@ -324,6 +324,59 @@ export const STEPS = {
       const r = c.as ?? g.planet(c.system)!;
       return g.supply[r] && g.empty(p) ? want(g, r) : null;
     });
+  },
+  /**
+   * The second Court deck's powers and actions, where they plainly pay: +2.9, +2.9 and +3.8 points at
+   * 4, 3 and 2 players in games with that deck, one player with the step against a table without it
+   * (57,000, 76,000 and 109,000 games).
+   */
+  vaults(g, d) {
+    const p = g.players[d.seat];
+    const t = top(g);
+    const second = (a: Ambition) => g.markers.reduce((x, m) => x + (m.box === a ? m.second : 0), 0);
+    return (
+      best(d, "fetch", () => 0) ??
+      best(d, "use", (c) => {
+        const r = c.card === "KC02" || c.card === "KC01" ? "material" : "fuel";
+        switch (c.card) {
+          case "KC02":
+          case "KC07":
+            return g.players.reduce((x, q) => x + (q === p ? 0 : q.slots.filter((y) => y === r).length), 0) >= 2 ? 1 : null;
+          case "KC01":
+          case "KC06":
+            return c.system === undefined && g.empty(p) ? want(g, r) : null;
+          case "KC04":
+            return t.t === "when" && g.damaged[t.system!][d.seat] >= 3 ? 1 : null;
+          case "KC09":
+            return t.t === "when" && p.ships && g.berths(d.seat).length > 1 ? 1 : null;
+          case "KC11":
+            return g.empty(p) && c.target === undefined && p.guild.length < 3 ? 1 : null;
+          case "KC12": {
+            const { agents } = g.court[c.target!];
+            const rivals = agents.reduce((x, k, o) => x + (o === d.seat ? 0 : k), 0);
+            return agents[d.seat] ? rivals : null;
+          }
+          case "KC13":
+          case "KC14":
+            return (c.card === "KC14" ? g.lead!.pips : g.played.at(-1)!.card.pips) >= 3 ? 1 : null;
+          case "KC15":
+            return t.t === "when" && g.buildings[t.system!][t.slot!]!.owner !== d.seat ? 1 : null;
+          case "KC17":
+          case "KC25":
+            return g.empty(p) ? 1 : null;
+          case "KC18":
+            return want(g, g.planet(c.system!) ?? "weapon");
+          case "KC20":
+            return ahead(g, d.seat, c.ambition!) && !(c.ambition === "tyrant" && g.sits("KC28")) ? 1 : null;
+          case "KC22":
+            return t.t === "scoring" && second(t.a) > 0 && !(t.a === "tyrant" && g.sits("KC28")) ? 1 : null;
+          case "KC23":
+            return null;
+          default:
+            return 1; // KC16, KC19, KC21, KC24, KC28
+        }
+      })
+    );
   },
   /**
    * Shaper's Mythic: from a Cartel, make the taxed planet a type we want more than its own. +3.1 and
@@ -504,6 +557,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   battle: ["battle"],
   tax: ["tax"],
   nurture: ["nurture"],
+  vaults: ["use", "fetch"],
   mythic: ["mythic"],
   bold: ["influence"],
   influence: ["influence"],
