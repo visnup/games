@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Campaign } from "./campaign.ts";
-import { mulberry32 } from "./game.ts";
+import { Game, mulberry32 } from "./game.ts";
+import { redeal } from "./search.ts";
 
 test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck in another order", async () => {
   const { campaignSearch } = await import("./campaign-search.ts");
@@ -26,4 +27,23 @@ test("hidden state doesn't change Hard's picks: Rivals' hands and the Court deck
     checked++;
   }
   assert.ok(checked >= 3);
+});
+
+test("a redeal keeps the cards a seat has seen, and hides a Rival's written prophecy", () => {
+  const g = new Game({ players: 3, rng: mulberry32(4), leaders: true, artifacts: true });
+  for (let d = g.decision(); d && !d.options.some((o) => o.kind === "lead"); d = g.decision()) g.apply(d.options[0]);
+  const [a, b] = g.players[1].hand;
+  g.trove!.peeks = [{ by: 0, of: 1, cards: [a, b] }];
+  g.trove!.artifacts = [{ id: "KA10", seat: 1, resources: [], tucked: [], secret: "keeper", shown: false, adding: false, used: false, scored: [] }];
+  const size = g.players[1].hand.length;
+  const [mine, theirs] = [0, 2].map((seat) => Array.from({ length: 40 }, (_, i) => redeal(g, seat, i)));
+  for (const c of mine) {
+    assert.equal(c.players[1].hand.length, size);
+    assert.ok([a, b].every((x) => c.players[1].hand.includes(x)));
+    const cards = [...c.players.flatMap((p) => p.hand), ...c.discard].map((x) => `${x.number} ${x.suit}`);
+    assert.equal(new Set(cards).size, cards.length);
+  }
+  assert.ok(theirs.some((c) => !c.players[1].hand.includes(a)));
+  assert.ok(new Set(mine.map((c) => c.artifact("KA10")!.secret)).size > 1);
+  assert.ok(Array.from({ length: 9 }, (_, i) => redeal(g, 1, i)).every((c) => c.artifact("KA10")!.secret === "keeper"));
 });

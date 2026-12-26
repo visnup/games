@@ -5402,8 +5402,7 @@ export class Campaign extends Game {
       if (this.fate[seat] === "F4" && this.has(p, "F403")) this.advance(seat, 2);
       return;
     }
-    // uncomment with game.ts's
-    // if (c.kind === "repair" && !["ship", "city", "starport"].includes(c.piece)) this.log?.(`${seat} repairs ${c.piece} at ${name(c.system)}`);
+    if (c.kind === "repair" && !["ship", "city", "starport"].includes(c.piece)) this.log?.(`${seat} repairs ${c.piece} at ${name(c.system)}`);
     if (c.kind === "repair" && (c.piece === "imperial" || c.piece === "judged" || c.piece === "blight")) {
       const o = c.piece === "imperial" ? this.E : c.piece === "judged" ? this.judge(seat) : this.B;
       this.damaged[c.system][o]--;

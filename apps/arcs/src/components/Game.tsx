@@ -104,7 +104,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { leaders, lores = 1, campaign, kit, vaults, split } = settings;
+  const { leaders, lores = 1, campaign, kit, vaults, artifacts, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -221,9 +221,21 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             <option value="new">New (beta)</option>
           </select>
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label
+          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
+          title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+        >
           Leaders &amp; Lore
-          <input type="checkbox" className="size-4" checked={leaders && !campaign} disabled={campaign} onChange={(e) => set({ leaders: e.target.checked })} />
+          <select
+            className="rounded-lg bg-white/10 px-2 py-1 text-white"
+            value={!leaders || campaign ? "off" : artifacts ? "new" : "original"}
+            disabled={campaign}
+            onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}
+          >
+            <option value="off">Off</option>
+            <option value="original">Original</option>
+            <option value="new">New (beta)</option>
+          </select>
         </label>
         {leaders && !campaign && (
           <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75">
@@ -287,6 +299,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               campaign,
               kit: campaign && kit,
               vaults: !campaign && vaults,
+              artifacts: !campaign && leaders && artifacts,
               split,
               card,
               hints,

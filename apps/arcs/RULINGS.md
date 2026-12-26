@@ -409,6 +409,51 @@ The engine departs from the judge on two:
 - War Propaganda, secured, steals a Weapon card or takes one from the discard pile. It searches the deck only when neither has one. Taking a card isn't securing it.
 - Voice of Triumph can't end the game. A player can declare the ambition again.
 
+## The new leaders and artifacts
+
+A game made with `artifacts` uses Lost Vaults & Fated Leaders' setup, its 11 artifacts (`KA01` to `KA11`) and the 6 new leaders who aren't Fated (`LEAD17` to `LEAD22`). The judges ruled on 17 sets of questions about them on 2026-12-26. The kit has no FAQ, so these are readings from the texts. Each card's tests are in `src/artifacts.test.ts`.
+
+The user ruled on three on 2026-12-26:
+
+- **The Monolith** (KA04): a raid can't take one tucked card on its own. It takes the whole artifact for 3 keys. The judge left this open.
+- **Ancient Prophecy** (KA10): 0 becomes the chapter's number, so the bonus alone can win ("act like you have +3 Captives"). The judge said a player with none of the thing can't qualify (rule 6.2.1.2).
+- **Emperor's Writ** (KA08): its player discards it in the cleanup after they use it. Unused, it stays. The judge discarded it at the end of Chapter 1 either way.
+
+The engine departs from the judge on one more. The judge said a raid can't take an artifact, since rule 7.7.5 names only resources and Guild cards. Every artifact prints a raid cost of 3 keys, and three say what happens when a player steals them. So a raid takes one for 3 keys.
+
+**Setup**
+
+- Each player draws from all 22 leaders. The picks and the artifacts stay hidden until everyone has picked.
+- A player who gathers support picks any card in the stack. The rest of the stack goes to the action discard pile. The gathered card is on top of the 6 dealt in Chapter 1. A 2-player mulligan redraws as many cards as the player holds.
+- With more than 1 lore card each, the row holds enough for everyone. Each player searches the archives once, then drafts the rest from the row. This is our choice: the kit has no such option.
+- With 5 players the stack has 3 cards, since the hands leave no more. This is our choice too.
+- The holder writes Ancient Prophecy's ambition at the end of setup. The card gives no time.
+
+**Artifacts**
+
+- An artifact isn't a Guild card. Sworn Guardians don't protect one, and Silver-Tongues can't steal one. A discarded one leaves the game.
+- A declaration by any means triggers "when you declare an ambition". The player picks the order.
+- Jade Box's resources count for ambitions. Nothing spends, steals or discards them ("cannot be removed"). The thief picks which one stays.
+- The Monolith's tucked cards count by suit, for ambitions and for Weapon icons. Their abilities do nothing. Outrage doesn't discard them.
+- Hegemon's Scepter influences on any cards, the same one again included. The chapter's number is the most.
+- Void Key damages every ship on the map. Its player's own destroyed ships go home.
+- Crystal Egg and Soul Waters gain and steal in any mix, from any Rivals. Glass Diadem returns exactly the chapter's number, or all the Rival has.
+- Emperor's Crown holds the highest of the 3 markers while nobody has placed it. Its player may place that one or the highest Available one.
+- Emperor's Writ takes the marker just placed. That ambition is then undeclared. Undeclared ambitions count as scored in cleanup, so Captives and Trophies go home.
+- Herald's Trumpet scores in full, city Power included. An ambition it scored counts as scored in cleanup. Its win goes to the earlier in turn order on a tie.
+- Ancient Prophecy may add to its ambition each time that scores.
+
+**Leaders**
+
+- Imperator taxes each Loyal city not yet taxed this turn. It spends no pip.
+- Creative counts a covered lead card as 0.
+- Pretentious, Rigid and Pompous discard before the Prelude. A player with no resource discards nothing ("When you Copy, you must", where Generous says "To declare").
+- Scrappy counts hits either side took, from intercepts and self-hits too.
+- Messy stops only Construction pips. A Copy of a Construction card spends one.
+- Oracle may name any number from 1 to 7. The Rival picks which matching card to give. The Oracle may give the same card back.
+- Efficient repeats the Copy's first action, with other details if its player likes. It costs no pip.
+- Crafty's card stays in hand.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:

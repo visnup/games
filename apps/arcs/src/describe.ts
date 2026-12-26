@@ -1,10 +1,11 @@
 import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
-import { type Card, FAITHFUL } from "./cards.ts";
+import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
 import { type Choice, type Game, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
+import { ARTIFACTS, VAULTS_LEADERS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE } from "./map.ts";
 
@@ -51,7 +52,14 @@ export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) =>
     if (to !== viewer) return `Give a card to ${who(to)}`;
   }
   if (c.kind === "play" && c.mode === "copy") return "Copy with a card face down";
-  if (c.kind === "seize" && c.card) return "Seize the initiative with a card face down";
+  if (g.stack.at(-1)?.t === "heir") return "Pick a leader";
+  if (c.kind === "prophesy") return "Write down an ambition";
+  if (c.kind === "slip") {
+    const t = g.stack.at(-1)!;
+    if (!("to" in t)) return "Take an action card";
+    if (t.to !== viewer) return `Give a card to ${who(t.to as number)}`;
+  }
+  if (c.kind === "seize" && c.card && !c.reveal) return "Seize the initiative with a card face down";
   return null;
 }
 
@@ -59,8 +67,8 @@ const NAMED = NAMES as Record<string, string>;
 /** An Act's name, like "Act II". */
 export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
 
-/** A leader's or lore card's name. A two-sided card goes by its front. */
-export const cardTitle = (id: string) => [...LEADERS, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
+/** A leader's, artifact's or lore card's name. A two-sided card goes by its front. */
+export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ARTIFACTS, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
 
 /** A Court card's name by id, from wherever it is in `g`. */
 const named = (g: Game, id: string) => faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
@@ -111,12 +119,26 @@ const WHENS: Record<Extract<Task, { t: "when" }>["on"], Words> = {
 
 /** What each task that can be stopped asks, and what stopping does. */
 const STOPS: { [K in Task["t"]]?: Ask<K> } = {
+  heir: (t, g) => [`Pick a leader. Your artifact is ${cardTitle(g.trove!.offers[t.seat].artifact)}`, ""],
+  archives: ["Search the archives", ""],
+  gathering: ["Take an action card", ""],
+  prophesy: ["Ancient Prophecy: write down an ambition", ""],
+  prophecy: (t) => [`Ancient Prophecy: ${t.a}`, "Don't add to it"],
+  placing: ["Emperor's Crown", "Declare with the highest Available marker"],
+  lobby: (t) => [`Hegemon's Scepter: ${t.n} left`, "Influence no more cards"],
+  reap: (t, g) => [`${t.r === "relic" ? "Crystal Egg" : "Soul Waters"}: ${t.n} of ${g.chapter} left`, `Take no more ${t.r}`],
+  repatriate: (t) => [`Glass Diadem: return ${t.n} more`, ""],
+  keep: ["Jade Box: keep which resource?", ""],
+  tithe: ["Discard a resource", ""],
+  inquire: ["Prescient: ask for a card?", "Ask for nothing"],
+  yield: (t, _, who) => [`Give ${who(t.to)} a card`, ""],
+  return: (t, _, who) => [`Give ${who(t.to)} any card`, ""],
   extra: ["Another action?", "Take no more actions"],
   catapult: (t, g) => ["Keep moving?", `Stop at ${place(t.at, g)}`],
   sprint: ["Sprinter Drives", "Move no more ships"],
   beloved: ["Beloved", "Don't influence"],
   bold: ["Bold", "Influence no more cards"],
-  gain: ["Ambitious", "Gain nothing"],
+  gain: (t) => [t.of ? "Scrappy" : "Ambitious", "Gain nothing"],
   when: (t) => WHENS[t.on],
   spare: (t) => ["Bliss Monger", `Provoke ${t.resource} Outrage`],
   muster: ["Logistics Chief", "Move no more ships, then repair and build"],
@@ -289,6 +311,8 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   homestead: /^(Settle at) (.*)$/,
   idol: /^(Wake) (.*)$/,
   influence: /^(Influence) (.*)$/,
+  inquire: /^(Ask .* for) (.*)$/,
+  keep: /^(Keep) (.*)$/,
   levy: /^(Levy a ship from) (.*)$/,
   liberate: /^(Return .* city at) (.*)$/,
   lodge: /^(Put the Golem on) (.*)$/,
@@ -302,6 +326,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   outrage: [/^(.*) Outrage$/, "Outrage", "$1"],
   parade: /^(Parade ships to) (.*)$/,
   passage: /^(Open the Twisted Passage at) (.*)$/,
+  pilfer: [/^Steal (.*) from (.*?)( ⚷+)$/, "Steal from $2", "$1$3"],
   pilgrim: /^(Move a Pilgrim from .* to) (.*)$/,
   pilgrimage: /^(Go on pilgrimage with) (.*)$/,
   place: /^(Place an agent on|Take their agent from) (.*)$/,
@@ -311,6 +336,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   portal: /^(Hide the Portal at) (.*)$/,
   prelude: /^(Use .*, discarding my|Use .* (?:at|on|by|to declare)|Use .*(?= ×)|Use|Spend|Discard) (.*)$/,
   prepare: /^(Prepare the Planet Hammer at) (.*)$/,
+  prophesy: /^(Write down) (.*)$/,
   prune: /^(Prune my .* at) (.*)$/,
   purge: /^(Purge the Blight from) (.*)$/,
   raise: /^(Raise a Free .* at) (.*)$/,
@@ -321,6 +347,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   release: /^(Release my Captives at) (.*)$/,
   relics: /^(Return) (.*)$/,
   repair: /^(Repair) (.*)$/,
+  repatriate: /^(Return) (.*)$/,
   reprisal: /^(Reprisal in) (.*)$/,
   requisition: /^(.* Imperial ship at) (.*)$/,
   resolve: /^(Resolve) (.*)$/,
@@ -339,6 +366,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   settle: [/^Place a (.*) at (.*)$/, "Place at $2", "$1"],
   shed: /^(Discard) (.*)$/,
   shelf: /^(Put it under) (.*)$/,
+  slip: /^(Take|Give .*? my) (.*)$/,
   smite: /^(Destroy the damaged ships at) (.*)$/,
   snatch: /^(Take) (.*)$/,
   sow: /^(Sow .* Outrage on) (.*)$/,
@@ -362,7 +390,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   toss: /^(Discard) (.*)$/,
   trade: [/^Trade (.*) at (.*)$/, "Trade at $2", "$1"],
   upgrade: [/^Build a (.*) as (.*)$/, "Build as $2", "$1"],
-  use: /^(Recruit a damaged ship at|Return Rival agents from|Replace .* at|Place .* at|Discard .* to score|Hijack: steal 1 weapon from|Whisper: capture an agent of) (?!second place)(.*)$/,
+  use: /^(Add to Jade Box:|Discard Glass Diadem to return pieces from|Recruit a damaged ship at|Return Rival agents from|Replace .* at|Place .* at|Discard .* to score|Hijack: steal 1 weapon from|Whisper: capture an agent of) (?!second place)(.*)$/,
   withdraw: /^(Return) (.*)$/,
   witness: /^(Move a Witness from .* to) (.*)$/,
   worship: /^(Give up my city at) (.*)$/,
@@ -429,7 +457,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "pass":
       return "Pass";
     case "seize":
-      return c.card ? `Seize the initiative with ${cardName(c.card)}` : "Don't seize";
+      return c.card ? `Seize the initiative ${c.reveal ? "by revealing" : "with"} ${cardName(c.card)}` : "Don't seize";
     case "mulligan":
       return c.redraw ? "Redraw my hand" : "Keep my hand";
     case "tax": {
@@ -488,6 +516,22 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
+    case "pilfer":
+      return `Steal ${cardTitle(c.artifact)} from ${who(c.from)}${keys(g, 3)}`;
+    case "keep":
+      return `Keep ${c.resource}`;
+    case "gather":
+      return "Gather support: discard a random lore card for an action card";
+    case "slip": {
+      const t = g.stack.at(-1)!;
+      return "to" in t ? `Give ${who(t.to as number)} my ${cardName(c.card)}` : `Take ${cardName(c.card)}`;
+    }
+    case "prophesy":
+      return `Write down ${c.ambition}`;
+    case "inquire":
+      return `Ask ${who(c.of)} for ${c.suit ?? `a ${c.number}`}`;
+    case "repatriate":
+      return `Return ${c.piece === undefined ? `a Captive of ${who(c.owner)}` : trophy(g, c.piece, c.owner, who)}`;
     case "take":
       return `Take ${g.players[c.from].guild[c.card].name} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
     case "discard":
@@ -504,6 +548,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "gate":
       return `Into ${at(c.system)}`;
     case "prelude": {
+      if (c.card === "KA09" && !c.ambition) return "Use Herald's Trumpet to score";
       if (c.clear) return `Discard ${cardTitle(c.card)} to clear my Outrage`;
       if (c.ambition) return `Use ${cardTitle(c.card)} to declare ${c.ambition}`;
       if (c.card === "L24") return `Spend ${trophy(g, c.slot!, c.target!, whom)} to influence`;
@@ -561,6 +606,26 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
           return `Discard ${card} to score second place too`;
         case "KC23":
           return `Place ${card} by my card, so nobody can Surpass`;
+        case "KA01":
+          return `Add to Jade Box: ${c.resource}`;
+        case "KA02":
+          return "Discard Hegemon's Scepter to clear my Outrage and influence";
+        case "KA03":
+          return "Discard Void Key to damage every ship";
+        case "KA04":
+          if (!c.scrap) return "Tuck the Court deck's bottom Guild card under The Monolith";
+          return g.artifact("KA04")!.tucked.length ? "Scrap The Monolith to take its tucked Guild cards" : "Scrap The Monolith, with nothing under it";
+        case "KA05":
+        case "KA06":
+          return `Discard ${cardTitle(c.card)} to gain or steal up to ${g.chapter} ${c.card === "KA05" ? "relic" : "psionic"}`;
+        case "KA07":
+          return "Declare with the Crown's marker";
+        case "KA08":
+          return "Place the marker on Emperor's Writ";
+        case "KA10":
+          return g.artifact("KA10")!.shown ? `Add ${g.chapter} to it` : `Reveal it to add ${g.chapter}`;
+        case "KA11":
+          return `Discard Glass Diadem to return pieces from ${who(c.target!)}`;
         case "KC24":
           return `Discard ${card} to gain resources and declare`;
         default:
@@ -1065,12 +1130,14 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
     .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
+    .replace(/ (peeks at|asks) (\d)(.*)/, (_, verb, seat, rest) => ` ${verb} ${who(+seat)}${rest.replace(/ (\d)$/, " a $1")}`)
+    .replace(/ reveals (\d)([A-Z][a-z]+)$/, (_, number, suit) => ` reveals ${number} ${SUITS.find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`)
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
     .replace(/ repairs (.+) at /, (_, piece) => ` repairs ${REPAIRS[piece] ?? `a ${piece}`} at `)

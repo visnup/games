@@ -1,4 +1,4 @@
-import { type Ambition, AMBITIONS } from "./cards.ts";
+import { type Ambition, AMBITIONS, type Card } from "./cards.ts";
 import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
@@ -56,7 +56,8 @@ const top = (g: Game) => g.stack[g.stack.length - 1];
 /**
  * Each leader's and lore card's win rate less the average, in points, at 5, 4, 3 and 2 players: Hard in
  * every seat, drafting at random from the base game's and the pack's cards (`scripts/lore.ts`, 100,000
- * games each, 2026-12-24). With 2 lore cards each the values are about the same.
+ * games each, 2026-12-24). LEAD17 to LEAD22 are from 15,000 to 35,000 games with artifacts
+ * (`--artifacts`, 2026-12-26). With 2 lore cards each the values are about the same.
  */
 export const WORTH: Record<string, [number, number, number, number]> = {
   LEAD01: [2.8, 4.2, 4.8, 3.7],
@@ -75,6 +76,12 @@ export const WORTH: Record<string, [number, number, number, number]> = {
   LEAD14: [0.8, 0.1, -0.1, 5.5],
   LEAD15: [2.7, 2.0, 3.7, 7.0],
   LEAD16: [-1.4, -0.6, 2.3, 2.3],
+  LEAD17: [-6.8, -7.6, -9.1, -17.4],
+  LEAD18: [-6.3, -7.5, -8.9, -4.5],
+  LEAD19: [5.9, 9.2, 7.8, 9.1],
+  LEAD20: [0.3, -0.5, 0.9, 10.4],
+  LEAD21: [-2.9, 2.0, 1.5, 3.3],
+  LEAD22: [-8.2, -8.7, -8.7, -3.4],
   L01: [2.2, 2.5, 2.1, 1.0],
   L02: [-1.1, -1.7, -1.7, -1.1],
   L03: [-1.4, -1.7, -2.1, -2.9],
@@ -106,6 +113,60 @@ export const WORTH: Record<string, [number, number, number, number]> = {
 };
 
 export const STEPS = {
+  /**
+   * The new leaders' and artifacts' choices. In games with them, one player against a table of the
+   * default, at 4, 3 and 2 players (20,000 to 40,000 games each, ±0.6). An extra action card over a
+   * lore card: +4.6, +6.7 and +6.9 points. Oracle's Prescient: +0.6, +1.9 and +4.3. Holding Herald's
+   * Trumpet, using it when we win at once or gain 8 Power on every Rival: -4.0 to +4.4 at 4.
+   * Ancient Prophecy for Keeper over Tyrant: +0.6 to +5.5 at 4. Emperor's Writ and Glass Diadem
+   * lost points at every threshold tried, and Crafty gained none.
+   */
+  trove(g, d) {
+    if (!g.trove) return undefined;
+    const { seat } = d;
+    const t = top(g);
+    const low = (c: Card) => -(10 * KEEP.indexOf(c.suit) + c.number);
+    return (
+      best(d, "gather", () => 0) ??
+      best(d, "slip", (c) => (t.t === "gathering" ? 3 * c.card.pips + c.card.number : low(c.card))) ??
+      best(d, "prophesy", (c) => (c.ambition === "keeper" ? 1 : 0)) ??
+      best(d, "inquire", (c) => (g.players[c.of].hand.length > 1 && c.suit === "aggression" ? g.players[c.of].hand.length : null)) ??
+      best(d, "pilfer", () => 0) ??
+      best(d, "keep", (c) => want(g, c.resource)) ??
+      best(d, "repatriate", (c) => (c.owner === seat ? 1 : 0) + (declared(g).includes(c.piece === undefined ? "tyrant" : "warlord") ? 2 : 0)) ??
+      best(d, "prelude", (c) => {
+        if (c.card !== "KA09") return null;
+        const after = g.clone();
+        after.log = undefined;
+        after.apply(c);
+        after.decision();
+        if (after.over) return after.winner === seat ? 100 : null;
+        const gains = after.players.map((q) => q.power - g.players[q.seat].power);
+        const net = gains[seat] - Math.max(...gains.filter((_, o) => o !== seat));
+        return net >= 8 ? net : null;
+      }) ??
+      best(d, "use", (c) => {
+        switch (c.card) {
+          case "KA01":
+            return want(g, c.resource!);
+          case "KA02":
+            return g.chapter >= 3 ? 1 : null;
+          case "KA03":
+            return g.damaged.reduce((x, row) => x + row.reduce((y, k, o) => y + (o < g.n ? (o === seat ? -k : k) : 0), 0), 0) >= 2 ? 1 : null;
+          case "KA04":
+            return c.scrap ? 0 : 1;
+          case "KA05":
+          case "KA06":
+            return want(g, c.card === "KA05" ? "relic" : "psionic") > 1 ? 1 : null;
+          case "KA07":
+          case "KA10":
+            return 1;
+          default:
+            return null; // KA08, KA11
+        }
+      })
+    );
+  },
   /**
    * Draft the leader or lore card worth the most at this player count. Against the league with
    * Leaders & Lore, +10.2, +8.6 and +9.8 points at 4, 3 and 2 players for Medium, and +11.0, +7.6
@@ -259,8 +320,16 @@ export const STEPS = {
   annex(g, d) {
     return best(d, "annex", (c) => (g.buildings[c.system][c.slot]!.kind === "city" ? 2 : 1));
   },
-  /** Build a city, on the planet whose resource we want most. */
+  /**
+   * Build a city, on the planet whose resource we want most. The Imperator's starports uncover its
+   * building slots, so it builds one first: holding it went from -13.0, -16.6 and -23.1 points
+   * against the table to +5.0, +7.3 and +6.8 at 4, 3 and 2 players (12,000 to 22,000 games each).
+   */
   city(g, d) {
+    if (g.is(d.seat, "LEAD17")) {
+      const i = best(d, "build", (c) => (c.piece === "starport" ? 0 : null));
+      if (i !== undefined) return i;
+    }
     return best(d, "build", (c) => (c.piece === "city" ? want(g, g.planet(c.system)!) : null));
   },
   /**
@@ -373,7 +442,7 @@ export const STEPS = {
           case "KC23":
             return null;
           default:
-            return 1; // KC16, KC19, KC21, KC24, KC28
+            return c.card.startsWith("KA") ? null : 1; // KC16, KC19, KC21, KC24, KC28
         }
       })
     );
@@ -535,6 +604,7 @@ export type StepName = keyof typeof STEPS;
 
 /** The kinds of option each step can pick, so `heuristic` skips a step a decision has none of. */
 const PICKS: Record<StepName, Choice["kind"][]> = {
+  trove: ["gather", "slip", "prophesy", "inquire", "pilfer", "keep", "repatriate", "prelude", "use"],
   draft: ["draft"],
   declare: ["lead"],
   lead: ["lead"],

@@ -33,7 +33,7 @@ export function how(c: Choice) {
       "Lead"
     );
   if (c.kind === "play") return `${c.mode[0].toUpperCase()}${c.mode.slice(1)}`;
-  return "Seize";
+  return c.kind === "seize" && c.reveal ? "Reveal" : "Seize";
 }
 
 /** A Flagship board's slot. */

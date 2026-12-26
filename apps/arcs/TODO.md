@@ -18,7 +18,6 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
    - A push that changes the engine refuses picks from pages opened before it. Such a page reloads. Between Convex's deploy and Vercel's, a reload brings the old page back. Nobody has measured how long that lasts.
    - A field of `Game` that keeps its name and changes its meaning would carry over wrong, and nothing catches it.
    - The `fixed` flag on Leaders & Lore games can go: the first frozen engine plays the games without it. Check that none of them is unfinished with its starting resources still to place.
-   - With the next engine change, uncomment the two repair log lines in `src/game.ts` and `src/campaign.ts`. The table's log then says a repair the engine makes as the only option. Alone, they'd need a freeze.
 2. **A smoke test of the live site.** `pnpm smoke` deals a bot game on arcs.place, makes 5 picks, reloads, then deletes the game. It passed there on 2026-12-25, in 7 s, and left nothing behind. The user asked on 2026-12-25 to use it sparingly for now. So run it by hand, only after a push that changes how a game starts, saves, or plays online. Next: decide later whether anything should run it on its own.
 3. **Asynchronous play.** The user asked on 2026-12-23 for what makes a game over days easier or nicer. A Fable review shaped the order. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
    - **Your turn: a notification.** The user called notifications important on 2026-12-23. A browser notification shows when the turn comes back to you while the tab is in the background. Ask for permission when the player turns notifications on. Safari on an iPhone shows none.
@@ -231,21 +230,20 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **Open conflicts.** [`docs/beyond-the-reach.md`](docs/beyond-the-reach.md) lists them. A ruling settles each before its card goes in.
 3. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
-   - A single game gets a "Lost Vaults & Fated Leaders" heading. Proposed switches under it, which the user hasn't confirmed: New leaders & artifacts (it replaces Leaders & Lore), Map feature and Politics card.
+   - A single game's menus say Original and New (beta), as for the Court deck and Leaders & Lore. Proposed for the rest, which the user hasn't confirmed: Map feature and Politics card.
    - A campaign's "Campaign Kit One (beta)" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates get a "Beyond the Reach & Halls of Power" switch.
 4. **Kit Three's base-game content,** each card with a test, from `rules/kit-three.md`. Fable reviewed this order on 2026-12-26. Each slice is a lobby option, off by default. `scripts/bench.ts` runs before and after each one, and today's games must not change.
-   1. The new Court deck. The lobby's "Court deck" menu lists Original, the default, and New (beta).
-   2. A card kind of their own for artifacts, so nothing treats them as Guild cards.
-   3. The 11 artifacts, one dealt to each player (medium to large). Six change ambition markers.
-   4. The two-leader pick, Search the Archives, and the six leaders who aren't Fated (medium). They get a lobby option of their own beside Leaders & Lore (the user, 2026-12-26).
-   5. The six Politics cards (medium).
-   6. The Current, the Psionic Storm and Lost Vaults (medium).
-   7. The four Fated Leaders (large). They use campaign rules the base engine lacks, and name markers the kit doesn't print.
-   8. The Void (large). A planet becomes a gate mid-game, and `src/map.ts` fixes both as constants.
-5. **Hidden information in Kit Three.** Pragmatic Politics' revealed card, Ancient Prophecy's secret ambition and the Lightbringer's scrapped cards each need a line in `redeal` and a case in `src/hidden.test.ts`.
+   1. The six Politics cards (medium).
+   2. The Current, the Psionic Storm and Lost Vaults (medium).
+   3. The four Fated Leaders (large). They use campaign rules the base engine lacks, and name markers the kit doesn't print.
+   4. The Void (large). A planet becomes a gate mid-game, and `src/map.ts` fixes both as constants.
+5. **Hidden information in Kit Three.** Pragmatic Politics' revealed card and the Lightbringer's scrapped cards each need a line in `redeal` and a case in `src/hidden.test.ts`.
 6. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
 7. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
-8. **Bots and online for the kits.** `WORTH` values and `fated` steps for new leaders, artifacts and Fates. `redeal` for Spies, Dance Partners and tucked cards. Refit the models. Lobby options, words, map tokens and card images.
+8. **Bots and online for the kits.** `WORTH` values and `fated` steps for the Fated Leaders and the new Fates. `redeal` for Spies and Dance Partners. Refit the models. Lobby options, words, map tokens and card images.
+   - Hard plays the Imperator badly: holding it is worth -7.6, -9.1 and -17.4 points at 4, 3 and 2 players. Its action model never saw a leader who needs starports first. Try Medium's rule in Hard.
+   - The Schemer and the Poet lose 3 to 9 points in Hard's hands. Neither bot weighs the resource they discard to play a card.
+   - Medium never uses Emperor's Writ or Glass Diadem.
 
 ## Later
 

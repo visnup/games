@@ -348,12 +348,12 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
   await a.getByRole("group", { name: "Bot level" }).first().getByRole("button", { name: "Hard" }).click();
-  await a.getByLabel("Leaders & Lore").check();
+  await a.getByLabel("Leaders & Lore").selectOption("New (beta)");
   await expect(a.getByLabel("Hint button")).toBeChecked();
   await b.goto(url);
   await expect(a.getByLabel("Hint button")).not.toBeChecked();
   await expect(b.getByRole("button", { name: "Hard", pressed: true })).toHaveCount(1);
-  await expect(b.getByLabel("Leaders & Lore")).toBeChecked();
+  await expect(b.getByLabel("Leaders & Lore")).toHaveValue("new");
   await b.getByLabel("Lore cards each").selectOption("3");
   await expect(a.getByLabel("Lore cards each")).toHaveValue("3");
   await a.getByLabel("Setup card").selectOption("Frontiers");
@@ -379,6 +379,17 @@ test("the new Court deck deals its own cards", async ({ page }) => {
   await page.getByLabel("Court deck").selectOption("New (beta)");
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.locator('img[src^="/kit/KC"]')).toHaveCount(4);
+});
+
+test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) => {
+  await page.goto(`/${randomUUID()}`);
+  await page.getByLabel("Leaders & Lore").selectOption("New (beta)");
+  await page.getByRole("button", { name: /^Start/ }).click();
+  await expect(page.getByText(/Your artifact is/)).toBeVisible();
+  const leaders = page.locator(".option");
+  await expect(leaders).toHaveCount(2);
+  await leaders.first().click();
+  await expect(page.getByText(/takes/)).not.toHaveCount(0);
 });
 
 test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {

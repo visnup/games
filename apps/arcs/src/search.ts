@@ -3,7 +3,7 @@ import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, OPTION, rows } from "./learned.ts";
 import type { Campaign } from "./campaign.ts";
-import { byHand, type Card } from "./cards.ts";
+import { AMBITIONS, byHand, type Card } from "./cards.ts";
 import type { Court } from "./court.ts";
 import { chance } from "./chance.ts";
 import { defaultPolicy } from "./players.ts";
@@ -28,12 +28,16 @@ export function redeal(g: Game, seat: number, seed: number) {
   const seen = new Set(c.seen);
   // sorted first, so a redeal depends on what's hidden, not where
   // a Mandate's back names its owner, so everyone knows who still holds one
+  const known = new Set((c.trove?.peeks ?? []).filter((x) => x.by === seat).flatMap((x) => x.cards));
+  const kept = (x: Card) => !!x.mandate || known.has(x);
   const down = c.played.filter((x) => !x.up && x.seat !== seat && !x.card.mandate);
-  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !x.mandate))), ...c.discard.filter((x) => !seen.has(x)), ...down.map((x) => x.card)].sort(byCard), c.rng);
-  for (const p of c.players) if (p.seat !== seat) p.hand = [...pool.splice(0, p.hand.filter((x) => !x.mandate).length), ...p.hand.filter((x) => x.mandate)];
+  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !kept(x)))), ...c.discard.filter((x) => !seen.has(x)), ...down.map((x) => x.card)].sort(byCard), c.rng);
+  for (const p of c.players) if (p.seat !== seat) p.hand = [...pool.splice(0, p.hand.filter((x) => !kept(x)).length), ...p.hand.filter(kept)];
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
   for (const x of down) x.card = pool.shift()!;
   c.courtDeck = shuffle(c.courtDeck.toSorted(byId), c.rng);
+  const prophecy = c.artifact("KA10");
+  if (prophecy?.secret && !prophecy.shown && prophecy.seat !== seat) prophecy.secret = AMBITIONS[Math.floor(c.rng() * AMBITIONS.length)];
   const k = c as Partial<Campaign>;
   if (k.loreDeck) k.loreDeck = shuffle(k.loreDeck.toSorted(byId), c.rng);
   // nobody knows the Pathfinder's Portal, only what the Clues say
@@ -86,7 +90,7 @@ export function search(k: number, deals: number, cards: number, rest: number, mo
       const others = [...d.options.keys()].filter((i) => i !== first).sort((a, b) => s[b] - s[a]);
       return [first, ...others].slice(0, cards);
     }
-    if (!isAction(d)) return d.options[0].kind === "draft" || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
+    if (!isAction(d)) return ["draft", "slip", "prophesy"].includes(d.options[0].kind) || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
     const which = candidates(g, d, pick);
     const xs = actionRows(g, d, pick, which);
     const s = scoreFast(model, xs, xs[0].length - ACTION);

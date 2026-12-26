@@ -15,6 +15,8 @@
 - 2026-12-24, Easy's rule against out-and-back moves, tried on Medium: it lost 0.9, 2.6 and 2.3 points against the league at 4, 3 and 2 players, and 0.6, 2.1 and 2.7 with Leaders & Lore (40,000 games each, ±0.7).
 
 - 2026-12-26: the new Court deck. Medium's `vaults` step gained 2.9, 2.9 and 3.8 points at 4, 3 and 2 players, one player with it against a table without it (57,000, 76,000 and 109,000 games). Hard needed no change: with that deck it won 48.3%, 64.1% and 84.1% against Mediums at 4, 3 and 2 players (about 3,800 games each).
+- 2026-12-26: the new leaders and artifacts. Medium got a `trove` step, measured with one player against a table of the default (±0.6). An extra action card gained 4.6, 6.7 and 6.9 points over a lore card at 4, 3 and 2 players. Herald's Trumpet's holder went from -4.0 to +4.4 at 4 players by using it only to win at once or to gain 8 Power on every Rival. Writing Keeper on Ancient Prophecy beat Tyrant by 4.9 points at 4 players. Emperor's Writ and Glass Diadem lost points at every threshold tried, so Medium never uses them. Crafty's reveal gained nothing. The Imperator builds starports before cities: its holder went from -13.0, -16.6 and -23.1 points to +5.0, +7.3 and +6.8. A Schemer who never Surpasses while holding a resource fell from -13.1 to -22.6.
+- 2026-12-26: Hard needed no change for the artifacts. With them it won 47.9%, 64.9% and 83.4% against Mediums at 4, 3 and 2 players (about 9,000 games each).
 
 ## The guide
 

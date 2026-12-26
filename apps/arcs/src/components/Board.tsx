@@ -12,6 +12,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
 import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
+import type { Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
@@ -1129,10 +1130,10 @@ function Seats({
                 {p.hand.length}
                 {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
               </span>
-              {(["ship", "starport", "agent"] as const).map((kind) => (
-                <span key={kind} className="count" data-tip={`${p[`${kind}s`]} ${kind}s left in supply`}>
-                  {kind === "starport" ? <Building kind="starport" color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
-                  {p[`${kind}s`]}
+              {(["ship", p.leader === "LEAD17" ? "city" : "starport", "agent"] as const).map((kind) => (
+                <span key={kind} className="count" data-tip={`${count(p[SUPPLY[kind]], kind)} left in supply`}>
+                  {kind === "starport" || kind === "city" ? <Building kind={kind} color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
+                  {p[SUPPLY[kind]]}
                 </span>
               ))}
               <Spoils game={game} seat={p.seat} who={who} />
@@ -1165,6 +1166,7 @@ function Seats({
                 ))}
               </div>
             )}
+            {game.trove && <Artifacts game={game} trove={game.trove} seat={p.seat} you={you} />}
             {p.guild.length > 0 && (
               <div className="mt-1 text-xs opacity-75">
                 {p.guild.map((c, i) => (
@@ -1205,6 +1207,59 @@ function Stock({ rs }: { rs: readonly ResourceType[] }) {
       {rs.filter((x) => x === r).length}
     </span>
   ));
+}
+
+const SUPPLY = { ship: "ships", city: "cities", starport: "starports", agent: "agents" } as const;
+
+/** The artifacts `seat` holds with what's on them, and the cards `you` have seen in their hand. Until everyone reveals, only you see yours. */
+function Artifacts({ game, trove, seat, you }: { game: Game; trove: Trove; seat: number; you: number }) {
+  const own = seat === you && trove.offers[seat]?.artifact;
+  const held = trove.artifacts.filter((a) => a.seat === seat);
+  const seen = trove.peeks.flatMap((x) => (x.by === you && x.of === seat && you !== seat ? x.cards : []));
+  const still = [...new Set(seen)].filter((c) => !game.seen.includes(c)).sort(byHand);
+  return (
+    <div className="mt-1 text-xs empty:hidden">
+      {own && <CourtName name={cardTitle(own)} />}
+      {held.map((a, i) => (
+        <span key={a.id}>
+          {i > 0 && ", "}
+          <CourtName name={cardTitle(a.id)} />
+          {a.resources.length > 0 && (
+            <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip="On Jade Box">
+              <Stock rs={a.resources} />
+            </span>
+          )}
+          {a.tucked.length > 0 && (
+            <>
+              {" ("}
+              {a.tucked.map((c, k) => (
+                <span key={c.id}>
+                  {k > 0 && ", "}
+                  <CourtName name={c.name} />
+                </span>
+              ))}
+              )
+            </>
+          )}
+          {a.secret && (a.shown || seat === you) && (
+            <span data-tip={a.shown ? "The ambition written down" : "The ambition written down, which only you see"}>
+              {" "}
+              <AmbitionIcon a={a.secret} className="size-4" />
+            </span>
+          )}
+          {game.markers
+            .filter((m) => m.on === a.id || (a.id === "KA07" && game.crowned(m) !== null))
+            .map((m, k) => (
+              <span key={k} className="opacity-75" data-tip="The ambition marker on it">
+                {" "}
+                <Payout m={m} n={game.n} />
+              </span>
+            ))}
+        </span>
+      ))}
+      {still.length > 0 && <div className="opacity-75" data-tip="Cards you've seen in their hand this chapter">{`Seen in hand: ${still.map((c) => `${c.number} ${c.suit}`).join(", ")}`}</div>}
+    </div>
+  );
 }
 
 /** The resource whose supply a Cartel keeps, if `id` is one. */
@@ -1504,8 +1559,8 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
             ),
         )}
       {CITIES.map((c, i) => {
-        const here = i >= 5 - p.cities;
-        return (here || i >= 3) && <Building key={i} kind="city" color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;
+        const here = i >= game.uncovered(p);
+        return (here || i >= 3) && <Building key={i} kind={p.leader === "LEAD17" ? "starport" : "city"} color={here ? SEATS[seat] : undefined} x={col(c) - 1} y={14} width={26} height={24} />;
       })}
     </svg>
   );
@@ -1761,7 +1816,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
         <h2 className="label m-0">Ambitions</h2>
         <span className="text-xs opacity-75" data-tip="The markers left to declare, the next one first">
           {game.markers
-            .filter((m) => !m.box)
+            .filter((m) => !m.box && !m.on && (!game.trove || game.crowned(m) === null))
             .sort((a, b) => b.first - a.first)
             .map((m, i) => (
               <span key={i}>
