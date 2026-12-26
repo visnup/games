@@ -34,7 +34,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, CardText, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 export type Level = Infer<typeof bot>;
 export const LEVELS: Record<Level, { name: string; title: string }> = {
@@ -1576,7 +1576,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
         <span
           className={row}
           data-tip={tip(
-            "Favors: Rivals' agents, returned in Call to Order to force a deal",
+            `Favors: Rivals' agents, returned ${game instanceof Campaign && game.kit ? "at a Summit you called" : "in Call to Order"} to force a deal`,
             favors.map((k, o) => [o, k ? [count(k, "agent")] : []]),
           )}
         >
@@ -1981,6 +1981,11 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           </>
         )}
       </h2>
+      {game.kit && (
+        <div className="text-xs opacity-75" data-tip="Buried Giant's 2026 print-and-play update to the campaign's cards">
+          Campaign Kit One
+        </div>
+      )}
       {(game.laws.length > 0 || game.doctrine) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
@@ -2309,6 +2314,22 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
           Ambition declared
         </span>
       )}
+    </div>
+  );
+}
+
+/** A Court card's text: its **bold** and *italic* runs, a paragraph to a line. */
+function CardText({ text }: { text: string }) {
+  return (
+    <div className="mt-1 text-xs opacity-75">
+      {text
+        .split(/\n\s*/)
+        .filter(Boolean)
+        .map((line, i) => (
+          <p key={i} className="m-0 mt-1 first:mt-0">
+            {line.split(/(\*{2,3}[^*]+\*{2,3}|\*[^*]+\*)/).map((run, j) => (run.startsWith("**") ? <b key={j}>{run.replace(/\*/g, "")}</b> : run.startsWith("*") ? <i key={j}>{run.slice(1, -1)}</i> : run))}
+          </p>
+        ))}
     </div>
   );
 }

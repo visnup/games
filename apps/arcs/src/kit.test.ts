@@ -185,3 +185,20 @@ test("Campaign Kit One: an Outlaw's Ransack may secure the Council in Session, t
   assert.equal(g.players[0].trophies[1][AGENT], 2);
   assert.equal(g.tucked, 0);
 });
+
+test("Campaign Kit One: options and prompts use the cards' own words", async () => {
+  const { asks, describe } = await import("./describe.ts");
+  const g = start();
+  const who = (s: number) => `P${s}`;
+  g.stack.push({ t: "rebel", seat: 0 });
+  assert.equal(asks(g, who), "Becoming an Outlaw");
+  assert.equal(describe(g, 0, { kind: "leave" }), "Place an Outlaw title on my played card");
+  g.stack.push({ t: "garrison", seat: 0, regents: [1] });
+  assert.match(describe(g, 0, { kind: "requisition", system: 1 }), /^Place a fresh Imperial ship at /);
+  assert.equal(asks(g, who), "Policy of Escalation: a starport of P1");
+  g.stack.push({ t: "requisition", seat: 0 });
+  assert.match(describe(g, 0, { kind: "requisition", system: 1 }), /^Requisition an Imperial ship at /);
+  assert.equal(describe(g, 0, { kind: "loot", resource: "weapon" }), "Steal weapon from the Imperial Trust");
+  g.stack.push({ t: "fiasco", seat: 0, once: true });
+  assert.equal(asks(g, who), "Envoys Protest");
+});

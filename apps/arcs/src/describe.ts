@@ -132,7 +132,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   liaison: ["Liaisons", "Gain nothing"],
   speakers: (_, g) => ["Stone-Speakers", (g as Campaign).kit ? "Don't roll the event die" : "Keep my turn"],
   ships: (t, _, who) => ["Requisition Ships", `Leave ${who(t.regents[0])}'s ships`],
-  rebel: ["Leave the Empire?", "Stay in the Empire"],
+  rebel: ["Becoming an Outlaw", "Place no Outlaw title"],
   revolt: (t) => ["Free States Revolt", `Gain no more ${t.r}`],
   throne: ["Imperial Council", "Leave the First Regent title"],
   call: ["Call a Summit?", "Don't call a Summit"],
@@ -141,12 +141,13 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   talks: ["Summit: Negotiations", "Make no more proposals"],
   agents: ["Place agents", "Place no more agents"],
   looms: ["Blight Looms", "Purge nothing"],
+  fiasco: (t) => [t.once ? "Envoys Protest" : "Diplomatic Fiasco", ""],
   poach: (t, _, who) => [`Diplomatic Fiasco: a Favor from ${who(t.rivals[0])}`, ""],
   tiebreak: (t) => [t.step === "action" ? "Who may take the Imperial Action?" : "Who may change the policy?", ""],
   unmonopoly: ["Which Monopoly returns to the supply?", ""],
   titles: ["Which resolves first?", ""],
   rogue: ["Rogue Admirals: bury a Guild card", ""],
-  garrison: ["Policy of Escalation", ""],
+  garrison: (t, _, who) => [`Policy of Escalation: a starport of ${who(t.regents[0])}`, ""],
   speak: ["Steal an Awake Golem", ""],
   summon: ["Advocate’s Demand", "Demand nothing"],
   librarians: ["Librarians", "Draw no lore card"],
@@ -476,11 +477,11 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "resolve":
       return `Resolve the ${c.what === "crises" ? "Crises" : "Edicts"}`;
     case "loot":
-      return `Loot ${c.resource} from the Imperial Trust`;
+      return `Steal ${c.resource} from the Imperial Trust`;
     case "petition":
       return "Petition the Imperial Council";
     case "leave":
-      return "Leave the Empire";
+      return g.stack.at(-1)?.t === "rebel" ? "Place an Outlaw title on my played card" : "Leave the Empire";
     case "revive":
       return "Revive the Empire as its Regent";
     case "force": {
@@ -510,7 +511,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       if (g.kit && !g.probate[t?.from ?? seat]) return `Flip ${who(t?.from ?? seat)}'s title to Regent Probate`;
       return `Outlaw ${who(t?.from ?? seat)}`;
     case "requisition":
-      return `Requisition an Imperial ship at ${at(c.system)}`;
+      return `${g.stack.at(-1)?.t === "garrison" ? "Place a fresh" : "Requisition an"} Imperial ship at ${at(c.system)}`;
     case "plunder":
       return `Plunder ${(g.battle ? g.planet(g.battle.system) : null) ?? "the planet"}`;
     case "place":
@@ -752,7 +753,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Settle at ${at(c.system)}`;
     case "bestow":
     case "fairness": {
-      const what = c.what === "resource" ? g.players[seat].slots[c.k] : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who);
+      const what = c.what === "resource" ? g.loot(seat, c.k) : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who);
       return c.kind === "bestow" ? `Give ${what} to ${who(c.to)}` : `Take ${what} from ${who(c.from)}${keys(g, 1)}`;
     }
     case "flip":

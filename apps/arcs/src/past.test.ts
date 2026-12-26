@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ENGINES } from "../engines/index.ts";
-import { load, save } from "./board.ts";
-import { begin } from "./frozen.ts";
+import { save } from "./board.ts";
+import { play } from "./frozen.ts";
 import { mulberry32 } from "./game.ts";
 import { knows, pastOf, rerun } from "./past.ts";
 import { replay, type Setup, undoTo } from "./replay.ts";
-import { ENGINE, extend, FIRST, stretchesOf } from "./stretches.ts";
+import { ENGINE, extend, FIRST, type Start, stretchesOf } from "./stretches.ts";
 
 const setups: [string, Setup][] = [
   ["base", { players: 3, seed: 5, bots: [] }],
@@ -14,10 +14,11 @@ const setups: [string, Setup][] = [
   ["campaign", { players: 3, seed: 7, bots: [], campaign: true }],
 ];
 
-for (const [name, setup] of setups)
-  test(`a ${name} game begun on the first engine plays on with this one`, async () => {
-    // the first engine's picks, one at a time as its server made them
-    const { play } = await ENGINES[FIRST]();
+const before = Object.keys(ENGINES).filter((id) => id !== ENGINE);
+for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([FIRST, before.at(-1)!])].map((id) => [name, setup, id] as const)))
+  test(`a ${name} game begun on engine ${id} plays on with this one`, async () => {
+    // that engine's picks, one at a time as its server made them
+    const { play } = await ENGINES[id]();
     const pick = mulberry32(setup.seed);
     const log: number[] = [];
     const seen: string[] = [];
@@ -27,7 +28,7 @@ for (const [name, setup] of setups)
     }
     play(setup, log, undefined, (_, d, c) => seen.push(`${d.seat} ${JSON.stringify(c)}`));
 
-    const old = stretchesOf({ picks: log });
+    const old = stretchesOf({ picks: log, engines: [{ engine: id, from: 0 }] });
     const past = (await pastOf(setup, log, old))!;
     assert.equal(past.start.n, 120);
     const over = rerun(setup, log, past);
@@ -40,7 +41,7 @@ for (const [name, setup] of setups)
     for (let i = 0; i < 40; i++) more.push(Math.floor(pick() * rerun(setup, more, past).decision!.options.length));
     const stretches = extend(old, 120);
     assert.deepEqual(stretches, [
-      { engine: FIRST, from: 0 },
+      { engine: id, from: 0 },
       { engine: ENGINE, from: 120 },
     ]);
     assert.equal(extend(stretches, 121), stretches);
@@ -57,10 +58,23 @@ for (const [name, setup] of setups)
 
     // and any earlier board still shows
     for (const n of [0, 1, 60, 119]) {
-      const { board } = play(setup, more.slice(0, n)).leave();
-      assert.equal(save(rerun(setup, more.slice(0, n), later).game), save(load(begin(setup, mulberry32(0)), board)));
+      const now = JSON.parse(save(rerun(setup, more.slice(0, n), later).game));
+      const then = JSON.parse(play(setup, more.slice(0, n)).leave().board);
+      if (!("kit" in then.o)) delete now.o.kit; // added on 2026-12-26
+      assert.deepEqual(now, then);
     }
   });
+
+test("a Campaign Kit One game handed over midway plays the same", () => {
+  const setup: Setup = { players: 4, seed: 8, bots: [], campaign: true, kit: true };
+  const pick = mulberry32(setup.seed);
+  const log: number[] = [];
+  for (let i = 0; i < 400; i++) log.push(Math.floor(pick() * replay(setup, log).decision!.options.length));
+  // a handover asks for the decision again, which the stall counter counts
+  const board = (from?: Start) => ({ ...JSON.parse(save(replay(setup, log, {}, undefined, from).game)).o, steps: 0 });
+  assert.equal(board().kit, true);
+  for (const n of [1, 100, 250, 399]) assert.deepEqual(board({ ...play(setup, log.slice(0, n)).leave(), n }), board());
+});
 
 test("a game this engine plays whole has no past", async () => {
   const setup = setups[0][1];

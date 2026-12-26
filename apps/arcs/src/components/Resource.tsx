@@ -382,19 +382,3 @@ export const Pieces = ({ color, k, kind, leads }: { color: string; k: number; ki
     {k}
   </span>
 );
-
-/** A Court card's text: its **bold** and *italic* runs, a paragraph to a line. */
-export function CardText({ text }: { text: string }) {
-  return (
-    <div className="mt-1 text-xs opacity-75">
-      {text
-        .split(/\n\s*/)
-        .filter(Boolean)
-        .map((line, i) => (
-          <p key={i} className="m-0 mt-1 first:mt-0">
-            {line.split(/(\*{2,3}[^*]+\*{2,3}|\*[^*]+\*)/).map((run, j) => (run.startsWith("**") ? <b key={j}>{run.replace(/\*/g, "")}</b> : run.startsWith("*") ? <i key={j}>{run.slice(1, -1)}</i> : run))}
-          </p>
-        ))}
-    </div>
-  );
-}
