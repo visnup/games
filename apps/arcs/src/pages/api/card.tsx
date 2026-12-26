@@ -68,7 +68,7 @@ export default async function card({ query }: NextApiRequest, res: NextApiRespon
     SIZE,
   );
   const words = Buffer.from(await image.arrayBuffer());
-  const bare = "public/share-table.jpg";
+  const bare = `public/share-${campaign ? "campaign" : "base"}.jpg`;
   const behind = game
     ? await board(game).catch((e) => {
         console.error(e);

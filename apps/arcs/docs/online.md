@@ -90,7 +90,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `Share.tsx` writes a page's preview tags. Previews don't run JavaScript, so `getInitialProps` gives `/<table>` and `/<table>/<n>` their names on the server. The CDN keeps those pages until the next deploy.
 - `/api/card?table=` draws a table's card: its board, its name, the kind of game, how far it got, and each seat's name and Power. `&n=` draws its `n`th game. Before a game, it shows who's in the lobby. A card is cached for a minute.
 - `src/components/art.tsx` draws the board. It renders `Map` to an SVG and draws that with `sharp`, without a browser. `sharp` doesn't know `color-mix` or CSS variables, so `art` works those out first. It drops the map's words, since the server has no fonts. If a board can't be drawn, the card falls back to the art of a table with no game.
-- `node scripts/share.ts http://localhost:3050` redraws `public/share.jpg` for the site, `public/share-table.jpg` for a table with no game, and `public/share-title.png` for the rest. They hold the title, since the server has neither Optima nor Avenir. The other words are in Geist, the font `next/og` comes with.
+- `node scripts/share.ts http://localhost:3050` redraws `public/share.jpg` for the site, which is the home page's sky. It also redraws `public/share-base.jpg` and `public/share-campaign.jpg` for tables with no game, and `public/share-title.png` for the rest. They hold the title, since the server has neither Optima nor Avenir. The other words are in Geist, the font `next/og` comes with.
 
 ## Look
 
