@@ -374,6 +374,13 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();
 });
 
+test("the New Court deck deals its own cards", async ({ page }) => {
+  await page.goto(`/${randomUUID()}`);
+  await page.getByLabel("New Court deck").check();
+  await page.getByRole("button", { name: /^Start/ }).click();
+  await expect(page.locator('img[src^="/kit/KC"]')).toHaveCount(4);
+});
+
 test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {
   test.setTimeout(10e3);
   const url = `/${randomUUID()}`;
