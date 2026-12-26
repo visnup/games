@@ -7,6 +7,7 @@ import { api } from "../../../convex/_generated/api";
 import { art } from "../../components/art";
 import { LEVELS, SEAT_NAMES, SEATS } from "../../components/seats";
 import { actName } from "../../describe.ts";
+import { type Game, randomPolicy } from "../../game.ts";
 import { pastOf } from "../../past.ts";
 import { replay, setup } from "../../replay.ts";
 
@@ -16,10 +17,31 @@ const SHADE = Buffer.from(
 );
 
 /** The game's board as it stands. */
-async function board(game: NonNullable<FunctionReturnType<typeof api.games.get>>) {
-  const people = { ...setup(game), bots: game.seats.map(() => false as const) };
-  const past = await pastOf(people, game.log, game.engines);
-  const map = await art(replay(people, game.log, {}, undefined, past?.start).game, game.seed, { ...SIZE, x: 840, y: 325, scale: 1.3 });
+async function board(saved: NonNullable<FunctionReturnType<typeof api.games.get>>) {
+  const people = { ...setup(saved), bots: saved.seats.map(() => false as const) };
+  const past = await pastOf(people, saved.log, saved.engines);
+  return draw(replay(people, saved.log, {}, undefined, past?.start).game, saved.seed);
+}
+
+/** A board for a table with no game yet, from a bot game: Medium's, or in a campaign, where Medium takes seconds, random picks. */
+function stock(campaign: boolean) {
+  const seed = campaign ? 12 : 8;
+  let picks = campaign ? 400 : 260;
+  const enough = new Error("enough");
+  let game: Game;
+  try {
+    replay({ players: 4, seed, bots: Array(4).fill("default"), campaign, split: true, fixed: true }, [], { "campaign default": randomPolicy }, (g) => {
+      game = g;
+      if (!picks--) throw enough;
+    });
+  } catch (e) {
+    if (e !== enough) throw e;
+  }
+  return draw(game!, seed);
+}
+
+async function draw(game: Game, seed: number) {
+  const map = await art(game, seed, { ...SIZE, x: 840, y: 325, scale: 1.3 });
   const board = await sharp(map, { unlimited: true }).png().toBuffer();
   return sharp(board).composite([{ input: SHADE }, { input: "public/share-title.png", left: 64, top: 40 }]);
 }
@@ -68,13 +90,12 @@ export default async function card({ query }: NextApiRequest, res: NextApiRespon
     SIZE,
   );
   const words = Buffer.from(await image.arrayBuffer());
-  const bare = `public/share-${campaign ? "campaign" : "base"}.jpg`;
-  const behind = game
-    ? await board(game).catch((e) => {
+  const behind = await (game
+    ? board(game).catch((e) => {
         console.error(e);
-        return sharp(bare);
+        return stock(!!campaign);
       })
-    : sharp(bare);
+    : stock(!!campaign));
   res.setHeader("Content-Type", "image/webp");
   res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
   // `composite` replaces an earlier one, so the board is flat before the words go on
