@@ -1,13 +1,14 @@
 import { COURT } from "./court.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
 import type { Game } from "./game.ts";
+import { VAULTS_COURT } from "./vaults.ts";
 
 // A board as text, to hand from one engine to another. The engines compare cards by identity, so
 // an object the board holds twice loads as one object, and a Court card as the loading engine's own.
 
 // the campaign prints some base cards again, under the same id
 const named = (c: { id?: unknown; print?: unknown }) => `${c.id} ${c.print}`;
-const OWN = new Map([...COURT, ...CAMPAIGN_CARDS.values()].map((c) => [named(c), c]));
+const OWN = new Map([...COURT, ...VAULTS_COURT, ...CAMPAIGN_CARDS.values()].map((c) => [named(c), c]));
 /** What a game is made with, which isn't part of its board. */
 const MADE = ["rng", "log", "policies"];
 
@@ -31,7 +32,7 @@ export function save(game: Game): string {
 }
 
 /** Fields a board from an earlier engine may lack, where a new game's value is right mid-game too. */
-const ADDED = ["kit", "laughs"];
+const ADDED = ["kit", "laughs", "vaults"];
 /** Fields only an earlier engine has. */
 const DROPPED: string[] = [];
 

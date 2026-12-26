@@ -2,6 +2,7 @@ import { mulberry32, shuffle } from "kit/rng.ts";
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
+import { VAULTS_COURT } from "./vaults.ts";
 import { LEADERS, LORE, type Placement } from "./leaders.ts";
 import { adjacency, cluster, isGate, name, RESOURCES, type Resource, type Setup, setups, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
@@ -369,6 +370,8 @@ export class Game {
   split = false;
   /** Whether starting resources stay in the slots setup puts them in. */
   fixed = true;
+  /** Whether it plays with the second Court deck, `VAULTS_COURT`. */
+  vaults = false;
   faceup: Card[] = [];
   /** Action cards played face up this chapter, which every player has seen. */
   seen: Card[] = [];
@@ -395,6 +398,7 @@ export class Game {
     lores = 1,
     split = false,
     fixed = true,
+    vaults = false,
     log,
   }: {
     players: number;
@@ -410,11 +414,14 @@ export class Game {
     split?: boolean;
     /** False for a Leaders & Lore game saved while its players could still arrange their starting resources. */
     fixed?: boolean;
+    /** Play with the second Court deck, `VAULTS_COURT`. */
+    vaults?: boolean;
     log?: (line: string) => void;
   }) {
     if (copying) return;
     this.split = split;
     this.fixed = fixed;
+    this.vaults = vaults;
     this.n = players;
     this.rng = rng;
     this.log = log;
@@ -458,7 +465,7 @@ export class Game {
       }
     }
     if (!leaders) this.deploy();
-    this.courtDeck = shuffle(COURT, rng);
+    this.courtDeck = shuffle(vaults ? VAULTS_COURT : COURT, rng);
     for (let i = 0; i < (players === 2 ? 3 : 4); i++) this.refill(i);
     this.stack = [{ t: "chapter" }];
     if (!leaders) return;

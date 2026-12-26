@@ -1,4 +1,5 @@
 import type { Resource } from "./map.ts";
+import { VAULTS_COURT } from "./vaults.ts";
 
 /** A Court card. Guild cards have a suit and a raid cost in keys; Vox resolve when secured. */
 export type Court = { id: string; name: string; kind: "guild" | "vox" | "lore" | "council" | "faithful"; suit?: Resource; keys?: number; text: string; print?: string };
@@ -197,6 +198,6 @@ export const COURT: readonly Court[] = [
   { id: "BC31", name: "Call to Action", kind: "vox", text: "**When Secured:** Draw 1 action card from the bottom of the action discard pile. Discard Call to Action." },
 ];
 
-const NAMES = Object.fromEntries(COURT.map((c) => [c.id, c.name]));
+const NAMES = Object.fromEntries([...COURT, ...VAULTS_COURT].map((c) => [c.id, c.name]));
 /** Court card `id`'s name. */
 export const courtName = (id: string) => NAMES[id];

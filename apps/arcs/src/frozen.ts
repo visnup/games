@@ -13,7 +13,16 @@ export { save };
 export const begin = (setup: Setup, rng: () => number): Game =>
   setup.campaign
     ? new Campaign({ players: setup.players, rng, split: setup.split, kit: !!setup.kit })
-    : new Game({ players: setup.players, rng, setup: setups(setup.players).find((s) => s.name === setup.card), leaders: setup.leaders, lores: setup.lores, split: setup.split, fixed: !!setup.fixed });
+    : new Game({
+        players: setup.players,
+        rng,
+        setup: setups(setup.players).find((s) => s.name === setup.card),
+        leaders: setup.leaders,
+        lores: setup.lores,
+        split: setup.split,
+        fixed: !!setup.fixed,
+        vaults: setup.vaults,
+      });
 
 /** Where one engine leaves a game for the next: its board, and how many dice its seed has given. */
 export type Handoff = { board: string; draws: number };
