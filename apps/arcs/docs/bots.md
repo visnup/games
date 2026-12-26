@@ -24,7 +24,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 
 ## The league: `scripts/sim.ts` and `scripts/variants.ts`
 
-- `scripts/sim.ts` seats one player against a field and prints its win rate. `--test` and `--field` take `random`, `easy`, `default`, `league`, a variant, or `-step` for the default without that step. `--test` takes a comma-separated list.
+- `scripts/sim.ts` seats one player against a field and prints its win rate. `--test` and `--field` take `random`, `easy`, `default`, a variant, or `-step` for the default without that step. `--field` also takes `league`. `--test` takes a comma-separated list.
 - `--drops` measures every step by dropping it. `--variants` plays every entry in `scripts/variants.ts`. Both play against defaults.
 - `hard+<name>` seats the card model with `<name>` making the rest. `hard@<model.json>` seats the card model with that action model. `sim.ts` seats `hard`, or a model's JSON by its path.
 - `scripts/variants.ts` holds `LEAGUE`, a default from every version (`v1` to today's). It rebuilds them from today's steps and the old ones in `PREVIOUS`. A `league` field seats them in turn.
@@ -52,7 +52,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 
 ## The rounds
 
-- `scripts/round.sh N` runs action round N. Each round fits all the rounds' data. `node scripts/status.ts` shows its progress at localhost:3051.
+- `scripts/round.sh N` runs action round N. Each round fits the data of all the rounds but 5 to 7. `node scripts/status.ts` shows its progress at localhost:3051.
 - `scripts/dataset.ts` writes a seat's card decisions with each option's playout value. It writes them as JSONL shards in `dataset/data/`, which git ignores. 1,500 games at each player count take about 28 minutes on 20 cores.
 - With `--play <model.json>`, the learned player plays every seat, in the playouts too. That takes 71 minutes.
 - `dataset.ts --actions 8` writes action decisions instead: the default's pick and up to 7 other candidates. `round.sh` plays them out only to the end of the chapter, on 32 redeals (`--chapters 0 --deals 32`).

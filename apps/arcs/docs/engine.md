@@ -27,7 +27,7 @@
 - A `Policy` picks an option by index. `randomPolicy` picks at random.
 - Court cards act by id. `game.ts` groups the Guild cards that share a rule (`LOYAL`, `UNIONS`, `CARTELS`, `INTERESTS`, `MUSTER`). `preludes()`, `actions()` and `take()` hold the rest.
 - A random game takes about 0.6 ms.
-- The campaign overrides a few methods the base game calls: `controls`, `hostile`, `halts`, `cards`, `ends`, `following` and `scored`. Base sims run the same code either way.
+- `Campaign` extends `Game` and overrides about 60 of its methods, like `controls`, `hostile`, `cards` and `ends`. Base sims run the same code either way.
 
 ## Tests
 

@@ -14,7 +14,7 @@ Prune it whenever you touch it:
 
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
-1. **Rules changes that don't break games.** Built on 2026-12-26 (`docs/online.md`, Engines), and not live yet. Known gaps:
+1. **Rules changes that don't break games.** Built on 2026-12-26 (`docs/online.md`, Engines). Known gaps:
    - A push that changes the engine refuses picks from pages opened before it. Such a page reloads. Between Convex's deploy and Vercel's, a reload brings the old page back. Nobody has measured how long that lasts.
    - A field of `Game` that keeps its name and changes its meaning would carry over wrong, and nothing catches it.
    - The `fixed` flag on Leaders & Lore games can go: the first frozen engine plays the games without it. Check that none of them is unfinished with its starting resources still to place.
@@ -83,6 +83,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 
 4. **The board's rough edges.**
+   - **The decision box's groups.** Next up: the user asked on 2026-12-26 for a design pass to make them more consistent. Some options share a row under their common words, some stand on a line each, and Court cards always do. `ROWS` in `src/describe.ts` picks the rows, and `Prompt.tsx` draws them.
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
@@ -100,7 +101,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 9. **A screen reader pass.** The user asked on 2026-12-15. Play a turn with VoiceOver and fix what it can't reach or name: the map's systems and pieces, the hand, the Court, the boards' slots and the log. Announce others' picks as they show.
 10. **End-of-game analysis in campaigns,** after the `value` refit. Race Hard's options at each of a person's decisions on 64 redeals. Fate picks and Summit answers get the pick table's line. Hard's own campaigns should flag almost nothing. The base game's review judges a plan by how Medium would finish it: at /bison on 2026-12-13 it flagged Loyal Keepers and Secret Order, which the player used together to win 42 to 18. Measure whether Medium uses those two cards' abilities, then don't flag a cost whose better option skips a Court card the player then used.
 
-11. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/games.ts`, `bots`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
+11. **Stuck games.** None so far: on 2026-12-20 no game in production's whole export, and none of the 49 unfinished ones, had a bot turn nobody took. A bot that throws records its error through `errors.bot` (`convex/bots.ts`), a campaign stall included. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron. `search.ts` swallows a playout's exception and scores it 0: count those over 20 campaigns.
 
 12. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
@@ -164,7 +165,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
 2. **Kept A Fates' Act II.** People complete them 48% to 100%.
    - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% to 68.4%. `riot` took a kept Partisan from 5.5% to 19.4%. Next: rerun the funnel with `riot`.
    - The Steward: fill the Imperial Trust. A resource of each type took it from 5.6% to 53.3%. Only Demands fill it, about 4 resources an Act. Enforcing at every Govern lost to `tribute`. Rivals who play to win cut it most: Hard Rivals took a forced Steward from 64% to 35% (people 42%). Next: a weight on the Fate-player's spaces (`spaces16x10`), so it blocks and trades wins for completion as people do.
-   - The Admiral: Empire planets give it 17 of 30 spaces, about 6 a chapter where it needs 9. Blight Crises deal about as many hits to Imperial ships as Requisition adds. It holds Imperial Officers at only 47% of chapter ends, and `muster` and `occupy` were dropped. Next: time the spreading for the chapter's last turns.
+   - The Admiral: Empire planets give it 17 of 30 spaces, about 6 a chapter where it needs 9. Blight Crises deal about as many hits to Imperial ships as Requisition adds. It holds Imperial Officers at only 47% of chapter ends, and `muster` was dropped. Next: time the spreading for the chapter's last turns.
    - The Magnate: 1.3 Monopolies at Act II's end, 1.3 resources short of the next with 2.5 slots empty. Its two sources hold about half its start spaces, so its sheet may miss a source. The Void Chroniclers' plan as one turn (`merchant`) is in. Next: the type in raids and Summit asks.
 3. **The B Fates, by grant size.**
    - The Pirate: steal and never spend from the Hoard. 5 resources on it took it from 2.5% to 87.7%. `maraud` and `prowl` took it to 29.9%.
@@ -175,7 +176,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - The Hegemon's Flagship goes where a Banner can stand: Loyal ships, no buildings, no Rival ships. `raze` may overshoot: check it under Hard.
 4. **The C Fates.**
    - The Guardian: hold Material and Fuel planets. Ships on them took it from 20% to 32.9%. Rivals of the Guardian and the Naturalist should declare Edenguard or Blightkin when they can tie for first.
-   - The Conspirator: with Rivals foiling on who led at placement (`recall`), a forced Medium Conspirator wins 66% to people's 39%. Bluffing raises it to 73.5% against Rivals who don't adapt. Next: a Conspirator and Rivals fitted to each other.
+   - The Conspirator: with Rivals foiling on who led at placement (`unmask`), a forced Medium Conspirator wins 66% to people's 39%. Bluffing raises it to 73.5% against Rivals who don't adapt. Next: a Conspirator and Rivals fitted to each other.
    - At summit-gh6 on 2026-12-23, a person led two Hard bots at the end of every Act. The bots battled them 3 times, all in the last hand. The person lost 71 Power to 24, to a Hard Conspirator. Next: measure how often Hard battles the Power leader. Then measure how often a Conspirator stacks Conspiracies on an ambition nobody declares, and whether its Rivals ever declare it to reveal them.
    - The Naturalist, the Gate Wraith and the Judge stay under 7% with every grant tried. Their sheets need sub-links first. The Judge should anoint the Rival closest behind a declared ambition's sole leader.
    - People's C completion (39% pooled) likely counts campaigns a C Fate ended, not seats (hypothesis, from the numbers alone).

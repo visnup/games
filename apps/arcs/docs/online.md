@@ -56,7 +56,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `src/version.ts` names the engine, by its id in `engines/`. It also hashes each online bot's picks along seeded games. The dev server skips Hard's hashes, which take seconds.
 - `next.config.ts` bakes those and the git commit into both bundles. `/api/version` serves the live ones. Each new game saves them in `versions`.
-- `useUpdate` checks on focus and after each pick. When the engine for the page's kind of game changed, the page reloads at once. During your turn it shows a banner and waits. When only the site changed, the page reloads the next time the tab hides between turns.
+- `useUpdate` checks on focus and after each pick. When the engine changed, the page reloads at once. During your turn it shows a banner and waits. When only the site changed, the page reloads the next time the tab hides between turns.
 
 ## The dashboard
 
