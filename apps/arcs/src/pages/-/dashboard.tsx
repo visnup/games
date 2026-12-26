@@ -74,7 +74,7 @@ const weekly = (games: Row[], t: number, now: number, all: boolean) => {
 };
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
 /** A Leaders & Lore game's kind with its lore cards each, like "Leaders & 3 Lore". */
-const lored = (g: Row) => (g.lores ? `Leaders & ${g.lores} Lore` : kind(g));
+const lored = (g: Row) => (g.lores > 1 ? `Leaders & ${g.lores} Lore` : kind(g));
 const extras = (g: Row) => [...(g.vaults ? ["new Court"] : []), ...(g.kit ? ["Kit One"] : [])];
 const isGone = (g: Row, now: number) => g.winner === undefined && g.seats.some((s) => "seen" in s && (s.seen ?? 0) <= now - window);
 /** The best person's Power minus the best bot's, in a game with both. */
