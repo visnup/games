@@ -236,7 +236,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   fawn: /^(Place a ship at) (.*)$/,
   feast: /^(Hold a Feast Day in) (.*)$/,
   feed: /^(Scrap) (.*)$/,
-  fief: /^(Claim a Fief over .* with a Seat at|Claim a Fief over) (.*)$/,
+  fief: /^(Claim a Fief over) (.*)$/,
   flagship: /^(Place my Flagship at) (.*)$/,
   flip: /^(Flip) (.*)$/,
   foil: /^(Guess Conspiracy \d+ is) (.*)$/,
