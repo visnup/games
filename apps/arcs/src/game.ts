@@ -2443,12 +2443,13 @@ export class Game {
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {
     const ctl = this.controller(c.to);
+    const guards = ctl !== null && ctl !== seat && !this.hostile(c.to, ctl);
     this.fresh[c.from][seat] -= c.fresh;
     this.damaged[c.from][seat] -= c.damaged;
     this.fresh[c.to][seat] += c.fresh;
     this.damaged[c.to][seat] += c.damaged;
     // Gate Ports
-    if (isGate(c.to) && ctl !== null && ctl !== seat && this.knows(ctl, "L08") && this.port(ctl, c.to)) this.capture(ctl, seat);
+    if (isGate(c.to) && guards && this.knows(ctl, "L08") && this.port(ctl, c.to)) this.capture(ctl, seat);
     if (catapult && isGate(c.to) && !this.halts(seat, c.to, ctl)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
     else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
   }

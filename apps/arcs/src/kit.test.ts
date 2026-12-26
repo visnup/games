@@ -202,3 +202,309 @@ test("Campaign Kit One: options and prompts use the cards' own words", async () 
   g.stack.push({ t: "fiasco", seat: 0, once: true });
   assert.equal(asks(g, who), "Envoys Protest");
 });
+
+test("Edicts resolve by their printed numbers, and each checks its condition when it comes up", async () => {
+  const { EDICTS } = await import("./campaign.ts");
+  assert.deepEqual(
+    EDICTS,
+    EDICTS.toSorted((a, b) => a - b),
+  );
+  // Requisition Ships, 55: "If you're winning a declared ambition"
+  const g = start();
+  g.laws.push("F703");
+  g.has = (p, id) => id === "F702" && p === g.players[0];
+  let wins = false;
+  g.winning = () => wins;
+  const from = EDICTS.indexOf(45);
+  for (const now of [true, false]) {
+    wins = !now;
+    g.stack = [{ t: "edicts", rolled: true, at: from }];
+    g.auto(g.stack.at(-1)!);
+    wins = now;
+    g.auto(g.stack.at(-1)!);
+    assert.equal(
+      g.stack.some((t) => t.t === "ships"),
+      now,
+    );
+  }
+});
+
+test("Imperial Quorum: a Regent the Demand makes an Outlaw can't take the Imperial Action", () => {
+  const g = start();
+  g.regent = [true, true, true];
+  g.first = 0;
+  g.laws.push("F113");
+  g.built = (seat) => (seat === 1 ? 3 : seat === 2 ? 1 : 0);
+  g.stack = g.edict(2).filter((t) => t.t === "tops" && t.step === "action");
+  g.outlaw(1);
+  g.auto(g.stack.at(-1)!);
+  assert.deepEqual(g.stack, [{ t: "quorum", seat: 2, step: "action" }]);
+});
+
+test("Campaign Kit One: Rogue Admirals' defenders add no Imperial ships that attack", () => {
+  for (const imperial of [true, false]) {
+    const g = start();
+    g.regent = [true, true, true];
+    const s = g.fresh.findIndex((row) => row[1] > 0);
+    [g.fresh[s][0], g.fresh[s][g.E]] = [3, 2];
+    g.stack = [{ t: "lead" }];
+    g.act(0, { kind: "battle", system: s, defender: 1, assault: 0, skirmish: 1, raid: 0, ...(imperial && { imperial }) }, false);
+    assert.equal(g.battle!.guard, !imperial);
+  }
+});
+
+test("Campaign Kit One: Well of Empathy returns a Trophy the War Demand takes, and Blight Panic's, but not an attacker's", () => {
+  const g = start();
+  g.players[0].lore.push("F1403");
+  g.regent = [true, true, false];
+  g.govern = ["war", ...g.govern.filter((x) => x !== "war")];
+  g.players[1].trophies[2][SHIP] = 1;
+  let [ships, psionic] = [g.players[2].ships, g.supply.psionic];
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  g.apply({ kind: "claim", what: "trophy", of: 2, k: SHIP });
+  assert.deepEqual([g.players[0].trophies[2][SHIP], g.players[2].ships, g.supply.psionic], [0, ships + 1, psionic - 1]);
+  const s = 4 * [0, 1, 2, 3, 4, 5].find((c) => !g.blocked[4 * c])!;
+  for (const attacking of [false, true]) {
+    for (let x = s; x < s + 4; x++) g.damaged[x][g.B] = 0;
+    g.damaged[s][g.B] = 1;
+    [ships, psionic] = [g.blight, g.supply.psionic];
+    if (attacking) g.battle = { attacker: 0, defender: 1, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
+    g.stack = [{ t: "looms", seat: 0, keep: true }];
+    g.apply({ kind: "purge", cluster: s >> 2 });
+    assert.deepEqual([g.players[0].trophies[g.B][SHIP], g.blight, g.supply.psionic], attacking ? [1, ships, psionic] : [0, ships + 1, psionic - 1]);
+  }
+});
+
+test("Campaign Kit One: Judge's Chosen takes first place in a tied Edenguard, and still ties for the Judge", () => {
+  const g = start();
+  g.era = 3;
+  g.chosen = 1;
+  g.markers.forEach((m, i) => (m.box = i ? null : "edenguard"));
+  const [{ first, second }] = g.markers;
+  g.edenguard = (seat) => (seat ? 3 : 1);
+  const before = g.players.map((p) => p.power);
+  g.endChapter();
+  assert.deepEqual(
+    g.players.map((p, i) => p.power - before[i]),
+    [0, first + g.bonus(g.players[1]), second],
+  );
+  assert.equal(g.eden[1], 1);
+  assert.equal(g.ties, 1);
+});
+
+test("the Pirate chooses which of their two statements to declare, and an agent on any Rumor is a piece in its system", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F12";
+  g.haven = 1;
+  g.hoard = ["fuel", "relic"];
+  for (const x of [g.fresh, g.damaged]) x[1].fill(0);
+  g.buildings[1] = g.buildings[1].map(() => null);
+  g.fresh[1][0] = 1;
+  assert.deepEqual(g.grand(0), [true, true]);
+  g.stack = [{ t: "endChapter" }];
+  g.auto(g.stack.at(-1)!);
+  assert.equal(g.stack.at(-1)!.t, "laugh");
+  assert.equal(g.options(g.stack.at(-1)!)!.length, 4);
+  g.apply({ kind: "laugh", says: [false, true] });
+  assert.deepEqual(g.laughs, [false, true]);
+  g.rumors = [{ system: 1, says: "false", up: false, agents: [0, 1, 0] }];
+  assert.deepEqual(g.grand(0), [false, true]);
+  assert.ok(g.present(1, 1));
+});
+
+test("a Rival's log hides where the Pirate Haven and the Portal are, and which Rumors are True", async () => {
+  const { faceDown } = await import("./describe.ts");
+  const g = start();
+  const who = (s: number) => `P${s}`;
+  assert.equal(faceDown(g, { kind: "haven", system: 5 }, 1, who), "Hide the Pirate Haven");
+  assert.equal(faceDown(g, { kind: "portal", system: 5 }, 1, who), "Hide the Portal");
+  const spread = (says: "cluster" | "false") => faceDown(g, { kind: "spread", system: 5, says }, 1, who);
+  assert.match(spread("cluster")!, /^Place a Rumor at /);
+  assert.equal(spread("cluster"), spread("false"));
+});
+
+test("Campaign Kit One: the Peacekeeper picks the gates when Peace Dividends runs short of ships", () => {
+  const g = start();
+  g.fate[0] = "F15";
+  g.peace = Array.from({ length: 6 }, (_, c) => !g.blocked[4 * c]);
+  g.players[0].ships = 1;
+  g.stack = [{ t: "edict", id: "F1510" }];
+  g.auto(g.stack.at(-1)!);
+  const options = g.options(g.stack.at(-1)!)!;
+  assert.equal(options.length, g.peace.filter(Boolean).length);
+  assert.ok(options.every((c) => c.kind === "parade"));
+  g.apply(options.at(-1)!);
+  assert.equal(g.players[0].ships, 0);
+  assert.equal(g.options(g.stack.at(-1)!), null);
+});
+
+test("the player with initiative orders the Regents when War's Weapons run short", () => {
+  const g = start();
+  g.regent = [true, true, true];
+  g.govern = ["war", ...g.govern.filter((x) => x !== "war")];
+  g.supply.weapon = 1;
+  g.trust = [];
+  g.initiative = 1;
+  g.stack = [{ t: "imperial", seat: 0 }];
+  g.auto(g.stack.at(-1)!);
+  assert.deepEqual([g.stack.at(-1)!.t, (g.stack.at(-1) as { seat: number }).seat], ["arms", 1]);
+  g.apply({ kind: "anoint", seat: 2 });
+  assert.equal(g.supply.weapon, 0);
+  assert.ok(!g.stack.some((t) => t.t === "arms" && g.options(t)));
+});
+
+test("Campaign Kit One: Govern with Authority plays as printed, with no Probate", () => {
+  const g = start();
+  g.regent = [true, true, true];
+  g.laws.push("F124");
+  g.govern = ["peace", ...g.govern.filter((x) => x !== "peace")];
+  g.players[1].slots = g.players[1].slots.map((_, i) => (i ? null : "weapon"));
+  g.players[1].agents = 0;
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  assert.deepEqual(g.options(g.stack.at(-1)!), [{ kind: "stop" }, { kind: "exile" }]);
+  g.apply({ kind: "exile" });
+  assert.equal(g.regent[1], false);
+});
+
+test("Campaign Kit One: a Monopoly's holder may consent to a forced Transfer Resource, and a Favor returns only then", () => {
+  for (const accept of [true, false]) {
+    const g = start();
+    g.monopolies = Array(5).fill(null);
+    g.monopolies[1] = 2;
+    g.players[1].slots = g.players[1].slots.map(() => null);
+    g.players[1].slots[0] = "fuel";
+    g.favors[0][1] = 3;
+    g.stack = [
+      { t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller: 0, had: [0, 3, 0] },
+      { t: "order", seat: 0, left: false, revived: false },
+    ];
+    const force = () => g.options(g.stack.at(-1)!)!.find((c) => c.kind === "force" && c.deal.a === "resource");
+    g.apply(force()!);
+    assert.deepEqual([g.stack.at(-1)!.t, g.favors[0][1]], ["consent", 3]);
+    g.apply({ kind: "answer", accept });
+    assert.equal(g.favors[0][1] < 3, accept);
+    assert.equal(g.players[1].slots[0], accept ? null : "fuel");
+    assert.equal(force(), undefined);
+  }
+});
+
+test("Campaign Kit One: the caller forces a pieceless Summit action any time, never with a Favor gained in this Summit", () => {
+  const g = start();
+  g.regent = [false, true, false];
+  g.first = 1;
+  g.session = false;
+  g.favors[0][1] = 1;
+  const forced = (had: number, seat = 0) => {
+    g.stack = [{ t: "talks", seat, passes: 0, made: [0, 0, 0], caller: 0, had: [0, had, 0] }];
+    return g.options(g.stack[0])!.flatMap((c) => (c.kind === "force" ? [c.deal.a] : []));
+  };
+  assert.deepEqual(forced(0), []);
+  assert.deepEqual(forced(1).toSorted(), ["invite", "petition"]);
+  // the First Regent needs nobody else's consent to Petition
+  assert.deepEqual(forced(1, 1), []);
+  assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "petition"));
+  g.stack.push({ t: "order", seat: 0, left: false, revived: false });
+  assert.ok(!g.options(g.stack.at(-1)!)!.some((c) => c.kind === "force" && (c.deal.a === "favor" || c.deal.a === "owed")));
+});
+
+test("Campaign Kit One: a forced Cede System spares only the last ship, wherever the others are", () => {
+  const g = start();
+  for (const x of [g.fresh, g.damaged]) for (const row of x) row[1] = 0;
+  g.buildings = g.buildings.map((bs) => bs.map((b) => (b?.owner === 1 ? null : b)));
+  g.fresh[1][1] = 1;
+  assert.equal(g.cedes(1, 0, 1), null);
+  g.fresh.push(g.fresh[0].map((_, o) => (o === 1 ? 1 : 0)));
+  g.damaged.push(g.fresh[0].map(() => 0));
+  assert.equal(g.cedes(1, 0, 1)?.length, 1);
+});
+
+test("an Outlaw's gate ends a Regent's Catapult, Imperial ships along or not", () => {
+  const g = start();
+  g.regent = [true, false, true];
+  const gate = [0, 4, 8, 12, 16, 20].find((s) => !g.blocked[s])!;
+  const from = gate + 1;
+  for (const x of [g.fresh, g.damaged]) for (const s of [gate, from]) x[s].fill(0);
+  [g.fresh[from][0], g.fresh[from][g.E], g.fresh[gate][1]] = [1, 1, 2];
+  g.stack = [];
+  g.hop(0, { kind: "move", from, to: gate, fresh: 1, damaged: 0, imperial: [1, 0] }, true, 0);
+  assert.ok(!g.stack.some((t) => t.t === "catapult"));
+  assert.deepEqual([g.fresh[gate][0], g.fresh[gate][g.E]], [1, 1]);
+});
+
+test("Galactic Rifles need 2 hits to damage a Blight", () => {
+  for (const [hit, damaged] of [
+    [1, 0],
+    [3, 1],
+  ]) {
+    const g = start();
+    const s = g.blocked.findIndex((x) => !x);
+    [g.fresh[s][g.B], g.damaged[s][g.B]] = [1, 0];
+    g.battle = { attacker: 0, defender: g.B, system: s, roll: { ...face(""), hit }, razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
+    g.stack = [{ t: "volley" }];
+    g.auto(g.stack[0]);
+    for (let t = g.stack.at(-1); t?.t === "hits"; t = g.stack.at(-1)) {
+      const o = g.options(t);
+      if (o) g.apply(o[0]);
+      else g.auto(t);
+    }
+    assert.deepEqual([g.fresh[s][g.B], g.damaged[s][g.B]], [1 - damaged, damaged]);
+  }
+});
+
+test("Campaign Kit One: Regents take no Regent agents from the Council, by Abduct or for the Admiral's objective", () => {
+  const g = start();
+  g.regent = [true, true, false];
+  g.era = 2;
+  g.fate[0] = "F7";
+  g.objective[0] = 10;
+  const i = g.court.findIndex((c) => c.card.kind === "council");
+  g.court[i].agents = [0, 1, 1];
+  g.stack = [{ t: "lead" }];
+  g.act(0, { kind: "abduct", card: i }, false);
+  assert.deepEqual(
+    [g.court[i].agents, g.players[0].captives.slice(0, 3)],
+    [
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  );
+  const before = g.objective[0];
+  g.take(0, i, "captives");
+  assert.equal(g.objective[0], before);
+});
+
+test("Sworn Guardians keep an Outlaw from stealing from the Imperial Trust", () => {
+  const g = start();
+  g.regent = [false, true, true];
+  g.first = 1;
+  g.trust = ["relic"];
+  const task = { t: "loot", seat: 0, n: 1 } as const;
+  assert.ok(g.options(task));
+  g.guarded = (seat) => seat === 1;
+  assert.equal(g.options(task), null);
+});
+
+test("an attached Diplomatic Fiasco resolves its Crisis and leaves the Council", async () => {
+  const g = start();
+  const council = g.court.find((c) => c.card.kind === "council")!.card;
+  const k = [...g.courtDeck, ...g.court.map((c) => c.card)].find((c) => c.id === "CC13");
+  const card = k ?? { ...COUNCIL, id: "CC13", kind: "vox" as const };
+  g.courtDeck = g.courtDeck.filter((c) => c !== card);
+  g.court = g.court.filter((c) => c.card !== card);
+  g.attachments = [{ under: council, card }];
+  g.favors[0][1] = 1;
+  g.stack = [];
+  g.crisis(card);
+  assert.deepEqual(g.stack, [{ t: "forfeit", seat: 0 }]);
+  assert.ok(g.court.some((c) => c.card === council));
+});
+
+test("Campaign Kit One: a power can't discard an Event card", () => {
+  const g = start();
+  g.players[0].hand = g.players[0].hand.map((c, i) => ({ suit: c.suit, number: c.number, pips: c.pips, ...(!i && { event: true as const }) }));
+  const tosses = () => g.options({ t: "toss", seat: 0, k: 0, tossed: 0 } as never)!.filter((c) => c.kind === "toss" && c.card.event).length;
+  assert.equal(tosses(), 0);
+  g.kit = false;
+  assert.equal(tosses(), 1);
+});

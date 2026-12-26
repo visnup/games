@@ -38,6 +38,15 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 
 ## Engine fixes
 
+- 2026-12-26, an audit of Campaign Kit One (source: rules audits). Four agents read the kit's changed cards and its aid sheet against the engine. A judge ruled on 18 files of questions, and one question stayed open. About 25 fixes, about half of them wrong without the kit too, each with a test in `src/kit.test.ts`. The biggest:
+  - Edicts ran in the wrong order, and all their conditions were read before the first resolved. Use Imperial Foundries (55) ran before Imperial Sponsor (5) and Judge Sets Agenda (15). A Regent the Demand made an Outlaw could still take Imperial Quorum's Action.
+  - A Rival's log showed where the Pirate hid the Haven, which Rumors were True, and where the Portal was.
+  - Galactic Rifles destroyed a Blight with 2 hits.
+  - An Outlaw's gate didn't end a Catapult that brought Imperial ships.
+  - Agents on Rumors didn't let their owners build there.
+  - Rogue Admirals' attacking Imperial ships also defended.
+  - One finding was wrong: that an Outlaw may keep Rogue Admirals. Only a Regent may.
+
 - 2026-12-17, tests from the base rules. `scripts/tests.sh` also takes a rules section. One Sonnet call per section wrote tests for 19 sections of the base rules, battle, secure, the actions, ambitions, resources, Guild cards and the fine print: 113 tests in `src/rules/`. They found 1 engine bug: Feastbringer let the player pick among Rivals tied for the least Power, where rule 22.1.1 breaks the tie in turn order. 4 tests were wrong: 3 misused the API and 1 put Outrage on the defender. `src/meta.test.ts` fails for any Court card, Leader or Lore card without its own test file.
 
 - 2026-12-16, tests from the card texts. `scripts/tests.sh` gave each base Court card, BC01–BC31, one Sonnet call with the card's text, the corpus and a guide to the test API. The calls wrote 96 tests in `src/cards/`. None found an engine bug. About one card in four needed its test fixed for misusing the API, and none for misreading a rule. The one gap the tests turned up: Galactic Bards always asks about seizing before declaring, but its FAQ allows either order.

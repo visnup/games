@@ -341,6 +341,31 @@ Rulings from the texts, 2026-12-25 (the `ruling` skill):
 - Well of Empathy returns Trophies the Pacifist takes defending or outside battle, each for a Psionic.
 - When an Outlaw title and the Council both resolve at a round's end, the player with initiative picks their order: "If no one is taking a turn, the player with initiative chooses" (22.1.2). Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
 
+Rulings from the texts, 2026-12-26, after an audit of Kit One (the `ruling` skill). These hold with the kit or without it:
+
+- Edicts resolve by the number printed on each card, and each checks its condition when it comes up: "Resolve all Edicts in order from lowest number to highest" (rule 19). The Imperial Quorum's Action and Policy go to the Regents with the most built after the Demand.
+- War's Imperial Action with too few Weapons: the player with initiative picks the order the Regents gain them (22.1.2).
+- The Pirate may declare either statement, both or neither: "You **choose** to declare truthfully". Each one declared is a grand ambition.
+- Control of a gate counts before the ships move in. So an Outlaw's gate ends a Catapult that brings Imperial ships, and Gate Ports captures nothing where the Empire has control.
+- Fire Rifles needs 2 hits to damage a Blight, and 2 to destroy a damaged one. An odd hit is lost (15.1.1: "One hit does nothing").
+- Sworn Guardians protect the Imperial Trust from the Council's steal. The Trust sits on the First Regent's tile, so it's theirs.
+- The Truce Law binds Pirate Smugglers, Control Array and a Fief Lord's tax. They ignore control only. Imperial Authority names the Truce Law, so it's exempt.
+- A Diplomatic Fiasco attached to the Council resolves its Crisis. A Crisis that buries it leaves the Council.
+
+And these hold with the kit:
+
+- Govern with Authority has no kit version, so Act III's Steward plays it as printed. It gives no Probate.
+- Another player with the Monopoly may consent to a forced Transfer Resource. The caller's Favor returns only if they do.
+- Peace Dividends short of ships: the Peacekeeper picks the gates, and must place every ship they can (22.3.4).
+- Judge's Chosen wins a tied Edenguard or Blightkin too.
+- Well of Empathy returns a Trophy the War Demand takes, and those Blight Panic takes outside the Pacifist's own attack.
+- The First Regent may Petition the Council on their turn in Negotiations with nobody else's consent.
+- The Summit's caller may force Petition Council, Becoming a Regent, Broker Peace and Share Rumor any time in the Summit. They can't use a Favor gained in it.
+- A power that discards action cards can't discard an Event card: "cannot be discarded".
+- Regents can't capture Regent agents from the Council by any means, Abduct included. The Admiral gets no spaces for the agents returned.
+
+Open: where a card goes when an Edict or a Crisis buries one from the Court. Rule 7.6.1.3 says "same spot" for a secure only. The engine adds Guild Envoys' new cards at the right end.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
@@ -376,7 +401,7 @@ The second audit added these readings. Nobody has confirmed them:
 - Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces.
 - The Arbiter gives from the board, the Well and the Hoard. It doesn't give frozen resources: the Arsenal's, the Green Vault's or Merchant League's (rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."). It doesn't give the Trust's or a Cartel's or Monopoly's supply.
 - Breaking Gates counts the Slipstream Drive as used only on the Drive's own Prelude move. A pip's Move uses a starport (20.3.4.3: "Once per turn, in your Prelude, you may Catapult move"). Where a starport could also have launched the Drive's move, the Wraith picks one.
-- The Pirate's Haven counts an agent on a True Rumor as a piece in the Rumor's own system.
+- An agent on a Rumor, True or False, is a Loyal piece in the Rumor's system, for building and for the Pirate's Haven alike (F1211's FAQ: "Do my agents on Rumor tokens count as Loyal pieces for things like building in the system?" "Yes!").
 - Happy Hosts' holder may keep fewer Captives than the Banners allow.
 - Planet-Eater Loose's roll happens before the secure: under 3 hits, every agent stays on the card and the Court doesn't refill.
 - Blight Society ignores Psionic Outrage. Rebuke of the Empaths spares the Hoard and the Arsenal, as frozen.

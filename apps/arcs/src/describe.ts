@@ -40,6 +40,9 @@ export function systems(c: Choice): number[] {
 export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) => string): string | null {
   if (c.kind === "prelude" && LIGHTS.includes(c.card)) return `Use ${cardTitle(c.card)}, discarding a card`;
   if (c.kind === "toss") return "Discard a card";
+  if (c.kind === "haven") return "Hide the Pirate Haven";
+  if (c.kind === "spread") return `Place a Rumor at ${place(c.system)}`;
+  if (c.kind === "portal") return "Hide the Portal";
   if (c.kind === "swap" && c.seat !== viewer) return `Swap a card with ${who(c.seat)}`;
   if (c.kind === "manipulate" && c.rival !== viewer) return `Take a card from ${who(c.rival)} and give one back`;
   if (c.kind === "spy" && c.to !== viewer) return `Give a card to ${who(c.to)}`;
@@ -150,6 +153,10 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   fiasco: (t) => [t.once ? "Envoys Protest" : "Diplomatic Fiasco", ""],
   poach: (t, _, who) => [`Diplomatic Fiasco: a Favor from ${who(t.rivals[0])}`, ""],
   tiebreak: (t) => [t.step === "action" ? "Who may take the Imperial Action?" : "Who may change the policy?", ""],
+  tops: ["", ""],
+  arms: ["Policy of War: who gains a Weapon next?", ""],
+  dividends: ["Peace Dividends: place a ship at a gate", ""],
+  laugh: ["Laugh at Your Rivals’ Folly", ""],
   unmonopoly: ["Which Monopoly returns to the supply?", ""],
   titles: ["Which resolves first?", ""],
   rogue: ["Rogue Admirals: bury a Guild card", ""],
@@ -655,6 +662,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "purge":
       return `Purge the Blight from ${ordinal(c.cluster)}`;
     case "parade":
+      if (g.stack.at(-1)?.t === "dividends") return `Place a ship at ${at(c.system)}`;
       return `Parade ships to ${at(c.system)}`;
     case "export":
       return `Export ${c.slots.map((i) => g.players[seat].slots[i]).join(", ")}`;
@@ -718,7 +726,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Declare ${c.ambition} with marker ${c.marker + 1}`;
     case "anoint":
       if (g.stack.at(-1)?.t === "poach") return "Take their agent from their supply";
-      if (g.stack.at(-1)?.t === "tiebreak") return who(c.seat);
+      if (g.stack.at(-1)?.t === "tiebreak" || g.stack.at(-1)?.t === "arms") return who(c.seat);
       return `Name ${who(c.seat)} the Judge's Chosen`;
     case "stash":
       return `Take ${c.r} from the Hoard`;
@@ -840,6 +848,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Scatter the agents on ${court(c.card)}`;
     case "tag":
       return c.k ? `Bring ${c.k} Witness${c.k > 1 ? "es" : ""} along` : "Leave the Witnesses";
+    case "laugh":
+      return c.says[0] && c.says[1]
+        ? "Declare that no Rival pieces and a Loyal piece are in the Haven’s system"
+        : c.says[0]
+          ? "Declare that no Rival pieces are in the Haven’s system"
+          : c.says[1]
+            ? "Declare that a Loyal piece is in the Haven’s system"
+            : "Declare nothing";
     case "haven":
       return `Hide the Pirate Haven at ${at(c.system)}`;
     case "spread":

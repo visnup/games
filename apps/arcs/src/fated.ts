@@ -1467,6 +1467,12 @@ const kit: Step = (g, d) => {
       return first(d, "anoint") ?? 0;
     case "tiebreak":
       return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "arms":
+      return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "laugh":
+      return 0;
+    case "dividends":
+      return best(d, "parade", (o) => (c.present(o.system, d.seat) ? 1 : 0));
     case "titles":
       return first(d, "titles", (o) => o.now);
     case "unmonopoly":

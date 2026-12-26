@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, GOLEMS, HOARD, proposal, TRUST, TWISTED, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
@@ -9,6 +9,9 @@ import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FAITH, FATE_CARDS, LIAISONS, LORE_COURT
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
+
+/** Every Fate's Edicts at once, as if none changed what the next one does. */
+const fateEdicts = (g: Campaign) => EDICTS.filter((k) => k > 3).flatMap((k) => g.edict(k));
 
 /** Every piece is somewhere: a supply, the map, a trophies or captives box, the Court, a Fate card or the Imperial Trust. */
 function census(g: Campaign) {
@@ -853,7 +856,7 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
   assert.ok(g.actions(0, ["move"]).some((c) => c.kind === "move" && c.from === s && !c.fresh && c.imperial?.[0] === 1));
   const port = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
   g.buildings[port].find((b) => b?.owner === 0)!.kind = "starport";
-  g.stack = g.fateEdicts();
+  g.stack = fateEdicts(g);
   assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "foundry" && c.system === port));
   const [loyal, imperial] = [g.fresh[port][0], g.fresh[port][g.E]];
   g.apply({ kind: "foundry", system: port, piece: "fresh" });
@@ -1376,7 +1379,7 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
     f.courtDeck.slice(-4).map((c) => c.print ?? c.id),
     ["F708", "F709", "F710", "F711"],
   );
-  assert.deepEqual([f.laws, f.fateEdicts()], [[], []]);
+  assert.deepEqual([f.laws, fateEdicts(f)], [[], []]);
   // Imperial Defectors
   const defectors = f.courtDeck.pop()!;
   f.court.push({ card: defectors, agents: [0, 0, 0] });
@@ -1789,7 +1792,7 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
   q.guild = q.guild.filter((c) => c.suit !== card.suit);
   g.players[1].guild = [card];
   g.players[2].guild = [];
-  g.stack = [...g.fateEdicts()];
+  g.stack = [...fateEdicts(g)];
   let d = g.decision()!;
   assert.deepEqual([d.seat, d.options], [0, [{ kind: "stop" }, { kind: "summon", from: 1, card: 0 }]]);
   g.apply(d.options[1]);
@@ -1856,7 +1859,7 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
   census(g);
   // Set Doctrine
   g.doctrine = "wisdom";
-  g.stack = [...g.fateEdicts()];
+  g.stack = [...fateEdicts(g)];
   const d = g.decision()!;
   assert.deepEqual([d.seat, d.options], [0, [{ kind: "stop" }, { kind: "doctrine" }]]);
   g.apply(d.options[1]);
@@ -1958,7 +1961,7 @@ test("Founder's Resolution and Act II: Book of Liberation builds Free buildings 
   assert.ok(g.actions(0, ["tax"]).some((c) => c.kind === "tax" && c.system === city));
   // Call for Armistice
   g.players.forEach((x, seat) => (x.power = 2 * seat));
-  g.stack = [...g.fateEdicts()];
+  g.stack = [...fateEdicts(g)];
   const d = g.decision()!;
   assert.deepEqual([d.seat, kinds(d.options)], [0, ["stop", "armistice"]]);
   g.apply({ kind: "armistice", card: 0 });
@@ -2925,7 +2928,7 @@ test("Steward's Act III: the First Regent sets the Policy; Govern with Authority
   // Imperial Sponsor
   g.stack = [];
   g.markers.forEach((m) => (m.box = null));
-  const edicts = g.fateEdicts().map((t) => t.t);
+  const edicts = fateEdicts(g).map((t) => t.t);
   assert.ok(edicts.includes("sponsor") && edicts.includes("endow"));
   g.stack = [{ t: "sponsor", seat: 0 }];
   g.apply({ kind: "sponsor", ambition: "keeper" });
@@ -2968,7 +2971,7 @@ test("Founder's Act III: Spirit of Freedom secures on a tie with a non-Member; t
   g.members = [true, true, false];
   g.players.forEach((q, seat) => (q.power = seat));
   assert.deepEqual(
-    g.fateEdicts().filter((t) => t.t === "armistice"),
+    fateEdicts(g).filter((t) => t.t === "armistice"),
     [
       { t: "armistice", seat: 0 },
       { t: "armistice", seat: 0 },
@@ -3160,7 +3163,7 @@ test("Caretaker's Act III: Golem Worship returns a city of each Golem holder, or
   p.guild = [REFUGEES.fuel, REFUGEES.relic];
   g.players[0].guild = [];
   g.issued += 2;
-  const edicts = g.fateEdicts().filter((t) => t.t === "sate");
+  const edicts = fateEdicts(g).filter((t) => t.t === "sate");
   assert.deepEqual(edicts, [
     { t: "sate", seat: 0, n: 1 },
     { t: "sate", seat: 1, n: 1 },
@@ -3203,7 +3206,7 @@ test("Partisan's Act II Resolution cards: Terror Strike destroys damaged pieces 
   g.courtDiscard = g.courtDiscard.filter((c) => c.id !== "CC13");
   if (!g.courtDeck.some((c) => c.id === "CC13")) g.courtDeck.push(CAMPAIGN_COURT.find((c) => c.id === "CC13")!);
   g.session = false;
-  g.fateEdicts();
+  fateEdicts(g);
   const council = g.court.find((c) => c.card.kind === "council")!;
   assert.deepEqual([g.session, g.attachments.some((x) => x.under === council.card && x.card.id === "CC13"), g.courtDeck.some((c) => c.id === "CC13")], [true, true, false]);
 });
@@ -3582,7 +3585,7 @@ test("Pacifist's Act III: Empathy for All Outrages whoever harms at a planet who
   g.supply.psionic--;
   q.slots[0] = "psionic";
   g.markers[0].box = "empath";
-  const task = g.fateEdicts().find((t) => t.t === "edict")!;
+  const task = fateEdicts(g).find((t) => t.t === "edict")!;
   g.stack = [task];
   const before = g.players[2].slots.filter((x) => x === "psionic").length;
   g.auto(task);
@@ -3711,7 +3714,7 @@ test("Warden's Act III: the Levy takes a Vassal's ship and soaks an attacking Wa
   census(g);
   // Lords Gain Power
   const power = g.players[1].power;
-  g.stack = g.fateEdicts().filter((t) => t.t === "lords");
+  g.stack = fateEdicts(g).filter((t) => t.t === "lords");
   assert.equal(g.decision(), null);
   assert.equal(g.players[1].power - power, 3);
   // Feudal Courts: the Lord places a Court token on an empty card, and only the Fief's Lord and Vassals may influence it
@@ -3787,7 +3790,7 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   census(o);
   o.players[0].outrage = ["fuel", "relic", "weapon"];
   o.players[0].power = 7;
-  o.fateEdicts();
+  fateEdicts(o);
   assert.equal(o.players[0].power, 1);
 
   const g = third("F19");
@@ -3815,13 +3818,13 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   for (const q of g.players.slice(1)) q.slots = q.slots.map(() => null);
   g.players[1].slots[0] = "relic";
   p.power = 9;
-  assert.ok(!g.fateEdicts().some((t) => t.t === "declare"));
+  assert.ok(!fateEdicts(g).some((t) => t.t === "declare"));
   assert.equal(p.power, 9 - g.markers[0].first);
   // with Keeper undeclared, the Rival with the most Relics may declare it
   g.markers[0].box = null;
-  assert.ok(g.fateEdicts().some((t) => t.t === "declare" && t.seat === 1 && t.ambitions.join() === "keeper"));
+  assert.ok(fateEdicts(g).some((t) => t.t === "declare" && t.seat === 1 && t.ambitions.join() === "keeper"));
   g.players[2].slots[0] = "relic";
-  assert.ok(!g.fateEdicts().some((t) => t.t === "declare"));
+  assert.ok(!fateEdicts(g).some((t) => t.t === "declare"));
 });
 
 test("Conspirator at 2 players: a Conspiracy in a color nobody plays is wrong, even when the neutral leads", () => {
@@ -3943,7 +3946,7 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   census(g);
 
   const j = third("F24");
-  const edict = j.fateEdicts().find((t) => t.t === "agenda")!;
+  const edict = fateEdicts(j).find((t) => t.t === "agenda")!;
   j.stack = [edict];
   j.players[0].power = 9;
   const pick = j.options(edict)!.find((c) => c.kind === "agenda" && c.ambition === "empath" && c.marker === 2)!;
@@ -4195,7 +4198,7 @@ test("Survivalist: a Bunker scraps an agent and captures a Rival's, a win pays s
   // Captive Release
   g.players[1].power = 5;
   p.power = 0;
-  const release = g.fateEdicts().find((t) => t.t === "release")!;
+  const release = fateEdicts(g).find((t) => t.t === "release")!;
   assert.deepEqual(release, { t: "release", seat: 1 });
   for (let o = 0; o <= g.E; o++) lift(g, s, o);
   g.fresh[s][1] = 1;
@@ -4692,7 +4695,7 @@ test("Believer's Act III: The Prophet replaces The Young Light; a failed Believe
   f.players.forEach((p) => (p.hand = []));
   f.players[2].hand = [FAITHFUL[3]];
   assert.deepEqual(
-    f.fateEdicts().filter((t) => t.t === "doctrine"),
+    fateEdicts(f).filter((t) => t.t === "doctrine"),
     [{ t: "doctrine", seat: 2 }],
   );
 });
