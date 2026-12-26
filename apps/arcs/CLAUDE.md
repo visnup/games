@@ -16,7 +16,7 @@ Read the topic's doc before working in it.
 - `HISTORY.md` indexes `history/`: what was tried and measured, by topic. Read a topic's file before a speed pass or a change to the search or the models. New results go there. The docs say only how things stand.
 - `RULINGS.md` holds the engine's readings of the rules: the user's rulings, the FAQ and errata it follows, the readings nobody has confirmed, and the rules not in the engine yet. Add each new ruling there.
 - The `ruling` skill rules on a question from the published texts: `rules/prompt.md` is what the agent gets, and `rules/corpus.md` is every text it may use.
-- `rules/five.md` and `rules/kit-one.md` are transcripts of the print-and-play PDFs: the fifth player and Campaign Kit One.
+- `rules/five.md`, `rules/kit-one.md` and `rules/kit-three.md` are transcripts of the print-and-play PDFs: the fifth player, Campaign Kit One, and Lost Vaults & Fated Leaders. [`docs/beyond-the-reach.md`](docs/beyond-the-reach.md) lists every release and what the engine has.
 - `README.md` describes the online game and how to run it. `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` are the strategy guides for players.
 
 ## Commands
