@@ -145,6 +145,9 @@ const BETWEEN: Record<number, number> = (() => {
   );
 })();
 
+/** A number in [0, 1) that `x` always gives. */
+export const noise = (x: number) => (((Math.sin(x) * 43758.5453) % 1) + 1) % 1;
+
 /** Waves along `t`, a turn for each of `waves`' counts: each wave's strength falls with its count, and `seed` sets their phases. */
 const waves = (seed: number, counts: number[], t: number) => counts.reduce((sum, k, i) => sum + Math.sin(2 * Math.PI * (k * t + ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1))) / Math.sqrt(k), 0);
 /**
@@ -206,7 +209,7 @@ const radial = (a: number, from: number, to: number, jag = 1, shift: (u: number)
  */
 const layout = remember((clusters: number[]) => {
   const step = 360 / clusters.length;
-  const point = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)].map((v) => +v.toFixed(2));
+  const point = (r: number, a: number) => polarAt(r, a).map((v) => +v.toFixed(2));
   /** The system's angles and radii: from a0 to a1 degrees, from r0 to r1. */
   const span = (s: number) => {
     const k = s % 4;
@@ -277,7 +280,7 @@ const layout = remember((clusters: number[]) => {
   const stars = (s: number) => {
     const { a0, a1 } = span(s);
     return Array.from({ length: 10 }, (_, i) => {
-      const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 37.1 + i * 59.9 + k * 17.3) * 43758.5453) % 1) + 1) % 1);
+      const [u, v, w] = [1, 2, 3].map((k) => noise(s * 37.1 + i * 59.9 + k * 17.3));
       return [...point(HOLE + 22 + v * (GATES - HOLE - 32), a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
     });
   };
@@ -285,7 +288,7 @@ const layout = remember((clusters: number[]) => {
   const clouds = (s: number) => {
     const { a0, a1 } = span(s);
     return Array.from({ length: 12 }, (_, i) => {
-      const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 23.9 + i * 71.3 + k * 19.7) * 43758.5453) % 1) + 1) % 1);
+      const [u, v, w] = [1, 2, 3].map((k) => noise(s * 23.9 + i * 71.3 + k * 19.7));
       return [...point(GATES + 4 - v * 6, a0 + ((i + u) / 12) * (a1 - a0)), 10 + w * 10, i % 3 ? 1 : 0];
     });
   };
@@ -293,7 +296,7 @@ const layout = remember((clusters: number[]) => {
   const smudges = (s: number) => {
     const { a0, a1 } = span(s);
     return Array.from({ length: 9 }, (_, i) => {
-      const [u, v, w] = [1, 2, 3].map((k) => (((Math.sin(s * 91.7 + i * 47.3 + k * 13.1) * 43758.5453) % 1) + 1) % 1);
+      const [u, v, w] = [1, 2, 3].map((k) => noise(s * 91.7 + i * 47.3 + k * 13.1));
       // the first at the inner end, then along alternate sides
       const r = i ? GATES + 40 + v * (2 * RIM - GATES) : GATES + 10;
       const f = i ? (i % 2 ? 0.08 : 0.92) + (u - 0.5) * 0.1 : u;
@@ -406,7 +409,7 @@ const look = (seed: number, s: number) => (Math.imul(Math.imul(seed, 2654435761)
 
 /** Where a planet's art sits: off its slots' middle, nearer or farther from the center and a little to one side, by system. */
 function orbit(s: number, [x, y]: number[]) {
-  const [u, v] = [1, 2].map((k) => (((Math.sin(s * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1);
+  const [u, v] = [1, 2].map((k) => noise(s * 12.9898 + k * 78.233));
   const d = Math.hypot(x, y);
   const [out, side] = [(u - 0.5) * 70, (v - 0.5) * 36];
   return { cx: x + (x / d) * out - (y / d) * side, cy: y + (y / d) * out + (x / d) * side };
@@ -781,17 +784,16 @@ export function Map({
           </defs>
           {moves.map(([from, s]) => {
             const [x0, y0] = mover(from)?.at ?? at(from, 0.45);
-            const polar = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)];
             const { a0, a1, r0, r1 } = span(s);
             const [r, a] = [Math.hypot(x0, y0), (Math.atan2(y0, x0) * 180) / Math.PI];
             const turn = (b: number) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
             // stop just inside the destination: past a gate's outer edge, a planet's inner edge, or a same-kind neighbor's near side
             const [x1, y1] =
               isGate(from) === isGate(s)
-                ? polar(Math.min(Math.max(r, r0 + 12), r1 - 12), turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
+                ? polarAt(Math.min(Math.max(r, r0 + 12), r1 - 12), turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
                 : isGate(s)
-                  ? polar(r1 - 14, turn((a0 + a1) / 2) < Math.abs(a1 - a0) / 2 - 6 ? a : turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
-                  : polar(r0 + 18, (a0 + a1) / 2);
+                  ? polarAt(r1 - 14, turn((a0 + a1) / 2) < Math.abs(a1 - a0) / 2 - 6 ? a : turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
+                  : polarAt(r0 + 18, (a0 + a1) / 2);
             const [dx, dy] = [x1 - x0, y1 - y0];
             const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
             // a same-kind neighbor bows away from the map's middle, along their ring. From a gate, head off along its ring, then turn out. From a planet, bow a little into the gate's near edge.

@@ -21,6 +21,7 @@ import type * as lobbies from "../lobbies.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
 import type * as reviews from "../reviews.js";
+import type * as tables from "../tables.js";
 import type * as test from "../test.js";
 import type * as usage from "../usage.js";
 
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   owner: typeof owner;
   players: typeof players;
   reviews: typeof reviews;
+  tables: typeof tables;
   test: typeof test;
   usage: typeof usage;
 }>;

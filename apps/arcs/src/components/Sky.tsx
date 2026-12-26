@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { mix, Wash } from "./Map";
+import { mix, noise, Wash } from "./Map";
 import { PlanetImage } from "./Planet";
 import { FIELDS, RESOURCE_COLORS, STAR } from "./Resource";
 
 /** A number in [0, 1) by `i` and `k`, as the map scatters its stars and clouds. */
-const hash = (i: number, k: number) => (((Math.sin(i * 59.9 + k * 17.3) * 43758.5453) % 1) + 1) % 1;
+const hash = (i: number, k: number) => noise(i * 59.9 + k * 17.3);
 
 /** One planet of each resource, each `[resource, x, y, r, seed]`: `x` and `y` as fractions of the window, toward its corners, and `r` of its shorter side. */
 const PLANETS: [string, number, number, number, number][] = [

@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react";
-import { ConvexError, type Infer } from "convex/values";
+import { ConvexError } from "convex/values";
 import { type Speed, SPEEDS, stepSpeed } from "kit/speed.ts";
 import { type ComponentProps, Fragment, memo, type ReactNode, type SVGProps, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -9,7 +9,6 @@ import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import type { bot } from "../../convex/schema";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
 import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
@@ -23,7 +22,7 @@ import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
-import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
+import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
@@ -34,14 +33,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
-
-export type Level = Infer<typeof bot>;
-export const LEVELS: Record<Level, { name: string; title: string }> = {
-  easy: { name: "Easy", title: "For a first game: it keeps its turns simple and battles only when the odds are plain" },
-  default: { name: "Medium", title: "The default player's rules" },
-  hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
-};
+import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -413,6 +405,18 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     />
   );
   const result = ended(game, who);
+  const seats = {
+    game,
+    who,
+    bot,
+    turn: awaited ?? null,
+    you: seat,
+    gone,
+    decision: mine,
+    choose,
+    aboard: picking.aboard,
+    setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
+  };
   return (
     <div
       className="mx-auto grid max-w-[max(56rem,calc(37rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_17.5rem] min-[640px]:gap-2"
@@ -434,36 +438,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
       )}
       <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
         <div className="relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
-          <Seats
-            game={game}
-            who={who}
-            bot={bot}
-            turn={held ?? decision?.seat ?? null}
-            you={seat}
-            gone={gone}
-            decision={mine}
-            choose={choose}
-            aboard={picking.aboard}
-            setAboard={(aboard) => setPicking({ at: null, to: null, aboard })}
-            take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined}
-            only={wide && seat >= 0 ? "others" : undefined}
-          />
+          <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={wide && seat >= 0 ? "others" : undefined} />
           {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
-          {wide && seat >= 0 && (
-            <Seats
-              game={game}
-              who={who}
-              bot={bot}
-              turn={held ?? decision?.seat ?? null}
-              you={seat}
-              gone={gone}
-              decision={mine}
-              choose={choose}
-              aboard={picking.aboard}
-              setAboard={(aboard) => setPicking({ at: null, to: null, aboard })}
-              only="you"
-            />
-          )}
+          {wide && seat >= 0 && <Seats {...seats} only="you" />}
         </div>
         {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
         <div className="relative -mx-2 h-[min(100vw,75svh)] min-[640px]:contents">
@@ -542,9 +519,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           )}
           {folds && (
             <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
-              <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "" : "rotate-180"}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 6l5 5 5-5" />
-              </svg>
+              <Chevron className={`block size-4 ${open ? "" : "rotate-180"}`} />
             </button>
           )}
         </div>
@@ -1023,9 +998,7 @@ function Log({
           </button>
         )}
         <button className="bg-transparent p-0 text-inherit opacity-75" onClick={() => setFolded(!folded)} title={folded ? "Expand" : "Collapse"}>
-          <svg viewBox="0 0 16 16" className={`block size-4 ${folded ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 6l5 5 5-5" />
-          </svg>
+          <Chevron className={`block size-4 ${folded ? "rotate-180" : ""}`} />
         </button>
       </h2>
       {folded && picks.length > 0 && (
@@ -1881,7 +1854,6 @@ function printed(game: Game, card: { id: string; print?: string; name: string; t
   return { image: changed ? kitImage(card.id) : cardImage(card), text: `${name}. ${text.replace(/\*/g, "")}` };
 }
 
-/** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
 /** The rules booklet's cards by the type printed on them. The Laws row takes the rest. */
 const BOOKLET = {
   Edicts: new Set(["F113", "F123", "F124", "F1412", "F1509", "F1510", "F1619", "F1703", "F1805", "F1903", "F215", "F226", "F2405", "F318", "F413", "F521", "F619", "F703", "F827"]),
@@ -1889,6 +1861,7 @@ const BOOKLET = {
   Laws: new Set<string>(),
 };
 
+/** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
 const ALTS = [
   { box: "tycoon", law: "F2004", name: "Edenguard", what: "Control the most Fuel and Material planets", count: (g: Campaign, s: number) => g.edenguard(s) },
   { box: "empath", law: "F2104", name: "Blightkin", what: "Control the most systems with fresh Blight", count: (g: Campaign, s: number) => g.blightkin(s) },

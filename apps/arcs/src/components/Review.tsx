@@ -7,7 +7,7 @@ import type { Setup } from "../replay.ts";
 import type { Stretch } from "../stretches.ts";
 import { DEALS, decisions, LEAST, type Point, type Reviewed } from "../plays.ts";
 import type { Follow, Found } from "./idle.worker.ts";
-import { WithIcons } from "./Resource";
+import { Chevron, WithIcons } from "./Resource";
 import { engine, keep, kept, shape } from "./results.ts";
 import { SEATS } from "./seats";
 
@@ -394,9 +394,7 @@ export function Review({
           ))}
         </div>
         <button className="absolute top-0 -right-1 bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse the review" : "Expand the review"}>
-          <svg viewBox="0 0 16 16" className={`block size-4 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 6l5 5 5-5" />
-          </svg>
+          <Chevron className={`block size-4 ${open ? "rotate-180" : ""}`} />
         </button>
       </div>
       {open && explained && (

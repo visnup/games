@@ -1,5 +1,6 @@
 import { type ObjectType, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
+import { numberOf } from "./tables.js";
 import { owner } from "./owner.js";
 
 const error = {
@@ -49,12 +50,7 @@ const newest = async ({ db }: QueryCtx) =>
       .map(async (e) => {
         const g = e.game && (await db.get("games", e.game));
         if (!g) return { ...e, link: undefined };
-        const n = (
-          await db
-            .query("games")
-            .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
-            .collect()
-        ).length;
+        const n = await numberOf(db, g);
         return { ...e, link: `/${g.table}/${n}` };
       }),
   );

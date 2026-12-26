@@ -9,6 +9,7 @@ import { internalMutation, internalQuery, mutation, query, type MutationCtx, typ
 import { window } from "kit/players.ts";
 import { leaveBy } from "./handoff.js";
 import { bot } from "./schema.js";
+import { seatOf } from "./tables.js";
 
 /**
  * Checks `made`, picks by people or bots, by replaying with them, then saves them. When a bot is up
@@ -144,7 +145,7 @@ export const decide = mutation({
     if (n !== past.length) throw new ConvexError("that decision has been made");
     if (game.held !== undefined) throw new ConvexError("the last turn isn't confirmed");
     const { game: g, decision } = replay(setup(game), past, {}, undefined, loaded.start);
-    const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
+    const seat = seatOf(game, player);
     if (!decision || decision.seat !== seat) throw new ConvexError("not your decision");
     if (!decision.options[choice]) throw new ConvexError(`decision ${n} has no option ${choice}`);
     // picks in a row, like a battle's hits, each the same seat's
@@ -176,7 +177,7 @@ export const confirm = mutation({
   args: { game: v.id("games"), player: v.id("players") },
   handler: async (ctx, { game: id, player }) => {
     const game = (await ctx.db.get("games", id))!;
-    const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
+    const seat = seatOf(game, player);
     if (game.held === undefined || game.held !== seat) return;
     await ctx.db.patch("games", id, { held: undefined });
     await play(ctx, { ...game, held: undefined }, await load(ctx, game), []);
@@ -192,7 +193,7 @@ export const undo = mutation({
     const game = (await db.get("games", id))!;
     const loaded = await load(ctx, game);
     const past = loaded.picks;
-    const seat = game.seats.findIndex((s) => "player" in s && s.player === player);
+    const seat = seatOf(game, player);
     const { bots } = setup(game);
     if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past, {}, undefined, loaded.start), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
     const picks = past.slice(0, to);
@@ -219,7 +220,7 @@ export const device = mutation({
   },
   handler: async ({ db }, { game: id, player, device }) => {
     const game = await db.get("games", id);
-    const seat = game?.seats.findIndex((s) => "player" in s && s.player === player) ?? -1;
+    const seat = game ? seatOf(game, player) : -1;
     if (seat < 0) return;
     const had = await db
       .query("devices")
@@ -234,7 +235,8 @@ export const device = mutation({
 export const reviewed = mutation({
   args: { game: v.id("games"), player: v.id("players") },
   handler: async ({ db }, { game: id, player }) => {
-    const seat = (await db.get("games", id))?.seats.findIndex((s) => "player" in s && s.player === player) ?? -1;
+    const game = await db.get("games", id);
+    const seat = game ? seatOf(game, player) : -1;
     const device = await db
       .query("devices")
       .withIndex("byGame", (q) => q.eq("game", id).eq("seat", seat))

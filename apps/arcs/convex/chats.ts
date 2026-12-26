@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
+import { numberOf, seatOf } from "./tables.js";
 import { owner } from "./owner.js";
 import { message } from "./schema.js";
 
@@ -12,12 +13,10 @@ const chat = ({ db }: QueryCtx, game: Id<"games">) =>
     .withIndex("byGame", (q) => q.eq("game", game))
     .unique();
 
-const seated = (g: Doc<"games">, player: Id<"players">) => g.seats.findIndex((s) => "player" in s && s.player === player);
-
 /** Adds what `player` says to `game`'s chat. A new rating replaces their last. */
 export async function say(ctx: MutationCtx, { game, player, ...said }: { game: Id<"games">; player: Id<"players">; text: string; pick?: number; rating?: "up" | "down" }) {
   const g = await ctx.db.get("games", game);
-  const seat = g ? seated(g, player) : -1;
+  const seat = g ? seatOf(g, player) : -1;
   if (!g || seat < 0) throw new Error("Only the people at the table can use its chat");
   if (!said.text.trim() && !said.rating) return;
   const at = Date.now();
@@ -38,7 +37,7 @@ export const see = mutation({
   args: { game: v.id("games"), player: v.id("players") },
   handler: async (ctx, { game, player }) => {
     const [g, c] = [await ctx.db.get("games", game), await chat(ctx, game)];
-    const seat = g ? seated(g, player) : -1;
+    const seat = g ? seatOf(g, player) : -1;
     if (c && seat >= 0) await ctx.db.patch("chats", c._id, { seen: c.seen.with(seat, Date.now()) });
   },
 });
@@ -54,12 +53,7 @@ const newest = ({ db }: QueryCtx) => db.query("chats").order("desc").take(200);
 /** `game`'s table, a link to it, and its people's names and devices by seat. */
 async function about({ db }: QueryCtx, game: Id<"games">) {
   const g = (await db.get("games", game))!;
-  const n = (
-    await db
-      .query("games")
-      .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
-      .collect()
-  ).length;
+  const n = await numberOf(db, g);
   const devices = await db
     .query("devices")
     .withIndex("byGame", (q) => q.eq("game", game))

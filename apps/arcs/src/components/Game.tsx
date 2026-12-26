@@ -1,14 +1,16 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
-import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { visit } from "../tables.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Board, type Level, LEVELS } from "./Board";
+import { Board } from "./Board";
 import { setups } from "../map.ts";
+import { useHydrated } from "./hydrated";
+import { type Level, LEVELS } from "./seats";
 import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
@@ -297,17 +299,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
 
 /** The table's address, with a button that copies it. */
 function Share() {
-  const url = useSyncExternalStore(
-    () => () => {},
-    () => location.href,
-    () => "",
-  );
-  // no navigator.clipboard over plain http, like a LAN address
-  const can = useSyncExternalStore(
-    () => () => {},
-    () => !!navigator.clipboard,
-    () => false,
-  );
+  const hydrated = useHydrated();
+  const url = hydrated ? location.href : "";
+  const can = hydrated && !!navigator.clipboard; // none over plain http, like a LAN address
   const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard.writeText(url).then(() => {

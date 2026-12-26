@@ -1,3 +1,5 @@
+import type { Infer } from "convex/values";
+import type { bot } from "../../convex/schema";
 import type { Game } from "../game.ts";
 
 export const SEATS = ["#ef6f4f", "#3fb8af", "#f2b134", "#e8e6e3", "#f08cc4"];
@@ -25,3 +27,10 @@ export function shape(game: Game, s: number, kind: string) {
 }
 /** A seat's color name, or the campaign seat's. */
 export const seatName = (game: Game) => (s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);
+
+export type Level = Infer<typeof bot>;
+export const LEVELS: Record<Level, { name: string; title: string }> = {
+  easy: { name: "Easy", title: "For a first game: it keeps its turns simple and battles only when the odds are plain" },
+  default: { name: "Medium", title: "The default player's rules" },
+  hard: { name: "Hard", title: "Learned models for cards and actions, checking its best actions by playing them out" },
+};

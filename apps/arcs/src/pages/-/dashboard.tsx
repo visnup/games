@@ -8,7 +8,7 @@ import type { FunctionReturnType } from "convex/server";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
-import { LEVELS } from "../../components/Board";
+import { LEVELS } from "../../components/seats";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
 import { SEAT_NAMES, SEATS } from "../../components/seats";
 import { useSky } from "../../components/Sky";
@@ -85,7 +85,6 @@ const minutes = (g: Row) => (g.last ? (g.last - g.created) / 60e3 : 0);
 const reached = (g: Row) => (!g.progress ? "—" : g.progress.act ? `${actName(g.progress.act)}, ch ${g.progress.chapter}` : `Ch ${g.progress.chapter}`);
 const pct = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)}%` : "—");
 
-/** A small table of counts: a header row, then a row per key. */
 /** A table of counts by key. With `heat`, each percentage cell shades by its value. */
 function Counts({ title, columns, rows, heat }: { title: string; columns: string[]; rows: [string, ...(string | number)[]][]; heat?: boolean }) {
   if (!rows.length) return null;

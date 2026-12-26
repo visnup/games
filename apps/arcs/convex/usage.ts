@@ -2,6 +2,7 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel.js";
 import { query } from "./_generated/server.js";
+import { numberOf } from "./tables.js";
 import { owner } from "./owner.js";
 
 /** The games, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. For the site's owner. */
@@ -26,13 +27,7 @@ export const games = query({
         return {
           id: g._id,
           table: g.table,
-          // which game at its table this is, from 1, for its link
-          n: (
-            await db
-              .query("games")
-              .withIndex("byTable", (q) => q.eq("table", g.table).lte("_creationTime", g._creationTime))
-              .collect()
-          ).length,
+          n: await numberOf(db, g),
           created: g._creationTime,
           last: g.last ?? null,
           seats,

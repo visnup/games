@@ -18,7 +18,7 @@ export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ?
 export const kitCard = (id: string) => (KIT as Record<string, { name: string; text: string } | undefined>)[id];
 
 /** A Court card's name in `g`. */
-export const courtTitle = (g: Game, card: { id: string; name: string }) => ((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name;
+const courtTitle = (g: Game, card: { id: string; name: string }) => ((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name;
 
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");

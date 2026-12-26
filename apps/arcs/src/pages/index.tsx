@@ -8,7 +8,7 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { LEVELS } from "../components/Board";
+import { LEVELS } from "../components/seats";
 import { actName } from "../describe.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
