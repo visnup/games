@@ -2698,6 +2698,8 @@ export class Game {
         this.stack.push({ t: "captives", seat, as: c.kind });
         return;
       case "repair": {
+        // uncomment with the next engine change, here and in campaign.ts: on its own, it needs a freeze
+        // this.log?.(`${seat} repairs ${c.piece} at ${name(c.system)}`);
         if (c.piece === "ship") {
           this.damaged[c.system][seat]--;
           this.fresh[c.system][seat]++;

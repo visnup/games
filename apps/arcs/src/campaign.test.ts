@@ -5549,6 +5549,8 @@ test("the log says an action the engine took as the only option", () => {
   assert.deepEqual(log({ kind: "spend", slot: 1, as: "material" }, ["1 builds a ship at 6.1"]), ["Teal builds a ship at 6 material"]);
   assert.deepEqual(log({ kind: "build", system: 21, piece: "ship" }, ["1 builds a ship at 6.1"]), []);
   assert.deepEqual(log({ kind: "tax", system: 21, slot: 0 }, ["1 taxes 6.1", "1 secures BC01"]), ["Teal secures Loyal Engineers"]);
+  assert.deepEqual(log({ kind: "spend", slot: 1, as: "material" }, ["1 repairs imperial at 6.1"]), ["Teal repairs an Imperial ship at 6 material"]);
+  assert.deepEqual(log({ kind: "repair", system: 21, piece: "ship" }, ["1 repairs ship at 6.1"]), []);
   const card = { suit: "aggression", number: 5, pips: 2 } as const;
   assert.deepEqual(log({ kind: "play", card, mode: "copy" }, ["1 copy", "2 copy"]), ["Gold copies"]);
   assert.deepEqual(log({ kind: "play", card, mode: "pivot" }, ["1 pivot 5Agg", "2 copy"]), ["Gold copies"]);

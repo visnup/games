@@ -997,7 +997,17 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
   }
 }
 
-const SAID: Partial<Record<Choice["kind"], string>> = { build: "builds", upgrade: "builds", tax: "taxes", secure: "secures", ransack: "secures", lead: "declares", declare: "declares", agenda: "declares" };
+const SAID: Partial<Record<Choice["kind"], string>> = {
+  build: "builds",
+  upgrade: "builds",
+  repair: "repairs",
+  tax: "taxes",
+  secure: "secures",
+  ransack: "secures",
+  lead: "declares",
+  declare: "declares",
+  agenda: "declares",
+};
 
 /** The engine log lines after a pick, without the one that repeats it. An action the engine took because it was the only option stays. */
 export function unsaid(c: Choice, lines: string[]): string[] {
@@ -1063,6 +1073,7 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
+    .replace(/ repairs (.+) at /, (_, piece) => ` repairs ${REPAIRS[piece] ?? `a ${piece}`} at `)
     .replace(/ copy$/, " copies")
     .replace(/^everyone passes$/, "Everyone passes")
     .replace(/^./, (x) => x.toUpperCase());
