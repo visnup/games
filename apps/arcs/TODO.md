@@ -14,7 +14,7 @@ Prune it whenever you touch it:
 
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
-The user's order for the interface (2026-12-26), after fixes to what just went live: a plan for more motion (item 3), the small board fixes (the Flagship totals in section 3's item 4 and the missing campaign labels in its item 3), turn notifications (item 3), then the map's auto-zoom (section 3's item 4).
+The user's order for the interface (2026-12-26), after fixes to what just went live: the small board fixes (the Flagship totals in section 3's item 4 and the missing campaign labels in its item 3), turn notifications (item 3), then the map's auto-zoom (section 3's item 4).
 
 1. **Rules changes that don't break games.** Built on 2026-12-26 (`docs/online.md`, Engines). Known gaps:
    - A push that changes the engine refuses picks from pages opened before it. Such a page reloads. Between Convex's deploy and Vercel's, a reload brings the old page back. Nobody has measured how long that lasts.
@@ -22,7 +22,7 @@ The user's order for the interface (2026-12-26), after fixes to what just went l
    - The `fixed` flag on Leaders & Lore games can go: the first frozen engine plays the games without it. Check that none of them is unfinished with its starting resources still to place.
 2. **A smoke test of the live site.** `pnpm smoke` deals a bot game on arcs.place, makes 5 picks, reloads, then deletes the game. It passed there on 2026-12-25, in 7 s, and left nothing behind. The user asked on 2026-12-25 to use it sparingly for now. So run it by hand, only after a push that changes how a game starts, saves, or plays online. Next: decide later whether anything should run it on its own.
 3. **Asynchronous play.** The user asked on 2026-12-23 for what makes a game over days easier or nicer. A Fable review shaped the order. Seats change hands about 80 times in a 3-player Leaders & Lore game and 260 in a campaign. Almost all of those are card plays, so shorten each wait and each return.
-   - **More motion.** Show what each play does as it happens. [`docs/motion.md`](docs/motion.md) is the plan. Next: measure a flight inside the map in Safari, then ships that move.
+   - **Motion, on the `motion` branch.** Ships, cards, marks and pieces crossing the page are built ([`docs/motion.md`](docs/motion.md)). Check them on a real iPhone and in Safari itself.
    - **Your turn: a notification.** The user called notifications important on 2026-12-23. A browser notification shows when the turn comes back to you while the tab is in the background. Ask for permission when the player turns notifications on. Safari on an iPhone shows none.
    - **After a game.** When one person starts the table's next game, everyone else's end screen and review go at once. And nothing links to a finished campaign once its table starts another game.
    - **A Discord webhook for each table.** It posts when the turn moves to someone who's gone. Accept only `https://discord.com/api/webhooks/` URLs, turn mentions off, and never return the URL from a query. It needs no install on iOS. Browser push needs a home-screen install there.

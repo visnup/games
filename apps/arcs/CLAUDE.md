@@ -12,7 +12,7 @@ Read the topic's doc before working in it.
 - [`docs/bots.md`](docs/bots.md): Medium (`players.ts`), Hard's models (`learned.ts`, `hard.ts`), the searches (`search.ts`, `campaign-search.ts`), the sims, the league and the rounds that fit the models.
 - [`docs/campaign.md`](docs/campaign.md): the Blighted Reach (`campaign.ts`, `fates.ts`), Campaign Kit One, the campaign's Medium (`fated.ts`), and the scripts that measure Fates (`campaign.ts`, `act.ts`, `funnel.ts`).
 - [`docs/online.md`](docs/online.md): the site at arcs.place. It covers replays, Convex, the board's components and the deploy.
-- [`docs/motion.md`](docs/motion.md): the plan for animating plays on the board.
+- [`docs/motion.md`](docs/motion.md): how plays move on the board, and what has no motion yet.
 - `TODO.md` is the plan and the known gaps.
 - `HISTORY.md` indexes `history/`: what was tried and measured, by topic. Read a topic's file before a speed pass or a change to the search or the models. New results go there. The docs say only how things stand.
 - `RULINGS.md` holds the engine's readings of the rules: the user's rulings, the FAQ and errata it follows, the readings nobody has confirmed, and the rules not in the engine yet. Add each new ruling there.
