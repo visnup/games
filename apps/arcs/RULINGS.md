@@ -458,9 +458,10 @@ The engine departs from the judge on one more. The judge said a raid can't take 
 
 The new Leaders & Lore deals Lost Vaults & Fated Leaders' four Fated Leaders too (`ZEALOTS` in `src/artifacts.ts`). Each brings a piece of a campaign Fate. The judges ruled on 18 questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards against the rulebook and the campaign's laws. `src/fated-leaders.test.ts` has the rulings' tests.
 
-Two readings wait for the user. The engine plays the first of each:
+The user ruled on 2026-12-26 that **Faithful cards share a suit**. A higher Faithful card on the same side Surpasses a Faithful lead, and the Oracle can ask for "Faithful". The campaign's law says "Faithful cards are a new suit of action cards".
 
-- **Faithful cards share a suit.** A higher Faithful card on the same side Surpasses a Faithful lead, and the Oracle can ask for "Faithful". The campaign's law says "Faithful cards are a new suit of action cards". The other reading: they have no suit, so only a Copy or a Pivot answers a Faithful lead.
+One reading waits for the user. The engine plays the first of the two:
+
 - **Material and Fuel in Captives are Captives.** Tyrant's cleanup, Keepers' Jubilee, Glass Diadem, and Pressgang reach them. The Green Vault's FAQ says they're "still Captives". The judges split. The other reading: only captured agents are Captives.
 
 **The Lightbringer**

@@ -63,7 +63,7 @@
     Medium plays the last one. Without its tax rule, the pair gains 6.2 points at 3 players and 8.8 at 2.
 
   - The online Hard won 81 of 85 games against Mediums: 20 of 21 with the Current and 22 of 22 with the Storm at 3 players, and 17 of 17, 16 of 17 and 6 of 8 with Lost Vaults at 2, 3 and 4. Its search never changed the live game over 3,326 picks.
-- 2026-12-26, the four Fated Leaders. 18 rulings settled how they read, and two wait for the user. 8,000 random and mostly-Medium games at 2 to 5 players, with every mix of Court deck, Politics card, and map feature, kept every resource and action card accounted for. `bench.ts`'s hashes of games without them didn't change.
+- 2026-12-26, the four Fated Leaders. 18 rulings settled how they read, and two went to the user. 8,000 random and mostly-Medium games at 2 to 5 players, with every mix of Court deck, Politics card, and map feature, kept every resource and action card accounted for. `bench.ts`'s hashes of games without them didn't change.
   - Medium's rules, on paired deals with that leader in play, at 4, 3, and 2 players (1,500 to 4,900 games each, ±0.6 to 3):
 
     | Leader       | Rule                                                      | 4    | 3    | 2    |
