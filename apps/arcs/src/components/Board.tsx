@@ -38,7 +38,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
+import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, literal, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -915,7 +915,7 @@ const resting = ({ game: { battle }, decision: d }: { game: Game; decision: Deci
 /** `text` with each seat's name in its color. */
 function Named({ text, players, who }: { text: string; players: number; who: (s: number) => string }) {
   const seats = Array.from({ length: players }, (_, s) => s);
-  const names = new RegExp(`(${seats.map(who).join("|")})`);
+  const names = new RegExp(`(${seats.map((s) => literal(who(s))).join("|")})`);
   return text.split(names).map((run, i) => {
     const s = seats.find((x) => who(x) === run);
     return s === undefined ? (

@@ -153,10 +153,12 @@ const BY_NAME = new Map<string, { id: string; print?: string; text: string; suit
   ...[...COURT, ...VAULTS_COURT, WEAPON_CARTEL, ...[...CAMPAIGN_CARDS.values()].filter((c) => c.kind !== "lore")].map((c) => [c.name, { ...c, court: true }] as const),
   ...[...LEADERS, ...VAULTS_LEADERS, ...ZEALOTS, ...ARTIFACTS, ...SUPPORT, ...LORE, ...POLITICS, ...FEATURES, ...UPGRADE_CARDS].map((c) => [c.name, c] as const),
 ]);
+/** `text` as a pattern that matches it. `RegExp.escape` needs Safari 18.2. */
+export const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const PIECES = new RegExp(
   `(${[...BY_NAME.keys()]
     .sort((a, b) => b.length - a.length)
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .map(literal)
     .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic|(?<=\\d )gate)s?\\b|(?:(?<=^Build )a|^A) (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
