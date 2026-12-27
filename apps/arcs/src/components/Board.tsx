@@ -1107,9 +1107,15 @@ function Seats({
                 <b className="flex min-w-0 items-baseline">
                   <span className="truncate">
                     <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-                    {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
                   </span>
-                  {bot(p.seat) && <span className="ml-1 shrink-99999 truncate font-normal opacity-60">{bot(p.seat)}</span>}
+                  {[p.seat === you ? "you" : gone.includes(p.seat) && "gone", bot(p.seat)].map(
+                    (x) =>
+                      x && (
+                        <span key={x} className="ml-1 shrink-99999 truncate font-normal opacity-60">
+                          {x}
+                        </span>
+                      ),
+                  )}
                   {take && bot(p.seat) && (
                     <button className="quiet ml-2 shrink-0 px-1.5 py-0 text-xs font-normal" onClick={() => take(p.seat)}>
                       Take seat
