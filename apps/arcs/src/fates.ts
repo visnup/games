@@ -374,6 +374,7 @@ const FATE_LORE: ReadonlySet<string> = new Set([
   "F2102",
   "F2202",
   "F2402",
+  "CO09",
 ]);
 /** How many of `ids` are lore cards: the base game's and Leaders & Lore's (L01 to L28), and the Fate cards tagged Lore. */
 export const lores = (ids: readonly string[]) => ids.filter((id) => id.startsWith("L") || FATE_LORE.has(id)).length;

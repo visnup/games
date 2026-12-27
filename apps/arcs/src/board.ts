@@ -59,6 +59,9 @@ const ADDED = [
   "partners",
   "spotlights",
   "glimpsed",
+  "agreed",
+  "regime",
+  "turned",
 ];
 /** Fields only an earlier engine has. */
 const DROPPED: string[] = [];

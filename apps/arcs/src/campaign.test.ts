@@ -29,7 +29,7 @@ function census(g: Campaign) {
     const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
     const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
     const favors = g.favors.reduce((x, f) => x + f[seat], 0);
-    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat);
+    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat) + g.unions.filter((u) => u.card.spy === seat).length;
     const sown = g.sown.filter((x) => x.seat === seat).length;
     assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
   });
@@ -890,6 +890,20 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
   assert.deepEqual([g.objective[0], g.players[0].trophies[1][AGENT]], [8, 2]);
   g.outlaw(0);
   assert.ok(!g.has(g.players[0], "F702") && !g.controls(s, 0));
+});
+
+test("L16 Force Beams: guiding every fresh ship of a player guides their Flagship too", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
+  for (const row of [g.fresh[0], g.fresh[1]]) row.fill(0);
+  g.fresh[1][2] = 2;
+  g.flagship[2] = { system: 1, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
+  const guide = (fresh: number) => {
+    g.stack = [{ t: "guide", seat: 0, from: 1, to: 0, owner: 0 }];
+    g.apply({ kind: "guide", from: 1, to: 0, owner: 2, fresh, damaged: 0 });
+    return g.flagship[2]!.system;
+  };
+  assert.equal(guide(1), 1);
+  assert.equal(guide(1), 0);
 });
 
 test("random campaigns play all three Acts, and every piece stays accounted for", () => {

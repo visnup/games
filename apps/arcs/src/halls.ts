@@ -10,6 +10,7 @@ const must = (a: string, n: number) => `\n\nWhen you have initiative, you must *
 
 /** Beyond the Reach's new Fates, from Campaign Kit One (`rules/kit-one.md`). `start` holds the objective marker's starting space by Act. */
 export const NEW_FATES: readonly { id: string; name: string; act: 1 | 2 | 3; start: Record<number, [number, number, number]> }[] = [
+  { id: "F25", name: "Councilor", act: 1, start: { 1: [16, 18, 20], 2: [20, 20, 20] } },
   { id: "F27", name: "Socialite", act: 2, start: { 2: [12, 12, 12] } },
   { id: "F28", name: "Boss", act: 2, start: { 2: [20, 20, 20] } },
   { id: "F29", name: "Spymaster", act: 2, start: { 2: [18, 18, 18] } },
@@ -20,6 +21,12 @@ export const NEW_FATES: readonly { id: string; name: string; act: 1 | 2 | 3; sta
 /** Their cards. The kit numbers the Boss's `F2`, which is the Founder's, so these ids are ours. The new Court deck prints some of them too, and those keep its ids. */
 export const HALLS_CARDS: Record<string, Court> = Object.fromEntries(
   [
+    guild(
+      "CO03",
+      "Council Inquisitor",
+      "relic",
+      "**Crisis:** Take 1 Favor from a Regent's supply.\n\n**Administer (Summit):** Once per Summit, steal a resource from the Imperial Trust, ignoring frozen, with a Rival Regent's consent.",
+    ),
     guild(
       "SO02",
       "Dance Caller",
@@ -56,8 +63,13 @@ export const HALLS_CARDS: Record<string, Court> = Object.fromEntries(
 );
 HALLS_CARDS.SP06 = { ...HALLS_CARDS.SP05, id: "SP06" };
 const vaults = (...ids: string[]) => ids.map((id) => VAULTS_COURT.find((c) => c.id === id)!);
+/** The cards the Councilor's Act I Resolution adds to the Court deck, whether they completed their objective or not. */
+export const HALLS_RESOLUTION: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
+  F25: { done: vaults("KC17", "KC25"), failed: vaults("KC17", "KC25") },
+};
 /** The cards each Act II Resolution adds to the Court deck. */
 export const HALLS_RESOLUTION2: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
+  F25: { done: [HALLS_CARDS.SP07, ...vaults("KC23")], failed: [HALLS_CARDS.SP07, ...vaults("KC23")] },
   F27: { done: [HALLS_CARDS.SO06, HALLS_CARDS.SO07, ...vaults("KC24")], failed: [HALLS_CARDS.SO06, ...vaults("KC17", "KC25")] },
   F28: { done: [HALLS_CARDS.BO05, ...vaults("KC11", "KC13", "KC14")], failed: vaults("KC11", "KC13", "KC14") },
   F29: { done: ["SP05", "SP06", "SP07", "SP08"].map((id) => HALLS_CARDS[id]), failed: [HALLS_CARDS.SP07, HALLS_CARDS.SP08] },

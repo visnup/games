@@ -806,6 +806,14 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
       return "consent to swap a card in the Grand Ball";
     case "partner":
       return "the Future Partner token";
+    case "shape":
+      return `consent to ${d.policy === g.govern[0] ? `keep the policy at ${d.policy}` : `change the policy to ${d.policy}`}`;
+    case "audit":
+      return `consent to steal ${d.resource} from the Imperial Trust`;
+    case "pardon":
+      return "consent to become an Imperial Regent again";
+    case "honor":
+      return "consent to become a Senior Regent";
     case "lore":
       return named(g, d.id);
     case "golem":
@@ -1025,6 +1033,18 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Swap ${c.give} for ${c.take} with ${who(c.from)}`;
     case "couple":
       return `Take ${who(c.current)} as Current Partner, and ${who(c.future)} as Future Partner`;
+    case "endorse":
+      return `Make ${who(c.to)} the First Regent, with the initiative`;
+    case "tribute":
+      return `Take a Favor from ${who(c.from)}`;
+    case "regime":
+      return `Place ${{ war: "Imperial Protection", escalation: "Imperial Surveillance", peace: "Imperial Celebration" }[c.policy]}`;
+    case "shape":
+      return c.policy === g.govern[0] ? `Keep the policy at ${c.policy}` : `Change the policy to ${c.policy}`;
+    case "pardon":
+      return "Flip my Regent Probate title to Imperial Regent";
+    case "honor":
+      return "Replace my Imperial Regent title with Senior Regent";
     case "present":
       return `Pass ${cardName(c.card)}`;
     case "ready":

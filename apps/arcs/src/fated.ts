@@ -1311,7 +1311,7 @@ function tradable(c: Campaign, from: number, to: number): (Deal | null)[] {
   const seen = new Set<string>();
   const out: (Deal | null)[] = [null];
   for (const d of c.deals(from, to)) {
-    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "petition", "forgive", "lore"].includes(d.a)) continue;
+    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "petition", "forgive", "lore", "shape", "audit", "pardon", "honor"].includes(d.a) || (d.a === "shape" && d.policy === c.govern[0])) continue;
     const key = d.a === "resource" ? `resource ${c.players[from].slots[d.slot]}` : d.a === "trophy" ? `trophy ${d.of}` : JSON.stringify(d);
     if (!seen.has(key)) out.push(d);
     seen.add(key);
@@ -1486,7 +1486,7 @@ const kit: Step = (g, d) => {
 };
 /** What an action card is worth in a hand: its pips, and a 7's seize. */
 const value = (x: Card) => (x.event ? 0 : x.pips + 2 * +(x.number === 7));
-/** The Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+/** The Councilor, the Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
   const threat = (seat: number) => c.players[seat].power;
@@ -1510,6 +1510,14 @@ const halls: Step = (g, d) => {
     // the likelier leader as Current Partner
     best(d, "couple", (o) => +(o.current === c.initiative)) ??
     best(d, "present", (o) => -value(o.card)) ??
+    best(d, "endorse", (o) => -threat(o.to)) ??
+    best(d, "tribute", (o) => threat(o.from)) ??
+    first(d, "regime") ??
+    first(d, "pardon") ??
+    first(d, "honor") ??
+    // the Councilor changes the Policy when a Favor can force it, or to one that advances more
+    (c.fate[d.seat] === "F25" && c.era === 1 && c.objective[d.seat] > 0 ? first(d, "force", (o) => o.deal.a === "shape" && o.deal.policy !== c.govern[0]) : undefined) ??
+    (c.fate[d.seat] === "F25" && c.era === 2 ? best(d, "shape", (o) => (c.guidance(o.policy) > c.guidance(c.govern[0]) ? c.guidance(o.policy) : null)) : undefined) ??
     // the Machine tucks its card of fewest pips whenever it can, pays with what no declared ambition counts, and draws Introspection first
     (c.objective[d.seat] > 0 ? best(d, "expand", (o) => -o.card.pips) : undefined) ??
     best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.players[d.seat].slots[o.k]!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
@@ -1553,7 +1561,36 @@ Object.assign(FATED, {
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
 FATED.halls = picking(
-  ["infiltrate", "expose", "entrust", "proclaim", "heed", "ready", "dance", "waltz", "beckon", "barter", "couple", "present", "expand", "fee", "forge", "lead", "heist", "ambush", "mug", "surrender", "clash"],
+  [
+    "infiltrate",
+    "expose",
+    "entrust",
+    "proclaim",
+    "heed",
+    "ready",
+    "dance",
+    "waltz",
+    "beckon",
+    "barter",
+    "couple",
+    "present",
+    "endorse",
+    "tribute",
+    "regime",
+    "shape",
+    "pardon",
+    "honor",
+    "force",
+    "expand",
+    "fee",
+    "forge",
+    "lead",
+    "heist",
+    "ambush",
+    "mug",
+    "surrender",
+    "clash",
+  ],
   halls,
 );
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);

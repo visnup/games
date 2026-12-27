@@ -1391,3 +1391,385 @@ test("the new Fates: random campaigns play all three Acts, and every piece stays
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, /pass 1\b/);
 });
+
+/** A campaign with the Councilor's Act I setup on seat 0, up to the first choice after the Fates are picked. */
+function council(fates = ["F25", "F2", "F6"]) {
+  const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates });
+  for (let d = g.decision()!; d.options[0].kind === "fate"; d = g.decision()!) g.apply(d.options[0]);
+  return g;
+}
+/** An Act I campaign past setup, with `first` as First Regent. */
+function seated(first = 1) {
+  const g = council();
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
+  g.first = first;
+  return g;
+}
+const shapes = (g: G) => g.decision()!.options.flatMap((c) => (c.kind === "ask" && c.deal?.a === "shape" ? [c.deal.policy] : []));
+/** Seat 0 asks \`to\` for \`a\`, offering nothing, and they answer. */
+function ask(g: G, to: number, a: string, accept = true, test: (d: { policy?: string; resource?: string }) => boolean = () => true) {
+  pick(g, "offer", (c) => c.to === to && c.deal === null);
+  pick(g, "ask", (c) => c.deal?.a === a && test(c.deal as object));
+  pick(g, "answer", (c) => c.accept === accept);
+}
+
+test("CO01 Councilor Act I setup: a Senior Regent with both cards picks the First Regent, who has the initiative", () => {
+  const g = council();
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options], [0, [1, 2].map((to) => ({ kind: "endorse", to }))]);
+  pick(g, "endorse", (c) => c.to === 2);
+  assert.deepEqual([g.first, g.initiative, g.senior[0], g.has(g.players[0], "CO03"), g.knows(0, "CO02"), g.agreed, g.objective[0]], [2, 2, true, true, true, false, 18]);
+  for (const x of ["F1", "F7"]) {
+    const h = council(["F25", x, "F6"]);
+    assert.notEqual(h.decision()!.options[0].kind, "endorse");
+    assert.equal(h.first, 1);
+  }
+});
+
+test("CO02 Council Seat: a Rival First Regent consents, a change advances 2, and keeping the Policy flips the card for nothing", () => {
+  const g = seated();
+  const [now, next] = g.govern;
+  talk(g, 0);
+  assert.ok(!kinds(g).includes("shape"));
+  pick(g, "offer", (c) => c.to === 2 && c.deal === null);
+  assert.deepEqual(shapes(g), [], "seat 2 isn't the First Regent");
+  talk(g, 0);
+  ask(g, 1, "shape", true, (d) => d.policy === next);
+  assert.deepEqual([g.govern[0], g.agreed, g.objective[0]], [next, true, 16]);
+  talk(g, 0);
+  pick(g, "offer", (c) => c.to === 1 && c.deal === null);
+  assert.deepEqual(shapes(g), [], "it shows Policy Agreement");
+  const h = seated();
+  talk(h, 0);
+  ask(h, 1, "shape", true, (d) => d.policy === now);
+  assert.deepEqual([h.govern[0], h.agreed, h.objective[0]], [now, true, 18]);
+  const own = seated(0);
+  talk(own, 0);
+  assert.ok(!kinds(own).includes("shape"), "the First Regent has to be a Rival");
+  // no card of theirs asks for a Regent, but an Outlaw can't advance
+  const out = seated();
+  out.regent[0] = out.senior[0] = false;
+  talk(out, 0);
+  ask(out, 1, "shape", true, (d) => d.policy === next);
+  assert.deepEqual([out.govern[0], out.objective[0]], [next, 18]);
+});
+
+test("CO02 Policy Agreement: the First Regent has to enforce, its player can't become First Regent, and the next Summit flips it", () => {
+  const g = seated();
+  g.agreed = true;
+  g.stack = [{ t: "govern", seat: 1 }];
+  assert.ok(!kinds(g).includes("policy"));
+  assert.ok(g.stack.some((t) => t.t === "imperial"));
+  g.stack = [{ t: "crown", seat: 0 }];
+  assert.ok(!g.decision()?.options.some((c) => c.kind === "enlist"));
+  g.stack = [{ t: "crown", seat: 2 }];
+  assert.ok(kinds(g).includes("enlist"));
+  // the tile passes over them, and to nobody when they're the only Regent left
+  g.players[0].power = 30;
+  g.outlaw(1);
+  assert.equal(g.first, 2);
+  g.outlaw(2);
+  assert.equal(g.first, null);
+  g.stack = [{ t: "call", seat: 2 }];
+  pick(g, "summit");
+  assert.equal(g.agreed, false);
+});
+
+test("CO01 Balance Power: 2 for each new First Regent, each Regent who wins, and each Outlaw who doesn't", () => {
+  const g = seated();
+  g.reign(1);
+  assert.equal(g.objective[0], 18, "seat 1 already is");
+  g.reign(2);
+  g.reign(1);
+  g.reign(0);
+  assert.equal(g.objective[0], 12);
+  // Regent 0 wins Tycoon. Regent 1 wins nothing, and neither does Outlaw 2.
+  const h = seated();
+  h.regent[2] = false;
+  for (const p of h.players) {
+    p.slots.fill(null);
+    p.guild = [];
+  }
+  h.players[0].slots[0] = "fuel";
+  h.markers[0].box = "tycoon";
+  h.stack = [];
+  h.endChapter();
+  assert.equal(h.objective[0], 14);
+  // tied for first, nobody wins (12.5.2)
+  const tie = seated();
+  tie.regent[2] = false;
+  for (const p of tie.players) {
+    p.slots.fill(null);
+    p.guild = [];
+  }
+  tie.players[0].slots[0] = tie.players[2].slots[0] = "fuel";
+  tie.markers[0].box = "tycoon";
+  tie.stack = [];
+  tie.endChapter();
+  assert.equal(tie.objective[0], 16);
+});
+
+test("CO03 Council Inquisitor: once a Summit it steals from the Trust with any Rival Regent's consent, and its Crisis takes a Favor", () => {
+  const g = seated();
+  g.trust = ["fuel", "relic"];
+  g.players[0].slots.fill(null);
+  talk(g, 0);
+  const power = g.players[1].power;
+  ask(g, 2, "audit", true, (d) => d.resource === "relic");
+  assert.deepEqual([g.trust, g.players[0].slots.includes("relic"), g.players[1].power], [["fuel"], true, power]);
+  g.stack = [{ ...g.stack[0], seat: 0 } as never];
+  pick(g, "offer", (c) => c.to === 2 && c.deal === null);
+  assert.ok(!g.decision()!.options.some((c) => c.kind === "ask" && c.deal?.a === "audit"), "once per Summit");
+  const h = seated();
+  h.regent[2] = false;
+  h.stack = h.fateCrises().toReversed();
+  h.decision();
+  assert.equal(h.favors[0][1], g.favors[0][1] + 1, "seat 1 is the only Rival Regent");
+  const i = seated();
+  i.stack = i.fateCrises().toReversed();
+  assert.deepEqual(i.decision()!.options, [
+    { kind: "tribute", from: 1 },
+    { kind: "tribute", from: 2 },
+  ]);
+});
+
+test("CO04 the Councilor's Act I Resolution: both Auditors either way, and a failure scraps Council Seat", () => {
+  for (const done of [true, false]) {
+    const g = seated();
+    g.objective[0] = done ? 0 : 3;
+    g.agreed = true;
+    g.resolve(0);
+    assert.ok(["KC17", "KC25"].every((id) => g.courtDeck.some((c) => c.id === id)));
+    assert.deepEqual([g.knows(0, "CO02"), g.agreed], [done, done]);
+  }
+});
+
+test("CO07 Councilor Act II: High Council Seat on its front, Council Privilege, the edict, and 20 to go", () => {
+  const g = start("F25", 2);
+  assert.deepEqual([g.objective[0], g.knows(0, "CO08"), g.knows(0, "CO09"), g.laws.includes("CO10"), g.agreed], [20, true, true, true, false]);
+});
+
+test("CO07 Guide the Imperial Policy: each Imperial Action advances by what its Policy counts, an Outlaw's too", () => {
+  const act = (policy: "war" | "peace" | "escalation", set: (g: G) => void = () => {}) => {
+    const g = start("F25", 2);
+    g.chapter = 3;
+    g.govern = [policy, ...g.govern.filter((x) => x !== policy)];
+    for (const p of g.players) {
+      p.captives.fill(0);
+      for (const t of p.trophies) t.fill(0);
+    }
+    set(g);
+    g.stack = [{ t: "imperial", seat: 1 }];
+    g.decision();
+    return 20 - g.objective[0];
+  };
+  assert.equal(act("peace"), 3);
+  assert.equal(
+    act("escalation", (g) => (g.trust = ["fuel", "fuel", "relic"])),
+    2,
+  );
+  // seat 0 has an Imperial Trophy, seat 1 only a Captive of a Regent, and seat 2 is an Outlaw
+  assert.equal(
+    act("war", (g) => {
+      g.regent[2] = false;
+      g.players[0].trophies[g.E][0] = 1;
+      g.players[1].captives[0] = 1;
+      g.players[2].captives[1] = 1;
+    }),
+    1,
+  );
+  assert.equal(
+    act("peace", (g) => (g.regent[0] = false)),
+    3,
+  );
+});
+
+test("CO08 High Council Seat: the First Regent consents, their own consent will do, and any Rival Regent's in a Summit its player called", () => {
+  const g = start("F25", 2);
+  g.first = 1;
+  talk(g, 1, 0);
+  pick(g, "offer", (c) => c.to === 2 && c.deal === null);
+  assert.deepEqual(shapes(g), []);
+  talk(g, 0);
+  pick(g, "offer", (c) => c.to === 2 && c.deal === null);
+  assert.equal(shapes(g).length, 3);
+  g.first = 0;
+  talk(g, 1, 0);
+  const next = g.govern[1];
+  pick(g, "shape", (c) => c.policy === next);
+  assert.deepEqual([g.govern[0], g.agreed, g.first, g.objective[0]], [next, true, 0, 20], "and they stay First Regent");
+});
+
+test("CO09 Council Privilege: Forgive, then Honor in a later Summit, on their own title too", () => {
+  const g = start("F25", 2);
+  g.probate[1] = true;
+  talk(g, 0);
+  ask(g, 1, "pardon");
+  assert.equal(g.probate[1], false);
+  g.stack = [{ ...g.stack[0], seat: 0 } as never];
+  pick(g, "offer", (c) => c.to === 1 && c.deal === null);
+  assert.ok(!g.decision()!.options.some((c) => c.kind === "ask" && c.deal?.a === "honor"), "they became an Imperial Regent this Summit");
+  talk(g, 0);
+  ask(g, 1, "honor");
+  assert.equal(g.senior[1], true);
+  talk(g, 0);
+  pick(g, "honor");
+  assert.equal(g.senior[0], true);
+  // a Favor forces Forgive, which replaces no piece, and never Honor, which does
+  g.probate[2] = true;
+  g.favors[0] = [0, 0, 1];
+  const forced = () => {
+    g.stack = [{ t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller: 0, had: [0, 0, 1] }];
+    return g.decision()!.options.flatMap((c) => (c.kind === "force" ? [c.deal.a] : []));
+  };
+  assert.ok(forced().includes("pardon"));
+  g.probate[2] = false;
+  assert.ok(!forced().includes("honor"));
+});
+
+test("CO10 Institute Policy Regime: the last regime goes back, and the seat's player may place the one for the Policy now", () => {
+  const g = start("F25", 2);
+  g.govern = ["peace", "war", "escalation"];
+  g.regime = "war";
+  g.stack = g.edict(6).toReversed();
+  assert.equal(g.regime, null);
+  assert.deepEqual([g.decision()!.seat, g.decision()!.options], [0, [{ kind: "stop" }, { kind: "regime", policy: "peace" }]]);
+  pick(g, "regime");
+  assert.equal(g.regime, "peace");
+  // whoever holds the seat, whatever their Fate
+  g.fate[0] = "F13";
+  assert.equal(g.edict(6).length, 1);
+  g.forget("CO08");
+  assert.deepEqual(g.edict(6), []);
+});
+
+test("CO11 Imperial Protection: one Imperial ship, damaged or not, protects Rival Regents in its whole cluster", () => {
+  const g = start("F25", 2);
+  for (let s = 0; s < 24; s++) for (const row of [g.fresh, g.damaged]) row[s].fill(0);
+  g.fresh[1][0] = g.fresh[1][1] = 1;
+  const fights = () => {
+    const out: import("./game.ts").Choice[] = [];
+    g.battles(0, out);
+    return out.some((c) => c.kind === "battle" && c.system === 1 && c.defender === 1);
+  };
+  g.damaged[2][g.E] = 1;
+  assert.ok(fights());
+  g.regime = "war";
+  assert.ok(!fights());
+  g.regent[1] = false;
+  assert.ok(fights(), "an Outlaw");
+  g.regent[1] = true;
+  g.damaged[2][g.E] = 0;
+  assert.ok(fights());
+});
+
+test("CO12 Imperial Surveillance: a Regent who secures returns Rival Regents' agents, and an Outlaw captures them", () => {
+  for (const outlaw of [false, true]) {
+    const g = start("F25", 2);
+    g.regime = "escalation";
+    g.regent = [!outlaw, true, false];
+    g.players[0].captives.fill(0);
+    const i = g.court.findIndex((c) => c.card.kind === "guild");
+    g.court[i].agents = [3, 1, 1];
+    const supply = g.players[1].agents;
+    g.take(0, i, "captives");
+    assert.deepEqual([g.players[0].captives.slice(0, 3), g.players[1].agents - supply], outlaw ? [[0, 1, 1], 0] : [[0, 0, 1], 1]);
+  }
+});
+
+test("CO13 Imperial Celebration: a Regent in second place behind a Regent scores their city bonus", () => {
+  const score = (set: (g: G) => void) => {
+    const g = start("F25", 2);
+    g.regime = "peace";
+    for (const p of g.players) {
+      p.slots.fill(null);
+      p.guild = [];
+    }
+    g.players[1].slots.splice(0, 2, "fuel", "fuel");
+    g.players[2].slots[0] = "fuel";
+    g.league = [];
+    g.players[2].cities = 0;
+    g.markers[0].box = "tycoon";
+    set(g);
+    const before = g.players[2].power;
+    g.stack = [];
+    g.endChapter();
+    return g.players[2].power - before - g.markers[0].second;
+  };
+  const g = start("F25", 2);
+  g.players[2].cities = 0;
+  assert.ok(g.bonus(g.players[2]) > 0);
+  assert.equal(
+    score(() => {}),
+    g.bonus(g.players[2]),
+  );
+  assert.equal(
+    score((x) => (x.regent[1] = false)),
+    0,
+    "an Outlaw won",
+  );
+  assert.equal(
+    score((x) => (x.players[2].slots[1] = "fuel")),
+    0,
+    "tied for first, nobody got first place",
+  );
+});
+
+test("CO14 the Councilor's Act II Resolution: Whisperers and Supplicants either way, and a failure scraps Council Privilege", () => {
+  for (const done of [true, false]) {
+    const g = start("F25", 2);
+    g.objective[0] = done ? 0 : 3;
+    g.conclude(0);
+    assert.ok(["SP07", "KC23"].every((id) => g.courtDeck.some((c) => c.id === id)));
+    assert.deepEqual([g.knows(0, "CO09"), g.knows(0, "CO08")], [done, true]);
+  }
+});
+
+test("CO17 Councilor Act III: no Rival wins Tyrant, and the First Regent changed players or they're the only Regent", () => {
+  const g = start("F25", 3);
+  assert.ok(g.knows(0, "CO19"));
+  g.first = 1;
+  assert.deepEqual(g.grand(0), [true, false]);
+  g.markers[0].box = "tyrant";
+  g.players[1].captives[2] = 2;
+  assert.deepEqual(g.grand(0), [false, false]);
+  g.players[2].captives[1] = 2;
+  assert.deepEqual(g.grand(0), [true, false], "they tie, so nobody wins");
+  g.reign(2);
+  g.reign(1);
+  assert.deepEqual(g.grand(0), [true, true], "it changed and changed back");
+  g.stack = [];
+  g.endChapter();
+  assert.equal(g.grand(0)[1], false);
+  // from nobody to a player isn't a change of players
+  g.first = null;
+  g.reign(2);
+  assert.equal(g.grand(0)[1], false);
+  g.regent = [true, false, false];
+  assert.equal(g.grand(0)[1], true);
+});
+
+test("CO18 Prime Council: only the Councilor captures Regents' agents there as a Regent", () => {
+  for (const seat of [0, 1]) {
+    const g = start("F25", 3);
+    const i = g.court.findIndex((c) => c.card.kind === "council");
+    g.court[i].agents = [1, 1, 1];
+    g.regent = [true, true, true];
+    g.players[seat].captives.fill(0);
+    g.take(seat, i, "captives");
+    assert.equal(
+      g.players[seat].captives.reduce((x, k) => x + k, 0),
+      seat ? 0 : 2,
+    );
+  }
+});
+
+test("CO19 Prime Council Seat: any Rival Regent consents, and its player can still become First Regent", () => {
+  const g = start("F25", 3);
+  g.first = 1;
+  talk(g, 1, 0);
+  ask(g, 2, "shape", true, (d) => d.policy === g.govern[0]);
+  assert.equal(g.agreed, true);
+  g.stack = [{ t: "crown", seat: 0 }];
+  assert.ok(kinds(g).includes("enlist"));
+});
