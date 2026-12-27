@@ -43,6 +43,8 @@ What changed in `GUIDE-BASE.md`'s numbers, and why. The guide itself keeps only 
 
 Started on 2026-12-04: a default player of named rules in `players.ts`, now at v16. `GUIDE-BASE.md` has each version against the league, what each rule is worth, and every variant tried. v11 to v14 came from `decisions.ts`, which plays out each option at a sample of the default's decisions.
 
+- The Court cards' effects (2026-12-26). The review of /sprint-ydv/1 gave Red 100% until the last picks, because Medium never used Prison Wardens' Execute, which won the player the game. In 51,550 games Medium took Execute, Abduct, Elder Broker, Farseers, Lattice Spies, Outrage Spreads and Song of Freedom under 1% of the times they were offered. It paid for Pressgang and then returned no Captives. Nine steps now play them, `wardens` to `freedom` in `players.ts`, and their comments have each one's worth. Together they gained 1.1, 1.7 and 1.7 points at 4, 3 and 2 players (40,000 paired games each, ±0.4), and 1.0, 1.5 and 2.2 with Leaders & Lore (12,000 each, ±0.7). In campaigns they gained 2.4, 2.4 and 3.8 (1,200 each, ±2.8, without the Summit steps). Hard's models over the new Medium tied: +0.7, -1.1 and +0.5 (1,500 each, ±1.6). I didn't measure Hard's search. A game takes 2.5% longer. Gatekeepers' Prelude lost 0.2, 0.4 and 0.0, and the Cartels' lost 0.3, 0.5 and 0.0, so Medium still never plays those.
+
 What's left for rules:
 
 - Can the league include previous rounds of Hard without search? Check what the league plays today and what an older round's models cost to keep loadable.
