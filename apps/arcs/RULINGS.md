@@ -537,10 +537,10 @@ Three choices are ours, since the kit doesn't say:
 - **The Void's cleanup.** One roll serves everyone. A player with fewer ships on the card than the roll places all of them, and the rest wait for a later chapter. With all five markers down, only the ships move.
 - **Covering a planet.** Its ships join the Void as they are, damaged or fresh. Its buildings go home. Nobody takes Trophies, provokes Outrage, or ransacks, since no player destroyed them. A city built in the Void stays.
 
-Two readings of the Void wait for the user, since the judges found no text that decides them. The engine plays the first of each:
+The user ruled on two on 2026-12-26:
 
-- **The closest planet** is the next one around the ring of planets, past gates, thick borders, and out-of-play clusters. The other reading counts steps of adjacency, so the Void could never cross a thick border.
-- **The number die** is any die numbered 1 to 6. The base box has no number die. The other reading needs The Blighted Reach's.
+- **The closest planet** is the next one around the ring of planets, past gates, thick borders, and out-of-play clusters.
+- **The number die** is the one in rule 2.5.12, which campaigns roll for Crises. It shows 1 to 6.
 
 ## The 2026-12-15 rules audit
 

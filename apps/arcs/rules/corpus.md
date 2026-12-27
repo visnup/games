@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at c80bb542 2026-12-26, 
+Made by `scripts/corpus.ts` from the rules library at 4071df07 2026-12-26, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -8277,6 +8277,11 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 - **Faithful cards share a suit.** A higher Faithful card on the same side Surpasses a Faithful lead, and the Oracle can ask for "Faithful". The campaign's law says "Faithful cards are a new suit of action cards".
 - **Material and Fuel in Captives are Captives.** Tyrant's cleanup, Keepers' Jubilee, Glass Diadem, and Pressgang reach them. The Green Vault's FAQ says "Your resources in your Captives box are still Captives". The judges split.
+
+### Reach Features: The user ruled on two on 2026-12-26:
+
+- **The closest planet** is the next one around the ring of planets, past gates, thick borders, and out-of-play clusters.
+- **The number die** is the one in rule 2.5.12, which campaigns roll for Crises. It shows 1 to 6.
 
 ### The user's rulings, 2026-12-16
 
