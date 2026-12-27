@@ -1,6 +1,6 @@
 # Playing online
 
-The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.place. `pnpm dev` serves it at localhost:3050. Its local Convex backend is on 3250 and 3251. The site is titled Arcs.
+The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.place. `pnpm dev` serves it at localhost:3050. Its local Convex backend is on 3250 and 3251.
 
 ## Games and replays
 
@@ -46,7 +46,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## The table
 
-- The lobby's bots, Leaders & Lore, lore cards each, campaign, Campaign Kit One, its new Fates, setup card and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
+- The lobby's settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.
@@ -80,7 +80,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 `/-/test/*` pages are diagnostics.
 
-- `/-/test/game?seed=n` replays a game of Medium bots. `&at=` stops at a decision, `&seat=` picks whose view it is, `&speed=` sets how fast plays show, and `&campaign` plays a campaign. `&kit` plays it with Campaign Kit One.
+- `/-/test/game?seed=n` replays a game of Medium bots. `&at=` stops at a decision, `&seat=` picks whose view it is, `&speed=` sets how fast plays show, and `&campaign` plays a campaign. `&kit` plays it with Campaign Kit One, and `&halls` adds the kit's new Fates. A base game takes `&leaders`, `&lores=`, `&vaults`, `&artifacts`, `&politics=` and `&feature=`. `&players=` and `&card=` set the count and the setup card.
 - `/-/test/tokens` lays out every token, `/-/test/cards` every card and `/-/test/planets` every planet.
 - `/-/test/ships` packs fleets, with `?out=` for clusters out of play, `?gates=4,3` for each seat's ships in every gate and `?boxes` for the fleets' outlines. `/-/test/crowds` shows the most crowded systems from 280 of Medium's games. `scripts/crowded.ts` finds them. `src/components/Map.spec.ts` compares both pages with the screenshots beside it, taken on a Mac.
 - `src/components/arrange.ts` places the ships and tokens in a system with rivals, or one too full for its fleet's usual block. Each fleet is a block that faces its biggest rival. The blocks move at random to the spots that score best. A system starts from its last arrangement, so its fleets stay put as ships come and go.
@@ -96,7 +96,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## Look
 
-- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them. The user tried FM Bolyar on 2026-12-26 and dropped it. It ran wider than Optima: headings needed 13 px and no letter spacing to fit.
+- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them.
 - Optima Bold in caps (`font-display`) and Avenir (`font-sans`) are the nearest that ship with Apple's systems. Marcellus SC, a free web font, is the user's other favorite for titles.
 - Icons are Phosphor's duotone ones, in `components/Resource.tsx`.
 - `globals.css` holds the shared classes. `.panel`, `.seat` and `.glass` are the three glass surfaces. `.label` is a small-caps heading. `.tip` underlines text that has a tooltip. `.count` is an icon beside its count. Buttons are `primary`, `quiet`, `option` or `zoom`.

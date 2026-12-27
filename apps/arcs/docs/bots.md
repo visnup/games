@@ -17,7 +17,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 
 ## Easy: `easy.ts`
 
-- It's Medium without the 10 steps that act in the Prelude. It battles a fleet at most half the size of its own, or buildings no ship defends. It never raids past a ship.
+- It's Medium without the 11 steps that act in the Prelude. It battles a fleet at most half the size of its own, or buildings no ship defends. It never raids past a ship.
 - It moves only to a planet with more Rival cities to tax or room to build, or from an idle planet to a gate. So its ships never move out and straight back in a turn. Medium's do in 13% to 14% of its turns with moves.
 - Medium picks at random when no step answers. Easy leaves battles, moves, Prelude actions and spending out of that.
 - At 4, 3 and 2 players, one Easy at a table of Medium wins 14.9%, 19.0% and 32.2%. One Medium at a table of Easy wins 40.0%, 52.7% and 68.4% (12,000 games each).
@@ -61,7 +61,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 
 ## The search: `search.ts`
 
-- `search(k, deals, cards, rest)` plays its models' top `k` actions, Hard's top `cards` card plays, and every option of any other decision of up to `rest` out on `deals` redeals (`redeal`) to the end of the chapter. Everyone plays the default after. It scores a playout by `chance` (`chance.ts`). `campaignSearch` and the Review race the same way (`drop`).
+- `search(k, deals, cards, rest)` plays its models' top `k` actions, Hard's top `cards` card plays, and every option of any other decision of up to `rest` out on `deals` redeals (`redeal`) to the end of the chapter. Everyone plays the default after. It scores a playout by `chance` (`chance.ts`), which has a second model for games with artifacts. `campaignSearch` and the Review race the same way (`drop`).
 - `expert`, the online Hard, is `search(8, 64, 4, 12)`. It races options 8 redeals at a time. It drops an option once it's 2 standard errors behind the leader. The models' or the default's own pick wins if it's still racing at the end.
 - `chance` is a seat's chance of winning from the board as a chapter starts. `node scripts/basevalues.ts --n 200000` writes its rows, and `uv run scripts/basevalue.py` fits it. Then `node ../../packages/kit/pack.ts dataset/basevalue.json src/packed/chance.ts` packs it.
 - A 4-player game of `expert` takes about 15 s on one core. Playouts are most of it.

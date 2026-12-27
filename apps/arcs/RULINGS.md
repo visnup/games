@@ -186,7 +186,6 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Ships that a Blight Crisis or the intermission destroys return to their supplies. Nobody takes them as Trophies.
 - A Regent may battle with Imperial ships alone where the Presence Law lets them act. Requiring a Loyal ship moved no Fate's wins or completion by more than about 2 points (2026-12-10).
 - An Event card can't be the card discarded to seize. A 2-player mulligan keeps Event cards.
-- A Summit proposal's actions resolve at once (17.2.2: "simultaneously take any number of Negotiation actions"). So each needs its own piece, one its giver has before the deal. Nobody can pass on what the same deal brings. A slot the deal empties can hold a resource it brings. The user ruled 2026-12-27.
 - The Call to Order's caller may return a Rival's Favor to force that Rival to Promise Favor to the caller. The returned Favor's agent is the one the Rival gives. No text forbids it: 17.1.1 lets the caller force Negotiation actions "you choose, _**targeting you**_".
 - Use Imperial Foundries replaces a damaged Loyal ship with a damaged Imperial ship. Bots get the choice in about 1 Admiral campaign in 200 (2026-12-10).
 - An Imperial Authority tax never takes a Captive. It works on any city in an Empire-controlled system, the Steward's control there included. The rules FAQ on 23.1.15 reads "like they are Loyal" as "you don't take a Captive." The engine offers one tax per city. So a holder who controls an Outlaw's city there can't choose the ordinary tax and its Captive.
@@ -286,6 +285,10 @@ The user confirmed this campaign reading on 2026-12-15:
 
 - A card's type is the word printed at its bottom: a Guild card says Guild, a Vox card Vox, a lore card Lore. The cards repo's tags record it. Every card printed Guild or Vox there is a `guild` or `vox` card in the engine (checked 2026-12-15).
 - A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
+
+The user ruled on 2026-12-27:
+
+- A Summit proposal's actions resolve at once (17.2.2: "simultaneously take any number of Negotiation actions"). So each needs its own piece, one its giver has before the deal. Nobody can pass on what the same deal brings. A slot the deal empties can hold a resource it brings.
 
 Act III readings no ruling covers, not yet confirmed by the user:
 
@@ -526,11 +529,6 @@ A game made with `feature` plays with one of Lost Vaults & Fated Leaders' Reach 
 - **Outside battle.** A Vault that Unearth or Ruthless destroys provokes Outrage and is no Trophy (4.7.1 needs "a Rival's pieces").
 - **Unearth.** It needs only control of a fresh Vault. The artifact comes before the die, and stays whatever the die shows. With no artifact left it still damages the Vault and rolls. Empath's Vision can reroll the die.
 
-Three choices are ours, since the kit doesn't say:
-
-- "Planets with no players" are the ones the setup card gives nobody.
-- Each of those planets gets a Vault: 6 at 2 and 3 players, 7 at 4, and 8 at 5. The kit prints 6 tokens.
-- With the new Leaders & Lore, players' own artifacts come first. At 5 players that leaves 6 artifacts for 8 Vaults.
 - **The Void is one gate.** All its covered planets are one system. It borders what those planets bordered, and it gains no other gate ("Shares a thin border"). Gate rules reach it: Catapult moves, Gatekeepers, and one starport and one city from Gate Ports and Gate Stations. It has no cluster, so its city has no type, and Mass Uprising places nothing there.
 - **A covered planet is no longer a planet.** It has no type and no building slots. At 2 players it doesn't add to the ambitions, since a Void marker isn't an out-of-play marker.
 - **Mythic under a Void marker.** The Shaper's resource on a covered planet stays under the marker, out of the supply. No text returns it.
@@ -539,6 +537,12 @@ Three choices are ours, since the kit doesn't say:
 - **Ships destroyed in the Void.** They all go to the card, whoever owned them and whatever destroyed them ("Ships destroyed in the Void go here"). That covers self-hits, intercepts, Survival Overrides and Void Key. Buildings are still Trophies. Nobody can build the ships on the card.
 - **The Void's cleanup.** One roll serves everyone. A player with fewer ships on the card than the roll places all of them, and the rest wait for a later chapter. With all five markers down, only the ships move.
 - **Covering a planet.** Its ships join the Void as they are, damaged or fresh. Its buildings go home. Nobody takes Trophies, provokes Outrage, or ransacks, since no player destroyed them. A city built in the Void stays.
+
+Three choices are ours, since the kit doesn't say:
+
+- "Planets with no players" are the ones the setup card gives nobody.
+- Each of those planets gets a Vault: 6 at 2 and 3 players, 7 at 4, and 8 at 5. The kit prints 6 tokens.
+- With the new Leaders & Lore, players' own artifacts come first. At 5 players that leaves 6 artifacts for 8 Vaults.
 
 The user ruled on two on 2026-12-26:
 
@@ -730,8 +734,13 @@ The user confirmed these on 2026-12-24:
 
 ## Not in the engine yet
 
-All of these are campaign rules for Acts II and III. `TODO.md` has the work each needs.
+`TODO.md` has the work each needs.
 
+- Seeker Torpedoes and Empath's Vision, both held by the attacker: the engine resolves Vision first and doesn't let the attacker order them (rule 22.1.2).
+
+The rest are campaign rules:
+
+- A Summit deal among three or more players (rule 17.2.2: "with any players").
 - Once the Green Vault leaves its holder, steals outside battle and Transfer Asset reach its resources, from the 2026-12-21 reading above.
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
 - The Chosen's Slipstream Drive on the Judge's Flagship, from the 2026-12-21 reading above.

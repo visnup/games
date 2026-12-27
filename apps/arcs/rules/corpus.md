@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 607bb72f 2026-12-27, 
+Made by `scripts/corpus.ts` from the rules library at 70610e66 2026-12-27, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -9650,6 +9650,10 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 - A card's type is the word printed at its bottom: a Guild card says Guild, a Vox card Vox, a lore card Lore. The cards repo's tags record it. Every card printed Guild or Vox there is a `guild` or `vox` card in the engine (checked 2026-12-15).
 - A lore card is a card with "Lore" printed at its bottom. The cards repo tags those cards Lore ([buriedgiant.visnup.com/arcs/t/Lore](https://buriedgiant.visnup.com/arcs/t/Lore)). So Build the Largest Collection counts the base game's and Leaders & Lore's lore and the 24 Fate lore cards, such as the Golem Hearth and the Pirate Hoard. Fate ability cards like Witnesses don't count.
+
+### The campaign: The user ruled on 2026-12-27:
+
+- A Summit proposal's actions resolve at once (17.2.2: "simultaneously take any number of Negotiation actions"). So each needs its own piece, one its giver has before the deal. Nobody can pass on what the same deal brings. A slot the deal empties can hold a resource it brings.
 
 ### Campaign Kit One: The user ruled on 2026-12-15:
 

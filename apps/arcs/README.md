@@ -12,7 +12,7 @@ The same engine plays millions of games against itself. What it learned is in tw
 - **Start a table** on the front page. The table's name is its address. Send it to friends, and they join by opening it.
 - **Seats.** Each seat is a person or a bot. Easy is for a first game. It plays Medium's rules without the Prelude, and it battles only when it has twice the ships or no ship defends. Campaigns don't offer it. Medium plays the base guide's cheat sheet. Hard is the strongest player here: it plays by learned models and searches its best options on many deals of the hidden cards.
 - **Games.** A table plays the base game at 2 to 5 players, with or without Leaders & Lore. Each player drafts 1 lore card, or up to 5 if the table picks more. The new Leaders & Lore gives each player an artifact and a pick of 2 leaders first, the four Fated Leaders among them. A table can also play with the new Court deck, with a Politics card, and with a map feature: the Current, the Psionic Storm, Lost Vaults, or the Void. It also plays the Blighted Reach campaign at 2 to 4, with Campaign Kit One if the table picks it. With the kit, a table can add seven new Fates. A base or Leaders & Lore game deals a random setup card, or the table picks one.
-- **Playing.** Your options are listed under the board. You pick moves and battles on the map. Each card's name shows its image on hover. You can undo your picks back to the last one that showed something hidden, like a die, a Court card or a card a Rival plays, or to another person's pick.
+- **Playing.** Your options are listed in a box over the map. You pick moves and battles on the map. Each card's name shows its image on hover. You can undo your picks back to the last one that showed something hidden, like a die, a Court card or a card a Rival plays, or to another person's pick.
 - **Hints.** The Hint button shows what Medium would do. A table can turn it on or off before a game starts. It starts on for one person, and off for two or more.
 - **Saved games.** The site saves every game as its seed and every pick. So a table reloads where it left off.
 - **Review.** A finished base or Leaders & Lore game has a chart of everyone's chance of winning, or their Power at the game's end. Medium plays the rest of the game out to work it out. Pick a seat, and a second chart under it marks its plays that cost 3% or more of its chance of winning, and those that beat Hard's first choice by as much. A band around that seat's line shows how sure it is. Your browser works the review out while you play, so it's ready when the game ends. The game keeps it for everyone else. The review sits at the top of the window and folds away. Click a play to see the board and your hand then. The home page links your finished games.
@@ -39,7 +39,7 @@ Friends on the same network open the site by your computer's name or address on 
 
 ### Development
 
-- `node --test 'src/**/*.test.ts'` runs the rules as tests, about 13 s.
+- `node --test 'src/**/*.test.ts'` runs the rules as tests, about 40 s.
 - `pnpm test` runs those, then the browser tests against `pnpm dev`.
 - `node scripts/sim.ts --test <player>` plays base games. `node scripts/campaign.ts --test <player>` plays campaigns.
 - `CLAUDE.md` maps the code, and `docs/` explains each part: the engine, the bots, the campaign and the site.

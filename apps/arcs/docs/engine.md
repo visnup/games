@@ -7,6 +7,15 @@
 - `court.ts`: the 31 base Court cards with their text, from the cards repo's `arcsbasegame.yml`. The cards repo is checked out at `../../../buriedgiantstudios/cards`.
 - `leaders.ts`: 16 leaders and 28 lore cards. The base box's 8 and 14 come from the same file. The Leaders & Lore pack's 8 and 14 come from `leaders-lore.yml`, with its errata. Each leader's starting pieces and resources come from arcs-ttpg's `leader.json` and `leader-2.json`.
 
+## Lost Vaults & Fated Leaders
+
+These come from the print-and-play, whose transcript is `rules/kit-three.md`. Each is an option of `new Game`.
+
+- `vaults.ts`: the new Court deck, 31 cards (`vaults`).
+- `artifacts.ts`: the 11 artifacts and the 10 new leaders, the four Fated Leaders included (`artifacts`).
+- `politics.ts`: the 6 Reach Politics cards (`politics`).
+- `features.ts`: the 4 Reach Features (`feature`).
+
 ## Leaders & Lore
 
 - `new Game({ leaders: true })` lays out players + 1 of each, from all 16 leaders and 28 lore. Players draft them in reverse turn order before placing pieces. The map shows each player's A, B, and C systems while they do (`starts` in `Map.tsx`). Starting resources stay in the 2 leftmost slots. Games saved without `fixed` still let players arrange them.
@@ -27,7 +36,7 @@
 - A `Policy` picks an option by index. `randomPolicy` picks at random.
 - Court cards act by id. `game.ts` groups the Guild cards that share a rule (`LOYAL`, `UNIONS`, `CARTELS`, `INTERESTS`, `MUSTER`). `preludes()`, `actions()` and `take()` hold the rest.
 - A random game takes about 0.6 ms.
-- `Campaign` extends `Game` and overrides about 60 of its methods, like `controls`, `hostile`, `cards` and `ends`. Base sims run the same code either way.
+- `Campaign` extends `Game` and overrides about 70 of its methods, like `controls`, `hostile`, `cards` and `ends`. Base sims run the same code either way.
 
 ## Tests
 
@@ -35,7 +44,8 @@
 
 - `src/rules/<section>.test.ts` covers the rules by section. `src/cards/<id>.test.ts` covers each base game and Leaders & Lore card. `src/meta.test.ts` checks that each of those cards has a test.
 - `src/game.test.ts` also plays 300 random games, the last 150 with Leaders & Lore. After each, it checks that every ship, city, agent, resource, Court card and action card is somewhere.
-- `src/campaign.test.ts` covers the campaign, with a test for each C Fate. `src/kit.test.ts` covers Campaign Kit One.
+- `src/campaign.test.ts` covers the campaign, with a test for each C Fate. `src/kit.test.ts` covers Campaign Kit One, and `src/halls.test.ts` its new Fates.
+- `src/vaults.test.ts`, `src/artifacts.test.ts`, `src/fated-leaders.test.ts`, `src/politics.test.ts` and `src/features.test.ts` cover Lost Vaults & Fated Leaders.
 - `src/hidden.test.ts` checks that Hard's picks don't depend on what its seat can't see. `src/purity.test.ts` checks that a bot's choice leaves its game unchanged.
 - `src/stop.test.ts` lists each option kind that no bot step names, with its reason.
 - `src/replay.test.ts` covers replays and undo.

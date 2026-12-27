@@ -53,7 +53,7 @@ Summits are propose and accept. A `talks` task goes round the table. Each propos
 
 ## Fates' state
 
-- `laws` holds the Fate cards in the rules booklet by id: Imperial Protectors (F108), Imperial Quorum (F113), Partisan Seizing (F616), Use Imperial Foundries (F703), the Magnate's F318 to F320, the Advocate's F413 and F414, the Caretaker's F514 and F515, and the Founder's F214, F215 and F222.
+- `laws` holds the Fate cards in the rules booklet by id, like Imperial Protectors (F108). A Fate's setup or Resolution adds them.
 - The Magnate's Monopoly cards are `monopolies`.
 - The Believer's Doctrine and Ideals are `doctrine` and `ideals`.
 - The Commonwealth is `members`, `commonwealth` (the ambition box its marker is on) and `armistices`. `scored` rescores the Commonwealth's ambition with `share`.

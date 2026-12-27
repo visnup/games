@@ -33,23 +33,23 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 
 ## Campaign Kit One's new Fates
 
-Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, objective and other cards have real text.
+All seven are in the engine. Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, objective and other cards have real text.
 
-| Fate      | Acts     | Kit cards | What it needs that the engine lacks |
-| --------- | -------- | --------- | ----------------------------------- |
-| Councilor | I to III | 27        | Nothing. It's in                    |
-| Radical   | I to III | 26        | Nothing. It's in                    |
-| Socialite | II, III  | 16        | Nothing. It's in. Not for 2 players |
-| Boss      | II, III  | 13        | Nothing. It's in                    |
-| Spymaster | II, III  | 12        | Nothing. It's in                    |
-| Machine   | III      | 7         | Nothing. It's in                    |
-| Herald    | III      | 15        | Nothing. It's in                    |
+| Fate      | Acts     | Kit cards |
+| --------- | -------- | --------- |
+| Councilor | I to III | 27        |
+| Radical   | I to III | 26        |
+| Socialite | II, III  | 16        |
+| Boss      | II, III  | 13        |
+| Spymaster | II, III  | 12        |
+| Machine   | III      | 7         |
+| Herald    | III      | 15        |
 
-A card with two sides counts once per side.
+A card with two sides counts once per side. The Socialite needs 3 or more players.
 
-## Open questions in the cards
+## Misprints and gaps in the cards
 
-A ruling settles each before its card goes in. `rules/kit-three.md` notes smaller misprints beside their cards.
+`RULINGS.md` has how the engine reads each. `rules/kit-three.md` notes smaller misprints beside their cards.
 
 - The Radical's setup names "Free Cities Revolt" and "Ambitions of the Free States". The cards are titled "Free States Revolt" and "Freestate Ambitions".
 - The Radical's Act II resolution uses the card "reserved from Act II". Its Act I resolution reserved it.
