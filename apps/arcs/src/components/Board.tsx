@@ -2057,28 +2057,55 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   const top = game.shown ? printed(game, game.courtDeck[0]) : null;
   const cards = game.court.length + (top ? 1 : 0);
   const [discards, setDiscards] = useState(false);
+  // this browser's most cards in a row. Until it's picked, 5 cards wrap to 3 and 2, 6 to 3 and 3, 7 to 4 and 3
+  const [wrap, setWrap] = useState(() => Number(typeof window !== "undefined" && localStorage.getItem("courtWrap")));
+  const most = Math.max(3, cards);
+  const columns = wrap ? Math.min(wrap, most) : cards > 4 ? Math.min(4, Math.ceil(cards / 2)) : most;
+  const wrapAt = (n: number) => {
+    localStorage.setItem("courtWrap", String(n));
+    setWrap(n);
+  };
   return (
     <section>
-      <h2 className="label m-0 mb-2">
-        Court · {game.courtDeck.length} in the deck
-        {game.courtDiscard.length > 0 && (
-          <>
-            {" · "}
-            <button className="bg-transparent p-0 text-inherit [font-variant-caps:small-caps] underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
-              {game.courtDiscard.length} discarded
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <h2 className="label m-0">
+          Court · {game.courtDeck.length} in deck
+          {game.courtDiscard.length > 0 && (
+            <>
+              {" · "}
+              <button className="bg-transparent p-0 text-inherit [font-variant-caps:small-caps] underline decoration-dotted underline-offset-2" aria-expanded={discards} onClick={() => setDiscards(!discards)}>
+                {game.courtDiscard.length} discarded
+              </button>
+            </>
+          )}
+          {extras.map(
+            (x) =>
+              x && (
+                <Fragment key={x.id}>
+                  {" · "}
+                  <CourtName name={x.name} />
+                </Fragment>
+              ),
+          )}
+        </h2>
+        <div className="flex shrink-0">
+          {[
+            { sign: "−", n: columns - 1, tip: "Fewer Court cards in a row" },
+            { sign: "+", n: columns + 1, tip: "More Court cards in a row" },
+          ].map(({ sign, n, tip }) => (
+            <button
+              key={sign}
+              className="size-5 rounded-sm bg-transparent p-0 text-base leading-none text-white opacity-60 enabled:hover:bg-white/10 enabled:hover:opacity-100 disabled:opacity-20"
+              disabled={n < 2 || n > most}
+              onClick={() => wrapAt(n)}
+              aria-label={tip}
+              data-tip={tip}
+            >
+              {sign}
             </button>
-          </>
-        )}
-        {extras.map(
-          (x) =>
-            x && (
-              <Fragment key={x.id}>
-                {" · "}
-                <CourtName name={x.name} />
-              </Fragment>
-            ),
-        )}
-      </h2>
+          ))}
+        </div>
+      </div>
       {discards && (
         <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">
           {game.courtDiscard.map((card, i, all) => {
@@ -2091,8 +2118,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           })}
         </ul>
       )}
-      {/* 5 cards wrap to 3 and 2, 6 to 3 and 3, 7 to 4 and 3 */}
-      <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${cards > 4 ? Math.min(4, Math.ceil(cards / 2)) : Math.max(3, cards)}, minmax(0, 1fr))` }}>
+      <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
           const face = card.kind === "council" && game instanceof Campaign ? { id: game.session ? "AID01A" : "AID01B" } : card;
           const { image, text } = printed(game, { ...card, ...face });
