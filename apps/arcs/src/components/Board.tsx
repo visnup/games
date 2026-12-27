@@ -1213,7 +1213,12 @@ function Seats({
                   {p.guild.map((c, i) => (
                     <span key={c.id}>
                       {i > 0 && ", "}
-                      <CourtName name={c.name} />
+                      <CourtName name={c.name} suitless={c.spy !== undefined} />
+                      {c.spy !== undefined && (
+                        <span className="ml-1" data-tip={`${who(c.spy)}'s Spy: this card has no suit and can't be discarded`}>
+                          <Pieces color={tint(game, c.spy)} k={1} kind="agent" />
+                        </span>
+                      )}
                       <Kept game={game} id={c.id} />
                       {c.id === "F302" &&
                         game instanceof Campaign &&
@@ -2019,7 +2024,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           Campaign Kit One
         </div>
       )}
-      {(game.laws.length > 0 || game.doctrine) && (
+      {(game.laws.length > 0 || game.doctrine || game.jammed) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
             const cards =
@@ -2037,6 +2042,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
                     ...(game.doctrine ? [game.doctrine === "zeal" ? <CourtName key="F822" name="Doctrine of Zeal" id="F822A" /> : <CourtName key="F822" name="Doctrine of Wisdom" id="F822B" />] : []),
                   ];
             const all = [
+              ...(side === "Laws" && game.jammed ? [<CourtName key="SP02" name="Comms Jamming" id="SP02" />] : []),
               ...states,
               ...cards.map((id) => (
                 <span key={id}>

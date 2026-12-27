@@ -13,3 +13,7 @@ fate 4 28
 for n in 2 3 5 10; do cut Boss $((n - 1)) "BO$(printf %02d "$n")"; done
 cut "Boss Backs" 0 BO01B
 cut "Boss Backs" 8 BO09B
+fate 3 29
+for n in 2 3 5 6 7 8 11; do cut Spymaster $((n - 1)) "SP$(printf %02d "$n")"; done
+cut "Spymaster Backs" 0 SP01B
+cut "Spymaster Backs" 8 SP09B

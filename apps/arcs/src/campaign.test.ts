@@ -29,7 +29,7 @@ function census(g: Campaign) {
     const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
     const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
     const favors = g.favors.reduce((x, f) => x + f[seat], 0);
-    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0);
+    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat);
     const sown = g.sown.filter((x) => x.seat === seat).length;
     assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
   });

@@ -78,9 +78,9 @@ export const TROPHIES = ["ship", "city", "starport", "agent"] as const;
 
 const DISCARDS = new Map<string, boolean>();
 /** Whether a Guild card's Prelude discards it. */
-const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*(Before any other actions, )?you may discard this/i.test(c.text)), DISCARDS.get(c.id)!);
+export const discards = (c: Court) => DISCARDS.get(c.id) ?? (DISCARDS.set(c.id, /Prelude:\**\s*(Before any other actions, )?you may discard this/i.test(c.text)), DISCARDS.get(c.id)!);
 /** Guild cards by id, grouped by what they do. */
-const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
+export const LOYAL: Record<string, Resource> = { BC01: "material", BC07: "fuel", BC15: "weapon", BC19: "psionic", BC21: "relic" };
 const UNIONS: Record<string, Suit> = { BC04: "administration", BC05: "construction", BC10: "mobilization", BC11: "aggression" };
 export const CARTELS: Record<string, Resource> = { BC03: "material", BC06: "fuel", KC32: "weapon" };
 const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
@@ -1144,6 +1144,8 @@ export class Game {
     if (reveal && this.shown !== card.id) this.revealed(card.id);
     this.surface();
   }
+  /** Sends the campaign's Spies home. */
+  recall() {}
   /** Pragmatic Politics: reveals a new top card of the Court deck. */
   surface() {
     const top = this.courtDeck[0]?.id ?? "";
@@ -2655,6 +2657,7 @@ export class Game {
     while (this.stack.length && !this.over) {
       if (++this.steps > MAX_STEPS) throw new Error("stalled");
       if (this.owing) this.settle();
+      this.recall();
       this.surface();
       const t = this.stack.at(-1)!;
       const options = this.options(t);

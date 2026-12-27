@@ -164,7 +164,7 @@ const PIECES = new RegExp(
 export const cardImage = (c: { id: string; print?: string }) =>
   c.id.startsWith("FAITH")
     ? undefined
-    : /^(K[AC]|FL|BO)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
+    : /^(K[AC]|FL|BO|SP)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
       ? kitImage(c.id)
       : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
 
@@ -182,15 +182,15 @@ const OBJECTIVE_CARDS = [
 ]; // prettier-ignore
 
 /** The new Fates' Objective cards, the same way. */
-const NEW_OBJECTIVES: Record<string, string[]> = { F28: ["BO01", "BO09"] };
+const NEW_OBJECTIVES: Record<string, string[]> = { F28: ["BO01", "BO09"], F29: ["SP01", "SP09"] };
 
 export const objectiveImage = (fate: string, era: number) => cardImage({ id: `${NEW_OBJECTIVES[fate]?.at(era - 4) ?? `F${OBJECTIVE_CARDS[Number(fate.slice(1)) - 1].at(era - 4)}`}B` });
 
 /** A Court card's suit, or the Vox icon. */
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);
 
-/** A Court card's name after its suit, or a leader's or lore card's name, with its text on hover. */
-export function CourtName({ name, id }: { name: string; id?: string }) {
+/** A Court card's name after its suit, but a card with a Spy has none, or a leader's or lore card's name, with its text on hover. */
+export function CourtName({ name, id, suitless }: { name: string; id?: string; suitless?: boolean }) {
   const c = BY_NAME.get(name);
   if (!c && id)
     return (
@@ -201,7 +201,7 @@ export function CourtName({ name, id }: { name: string; id?: string }) {
   if (!c) return <span className="whitespace-nowrap">{name}</span>;
   return (
     <span data-tip={c.text.replace(/\*/g, "")} data-card={cardImage(c)} className="cursor-help whitespace-nowrap">
-      {c.court && <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />}
+      {c.court && !suitless && <CourtSuit suit={c.suit} className="mr-0.5 inline size-[1.1em] align-[-0.2em]" />}
       <span className="tip">{name}</span>
     </span>
   );

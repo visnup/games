@@ -33,6 +33,12 @@ const inCourt = (g: Game, i: number) => (i < 0 ? `${courtTitle(g, g.courtDeck[0]
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");
 
+/** The keys of `seat`'s slot `slot`, when the same resource sits in slots that cost a raid different keys. */
+const slotKeys = (g: Game, seat: number, slot: number) => {
+  const { slots } = g.players[seat];
+  return slots.some((x, i) => x === slots[slot] && RAID[i] !== RAID[slot]) ? ` ${"⚷".repeat(RAID[slot])}` : "";
+};
+
 /** The systems an option involves, for finding it on the map. */
 export function systems(c: Choice): number[] {
   if (c.kind === "move") return [c.from, c.to];
@@ -190,6 +196,9 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   },
   liaison: ["Liaisons", "Gain nothing"],
   mob: (t, g, who) => [`Mob Captain: ${who(t.by)} is securing ${courtTitle(g, g.court[t.card].card)}`, "Let them secure it"],
+  expose: ["Expose a Rival's Spies?", "Expose nobody"],
+  jam: ["Comms Jamming", "Keep it"],
+  heist: ["Spies steal Sworn Guardians: in which order?", ""],
   mug: (t) => [`Clash: ${t.hits} hit${t.hits === 1 ? "" : "s"} left`, ""],
   surrender: ["Clash: who takes my agents?", ""],
   speakers: (_, g) => ["Stone-Speakers", (g as Campaign).kit ? "Don't roll the event die" : "Keep my turn"],
@@ -283,6 +292,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   claim: /^(Claim) (.*)$/,
   clash: /^(Clash at) (.*)$/,
   mug: /^(Take an agent of) (.*)$/,
+  infiltrate: /^((?:Place|Spend .* to place) a Spy on) (.*)$/,
   clue: /^(Uncover a clue with) (.*)$/,
   cluster: /^(Cluster) (.*)$/,
   colors: /^(Take the Banner at) (.*)$/,
@@ -519,8 +529,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `${c.instead === undefined || c.card < 0 ? "Secure" : `Instead of ${inCourt(g, c.card)}, secure`} ${inCourt(g, c.instead ?? c.card)}`;
     case "spend": {
       const r = k && c.slot >= WELL ? (c.slot === WELL ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
-      // the same resource in slots that cost a raid different keys
-      const from = g.players[seat].slots.some((x, i) => x === r && c.slot < WELL && RAID[i] !== RAID[c.slot]) ? ` ${"⚷".repeat(RAID[c.slot])}` : "";
+      const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : "";
       return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
     case "done":
@@ -815,7 +824,9 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "force": {
       const k = (g as Campaign).price(c.from, c.deal);
       const all = !(g as Campaign).kit ? undefined : c.deal.a === "cede" ? `all their pieces at ${at(c.deal.system)}` : c.deal.a === "delegate" ? `all their agents on ${court(c.deal.card)}` : undefined;
-      return `Return ${k} Favor${k === 1 ? "" : "s"} to force ${who(c.from)} to give ${all ?? deal(g, c.from, c.deal, who, at)}`;
+      const spies = c.spies?.length ?? 0;
+      const cost = [k > spies && `${k - spies} Favor${k - spies === 1 ? "" : "s"}`, spies && `${spies === 1 ? "a Spy" : `${spies} Spies`}`].filter(Boolean).join(" and ");
+      return `Return ${cost} to force ${who(c.from)} to give ${all ?? deal(g, c.from, c.deal, who, at)}`;
     }
     case "offer":
       return `Propose to ${who(c.to)}, giving ${c.deal ? deal(g, seat, c.deal, who, at) : "nothing"}`;
@@ -972,6 +983,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : " and give it back"}`;
     case "clash":
       return `Clash at ${court(c.card)}`;
+    case "infiltrate":
+      return `${c.slot === undefined ? "Place" : `Spend ${g.players[seat].slots[c.slot]}${slotKeys(g, seat, c.slot)} to place`} a Spy on ${who(c.from)}'s ${g.players[c.from].guild[c.card].name}`;
+    case "expose":
+      return `Expose ${who(c.of)}'s Spies`;
+    case "jam":
+      return "Bar the Imperial Council and event cards this round, then resolve a Crisis";
+    case "heist":
+      return c.first ? `Steal ${who(c.from)}'s Sworn Guardians first` : `Steal ${who(c.from)}'s Sworn Guardians last`;
     case "ambush":
       return "Clash first";
     case "mug":
@@ -1015,7 +1034,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "enlist":
       return g.stack.at(-1)?.t === "throne" ? "Take the First Regent title" : "Join the Empire";
     case "compel":
-      return `Spend a Favor to compel ${who(c.holder)}`;
+      return `Spend a ${c.spies ? "Spy" : "Favor"} to compel ${who(c.holder)}`;
     case "absolve":
       return `Give ${who(c.from)} psionic to forgive my ${c.r} Outrage`;
     case "shelve":
@@ -1191,7 +1210,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|SP\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

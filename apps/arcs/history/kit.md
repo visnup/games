@@ -95,3 +95,4 @@
 
   - The online Hard won 94 of 96 games against Mediums: 42 of 42, 30 of 30, and 22 of 24 at 2, 3, and 4 players. Its search never changed the live game over 9,293 picks.
 - 2026-12-26, the Boss: `fated` without its Summit steps (`SLOW`) in every seat, 4,800 campaigns with the new Fates dealt first. The Boss held Act II 1,543 times. It completed its objective 6 times, with 16.4 spaces of 20 left on average, and won 1.08× a fair share. The other B Fates completed 12% to 78%.
+- 2026-12-26, the Spymaster: the same way, 3,600 campaigns. It held Act II 1,586 times. It completed its objective 68 times (4.3%), with 9.8 spaces of 18 left on average, and won 0.99× a fair share. `fated` infiltrates whenever it can and picks nothing else for the objective. It never uses Comms Jamming.

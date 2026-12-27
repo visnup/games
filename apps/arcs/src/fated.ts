@@ -1483,12 +1483,17 @@ const kit: Step = (g, d) => {
       return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
-/** The Boss, for every Fate its Clashes reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+/** The Boss and the Spymaster, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
   const threat = (seat: number) => c.players[seat].power;
   const clash = c.fate[d.seat] === "F28" && c.era === 2 && c.objective[d.seat] > 0;
+  // a Spy each Prelude while the objective wants them, keeping an agent in the supply
+  const mine = c.fate[d.seat] === "F29" && c.era === 2 && c.objective[d.seat] > 0;
   return (
+    (mine && c.players[d.seat].agents > 1 ? best(d, "infiltrate", (o) => threat(o.from) - (c.players[o.from].guild[o.card].keys ?? 0)) : undefined) ??
+    best(d, "expose", (o) => threat(o.of)) ??
+    best(d, "heist", (o) => +(c.players[o.from].guild.some((x) => x.spy === d.seat) === o.first)) ??
     first(d, "ambush") ??
     best(d, "mug", (o) => threat(o.of)) ??
     best(d, "surrender", (o) => -threat(o.to)) ??
@@ -1518,7 +1523,7 @@ Object.assign(FATED, {
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
-FATED.halls = picking(["ambush", "mug", "surrender", "clash"], halls);
+FATED.halls = picking(["infiltrate", "expose", "heist", "ambush", "mug", "surrender", "clash"], halls);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

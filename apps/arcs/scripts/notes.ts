@@ -78,13 +78,17 @@ const KIT: Record<string, string[]> = {
   Clashes: ["BO03"],
   "Boss - Act III objective": ["BO09B"],
   "The Mighty Do What they Will": ["BO10"],
+  "Spymaster - Act II objective": ["SP01B"],
+  "Comms Jamming": ["SP02"],
+  Spies: ["SP03"],
+  "Spymaster - Act III objective": ["SP09B"],
 };
 const kit: Record<string, { name: string; text: string }> = {};
 for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^### /m).slice(1)) {
   const [heading, ...lines] = section.split(/\n(?:##? [^]*)?/);
   const name = heading.replace(/ \([^()]*\)$/, "").replace("\\*R\\* ", "");
   const text = lines
-    .filter((x) => x.trim() && !/^(Replaces |Its back |Back of |A note on |\*\*\[objective\]|2 players: |\(Icons)/.test(x))
+    .filter((x) => x.trim() && !/^(Replaces |Its back |Back of |A note on |The sheets print |\*\*\[objective\]|2 players: |\(Icons)/.test(x))
     .map((x) =>
       x
         .replace(/^- (?:» )?|^» /, "• ")

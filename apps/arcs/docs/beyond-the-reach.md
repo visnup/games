@@ -41,7 +41,7 @@ Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, 
 | Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources        |
 | Socialite | II, III  | 16        | Swaps through the Grand Ball, Spotlight and Partner tokens, passing cards in cleanup. Not for 2 players |
 | Boss      | II, III  | 13        | Nothing. It's in                                                                                        |
-| Spymaster | II, III  | 12        | Spies on Rivals' Guild cards, which lose their suit                                                     |
+| Spymaster | II, III  | 12        | Nothing. It's in                                                                                        |
 | Machine   | III      | 7         | Cards tucked for new Machine action cards, an extra action on others' plays                             |
 | Herald    | III      | 15        | Forced declarations, Guild cards handed out by an edict                                                 |
 
