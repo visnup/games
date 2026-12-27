@@ -27,7 +27,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 ## The board
 
 - The site draws its own map, cards and pieces in `src/components/`.
-- Each player's played card sits to the right of their board (`Played` in `Board.tsx`). On a phone it sits inside the board's right end. A row above it holds the dashed crown of whoever takes the initiative next, and the tops of attached cards. Your hand is always above your own board. The action discard pile is a count at the end of the Supply row.
+- Each player's played card sits to the right of their board (`Played` in `Board.tsx`). On a phone it sits inside the board's right end. A row above it holds the gray crown of whoever takes the initiative next, and the tops of attached cards. Your hand is always above your own board. The action discard pile is a count at the end of the Supply row.
 - The Court shows each card's image from Buried Giant's card CDN (`cardImage` in `components/Resource.tsx`, by its printed id). The image's alt text is the card's name and text from `court.ts`.
 - `node scripts/suits.ts` draws the action cards' faces into `public/suits/`: each suit's watercolor stripe, and its faint line drawing off the right edge. A Mandate has no drawing, and its stripe takes its owner's color. `/-/test/cards` shows them all.
 - A Court, leader or lore card's name shows the image on hover. Faithful cards have no image, so they show their text.

@@ -36,27 +36,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import {
-  AmbitionIcon,
-  Building,
-  cardImage,
-  Chevron,
-  Pieces,
-  CourtName,
-  CourtSuit,
-  fateImage,
-  Icon,
-  kitImage,
-  Initiative,
-  NextInitiative,
-  KeyIcon,
-  objectiveImage,
-  Piece,
-  Pip,
-  Resource,
-  Token,
-  WithIcons,
-} from "./Resource";
+import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -1121,7 +1101,6 @@ function Seats({
                       Take seat
                     </button>
                   )}
-                  {game.initiative === p.seat && <Initiative className="ml-1 size-4 shrink-0 self-center" />}
                 </b>
                 {p.outrage.length > 0 && (
                   <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
@@ -1145,7 +1124,8 @@ function Seats({
                     })}
                   </span>
                 )}
-                <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
+                {game.initiative === p.seat && <Initiative className="ml-auto size-4 shrink-0 self-center" />}
+                <span className={`font-numbers text-lg leading-none ${game.initiative === p.seat ? "" : "ml-auto"}`} title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
                   {p.power}
                 </span>
               </div>
@@ -1716,8 +1696,8 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
           />
         ))}
         {seat === next && (
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1">
-            <NextInitiative className="size-4" />
+          <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1" data-tip="Takes the initiative next">
+            <Initiative color="#aaa" className="size-4" />
           </span>
         )}
         <div className="relative">
