@@ -6,7 +6,7 @@ import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID } 
 import { outfitted, place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
-import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
+import { Building, cardImage, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 /** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
 const controller = (game: Game, s: number) => (game instanceof Campaign && game.fresh[s][game.E] ? game.E : game.controller(s));
@@ -737,7 +737,7 @@ export function Map({
               return fleet;
             })}
             {marks.map((t, i) => (
-              <g key={`token${i}`} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
+              <g key={`token${i}`} {...explain(t.title, t.card)} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
                 {/* agents on the token, along its bottom edge */}
                 {t.agents?.map((o, k) => (
@@ -749,9 +749,15 @@ export function Map({
         );
       })}
       {game.feature?.way && (
-        <image href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`} x={-24} y={-24} width={48} height={48} style={{ clipPath: "inset(0 round 12%)" }}>
-          <title>{`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`}</title>
-        </image>
+        <image
+          href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`}
+          x={-24}
+          y={-24}
+          width={48}
+          height={48}
+          style={{ clipPath: "inset(0 round 12%)" }}
+          {...explain(`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`, "current")}
+        />
       )}
       {passage && (
         // the center's hole is the Twisted Passage: its name and the event die's symbol, with its ships below
@@ -760,7 +766,7 @@ export function Map({
           {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
             <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/15"}`} />
           )}
-          <text textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
+          <text textAnchor="middle" className="fill-white/70 text-[11px]" {...explain("The Twisted Passage", "F2205")}>
             <tspan x={0} y={-28}>
               Twisted
             </tspan>
@@ -859,8 +865,22 @@ const jitter = (key: string) => {
   return (((h >>> 0) % 2401) / 100 - 12).toFixed(2);
 };
 
+/** Shows `title` on hover, or the image of `card` if it has one. A campaign's card has the title under it, for the token's state. */
+const explain = (title: string, card?: string) => ({ "data-tip": title, ...(card && { "data-card": cardImage({ id: card }), "data-caption": card.startsWith("F") ? title : undefined }) });
+
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
-type Token = { title: string; cell?: number; back?: boolean; src?: string; /** Whether its image is as big as a round token. */ small?: boolean; faded?: boolean; agents?: number[]; letter?: string; color?: string };
+type Token = {
+  title: string;
+  /** The card that explains it, by its printed id. */ card?: string;
+  cell?: number;
+  back?: boolean;
+  src?: string;
+  /** Whether its image is as big as a round token. */ small?: boolean;
+  faded?: boolean;
+  agents?: number[];
+  letter?: string;
+  color?: string;
+};
 const SHEET = 822;
 const CELL = SHEET / 6;
 /** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
@@ -879,45 +899,50 @@ const starts = (game: Game, s: number, who: (s: number) => string): Token[] =>
 
 /** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
 function tokens(game: Game, s: number, seat: number, who: (s: number) => string): Token[] {
-  if (game.feature?.covered?.includes(s)) return [{ title: "The Void: its controller may tax it for any resource, once a turn. Ships destroyed here go to its card.", src: "/tokens/void.webp", small: true }];
+  if (game.feature?.covered?.includes(s))
+    return [{ title: "The Void: its controller may tax it for any resource, once a turn. Ships destroyed here go to its card.", card: "void", src: "/tokens/void.webp", small: true }];
   if (!(game instanceof Campaign))
-    return game.feature?.gate === s ? [{ title: "Psionic Storm: anyone with ships here may tax 1 psionic a turn", src: "/tokens/storm.webp", small: true }, ...starts(game, s, who)] : starts(game, s, who);
+    return game.feature?.gate === s ? [{ title: "Psionic Storm: anyone with ships here may tax 1 psionic a turn", card: "storm", src: "/tokens/storm.webp", small: true }, ...starts(game, s, who)] : starts(game, s, who);
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
   return [
-    ...game.golems.filter((g) => g.system === s).map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, cell: 3 + g.kind } : { title: "A sleeping Golem", cell: 3, back: true })),
-    ...(game.passages.includes(s) ? [{ title: "Passage", src: "/tokens/passage.png" }] : []),
-    ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", cell: 8, back: c.check })),
-    ...(game.opened && game.portal === s ? [{ title: "Portal", cell: 10 }] : []),
+    ...game.golems.filter((g) => g.system === s).map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, card: "F506", cell: 3 + g.kind } : { title: "A sleeping Golem", card: "F505", cell: 3, back: true })),
+    ...(game.passages.includes(s) ? [{ title: "Passage", card: "F2205", src: "/tokens/passage.png" }] : []),
+    ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", card: "F902", cell: 8, back: c.check })),
+    ...(game.opened && game.portal === s ? [{ title: "Portal", card: "F908", cell: 10 }] : []),
     // the player to the Pathfinder's right wrote it down
-    ...(!game.opened && game.portal === s && seat === (game.fate.indexOf("F9") + game.n - 1) % game.n ? [{ title: "The Portal, where you hid it. Only you can see it.", cell: 10, faded: true }] : []),
-    ...each(game.pilgrims, { title: "Pilgrim", cell: 9, back: true }),
-    ...(game.banners.includes(s) ? [game.tattered.includes(s) ? { title: "Banner, damaged", cell: 11, back: true } : { title: "Banner", cell: 11 }] : []),
-    ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
-    ...(game.hammer === s ? [{ title: "Hammer token, Prepared", cell: 12, back: true }] : []),
-    ...each(game.broken, { title: "Broken World", cell: 12 }),
+    ...(!game.opened && game.portal === s && seat === (game.fate.indexOf("F9") + game.n - 1) % game.n ? [{ title: "The Portal, where you hid it. Only you can see it.", card: "F903", cell: 10, faded: true }] : []),
+    ...each(game.pilgrims, { title: "Pilgrim", card: "F908", cell: 9, back: true }),
+    ...(game.banners.includes(s) ? [game.tattered.includes(s) ? { title: "Banner, damaged", card: "F1003", cell: 11, back: true } : { title: "Banner", card: "F1003", cell: 11 }] : []),
+    ...each(game.fragments, { title: "Hammer Fragment", card: "F1103A", cell: 12, back: true }),
+    ...(game.hammer === s ? [{ title: "Hammer token, Prepared", card: "F1104", cell: 12, back: true }] : []),
+    ...each(game.broken, { title: "Broken World", card: "F1103B", cell: 12 }),
     ...game.rumors
       .filter((r) => r.system === s)
       .map((r) => {
         const face = r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`;
         const agents = r.agents.flatMap((k, o) => (k ? [o] : []));
         const on = agents.length ? `. Agents on it: ${agents.map(who).join(", ")}` : "";
-        if (r.up) return { title: face + on, cell: says[r.says], agents };
+        if (r.up) return { title: face + on, card: "F1211", cell: says[r.says], agents };
         // the Pirate may peek at Rumors, and a Rival at one with their Loyal agent
-        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, cell: says[r.says], faded: true, agents };
-        return { title: `A Rumor${on}`, cell: 13, back: true, agents };
+        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, card: "F1211", cell: says[r.says], faded: true, agents };
+        return { title: `A Rumor${on}`, card: "F1211", cell: 13, back: true, agents };
       }),
     ...game.bunkers.flatMap((b, i) => {
       if (b !== s) return [];
       const hits = game.worn[i];
-      return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, cell: 30, back: hits >= 2 }];
+      return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, card: "F1804", cell: 30, back: hits >= 2 }];
     }),
-    ...each(game.witnesses, { title: "Witness", cell: 16, back: true }),
+    ...each(game.witnesses, { title: "Witness", card: "F1402", cell: 16, back: true }),
     // a cluster's Ceasefire sits in its gate: Peace on the back
     ...(isGate(s) && game.peace.length
-      ? [game.peace[cluster(s)] ? { title: "Ceasefire: at Peace. Harming anything here but Loyal pieces and Blight costs a Weapon.", cell: 17, back: true } : { title: "Ceasefire: at War", cell: 17 }]
+      ? [
+          game.peace[cluster(s)]
+            ? { title: "Ceasefire: at Peace. Harming anything here but Loyal pieces and Blight costs a Weapon.", card: "F1508", cell: 17, back: true }
+            : { title: "Ceasefire: at War", card: "F1508", cell: 17 },
+        ]
       : []),
-    ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, cell: 18 + k }] : [])),
+    ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, card: "F1609", cell: 18 + k }] : [])),
   ];
 }
 
@@ -930,16 +955,10 @@ const tokenBox = (t: Token) => {
 /** A token centered on 0. */
 function TokenImage({ token: t }: { token: Token }) {
   const [x, y, x1, y1] = tokenBox(t);
-  if (t.src)
-    return (
-      <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y}>
-        <title>{t.title}</title>
-      </image>
-    );
+  if (t.src) return <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y} />;
   if (t.letter)
     return (
       <g>
-        <title>{t.title}</title>
         <circle r={ROUND / 2 - 1} fill="var(--table)" stroke={t.color} strokeWidth={2} />
         <text y={6} textAnchor="middle" fill={t.color} className="text-[17px] font-bold">
           {t.letter}
@@ -949,7 +968,6 @@ function TokenImage({ token: t }: { token: Token }) {
   const cell = t.cell!;
   return (
     <svg x={x} y={y} width={ROUND} height={ROUND} opacity={t.faded ? 0.5 : undefined} viewBox={`${(cell % 6) * CELL} ${Math.floor(cell / 6) * CELL} ${CELL} ${CELL}`}>
-      <title>{t.title}</title>
       <image href={`/tokens/${t.back ? "set-back" : "set"}.webp`} width={SHEET} height={SHEET} clipPath={`url(#token${cell})`} />
     </svg>
   );
@@ -1051,7 +1069,15 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
           return (
             <g key={`${k}-${i}`}>
               <g
-                data-tip={f.icon === "flagship" && game instanceof Campaign ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase()) : undefined}
+                data-tip={
+                  f.icon === "flagship" && game instanceof Campaign
+                    ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase())
+                    : f.icon === "blight"
+                      ? f.kind === "ship"
+                        ? "Blight"
+                        : "Damaged Blight"
+                      : undefined
+                }
                 data-nowrap
                 transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}
               >
