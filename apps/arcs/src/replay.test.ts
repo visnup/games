@@ -71,6 +71,24 @@ test("a pick can be taken back only while it draws nothing hidden", () => {
   assert.ok(!kinds.undoable.has("secure"));
 });
 
+test("a look at a hand with Farseers can't be taken back, even when only one Rival has a hand", () => {
+  for (const players of [2, 3]) {
+    const bots = Array(players).fill(false) as false[];
+    let looks = 0;
+    for (let seed = 1; seed <= 60 && looks < 3; seed++) {
+      const { made } = replay({ players, seed, bots: Array(players).fill("default") }, []);
+      const at: number[] = [];
+      replay({ players, seed, bots }, made, {}, (g, d) => {
+        const t = g.stack.at(-1);
+        if (t?.t === "farseers" && t.of !== undefined && d.options.some((c) => c.kind === "swap")) at.push(d.seat);
+        else at.push(-1);
+      });
+      for (const [n, seat] of at.entries()) if (seat >= 0) assert.deepEqual([++looks > 0, undoTo(replay({ players, seed, bots }, made.slice(0, n)), seat, bots)], [true, []]);
+    }
+    assert.ok(looks > 0, `${players} players`);
+  }
+});
+
 test("a person may take back picks past bots' picks, but not past another person's", () => {
   const { made } = replay({ players: 3, seed: 5, bots: Array(3).fill("default") }, []);
   let past = 0;

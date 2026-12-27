@@ -78,7 +78,7 @@ export const setup = ({
  * Plays `setup` through `log`, with bots picking for their seats as the player of their kind in
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
  * many decisions came before it, the bots' picks made past `log`, the seat of the last pick, and
- * the last pick that drew something hidden (a die, a shuffle or a Court card), or -1. `onPick` sees
+ * the last pick that showed something hidden (a die, a shuffle, a Court card or the hand Farseers looks at), or -1. `onPick` sees
  * each pick before it's made. `from` is where an earlier engine left the game: `log` still counts from
  * the first pick, and `seats` has none of the earlier engine's.
  */
@@ -91,7 +91,10 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
   const seats: number[] = new Array(n);
   let d: Decision | null = game.decision();
   let mark = [draws(), game.courtDeck[0]];
-  const hidden = () => draws() !== mark[0] || game.courtDeck[0] !== mark[1];
+  const hidden = () => {
+    const t = game.stack.at(-1);
+    return draws() !== mark[0] || game.courtDeck[0] !== mark[1] || (t?.t === "farseers" && t.of !== undefined);
+  };
   for (; d; d = game.decision(), n++) {
     if (hidden()) drawn = n - 1;
     let i = log[n];
