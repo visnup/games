@@ -17,6 +17,7 @@ import type * as engines_e7c8a2c0c673d from "../engines/e7c8a2c0c673d.js";
 import type * as engines_e8c5b52d7596d from "../engines/e8c5b52d7596d.js";
 import type * as engines_e96771e4e3cfa from "../engines/e96771e4e3cfa.js";
 import type * as engines_e9fb99a59beab from "../engines/e9fb99a59beab.js";
+import type * as engines_ea29b3b79c536 from "../engines/ea29b3b79c536.js";
 import type * as engines_eae06cea651c1 from "../engines/eae06cea651c1.js";
 import type * as engines_ede6209e03b67 from "../engines/ede6209e03b67.js";
 import type * as errors from "../errors.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   "engines/e8c5b52d7596d": typeof engines_e8c5b52d7596d;
   "engines/e96771e4e3cfa": typeof engines_e96771e4e3cfa;
   "engines/e9fb99a59beab": typeof engines_e9fb99a59beab;
+  "engines/ea29b3b79c536": typeof engines_ea29b3b79c536;
   "engines/eae06cea651c1": typeof engines_eae06cea651c1;
   "engines/ede6209e03b67": typeof engines_ede6209e03b67;
   errors: typeof errors;
