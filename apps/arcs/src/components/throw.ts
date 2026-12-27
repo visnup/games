@@ -241,8 +241,8 @@ export function diceTable(host: HTMLElement, still: boolean) {
       ].reduce(times);
       const x = b.x + b.width * 0.06 * vary(i, 7);
       const y = b.y + b.width * 0.08 * vary(i, 8);
-      // half a die's side, in pixels. A tumbling cube's corners reach farther than a flat face, so it shrinks to clear its neighbors
-      const size = (b.width / 2) * 0.86 * (1 - 0.2 * Math.min(1, t / 0.05, 30 * rest));
+      // half a die's side, in pixels
+      const size = (b.width / 2) * 0.86;
       return { kind: KINDS.indexOf(b.kind), x, y, up: b.width * lift * 1.3, size, lift, seed: i, fade: b.opacity, turn };
     });
     // the highest over the rest
