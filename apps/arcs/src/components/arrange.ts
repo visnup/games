@@ -8,7 +8,8 @@ type Circle = [x: number, y: number, r: number];
 /** A fleet's block: its middle, its heading, how many ships abreast and how close together. */
 export type Fleet = { x: number; y: number; angle: number; wide: number; tight: number };
 
-const rad = (d: number) => (d * Math.PI) / 180;
+/** Degrees as radians. */
+export const rad = (d: number) => (d * Math.PI) / 180;
 /** The steepest a fleet heads, so its ships read. */
 const STEEP = 35;
 /** How many times it starts over, and how many moves it tries each time. */

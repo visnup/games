@@ -987,11 +987,11 @@ export class Game {
     if (!box?.includes(r)) return;
     this.trove!.crates![seat] = all ? box.filter((x) => x !== r) : box.toSpliced(box.indexOf(r), 1);
   }
-  /** Whether `seat` has an `r` a Rival could steal outside battle. */
   /** `k` resources of type `r` are spent or discarded. */
   expend(r: Resource, k = 1) {
     this.supply[r] += k;
   }
+  /** Whether `seat` has an `r` a Rival could steal outside battle. */
   stealable(seat: number, r: Resource) {
     return this.players[seat].slots.includes(r) || this.crated(seat, r) > 0;
   }
@@ -1402,7 +1402,6 @@ export class Game {
   plunder(seat: number, victim: number) {
     if (!this.stack.some((t) => t.t === "beloved" && t.seat === victim)) this.stack.push({ t: "ransack", seat, victim });
   }
-  /** Empties building `i` in `s`. A building past the slots goes, so the slots stay first. */
   /** Whether `owner` is the Vaults. */
   ownerless(owner: number) {
     return !!this.feature?.row && owner === this.n;
@@ -1415,6 +1414,7 @@ export class Game {
     this.log?.(`${t.seat} destroys the Vault at ${name(t.system)}`);
     this.incense(t.seat, r, null);
   }
+  /** Empties building `i` in `s`. A building past the slots goes, so the slots stay first. */
   raze(s: number, i: number) {
     this.renew(s, i);
     if (i < SLOTS[s]) this.buildings[s][i] = null;
@@ -3309,7 +3309,7 @@ export class Game {
       }
       case "bribe": {
         const x = this.stack.pop() as Extract<Task, { t: "bribe" }>;
-        const refill = this.stack.findLast((y) => y.t === "refill") as Extract<Task, { t: "refill" }>;
+        const refill = this.stack.findLast((y) => y.t === "refill")!;
         refill.agents ??= Array<number>(this.n).fill(0);
         refill.agents[x.seat] += x.n;
         this.players[x.seat].slots[c.slot] = null;

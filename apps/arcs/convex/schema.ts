@@ -5,22 +5,33 @@ import { playersTable } from "kit/players.ts";
 /** A bot's kind: easy (`src/easy.ts`), medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
 
-/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. `kit` plays the campaign with Campaign Kit One, and `halls` adds its new Fates. `vaults` plays a game with the new Court deck. `artifacts` makes Leaders & Lore the new setup, with artifacts and more leaders. `politics` is a Politics card's id, "random", or empty for none. `feature` is the same for a Reach Feature. */
-export const settings = {
-  bots: v.array(bot),
-  leaders: v.boolean(),
+/** What a game is played with, which a table picks. */
+export const options = {
+  leaders: v.optional(v.boolean()),
+  /** How many lore cards each player drafts in a Leaders & Lore game, 1 when unset. */
   lores: v.optional(v.number()),
-  campaign: v.boolean(),
+  campaign: v.optional(v.boolean()),
+  /** Whether a campaign plays with Campaign Kit One. */
   kit: v.optional(v.boolean()),
+  /** Whether a campaign with Campaign Kit One deals its new Fates (`src/halls.ts`). */
   halls: v.optional(v.boolean()),
+  /** Whether a game not in a campaign plays with the new Court deck (`src/vaults.ts`). */
   vaults: v.optional(v.boolean()),
+  /** Whether a Leaders & Lore game deals the new leaders and artifacts (`src/artifacts.ts`). */
   artifacts: v.optional(v.boolean()),
+  /** A Politics card's id (`src/politics.ts`), "random", or empty for none. */
   politics: v.optional(v.string()),
+  /** A Reach Feature's id (`src/features.ts`), "random", or empty for none. */
   feature: v.optional(v.string()),
-  split: v.boolean(),
+  split: v.optional(v.boolean()),
+  /** A setup card's name (`src/map.ts`), which only a game of its player count uses, or empty for a random one. */
   card: v.optional(v.string()),
+  /** Whether the game has a Hint button. Until a table sets it, one person has it and more don't. */
   hints: v.optional(v.boolean()),
 };
+
+/** What a table's next game will be, which anyone at the table can change. */
+export const settings = { ...options, bots: v.array(bot), leaders: v.boolean(), campaign: v.boolean(), split: v.boolean() };
 
 /** One thing said in a chat. With no `seat`, the site's owner said it. `pick` is the decision its sender had on screen. */
 export const message = { at: v.number(), text: v.string(), seat: v.optional(v.number()), pick: v.optional(v.number()), rating: v.optional(v.union(v.literal("up"), v.literal("down"))) };
@@ -33,29 +44,9 @@ export default defineSchema({
     seed: v.number(),
     /** A person's seat keeps their name, so a page needn't read `players`: a ping rewrites a player every 5 seconds. */
     seats: v.array(v.union(v.object({ player: v.id("players"), name: v.optional(v.string()) }), v.object({ bot: bot }))),
-    leaders: v.optional(v.boolean()),
-    /** How many lore cards each player drafts in a Leaders & Lore game, 1 when unset. */
-    lores: v.optional(v.number()),
-    split: v.optional(v.boolean()),
+    ...options,
     /** Whether starting resources stay where setup puts them. Leaders & Lore games started before 2026-12-24 let players arrange them. */
     fixed: v.optional(v.boolean()),
-    /** The setup card's name (`src/map.ts`), if the table picked one. */
-    card: v.optional(v.string()),
-    /** False when the game has no Hint button. */
-    hints: v.optional(v.boolean()),
-    campaign: v.optional(v.boolean()),
-    /** Whether a campaign plays with Campaign Kit One. */
-    kit: v.optional(v.boolean()),
-    /** Whether a campaign with Campaign Kit One deals its new Fates (`src/halls.ts`). */
-    halls: v.optional(v.boolean()),
-    /** Whether a game not in a campaign plays with the new Court deck (`src/vaults.ts`). */
-    vaults: v.optional(v.boolean()),
-    /** Whether a Leaders & Lore game deals the new leaders and artifacts (`src/artifacts.ts`). */
-    artifacts: v.optional(v.boolean()),
-    /** A game's Politics card (`src/politics.ts`), or "random". */
-    politics: v.optional(v.string()),
-    /** A game's Reach Feature (`src/features.ts`), or "random". */
-    feature: v.optional(v.string()),
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */
     held: v.optional(v.number()),

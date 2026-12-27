@@ -10,8 +10,11 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server.js";
 import { window } from "kit/players.ts";
 import { leaveBy } from "./handoff.js";
-import { bot } from "./schema.js";
+import { bot, options } from "./schema.js";
 import { seatOf } from "./tables.js";
+
+/** `game` after `picks`, with no bot playing on. */
+const after = (game: Doc<"games">, picks: number[], start?: Start) => replay({ ...setup(game), bots: [] }, picks, {}, undefined, start);
 
 /**
  * Checks `made`, picks by people or bots, by replaying with them, then saves them. When a bot is up
@@ -21,7 +24,7 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
   const log = past.picks;
   let replayed;
   try {
-    replayed = replay({ ...setup(game), bots: [] }, [...log, ...made], {}, undefined, past.start);
+    replayed = after(game, [...log, ...made], past.start);
   } catch (e) {
     throw new ConvexError(String(e)); // else the client sees only "Server Error"
   }
@@ -49,7 +52,7 @@ export const state = internalQuery({
 
 /** Saves the bots' `picks` from decision `n`, unless the game has moved on since or someone took a seat. */
 export const record = internalMutation({
-  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()), seats: v.string(), engine: v.optional(v.string()) },
+  args: { game: v.id("games"), n: v.number(), picks: v.array(v.number()), seats: v.string(), engine: v.string() },
   handler: async (ctx, { game: id, n, picks, seats, engine }) => {
     const game = (await ctx.db.get("games", id))!;
     const past = await load(ctx, game);
@@ -111,18 +114,7 @@ export const start = mutation({
     table: v.string(),
     players: v.array(v.id("players")),
     bots: v.array(bot),
-    leaders: v.optional(v.boolean()),
-    lores: v.optional(v.number()),
-    campaign: v.optional(v.boolean()),
-    kit: v.optional(v.boolean()),
-    halls: v.optional(v.boolean()),
-    vaults: v.optional(v.boolean()),
-    artifacts: v.optional(v.boolean()),
-    politics: v.optional(v.string()),
-    feature: v.optional(v.string()),
-    split: v.optional(v.boolean()),
-    card: v.optional(v.string()),
-    hints: v.optional(v.boolean()),
+    ...options,
     versions: v.optional(v.record(v.string(), v.string())),
   },
   handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, versions }) => {
@@ -185,7 +177,7 @@ export const decide = mutation({
     // a turn that ran out of actions waits for its player, unless they chose to end it
     let held: number | undefined;
     if (turn?.seat === seat && last.kind !== "done") {
-      const next = replay({ ...setup(game), bots: [] }, [...past, choice, ...then], {}, undefined, loaded.start);
+      const next = after(game, [...past, choice, ...then], loaded.start);
       if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
     }
     await play(ctx, game, loaded, [choice, ...then], false, held);
@@ -215,10 +207,10 @@ export const undo = mutation({
     const past = loaded.picks;
     const seat = seatOf(game, player);
     const { bots } = setup(game);
-    if (n !== past.length || !undoTo(replay({ ...setup(game), bots: [] }, past, {}, undefined, loaded.start), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
+    if (n !== past.length || !undoTo(after(game, past, loaded.start), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
     const picks = past.slice(0, to);
     await save(db, id, loaded, { picks, bots: loaded.bots.slice(0, to), engines: loaded.engines });
-    await db.patch("games", id, { held: undefined, turn: seat, ...standing(replay({ ...setup(game), bots: [] }, picks, {}, undefined, loaded.start).game) });
+    await db.patch("games", id, { held: undefined, turn: seat, ...standing(after(game, picks, loaded.start).game) });
   },
 });
 
@@ -278,7 +270,7 @@ export const replace = mutation({
   args: { game: v.id("games"), player: v.id("players"), seat: v.number() },
   handler: async (ctx, { game: id, player, seat }) => {
     const game = (await ctx.db.get("games", id))!;
-    if (!game.seats.some((s) => "player" in s && s.player === player) || !(await gone(ctx, game, seat))) return;
+    if (seatOf(game, player) < 0 || !(await gone(ctx, game, seat))) return;
     const seats = game.seats.map((s, i) => (i === seat ? { bot: "default" as const } : s));
     const held = game.held === seat ? undefined : game.held;
     await ctx.db.patch("games", id, { seats, held });
@@ -291,7 +283,7 @@ export const take = mutation({
   args: { game: v.id("games"), player: v.id("players"), seat: v.number() },
   handler: async (ctx, { game: id, player, seat }) => {
     const game = (await ctx.db.get("games", id))!;
-    if (game.seats.some((s) => "player" in s && s.player === player) || game.winner !== undefined || !game.seats[seat] || !("bot" in game.seats[seat] || (await gone(ctx, game, seat)))) return;
+    if (seatOf(game, player) >= 0 || game.winner !== undefined || !game.seats[seat] || !("bot" in game.seats[seat] || (await gone(ctx, game, seat)))) return;
     const name = (await ctx.db.get("players", player))?.name;
     await ctx.db.patch("games", id, { seats: game.seats.map((s, i) => (i === seat ? { player, name } : s)) });
   },

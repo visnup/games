@@ -1,9 +1,9 @@
-import { arrange, type Area, reach } from "./arrange.ts";
+import { arrange, type Area, rad, reach } from "./arrange.ts";
 import { Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID, RESOURCES } from "../map.ts";
-import { outfitted, place } from "../describe.ts";
+import { capitalize, outfitted, place } from "../describe.ts";
 import { changes, fleetIn, slotAt } from "./changes.ts";
 import type { Fleet, Move } from "./moving.ts";
 import { PlanetImage } from "./Planet";
@@ -122,7 +122,7 @@ const PRINTED_GATES = [10.8, 74.6, 122.5, 191.1, 254.3, 301.6];
  * an ellipse 30 units across and 21 up from the center.
  */
 const outward = (c: number, a: number, r: number) => {
-  const t = ((PRINTED_GATES[c] + a) * Math.PI) / 180;
+  const t = rad(PRINTED_GATES[c] + a);
   return (r - 11.1) / (1 / Math.hypot(Math.sin(t) / 30, Math.cos(t) / 21) - 11.1);
 };
 /** Pixels to pull a planet in toward the gates: 2.3, 5.2 and 6.1 sit too far out. */
@@ -160,8 +160,8 @@ const TORN = { out: 5.5, along: 6, counts: [6, 13, 19, 31, 47] };
 const ringAt = (r: number, a: number) => {
   const t = (((((a + 90) % 360) + 360) % 360) / 360) as number;
   // a hand-drawn wobble
-  if (r !== HOLE) return [0, 1].map((j) => (r + 1.2 * waves(r, [9, 19, 37], t)) * (j ? Math.sin : Math.cos)((a * Math.PI) / 180));
-  const th = ((a + (TORN.along * waves(r + 1, TORN.counts, t) * 180) / Math.PI / r) * Math.PI) / 180;
+  if (r !== HOLE) return [0, 1].map((j) => (r + 1.2 * waves(r, [9, 19, 37], t)) * (j ? Math.sin : Math.cos)(rad(a)));
+  const th = rad(a + (TORN.along * waves(r + 1, TORN.counts, t) * 180) / Math.PI / r);
   const rr = r + TORN.out * waves(r, TORN.counts, t);
   return [rr * Math.cos(th), rr * Math.sin(th)];
 };
@@ -250,7 +250,6 @@ const layout = remember((clusters: number[]) => {
     const [ac, rc] = middle(s);
     const { a0, a1 } = span(s);
     const am = a0 + BETWEEN[s] * (a1 - a0);
-    const rad = (d: number) => (d * Math.PI) / 180;
     // each point's offset from the middle, tangential (clockwise) and radial, in pixels
     const local = [...slots, icon].map(([a, r]) => [r * Math.sin(rad(a - ac)) * UNIT, (r * Math.cos(rad(a - ac)) - rc) * UNIT]);
     const clear = (CITY[0] + 22) / 2 + 4;
@@ -322,7 +321,7 @@ const layout = remember((clusters: number[]) => {
     const [x, y] = radial(a, r0, r1)
       .map((p) => p.split(",").map(Number))
       .reduce((best, p) => (Math.abs(Math.hypot(p[0], p[1]) - r) < Math.abs(Math.hypot(best[0], best[1]) - r) ? p : best));
-    return y * Math.cos((a * Math.PI) / 180) - x * Math.sin((a * Math.PI) / 180);
+    return y * Math.cos(rad(a)) - x * Math.sin(rad(a));
   };
   /** A small rift where a planet and the next cluster's gate meet, its two tips on the borders it splits. */
   const nick = (a: number) => {
@@ -337,7 +336,7 @@ const layout = remember((clusters: number[]) => {
   };
   /** How far the rift along the border at `a` degrees reaches into the systems before and after it, every 10 out from the center. */
   const reaches = (path: string, a: number) => {
-    const [c, n] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+    const [c, n] = [Math.cos(rad(a)), Math.sin(rad(a))];
     const out = [0, 1].map(() => Array.from({ length: (2 * RIM) / 10 }, () => 0));
     for (const p of path.slice(1, -1).split("L")) {
       const [x, y] = p.split(",").map(Number);
@@ -585,7 +584,7 @@ export function Map({
   const settle = useEffectEvent(() => {
     const from = drew.current;
     if (!step || !from) return;
-    const systems = [...new Set([...shifts(from.berths, berths).flatMap((x) => (x.moved ? [x.system] : [])), ...slides(from.tokensAt, tokensAt).flatMap((x) => (x.moved ? [x.system] : []))])];
+    const systems = [...new Set([...shifts(from.berths, berths), ...slides(from.tokensAt, tokensAt)].flatMap((x) => (x.moved ? [x.system] : [])))];
     if (systems.length) setShifting({ step, systems, ...from });
   });
   useLayoutEffect(() => {
@@ -658,7 +657,7 @@ export function Map({
           const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
           // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
           const middle = (span(s).a0 + span(s).a1) / 2;
-          const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
+          const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin(rad(middle))) < Math.sin(rad(15)) ? middle : middle + 90;
           const marks = tokens(game, s, seat, who);
           const near = nearTo(s);
           // a planet runs on past the rim
@@ -703,7 +702,7 @@ export function Map({
                 </radialGradient>
               )}
               <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
-                {control !== null && <title>{`${who(control)} controls ${place(sys, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
+                {control !== null && <title>{capitalize(`${who(control)} controls ${place(sys, game)}`)}</title>}
               </path>
               {planet && (
                 <>
@@ -923,7 +922,7 @@ export function Map({
               // how much of each curve's bow to keep
               const [cx, cy] = [mx + (bx - mx) * 0.6, my + (by - my) * 0.6];
               // start where the curve leaves the fleet's box
-              const [c, sn] = [Math.cos(((m0?.angle ?? 0) * Math.PI) / 180), Math.sin(((m0?.angle ?? 0) * Math.PI) / 180)];
+              const [c, sn] = [Math.cos(rad(m0?.angle ?? 0)), Math.sin(rad(m0?.angle ?? 0))];
               const [hd, hw] = m0?.half ?? [0, 0];
               const on = (u: number) => [(1 - u) ** 2 * x0 + 2 * u * (1 - u) * cx + u * u * x1, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * cy + u * u * y1];
               const inside = ([x, y]: number[]) => Math.abs((x - x0) * c + (y - y0) * sn) < hd && Math.abs((y - y0) * c - (x - x0) * sn) < hw;
@@ -1274,7 +1273,7 @@ const fleet = (game: Game, { seat, fresh, damaged, flagship }: Fleet, counts: bo
   }).filter((_, i) => !counts || i === 0 || i === fresh);
 
 /** A seat's fresh or damaged ships in a system. */
-type Group = { seat: number; ships: Swimmer[]; alone?: boolean };
+type Group = { ships: Swimmer[]; alone: boolean };
 /** Ships abreast in a column, the gap between ships abreast, the gap between columns, and the gap between groups. */
 const [ABREAST, ACROSS, ROW, APART] = [4, 21, 36, 4];
 /** A ship's length along its heading and its beam across it, as the block counts them. */
@@ -1286,16 +1285,8 @@ const ART = [5, 3];
 /** How far a count sits toward its ship's bow. */
 const BOW = 10;
 
-/** A system's groups, a seat at a time, fresh then damaged. */
-const groups = (ships: Swimmer[]): Group[] =>
-  ships
-    .reduce<Group[]>((out, f) => {
-      const last = out.at(-1);
-      if (last && last.seat === f.seat && last.ships[0].kind === f.kind) last.ships.push(f);
-      else out.push({ seat: f.seat, ships: [f] });
-      return out;
-    }, [])
-    .map((g, _, gs) => ({ ...g, alone: gs.length === 1 }));
+/** A fleet's groups, fresh then damaged. */
+const groups = (fleet: Swimmer[]): Group[] => [...globalThis.Map.groupBy(fleet, (f) => f.kind).values()].map((ships, _, all) => ({ ships, alone: all.length === 1 }));
 /** How much bigger a group's ships are than a ship, and its rows and columns with them: Imperial ships are longer. */
 const grow = (g: Group) => (g.ships[0].icon === "imperial" ? SIZES.imperial / SIZES.ship : 1);
 /** A group's width across the block, every other column half a ship over, and room for its count. */
@@ -1309,9 +1300,8 @@ const blockSize = (ships: Swimmer[]) => {
   const gs = groups(ships);
   return [Math.max(...gs.map((g) => ((columns(g) - 1) * ROW + LENGTH) * grow(g))), gs.reduce((t, g) => t + wide(g), -APART)];
 };
-/** The box around a system's ships heading along x, with room around it. */
+/** The box around a fleet's ships heading along x, with room around it. */
 const fleetBox = (ships: Swimmer[]): Box => {
-  if (!ships.length) return [0, 0, 0, 0];
   const [d, w] = blockSize(ships);
   return [-d / 2 - 4, -w / 2 - 4, d / 2 + 4, w / 2 + 4];
 };
@@ -1322,7 +1312,7 @@ const Outline = ({ box: [x0, y0, x1, y1], stroke }: { box: number[]; stroke: str
 );
 
 /** Whether a ship heads right. Its art is right side up heading left, so heading right it mirrors. */
-const rightward = (angle: number) => Math.cos((angle * Math.PI) / 180) > 1e-9;
+const rightward = (angle: number) => Math.cos(rad(angle)) > 1e-9;
 /** Each ship's middle in its system's block, heading along x. */
 const slots = (ships: Swimmer[], right: boolean) => {
   const [d, w] = blockSize(ships);
@@ -1338,7 +1328,7 @@ const slots = (ships: Swimmer[], right: boolean) => {
 /** Where `ships` sit on the map, in a block at `x`, `y` that heads `angle`. */
 const berth = (ships: Swimmer[], [x, y, angle]: number[]): Berth[] =>
   slots(ships, rightward(angle)).map(([sx, sy], i) => {
-    const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    const [c, s] = [Math.cos(rad(angle)), Math.sin(rad(angle))];
     return { ship: ships[i], pose: [x + c * sx - s * sy, y + s * sx + c * sy, angle] };
   });
 /** A count's middle from its ship's, heading along x: the ship's top faces +y heading left and -y heading right, where it mirrors. */
@@ -1350,7 +1340,7 @@ const hull =
     `translate(${x}px, ${y}px) rotate(${UPRIGHT.has(icon) ? 0 : angle}deg) scale(1, ${!UPRIGHT.has(icon) && rightward(angle) ? -1 : 1})`;
 /** A flying ship's count's transform at a pose. */
 const count = ([x, y, angle]: number[]) => {
-  const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+  const [c, s] = [Math.cos(rad(angle)), Math.sin(rad(angle))];
   const [lx, ly] = label(rightward(angle));
   return `translate(${x + c * lx - s * ly}px, ${y + s * lx + c * ly}px)`;
 };
@@ -1381,7 +1371,7 @@ const Count = ({ game, ship: f }: { game: Game; ship: Swimmer }) => (
   </text>
 );
 
-/** A system's ships in tight parallel rows, every ship heading `angle` degrees. Each seat's fresh and damaged ships group apart. */
+/** A fleet's ships in tight parallel rows, every ship heading `angle` degrees. Its fresh and damaged ships group apart. */
 function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships: Swimmer[]; angle: number; boxes?: boolean; who: (s: number) => string }) {
   const [d, w] = blockSize(ships);
   const right = rightward(angle);
@@ -1398,7 +1388,7 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
             <g
               data-tip={
                 f.icon === "flagship" && game instanceof Campaign
-                  ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase())
+                  ? capitalize(`${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`)
                   : f.icon === "blight"
                     ? f.kind === "ship"
                       ? "Blight"
@@ -1422,13 +1412,13 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
   );
 }
 
-const polarAt = (r: number, a: number) => [r * Math.cos((a * Math.PI) / 180), r * Math.sin((a * Math.PI) / 180)];
+const polarAt = (r: number, a: number) => [r * Math.cos(rad(a)), r * Math.sin(rad(a))];
 
 /** A box, `[x0, y0, x1, y1]`. */
 type Box = number[];
 /** `box`'s corners, turned `turn` degrees about its anchor and moved to `p`. */
 const corners = (box: Box, turn: number, p: number[]) => {
-  const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const [c, s] = [Math.cos(rad(turn)), Math.sin(rad(turn))];
   return [
     [box[0], box[1]],
     [box[2], box[1]],
@@ -1458,7 +1448,6 @@ const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(
 const pack = remember(function pack({ a0, a1, r0, r1, rifts }: Area, fixed: Box[], pieces: { box: Box; turn?: number; near: number[] }[]): number[][] & { clear: boolean } {
   // pieces keep off the borders so it's clear which system they're in
   const [lo, hi, side] = [r0 + 4, r1 - 4, 10];
-  const rad = (d: number) => (d * Math.PI) / 180;
   const inside = (x: number, y: number) => {
     const r = Math.hypot(x, y);
     const a = (((((Math.atan2(y, x) * 180) / Math.PI - a0) % 360) + 360) % 360) + a0;

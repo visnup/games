@@ -15,7 +15,7 @@ import { goals, objective } from "./goals.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice, type Tally as Rolled, tally } from "../dice.ts";
-import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, systems, unsaid } from "../describe.ts";
+import { actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, systems, unsaid } from "../describe.ts";
 import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
@@ -535,7 +535,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="label m-0">Feedback</h2>
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={closeFeedback} title="Close">
+            <button className="faint" onClick={closeFeedback} title="Close">
               ✕
             </button>
           </div>
@@ -565,16 +565,12 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
       >
         <div className={`absolute right-3 z-10 flex gap-1 ${mine && open ? "top-3" : "top-[1.2rem]"}`}>
           {undoes && (
-            <button
-              className="bg-transparent p-1 text-white opacity-50 hover:opacity-100"
-              onClick={() => (unpicked ? setPicking(unpicked) : seizing === n ? setSeizing(-1) : setViewing(back[0]))}
-              title="Take back your last pick"
-            >
+            <button className="faint" onClick={() => (unpicked ? setPicking(unpicked) : seizing === n ? setSeizing(-1) : setViewing(back[0]))} title="Take back your last pick">
               <Undo className="block size-4" />
             </button>
           )}
           {folds && (
-            <button className="bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
+            <button className="faint" onClick={() => setOpen(!open)} title={open ? "Collapse" : "Expand"}>
               <Chevron className={`block size-4 ${open ? "" : "rotate-180"}`} />
             </button>
           )}
@@ -859,7 +855,7 @@ function Scores({ scoring, last, game, who }: { scoring: Scoring; last: Pick; ga
             <th />
             <th className={`${cell} font-normal`}>From</th>
             {scoring.map(({ of }) => (
-              <th key={of} className={`${cell} font-normal`} data-tip={of === "grand" ? "Grand ambitions" : of.replace(/^./, (x) => x.toUpperCase())}>
+              <th key={of} className={`${cell} font-normal`} data-tip={of === "grand" ? "Grand ambitions" : capitalize(of)}>
                 <AmbitionIcon a={of} className="pointer-events-none size-4" />
               </th>
             ))}
@@ -1462,7 +1458,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const name = fate && FATE_NAMES[fate];
   // the Pirate and the Caretaker choose at the chapter's end, and the Pirate's would tell where the Haven is
   const met = game.era === 3 && fate && dealtIn(fate) < 3 && fate !== "F12" && fate !== "F5" && game.chapter <= GRAND.length ? game.grand(seat) : null;
-  const stores: [string, string[]][] = [...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : []))];
+  const monopolies = RESOURCES.filter((r, k) => game.monopolies[k] === seat && game.supply[r] > 0);
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
       <span className="whitespace-nowrap opacity-75" data-tip={name ? `The ${name}'s Fate card` : undefined} data-card={fate ? fateImage(fate) : undefined}>
@@ -1486,15 +1482,12 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
           {+met[0] + +met[1]}/2 met
         </span>
       )}
-      {stores.map(
-        ([label, rs]) =>
-          rs.length > 0 && (
-            <span key={label} className="inline-flex items-center gap-1 self-center">
-              <span className="opacity-75">{label}</span>
-              <Stock rs={rs as ResourceType[]} />
-            </span>
-          ),
-      )}
+      {monopolies.map((r) => (
+        <span key={r} className="inline-flex items-center gap-1 self-center">
+          <span className="opacity-75">{capitalize(r)} Monopoly</span>
+          <Stock rs={Array(game.supply[r]).fill(r)} />
+        </span>
+      ))}
       {fate === "F8" && game.faith.length > 0 && (
         <span className="font-numbers whitespace-nowrap" data-tip="The Faithful action card stack">
           <span className="opacity-75">Faithful</span> {game.faith.length}
@@ -1959,16 +1952,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                 </td>
                 <td className={`text-xs whitespace-nowrap ${game instanceof Campaign ? "" : "w-1/2"}`}>
                   <div className={LINE_AROUND}>
-                    {markers.length > 0 && (
-                      <span className="opacity-75">
-                        {markers.map((m, i) => (
-                          <span key={i}>
-                            {i > 0 && " + "}
-                            <Payout m={m} n={game.n} />
-                          </span>
-                        ))}
-                      </span>
-                    )}
+                    <Payouts markers={markers} n={game.n} />
                   </div>
                 </td>
                 {game instanceof Campaign && (
@@ -2071,13 +2055,26 @@ const BOOKLET = {
 
 /** The Guardian's and the Naturalist's ambitions, each declared in place of a base one while its Law is in play. */
 const ALTS = [
-  { box: "tycoon", law: "F2004", name: "Edenguard", what: "Control the most Fuel and Material planets", count: (g: Campaign, s: number) => g.edenguard(s) },
-  { box: "empath", law: "F2104", name: "Blightkin", what: "Control the most systems with fresh Blight", count: (g: Campaign, s: number) => g.blightkin(s) },
+  { box: "tycoon", as: "edenguard", law: "F2004", name: "Edenguard", what: "Control the most Fuel and Material planets", count: (g: Campaign, s: number) => g.edenguard(s) },
+  { box: "empath", as: "blightkin", law: "F2104", name: "Blightkin", what: "Control the most systems with fresh Blight", count: (g: Campaign, s: number) => g.blightkin(s) },
 ] as const;
+
+/** What `markers` on one ambition pay, added up. */
+const Payouts = ({ markers, n }: { markers: Game["markers"]; n: number }) =>
+  markers.length > 0 && (
+    <span className="opacity-75">
+      {markers.map((m, i) => (
+        <span key={i}>
+          {i > 0 && " + "}
+          <Payout m={m} n={n} />
+        </span>
+      ))}
+    </span>
+  );
 
 /** An alternate ambition's row, under the ambition it's declared in place of: its markers and each player's count. */
 function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
-  const markers = game.markers.filter((m) => m.box === (alt.box === "tycoon" ? "edenguard" : "blightkin"));
+  const markers = game.markers.filter((m) => m.box === alt.as);
   const counts = game.players.map((p) => alt.count(game, p.seat));
   // places as the alternate ambition scores them: the most is first, the next most second
   const tops = [...new Set(counts.filter(Boolean))].sort((x, y) => y - x);
@@ -2087,8 +2084,8 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
       <td className="w-1/3 py-0.5 pl-4 whitespace-nowrap">
         <div className={LINE_AFTER}>
           <span>
-            <AmbitionIcon a={alt.box === "tycoon" ? "edenguard" : "blightkin"} className="size-4" />{" "}
-            <span className="tip" data-tip={`${alt.what}. Declared in place of ${alt.box === "tycoon" ? "Tycoon" : "Empath"}.`} data-card={cardImage({ id: alt.law })}>
+            <AmbitionIcon a={alt.as} className="size-4" />{" "}
+            <span className="tip" data-tip={`${alt.what}. Declared in place of ${capitalize(alt.box)}.`} data-card={cardImage({ id: alt.law })}>
               {alt.name}
             </span>
           </span>
@@ -2096,21 +2093,12 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
       </td>
       <td className="text-xs whitespace-nowrap">
         <div className={LINE_AROUND}>
-          {markers.length > 0 && (
-            <span className="opacity-75">
-              {markers.map((m, i) => (
-                <span key={i}>
-                  {i > 0 && " + "}
-                  <Payout m={m} n={game.n} />
-                </span>
-              ))}
-            </span>
-          )}
+          <Payouts markers={markers} n={game.n} />
         </div>
       </td>
       <td>
         <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
-          <Marked game={game} box={alt.box === "tycoon" ? "edenguard" : "blightkin"} />
+          <Marked game={game} box={alt.as} />
         </div>
       </td>
       {game.neutral && (
@@ -2131,7 +2119,6 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
 
 /** The Empire in a campaign: the Policies, the one in force with its Govern edict card on hover, and the Laws in the rules booklet. Govern with Authority replaces Govern the Imperial Reach in the Steward's Act III. */
 function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
-  const name = (g: Govern) => `${g[0].toUpperCase()}${g.slice(1)}`;
   const [now, ...rest] = game.govern;
   const edict = (g: Govern) => cardImage({ id: (game.laws.includes("F124") ? { war: "F124", escalation: "F125", peace: "F126" } : { war: "AID03", peace: "AID04", escalation: "AID05" })[g] });
   return (
@@ -2146,7 +2133,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
               data-tip={`The Policy in force. Its Demand takes ${now === "war" ? "a Trophy or Captive" : [...DEMAND[now], ...(game.kit && now === "peace" && !game.laws.includes("F124") ? ["weapon"] : [])].join(" or ")}.`}
               data-card={edict(now)}
             >
-              {name(now)}
+              {capitalize(now)}
             </span>
             {rest.length > 0 && (
               <span className="opacity-60">
@@ -2155,7 +2142,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
                   <span key={g}>
                     {k > 0 && ", "}
                     <span className="tip" data-tip={`A Policy the First Regent can change to`} data-card={edict(g)}>
-                      {name(g)}
+                      {capitalize(g)}
                     </span>
                   </span>
                 ))}
@@ -2219,7 +2206,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           {RESOURCES.map((r, i) => {
             const holder = game.monopolies[i];
             const gone = game.retired.includes(i);
-            const name = `The ${r[0].toUpperCase()}${r.slice(1)} Monopoly`;
+            const name = `The ${capitalize(r)} Monopoly`;
             // flipped Witnesses add Psionics, and 2 players box some resources
             const total = 5 - game.boxed.filter((x) => x === r).length + (r === "psionic" ? game.minted : 0);
             const takes = `A player with ${Math.floor(total / 2) + 1} of the ${total} ${r} in play takes it.`;

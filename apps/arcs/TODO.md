@@ -42,6 +42,9 @@ I checked this list against the code on 2026-12-22. The missing rules are narrow
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
    - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
+2. **Held for the next freeze.**
+   - Lattice Spies' Prelude and seizing by Outrage set the initiative themselves. So Expose never follows them, and seizing by Outrage triggers no other card. `RULINGS.md` says any seize triggers both. Call `seizes` in both places, with a test for each.
+   - The branch `engine-cleanup` drops about 130 redundant lines from `campaign.ts` and `game.ts`. It played 1,500 random campaigns the same as before.
 
 ### Finding bugs
 
@@ -155,7 +158,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - The Caretaker: it holds a Golem at 66% of its turns. `beacon` lost. Next: hold them through chapter ends.
    - The Steward: the bots never pick it, since it ranks last on their list. People picked it 13% of the time on HRF, and one group in 21 of 31 campaigns, for Deal Makers. The forced Steward run is in `GUIDE-CAMPAIGN.md` (2026-12-17). Next: its place on the list.
    - The Founder: it completes Act I 28.8% (2026-12-15, `history/kit.md`). Next: more ambitions won as an Outlaw, each worth 3. At 2 players `leave` keeps it in the Empire, and it never completes.
-   - `scripts/differ.ts` for the Believer, Caretaker and Admiral, whose departures from `spaces16` were each under 2% of decisions: run `sources.ts` with `spaces16+player` beside `player`, and compare.
+   - `scripts/differ.ts` for the Believer, Caretaker and Admiral, whose departures from `spaces16` were each under 2% of decisions: run `sources.ts` with `spaces16` beside `fated`, and compare.
 2. **Kept A Fates' Act II.** People complete them 48% to 100%.
    - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% to 68.4%. `riot` took a kept Partisan from 5.5% to 19.4%. Next: rerun the funnel with `riot`.
    - The Steward: fill the Imperial Trust. A resource of each type took it from 5.6% to 53.3%. Only Demands fill it, about 4 resources an Act. Enforcing at every Govern lost to `tribute`. Rivals who play to win cut it most: Hard Rivals took a forced Steward from 64% to 35% (people 42%). Next: a weight on the Fate-player's spaces (`spaces16x10`), so it blocks and trades wins for completion as people do.

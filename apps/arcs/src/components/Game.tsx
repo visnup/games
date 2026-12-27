@@ -17,6 +17,10 @@ import { useSky } from "./Sky";
 
 const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold tracking-wide opacity-75";
 
+/** A lobby setting's row, and its menu. */
+const SETTING = "flex items-center justify-between gap-2 text-sm opacity-75";
+const SELECT = "rounded-lg bg-white/10 px-2 py-1 text-white";
+
 /** The most people at a table, as in `convex/players.ts`. */
 const most = 5;
 
@@ -202,9 +206,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </ul>
         <p className="mt-5 mb-2 text-center text-sm opacity-75">Add a player by sending them this link:</p>
         <Share />
-        <label className="mt-4 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label className={`mt-4 ${SETTING}`}>
           Setup card
-          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
+          <select className={SELECT} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
             <option value="">Random</option>
             {cards.map(({ name }) => (
               <option key={name} value={name}>
@@ -213,23 +217,20 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             ))}
           </select>
         </label>
-        <label
-          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
-          title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-        >
+        <label className={`mt-2 ${SETTING}`} title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
           Court deck
-          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
+          <select className={SELECT} value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
             <option value="original">Original</option>
             <option value="new">New</option>
           </select>
         </label>
         <label
-          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
+          className={`mt-2 ${SETTING}`}
           title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
         >
           Leaders &amp; Lore
           <select
-            className="rounded-lg bg-white/10 px-2 py-1 text-white"
+            className={SELECT}
             value={!leaders || campaign ? "off" : artifacts ? "new" : "original"}
             disabled={campaign}
             onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}
@@ -240,21 +241,18 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           </select>
         </label>
         {leaders && !campaign && (
-          <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75">
+          <label className={`mt-2 pl-4 ${SETTING}`}>
             Lore cards each
-            <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={lores} onChange={(e) => set({ lores: +e.target.value })}>
+            <select className={SELECT} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
               {[1, 2, 3, 4, 5].map((k) => (
                 <option key={k}>{k}</option>
               ))}
             </select>
           </label>
         )}
-        <label
-          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
-          title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-        >
+        <label className={`mt-2 ${SETTING}`} title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
           Politics
-          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={(!campaign && politics) || ""} disabled={campaign} onChange={(e) => set({ politics: e.target.value })}>
+          <select className={SELECT} value={(!campaign && politics) || ""} disabled={campaign} onChange={(e) => set({ politics: e.target.value })}>
             <option value="">Off</option>
             <option value="random">Random</option>
             {POLITICS.map(({ id, name }) => (
@@ -264,12 +262,9 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             ))}
           </select>
         </label>
-        <label
-          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
-          title="A Reach Feature card adds something to the map, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-        >
+        <label className={`mt-2 ${SETTING}`} title="A Reach Feature card adds something to the map, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
           Map feature
-          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={(!campaign && feature) || ""} disabled={campaign} onChange={(e) => set({ feature: e.target.value })}>
+          <select className={SELECT} value={(!campaign && feature) || ""} disabled={campaign} onChange={(e) => set({ feature: e.target.value })}>
             <option value="">Off</option>
             <option value="random">Random</option>
             {FEATURES.map(({ id, name }) => (
@@ -279,7 +274,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             ))}
           </select>
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label className={`mt-2 ${SETTING}`}>
           The Blighted Reach
           <input
             type="checkbox"
@@ -290,29 +285,29 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           />
         </label>
         {campaign && (
-          <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75" title="Buried Giant's 2026 print-and-play update to the campaign's cards">
+          <label className={`mt-2 pl-4 ${SETTING}`} title="Buried Giant's 2026 print-and-play update to the campaign's cards">
             Campaign Kit One
             <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
           </label>
         )}
         {campaign && kit && (
-          <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75" title="7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
+          <label className={`mt-2 pl-4 ${SETTING}`} title="7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
             Beyond the Reach &amp; Halls of Power
             <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
           </label>
         )}
-        <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label className={`mt-5 ${SETTING}`}>
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label className={`mt-2 ${SETTING}`}>
           Hint button: see Medium bot&apos;s suggestion
           <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
         </label>
-        <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
+        <label className={`mt-2 ${SETTING}`}>
           Show others&apos; plays one at a time
           <select
-            className="rounded-lg bg-white/10 px-2 py-1 text-white"
+            className={SELECT}
             value={step}
             onChange={(e) => {
               setStep(e.target.value as Speed);

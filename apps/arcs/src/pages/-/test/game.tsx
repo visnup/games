@@ -65,29 +65,15 @@ export default function TestGame() {
     if (!setup || played?.key !== key || !played.made) return null;
     const { made } = played;
     const seats = setup.bots.map((bot) => ({ bot }));
-    const seed = setup.seed;
-    const campaign = setup.campaign;
     const at = Math.min(Number((later && query.then) || query.at || made.length), made.length);
     const you = query.seat === undefined ? -1 : Number(query.seat);
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
     return {
+      ...setup,
       _id: "test" as Id<"games">,
       _creationTime: 0,
       table: "test",
-      seed,
       seats: seated,
-      campaign,
-      kit: setup.kit,
-      halls: setup.halls,
-      vaults: setup.vaults,
-      leaders: setup.leaders,
-      artifacts: setup.artifacts,
-      politics: setup.politics,
-      feature: setup.feature,
-      lores: setup.lores,
-      split: setup.split,
-      fixed: setup.fixed,
-      card: setup.card,
       log: made.slice(0, at),
       engines: [{ engine: ENGINE, from: 0 }],
     };

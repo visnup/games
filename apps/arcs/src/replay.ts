@@ -46,22 +46,7 @@ export const setup = ({
   artifacts,
   politics,
   feature,
-}: {
-  seats: ({ bot: string } | object)[];
-  seed: number;
-  leaders?: boolean;
-  lores?: number;
-  campaign?: boolean;
-  kit?: boolean;
-  halls?: boolean;
-  split?: boolean;
-  fixed?: boolean;
-  card?: string;
-  vaults?: boolean;
-  artifacts?: boolean;
-  politics?: string;
-  feature?: string;
-}): Setup => ({
+}: Omit<Setup, "players" | "bots"> & { seats: ({ bot: string } | object)[] }): Setup => ({
   players: seats.length,
   seed,
   bots: seats.map((s) => ("bot" in s ? s.bot : false)),
@@ -143,7 +128,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       const copy = () => Object.assign(game.clone(), { rng: mulberry32(setup.seed + n) });
       const fallback = setup.campaign ? campaignBot : defaultPolicy;
       try {
-        i = sensible(setup.campaign ? (bots[`campaign ${kind}`] ?? campaignBot) : (bots[kind] ?? defaultPolicy)).choose(copy(), d);
+        i = sensible(bots[setup.campaign ? `campaign ${kind}` : kind] ?? fallback).choose(copy(), d);
       } catch (e) {
         // a bot that throws mustn't stall the table: Medium picks instead
         console.error(`decision ${n}: the ${kind} bot threw`, e);

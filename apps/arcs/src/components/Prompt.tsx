@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, cardName, describe, FATE_NAMES, place, row } from "../describe.ts";
+import { asks, capitalize, cardName, describe, FATE_NAMES, place, row } from "../describe.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -32,7 +32,7 @@ export function how(c: Choice) {
     ) : (
       "Lead"
     );
-  if (c.kind === "play") return `${c.mode[0].toUpperCase()}${c.mode.slice(1)}`;
+  if (c.kind === "play") return capitalize(c.mode);
   return c.kind === "seize" && c.reveal ? "Reveal" : "Seize";
 }
 
@@ -65,9 +65,9 @@ export function lit(d: Decision | null, { at }: Picking): Set<number> {
 }
 
 /** What a click on system `s` picks: a destination for the picked system's ships, or a new system. */
-export function pick(d: Decision | null, { at }: Picking, s: number | null): Picking {
+export function pick(d: Decision | null, { at }: Picking, s: number): Picking {
   at ??= onward(d);
-  if (d && at !== null && s !== null && s !== at && d.options.some((c) => c.kind === "move" && c.from === at && c.to === s)) return { at, to: s };
+  if (d && at !== null && s !== at && d.options.some((c) => c.kind === "move" && c.from === at && c.to === s)) return { at, to: s };
   return { at: s === at ? null : s, to: null };
 }
 
@@ -221,7 +221,7 @@ export function Prompt({
               <button className="option w-full px-2 text-left" onClick={() => chooseAll(picks)}>
                 {sides.map(({ seat, text }) => (
                   <span key={seat} className="block">
-                    <span style={{ color: tint(game, seat) }}>{who(seat).replace(/^./, (x) => x.toUpperCase())}</span>: {text}
+                    <span style={{ color: tint(game, seat) }}>{capitalize(who(seat))}</span>: {text}
                   </span>
                 ))}
               </button>
@@ -349,7 +349,7 @@ export function Prompt({
     <>
       <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
         <h2 className="label m-0">
-          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, game)}:` : from.length && only ? `Move from ${here} to…` : here.replace(/^./, (x) => x.toUpperCase())} />
+          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, game)}:` : from.length && only ? `Move from ${here} to…` : capitalize(here)} />
         </h2>
       </div>
       {to !== null && moves.length ? (

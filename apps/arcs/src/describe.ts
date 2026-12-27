@@ -13,6 +13,7 @@ import { cluster, id, TYPE, VOID } from "./map.ts";
 export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
+export const capitalize = (s: string) => s.replace(/^./, (x) => x.toUpperCase());
 export const cardName = (c: Card) => (c.event ? (c.machine ? "the Machine's Event card" : "an Event card") : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
 
 /** Campaign Kit One's version of the card with printed id `id`, if it has one. */
@@ -254,7 +255,6 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   fiasco: (t) => [t.once ? "Envoys Protest" : "Diplomatic Fiasco", ""],
   poach: (t, _, who) => [`Diplomatic Fiasco: a Favor from ${who(t.rivals[0])}`, ""],
   tiebreak: (t) => [t.step === "action" ? "Who may take the Imperial Action?" : "Who may change the policy?", ""],
-  tops: ["", ""],
   arms: ["Policy of War: who gains a Weapon next?", ""],
   dividends: ["Peace Dividends: place a ship at a gate", ""],
   laugh: ["Laugh at Your Rivals’ Folly", ""],
@@ -548,7 +548,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "lead":
       return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
     case "play":
-      return `${c.mode[0].toUpperCase()}${c.mode.slice(1)} with ${cardName(c.card)}`;
+      return `${capitalize(c.mode)} with ${cardName(c.card)}`;
     case "pass":
       return "Pass";
     case "seize":
@@ -898,7 +898,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
   const slot = (s: number, armor: boolean) => `${UPGRADES[s]}${armor ? " Armor" : ""}`;
   switch (c.kind) {
     case "fate":
-      return `${(g as Campaign).fate[seat] === c.fate ? "Keep" : "Take"} the ${FATE_NAMES[c.fate] ?? c.fate}`;
+      return `${g.fate[seat] === c.fate ? "Keep" : "Take"} the ${FATE_NAMES[c.fate] ?? c.fate}`;
     case "settle":
       return `Place a ${c.piece} at ${at(c.system)}`;
     case "event":
@@ -918,8 +918,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "revive":
       return "Revive the Empire as its Regent";
     case "force": {
-      const k = (g as Campaign).price(c.from, c.deal);
-      const all = !(g as Campaign).kit ? undefined : c.deal.a === "cede" ? `all their pieces at ${at(c.deal.system)}` : c.deal.a === "delegate" ? `all their agents on ${court(c.deal.card)}` : undefined;
+      const k = g.price(c.from, c.deal);
+      const all = !g.kit ? undefined : c.deal.a === "cede" ? `all their pieces at ${at(c.deal.system)}` : c.deal.a === "delegate" ? `all their agents on ${court(c.deal.card)}` : undefined;
       const spies = c.spies?.map((i) => g.players[c.from].guild[i].name) ?? [];
       const favors = k - spies.length;
       const cost = [favors > 0 && `${favors} Favor${favors === 1 ? "" : "s"}`, spies.length && `the ${spies.length === 1 ? "Spy" : "Spies"} on ${spies.join(" and ")}`].filter(Boolean).join(" and ");
@@ -985,7 +985,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "snatch":
       return `Take ${golem(g, c.golem, at)}${keys(g, g.ransom(c.golem))}`;
     case "hush":
-      if ((g as Campaign).kit) return "Roll the event die";
+      if (g.kit) return "Roll the event die";
       return `End my turn and roll the event die${c.golems?.length ? `, taking ${new Intl.ListFormat("en").format(c.golems.map((x) => golem(g, x, at)))}` : ""}`;
     case "recover":
       return `Recover a Guild card under ${court(c.card)}`;
@@ -1049,9 +1049,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Guess the Haven is at ${at(c.system)}`;
     case "alt": {
       const t = g.stack.at(-1) as { marker: number };
-      const k = g as Campaign;
-      const eden = k.markers[t.marker].box === "tycoon";
-      const count = (s: number) => (eden ? k.edenguard(s) : k.blightkin(s));
+      const eden = g.markers[t.marker].box === "tycoon";
+      const count = (s: number) => (eden ? g.edenguard(s) : g.blightkin(s));
       const seats = g.players.map((p) => p.seat).sort((a, b) => count(b) - count(a));
       return `Declare ${eden ? "Edenguard" : "Blightkin"} instead (${seats.map((s) => `${who(s)} ${count(s)}`).join(", ")})`;
     }
@@ -1060,7 +1059,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "seeded":
       return `Seed the Blight at ${at(c.system)}`;
     case "recall":
-      return `Return your agent from ${courtTitle(g, g.court[c.card].card)}`;
+      return `Return your agent from ${court(c.card)}`;
     case "passage":
       return `Open the Twisted Passage at ${at(c.system)}`;
     case "bunker":
@@ -1367,7 +1366,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   const scored = line.match(/^(\w+): ([\d ]+?)(?: \((\d+)\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
   if (scored) {
     const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} +${k}`] : []));
-    return `${scored[1][0].toUpperCase()}${scored[1].slice(1)} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
+    return `${capitalize(scored[1])} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
   }
   const advance = line.match(/^(\d) advances (\d+), to (\d+)$/);
   if (advance) return `${who(+advance[1])}'s objective advances ${advance[2]}: ${+advance[3] ? `${advance[3]} to go` : "done"}`;

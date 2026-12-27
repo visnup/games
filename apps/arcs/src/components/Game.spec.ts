@@ -306,7 +306,6 @@ test("a campaign begun before a rules change plays on", async ({ page }) => {
   await play(page, page.getByText("Act III", { exact: true }).first(), ending);
 });
 
-/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`, on `engine` or today's. */
 test("a bot for someone who left mid-turn moves the game on", async ({ browser }) => {
   test.setTimeout(15e3);
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
@@ -318,6 +317,7 @@ test("a bot for someone who left mid-turn moves the game on", async ({ browser }
   await expect(b.locator("[data-decision]")).toBeVisible();
 });
 
+/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`, on `engine` or today's. */
 async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: (g: Game, d: Decision) => boolean) {
   let seed = 0;
   let picks = -1;

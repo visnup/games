@@ -19,9 +19,7 @@
     --table: #14112a;
     /* past the map's edge, and through its rifts */
     --void: #0c0a1c;
-    --seat: rgb(255 255 255 / 0.06);
     --accent: var(--color-gold);
-    --shadow: 0 4px 16px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }
 
@@ -60,12 +58,12 @@
     border-radius: 0.75rem;
     background: rgb(32 27 61 / 0.7);
     backdrop-filter: blur(16px);
-    box-shadow: var(--shadow);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
   }
 
   .seat {
     border-radius: 0.75rem;
-    background: linear-gradient(var(--seat), var(--seat)), rgb(20 17 42 / 0.55);
+    background: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06)), rgb(20 17 42 / 0.55);
     backdrop-filter: blur(16px);
     padding: 0.5rem;
   }
@@ -107,7 +105,6 @@
   }
 
   .card {
-    box-sizing: border-box;
     flex-shrink: 0;
     width: 4.5em;
     height: 6.3em;
@@ -139,8 +136,19 @@
 
   button.primary {
     background: var(--accent);
-    color: black;
     font-weight: 700;
+  }
+
+  /* an icon that's faint until you point at it */
+  button.faint {
+    padding: 0.25rem;
+    background: transparent;
+    color: white;
+    opacity: 0.5;
+  }
+
+  button.faint:hover {
+    opacity: 1;
   }
 
   button.quiet {

@@ -8,9 +8,8 @@ import type { FunctionReturnType } from "convex/server";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
-import { LEVELS } from "../../components/seats";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
-import { SEAT_NAMES, SEATS } from "../../components/seats";
+import { LEVELS, SEAT_NAMES, SEATS } from "../../components/seats";
 import { useSky } from "../../components/Sky";
 import { actName } from "../../describe.ts";
 
@@ -28,18 +27,20 @@ const STACK =
 const WIDE = "w-full max-w-0 max-sm:order-last max-sm:max-w-none";
 const LINK = "whitespace-nowrap max-sm:min-w-0 max-sm:flex-1 max-sm:truncate max-sm:text-right";
 const STICKY = "sticky -top-4 z-10 bg-[rgb(32_27_61/0.85)] backdrop-blur-xl";
-/** A list's header for `day`: `before` empty columns, the day, then `children` across `after` columns. */
-function Day({ day, before = 0, after, children }: { day: string; before?: number; after: number; children: React.ReactNode }) {
+/** The errors list's header for `day`. */
+function Day({ day, children }: { day: string; children: React.ReactNode }) {
   return (
     <tr className={STICKY}>
-      {before > 0 && <th colSpan={before} />}
+      <th />
       <th className="label text-right! whitespace-nowrap">{day}</th>
-      <th colSpan={after} className="font-normal! opacity-75">
+      <th colSpan={4} className="font-normal! opacity-75">
         {children}
       </th>
     </tr>
   );
 }
+/** The page's key. */
+const useKey = () => String(useRouter().query.k ?? "");
 /** A small button, for the lists' actions. */
 const Action = ({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={`px-2 py-0.5 text-xs ${className}`} {...props} />;
 const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
@@ -629,7 +630,7 @@ export const getServerSideProps: GetServerSideProps = async ({ query }) => (!pro
 /** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. Resolved ones hide until asked for. */
 function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], change: Partial<Pick<Failure, "resolved" | "reopened">>) => void }) {
   const resolve = useMutation(api.errors.resolve);
-  const router = useRouter();
+  const k = useKey();
   const [checked, setChecked] = useState(new Set<string>());
   const [all, setAll] = useState(false);
   if (!errors) return <p className="animate-pulse">Loading…</p>;
@@ -639,7 +640,7 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
   const picked = shown.filter((e) => checked.has(e._id));
   const mark = (to: boolean) => {
     const ids = picked.filter((e) => isFixed(e) !== to).map((e) => e._id);
-    void resolve({ ids, fixed: to, k: String(router.query.k ?? "") }).then(() => {
+    void resolve({ ids, fixed: to, k }).then(() => {
       patch(ids, { resolved: to ? Date.now() : undefined, reopened: undefined });
       setChecked(new Set());
     });
@@ -676,7 +677,7 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
         </thead>
         {[...Map.groupBy(shown, (e) => day(e.last))].map(([d, rows]) => (
           <tbody key={d}>
-            <Day day={d} after={4} before={1}>
+            <Day day={d}>
               {rows.length} {rows.length === 1 ? "error" : "errors"}
             </Day>
             {rows.map((e) => (
@@ -715,7 +716,7 @@ const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)
 function Talk({ c, back }: { c: Talks; back: () => void }) {
   const send = useMutation(api.chats.reply);
   const resolve = useMutation(api.chats.resolve);
-  const k = String(useRouter().query.k ?? "");
+  const k = useKey();
   const waiting = unanswered(c);
   const [edit, setEdit] = useState(false);
   const last = lastSaid(c);
@@ -863,7 +864,7 @@ export default function Dashboard() {
   // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
   const convex = useConvex();
   const router = useRouter();
-  const k = String(router.query.k ?? "");
+  const k = useKey();
   const [games, setGames] = useState<Row[]>();
   useSky();
   const [cursor, setCursor] = useState<string | null>(null);

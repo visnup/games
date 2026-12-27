@@ -1,6 +1,6 @@
 /**
  * Draws `public/share.jpg`, the site's share card, from the home page's sky, and `public/share-title.png`, the title on
- * the tables' cards. Needs `pnpm dev`. `node scripts/share.ts http://localhost:3050`
+ * the tables' cards. Needs `pnpm dev`. `node scripts/share.ts`
  */
 import { chromium } from "@playwright/test";
 

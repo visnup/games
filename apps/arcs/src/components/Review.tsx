@@ -393,7 +393,7 @@ export function Review({
             </button>
           ))}
         </div>
-        <button className="absolute top-0 -right-1 bg-transparent p-1 text-white opacity-50 hover:opacity-100" onClick={() => setOpen(!open)} title={open ? "Collapse the review" : "Expand the review"}>
+        <button className="faint absolute top-0 -right-1" onClick={() => setOpen(!open)} title={open ? "Collapse the review" : "Expand the review"}>
           <Chevron className={`block size-4 ${open ? "rotate-180" : ""}`} />
         </button>
       </div>

@@ -2,10 +2,13 @@
 // `pnpm feedback`. `--all` prints every chat kept, and `--deployment ""` reads the local backend.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
+import type { FunctionReturnType } from "convex/server";
+import type { internal } from "../convex/_generated/api";
 
 const { values: args } = parseArgs({ options: { deployment: { type: "string", default: "visnup:arcs:prod" }, all: { type: "boolean" } } });
-type Chat = { link: string; resolved?: number; people: { seat: number; name?: string }[]; messages: { at: number; text: string; seat?: number; pick?: number; rating?: "up" | "down" }[] };
-const chats: Chat[] = JSON.parse(execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "chats:all"], { encoding: "utf8", maxBuffer: 1 << 26 }));
+const chats: FunctionReturnType<typeof internal.chats.all> = JSON.parse(
+  execFileSync("pnpm", ["exec", "convex", "run", ...(args.deployment ? ["--deployment", args.deployment] : []), "chats:all"], { encoding: "utf8", maxBuffer: 1 << 26 }),
+);
 chats.sort((a, b) => b.messages.at(-1)!.at - a.messages.at(-1)!.at);
 const open = chats.filter((c) => {
   const last = c.messages.findLast((m) => m.text);

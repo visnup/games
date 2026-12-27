@@ -67,8 +67,8 @@ const FLAGSHIPS = ["F9", "F10", "F11", "F12"];
  * undeclared, and the Hegemon's Banners count twice only for exactly one ambition won.
  */
 const HRF = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.HRF;
-/** Whether scripts' campaigns play Campaign Kit One (`KIT=1`). Online, each game says. */
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+/** Whether scripts' campaigns play Campaign Kit One (`KIT=1`). Online, each game says. */
 const KIT = !!ENV?.KIT;
 /** Whether those deal Beyond the Reach's new Fates too (`KIT=1 HALLS=1`). */
 const HALLS = !!ENV?.HALLS;
@@ -386,7 +386,6 @@ export type CampaignTask =
   /** A Clash at Court card `card`: the Rivals' agents (or only `of`'s) that the Clasher's hits still take, then the hits each Rival rolled for the Clasher's. */
   | { t: "mug"; seat: number; card: number; hits: number; of?: number }
   | { t: "surrender"; seat: number; card: number; hits: number[] }
-  /** Mob Captain: `by` is securing `card`, and `seat` may Clash first. Then whether the secure goes on. */
   | { t: "expose"; seat: number }
   | { t: "jam"; seat: number }
   | { t: "entrust"; seat: number; to: number[] }
@@ -412,6 +411,7 @@ export type CampaignTask =
   | { t: "canvass"; seat: number; left: Resource[]; mine: boolean }
   | { t: "heed"; seat: number; card: "HE10" | "HE11"; done: number[] }
   | { t: "heist"; seat: number }
+  /** Mob Captain: `by` is securing `card`, and `seat` may Clash first. Then whether the secure goes on. */
   | { t: "mob"; seat: number; by: number; card: number; as: "captives" | "trophies" }
   | { t: "siege"; by: number; card: number; as: "captives" | "trophies"; led: boolean }
   | { t: "fair"; seats: number[] }
@@ -537,9 +537,9 @@ const UNFORCED: Deal["a"][] = ["favor", "owed", "partner", "honor"];
 export const SEATS = ["CO02", "CO08", "CO19"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
-/** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 /** The seven actions of the rulebook, and the Flagship's Build. */
 const standard = (c: Choice) => ["tax", "build", "repair", "move", "battle", "influence", "secure", "upgrade"].includes(c.kind);
+/** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
 export const HOARD = 8;
@@ -581,7 +581,7 @@ const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pi
 const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
 
 /**
- * The Blighted Reach campaign's first Act. Imperial ships, Blight and Free buildings sit in the
+ * The Blighted Reach campaign. Imperial ships, Blight and Free buildings sit in the
  * same arrays as players' pieces, as seats `E`, `B` and `F` past the players.
  */
 export class Campaign extends Game {
@@ -3299,7 +3299,7 @@ export class Campaign extends Game {
       case "commonwealth":
         return [{ kind: "stop" }, { kind: "commonwealth" }];
       case "replenish": {
-        // the Blight Speaker's fleet: 1 ship each in any systems, up to `to` Loyal ships on the map
+        // the Blight Speaker's fleet: 1 ship each in any systems, up to 8 Loyal ships on the map
         let loyal = 0;
         for (let s = 0; s < SYSTEMS; s++) loyal += this.ships(s, t.seat);
         if (loyal >= 8 || !this.players[t.seat].ships) return null;
@@ -7006,7 +7006,6 @@ export class Campaign extends Game {
     this.attachments = this.attachments.filter((x) => x.under !== card);
     // Librarians, after the Court refills
     if (card.kind !== "council" && librarians) this.stack.push({ t: "librarians", seat, i });
-    // the Admiral: agents a battle's ransack takes are Trophies taken in battle
     // Imperial Surveillance: Regents return Rival Regents' agents
     if (this.regime === "escalation" && as === "captives" && this.regent[seat])
       agents.forEach((k, owner) => {
@@ -7015,6 +7014,7 @@ export class Campaign extends Game {
         agents[owner] = 0;
       });
     const safe = agents.map((_, owner) => this.shielded(seat, i, owner));
+    // the Admiral: agents a battle's ransack takes are Trophies taken in battle
     agents.forEach((n, owner) => owner !== seat && n && !safe[owner] && (as === "captives" ? this.dominate(seat, owner, n) : this.admiral(seat, owner, n)));
     if (card.kind === "guild") {
       super.take(seat, i, as);
@@ -9003,7 +9003,7 @@ export class Campaign extends Game {
     const out: Task[] = librarian < 0 ? [] : [{ t: "shelf", seat: librarian }];
     // Campaign Kit One's Monopolies: the Monopoly with the fewest resources returns to the supply
     if (this.kit && this.laws.includes("F319")) {
-      const held = RESOURCES.flatMap((r, i) => (this.monopolies[i] !== null && this.monopolies[i] !== undefined ? [i] : []));
+      const held = RESOURCES.flatMap((_, i) => (this.monopolies[i] !== null && this.monopolies[i] !== undefined ? [i] : []));
       const low = Math.min(...held.map((i) => this.supply[RESOURCES[i]]));
       const tied = held.filter((i) => this.supply[RESOURCES[i]] === low);
       if (tied.length === 1) this.monopolies[tied[0]] = null;

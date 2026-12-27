@@ -40,7 +40,6 @@ console.log(
   JSON.stringify({
     git: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || git,
     engine: ENGINE,
-    ...{ base: ENGINE, leaders: ENGINE, campaign: ENGINE }, // pages open since before 2026-12-26 reload when these change
     easy: bot(easy, false, 4000),
     medium: bot(defaultPolicy, false, 4000),
     "campaign medium": bot(fated(), true, 300),

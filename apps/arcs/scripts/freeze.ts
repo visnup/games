@@ -13,20 +13,15 @@ const LIST = "engines/list.json";
 
 const { outputFiles } = await build({ entryPoints: ["src/frozen.ts"], bundle: true, minify: true, format: "esm", target: "es2022", write: false });
 const code = outputFiles[0].text;
-const id = createHash("sha256").update(code).digest("hex").slice(0, 12);
+const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
+const id = hash(code);
 const list: string[] = JSON.parse(readFileSync(LIST, "utf8"));
 const newest = list.at(-1)!;
 
 if (args.check) {
   for (const x of list) {
     const file = readFileSync(`engines/${x}.js`, "utf8");
-    if (
-      createHash("sha256")
-        .update(file.slice(file.indexOf("\n") + 1))
-        .digest("hex")
-        .slice(0, 12) !== x
-    )
-      throw new Error(`engines/${x}.js changed since it was frozen`);
+    if (hash(file.slice(file.indexOf("\n") + 1)) !== x) throw new Error(`engines/${x}.js changed since it was frozen`);
   }
   if (newest !== id) throw new Error(`the engine is ${id}, and the newest frozen one is ${newest}: run pnpm freeze`);
 } else if (newest !== id) {

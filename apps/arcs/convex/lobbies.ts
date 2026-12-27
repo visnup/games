@@ -1,22 +1,8 @@
-import { v } from "convex/values";
+import { type ObjectType, v } from "convex/values";
 import { mutation, query } from "./_generated/server.js";
 import { settings } from "./schema.js";
 
-const defaults = {
-  bots: ["default" as const, "default" as const],
-  leaders: false,
-  lores: undefined,
-  campaign: false,
-  kit: undefined,
-  halls: undefined,
-  vaults: undefined,
-  artifacts: undefined,
-  politics: undefined,
-  feature: undefined,
-  split: true,
-  card: undefined,
-  hints: undefined,
-};
+const defaults: ObjectType<typeof settings> = { bots: ["default", "default"], leaders: false, campaign: false, split: true };
 
 /** What `table`'s next game will be. A table nobody changed has no document. */
 export const get = query({

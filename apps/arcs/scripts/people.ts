@@ -2,7 +2,7 @@
 // differently from Medium, plays both picks out on the same redeals to the end of the chapter, and
 // groups the gaps by the step that made Medium's pick. As a control, does the same with Hard's
 // pick, at people's decisions and at the bots'. `node scripts/people.ts dataset/people/<date>.json`.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { type Choice, type Decision, type Game, mulberry32 } from "../src/game.ts";
@@ -122,5 +122,5 @@ if (import.meta.main) {
   const count: Record<string, number> = {};
   for (const s of seen) for (const k in s) count[k] = (count[k] ?? 0) + s[k];
   console.log(`${rows.length} gaps in ${((performance.now() - start) / 1000).toFixed(0)}s; ${count.broken ?? 0} games don't replay`);
-  if (args.out) (await import("node:fs")).writeFileSync(args.out, JSON.stringify({ rows, count }));
+  if (args.out) writeFileSync(args.out, JSON.stringify({ rows, count }));
 }

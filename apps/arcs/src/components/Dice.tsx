@@ -1,3 +1,4 @@
+import { capitalize } from "../describe.ts";
 import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { DICE, type Face } from "../game.ts";
 import { KeyIcon } from "./Resource";
@@ -64,7 +65,7 @@ export const DieFace = ({ kind, face }: { kind: keyof typeof DICE; face: number 
 export const faceName = (kind: keyof typeof DICE, face: number) => {
   const shows = DICE[kind][face];
   const words = SYMBOLS.filter(([k]) => shows[k]).map(([k, one, many]) => (shows[k] > 1 ? `${shows[k]} ${many}` : one));
-  return (words.join(", ") || "blank").replace(/^./, (x) => x.toUpperCase());
+  return capitalize(words.join(", ") || "blank");
 };
 
 /** A roll's symbols, each with its count. Intercepts don't stack: their symbol holds the hits they land. */

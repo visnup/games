@@ -1,3 +1,4 @@
+import { rad } from "./arrange.ts";
 import { mulberry32 } from "kit/rng.ts";
 import { memo, useId } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -132,7 +133,7 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = co
           </g>
         ))}
       {rocks
-        .filter((k) => k.y * Math.cos(((belt?.tilt ?? 0) * Math.PI) / 180) < 0)
+        .filter((k) => k.y * Math.cos(rad(belt?.tilt ?? 0)) < 0)
         .map((k, i) => (
           <path key={`kb${i}`} d={loop(k.x, k.y, k.R, 0.2)} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} mask={`url(#${id}-behind)`} />
         ))}
@@ -161,7 +162,7 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = co
           </g>
         ))}
       {rocks
-        .filter((k) => k.y * Math.cos(((belt?.tilt ?? 0) * Math.PI) / 180) >= 0)
+        .filter((k) => k.y * Math.cos(rad(belt?.tilt ?? 0)) >= 0)
         .map((k, i) => (
           <path key={`kf${i}`} d={loop(k.x, k.y, k.R, 0.2)} transform={`rotate(${belt!.tilt})`} strokeWidth={0.7} />
         ))}

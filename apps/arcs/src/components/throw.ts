@@ -1,3 +1,4 @@
+import { rad } from "./arrange.ts";
 import type { Die } from "../dice.ts";
 import { DICE } from "../game.ts";
 
@@ -123,7 +124,7 @@ export const loadDice = () =>
 type Matrix = number[];
 const times = (a: Matrix, b: Matrix): Matrix => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]));
 const about = (axis: "x" | "y" | "z", degrees: number): Matrix => {
-  const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  const [c, s] = [Math.cos(rad(degrees)), Math.sin(rad(degrees))];
   return { x: [1, 0, 0, 0, c, -s, 0, s, c], y: [c, 0, s, 0, 1, 0, -s, 0, c], z: [c, -s, 0, s, c, 0, 0, 0, 1] }[axis];
 };
 /** The turns about x and y that bring each face to the front, upright. */
