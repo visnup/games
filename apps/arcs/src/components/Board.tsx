@@ -1081,7 +1081,7 @@ function Seats({
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
-          <div key={p.seat} className="grid min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-2">
+          <div key={p.seat} className="grid min-h-[7.86rem] min-[640px]:min-h-[7.36rem] min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-2">
             <section className={`seat pointer-events-auto col-start-1 row-start-1 text-sm max-[640px]:pr-20 ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
               <div className="flex items-baseline gap-2">
                 <b className="flex min-w-0 items-baseline">
@@ -1678,8 +1678,8 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
     ...(game instanceof Campaign && game.tucked === seat ? [{ card: { id: "AID01B" }, seat, text: "Imperial Council Decided", caption: `Tucked under ${who(seat)}’s card until the round ends` }] : []),
   ];
   return (
-    <div className="pointer-events-auto z-10 col-start-1 row-start-1 mt-0.5 w-max self-start justify-self-end max-[640px]:m-2 min-[640px]:col-start-2">
-      <div className="relative mt-5">
+    <div className="pointer-events-auto z-10 col-start-1 row-start-1 w-max self-start justify-self-end max-[640px]:mx-2 max-[640px]:mb-2 min-[640px]:col-start-2">
+      <div className="relative mt-8">
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
@@ -1689,14 +1689,14 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
             src={cardImage(u.card)}
             alt={u.text}
             className="card absolute left-0 object-cover"
-            style={{ top: `${-1.4 * (1 - i / under.length)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
+            style={{ top: `${-Math.min(1.4 * (under.length - i), 2 * (1 - i / under.length))}em`, outline: `2px solid ${SEATS[u.seat]}` }}
             data-tip={u.text}
             data-caption={u.caption}
             data-card={cardImage(u.card)}
           />
         ))}
         {seat === next && (
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1" data-tip="Takes the initiative next">
+          <span className="absolute -top-5.5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1" data-tip="Takes the initiative next">
             <Initiative color="#aaa" className="size-4" />
           </span>
         )}
