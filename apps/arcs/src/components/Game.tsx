@@ -106,7 +106,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { leaders, lores = 1, campaign, kit, vaults, artifacts, politics, feature, split } = settings;
+  const { leaders, lores = 1, campaign, kit, halls, vaults, artifacts, politics, feature, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -220,7 +220,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           Court deck
           <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
             <option value="original">Original</option>
-            <option value="new">New (beta)</option>
+            <option value="new">New</option>
           </select>
         </label>
         <label
@@ -236,7 +236,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           >
             <option value="off">Off</option>
             <option value="original">Original</option>
-            <option value="new">New (beta)</option>
+            <option value="new">New</option>
           </select>
         </label>
         {leaders && !campaign && (
@@ -253,7 +253,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
           title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
         >
-          Politics (beta)
+          Politics
           <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={(!campaign && politics) || ""} disabled={campaign} onChange={(e) => set({ politics: e.target.value })}>
             <option value="">Off</option>
             <option value="random">Random</option>
@@ -268,7 +268,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
           title="A Reach Feature card adds something to the map, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
         >
-          Map feature (beta)
+          Map feature
           <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={(!campaign && feature) || ""} disabled={campaign} onChange={(e) => set({ feature: e.target.value })}>
             <option value="">Off</option>
             <option value="random">Random</option>
@@ -291,8 +291,14 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </label>
         {campaign && (
           <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75" title="Buried Giant's 2026 print-and-play update to the campaign's cards">
-            Campaign Kit One (beta)
+            Campaign Kit One
             <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
+          </label>
+        )}
+        {campaign && kit && (
+          <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75" title="7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
+            Beyond the Reach &amp; Halls of Power
+            <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
           </label>
         )}
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
@@ -330,6 +336,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               lores: leaders && lores > 1 ? lores : undefined,
               campaign,
               kit: campaign && kit,
+              halls: campaign && kit && halls,
               vaults: !campaign && vaults,
               artifacts: !campaign && leaders && artifacts,
               politics: campaign ? undefined : politics,

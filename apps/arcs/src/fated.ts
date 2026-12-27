@@ -1,8 +1,9 @@
-import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
+import { ACTIONS, AMBITIONS, type Ambition, type Card } from "./cards.ts";
 import { type Campaign, type Deal, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
-import { B_FATES, C_FATES } from "./fates.ts";
+import { dealtIn } from "./fates.ts";
+import { HERALDS } from "./halls.ts";
 import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
@@ -12,6 +13,7 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
 }
 
 /** A step that takes the first option of `kind`. */
+const AMBITION: Record<Resource, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
 const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d, kind));
 
 /**
@@ -593,7 +595,7 @@ export const FATED: Record<string, Step> = {
   fate(g, d) {
     if (!d.options.every((c) => c.kind === "fate")) return;
     const fates = d.options.map((c) => (c as { fate: string }).fate);
-    const act = Math.max(...fates.map((f) => (C_FATES.some((x) => x.id === f) ? 3 : B_FATES.some((x) => x.id === f) ? 2 : 1)));
+    const act = Math.max(...fates.map(dealtIn));
     const worth = fates.map((f) => WORTH[`${act}|${f}`] ?? 0);
     return worth.indexOf(Math.max(...worth));
   },
@@ -860,8 +862,7 @@ Object.assign(TRY, {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0 || c.stack.at(-1)?.t !== "seize") return;
     const p = c.players[d.seat];
-    const ambition: Record<Resource, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
-    return first(d, "outrage", (o) => !p.slots.includes(o.resource) && !c.places(ambition[o.resource])[d.seat]);
+    return first(d, "outrage", (o) => !p.slots.includes(o.resource) && !c.places(AMBITION[o.resource])[d.seat]);
   },
   /** The Advocate in Act I secures a Court card with a Guild card attached, or else influences one where a Rival has as many agents. */
   investigate(g, d) {
@@ -1310,7 +1311,7 @@ function tradable(c: Campaign, from: number, to: number): (Deal | null)[] {
   const seen = new Set<string>();
   const out: (Deal | null)[] = [null];
   for (const d of c.deals(from, to)) {
-    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "petition", "forgive", "lore"].includes(d.a)) continue;
+    if (!["resource", "favor", "owed", "captive", "trophy", "invite", "petition", "forgive", "lore", "shape", "audit", "pardon", "honor"].includes(d.a) || (d.a === "shape" && d.policy === c.govern[0])) continue;
     const key = d.a === "resource" ? `resource ${c.players[from].slots[d.slot]}` : d.a === "trophy" ? `trophy ${d.of}` : JSON.stringify(d);
     if (!seen.has(key)) out.push(d);
     seen.add(key);
@@ -1483,6 +1484,101 @@ const kit: Step = (g, d) => {
       return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
+/** What an action card is worth in a hand: its pips, and a 7's seize. */
+const value = (x: Card) => (x.event ? 0 : x.pips + 2 * +(x.number === 7));
+/** The Councilor, the Radical, the Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+const halls: Step = (g, d) => {
+  const c = g as Campaign;
+  const threat = (seat: number) => c.players[seat].power;
+  const clash = c.fate[d.seat] === "F28" && c.era === 2 && c.objective[d.seat] > 0;
+  // a Spy each Prelude while the objective wants them, keeping an agent in the supply
+  const mine = c.fate[d.seat] === "F29" && c.era === 2 && c.objective[d.seat] > 0;
+  return (
+    (mine && c.players[d.seat].agents > 1 ? best(d, "infiltrate", (o) => threat(o.from) - (c.players[o.from].guild[o.card].keys ?? 0)) : undefined) ??
+    best(d, "expose", (o) => threat(o.of)) ??
+    // the Herald gives a card that lists an ambition its new holder leads in
+    best(d, "entrust", (o) => (c.places(HERALDS[o.card])[o.to] === 1 ? 10 : 0) + c.count(HERALDS[o.card], c.players[o.to]) + (o.to === d.seat ? 0.5 : 0)) ??
+    best(d, "proclaim", (o) => ["HE02", "HE03", "HE06", "HE04", "HE05"].indexOf(o.edict)) ??
+    first(d, "heed") ??
+    first(d, "ready") ??
+    // Dance Caller: a Rival who hasn't passed, since the chapter waits on them, and the one with the least Power
+    best(d, "dance", (o) => -threat(o.to) - 1000 * +c.passers.includes(o.to)) ??
+    // a swap that gains pips, or a 7
+    best(d, "waltz", (o) => (value(o.take) > value(o.give) ? value(o.take) - value(o.give) : null)) ??
+    best(d, "beckon", (o) => o.card.number) ??
+    best(d, "barter", (o) => (c.live(AMBITION[o.take]) && !c.live(AMBITION[o.give]) ? 1 : null)) ??
+    // the likelier leader as Current Partner
+    best(d, "couple", (o) => +(o.current === c.initiative)) ??
+    best(d, "present", (o) => -value(o.card)) ??
+    best(d, "endorse", (o) => -threat(o.to)) ??
+    best(d, "tribute", (o) => threat(o.from)) ??
+    first(d, "regime") ??
+    first(d, "pardon") ??
+    first(d, "honor") ??
+    // the Councilor changes the Policy when a Favor can force it, or to one that advances more
+    (c.fate[d.seat] === "F25" && c.era === 1 && c.objective[d.seat] > 0 ? first(d, "force", (o) => o.deal.a === "shape" && o.deal.policy !== c.govern[0]) : undefined) ??
+    (c.fate[d.seat] === "F25" && c.era === 2 ? best(d, "shape", (o) => (c.guidance(o.policy) > c.guidance(c.govern[0]) ? c.guidance(o.policy) : null)) : undefined) ??
+    // the Machine tucks its card of fewest pips whenever it can, pays with what no declared ambition counts, and draws Introspection first
+    (c.objective[d.seat] > 0 ? best(d, "expand", (o) => -o.card.pips) : undefined) ??
+    best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.players[d.seat].slots[o.k]!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
+    best(d, "forge", (o) => o.card.pips) ??
+    // every lead declares: the ambition it's furthest ahead in
+    (d.options.every((o) => o.kind === "lead" && o.declare)
+      ? best(d, "lead", (o) => {
+          const [mine, ...theirs] = [d.seat, ...c.players.map((p) => p.seat).filter((s) => s !== d.seat)].map((s) => c.count(o.declare!, c.players[s]));
+          return mine - Math.max(...theirs) + o.card.pips / 10;
+        })
+      : undefined) ??
+    (c.stack.at(-1)?.t === "heed" ? (best(d, "influence", () => 0) ?? best(d, "build", () => 0)) : undefined) ??
+    best(d, "heist", (o) => +(c.players[o.from].guild.some((x) => x.spy === d.seat) === o.first)) ??
+    first(d, "ambush") ??
+    best(d, "mug", (o) => threat(o.of)) ??
+    best(d, "surrender", (o) => -threat(o.to)) ??
+    (clash
+      ? best(d, "clash", (o) => {
+          const { agents } = c.court[o.card];
+          const hits = Math.min(
+            (1 + agents[d.seat]) / 2,
+            agents.reduce((x, k) => x + k, -agents[d.seat]),
+          );
+          return hits >= 1 ? hits : null;
+        })
+      : undefined) ??
+    radical(c, d)
+  );
+};
+/** The Radical's cards, for whoever has them. The Radical Strikes, Rallies, and Arms for its objective in Acts I and II. */
+const radical = (c: Campaign, d: Decision): number | undefined => {
+  const { seat } = d;
+  const t = c.stack.at(-1)!;
+  const power = (o: number) => c.players[o].power;
+  const mine = c.fate[seat] === "F26" && c.objective[seat] > 0;
+  // what a Cadre at `s` is worth: Rivals' ships to hit in Act I, and Free buildings where the Empire doesn't control in Act II
+  const worth = (s: number) =>
+    c.era === 1 ? c.players.reduce((x, _, o) => x + (o === seat ? 0 : c.fresh[s][o] + 2 * c.damaged[s][o]), 0) : c.era === 2 && !c.fresh[s][c.E] ? 1 + c.buildings[s].filter((b) => b?.owner === c.F).length : 0;
+  return (
+    first(d, "rise") ??
+    first(d, "tap", (o) => o.discontent !== (c.fate[seat] === "F26")) ??
+    first(d, "reserve") ??
+    // a city freed first counts for Stoke Discontent
+    first(d, "foremost", (o) => (o.first === "discontent") === (c.fate[seat] === "F26")) ??
+    first(d, "unpledge") ??
+    // gain it, or put it where a Rival leads
+    best(d, "canvass", (o) => (o.box === null ? 10 : c.places(o.box)[seat] === 1 ? 0 : 1)) ??
+    (t.t === "uprising" ? (best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner))) ?? first(d, "mutiny")) : undefined) ??
+    (t.t === "unrest" ? best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner) + 100 * +!!c.cadre(o.system))) : undefined) ??
+    (t.t === "song" && mine && c.era === 1 ? best(d, "liberate", (o) => +(c.buildings[o.system][o.slot]!.owner !== seat)) : undefined) ??
+    (mine && c.era === 1 ? best(d, "battle", (o) => (o.cadre && o.defender < c.n ? Math.min(o.skirmish / 2, c.damaged[o.system][o.defender]) + (o.skirmish >= 2 ? 1 : 0) || null : null)) : undefined) ??
+    (mine
+      ? best(d, "rally", (o) => {
+          const cadre = c.cadres[RESOURCES.indexOf(TYPE[o.system]!)];
+          const gain = worth(o.system) - (cadre.at === null ? 0 : worth(cadre.at) + 1);
+          return gain > 0 ? gain : null;
+        })
+      : undefined) ??
+    (mine && c.era === 1 ? best(d, "repair", (o) => (o.piece === "cadre" && worth(o.system) ? worth(o.system) : null)) : undefined)
+  );
+};
 Object.assign(FATED, {
   /** The Hoard, the Well and Arsenal Keepers take what they can hold, as before the choice existed. */
   stow: (_g: Game, d: Decision) => first(d, "stow", (o) => o.card),
@@ -1497,6 +1593,50 @@ Object.assign(FATED, {
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
+FATED.halls = picking(
+  [
+    "infiltrate",
+    "expose",
+    "entrust",
+    "proclaim",
+    "heed",
+    "ready",
+    "dance",
+    "waltz",
+    "beckon",
+    "barter",
+    "couple",
+    "present",
+    "endorse",
+    "tribute",
+    "regime",
+    "shape",
+    "pardon",
+    "honor",
+    "force",
+    "expand",
+    "fee",
+    "forge",
+    "lead",
+    "heist",
+    "ambush",
+    "mug",
+    "surrender",
+    "clash",
+    "rise",
+    "tap",
+    "reserve",
+    "foremost",
+    "unpledge",
+    "canvass",
+    "liberate",
+    "mutiny",
+    "battle",
+    "rally",
+    "repair",
+  ],
+  halls,
+);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

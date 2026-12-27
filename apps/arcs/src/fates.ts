@@ -1,4 +1,5 @@
 import { COURT, type Court } from "./court.ts";
+import { HALLS_CARDS, NEW_FATES } from "./halls.ts";
 import { LORE } from "./leaders.ts";
 import type { Resource } from "./map.ts";
 
@@ -112,6 +113,11 @@ export const C_FATES: readonly { id: string; name: string; third: [number, numbe
   { id: "F23", name: "Conspirator", third: [12, 9, 6] },
   { id: "F24", name: "Judge", third: [6, 6, 6] },
 ];
+/** Every Fate, old and new. */
+export const ALL_FATES: readonly { id: string; name: string }[] = [...FATES, ...B_FATES, ...C_FATES, ...NEW_FATES];
+
+/** The Act that deals a Fate: 1 for an A Fate, 2 for a B Fate, 3 for a C Fate. */
+export const dealtIn = (id: string) => NEW_FATES.find((f) => f.id === id)?.act ?? (C_FATES.some((f) => f.id === id) ? 3 : B_FATES.some((f) => f.id === id) ? 2 : 1);
 /** Act III's Chapter track: the Power for one grand ambition and for both, by chapter. From arcs-ttpg's `chapter-back.jpg`. */
 export const GRAND: readonly (readonly [number, number])[] = [
   [2, 4],
@@ -368,6 +374,8 @@ const FATE_LORE: ReadonlySet<string> = new Set([
   "F2102",
   "F2202",
   "F2402",
+  "CO09",
+  "RA21",
 ]);
 /** How many of `ids` are lore cards: the base game's and Leaders & Lore's (L01 to L28), and the Fate cards tagged Lore. */
 export const lores = (ids: readonly string[]) => ids.filter((id) => id.startsWith("L") || FATE_LORE.has(id)).length;
@@ -612,5 +620,6 @@ export const CAMPAIGN_CARDS: ReadonlyMap<string, Court> = new Map(
     ...Object.values(REFUGEES),
     ...[RESOLUTION, RESOLUTION2].flatMap((r) => Object.values(r).flatMap((x) => [...x.done, ...x.failed])),
     ...Object.values(FATE_CARDS),
+    ...Object.values(HALLS_CARDS),
   ].flatMap((c) => [[c.id, c] as const, [c.print ?? c.id, c] as const]),
 );

@@ -29,7 +29,7 @@ function census(g: Campaign) {
     const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
     const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
     const favors = g.favors.reduce((x, f) => x + f[seat], 0);
-    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0);
+    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat) + g.unions.filter((u) => u.card.spy === seat).length;
     const sown = g.sown.filter((x) => x.seat === seat).length;
     assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
   });
@@ -45,7 +45,9 @@ function census(g: Campaign) {
         g.supply[r] +
         players +
         [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault].filter((x) => x === r).length +
-        (r === "psionic" ? g.well - g.minted : r === "weapon" ? g.arsenal : 0) +
+        (g.discontent?.filter((x) => x === r).length ?? 0) +
+        g.pledges.flat().filter((x) => x === r).length +
+        (r === "psionic" ? g.well + g.sympathy - g.minted : r === "weapon" ? g.arsenal : 0) +
         g.removed[RESOURCES.indexOf(r)],
       5,
       r,
@@ -55,12 +57,27 @@ function census(g: Campaign) {
   const guild = g.players.reduce((x, p) => x + p.guild.length, 0);
   for (const r of RESOURCES) assert.ok(g.supply[r] >= 0, r);
   assert.equal(
-    g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + guild + lore + (g.tucked === null ? 0 : 1) + g.stack.filter((t) => t.t === "mend").length,
+    g.court.length +
+      g.courtDeck.length +
+      g.courtDiscard.length +
+      g.unions.length +
+      g.scrapped.length +
+      g.attachments.length +
+      (g.duty?.length ?? 0) +
+      guild +
+      lore +
+      (g.tucked === null ? 0 : 1) +
+      g.stack.filter((t) => t.t === "mend").length,
     16 + n + g.issued,
     "Court cards",
   );
-  const cards = g.discard.length + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0);
-  if (g.chapter > 1 || g.discard.length) assert.equal(cards, deck(n).length + (n === 4 ? 3 : 2) + (g.laws.includes("F515") ? 1 : 0) + g.joined.length - g.burned.filter((c) => !c.faithful).length, "action cards");
+  const cards = g.discard.length + (g.ball?.length ?? 0) + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0);
+  if (g.chapter > 1 || g.discard.length)
+    assert.equal(
+      cards,
+      deck(n).length + (n === 4 ? 3 : 2) + (g.laws.includes("F515") ? 1 : 0) + (g.laws.includes("SO03") ? 1 : 0) + g.joined.length + g.forged.length - (g.mind?.length ?? 0) - g.burned.filter((c) => !c.faithful).length,
+      "action cards",
+    );
   const faithful = [...g.court.map((c) => c.card), ...g.attachments.map((x) => x.card), ...g.courtDeck].filter((c) => c.kind === "faithful").length;
   if (g.fate.includes("F8")) assert.equal(g.faith.length + g.joined.length + faithful + g.burned.filter((c) => c.faithful).length, 9, "Faithful cards");
   // a scrapped Golem is nowhere
@@ -875,6 +892,44 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
   assert.deepEqual([g.objective[0], g.players[0].trophies[1][AGENT]], [8, 2]);
   g.outlaw(0);
   assert.ok(!g.has(g.players[0], "F702") && !g.controls(s, 0));
+});
+
+test("F830 Dominant Faith: a declaration no ambition is open to is skipped", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
+  g.laws.push("F830");
+  g.ideals = Array(5).fill("zeal");
+  g.stack = [{ t: "lead", seat: 0 } as never, { t: "declare", seat: 0, ambitions: ["tycoon", "tyrant"], must: true } as never];
+  assert.ok(g.decision()!.options.length);
+  assert.notEqual(g.stack.at(-1)!.t, "declare");
+});
+
+test("L16 Force Beams: guiding every fresh ship of a player guides their Flagship too", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
+  for (const row of [g.fresh[0], g.fresh[1]]) row.fill(0);
+  g.fresh[1][2] = 2;
+  g.flagship[2] = { system: 1, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
+  const guide = (fresh: number, flagship?: true) => {
+    g.stack = [{ t: "guide", seat: 0, from: 1, to: 0, owner: 0 }];
+    g.apply({ kind: "guide", from: 1, to: 0, owner: 2, fresh, damaged: 0, ...(flagship && { flagship }) });
+    return g.flagship[2]!.system;
+  };
+  assert.equal(guide(1), 1);
+  assert.equal(guide(1, true), 0);
+  // "any number of any ships": with some staying, the Flagship can be one that goes
+  g.fresh[1][2] = 3;
+  g.flagship[2].system = 1;
+  g.stack = [{ t: "guide", seat: 0, from: 1, to: 0, owner: 0 }];
+  const options = g.decision()!.options.flatMap((c) => (c.kind === "guide" ? [[c.fresh, !!c.flagship]] : []));
+  assert.deepEqual(options, [
+    [0, false],
+    [1, false],
+    [2, false],
+    [1, true],
+    [2, true],
+    [3, true],
+  ]);
+  g.apply(g.decision()!.options.find((c) => c.kind === "guide" && c.fresh === 1 && c.flagship)!);
+  assert.deepEqual([g.flagship[2].system, g.fresh[1][2]], [0, 2]);
 });
 
 test("random campaigns play all three Acts, and every piece stays accounted for", () => {
@@ -4236,6 +4291,20 @@ test("Survivalist: a Bunker scraps an agent and captures a Rival's, a win pays s
   assert.deepEqual([g.bunkers, p.captives[1], g.eaten[1], g.wrecks[1], g.count("warlord", g.players[1])], [[], 0, 1, 1, 1]);
   g.battle = null;
   census(g);
+});
+
+test("F1804 Tough: one hit on a Bunker does nothing once the battle ends", () => {
+  // 15.1.2: "it takes 2 hits to damage or destroy. One hit does nothing."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F18";
+  g.thirdSetup(0);
+  g.bunkers = [1, 2];
+  g.worn = [1, 3];
+  g.battle = { attacker: 1, defender: 0, system: 1, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "lead" }, { t: "fought" }];
+  g.decision();
+  assert.deepEqual(g.worn, [0, 2]);
 });
 
 test("F1804 Bunkers", () => {

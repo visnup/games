@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
+import { ALL_FATES, B_FATES, C_FATES } from "../src/fates.ts";
 import type { Row } from "./campaign.ts";
 
 /**
@@ -58,7 +58,7 @@ if (import.meta.main) {
     )
     .filter((r) => r.players > 2);
 
-  const name = new Map([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+  const name = new Map(ALL_FATES.map((f) => [f.id, f.name]));
   const act = (id: string) => (C_FATES.some((f) => f.id === id) ? 2 : B_FATES.some((f) => f.id === id) ? 1 : 0);
   type Tally = { n: number; k: number };
   const t: Record<string, Tally> = {};

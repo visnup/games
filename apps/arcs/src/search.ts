@@ -28,7 +28,7 @@ export function redeal(g: Game, seat: number, seed: number) {
   const seen = new Set(c.seen);
   // sorted first, so a redeal depends on what's hidden, not where
   // a Mandate's back names its owner, so everyone knows who still holds one
-  const known = new Set((c.trove?.peeks ?? []).filter((x) => x.by === seat).flatMap((x) => x.cards));
+  const known = new Set(((c as Partial<Campaign>).glimpsed ?? c.trove?.peeks ?? []).filter((x) => x.by === seat || x.by < 0).flatMap((x) => x.cards));
   const t = c.stack.at(-1);
   if (t?.t === "farseers" && t.seat === seat && t.of !== undefined) for (const x of c.players[t.of].hand) known.add(x);
   const kept = (x: Card) => !!x.mandate || known.has(x);

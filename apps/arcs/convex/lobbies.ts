@@ -8,6 +8,7 @@ const defaults = {
   lores: undefined,
   campaign: false,
   kit: undefined,
+  halls: undefined,
   vaults: undefined,
   artifacts: undefined,
   politics: undefined,
@@ -21,12 +22,12 @@ const defaults = {
 export const get = query({
   args: { table: v.string() },
   handler: async ({ db }, { table }) => {
-    const { bots, leaders, lores, campaign, kit, vaults, artifacts, politics, feature, split, card, hints } =
+    const { bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints } =
       (await db
         .query("lobbies")
         .withIndex("byTable", (q) => q.eq("table", table))
         .unique()) ?? defaults;
-    return { bots, leaders, lores, campaign, kit, vaults, artifacts, politics, feature, split, card, hints };
+    return { bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints };
   },
 });
 

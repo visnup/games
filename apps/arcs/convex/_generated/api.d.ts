@@ -10,6 +10,7 @@
 
 import type * as bots from "../bots.js";
 import type * as chats from "../chats.js";
+import type * as engines_e0ef3d5f3aa2c from "../engines/e0ef3d5f3aa2c.js";
 import type * as engines_e1ccbba6b28f5 from "../engines/e1ccbba6b28f5.js";
 import type * as engines_e6b6e20137b0d from "../engines/e6b6e20137b0d.js";
 import type * as engines_e79566c6a8665 from "../engines/e79566c6a8665.js";
@@ -41,6 +42,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   bots: typeof bots;
   chats: typeof chats;
+  "engines/e0ef3d5f3aa2c": typeof engines_e0ef3d5f3aa2c;
   "engines/e1ccbba6b28f5": typeof engines_e1ccbba6b28f5;
   "engines/e6b6e20137b0d": typeof engines_e6b6e20137b0d;
   "engines/e79566c6a8665": typeof engines_e79566c6a8665;

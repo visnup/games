@@ -765,7 +765,7 @@ When you **declare or win an ambition**, you may attach Free Cities Revolt to th
 
 ### Free States Revolt (RA Radical Vox 05)
 
-The Radical's version. It replaces the CC Free States Revolt while the Radical is in play.
+The Radical's version, tucked under Solidarity in setup. The card doesn't say what happens to the CC copy. RA Setup 01 does.
 
 **Crisis:** The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece. Tuck this card (>F205).
 
@@ -1277,7 +1277,7 @@ When paying this cost, each item must be unique (*e.g. two Captives may be spent
 
 ### Machine action cards (6 printed: 5 numbered cards and 1 event)
 
-Each numbered card has a "?" in its corner. Each shares this text:
+Each numbered card has a "?" in its corner, the mark the base game's "7" cards have there. The four 8s have the initiative marker's icon beside the number, as the "7" cards do. The 0 doesn't. The 8s have 2 action pips. The 0 has 4. Each shares this text:
 
 Before your action, the Machine resolves a single matching action unless they played this. They may not use prelude actions.
 
@@ -1288,6 +1288,8 @@ Before your action, the Machine resolves a single matching action unless they pl
 - **0 Introspection** — Build or Repair or Tax or Influence
 
 ### Event! — Mirror Lead (Machine event action card)
+
+This card has the initiative marker's icon beside the "!", as the "7" cards do beside their number. The campaign's other Event cards don't.
 
 *You can't discard this, Lead or Copy with it, or play it if an event or Council will resolve this round.*
 

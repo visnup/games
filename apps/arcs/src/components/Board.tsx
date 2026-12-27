@@ -9,14 +9,14 @@ import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
-import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
+import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
+import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
-import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
-import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, systems, unsaid } from "../describe.ts";
+import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
@@ -85,14 +85,20 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
   const mine = you >= 0 && game.fate[you] === "F23";
   const ideal = game.ideals[AMBITIONS.indexOf(a)];
   return (
-    <div className={`*:opacity-75 ${LINE_AROUND}`}>
+    <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
       {game.plots.map((x, k) => x.box === a && <Token key={k} cell={mine ? PLOTS[x.of] : 31} back={!mine} tip={`Conspiracy ${k + 1}${mine ? "" : ", facedown"}`} />)}
+      <Marked game={game} box={a} />
     </div>
   );
 }
+/** The Machine Ambition tokens in a box. */
+const Marked = ({ game, box }: { game: Campaign; box: Box }) => {
+  const k = game.marked.filter((x) => x === box).length;
+  return k > 0 && <span style={{ color: SEATS[game.fate.indexOf("F30")] }} data-tip="The Machine declared this. Its Power moves the Machine's objective.">{`Machine${k > 1 ? ` ×${k}` : ""}`}</span>;
+};
 /** The Doctrine's marker on an ambition box. */
 const Doctrine = ({ side }: { side: Side }) => <Token cell={7} back={side === "wisdom"} tip={`The Doctrine's marker: ${side === "zeal" ? "Zeal" : "Wisdom"}`} />;
 
@@ -892,7 +898,7 @@ function Scores({ scoring, last, game, who }: { scoring: Scoring; last: Pick; ga
 }
 
 /** How far `seat`'s objective is, or null for an A or B Fate kept into Act III, which has none. */
-const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[seat]} to go` : g.era < 3 || +g.fate[seat]!.slice(1) > 16 ? "done" : null);
+const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[seat]} to go` : g.era < 3 || dealtIn(g.fate[seat]!) === 3 ? "done" : null);
 
 /** Whether a battle's dice lie on the map as they fell: while they're rerolled, then while their hits land. */
 const resting = ({ game: { battle }, decision: d }: { game: Game; decision: Decision | null }) =>
@@ -1223,10 +1229,17 @@ function Seats({
                         ) : (
                           <CourtName name="Hammer Fragments" id="F1103A" />
                         )
+                      ) : COUNCIL_SEATS.includes(id) && (game as Partial<Campaign>).agreed ? (
+                        <CourtName name="Policy Agreement" id={`${id}B`} />
                       ) : (
                         <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
                       )}
                       {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
+                      {id === "HE07" && game instanceof Campaign && game.duty && (
+                        <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip={`Tucked here: ${game.duty.map((c) => c.name).join(", ") || "none"}`}>
+                          {game.duty.length ? <Stock rs={game.duty.map((c) => c.suit!)} /> : <span className="opacity-50">—</span>}
+                        </span>
+                      )}
                       {id === "F503" && game instanceof Campaign && <Hearth game={game} seat={p.seat} />}
                       {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && <Rubble game={game} />}
                       <Kept game={game} id={id} />
@@ -1240,7 +1253,12 @@ function Seats({
                   {p.guild.map((c, i) => (
                     <span key={c.id} data-end={guildAt(c.id)}>
                       {i > 0 && ", "}
-                      <CourtName name={c.name} />
+                      <CourtName name={c.name} suitless={c.spy !== undefined} />
+                      {c.spy !== undefined && (
+                        <span className="ml-1" data-tip={`${who(c.spy)}'s Spy: this card has no suit and can't be discarded`}>
+                          <Pieces color={tint(game, c.spy)} k={1} kind="agent" />
+                        </span>
+                      )}
                       <Kept game={game} id={c.id} />
                       {c.id === "F302" &&
                         game instanceof Campaign &&
@@ -1366,6 +1384,18 @@ const Empty = ({ className = "ml-1" }: { className?: string }) => <span classNam
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
   if (!(game instanceof Campaign)) return null;
+  if (id === "SO03")
+    return game.ball?.length ? (
+      <span className="font-numbers ml-1 inline-flex gap-1" data-tip={`Action cards tucked here:\n${game.ball.map((c) => (c.event ? "Event" : `${c.number} ${c.suit}`)).join("\n")}`}>
+        {game.ball.map((c, i) => (
+          <span key={i} className="rounded-xs px-1 text-white" style={{ background: SUIT_COLORS[c.event ? "event" : c.suit] }}>
+            {c.event ? "!" : c.number}
+          </span>
+        ))}
+      </span>
+    ) : (
+      <Empty />
+    );
   const ships = { F1012: game.hosts, F1612: game.levy }[id];
   if (ships) {
     const here = Array.from({ length: game.E + 1 }, (_, o) => [o, ships[o] ?? 0]).filter(([, k]) => k > 0);
@@ -1392,6 +1422,7 @@ function Kept({ game, id }: { game: Game; id: string }) {
     );
   }
   const count = {
+    MA03: [game.mind?.length ?? 0, `tucked here: ${game.mind?.map(cardName).join(", ")}`, <CourtBack key="icon" />] as const,
     F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token key="icon" cell={12} back />] as const),
     F215: [game.armistices, "Armistices under the card", <CourtBack key="icon" />] as const,
     F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CourtBack key="icon" />] as const,
@@ -1405,7 +1436,8 @@ function Kept({ game, id }: { game: Game; id: string }) {
     ) : (
       <Empty />
     );
-  const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), F2002: game.vault }[id] as ResourceType[] | undefined;
+  const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), RA12: Array(game.sympathy).fill("psionic"), RA13: game.discontent ?? [], F2002: game.vault }[id] as
+    ResourceType[] | undefined;
   if (!rs) return null;
   return rs.length ? (
     <span className="ml-1 inline-flex gap-1 align-[-0.3em]">
@@ -1421,7 +1453,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
   const name = fate && FATE_NAMES[fate];
   // the Pirate and the Caretaker choose at the chapter's end, and the Pirate's would tell where the Haven is
-  const met = game.era === 3 && fate && +fate.slice(1) <= 16 && fate !== "F12" && fate !== "F5" && game.chapter <= GRAND.length ? game.grand(seat) : null;
+  const met = game.era === 3 && fate && dealtIn(fate) < 3 && fate !== "F12" && fate !== "F5" && game.chapter <= GRAND.length ? game.grand(seat) : null;
   const stores: [string, string[]][] = [...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : []))];
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
@@ -1466,6 +1498,28 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
           {game.delivered}/{game.chapter + 1}
         </span>
       )}
+      {game.partners?.map(
+        (s, i) =>
+          s === seat && (
+            <span
+              key={i}
+              className="whitespace-nowrap opacity-75"
+              data-tip={i ? "Becomes the Socialite's Current Partner in cleanup" : "Their Spotlight tokens count for the Socialite's grand ambitions"}
+              data-card={cardImage({ id: "SO12" })}
+            >
+              {i ? "Future" : "Current"} Partner
+            </span>
+          ),
+      )}
+      {game.partners && game.spotlights[seat] > 0 && (
+        <span
+          className="font-numbers whitespace-nowrap"
+          data-tip="Spotlight tokens. One goes to each player who leads. A Rival who isn't the Current Partner scores 2 Power for each."
+          data-card={cardImage({ id: "SO13" })}
+        >
+          <span className="opacity-75">Spotlights</span> {game.spotlights[seat]}
+        </span>
+      )}
       {game.members[seat] && (
         <span className="whitespace-nowrap opacity-75" data-tip="A Member of the Commonwealth">
           Member
@@ -1490,6 +1544,9 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
     </div>
   );
 }
+
+/** The Council's face, In Session or Decided. The Councilor's Act III replaces it with the Prime Council. */
+const councilFace = (g: Campaign, session: boolean) => (g.prime() ? (session ? "CO18" : "CO18B") : session ? "AID01A" : "AID01B");
 
 /** Each Upgrade's color on the printed Flagship board, lightened to read as text. */
 const UPGRADE_COLORS = ["#b3b05a", "#cbbfb3", "#7fb6c7", "#e8705c", "#e6a53a", "#d5d5d5"];
@@ -1650,8 +1707,9 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           ] as const
         ).filter(([k]) => k)
       : [];
+  const cadres = game instanceof Campaign ? game.cadres.flatMap((c, i) => (c.by === seat ? [RESOURCES[i]] : [])) : [];
   const crates = game.trove?.crates?.[seat] ?? [];
-  if (!p.captives.some(Boolean) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length) return null;
+  if (!p.captives.some(Boolean) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length && !cadres.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
   const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>.count]:align-top";
   return (
@@ -1681,14 +1739,18 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           {favors.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
-      {(trophies.length > 0 || tokens.length > 0) && (
+      {(trophies.length > 0 || tokens.length > 0 || cadres.length > 0) && (
         <span
           className={row}
           data-tip={tip(
             "Trophies",
             p.trophies.map((t, o) => [
               o,
-              [...t.flatMap((k, i) => (k ? [shape(game, o, TROPHIES[i]) === "blight" ? `${k} Blight` : count(k, TROPHIES[i])] : [])), ...tokens.flatMap(([k, , kind, of]) => (of === o ? [count(k!, kind)] : []))],
+              [
+                ...t.flatMap((k, i) => (k ? [shape(game, o, TROPHIES[i]) === "blight" ? `${k} Blight` : count(k, TROPHIES[i])] : [])),
+                ...tokens.flatMap(([k, , kind, of]) => (of === o ? [count(k!, kind)] : [])),
+                ...(cadres.length && o === game.n + 2 ? [count(cadres.length, "Cadre")] : []),
+              ],
             ]),
           )}
         >
@@ -1699,6 +1761,9 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
               <Token cell={cell} />
               {k}
             </span>
+          ))}
+          {cadres.map((r) => (
+            <img key={r} src={`/tokens/cadre-${r}-back.webp`} alt="Cadre" className="inline size-4 rounded-full align-[-0.2em]" />
           ))}
         </span>
       )}
@@ -1742,7 +1807,9 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
   const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
   const under = [
     ...game.unions.filter((u) => u.target === at).map((u) => ({ card: u.card, seat: u.seat, text: `${u.card.name}. ${u.card.text.replace(/\*/g, "")}`, caption: `${who(u.seat)} waiting to take ${cardName(x.card)}` })),
-    ...(game instanceof Campaign && game.tucked === seat ? [{ card: { id: "AID01B" }, seat, text: "Imperial Council Decided", caption: `Tucked under ${who(seat)}’s card until the round ends` }] : []),
+    ...(game instanceof Campaign && game.tucked === seat
+      ? [{ card: { id: councilFace(game, false) }, seat, text: `${game.prime() ? "Prime" : "Imperial"} Council Decided`, caption: `Tucked under ${who(seat)}’s card until the round ends` }]
+      : []),
   ];
   return (
     <div className="pointer-events-auto z-10 col-start-1 row-start-1 w-max self-start justify-self-end max-[640px]:mx-2 max-[640px]:mb-2 min-[640px]:col-start-2">
@@ -1901,15 +1968,17 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                   </td>
                 )}
                 {game.neutral && (
-                  <td className="font-numbers whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
+                  <td
+                    className="font-numbers whitespace-nowrap"
+                    style={{ color: EMPIRE }}
+                    data-tip={game.neutral[a] ? `${game instanceof Campaign && game.pledges.length ? "On the box" : "Out of play"}: ${game.neutral[a]} to beat` : undefined}
+                  >
                     <div className={LINE_BEFORE}>
                       {game.neutral[a] > 0 && (
                         <span>
-                          {removed(game)
-                            .filter((r) => AMBITION_OF[r] === a)
-                            .map((r, i) => (
-                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
-                            ))}{" "}
+                          {(game instanceof Campaign ? game.pledged(a) : removed(game).filter((r) => AMBITION_OF[r] === a)).map((r, i) => (
+                            <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
+                          ))}{" "}
                           <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
                         </span>
                       )}
@@ -1951,8 +2020,36 @@ function printed(game: Game, card: { id: string; print?: string; name: string; t
 
 /** The rules booklet's cards by the type printed on them, the Edicts in the order they resolve. The Laws row takes the rest. */
 const BOOKLET = {
-  Edicts: new Set(["F113", "F124", "F123", "F521", "F2405", "F318", "F215", "F226", "F1509", "F1510", "F413", "F703", "F1412", "F1703", "F1903", "F619", "F1619", "F1805", "F821", "F827"]),
-  Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514"]),
+  Edicts: new Set([
+    "F113",
+    "F124",
+    "F123",
+    "F521",
+    "F2405",
+    "F318",
+    "F215",
+    "F226",
+    "F1509",
+    "F1510",
+    "F413",
+    "F703",
+    "F1412",
+    "F1703",
+    "F1903",
+    "F619",
+    "F1619",
+    "F1805",
+    "F821",
+    "F827",
+    "CO10",
+    "HE02",
+    "HE03",
+    "HE04",
+    "HE05",
+    "HE06",
+    "RA19",
+  ]),
+  Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514", "SO03", "SO12"]),
   Laws: new Set<string>(),
 };
 
@@ -1996,7 +2093,9 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
         </div>
       </td>
       <td>
-        <div className={LINE_AFTER} />
+        <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
+          <Marked game={game} box={alt.box === "tycoon" ? "edenguard" : "blightkin"} />
+        </div>
       </td>
       {game.neutral && (
         <td>
@@ -2054,7 +2153,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           Campaign Kit One
         </div>
       )}
-      {(game.laws.length > 0 || game.doctrine) && (
+      {(game.laws.length > 0 || game.doctrine || game.jammed || game.regime) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
             const cards =
@@ -2072,6 +2171,8 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
                     ...(game.doctrine ? [game.doctrine === "zeal" ? <CourtName key="F822" name="Doctrine of Zeal" id="F822A" /> : <CourtName key="F822" name="Doctrine of Wisdom" id="F822B" />] : []),
                   ];
             const all = [
+              ...(side === "Laws" && game.jammed ? [<CourtName key="SP02" name="Comms Jamming" id="SP02" />] : []),
+              ...(side === "Laws" && game.regime ? [<CourtName key="regime" name={kitCard(REGIMES[game.regime])!.name} id={REGIMES[game.regime]} />] : []),
               ...states,
               ...cards.map((id) => (
                 <span key={id}>
@@ -2204,7 +2305,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       )}
       <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
-          const face = card.kind === "council" && game instanceof Campaign ? { id: game.session ? "AID01A" : "AID01B" } : card;
+          const face = card.kind === "council" && game instanceof Campaign ? { id: councilFace(game, game.session) } : card;
           const { image, text } = printed(game, { ...card, ...face });
           const peeks = game instanceof Campaign ? Math.max(0, ...game.court.map((c) => game.attachments.filter((a) => a.under === c.card).length)) : 0;
           const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];
@@ -2492,7 +2593,11 @@ const SCALLOPS = `M${Array.from({ length: 9 }, (_, i) => [16 + 13 * Math.cos((i 
 export function Card({ card, seat = 0, declared }: { card: CardType; seat?: number; declared?: boolean }) {
   if (card.event)
     return (
-      <div className="card relative flex overflow-hidden" style={face("event")} data-tip="Event card: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.">
+      <div
+        className="card relative flex overflow-hidden"
+        style={face("event")}
+        data-tip={`${card.machine ? "The Machine's Event card" : "Event card"}: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.${card.machine ? " You can't play it if an event or the Council will resolve this round. Playing it seizes the initiative." : ""}`}
+      >
         <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">Event</span>
         <span className="flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black">
           <span>Trigger an event.</span>
@@ -2502,7 +2607,11 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
     );
   return (
     // the card paints the suit stripe itself: a child's color over white leaves a white fringe on the card's edges
-    <div className="card relative flex overflow-hidden" style={face(card.suit, declared, card.mandate && `oklch(from ${SEATS[seat]} min(l, 0.6) c h)`)} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+    <div
+      className="card relative flex overflow-hidden"
+      style={face(card.suit, declared, card.mandate && `oklch(from ${SEATS[seat]} min(l, 0.6) c h)`)}
+      data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}${card.machine ? ". Before a Rival's first action from this card, the Machine takes one of these actions." : ""}`}
+    >
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
@@ -2521,7 +2630,7 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
         </span>
         {card.faithful ? (
           <Seal />
-        ) : card.number === 7 || card.mandate ? (
+        ) : card.number === 7 || card.mandate || card.machine ? (
           <Icon name="question" color="#000" field="none" className="size-[1.1em]" />
         ) : (
           card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />

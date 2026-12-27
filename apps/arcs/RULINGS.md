@@ -110,7 +110,7 @@ Readings of the pack. A judge that saw only the published texts ruled on each on
 - Shaper: Mythic's resource comes from the board or from a Cartel, and the player picks which. No text orders them (card FAQ: "Yes, you can use resources from a Cartel card for Mythic."). The engine offers the Cartel's as a separate option. The placed resource leaves play and stays over the icon. Mythic doesn't trigger on Inspiring's empty-slot tax, since that taxes no city ("After you tax a city").
 - Quartermaster: Resilient counts every starport in a system it controls, damaged ones too, whoever owns it. It ignores a Flagship's starports ("on the map").
 - Predictive Sensors: one move from each adjacent system. Railgun Arrays' hit comes first. The attacker orders the two (rule 22.1.2), and the hit first never costs the attacker more. Its moves trigger Sprinter Drives (the Rebel's FAQ treats them as moves). The Sprinter move comes right after Sensors' move, before the attacker collects dice: Sensors says "move", and Sprinter triggers "When you **move** fresh Loyal ships" (the user ruled 2026-12-17).
-- Force Beams: any number of any owner's ships, none included. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight (Blight isn't a ship). Force Beams moves Imperial ships without the Presence Law or the Movement Law: "any ships" covers every owner, and card text supersedes the rulebook (rule 22.4.2, the user ruled 2026-12-17).
+- Force Beams: any number of any owner's ships, none included. The player who guides picks whether a Flagship is one of them. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight (Blight isn't a ship). Force Beams moves Imperial ships without the Presence Law or the Movement Law: "any ships" covers every owner, and card text supersedes the rulebook (rule 22.4.2, the user ruled 2026-12-17).
 - Raider Exosuits: "no defending buildings" means none of the defender's in the battle system (rule 7.7.1.2: "defending pieces").
 - Empath's Vision: one reroll of any subset of the battle's dice, assault, skirmish and raid together (rule 7.7.1.4: a battle rolls once). The player picks each kind's dice, then the engine rerolls them all. It rerolls Galactic Rifles too.
 - Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The judge ruled that Empath's Bond removes the Captive there too. The engine disagrees: "like they are Loyal" only widens what's legal (rule 23.1.15 FAQ), and rule 7.1.1 already lets the player tax a Rival city they control. The engine offers one tax per city (rule 7.1.2).
@@ -293,6 +293,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions and Dealmakers' Bargain. A ransack takes a card with a token only when the ransacker is the Fief's Lord or a Vassal and destroyed the city in that Fief (F1618: "they can secure a card that has a Court token only if they destroyed a city in the respective Fief"). That sentence adds a condition. It doesn't lift the Lord-or-Vassal limit.
 - The Caretaker's grand ambitions always scrap: their last lore card other than the Golem Hearth, and a Golem they have.
 - Warden's Levy ships take 2 hits each, like ships. The first hit damages a fresh one, and once all are damaged the next destroys one (`scarred`).
+- A single hit left over on a Bunker at the end of a battle does nothing. Bunkers are Tough, and rule 15.1.2 says of Tough: "One hit does nothing."
 - A Bunker's destroyer picks which of the Survivalist's Captives to scrap. No color comes first (F1803: "they scrap 1 Captive that you have"). A repair clears all its hits. Blight Crises hit only ships, so they never harm a Bunker.
 - Sower of Division: "get the initiative marker from Surpassing" means it changes hands. A Partisan who keeps it by Surpassing places nothing. The Rival's slot counts as their Outrage, without discards. When the Rival clears it, the agent goes back to the Partisan.
 - Conspiracies: the secure's refill offers each of the Conspirator's unprotected Guild cards and each ambition box with no marker. A protected card can't go (13.1.1: "Protected Guild cards cannot be removed from the holder's play area"). A Council secure doesn't refill, so it offers nothing.
@@ -531,6 +532,7 @@ Three choices are ours, since the kit doesn't say:
 - With the new Leaders & Lore, players' own artifacts come first. At 5 players that leaves 6 artifacts for 8 Vaults.
 - **The Void is one gate.** All its covered planets are one system. It borders what those planets bordered, and it gains no other gate ("Shares a thin border"). Gate rules reach it: Catapult moves, Gatekeepers, and one starport and one city from Gate Ports and Gate Stations. It has no cluster, so its city has no type, and Mass Uprising places nothing there.
 - **A covered planet is no longer a planet.** It has no type and no building slots. At 2 players it doesn't add to the ambitions, since a Void marker isn't an out-of-play marker.
+- **Mythic under a Void marker.** The Shaper's resource on a covered planet stays under the marker, out of the supply. No text returns it.
 - **The Void's setup.** The marker goes on a random planet in play where no player starts.
 - **The Void's tax.** It costs a Tax. Only the controller may take it, once on each of their turns, for any of the 5 resources. They may name one the supply lacks and gain nothing. It isn't a city: it captures nobody, and Warlord's Cruelty doesn't lift its limit.
 - **Ships destroyed in the Void.** They all go to the card, whoever owned them and whatever destroyed them ("Ships destroyed in the Void go here"). That covers self-hits, intercepts, Survival Overrides and Void Key. Buildings are still Trophies. Nobody can build the ships on the card.
@@ -542,6 +544,126 @@ The user ruled on two on 2026-12-26:
 - **The closest planet** is the next one around the ring of planets, past gates, thick borders, and out-of-play clusters.
 - **The number die** is the one in rule 2.5.12, which campaigns roll for Crises. It shows 1 to 6.
 
+## Beyond the Reach's new Fates
+
+A campaign made with `halls` deals Campaign Kit One's new Fates (`src/halls.ts`). It needs `kit`. The judges ruled on the questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards' words.
+
+The Boss:
+
+- **A Clash.** The Clasher rolls 1 die plus 1 for each of their agents on the card. Each Rival there rolls 1 for each of theirs. The Clasher picks whose agents their hits take. The Rivals' hits take only the Clasher's agents ("take a Rival agent as a Trophy, and vice versa").
+- **Where a Clash can happen.** Any card in the Court with the Clasher's agents, the Imperial Council included. Regents may take each other's agents as Trophies there. The engine offers no Clash on a card without Rival agents. The judge would allow one, but it does nothing, and the user ruled the same way on Abduct.
+- **Mob Captain.** Only the Rival who is securing rolls and takes hits ("Clash against them"). The Clash costs its holder nothing. A Rival who no longer has the most agents has still spent the action pip.
+- **Weapon icons.** Weapon resources and Weapon Guild cards, as War Profiteering counts them. The Mighty Do What they Will counts them for every player.
+- **Violent Rhetoric.** Its Crisis does nothing with no ambition marker Available. In the Court it lets a player declare Tyrant or Warlord with any card, a 1 included. It lets nobody declare who couldn't already ("with any card number").
+- **Retuck.** Mercenary Outfit and Data Eater say "retuck this", and nothing defines it. Kit Three prints both with "discard this". The engine discards them.
+- **Mercenary Outfit** still gives all the pips when someone has already seized the initiative. The seize does nothing.
+
+The Spymaster:
+
+- **A card with a Spy** keeps its powers and its raid cost. It counts for no ambition, no suit, and no Outrage. It can't pay for a Prelude or a power that discards it. It can still be buried, scrapped, or stolen.
+- **Infiltrate.** The player spends a resource of the card's suit and places their own agent from their supply. A card holds one Spy, and a Rival can have Spies on several cards. The user ruled on 2026-12-26 that "with no Spy" means the card.
+- **Secret War in the Court.** A free Spy may go on a card of any suit. Infiltrate is still once a Prelude.
+- **Expose.** It follows any seize, a card's included. Taking the initiative by Surpassing isn't a seize (rule 5.3.1: "give the initiative"). Each holder rolls for the Spies on their own cards. A Regent may take a Regent's Spy as a Trophy.
+- **The Crisis.** It resolves with the Fate Crises, before the Court's. Each Spy's owner steals, and the Spy goes back to its owner's supply. The player with initiative orders the steals. The engine asks only when a Spy is on Sworn Guardians, since no other order matters.
+- **A Spy whose card leaves.** It goes home when its owner takes the card, and when the card is buried or scrapped. When someone else takes the card, the Spy stays on it. A Spy whose card returns to the Court goes home too. Players on Buried Giant's Discord read both the same way (#arcs-discussion, 2026-11-25). They argued it from the words. Nobody official has ruled. The Act II Resolution's steal sends the Spy home too. That one is our reading: a Spy is a Rival's agent, and the card is now its owner's. The words don't settle it, and the user had no view (2026-12-26).
+- **Protected cards.** Neither the Crisis nor the Resolution steals them (rule 13.1.1).
+- **Comms Jamming.** "Resolve a Crisis" is the whole Crises step, with a new roll. The engine doesn't offer it when passing ends the chapter. A player with only event cards sits the round out. The one answer on Discord agrees: "forced to pass" (#arcs-discussion, 2026-11-21). Another player there noted that the rules only let the lead player pass.
+- **The objective.** A tie for first isn't a win (rule 12.5.2). Two wins count the Spies twice.
+- **Whisperers.** The Rival needs an agent in their supply. The judge would allow a Whisper that captures nothing. The user ruled the other way on Abduct.
+- **Finder.** Its own Relic counts as a suit its holder has. A card with a Spy doesn't.
+- **Info Dealer.** Spies pay in place of Favors of the Rival whose cards they're on, and one deal can take both. The Spies go back to the caller's supply. They count as Favors for nothing else.
+
+The Herald:
+
+- **The edict.** One Herald edict is in force at a time, and the others do nothing. It resolves each time the Edicts resolve, last (its number is 95). The Herald picks the tucked card, and the Rival when there's a choice. With no card tucked or nobody to give it to, nothing happens.
+- **Who gets the card.** Herald of the Emperor: any Rival who's a Regent, the First Regent included. Lowly and Mighty say "the player", so that can be the Herald. A tie goes to the earliest in turn order from the initiative (rule 22.1.1).
+- **Cleanup.** It comes after scoring, so the cards still count for that chapter's wins. The Herald chooses the edict it adds. The card doesn't say who does. That one is our reading, from the setup, where the Herald chooses.
+- **The Herald's Duty.** A Herald Guild that's discarded or buried goes back under it. A scrapped one is gone. One that another player takes stays with them.
+- **When taken.** It fires on the edict's gift, a steal, and a trade. The FAQ counts giving and stealing as taking.
+- **The Monarch and the Warrior.** All or nothing ("not fewer"). A player short of agents or ships places all they have, where they choose (rule 22.3.4). The Warrior's builds follow the Build action's limits: one ship a starport each turn, damaged where a Rival controls.
+- **"You must declare … if able."** It applies to the lead card's declaration. Any lead card will do, a Faithful one included, and the zero marker still goes on it. The player may still pass. An ambition that's already declared is declared again. With two of the cards, the player picks one. A player with no marker Available, or whom an oath bars, isn't able. Edenguard can stand in for Tycoon, as it does for any declaration.
+- **The Galactic Bards.** Seizing the initiative with them forces nothing. The judge thought it would. We read "ignoring your card number" as tying the duty to the card the player leads.
+- **The objective.** It advances for any player's win, the Herald's included, once a win. A win in Edenguard isn't one the Builder or the Explorer lists. A tie for first isn't a win (rule 12.5.2).
+
+The Councilor:
+
+- **Shape Policy** needs the consent its card names. Council Seat needs a Rival First Regent. High Council Seat needs the First Regent, who can be the card's own player, or any Rival Regent in a Summit its player called. Prime Council Seat needs any Rival Regent. The deal names the Policy. An Outlaw can use all three. A Favor can force the consent, since the action gives and replaces no piece.
+- **Keeping the Policy** flips the card and advances nothing.
+- **Policy Agreement** flips back as soon as anyone calls a Summit, so its player can use Shape Policy in that Summit. It stays through the Intermission. Each new seat card starts on its front.
+- **"The Imperial Policy cannot change"** leaves the First Regent one choice: enforce it.
+- **"You cannot become First Regent"** stops the Council's title and the hand-over from a First Regent who becomes an Outlaw. The next Regent by Power gets the tile. With no other Regent, nobody does. A First Regent who flips High Council Seat stays First Regent.
+- **"A new player becomes First Regent"** is any change of holder, back to an earlier one and to the Councilor included. Setup's choice doesn't count.
+- **Winning an ambition** is an untied first place (rule 12.5.2). An Outlaw who wins none advances the Councilor even in a chapter with nothing declared.
+- **Council Inquisitor's Administer** steals any one resource from a Rival First Regent's Trust, once a Summit, with any Rival Regent's consent. The First Regent loses no Power for it. A Favor can force it. Its Crisis resolves with the other held cards' Crises. Its holder picks the Rival Regent, who can't refuse. The X on its key tab protects it (rule 13.1).
+- **Guide the Imperial Policy** counts when the Imperial Action resolves, after the Demand. War counts the Councilor too, while they're a Regent. Imperial, Free, and Blight Trophies count. Peace advances even when nobody paid. Escalation counts types of resource. The Councilor can be an Outlaw.
+- **Council Privilege** works on any Regent's title, its player's own included, any number of times. A Favor can force Forgive. It can't force Honor, which replaces a piece. A Senior Regent title stays into the next Act.
+- **Institute Policy Regime** resolves after Govern the Imperial Reach, and reads the Policy on top then. The regime in play goes back first, so at most one is ever out. It stays out until the edict resolves again, whatever the Policy does. "The player with Council Seat" is whoever has any of the three seat cards. No other reading gives the edict a player.
+- **Imperial Protection** protects Rival Regents in every system of a cluster with an Imperial ship, fresh or damaged. It changes nothing else about control, movement, or defense.
+- **Imperial Surveillance** covers every card a Regent secures. They still capture Outlaws' agents. Abduct and Whisper aren't securing.
+- **Imperial Celebration** needs a Regent alone in first place and a Regent alone in second.
+- **"No Rival wins Tyrant"** holds when nobody declared it, and when players tie for first.
+- **"The First Regent changed players"** holds for the rest of the chapter, even if the title comes back. A title that nobody held and somebody takes isn't a change of players.
+- **The Prime Council** is the Imperial Council for every card that names it. It has no line against Ransack, so a Regent can ransack it. An Outlaw's steal still costs the First Regent 1 Power each: the rulebook says so, and the card says nothing. The Councilor captures Regents' agents from it while they're a Regent.
+
+The Radical:
+
+- **Cadres** sit at planets of their own type, one to a planet, and fill no building slot. They count for no control. A gate holds none. Break World leaves one where it is.
+- **Tough.** Two hits damage a Cadre, and two more destroy it. A single hit left over at the end of a battle does nothing.
+- **Attacking a Cadre.** The Free States can be the defender where only a Cadre stands, since "harmed like buildings" makes it something to harm. The attacker can't roll raid dice there without a Free building. Destroying one Provokes no Outrage and ransacks nothing. It's a Trophy, worth 1 for Warlord, until Warlord scores. Then it goes back to the Radical. Rally can't place one that's a Trophy.
+- **Strike** rolls 1 die plus 1 for each matching resource and Guild card, up to 6. No ships join. Self-hits and intercepts land on nothing. Battle powers the player holds don't change the roll. The Trophies go to the player who Strikes.
+- **Who a Strike can attack.** Rivals, with the Truce Law ignored, the Blight, and the Imperial ships there. So a Regent's Strike can attack the Empire alone, as the FAQ on Rogue Admirals lets a Regent who ignores the Truce Law. Imperial ships can't join a Strike, because the Cadre attacks. The user thinks both are right but isn't sure (2026-12-27).
+- **Freedom Fighters in a Rival's hands** still Arms and Strikes. That player's icons count, and they take the Trophies.
+- **Act I's objective.** "A Cadre destroys a Rival ship" counts whoever Strikes, and any player's ship but the Radical's. An Imperial ship isn't a Rival's. "Attacking without a Cadre" means a battle, and it counts ships only.
+- **"If you placed it"** covers every effect that has the Radical replace or place a Free city, When Secured included. The Crisis of Free States Revolt says "chooses", so its city counts 2 for whoever picks it. The Free cities setup places count too.
+- **Rally** reaches any planet of the Cadre's type, with no presence needed. A fresh Cadre can go back where it stood, damaged.
+- **Solidarity** attaches Free States Revolt when its player declares or wins an ambition. It does nothing when the card isn't tucked there, or when the Council already has a card attached. The Council marker returns to the Council, and the Council doesn't resolve that round. The card doesn't say what the marker does. That part is our reading.
+- **Free States Revolt** goes back under Solidarity. The card prints ">F205", which is a card of the Founder's. Its Crisis lets Solidarity's holder pick their own city if they're a Regent. The city keeps its damage. Cadres count as Free pieces for the Imperial ships. When Secured works on a Loyal or Rival city its player controls. A Free city can't replace a Free city, as the user ruled for the Court deck's copy, whose words are the same.
+- **The Court deck's Free States Revolt** is scrapped, whether it's in the deck or already face up in the Court (the user, 2026-12-27). The Court refills.
+- **Tax Riots and Starport Strikes.** The Crisis hits every city or starport at a Cadre, a Free one included. A damaged one is destroyed, with no Trophy and no Outrage. The FAQ on Terror Strike (F620, F621) says a Crisis harms no one, so nobody takes Trophies or causes Outrage. When Starport Strikes is secured, damaged starports count, and so does a starport on a Flagship. Imperial ships aren't a Rival's.
+- **Growing Discontent** takes every resource a card or rule has a player spend or discard. A resource that "returns" goes to the supply: the Imperial Trust's, the Green Vault's, and the Intermission's. A player who taxes or raids a Free city picks between the supply and Growing Discontent. When one is empty, it comes from the other.
+- **In cleanup** the Radical may free one city, anyone's, for each empty supply. The owner's city goes back to their board. Nobody takes Outrage. Then everything returns, and then Stoke Discontent advances. The player with initiative chooses which of the two comes first (rule 22.1.2). The engine asks only when a city beside a Cadre could be freed, since no other order matters.
+- **Stoke Discontent.** Damaged Cadres count. A fresh Imperial ship makes the planet the Empire's, whatever ships are there. Free buildings count only on planets with a Cadre that counts. The Chapter is the one that just ended. An Outlaw who holds First Regent advances for both.
+- **Council Sympathizer's Psionic** counts for Empath and as an icon. It stays on the card when another player takes it. Raids can't take the Psionic alone. Other steals can. When the card is discarded, so is the Psionic. Psionic doesn't move between the card and the board (the user, 2026-12-27).
+- **Guild Revanchism** needs the Cadre to be there still when the city falls. The Regent still places the agent and discards matching resources.
+- **After the Radical.** Cadres in play, the Laws, and the lore cards stay when the player takes another Fate. Lines that name the Radical do nothing with no Radical in play.
+- **Freestate Congress.** Each Free city at a Cadre takes one matching resource, so two cities take two. With none left it does nothing. Whoever secures it may gain the resources. Growing Discontent says players can gain them only from Free cities, and this card is the more specific one (rule 22.4.2).
+- **Reach Congress** asks that its player be alone in first when they declare. Any number of the resources they hold can go on the box. They compete against everyone, their player included.
+- **Freestate Ambitions.** Every resource on Warlord or Tyrant counts 1. A box in first place isn't a player who wins. After scoring, a box whose ambition a player won returns everything, 2-player setup resources included. The Radical returns one from every other box, declared or not.
+- **"No Rivals win ambitions"** holds when nobody declared one, and when Rivals tie. The supplies are counted at scoring, before Growing Discontent returns anything.
+
+The Socialite:
+
+- **"While you have the initiative"** means leading. A Surpass, a card that seizes, and the extra card played to seize all come before the marker does. The Partisan's objective reads the same way.
+- **"When you surpass the lead card"** covers any Surpass, even one lower than a Rival's.
+- **Dance Caller** works on both ways of passing: by choice, and with no cards left. The new leader takes the zero marker on their card, whether they declare or not. The marker covers the number and doesn't change it, so the card still declares its printed ambition. If the Rival passes too, nobody takes the marker.
+- **The chapter's early end** needs everyone with cards to pass in a row (rule 5.1.2.1). A player Dance Caller skipped hasn't passed.
+- **Dance Caller after Act II** stays with its player, whatever their next Fate. No text removes it.
+- **The Grand Ball** tucks 2 cards from the ones left after each deal, in each Act's setup and in each chapter's cleanup. An Event card can be one of them.
+- **A swap** is one tucked card for one card in hand, in a Summit's Negotiations. One consent covers one swap. Another player can pay for the consent, but a deal can't say which cards they swap. The Socialite needs nobody's consent. The Summit's caller can return the Socialite's Favor for it, since it gives no piece. Everyone sees the card that goes in and the card that comes out.
+- **"Set aside the Grand Ball"** keeps it in play. The card says to scrap Nectar Dealer in the step before, so "set aside" is something else. With no Socialite in play, the Summit's caller consents.
+- **An Invitation** makes its player name an action card. They can name one that nobody holds, a card played this round included. Then they draw the bottom card of the action discard pile. With the pile empty nobody draws. It has no Crisis. Its text doesn't say where it goes, so it stays with its player and does nothing.
+- **Naming an Event card** when two Rivals hold one: the first in turn order gives it. No text says who, and the user hasn't ruled on it.
+- **Nectar Dealer** swaps with a Rival who has the resource. A swap gives and takes (rule 23.1.29), and the FAQ says only "gain" uses the supply. It needs no consent, and it isn't stealing. A Copy counts, and so does the extra card played to seize. A Faithful card and an Event card don't. The engine asks after the seize and before the Prelude.
+- **The Partner tokens** stay where they are in cleanup, and flip. The Socialite can give the Future one to the Current Partner, who then stays Current. The new holder consents. The Rival who loses it doesn't need to.
+- **The passed cards** go between the Socialite and the new Current Partner after each cleanup's deal. Act III's first deal is setup's, so it passes none. Any card can go, an Event card included. Only the two of them know which.
+- **The grand ambitions** are 3 or more Spotlight tokens and 5 or more, counted together for the Socialite and the Current Partner. With 5 they fulfill both.
+- **Spotlight tokens** go to no one when the supply is empty. Nobody can trade or steal them. A Rival's 2 Power each scores in every chapter of Act III, declared ambition or not, for the Current Partner as they stood before the flip.
+
+The Machine:
+
+- **Must Surpass.** A Machine with a card that can Surpass plays one of them, whichever it likes. It can't Copy, Pivot, or play an Event instead. It may still discard a card to seize.
+- **Must Declare.** A Machine with the initiative leads a card that can declare, and declares with it. It can't pass, and it can't lead a 1. It's unable when no card in its hand can declare or no marker is Available. Then it leads or passes as usual.
+- **The tokens.** Each ambition the Machine declares by any means takes one, up to 3. The token stays in the box when the marker leaves. Edenguard is its own box.
+- **The objective.** It advances for all the Power a win gives the Machine, the bonus Power of its cities included. Second place and a tie count for nothing. A Rival's win of a marked ambition moves the marker back by the Power it gave them. It can go past 30. It can also undo a finished objective, which counts at the chapter's end (rule 12.8.1).
+- **Expand the Machine Mind** advances the objective 3. The objective card says 3 and Machine Age's italic note says 2. Josh of Buried Giant: "Follow the objective card" (#arcs-discussion, 2026-11-17). With no Machine card left to draw, nobody can Expand. He said "Nope!" to that.
+- **What an Expand costs.** The card just tucked counts, so the first costs 1 item. The Machine can't Expand unless it can pay in full. Resources differ by type and Captives by player. Trophies differ by player and by piece. A ship and a city of one Rival are two items, and so are a Captive and an agent Trophy of one Rival (the user, 2026-12-27). Nobody on Buried Giant's Discord had asked by then.
+- **The tucked cards** stay out of the deck. The drawn card goes to the Machine's hand, and later into the deck, where anyone can draw it.
+- **"?"** declares any ambition. The base game's 7s have the same mark, and the FAQ says a 7 declares any. The judges didn't have the printed 7s and left it open.
+- **The initiative icon.** The 8s and the Machine's Event have the 7s' initiative icon, so Surpassing with an 8 seizes, and so does playing the Event (the user, 2026-12-27). The 0 and the other Events don't have the icon and don't seize. An icon is a rule the publisher doesn't repeat in words.
+- **"Before your action."** The Machine acts once for each of its numbered cards a Rival leads, Surpasses, or Pivots with. That's after the Rival's Prelude and before their first pip. A Copy gives it nothing. A Rival who takes no action gives it nothing. The Machine takes one of the card's listed actions if it can, and pays nothing. It takes the plain action. A Guild card's own action needs a pip or a resource (rule 8.2).
+- **Introspection.** Its number is 0 and its suit is its own, so nothing Surpasses it and it Surpasses nothing.
+- **The Machine's Event.** Nobody can play it once an Event is played or the Council is tucked that round.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
@@ -550,6 +672,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
 - The Warrior's Violent: first place in Empath gains only second place's Power, with no bonus city Power ("gain Power for second place if you get first place"; the user confirmed 2026-12-16).
 - A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
+- Incite Revolt destroys the damaged ships of Imperial and Rival Regents alike, whoever uses it. The Truce Law protects both (14.3.1), and the card ignores it.
 - Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
 - Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy. So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".
 - Feast Day blocks Break World when the Hammer's planet in a Fief holds a Rival's building. A Rival's ship alone doesn't block it (F1103B: "This action harms all buildings on the planet."). Feast Day blocks Incite Revolt and the Warrior Golem in a Fief system with a Rival's damaged ship. Neither can skip that ship (F227: "destroy all damaged Rival and Imperial ships").

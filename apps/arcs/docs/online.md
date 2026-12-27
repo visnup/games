@@ -6,7 +6,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them.
 - A game saved with `campaign` replays as a `Campaign`. [`bots.md`](bots.md) names the player behind each level.
-- A campaign saved with `kit` plays Campaign Kit One. Buried Giant's CDN doesn't have the kit's cards, so `public/kit/` does, by the id of the card each replaces. `scripts/kitcards.sh` cuts them from the kit's Tabletop Simulator sheets. `src/kit.json` has their words. `node scripts/notes.ts` writes it from `rules/kit-one.md`.
+- A campaign saved with `kit` plays Campaign Kit One. Buried Giant's CDN doesn't have the kit's cards, so `public/kit/` does, by the id of the card each replaces. `scripts/kitcards.sh` cuts them from the kit's Tabletop Simulator sheets, and `scripts/fatecards.sh` the new Fates'. `src/kit.json` has their words. `node scripts/notes.ts` writes it from `rules/kit-one.md`.
 - A whole campaign replays in about 15 ms.
 - Bots pick on a clone with dice of their own. So a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
@@ -45,7 +45,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## The table
 
-- The lobby's bots, Leaders & Lore, lore cards each, campaign, Campaign Kit One, setup card and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
+- The lobby's bots, Leaders & Lore, lore cards each, campaign, Campaign Kit One, its new Fates, setup card and discards settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.

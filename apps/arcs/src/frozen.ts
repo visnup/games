@@ -12,7 +12,7 @@ export { save };
 /** A new game of `setup`. */
 export const begin = (setup: Setup, rng: () => number): Game =>
   setup.campaign
-    ? new Campaign({ players: setup.players, rng, split: setup.split, kit: !!setup.kit })
+    ? new Campaign({ players: setup.players, rng, split: setup.split, kit: !!setup.kit, halls: !!setup.halls })
     : new Game({
         players: setup.players,
         rng,
