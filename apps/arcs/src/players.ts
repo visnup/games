@@ -207,10 +207,9 @@ export const STEPS = {
   broker(g, d) {
     return best(d, "prelude", (c) => (c.card === "BC23" && !c.empty && !c.clear && g.empty(g.players[d.seat]) >= 3 ? 1 : null));
   },
-  /** Farseers' swap: our lowest card for the highest in the hand of the Rival with the most Power, the only hand we look at. +0.2, +0.4 and +0.3. */
+  /** Farseers' swap: our lowest card for the highest in the hand of the Rival with the most Power. +0.2, +0.4 and +0.3. */
   farseers(g, d) {
-    const from = leader(g, d.seat);
-    return best(d, "swap", (c) => (c.seat === from && c.take.number - c.give.number >= 2 ? c.take.number - c.give.number : null));
+    return best(d, "look", (c) => g.players[c.of].power) ?? best(d, "swap", (c) => (c.take.number - c.give.number >= 2 ? c.take.number - c.give.number : null));
   },
   /** Farseers' Prelude, to draw again for 2 or more cards numbered 1 or 2: +0.4, +0.3 and +0.2. */
   toss(g, d) {
@@ -778,7 +777,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   abduct: ["abduct"],
   trade: ["trade"],
   broker: ["prelude"],
-  farseers: ["swap"],
+  farseers: ["look", "swap"],
   toss: ["prelude", "toss"],
   spies: ["prelude"],
   spreads: ["outrage"],

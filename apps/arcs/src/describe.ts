@@ -678,6 +678,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return "Execute: Captives to Trophies";
     case "declare":
       return `Declare ${c.ambition}`;
+    case "look":
+      return `Look at ${who(c.of)}'s hand`;
     case "swap":
       return `Swap ${cardName(c.give)} for ${who(c.seat)}'s ${cardName(c.take)}`;
     case "toss":
