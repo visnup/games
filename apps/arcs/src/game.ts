@@ -1294,6 +1294,7 @@ export class Game {
         this.stack.push({ t: "uprising", seat });
         break;
       case "BC27":
+      case "KC30":
         if (this.placeable(seat)) this.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
         break;
       case "BC28":
@@ -1321,9 +1322,6 @@ export class Game {
         break;
       case "KC29":
         this.stack.push({ t: "strikes", seat, done: [] });
-        break;
-      case "KC30":
-        if (this.placeable(seat)) this.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
         break;
       case "KC31":
         p.power += this.count("tyrant", p);
@@ -3223,7 +3221,7 @@ export class Game {
         this.stack.pop();
         if (t.t === "torpedo" && t.vision) {
           const v = this.stack.findLast((x) => x.t === "vision")!;
-          if (v.t === "vision") v[c.raid ? "raid" : "assault"] = c.dice;
+          v[c.raid ? "raid" : "assault"] = c.dice;
           return;
         }
         return this.torpedo(c);
@@ -3327,7 +3325,7 @@ export class Game {
         this.stack.pop();
         if (t.t === "reroll" && t.vision) {
           const v = this.stack.findLast((x) => x.t === "vision")!;
-          if (v.t === "vision") v.skirmish = [c.hits, c.blanks];
+          v.skirmish = [c.hits, c.blanks];
           return;
         }
         return this.shake(c);
@@ -3927,7 +3925,7 @@ export class Game {
     roll.hit += hits - c.hits;
     // Skirmishers or Empath's Vision still to come
     const next = this.stack.findLast((t) => t.t === "recasts");
-    if (next?.t !== "recasts") return;
+    if (!next) return;
     next.hits += hits - c.hits;
     next.blanks -= hits - c.hits;
   }
@@ -4026,7 +4024,7 @@ export class Game {
   /** Attuned, Insatiable and Firebrand: a Copy or Pivot's tax or nurture gains one more. */
   attuned(seat: number, pip: boolean) {
     const p = this.players[seat];
-    if (!pip || (this.turn!.mode !== "copy" && this.turn!.mode !== "pivot")) return;
+    if (!pip || !copyOrPivot(this.turn!.mode)) return;
     const extra = ATTUNED[p.leader ?? ""];
     if (extra) this.award(seat, [extra], 1, ` from ${p.leader}`);
   }
