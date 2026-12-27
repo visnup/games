@@ -33,6 +33,7 @@ Buried Giant words its rules and cards precisely. Read them like a contract:
 - A new action names a standard action in parentheses, as in "**Fire Rifles (Battle)**". When you would take that standard action, you may take the new action instead. Modifiers don't modify new actions, only standard actions within them (Other Actions → New Actions, Modifiers → New Actions).
 - Italic text in parentheses, and sidebars, are clarifications and reminders. The core rules they reference supersede them (22.4.3).
 - Ties with no stated tiebreaker break in turn order, starting with the initiative holder (22.1.1). The player taking their turn orders simultaneous effects. With no one taking a turn, the initiative holder does (22.1.2).
+- Icons carry meaning, as exactly as words do. The publisher leaves a rule out of a card's words when an icon is meant to make it clear. So an icon means on one card what it means on every other. A card with the initiative marker's icon seizes the initiative like a 7, whatever its number, and even with no number. A similar card without the icon doesn't. Never call an icon decoration because no text explains it. Find where else the icon is printed and what it does there. When a question describes a card's icons, treat them as part of its text.
 - A `symbol:` token stands for an icon. If a symbol that should carry a count has none, say so.
 - Offer the player every choice the words allow. Prefer the literal reading over what a player would usually want.
 
