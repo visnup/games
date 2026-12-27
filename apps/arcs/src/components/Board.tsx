@@ -1355,6 +1355,18 @@ const Empty = ({ className = "ml-1" }: { className?: string }) => <span classNam
 /** The resources kept on a Fate's card: the Pirate Hoard, the Well of Empathy, Arsenal Keepers and the Green Vault. */
 function Kept({ game, id }: { game: Game; id: string }) {
   if (!(game instanceof Campaign)) return null;
+  if (id === "SO03")
+    return game.ball?.length ? (
+      <span className="font-numbers ml-1 inline-flex gap-1" data-tip={`Action cards tucked here:\n${game.ball.map((c) => (c.event ? "Event" : `${c.number} ${c.suit}`)).join("\n")}`}>
+        {game.ball.map((c, i) => (
+          <span key={i} className="rounded-xs px-1 text-white" style={{ background: SUIT_COLORS[c.event ? "event" : c.suit] }}>
+            {c.event ? "!" : c.number}
+          </span>
+        ))}
+      </span>
+    ) : (
+      <Empty />
+    );
   const ships = { F1012: game.hosts, F1612: game.levy }[id];
   if (ships) {
     const here = Array.from({ length: game.E + 1 }, (_, o) => [o, ships[o] ?? 0]).filter(([, k]) => k > 0);
@@ -1454,6 +1466,28 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
         <span className="count self-center whitespace-nowrap" data-tip={`${game.delivered} Pilgrims on the objective card. Chapter ${game.chapter} needs ${game.chapter + 1}.`}>
           <Token cell={9} back />
           {game.delivered}/{game.chapter + 1}
+        </span>
+      )}
+      {game.partners?.map(
+        (s, i) =>
+          s === seat && (
+            <span
+              key={i}
+              className="whitespace-nowrap opacity-75"
+              data-tip={i ? "Becomes the Socialite's Current Partner in cleanup" : "Their Spotlight tokens count for the Socialite's grand ambitions"}
+              data-card={cardImage({ id: "SO12" })}
+            >
+              {i ? "Future" : "Current"} Partner
+            </span>
+          ),
+      )}
+      {game.partners && game.spotlights[seat] > 0 && (
+        <span
+          className="font-numbers whitespace-nowrap"
+          data-tip="Spotlight tokens. One goes to each player who leads. A Rival who isn't the Current Partner scores 2 Power for each."
+          data-card={cardImage({ id: "SO13" })}
+        >
+          <span className="opacity-75">Spotlights</span> {game.spotlights[seat]}
         </span>
       )}
       {game.members[seat] && (
@@ -1960,7 +1994,7 @@ const BOOKLET = {
     "HE05",
     "HE06",
   ]),
-  Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514"]),
+  Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514", "SO03", "SO12"]),
   Laws: new Set<string>(),
 };
 

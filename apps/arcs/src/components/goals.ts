@@ -12,6 +12,8 @@ const KIT: Record<string, string> = {
   "F28|3": "BO09B",
   "F29|2": "SP01B",
   "F29|3": "SP09B",
+  "F27|2": "SO01B",
+  "F27|3": "SO11B",
   "F31|3": "HE01B",
   "F30|3": "MA01B",
 };

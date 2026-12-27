@@ -1,4 +1,4 @@
-import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
+import { ACTIONS, AMBITIONS, type Ambition, type Card } from "./cards.ts";
 import { type Campaign, type Deal, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
@@ -1484,7 +1484,9 @@ const kit: Step = (g, d) => {
       return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
-/** The Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+/** What an action card is worth in a hand: its pips, and a 7's seize. */
+const value = (x: Card) => (x.event ? 0 : x.pips + 2 * +(x.number === 7));
+/** The Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
   const threat = (seat: number) => c.players[seat].power;
@@ -1499,6 +1501,15 @@ const halls: Step = (g, d) => {
     best(d, "proclaim", (o) => ["HE02", "HE03", "HE06", "HE04", "HE05"].indexOf(o.edict)) ??
     first(d, "heed") ??
     first(d, "ready") ??
+    // Dance Caller: a Rival who hasn't passed, since the chapter waits on them, and the one with the least Power
+    best(d, "dance", (o) => -threat(o.to) - 1000 * +c.passers.includes(o.to)) ??
+    // a swap that gains pips, or a 7
+    best(d, "waltz", (o) => (value(o.take) > value(o.give) ? value(o.take) - value(o.give) : null)) ??
+    best(d, "beckon", (o) => o.card.number) ??
+    best(d, "barter", (o) => (c.live(AMBITION[o.take]) && !c.live(AMBITION[o.give]) ? 1 : null)) ??
+    // the likelier leader as Current Partner
+    best(d, "couple", (o) => +(o.current === c.initiative)) ??
+    best(d, "present", (o) => -value(o.card)) ??
     // the Machine tucks its card of fewest pips whenever it can, pays with what no declared ambition counts, and draws Introspection first
     (c.objective[d.seat] > 0 ? best(d, "expand", (o) => -o.card.pips) : undefined) ??
     best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.players[d.seat].slots[o.k]!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
@@ -1541,7 +1552,10 @@ Object.assign(FATED, {
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
-FATED.halls = picking(["infiltrate", "expose", "entrust", "proclaim", "heed", "ready", "expand", "fee", "forge", "lead", "heist", "ambush", "mug", "surrender", "clash"], halls);
+FATED.halls = picking(
+  ["infiltrate", "expose", "entrust", "proclaim", "heed", "ready", "dance", "waltz", "beckon", "barter", "couple", "present", "expand", "fee", "forge", "lead", "heist", "ambush", "mug", "surrender", "clash"],
+  halls,
+);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

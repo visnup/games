@@ -60,6 +60,10 @@ export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) =>
     const { to } = g.stack.at(-1) as Extract<Task, { t: "inform" }>;
     if (to !== viewer) return `Give a card to ${who(to)}`;
   }
+  if (c.kind === "present") {
+    const { to } = g.stack.at(-1) as Extract<Task, { t: "present" }>;
+    return `Pass a card to ${who(to)}`;
+  }
   if (c.kind === "play" && c.mode === "copy") return "Copy with a card face down";
   if (g.stack.at(-1)?.t === "heir") return "Pick a leader";
   if (c.kind === "prophesy") return "Write down an ambition";
@@ -198,6 +202,12 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   mob: (t, g, who) => [`Mob Captain: ${who(t.by)} is securing ${courtTitle(g, g.court[t.card].card)}`, "Let them secure it"],
   expose: ["Expose a Rival's Spies?", "Expose nobody"],
   jam: ["Comms Jamming", "Keep it"],
+  dance: ["Dance Caller: pass the initiative to any Rival", "Pass it on as usual"],
+  waltz: ["The Grand Ball", "Swap nothing"],
+  beckon: ["An Invitation: name an action card", ""],
+  barter: ["Nectar Dealer", "Swap nothing"],
+  couple: ["Dance Partners", ""],
+  present: (t, _, who) => [`Dance Partners: pass a card to ${who(t.to)}`, ""],
   heed: (t) => [`${t.card === "HE10" ? "The Monarch" : "The Warrior"}`, t.card === "HE10" ? "Influence nothing" : "Build nothing"],
   heist: ["Spies steal Sworn Guardians: in which order?", ""],
   mug: (t) => [`Clash: ${t.hits} hit${t.hits === 1 ? "" : "s"} left`, ""],
@@ -293,6 +303,12 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   claim: /^(Claim) (.*)$/,
   clash: /^(Clash at) (.*)$/,
   mug: /^(Take an agent of) (.*)$/,
+  waltz: [/^(Swap .*?) (for .*)$/, "$1", "$2"],
+  beckon: /^(Name \w+) (\d.*)$/,
+  present: /^(Pass) (.*)$/,
+  dance: /^(Pass the initiative to) (.*)$/,
+  barter: /^(Swap .* for) (.*)$/,
+  couple: /^(Take .* as Current Partner), (and .*)$/,
   expand: /^(Expand the Machine Mind with) (.*)$/,
   fee: /^(Spend) (.*)$/,
   forge: /^(Draw) (.*)$/,
@@ -1004,7 +1020,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "waltz":
       return `Swap ${cardName(c.give)} for ${cardName(c.take)}`;
     case "beckon":
-      return `Name ${cardName(c.card)}`;
+      return c.card.event ? "Name an Event card" : `Name ${c.card.suit} ${c.card.number} ${"✦".repeat(c.card.pips)}`;
     case "barter":
       return `Swap ${c.give} for ${c.take} with ${who(c.from)}`;
     case "couple":
@@ -1185,6 +1201,11 @@ const SAID: Partial<Record<Choice["kind"], string>> = {
   clash: "clashes",
   entrust: "gives",
   expand: "expands",
+  dance: "passes",
+  waltz: "swaps",
+  beckon: "names",
+  barter: "swaps",
+  couple: "takes",
   forge: "draws",
   proclaim: "proclaims",
   ransack: "secures",
@@ -1246,13 +1267,17 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
     });
     return `${who(+objective[1])} ${objective[2]} their objective${parts.length ? `: ${parts.join("; ")}` : ""}`;
   }
+  const passed = line.match(/^(\d) and (\d) pass each other a card$/);
+  if (passed) return `${who(+passed[1])} and ${who(+passed[2])} pass each other a card`;
+  const given = line.match(/^(\d) gives it to (\d)$/);
+  if (given) return `${who(+given[1])} gives it to ${who(+given[2])}`;
   const act = line.match(/^Act (\d) ends/);
   if (act) return `${actName(+act[1])} ends`;
   const roll = line.match(/^rolls (arrow|hex|moon) (crisis|edict) and (\d)$/);
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|SO\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

@@ -583,6 +583,24 @@ The Herald:
 - **The Galactic Bards.** Seizing the initiative with them forces nothing. The judge thought it would. We read "ignoring your card number" as tying the duty to the card the player leads.
 - **The objective.** It advances for any player's win, the Herald's included, once a win. A win in Edenguard isn't one the Builder or the Explorer lists. A tie for first isn't a win (rule 12.5.2).
 
+The Socialite:
+
+- **"While you have the initiative"** means leading. A Surpass, a card that seizes, and the extra card played to seize all come before the marker does. The Partisan's objective reads the same way.
+- **"When you surpass the lead card"** covers any Surpass, even one lower than a Rival's.
+- **Dance Caller** works on both ways of passing: by choice, and with no cards left. The new leader takes the zero marker on their card, whether they declare or not. The marker covers the number and doesn't change it, so the card still declares its printed ambition. If the Rival passes too, nobody takes the marker.
+- **The chapter's early end** needs everyone with cards to pass in a row (rule 5.1.2.1). A player Dance Caller skipped hasn't passed.
+- **Dance Caller after Act II** stays with its player, whatever their next Fate. No text removes it.
+- **The Grand Ball** tucks 2 cards from the ones left after each deal, in each Act's setup and in each chapter's cleanup. An Event card can be one of them.
+- **A swap** is one tucked card for one card in hand, in a Summit's Negotiations. One consent covers one swap. Another player can pay for the consent, but a deal can't say which cards they swap. The Socialite needs nobody's consent. The Summit's caller can return the Socialite's Favor for it, since it gives no piece. Everyone sees the card that goes in and the card that comes out.
+- **"Set aside the Grand Ball"** keeps it in play. The card says to scrap Nectar Dealer in the step before, so "set aside" is something else. With no Socialite in play, the Summit's caller consents.
+- **An Invitation** makes its player name an action card. They can name one that nobody holds, a card played this round included. Then they draw the bottom card of the action discard pile. With the pile empty nobody draws. It has no Crisis. Its text doesn't say where it goes, so it stays with its player and does nothing.
+- **Naming an Event card** when two Rivals hold one: the first in turn order gives it. No text says who, and the user hasn't ruled on it.
+- **Nectar Dealer** swaps with a Rival who has the resource. A swap gives and takes (rule 23.1.29), and the FAQ says only "gain" uses the supply. It needs no consent, and it isn't stealing. A Copy counts, and so does the extra card played to seize. A Faithful card and an Event card don't. The engine asks after the seize and before the Prelude.
+- **The Partner tokens** stay where they are in cleanup, and flip. The Socialite can give the Future one to the Current Partner, who then stays Current. The new holder consents. The Rival who loses it doesn't need to.
+- **The passed cards** go between the Socialite and the new Current Partner after each cleanup's deal. Act III's first deal is setup's, so it passes none. Any card can go, an Event card included. Only the two of them know which.
+- **The grand ambitions** are 3 or more Spotlight tokens and 5 or more, counted together for the Socialite and the Current Partner. With 5 they fulfill both.
+- **Spotlight tokens** go to no one when the supply is empty. Nobody can trade or steal them. A Rival's 2 Power each scores in every chapter of Act III, declared ambition or not, for the Current Partner as they stood before the flip.
+
 The Machine:
 
 - **Must Surpass.** A Machine with a card that can Surpass plays one of them, whichever it likes. It can't Copy, Pivot, or play an Event instead. It may still discard a card to seize.

@@ -35,15 +35,15 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 
 Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, objective and other cards have real text.
 
-| Fate      | Acts     | Kit cards | What it needs that the engine lacks                                                                     |
-| --------- | -------- | --------- | ------------------------------------------------------------------------------------------------------- |
-| Councilor | I to III | 27        | Policy changes by Summit deal, policy regimes, its own Imperial Council                                 |
-| Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources        |
-| Socialite | II, III  | 16        | Swaps through the Grand Ball, Spotlight and Partner tokens, passing cards in cleanup. Not for 2 players |
-| Boss      | II, III  | 13        | Nothing. It's in                                                                                        |
-| Spymaster | II, III  | 12        | Nothing. It's in                                                                                        |
-| Machine   | III      | 7         | Nothing. It's in                                                                                        |
-| Herald    | III      | 15        | Nothing. It's in                                                                                        |
+| Fate      | Acts     | Kit cards | What it needs that the engine lacks                                                              |
+| --------- | -------- | --------- | ------------------------------------------------------------------------------------------------ |
+| Councilor | I to III | 27        | Policy changes by Summit deal, policy regimes, its own Imperial Council                          |
+| Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources |
+| Socialite | II, III  | 16        | Nothing. It's in. Not for 2 players                                                              |
+| Boss      | II, III  | 13        | Nothing. It's in                                                                                 |
+| Spymaster | II, III  | 12        | Nothing. It's in                                                                                 |
+| Machine   | III      | 7         | Nothing. It's in                                                                                 |
+| Herald    | III      | 15        | Nothing. It's in                                                                                 |
 
 A card with two sides counts once per side.
 
@@ -53,7 +53,6 @@ A ruling settles each before its card goes in. `rules/kit-three.md` notes smalle
 
 - The Radical's setup names "Free Cities Revolt" and "Ambitions of the Free States". The cards are titled "Free States Revolt" and "Freestate Ambitions".
 - The Radical's Act II resolution uses the card "reserved from Act II". Its Act I resolution reserved it.
-- The Socialite's Act III objective asks for 3 or more Spotlights, then for 5 or more. The first follows from the second. The cards don't say which counts at which player count.
 - The Herald's setup carries a designer's note: "Might not be workable in phsyical game".
 - Mercenary Outfit and Data Eater, in the Boss's set, say "retuck this". Nothing defines retuck. Kit Three prints the same two cards with "discard this", and the engine follows it.
 - The Boss's cards share the Founder's ids (`F2`), and the Radical's ids differ between the PDF and the Tabletop Simulator sheet.
