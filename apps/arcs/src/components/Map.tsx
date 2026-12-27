@@ -486,6 +486,7 @@ export function Map({
   seat = -1,
   who = seatName(game),
   flight = null,
+  step = null,
 }: {
   game: Game;
   lit: Set<number>;
@@ -506,13 +507,17 @@ export function Map({
   who?: (s: number) => string;
   /** Ships to fly to their new system, before the game moves them. */
   flight?: Flight | null;
+  /** The pick that just showed, unless its ships flew: what it repacks glides. */
+  step?: object | null;
 }) {
   const [flying, setFlying] = useState<Flying | null>(null);
   const inAir = flight && flying?.flight === flight ? flying : null;
   // while ships fly, both systems are packed as they will be, so everything in them moves at once
   const packing = inAir ? landed(game, inAir.flight) : game;
   const counted = (s: number) => swimmers(packing, s, counts);
-  const aloft = (sys: number) => (inAir && (sys === inAir.flight.from || sys === inAir.flight.to) ? "hidden" : undefined);
+  const [shifting, setShifting] = useState<Shift | null>(null);
+  const shift = !inAir && shifting?.step === step ? shifting : null;
+  const aloft = (sys: number) => ((inAir ? sys === inAir.flight.from || sys === inAir.flight.to : shift?.systems.includes(sys)) ? "hidden" : undefined);
   const covered = game.feature?.covered ?? [];
   /** The system drawn at `s`: the Void at each planet it covers. */
   const drawn = (s: number) => (covered.includes(s) ? VOID : s);
@@ -567,7 +572,7 @@ export function Map({
   // each system's fleets by seat, filled while the systems draw, for move arrows to start from
   const fleetAt: Record<number, Record<number, { at: number[]; fleet: React.ReactNode; half: number[]; angle: number }>> = {};
   const berths: Berths = {};
-  const tokensAt: Record<number, { system: number; at: number[]; art: React.ReactNode }[]> = {};
+  const tokensAt: Tokens = {};
   const launch = useEffectEvent(() => {
     if (flight && flight.fleets.every((f) => berths[flight.from]?.[f.seat])) setFlying({ flight, berths, tokensAt });
   });
@@ -576,6 +581,22 @@ export function Map({
     const timeout = setTimeout(launch, flight.delay);
     return () => clearTimeout(timeout);
   }, [flight]);
+  const drew = useRef<{ berths: Berths; tokensAt: Tokens }>(null);
+  const settle = useEffectEvent(() => {
+    const from = drew.current;
+    if (!step || !from) return;
+    const systems = [...new Set([...shifts(from.berths, berths).flatMap((x) => (x.moved ? [x.system] : [])), ...slides(from.tokensAt, tokensAt).flatMap((x) => (x.moved ? [x.system] : []))])];
+    if (systems.length) setShifting({ step, systems, ...from });
+  });
+  useLayoutEffect(() => {
+    settle();
+    const timeout = setTimeout(() => setShifting(null), SHIFT);
+    return () => clearTimeout(timeout);
+  }, [step]);
+  // after settle, which needs the last board's
+  useLayoutEffect(() => {
+    drew.current = { berths, tokensAt };
+  });
   const mover = (s: number) => fleetAt[s]?.[game.turn?.seat ?? -1] ?? Object.values(fleetAt[s] ?? {})[0];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
   // a move's arrows, from the picked system to each it can reach
@@ -798,7 +819,7 @@ export function Map({
                     ))}
                   </g>
                 );
-                (tokensAt[s] ??= [])[i] = { system: sys, at: spotted[i], art };
+                (tokensAt[s] ??= [])[i] = { system: sys, title: t.title, at: spotted[i], art };
                 return (
                   <g key={`token${i}`} {...explain(t.title, t.card)} visibility={aloft(sys)} transform={`translate(${spotted[i].join(" ")})`}>
                     {art}
@@ -925,26 +946,23 @@ export function Map({
           ))}
         </g>
       </svg>
-      {inAir && (
+      {(inAir || shift) && (
         // over the map's SVG, since Safari repaints all of it for each frame of an animation inside
-        <div className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
-          {Object.entries(tokensAt).flatMap(([s, tokens]) =>
-            tokens.map((t, i) => {
-              const a = inAir.tokensAt[+s]?.[i]?.at;
-              return a && aloft(t.system) ? (
-                <Glide key={`token ${s} ${i}`} path={[a, t.at].map(([x, y]) => `translate(${x}px, ${y}px)`)} duration={inAir.flight.duration}>
-                  {t.art}
-                </Glide>
-              ) : null;
-            }),
+        <div key={inAir ? "flight" : "shift"} className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
+          {slides((inAir ?? shift!).tokensAt, tokensAt).map(({ system, key, path, art }) =>
+            aloft(system) ? (
+              <Glide key={key} path={path} duration={inAir?.flight.duration ?? SHIFT}>
+                {art}
+              </Glide>
+            ) : null,
           )}
-          {routes(inAir, berths, (f) => fleet(game, f, counts)).map(({ ship, path }, i) => (
+          {(inAir ? routes(inAir, berths, (f) => fleet(game, f, counts)) : shifts(shift!.berths, berths).filter((x) => aloft(x.system))).map(({ ship, path }, i) => (
             <Fragment key={i}>
-              <Glide path={path.map(hull(ship))} duration={inAir.flight.duration} flying>
+              <Glide path={path.map(hull(ship))} duration={inAir?.flight.duration ?? SHIFT} flying>
                 <Hull game={game} ship={ship} />
               </Glide>
               {ship.k !== undefined && (
-                <Glide path={path.map(count)} duration={inAir.flight.duration}>
+                <Glide path={path.map(count)} duration={inAir?.flight.duration ?? SHIFT}>
                   <Count game={game} ship={ship} />
                 </Glide>
               )}
@@ -962,7 +980,13 @@ export type Flight = Move & { delay: number; duration: number };
 type Berth = { ship: Swimmer; pose: number[] };
 type Berths = Record<number, Record<number, Berth[]>>;
 /** A flight, and where everything was as it left. */
-type Flying = { flight: Flight; berths: Berths; tokensAt: Record<number, { at: number[] }[]> };
+type Flying = { flight: Flight; berths: Berths; tokensAt: Tokens };
+/** Each system's tokens, by where they're drawn. */
+type Tokens = Record<number, { system: number; title: string; at: number[]; art: React.ReactNode }[]>;
+/** The systems that `step` repacked, and where everything was before it. */
+type Shift = { step: object; systems: number[]; berths: Berths; tokensAt: Tokens };
+/** How long a repacked system takes to settle, in ms. */
+const SHIFT = 350;
 
 /** `game` with its ships as they'll be once `move` lands. */
 const landed = (game: Game, { from, to, fleets }: Move): Game => {
@@ -991,6 +1015,30 @@ function routes({ flight: { from, to, fleets }, berths: before }: Flying, after:
     }),
   ];
 }
+
+const apart = (a: number[], b: number[]) => a.some((v, i) => Math.abs(v - b[i]) > 0.5);
+
+/** Every ship, from where it was to where it is. A new one stays put. */
+const shifts = (before: Berths, after: Berths) =>
+  Object.entries(after).flatMap(([s, seats]) =>
+    Object.entries(seats).flatMap(([seat, list]) =>
+      list.map(({ ship, pose }, i) => {
+        const nth = list.slice(0, i).filter((x) => x.ship.icon === ship.icon).length;
+        const was = before[+s]?.[+seat]?.filter((x) => x.ship.icon === ship.icon)[nth]?.pose ?? pose;
+        return { system: +s, ship, path: course(was, pose, false), moved: apart(was, pose) };
+      }),
+    ),
+  );
+
+/** Every token, from where it was to where it is. A new one stays put. */
+const slides = (before: Tokens, after: Tokens) =>
+  Object.entries(after).flatMap(([s, tokens]) =>
+    tokens.map(({ system, title, at, art }, i) => {
+      const nth = tokens.slice(0, i).filter((t) => t.title === title).length;
+      const was = before[+s]?.filter((t) => t.title === title)[nth]?.at ?? at;
+      return { system, key: `${s} ${i}`, art, path: [was, at].map(([x, y]) => `translate(${x}px, ${y}px)`), moved: apart(was, at) };
+    }),
+  );
 
 /** Poses from `a` to `b`. A ship that `flies` bows away from the map's middle, and heads the way it goes between. */
 function course(a: number[], b: number[], flies: boolean) {

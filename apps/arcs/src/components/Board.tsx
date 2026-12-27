@@ -520,6 +520,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
               picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}
               flight={viewing === null ? flight : null}
+              step={arrived?.move ? null : arrived}
             />
             {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} />}
           </Canvas>
