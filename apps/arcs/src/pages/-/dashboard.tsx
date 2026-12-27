@@ -320,26 +320,32 @@ function Margins({ margins }: { margins: { level: string; seats: number; margin:
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const all = Object.entries(SHADES).flatMap(([level, shades]) => shades.map((color, i) => ({ key: `${level}, ${i + 2} seats`, color })));
-    const keyed = margins.map((d) => ({ key: `${d.level}, ${d.seats} seats`, margin: Math.max(-40, Math.min(d.margin, 39.9)) }));
+    const keyed = margins.map((d) => ({ key: `${d.level}, ${d.seats} seats`, level: d.level, margin: Math.max(-40, Math.min(d.margin, 39.9)) }));
     const shown = all.filter(({ key }) => keyed.some((d) => d.key === key));
+    const levels = Object.keys(SHADES)
+      .filter((level) => keyed.some((d) => d.level === level))
+      .reverse();
+    const last = levels.at(-1);
     ref.current!.replaceChildren(
       Plot.plot({
         width: 420,
-        height: 210,
+        height: 50 + 110 * levels.length,
         marginBottom: 44,
+        marginRight: 60,
         style: dark,
         x: { label: null, domain: [-40, 40] },
-        y: { label: "games", grid: true },
-        color: { domain: shown.map((x) => x.key), range: shown.map((x) => x.color), legend: true },
+        y: { label: "games", grid: true, ticks: 4 },
+        fy: { label: null, domain: levels },
+        color: { domain: shown.map((x) => x.key), range: shown.map((x) => x.color) },
         marks: [
           Plot.rectY(
             shown.flatMap(({ key }) => keyed.filter((d) => d.key === key)),
-            Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "margin", fill: "key", thresholds: Array.from({ length: 17 }, (_, i) => -40 + i * 5), inset: 0.5, tip: true }),
+            Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "margin", fy: "level", fill: "key", thresholds: Array.from({ length: 17 }, (_, i) => -40 + i * 5), inset: 0.5, tip: true }),
           ),
           Plot.ruleX([0], { stroke: "currentColor", strokeOpacity: 0.5 }),
           Plot.ruleY([0], { strokeOpacity: 0.3 }),
-          Plot.text(["← Bot wins"], { x: -40, frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
-          Plot.text(["Player wins →"], { x: 40, frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
+          Plot.text(["← Bot wins"], { x: -40, fy: [last], frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
+          Plot.text(["Player wins →"], { x: 40, fy: [last], frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
         ],
       }),
     );
