@@ -12,7 +12,7 @@ import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
 import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
-import type { Trove } from "../artifacts.ts";
+import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
@@ -89,6 +89,22 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
     </div>
   );
 }
+/** The Doctrine's marker on an ambition box. */
+const Doctrine = ({ side }: { side: Side }) => <Token cell={7} back={side === "wisdom"} tip={`The Doctrine's marker: ${side === "zeal" ? "Zeal" : "Wisdom"}`} />;
+
+/** The Fated Leaders' rules cards in play. */
+function Rules({ trove }: { trove: Trove }) {
+  const { creed, seizing, crates, profit } = trove;
+  const cards = [creed && ["FL08", ` of ${creed.side}`], seizing?.shown && [`FL${String(9 + RESOURCES.indexOf(seizing.shown)).padStart(2, "0")}`], crates && ["FL14"], profit && ["FL16"]].filter((x) => !!x);
+  return cards.map(([id, side]) => (
+    <Fragment key={id}>
+      {" · "}
+      <CourtName name={cardTitle(id)} />
+      {side}
+    </Fragment>
+  ));
+}
+
 /** Picks that show for a full step. */
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
@@ -1586,21 +1602,23 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           ] as const
         ).filter(([k]) => k)
       : [];
-  if (!p.captives.some(Boolean) && !favors.some(Boolean) && !trophies.length && !tokens.length) return null;
+  const crates = game.trove?.crates?.[seat] ?? [];
+  if (!p.captives.some(Boolean) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
   const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>.count]:align-top";
   return (
     <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3">
-      {p.captives.some(Boolean) && (
+      {(p.captives.some(Boolean) || crates.length > 0) && (
         <span
           className={row}
           data-tip={tip(
             "Captives",
-            p.captives.map((k, o) => [o, k ? [count(k, "agent")] : []]),
+            p.captives.map((k, o) => [o, [...(k ? [count(k, "agent")] : []), ...(o === seat ? crates : [])]]),
           )}
         >
           <span className="-mr-1 font-sans text-xs opacity-75">Captives</span>
           {p.captives.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
+          <Stock rs={crates} />
         </span>
       )}
       {favors.some(Boolean) && (
@@ -1863,6 +1881,13 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                     <BoxTokens game={game} a={a} you={you} />
                   </td>
                 )}
+                {game.trove?.creed && (
+                  <td>
+                    <div className={`*:opacity-75 ${LINE_AROUND}`}>
+                      <Doctrine side={game.trove.creed.ideals[AMBITIONS.indexOf(a)]} />
+                    </div>
+                  </td>
+                )}
                 {game.neutral && (
                   <td className="font-numbers whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
                     <div className={LINE_BEFORE}>
@@ -2115,6 +2140,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
               </Fragment>
             ),
         )}
+        {game.trove && <Rules trove={game.trove} />}
       </h2>
       {discards && (
         <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">

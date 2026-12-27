@@ -116,9 +116,6 @@ const provoked = (g: Game, seat: number, r: Resource) => {
 };
 /** The most `r` Outrage would cost a Rival, less twice what it would cost `seat`. */
 const outrageous = (g: Game, seat: number, r: Resource) => Math.max(...g.players.filter((q) => q.seat !== seat).map((q) => provoked(g, q.seat, r))) - 2 * provoked(g, seat, r);
-/** Whether to seize with the Seizing card: it costs nothing now, and a card left in hand declares an ambition we lead. */
-const seizable = (g: Game, seat: number, r: Resource) =>
-  provoked(g, seat, r) === 0 && g.markers.some((m) => !m.box) && g.players[seat].hand.some((c) => g.declarables(c).some((a) => ahead(g, seat, a) && !inverted(g, seat, a)));
 
 const top = (g: Game) => g.stack[g.stack.length - 1];
 
@@ -262,6 +259,12 @@ export const STEPS = {
    * Ancient Prophecy for Keeper over Tyrant: +0.6 to +5.5 at 4. Emperor's Writ and Glass Diadem
    * lost points at every threshold tried, and Crafty gained none.
    * A raid steals only an artifact in `LOOT`: +0.8, +1.3 and +1.5 (7,000 to 25,000 games each).
+   *
+   * The Fated Leaders' choices, on paired deals with that leader in play, at 4, 3 and 2 players (1,500 to
+   * 4,900 games each). Seizing with the Seizing card when that Outrage costs nothing: +2.9, +4.2 and +3.9
+   * points over never. Every Material and Fuel into Captives on a declaration: +1.5, +0.8 and +1.4 over
+   * only for Tyrant, and never lost 3.8 at 4. Starting the Doctrine on Zeal: +2.5, +3.2 and +1.4 over
+   * Wisdom. Which Seizing card comes next made no difference, and neither did Calculating.
    */
   trove(g, d) {
     if (!g.trove) return undefined;
@@ -272,7 +275,7 @@ export const STEPS = {
       best(d, "gather", () => 0) ??
       best(d, "creed", (c) => (c.side === "zeal" ? 1 : 0)) ??
       best(d, "stoke", (c) => outrageous(g, seat, c.resource)) ??
-      (t.t === "seize" ? best(d, "outrage", (c) => (seizable(g, seat, c.resource) ? 1 : null)) : undefined) ??
+      (t.t === "seize" ? best(d, "outrage", (c) => (provoked(g, seat, c.resource) ? null : 1)) : undefined) ??
       best(d, "slip", (c) => (t.t === "gathering" ? 3 * c.card.pips + c.card.number : low(c.card))) ??
       best(d, "prophesy", (c) => (c.ambition === "keeper" ? 1 : 0)) ??
       best(d, "inquire", (c) => (g.players[c.of].hand.length > 1 && c.suit === "aggression" ? g.players[c.of].hand.length : null)) ??
@@ -307,11 +310,9 @@ export const STEPS = {
           case "KA10":
             return 1;
           case "FL14":
-            return declared(g).includes("tyrant") ? c.count! + c.fuel! : null;
-          case "LEAD26":
-            return null;
+            return c.count! + c.fuel!;
           default:
-            return null; // KA08, KA11
+            return null; // KA08, KA11, LEAD26
         }
       })
     );

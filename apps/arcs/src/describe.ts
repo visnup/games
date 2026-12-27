@@ -4,8 +4,8 @@ import { courtName } from "./court.ts";
 import { B_FATES, C_FATES, CAMPAIGN_CARDS, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
-import { type Choice, type Game, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
-import { ARTIFACTS, VAULTS_LEADERS } from "./artifacts.ts";
+import { type Choice, CRATES, type Game, keysOf, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
+import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE } from "./map.ts";
 
@@ -71,7 +71,7 @@ const NAMED = NAMES as Record<string, string>;
 export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
 
 /** A leader's, artifact's or lore card's name. A two-sided card goes by its front. */
-export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ARTIFACTS, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
+export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEALOTS, ...ARTIFACTS, ...SUPPORT, ...LORE].find((c) => c.id === id)?.name ?? NAMED[id] ?? NAMED[`${id}A`] ?? id;
 
 /** A Court card's name by id, from wherever it is in `g`. */
 const named = (g: Game, id: string) => faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
@@ -132,6 +132,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   reap: (t, g) => [`${t.r === "relic" ? "Crystal Egg" : "Soul Waters"}: ${t.n} of ${g.chapter} left`, `Take no more ${t.r}`],
   repatriate: (t) => [`Glass Diadem: return ${t.n} more`, ""],
   keep: ["Jade Box: keep which resource?", ""],
+  creed: ["Flip the Doctrine to a side", ""],
+  stoke: ["Place a Seizing card", ""],
   tithe: ["Discard a resource", ""],
   inquire: ["Prescient: ask for a card?", "Ask for nothing"],
   yield: (t, _, who) => [`Give ${who(t.to)} a card`, ""],
@@ -333,7 +335,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   nurture: /^(Nurture my city at) (.*)$/,
   offer: /^(Propose to .*, giving) (.*)$/,
   outfit: [/^Place a (.*) as (.*)$/, "Place as $2", "$1"],
-  outrage: [/^(.*) Outrage$/, "Outrage", "$1"],
+  outrage: [/^(?!Seize)(.*) Outrage$/, "Outrage", "$1"],
   parade: /^(Parade ships to) (.*)$/,
   passage: /^(Open the Twisted Passage at) (.*)$/,
   pilfer: [/^Steal (.*) from (.*?)( ⚷+)$/, "Steal from $2", "$1$3"],
@@ -392,6 +394,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   station: /^(Place a ship at) (.*)$/,
   steal: [/^Steal (.*?) from (.*?)( ⚷+)?$/, "Steal from $2", "$1$3"],
   stipend: [/^Take (.*) from the Imperial Trust$/, "Take from the Imperial Trust", "$1"],
+  stoke: [/^Place (.*) Seizing$/, "Place the Seizing card of", "$1"],
   stow: /^(Place .* on|Keep .* in) (.*)$/,
   summon: /^(Demand) (.*)$/,
   swap: /^(Swap .* for .*'s) (.*)$/,
@@ -402,7 +405,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   toss: /^(Discard) (.*)$/,
   trade: [/^Trade (.*) at (.*)$/, "Trade at $2", "$1"],
   upgrade: [/^Build a (.*) as (.*)$/, "Build as $2", "$1"],
-  use: /^(Add to Jade Box:|Discard Glass Diadem to return pieces from|Recruit a damaged ship at|Return Rival agents from|Replace .* at|Place .* at|Discard .* to score|Hijack: steal 1 weapon from|Whisper: capture an agent of) (?!second place)(.*)$/,
+  use: /^(Add to Jade Box:|Put in my Captives:|Discard Glass Diadem to return pieces from|Recruit a damaged ship at|Return Rival agents from|Replace .* at|Place .* at|Discard .* to score|Hijack: steal 1 weapon from|Whisper: capture an agent of) (?!second place)(.*)$/,
   withdraw: /^(Return) (.*)$/,
   witness: /^(Move a Witness from .* to) (.*)$/,
   worship: /^(Give up my city at) (.*)$/,
@@ -529,9 +532,14 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (k && c.slot === WELL) return `Steal a psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
       if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
+      if (c.slot >= CRATES) return `Steal ${g.loot(c.from, c.slot)} from ${who(c.from)}'s Captives`;
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;
     case "pilfer":
-      return `Steal ${cardTitle(c.artifact)} from ${who(c.from)}${keys(g, 3)}`;
+      return `Steal ${cardTitle(c.artifact)} from ${who(c.from)}${keys(g, keysOf(c.artifact))}`;
+    case "creed":
+      return `Flip the Doctrine to ${c.side}`;
+    case "stoke":
+      return `Place ${c.resource} Seizing`;
     case "keep":
       return `Keep ${c.resource}`;
     case "gather":
@@ -543,9 +551,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "prophesy":
       return `Write down ${c.ambition}`;
     case "inquire":
-      return `Ask ${who(c.of)} for ${c.suit ?? `a ${c.number}`}`;
+      return `Ask ${who(c.of)} for ${c.suit === "zeal" ? "a Faithful card" : (c.suit ?? `a ${c.number}`)}`;
     case "repatriate":
-      return `Return ${c.piece === undefined ? `a Captive of ${who(c.owner)}` : trophy(g, c.piece, c.owner, who)}`;
+      return `Return ${c.crate ? `${c.crate} in Captives` : c.piece === undefined ? `a Captive of ${who(c.owner)}` : trophy(g, c.piece, c.owner, who)}`;
     case "take":
       return `Take ${g.players[c.from].guild[c.card].name} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
     case "discard":
@@ -651,6 +659,12 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
           return g.artifact("KA10")!.shown ? `Add ${g.chapter} to it` : `Reveal it to add ${g.chapter}`;
         case "KA11":
           return `Discard Glass Diadem to return pieces from ${who(c.target!)}`;
+        case "FL14":
+          return `Put in my Captives: ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}`;
+        case "LEAD26": {
+          const { name, suit } = g.players[seat].guild[c.target!];
+          return `Discard ${name} to gain 3 ${suit}`;
+        }
         case "KC24":
           return `Discard ${card} to gain resources and declare`;
         default:
@@ -658,7 +672,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       }
     }
     case "captive":
-      return `Return a Captive of ${who(c.owner)}${c.resource ? ` for ${c.resource}` : ""}`;
+      return `Return ${c.crate ? `a Captive ${c.crate}` : `a Captive of ${who(c.owner)}`}${c.resource ? ` for ${c.resource}` : ""}`;
     case "abduct":
       return `Capture agents from ${courtTitle(g, g.court[c.card].card)}`;
     case "trade":
@@ -687,7 +701,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "cluster":
       return `Cluster ${c.cluster + 1}`;
     case "outrage":
-      return `${c.resource} Outrage`;
+      return `${g.stack.at(-1)?.t === "seize" ? "Seize the initiative for " : ""}${c.resource} Outrage`;
     case "liberate": {
       const owner = g.buildings[c.system][c.slot]?.owner ?? seat;
       return `Return ${owner === seat ? "my" : `${who(owner)}'s`} city at ${at(c.system)}`;
@@ -1160,7 +1174,7 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

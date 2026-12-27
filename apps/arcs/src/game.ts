@@ -31,9 +31,9 @@ const TITHES: Record<Mode, string> = { copy: "LEAD18", pivot: "LEAD21", surpass:
 /** The artifacts that make a Rival who declares these use the lowest marker. */
 const HUMBLES: Record<string, Ambition[]> = { KA05: ["keeper"], KA06: ["empath"], KA11: ["warlord", "tyrant"] };
 /** The keys that steal artifact `id`. */
-const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
+export const keysOf = (id: string) => (id === "KA12" ? 1 : 3);
 /** Steal slots from here on are the Material and Fuel in Captives (Evergreen Vaults). */
-const CRATES = 7;
+export const CRATES = 7;
 const LORE_ID = /^L\d/;
 /** Assault faces that differ, for Seeker Torpedoes' rerolls. */
 const ASSAULT = [0, 1, 2, 4, 5];
