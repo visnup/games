@@ -1200,6 +1200,11 @@ function Seats({
                         <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
                       )}
                       {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
+                      {id === "HE07" && game instanceof Campaign && game.duty && (
+                        <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip={`Tucked here: ${game.duty.map((c) => c.name).join(", ") || "none"}`}>
+                          {game.duty.length ? <Stock rs={game.duty.map((c) => c.suit!)} /> : <span className="opacity-50">—</span>}
+                        </span>
+                      )}
                       {id === "F503" && game instanceof Campaign && <Hearth game={game} seat={p.seat} />}
                       {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && <Rubble game={game} />}
                       <Kept game={game} id={id} />
@@ -1921,7 +1926,33 @@ function printed(game: Game, card: { id: string; print?: string; name: string; t
 
 /** The rules booklet's cards by the type printed on them, the Edicts in the order they resolve. The Laws row takes the rest. */
 const BOOKLET = {
-  Edicts: new Set(["F113", "F124", "F123", "F521", "F2405", "F318", "F215", "F226", "F1509", "F1510", "F413", "F703", "F1412", "F1703", "F1903", "F619", "F1619", "F1805", "F821", "F827"]),
+  Edicts: new Set([
+    "F113",
+    "F124",
+    "F123",
+    "F521",
+    "F2405",
+    "F318",
+    "F215",
+    "F226",
+    "F1509",
+    "F1510",
+    "F413",
+    "F703",
+    "F1412",
+    "F1703",
+    "F1903",
+    "F619",
+    "F1619",
+    "F1805",
+    "F821",
+    "F827",
+    "HE02",
+    "HE03",
+    "HE04",
+    "HE05",
+    "HE06",
+  ]),
   Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514"]),
   Laws: new Set<string>(),
 };

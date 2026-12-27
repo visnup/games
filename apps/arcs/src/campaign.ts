@@ -866,6 +866,8 @@ export class Campaign extends Game {
     g.broken = this.broken.slice();
     g.rubble = this.rubble.slice();
     g.untucked = this.untucked.slice();
+    g.duty = this.duty && this.duty.slice();
+    g.callings = { ...this.callings };
     g.flagship = this.flagship.map((f) => f && { system: f.system, upgrades: f.upgrades.map((x) => x && { ...x }), armor: f.armor.map((x) => x && { ...x }) });
     return g;
   }
@@ -1578,7 +1580,7 @@ export class Campaign extends Game {
   /** One of `calls`. */
   answer(t: Extract<Task, { t: "heed" }>, at: number) {
     const p = this.players[t.seat];
-    t.done.push(at);
+    t.done = [...t.done, at];
     if (t.card === "HE10") {
       p.agents--;
       this.court[at].agents[t.seat]++;
@@ -4180,7 +4182,7 @@ export class Campaign extends Game {
 
   apply(c: Choice) {
     const t = this.stack.at(-1)!;
-    if (t.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
+    if (t?.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
     const n = this.n;
     switch (c.kind) {
       case "mulligan": {

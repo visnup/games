@@ -82,6 +82,13 @@ const KIT: Record<string, string[]> = {
   "Comms Jamming": ["SP02"],
   Spies: ["SP03"],
   "Spymaster - Act III objective": ["SP09B"],
+  "Herald - Act III objective": ["HE01B"],
+  "Herald of the Emperor": ["HE02"],
+  "Herald of the Lowly": ["HE03"],
+  "Herald of the Mighty": ["HE04"],
+  "Herald of the Chosen": ["HE05"],
+  "Herald of the Founders": ["HE06"],
+  "The Herald's Duty": ["HE07"],
 };
 const kit: Record<string, { name: string; text: string }> = {};
 for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^### /m).slice(1)) {

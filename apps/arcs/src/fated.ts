@@ -3,6 +3,7 @@ import { type Campaign, type Deal, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { dealtIn } from "./fates.ts";
+import { HERALDS } from "./halls.ts";
 import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
@@ -1483,7 +1484,7 @@ const kit: Step = (g, d) => {
       return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
-/** The Boss and the Spymaster, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+/** The Boss, the Spymaster, and the Herald, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
   const threat = (seat: number) => c.players[seat].power;
@@ -1493,6 +1494,11 @@ const halls: Step = (g, d) => {
   return (
     (mine && c.players[d.seat].agents > 1 ? best(d, "infiltrate", (o) => threat(o.from) - (c.players[o.from].guild[o.card].keys ?? 0)) : undefined) ??
     best(d, "expose", (o) => threat(o.of)) ??
+    // the Herald gives a card that lists an ambition its new holder leads in
+    best(d, "entrust", (o) => (c.places(HERALDS[o.card])[o.to] === 1 ? 10 : 0) + c.count(HERALDS[o.card], c.players[o.to]) + (o.to === d.seat ? 0.5 : 0)) ??
+    best(d, "proclaim", (o) => ["HE02", "HE03", "HE06", "HE04", "HE05"].indexOf(o.edict)) ??
+    first(d, "heed") ??
+    (c.stack.at(-1)?.t === "heed" ? (best(d, "influence", () => 0) ?? best(d, "build", () => 0)) : undefined) ??
     best(d, "heist", (o) => +(c.players[o.from].guild.some((x) => x.spy === d.seat) === o.first)) ??
     first(d, "ambush") ??
     best(d, "mug", (o) => threat(o.of)) ??
@@ -1523,7 +1529,7 @@ Object.assign(FATED, {
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
-FATED.halls = picking(["infiltrate", "expose", "heist", "ambush", "mug", "surrender", "clash"], halls);
+FATED.halls = picking(["infiltrate", "expose", "entrust", "proclaim", "heed", "heist", "ambush", "mug", "surrender", "clash"], halls);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

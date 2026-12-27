@@ -198,6 +198,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   mob: (t, g, who) => [`Mob Captain: ${who(t.by)} is securing ${courtTitle(g, g.court[t.card].card)}`, "Let them secure it"],
   expose: ["Expose a Rival's Spies?", "Expose nobody"],
   jam: ["Comms Jamming", "Keep it"],
+  heed: (t) => [`${t.card === "HE10" ? "The Monarch" : "The Warrior"}`, t.card === "HE10" ? "Influence nothing" : "Build nothing"],
   heist: ["Spies steal Sworn Guardians: in which order?", ""],
   mug: (t) => [`Clash: ${t.hits} hit${t.hits === 1 ? "" : "s"} left`, ""],
   surrender: ["Clash: who takes my agents?", ""],
@@ -292,6 +293,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   claim: /^(Claim) (.*)$/,
   clash: /^(Clash at) (.*)$/,
   mug: /^(Take an agent of) (.*)$/,
+  entrust: /^(Give .*?) (The .*)$/,
   infiltrate: /^((?:Place|Spend .* to place) a Spy on) (.*)$/,
   clue: /^(Uncover a clue with) (.*)$/,
   cluster: /^(Cluster) (.*)$/,
@@ -990,6 +992,12 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Expose ${who(c.of)}'s Spies`;
     case "jam":
       return "Bar the Imperial Council and event cards this round, then resolve a Crisis";
+    case "entrust":
+      return `Give ${c.to === seat ? "myself" : who(c.to)} ${CAMPAIGN_CARDS.get(c.card)!.name}`;
+    case "proclaim":
+      return `Proclaim ${kitCard(c.edict)!.name}`;
+    case "heed":
+      return c.card === "HE10" ? "Influence every card in the Court" : "Build a ship at each of my starports";
     case "heist":
       return c.first ? `Steal ${who(c.from)}'s Sworn Guardians first` : `Steal ${who(c.from)}'s Sworn Guardians last`;
     case "ambush":
@@ -1148,6 +1156,8 @@ const SAID: Partial<Record<Choice["kind"], string>> = {
   tax: "taxes",
   secure: "secures",
   clash: "clashes",
+  entrust: "gives",
+  proclaim: "proclaims",
   ransack: "secures",
   lead: "declares",
   declare: "declares",
@@ -1211,7 +1221,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|SP\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|SP\d\d|HE\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

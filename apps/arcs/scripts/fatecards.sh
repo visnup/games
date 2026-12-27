@@ -17,3 +17,6 @@ fate 3 29
 for n in 2 3 5 6 7 8 11; do cut Spymaster $((n - 1)) "SP$(printf %02d "$n")"; done
 cut "Spymaster Backs" 0 SP01B
 cut "Spymaster Backs" 8 SP09B
+fate 5 31
+for n in 2 3 4 5 6 7 8 9 10 11 12 13; do cut Herald $((n - 1)) "HE$(printf %02d "$n")"; done
+cut "Herald Backs" 0 HE01B

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { save } from "./board.ts";
 
 process.env.KIT = "1";
 process.env.HALLS = "1";
@@ -625,6 +626,8 @@ const declares = (g: G) => {
 
 test("HE01 Herald setup: six Guild cards under the Duty, and the Herald picks the edict on top", () => {
   const g = start("F31", 3);
+  assert.equal(describe(g, 0, { kind: "entrust", card: "HE08", to: 0 }), "Give myself The Builder");
+  assert.equal(describe(g, 0, { kind: "proclaim", edict: "HE04" }), "Proclaim Herald of the Mighty");
   assert.deepEqual([tucked(g).length, g.crier.length, g.objective[0], g.players[0].lore.includes("HE07")], [6, 5, 14, true]);
   g.stack = [{ t: "endChapter" }, { t: "proclaim", seat: 0 }];
   assert.deepEqual(g.decision()!.seat, 0);
@@ -828,6 +831,26 @@ test("HE07: a Spy on a Herald Guild goes home when the card returns", () => {
   while (g.decision()!.options[0].kind !== "proclaim") g.apply(g.decision()!.options[0]);
   assert.deepEqual([g.spies, g.duty!.every((c) => c.spy === undefined && c.suit), g.moles(2)], [0, true, 0]);
   assert.ok(g.players[2].agents >= agents);
+});
+
+test("the new Fates: playing on from a clone leaves the campaign it came from alone", () => {
+  let heralds = 0;
+  let spies = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const g = new Campaign({ players: 2 + (seed % 3), rng: mulberry32(seed), kit: true, halls: true });
+    for (let d = g.decision(), n = 0; d; d = g.decision(), n++) {
+      if (n % (g.spies ? 5 : 40) === 0) {
+        heralds += +!!g.duty;
+        spies += g.spies;
+        const before = save(g);
+        const c = Object.assign(g.clone(), { rng: mulberry32(n) });
+        for (let k = 0, e = c.decision(); e && k < 60; k++, e = c.decision()) c.apply(e.options[Math.floor(c.rng() * e.options.length)]);
+        assert.equal(save(g), before, `seed ${seed}, decision ${n}`);
+      }
+      g.apply(d.options[Math.floor(g.rng() * d.options.length)]);
+    }
+  }
+  assert.ok(heralds > 20 && spies > 20, `${heralds} boards with the Herald, ${spies} Spies`);
 });
 
 test("the new Fates: random campaigns play all three Acts, and every piece stays accounted for", () => {

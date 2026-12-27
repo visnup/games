@@ -43,7 +43,7 @@ Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, 
 | Boss      | II, III  | 13        | Nothing. It's in                                                                                        |
 | Spymaster | II, III  | 12        | Nothing. It's in                                                                                        |
 | Machine   | III      | 7         | Cards tucked for new Machine action cards, an extra action on others' plays                             |
-| Herald    | III      | 15        | Forced declarations, Guild cards handed out by an edict                                                 |
+| Herald    | III      | 15        | Nothing. It's in                                                                                        |
 
 A card with two sides counts once per side.
 

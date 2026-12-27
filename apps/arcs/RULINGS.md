@@ -571,6 +571,18 @@ The Spymaster:
 - **Finder.** Its own Relic counts as a suit its holder has. A card with a Spy doesn't.
 - **Info Dealer.** Spies pay in place of Favors of the Rival whose cards they're on, and one deal can take both. The Spies go back to the caller's supply. They count as Favors for nothing else.
 
+The Herald:
+
+- **The edict.** One Herald edict is in force at a time, and the others do nothing. It resolves each time the Edicts resolve, last (its number is 95). The Herald picks the tucked card, and the Rival when there's a choice. With no card tucked or nobody to give it to, nothing happens.
+- **Who gets the card.** Herald of the Emperor: any Rival who's a Regent, the First Regent included. Lowly and Mighty say "the player", so that can be the Herald. A tie goes to the earliest in turn order from the initiative (rule 22.1.1).
+- **Cleanup.** It comes after scoring, so the cards still count for that chapter's wins. The Herald chooses the edict it adds. The card doesn't say who does. That one is our reading, from the setup, where the Herald chooses.
+- **The Herald's Duty.** A Herald Guild that's discarded or buried goes back under it. A scrapped one is gone. One that another player takes stays with them.
+- **When taken.** It fires on the edict's gift, a steal, and a trade. The FAQ counts giving and stealing as taking.
+- **The Monarch and the Warrior.** All or nothing ("not fewer"). A player short of agents or ships places all they have, where they choose (rule 22.3.4). The Warrior's builds follow the Build action's limits: one ship a starport each turn, damaged where a Rival controls.
+- **"You must declare … if able."** It applies to the lead card's declaration. Any lead card will do, a Faithful one included, and the zero marker still goes on it. The player may still pass. An ambition that's already declared is declared again. With two of the cards, the player picks one. A player with no marker Available, or whom an oath bars, isn't able. Edenguard can stand in for Tycoon, as it does for any declaration.
+- **The Galactic Bards.** Seizing the initiative with them forces nothing. The judge thought it would. We read "ignoring your card number" as tying the duty to the card the player leads.
+- **The objective.** It advances for any player's win, the Herald's included, once a win. A win in Edenguard isn't one the Builder or the Explorer lists. A tie for first isn't a win (rule 12.5.2).
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
