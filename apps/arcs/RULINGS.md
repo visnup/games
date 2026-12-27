@@ -563,9 +563,9 @@ The Spymaster:
 - **Secret War in the Court.** A free Spy may go on a card of any suit. Infiltrate is still once a Prelude.
 - **Expose.** It follows any seize, a card's included. Taking the initiative by Surpassing isn't a seize (rule 5.3.1: "give the initiative"). Each holder rolls for the Spies on their own cards. A Regent may take a Regent's Spy as a Trophy.
 - **The Crisis.** It resolves with the Fate Crises, before the Court's. Each Spy's owner steals, and the Spy goes back to its owner's supply. The player with initiative orders the steals. The engine asks only when a Spy is on Sworn Guardians, since no other order matters.
-- **A Spy whose card leaves.** It goes home when its owner takes the card, and when the card is buried or scrapped. When someone else takes the card, the Spy stays on it. The user hasn't ruled on the Act II Resolution's steal: the engine sends that Spy home too.
+- **A Spy whose card leaves.** It goes home when its owner takes the card, and when the card is buried or scrapped. When someone else takes the card, the Spy stays on it. A Spy whose card returns to the Court goes home too. Players on Buried Giant's Discord read both the same way (#arcs-discussion, 2026-11-25). They argued it from the words. Nobody official has ruled. The user hasn't ruled on the Act II Resolution's steal: the engine sends that Spy home too.
 - **Protected cards.** Neither the Crisis nor the Resolution steals them (rule 13.1.1).
-- **Comms Jamming.** "Resolve a Crisis" is the whole Crises step, with a new roll. The engine doesn't offer it when passing ends the chapter. A player with only event cards sits the round out.
+- **Comms Jamming.** "Resolve a Crisis" is the whole Crises step, with a new roll. The engine doesn't offer it when passing ends the chapter. A player with only event cards sits the round out. The one answer on Discord agrees: "forced to pass" (#arcs-discussion, 2026-11-21). Another player there noted that the rules only let the lead player pass.
 - **The objective.** A tie for first isn't a win (rule 12.5.2). Two wins count the Spies twice.
 - **Whisperers.** The Rival needs an agent in their supply. The judge would allow a Whisper that captures nothing. The user ruled the other way on Abduct.
 - **Finder.** Its own Relic counts as a suit its holder has. A card with a Spy doesn't.
