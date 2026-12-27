@@ -2104,8 +2104,8 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           })}
         </ul>
       )}
-      {/* 6 cards or more wrap to two rows, never narrower than 4 across */}
-      <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${Math.max(4, cards < 6 ? cards : Math.ceil(cards / 2))}, minmax(0, 1fr))` }}>
+      {/* 5 cards wrap to 3 and 2, 6 to 3 and 3, 7 to 4 and 3 */}
+      <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${cards > 4 ? Math.min(4, Math.ceil(cards / 2)) : Math.max(3, cards)}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
           const face = card.kind === "council" && game instanceof Campaign ? { id: game.session ? "AID01A" : "AID01B" } : card;
           const { image, text } = printed(game, { ...card, ...face });
@@ -2171,7 +2171,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
         {top && (
           <li className="flex min-w-0 flex-col gap-1 text-center text-xs">
             <img src={top.image} alt={top.text} data-tip={top.text} data-card={top.image} className="aspect-[744/1039] w-full rounded-[6%/4.3%]" />
-            <span className="opacity-75">Top of the deck</span>
+            <span className="opacity-75">Top of deck</span>
           </li>
         )}
       </ul>
