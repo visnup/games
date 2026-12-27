@@ -14,7 +14,7 @@ import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts"
 import { goals, objective } from "./goals.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
-import { dice } from "../dice.ts";
+import { dice, type Tally as Rolled, tally } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, systems, unsaid } from "../describe.ts";
 import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
@@ -51,7 +51,7 @@ type Pick = {
   act: number;
   chapter: number;
   hand: number;
-  /** What its dice came to, once no reroll is left. */ roll?: Face;
+  /** What its dice came to, once no reroll is left. */ roll?: Rolled;
   /** The hits an intercept in it would land. */ intercept?: number;
 };
 
@@ -217,10 +217,11 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
       // what follows from each pick: dice, hits, captures, scoring
       live.log ??= (line) => {
         const p = out.at(-1);
+        if (p && live.battle && /^\d battles /.test(line)) {
+          p.roll = tally(out, live);
+          line = line.replace(/\{.*/, JSON.stringify(p.roll));
+        } else if (p && live.battle && line.startsWith("die ")) p.intercept = live.interception();
         p?.lines.push(line);
-        if (!p || !live.battle) return;
-        if (line.startsWith("die ")) p.intercept = live.interception();
-        else if (/^\d battles /.test(line)) p.roll = { ...live.battle.roll };
       };
       const act = g instanceof Campaign ? g.era : 0;
       out.push({ seat: d.seat, choice, text: (d.seat !== seat && faceDown(g, choice, seat, who)) || describe(g, d.seat, choice, who), lines: [], act, chapter: at.chapter, hand: at.hand });
@@ -430,6 +431,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const stays = useMemo(() => rolling && resting(rerun(people, saved.log.slice(0, at + 1), earlier)), [rolling, people, saved.log, at, earlier]);
   const landed = !rolling && viewing === null && resting(replayed);
   const threw = landed ? picks.findLastIndex((p, k) => k < at && p.lines.some((l) => l.startsWith("die "))) : at;
+  /** What the battle under way has rolled so far. */
+  const rolled = replayed.game.battle?.rolled ? picks.slice(0, at).findLast((p) => p.roll)?.roll : replayed.game.battle?.roll;
   /** The middle of the map that's in view, above the box. */
   const middle = (): [number, number] => {
     const map = frame.current!.getBoundingClientRect();
@@ -574,7 +577,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
             </button>
           )}
         </div>
-        {open && viewing === null && !game.over && !scoring && !mine && game.battle && <Fight game={game} who={who} />}
+        {open && viewing === null && !game.over && !scoring && !mine && game.battle && <Fight game={game} who={who} roll={rolled!} />}
         {viewing !== null ? (
           <>
             <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
@@ -654,7 +657,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
             seizing={seizing === n}
             hints={saved.hints !== false}
             lay={(at, dice) => setLaid({ n, at, dice })}
-            battle={game.battle && <Fight game={game} who={who} at={hitting(mine) ? game.battle.rolled : undefined} />}
+            battle={game.battle && <Fight game={game} who={who} roll={rolled!} at={hitting(mine) ? game.battle.rolled : undefined} />}
           />
         ) : (
           <div className={`flex flex-wrap items-center gap-2 ${pad}`}>
@@ -681,7 +684,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
         <Roll
           dice={rolling ? thrown : landed ? dice(picks, threw) : spread(laid!.dice)}
           rolled={rolling || landed ? threw : undefined}
-          roll={landed ? replayed.game.battle!.roll : picks[at]?.roll}
+          roll={landed ? rolled : picks[at]?.roll}
           intercept={picks[threw]?.intercept}
           title={rolling && <Named text={`${who(picks[at].seat)}: ${picks[at].text}`} players={game.players.length} who={who} />}
           center={middle}
@@ -2717,8 +2720,8 @@ const Undo = (props: SVGProps<SVGSVGElement>) => (
 const Key = ({ x, y }: { x: number; y: number }) => <KeyIcon x={x - 1.75} y={y - 3.5} width={3.5} height={7} />;
 
 /** The battle under way: who's fighting where, each side's pieces there, and the dice between them once rolled. */
-function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?: Snapshot }) {
-  const { attacker, defender, system: s, roll } = game.battle!;
+function Fight({ game, who, roll, at }: { game: Game; who: (s: number) => string; roll: Face; at?: Snapshot }) {
+  const { attacker, defender, system: s } = game.battle!;
   const p = at ?? pieces(game, s);
   const down = roll.key || roll.building || roll.hit;
   const up = roll.intercept || roll.self;

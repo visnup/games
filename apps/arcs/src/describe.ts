@@ -4,7 +4,7 @@ import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
-import { type Choice, CRATES, type Game, keysOf, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
+import { type Choice, CRATES, type Face, type Game, keysOf, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE, VOID } from "./map.ts";
@@ -1312,13 +1312,14 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (/^\d to \d: \{/.test(line)) return null;
   const battle = line.match(/^(\d) battles (\d) at ([\d.]+): (\{.*\})$/);
   if (battle) {
-    const r = JSON.parse(battle[4]) as Record<string, number>;
+    const r = JSON.parse(battle[4]) as Face & { does?: string };
     const parts = [
       r.hit && `${r.hit} hit${r.hit > 1 ? "s" : ""}`,
       r.building && `${r.building} on buildings`,
       r.key && `${r.key} key${r.key > 1 ? "s" : ""}`,
       r.self && `${r.self} self-hit${r.self > 1 ? "s" : ""}`,
       r.intercept && "intercept",
+      r.does,
     ].filter(Boolean);
     return `${who(+battle[1])} battles ${who(+battle[2])} at ${at(battle[3])} and rolls ${parts.join(", ") || "nothing"}`;
   }
