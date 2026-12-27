@@ -288,7 +288,7 @@ The user confirmed this campaign reading on 2026-12-15:
 
 Act III readings no ruling covers, not yet confirmed by the user:
 
-- Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
+- Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Blight Looms, Blight Panic, Harvest and Spawn scrap one too (F2102: "if you **damage** or **destroy** Blight"). Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
 - Vow of Fairness offers each Trophy and Captive as its own steal for 1 key, beside the raid's other steals. The attacker takes them one at a time in any order (7.7.5: "one at a time"). The Arbiter's limit is the Rival's empty slots when scoring starts.
 - Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions and Dealmakers' Bargain. A ransack takes a card with a token only when the ransacker is the Fief's Lord or a Vassal and destroyed the city in that Fief (F1618: "they can secure a card that has a Court token only if they destroyed a city in the respective Fief"). That sentence adds a condition. It doesn't lift the Lord-or-Vassal limit.
 - The Caretaker's grand ambitions always scrap: their last lore card other than the Golem Hearth, and a Golem they have.
@@ -698,7 +698,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 The second audit added these readings. Nobody has confirmed them:
 
 - Call to Action's Crisis: on a tie for the most resources, the first tied player in turn order draws (rule 22.1.1). Taking the When Secured action discards the card.
-- Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces.
+- Mass Uprising's Crisis destroys damaged ships only, not Flagship pieces or Blight. Blight isn't a ship.
 - The Arbiter gives from the board, the Well and the Hoard. It doesn't give frozen resources: the Arsenal's, the Green Vault's or Merchant League's (rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."). It doesn't give the Trust's or a Cartel's or Monopoly's supply.
 - Breaking Gates counts the Slipstream Drive as used only on the Drive's own Prelude move. A pip's Move uses a starport (20.3.4.3: "Once per turn, in your Prelude, you may Catapult move"). Where a starport could also have launched the Drive's move, the Wraith picks one.
 - An agent on a Rumor, True or False, is a Loyal piece in the Rumor's system, for building and for the Pirate's Haven alike (F1211's FAQ: "Do my agents on Rumor tokens count as Loyal pieces for things like building in the system?" "Yes!").

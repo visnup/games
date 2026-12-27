@@ -43,8 +43,6 @@ I checked this list against the code on 2026-12-22. Everything here is a narrow 
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
    - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
-   - Mass Uprising's Crisis destroys damaged Blight too. The card says "every damaged ship", and `RULINGS.md` says Blight isn't a ship.
-   - Blight Society scraps an agent "once per action, if you damage or destroy Blight" (F2102). Only hits do it (`hit`). Destroying Blight with Blight Looms, Blight Panic or Blight Reapers' Harvest skips it.
    - Resource slots on cards (9.3.1). Run the `ruling` skill on two cases first: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude.
 
 ### Finding bugs

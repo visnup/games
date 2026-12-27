@@ -2117,6 +2117,13 @@ export class Campaign extends Game {
     this.players[by].trophies[owner][k]++;
     this.admiral(by, owner, 1);
   }
+  /** Blight Society: damaging or destroying Blight scraps an agent from the supply, once an action. */
+  cull(by: number) {
+    if (this.culled || !this.knows(by, "F2102") || !this.players[by].agents) return;
+    this.culled = true;
+    this.players[by].agents--;
+    this.eaten[by] = (this.eaten[by] ?? 0) + 1;
+  }
   /** The Admiral: `k` Trophies of `owner`'s that `by` took in battle. */
   admiral(by: number, owner: number, k: number) {
     if (this.fate[by] !== "F7" || !this.regent[by] || !this.battle) return;
@@ -2163,12 +2170,7 @@ export class Campaign extends Game {
       if (at >= 0) c.by = at;
       return;
     }
-    // Blight Society: harming Blight scraps an agent from the supply, once an action
-    if (owner === this.B && by < this.n && !struck && !this.culled && this.knows(by, "F2102") && this.players[by].agents) {
-      this.culled = true;
-      this.players[by].agents--;
-      this.eaten[by] = (this.eaten[by] ?? 0) + 1;
-    }
+    if (owner === this.B && by < this.n && !struck) this.cull(by);
     if (target === "banner") {
       const i = this.tattered.indexOf(s);
       if (i < 0) return void this.tattered.push(s);
@@ -5744,6 +5746,7 @@ export class Campaign extends Game {
       case "purge": {
         const { seat } = t as Extract<Task, { t: "looms" }>;
         this.stack.pop();
+        this.cull(seat);
         for (let s = c.cluster * 4; s < c.cluster * 4 + 4; s++) {
           if (this.wells(seat))
             for (let k = this.damaged[s][this.B]; k > 0; k--) {
@@ -6374,6 +6377,7 @@ export class Campaign extends Game {
     if (c.kind === "harvest") {
       this.damaged[c.system][this.B]--;
       this.blight++;
+      this.cull(seat);
       return this.gain(seat, c.as);
     }
     if (c.kind === "manipulate") {
@@ -6411,6 +6415,7 @@ export class Campaign extends Game {
       return;
     }
     if (c.kind === "spawn") {
+      this.cull(seat);
       const before = this.damaged[c.system][this.B];
       this.fresh[c.system][this.B]--;
       this.damaged[c.system][this.B]++;
@@ -7345,8 +7350,6 @@ export class Campaign extends Game {
             this.perish(o, this.damaged[s][o]);
             this.damaged[s][o] = 0;
           }
-          this.blight += this.damaged[s][this.B];
-          this.damaged[s][this.B] = 0;
         }
         bury();
         return;

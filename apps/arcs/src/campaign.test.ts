@@ -4523,6 +4523,46 @@ test("Rebuke of the Empaths discards Psionic Outrage from the Well of Empathy to
   census(g);
 });
 
+test("Blight Society: destroying Blight with Blight Looms or Harvest scraps an agent, and so does damaging it with Spawn", () => {
+  // "Once per action, if you damage or destroy Blight, scrap 1 Loyal agent from your supply."
+  const scraps = (does: (g: Campaign) => void) => {
+    const g = start();
+    g.grant(0, "F2102");
+    for (let s = 0; s < SYSTEMS; s++) lift(g, s, g.B);
+    [g.fresh[1][g.B], g.damaged[1][g.B], g.damaged[2][g.B]] = [1, 1, 1];
+    g.blight -= 3;
+    const { agents } = g.players[0];
+    does(g);
+    return [agents - g.players[0].agents, g.eaten[0]];
+  };
+  const looms = (g: Campaign) => {
+    g.stack = [{ t: "looms", seat: 0 }];
+    g.apply({ kind: "purge", cluster: 0 });
+  };
+  assert.deepEqual(scraps(looms), [1, 1]);
+  assert.deepEqual(
+    scraps((g) => g.act(0, { kind: "harvest", system: 1, as: TYPE[1]! }, false)),
+    [1, 1],
+  );
+  assert.deepEqual(
+    scraps((g) => g.act(0, { kind: "spawn", system: 1 }, false)),
+    [1, 1],
+  );
+});
+
+test("Mass Uprising: its Crisis destroys every damaged ship, and no Blight", () => {
+  const g = start();
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+  [g.damaged[1][0], g.damaged[1][g.E], g.damaged[1][g.B]] = [1, 1, 1];
+  g.players[0].ships--;
+  g.imperial--;
+  g.blight--;
+  const card = COURT.find((c) => c.id === "BC26")!;
+  g.court.push({ card, agents: [0, 0, 0] });
+  g.crisis(card);
+  assert.deepEqual([g.damaged[1][0], g.damaged[1][g.E], g.damaged[1][g.B]], [0, 0, 1]);
+});
+
 test("Blight Society spends a Psionic from the Well of Empathy too", () => {
   const g = start();
   const p = g.players[0];
