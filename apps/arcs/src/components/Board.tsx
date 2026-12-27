@@ -17,7 +17,7 @@ import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITH
 import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
-import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
+import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
 import { type Past, rerun } from "../past.ts";
@@ -91,7 +91,9 @@ const EMPIRE = "#a58cf0";
 const AMBITION_OF: Record<ResourceType, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
 /** 2 players: the resources on the ambition boxes, the out-of-play planets' in the base game. */
 const removed = (game: Game) =>
-  (game instanceof Campaign ? game.boxed : Array.from({ length: SYSTEMS }, (_, s) => (game.blocked[s] ? game.planet(s) : null))).filter((r) => r !== null).sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
+  (game instanceof Campaign ? game.boxed : Array.from({ length: SYSTEMS }, (_, s) => (game.setup.blocked.includes(cluster(s)) ? TYPE[s] : null)))
+    .filter((r) => r !== null)
+    .sort((a, b) => RESOURCES.indexOf(a) - RESOURCES.indexOf(b));
 
 /** Each seat's Conspiracy token on `set.jpg`: Red, Teal, Gold and White. */
 const PLOTS = [33, 32, 31, 34];
@@ -918,6 +920,7 @@ const Entry = memo(function Entry({
   players,
   who,
   kit,
+  hollow,
   view,
 }: {
   p: Pick;
@@ -928,6 +931,8 @@ const Entry = memo(function Entry({
   players: number;
   who: (s: number) => string;
   kit?: boolean;
+  /** Whether the Void is in play. */
+  hollow?: boolean;
   view: (k: number) => void;
 }) {
   return (
@@ -935,7 +940,7 @@ const Entry = memo(function Entry({
       {back && <Undo className="float-right mt-1 size-3 opacity-40" aria-label="You can take this pick back" />}
       <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}:</span> <WithIcons text={p.text} color={SEATS[p.seat]} />
       {unsaid(p.choice, p.lines)
-        .flatMap((l) => say(l, who, kit) ?? [])
+        .flatMap((l) => say(l, who, kit, hollow) ?? [])
         .map((l, j) => (
           <div key={j} className="pl-3 text-xs font-normal opacity-75">
             <Named text={l} players={players} who={who} />
@@ -1049,6 +1054,7 @@ function Log({
               players={game.players.length}
               who={who}
               kit={(game as Partial<Campaign>).kit}
+              hollow={!!game.feature?.covered}
               view={pick}
             />
           </ol>
@@ -1065,7 +1071,18 @@ function Log({
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {some.toReversed().map(([p, k]) => (
                   <Fragment key={k}>
-                    <Entry p={p} k={k} bold={bold(k)} picked={k === viewing} back={back.includes(k)} players={game.players.length} who={who} kit={(game as Partial<Campaign>).kit} view={pick} />
+                    <Entry
+                      p={p}
+                      k={k}
+                      bold={bold(k)}
+                      picked={k === viewing}
+                      back={back.includes(k)}
+                      players={game.players.length}
+                      who={who}
+                      kit={(game as Partial<Campaign>).kit}
+                      hollow={!!game.feature?.covered}
+                      view={pick}
+                    />
                     {k === left && <li className="flex items-center gap-2 py-1 text-xs opacity-60 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">You left here</li>}
                   </Fragment>
                 ))}
@@ -2120,6 +2137,11 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
               <Fragment key={x.id}>
                 {" · "}
                 <CourtName name={x.name} />
+                {x.id === "void" && (
+                  <span className="ml-1.5 inline-flex gap-2" data-tip="Ships on The Void">
+                    {game.feature!.lost!.map((k, seat) => k > 0 && <Pieces key={seat} color={tint(game, seat)} k={k} kind={shape(game, seat, "ship")} />)}
+                  </span>
+                )}
               </Fragment>
             ),
         )}

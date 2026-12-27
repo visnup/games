@@ -69,7 +69,7 @@ export function census(g: Game) {
     const map = g.fresh.reduce((x, r) => x + r[seat], 0) + g.damaged.reduce((x, r) => x + r[seat], 0);
     // Hated and Decentralized scrap pieces in setup
     const hated = p.leader === "LEAD10" && dealt ? 1 : 0;
-    assert.equal(p.ships + map + held(seat, SHIP), 15 - 2 * hated, `ships of ${seat}`);
+    assert.equal(p.ships + map + held(seat, SHIP) + (g.feature?.lost?.[seat] ?? 0), 15 - 2 * hated, `ships of ${seat}`);
     const cities = g.buildings.flat().filter((b) => b?.owner === seat && b.kind === "city").length;
     assert.equal(p.cities + cities + held(seat, CITY), p.leader === "LEAD13" && dealt ? 3 : 5, `cities of ${seat}`);
     const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
@@ -81,7 +81,7 @@ export function census(g: Game) {
     const spent = g.turn?.spent.filter((x) => x === r).length ?? 0;
     const mythic = g.mythic?.filter((x) => x === r).length ?? 0;
     const total = mythic + spent + g.supply[r] + g.players.reduce((x, p) => x + [...p.slots, ...p.extra].filter((x) => x === r).length, 0);
-    const neutral = g.neutral ? TYPE.filter((t, sys) => t === r && g.blocked[sys]).length : 0;
+    const neutral = g.neutral ? TYPE.filter((t, sys) => t === r && g.blocked[sys] && !g.feature?.covered?.includes(sys)).length : 0;
     assert.equal(total + neutral, 5, `${r}`);
   }
   // Power Struggle waits on its task to reach the discard

@@ -345,7 +345,7 @@ export function Prompt({
     <>
       <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
         <h2 className="label m-0">
-          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, game)}:` : from.length && only ? `Move from ${here} to…` : here} />
+          <WithIcons text={to !== null && moves.length ? `Move from ${here} to ${place(to, game)}:` : from.length && only ? `Move from ${here} to…` : here.replace(/^./, (x) => x.toUpperCase())} />
         </h2>
       </div>
       {to !== null && moves.length ? (

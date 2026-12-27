@@ -24,7 +24,7 @@ export function features(g: Game, seat: number): number[] {
   const best = Math.max(...rivals.map((q) => q.power));
   let [cities, ports, fresh, damaged] = [0, 0, 0, 0];
   const fleet = rivals.map(() => 0);
-  for (let s = 0; s < SYSTEMS; s++) {
+  for (let s = 0; s < (g.feature ? g.fresh.length : SYSTEMS); s++) {
     fresh += g.fresh[s][seat];
     damaged += g.damaged[s][seat];
     rivals.forEach((q, i) => (fleet[i] += g.fresh[s][q.seat] + g.damaged[s][q.seat]));

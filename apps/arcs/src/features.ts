@@ -18,4 +18,9 @@ export const FEATURES: readonly Feature[] = [
     name: "Lost Vaults",
     text: "In **setup**, place a fresh Vault city in one building slot of each planet with no players. Deal out that many random artifacts in a face-up row.\n\nPlayers can **tax** Vaults they control.\n\nIn **battle**, Vaults can be the defender and add to a player's defending pieces.\n\n**Unearth (Build):** Damage a fresh Vault you control to shuffle the artifact row, take a random one, and return the rest to the row, then roll a skirmish die—on a hit, destroy the Vault *(provoking Outrage)*.",
   },
+  {
+    id: "void",
+    name: "The Void",
+    text: "In **setup**, place a Void on a random planet with no players. Set aside the other four.\n\nPlanets covered with Void markers now form a single gate called the **Void**.\n\nThe Void's controller may **tax** it for any resource, once per turn.\n\nShips destroyed in the Void go here *(not Trophies)*.\n\nIn **cleanup**, roll the number die. Place the rolled number of fresh ships of each player from here into the Void. Then, place a Void marker to cover the closest planet to the Void—clockwise on an even roll and counterclockwise on an odd roll. Destroy all buildings on the covered planet.",
+  },
 ];

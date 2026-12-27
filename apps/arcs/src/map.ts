@@ -6,6 +6,8 @@ export const RESOURCES: readonly Resource[] = ["material", "fuel", "weapon", "re
  * `c * 4 + k` its planet `k`, so ids match the setup cards' "cluster.system" names.
  */
 export const SYSTEMS = 24;
+/** The gate that planets under Void markers form, past the map's own systems. */
+export const VOID = SYSTEMS;
 export const name = (s: number) => `${Math.floor(s / 4) + 1}.${s % 4}`;
 export const id = (n: string) => (+n.split(".")[0] - 1) * 4 + +n.split(".")[1];
 export const cluster = (s: number) => Math.floor(s / 4);

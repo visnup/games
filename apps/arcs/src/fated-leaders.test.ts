@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { type Artifact, CREED, ZEALOTS } from "./artifacts.ts";
 import { load, save } from "./board.ts";
 import { AMBITIONS, type Ambition } from "./cards.ts";
+import { say } from "./describe.ts";
 import type { Choice } from "./game.ts";
 import { AGENT, CITY, face, Game, mulberry32, SHIP } from "./game.ts";
 import { RESOURCES, type Resource } from "./map.ts";
@@ -619,4 +620,11 @@ test("random games with all four end with every resource and action card account
     assert.equal(all.length, g.cards().length);
     assert.equal(new Set(all.map((c) => (c.faithful ? `F${c.number}` : `${c.suit} ${c.number}`))).size, all.length);
   }
+});
+
+test("the log names a Faithful card by its side", () => {
+  assert.deepEqual(
+    ["1 reveals 5Wis", "1 reveals 2Zea", "1 reveals 3Agg"].map((l) => say(l, (s) => `P${s}`)),
+    ["P1 reveals 5 wisdom", "P1 reveals 2 zeal", "P1 reveals 3 aggression"],
+  );
 });

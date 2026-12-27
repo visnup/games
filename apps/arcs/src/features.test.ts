@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load, save } from "./board.ts";
+import { describe, row, say } from "./describe.ts";
 import { FEATURES } from "./features.ts";
 import { AGENT, type Choice, CITY, DICE, Game, mulberry32, SHIP } from "./game.ts";
-import { adjacency, cluster, isGate, TYPE } from "./map.ts";
-import { blank, fleet, give, has, held, ids, s, turn } from "./test.ts";
+import { adjacency, cluster, isGate, SYSTEMS, TYPE, VOID } from "./map.ts";
+import { blank, fleet, give, has, held, ids, prelude, s, secure, turn } from "./test.ts";
 
 // Each card's expected values come from its ruling (RULINGS.md, "Reach Features").
 
@@ -363,4 +364,291 @@ test("Psionic Storm cleanup discard: Ancient Holdings' slot too, but not a Guild
   g.trove = { artifacts: [{ id: "KA01", seat: 0, resources: ["psionic"], tucked: [], secret: null, shown: false, adding: false, used: false, scored: [] }], offers: [], stack: [], peeks: [] };
   g.wrap();
   assert.deepEqual([p.slots[6], ids(p), g.trove.artifacts[0].resources], [null, ["BC16"], ["psionic"]]);
+});
+
+/** An empty position where the Void covers `over`, with `lost` ships on its card. */
+function hollow(over: string[], { blocked = [] as number[], roll = 1, lost = [0, 0, 0] } = {}) {
+  const g = start({ id: "void", covered: [], lost }, blocked, roll);
+  g.fresh.push([0, 0, 0]);
+  g.damaged.push([0, 0, 0]);
+  g.buildings.push([]);
+  g.adj.push([]);
+  for (const x of over) g.engulf(s(x));
+  return g;
+}
+const around = (g: Game) => g.adj[VOID].toSorted((a, b) => a - b);
+const drains = (g: Game, seat: number) => g.actions(seat, ["tax"]).filter((c) => c.kind === "tax" && c.system === VOID);
+
+test("The Void setup: one planet in play that no player starts on, and 2-player ambitions don't count it", () => {
+  for (const players of [2, 3, 4, 5])
+    for (let i = 0; i < 40; i++) {
+      const g = new Game({ players, rng: mulberry32(i), feature: "void" });
+      const plain = new Game({ players, rng: mulberry32(i), setup: g.setup });
+      const [at, ...rest] = g.feature!.covered!;
+      assert.ok(TYPE[at] && !g.setup.blocked.includes(cluster(at)) && !g.setup.seats.flat().includes(at) && !rest.length);
+      assert.deepEqual([g.neutral, g.supply, g.feature!.lost], [plain.neutral, plain.supply, Array(players).fill(0)]);
+    }
+});
+
+test("The Void adjacency: what the covered planets bordered, and no other gate", () => {
+  assert.deepEqual(around(hollow(["1.2"])), ["1.0", "1.1", "1.3"].map(s));
+  const g = hollow(["1.2", "2.3"]);
+  assert.deepEqual(around(g), ["1.0", "1.1", "1.3", "2.0", "2.2", "3.1"].map(s));
+  assert.ok(!g.adj[s("1.1")].includes(s("1.3")));
+  for (const x of around(g)) assert.ok(g.adj[x].includes(VOID) && !g.adj[x].includes(s("1.2")) && !g.adj[x].includes(s("2.3")));
+  // a border between two covered planets is inside the Void
+  assert.deepEqual(around(hollow(["2.3", "3.1"])), ["2.0", "2.2", "3.0", "3.2"].map(s));
+});
+
+test("The Void single system: ships in either planet count together, and leave by either's borders", () => {
+  const g = start({ id: "void", covered: [], lost: [0, 0, 0] });
+  for (const rows of [g.fresh, g.damaged]) rows.push([0, 0, 0]);
+  g.buildings.push([]);
+  g.adj.push([]);
+  fleet(g);
+  g.fresh[s("1.1")][0] = 1;
+  g.fresh[s("1.3")][0] = 1;
+  g.damaged[s("1.3")][1] = 1;
+  g.engulf(s("1.1"));
+  g.engulf(s("1.3"));
+  assert.deepEqual(
+    [g.fresh[VOID], g.damaged[VOID], g.fresh[s("1.1")], g.fresh[s("1.3")]],
+    [
+      [2, 0, 0],
+      [0, 1, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+  );
+  turn(g, 0);
+  assert.ok(has(g.actions(0, ["move"]), { kind: "move", from: VOID, to: s("1.2"), fresh: 2, damaged: 0 }));
+  assert.ok(g.actions(0, ["battle"]).some((c) => c.kind === "battle" && c.system === VOID && c.defender === 1));
+});
+
+test("The Void not a planet: no building there without lore", () => {
+  const g = hollow(["3.2"]);
+  fleet(g);
+  g.fresh[VOID][0] = 1;
+  g.players[0].lore = ["L09"];
+  g.players[0].slots[0] = "fuel";
+  turn(g, 0, "construction");
+  assert.ok(!g.actions(0, ["build"]).some((c) => c.kind === "build" && (c.system === VOID || c.system === s("3.2"))));
+});
+
+test("The Void Catapult: it passes through unless a Rival controls it", () => {
+  for (const rival of [0, 3]) {
+    const g = hollow(["1.2"]);
+    fleet(g);
+    g.buildings[s("1.1")][0] = { owner: 0, kind: "starport", damaged: false };
+    g.fresh[s("1.1")][0] = 2;
+    g.fresh[VOID][1] = rival;
+    taxes(g, 0);
+    turn(g, 0, "mobilization");
+    options(g);
+    g.apply({ kind: "move", from: s("1.1"), to: VOID, fresh: 2, damaged: 0 });
+    assert.equal(options(g).some((c) => c.kind === "move" && c.from === VOID && c.to === s("1.3")) && g.stack.at(-1)!.t === "catapult", !rival);
+  }
+});
+
+test("BC08 Gatekeepers: 2 more dice in the Void, and its Prelude places a ship there", () => {
+  const g = hollow(["1.2"]);
+  give(g, 0, "BC08");
+  g.fresh[VOID][0] = 1;
+  assert.equal(g.extraDice(0, VOID), 2);
+  prelude(g, 0);
+  const c = options(g).find((x) => x.kind === "prelude" && x.card === "BC08" && !x.empty)!;
+  g.apply(c);
+  assert.equal(g.fresh[VOID][0], 2);
+  assert.equal(g.fresh[s("4.0")][0], 1);
+});
+
+test("BC26 Mass Uprising: a cluster's ships skip its covered planet, and the Void has no cluster", () => {
+  const g = hollow(["3.1", "4.1"]);
+  fleet(g);
+  secure(g, 0, "BC26");
+  assert.deepEqual(
+    options(g).map((c) => c.kind === "cluster" && c.cluster),
+    [0, 1, 2, 3, 4, 5],
+  );
+  g.apply({ kind: "cluster", cluster: 2 });
+  assert.deepEqual(
+    ["3.0", "3.1", "3.2", "3.3"].map((x) => g.fresh[s(x)][0]),
+    [1, 0, 1, 1],
+  );
+  assert.equal(g.fresh[VOID][0], 0);
+});
+
+test("L08 Gate Ports and L11 Gate Stations: one of each in the whole Void, and its city has no type", () => {
+  const g = hollow(["1.2", "2.3"]);
+  fleet(g);
+  g.fresh[VOID][0] = 2;
+  g.buildings[s("1.1")][0] = { owner: 1, kind: "city", damaged: false };
+  g.players[0].lore = ["L08", "L11"];
+  turn(g, 0, "construction");
+  const raise = (piece: "city" | "starport"): Choice => ({ kind: "build", system: VOID, piece });
+  for (const piece of ["city", "starport"] as const) {
+    assert.ok(has(g.actions(0, ["build"]), raise(piece)));
+    g.act(0, raise(piece));
+    assert.ok(!has(g.actions(0, ["build"]), raise(piece)));
+  }
+  g.act(0, { kind: "tax", system: VOID, slot: 0 });
+  assert.equal(held(g.players[0]), 0);
+  assert.equal(drains(g, 0).length, 5);
+  g.fresh[s("1.1")][1] = 1;
+  g.hop(1, { kind: "move", from: s("1.1"), to: VOID, fresh: 1, damaged: 0 }, false, 0);
+  assert.equal(g.players[0].captives[1], 1);
+});
+
+test("The Void tax: only its controller, for any resource, once a turn, with no Captive, even from an empty supply", () => {
+  const g = hollow(["1.2"]);
+  fleet(g);
+  g.fresh[VOID] = [1, 1, 0];
+  taxes(g, 0);
+  assert.equal(drains(g, 0).length, 0);
+  g.fresh[VOID][0] = 2;
+  g.supply.fuel = 0;
+  assert.deepEqual(
+    drains(g, 0).map((c) => c.kind === "tax" && c.as),
+    ["material", "fuel", "weapon", "relic", "psionic"],
+  );
+  assert.equal(drains(g, 1).length, 0);
+  options(g);
+  g.apply({ kind: "tax", system: VOID, slot: -1, as: "relic" });
+  assert.deepEqual([held(g.players[0], "relic"), g.players[0].captives, drains(g, 0).length], [1, [0, 0, 0], 0]);
+  // L23 lifts the limit on cities, and the Void isn't one
+  g.players[0].lore = ["L23"];
+  g.markers[0].box = "warlord";
+  assert.equal(drains(g, 0).length, 0);
+  g.fresh[VOID] = [0, 2, 0];
+  taxes(g, 1);
+  options(g);
+  g.apply({ kind: "tax", system: VOID, slot: -1, as: "fuel" });
+  assert.deepEqual([held(g.players[1]), drains(g, 1).length], [0, 0]);
+});
+
+test("The Void ships: any ship destroyed there goes to the card, and a building is still a Trophy", () => {
+  const g = hollow(["1.2"]);
+  g.damaged[VOID] = [1, 1, 0];
+  g.buildings[VOID].push({ owner: 1, kind: "starport", damaged: true });
+  g.hit(VOID, 1, "damaged", 0);
+  g.hit(VOID, 0, "damaged", 1);
+  g.hit(VOID, 1, "damaged starport", 0);
+  assert.deepEqual(
+    [g.feature!.lost, g.damaged[VOID]],
+    [
+      [1, 1, 0],
+      [0, 0, 0],
+    ],
+  );
+  assert.deepEqual(
+    [g.players[0].trophies[1], g.players[1].trophies[0]],
+    [
+      [0, 0, 1, 0],
+      [0, 0, 0, 0],
+    ],
+  );
+  assert.deepEqual(
+    g.players.map((p) => p.ships),
+    [15, 15, 15],
+  );
+});
+
+test("L18 Survival Overrides and KA03: ships they destroy in the Void go to the card", () => {
+  const g = hollow(["1.2"]);
+  g.fresh[VOID] = [1, 1, 0];
+  turn(g, 0);
+  g.act(0, { kind: "martyr", system: VOID, owner: 1 });
+  assert.deepEqual([g.feature!.lost, g.players[0].trophies[1][SHIP], g.players[0].ships], [[1, 1, 0], 0, 15]);
+  g.trove = { artifacts: [{ id: "KA03", seat: 0, used: false, resources: [], tucked: [], scored: [], secret: null, shown: false, adding: false }], offers: [], stack: [], peeks: [] };
+  g.damaged[VOID] = [1, 2, 0];
+  g.damaged[s("4.1")][1] = 1;
+  g.wonder({ t: "when", seat: 0, on: "turn" } as never, { kind: "use", card: "KA03" });
+  assert.deepEqual([g.feature!.lost, g.players[0].trophies[1][SHIP], g.players[0].ships], [[2, 3, 0], 1, 15]);
+});
+
+test("Void cleanup: the roll's ships come back fresh, all of them when there are fewer, and the rest wait", () => {
+  const g = hollow(["1.2"], { roll: 4, lost: [2, 5, 0] });
+  g.wrap();
+  assert.deepEqual(
+    [g.fresh[VOID], g.feature!.lost, g.players.map((p) => p.ships)],
+    [
+      [2, 4, 0],
+      [0, 1, 0],
+      [15, 15, 15],
+    ],
+  );
+});
+
+for (const [over, blocked, roll, next] of [
+  [["1.2"], [], 2, "1.3"],
+  [["1.2"], [], 3, "1.1"],
+  [["6.3"], [], 4, "1.1"],
+  [["1.1"], [], 1, "6.3"],
+  [["2.3"], [2], 2, "4.1"],
+  [["1.2", "1.1", "1.3"], [], 6, "2.1"],
+  [["1.2", "1.1", "1.3"], [], 5, "6.3"],
+] as const)
+  test(`The Void closest planet: from ${over.join(", ")}${blocked.length ? " past an out-of-play cluster" : ""}, a ${roll} covers ${next}`, () => {
+    const g = hollow([...over], { blocked: [...blocked], roll });
+    g.wrap();
+    assert.deepEqual(g.feature!.covered, [...over, next].map(s));
+  });
+
+test("Void cleanup: the covered planet's ships join the Void as they are, and its buildings go home with no Trophy, Outrage or Ransack", () => {
+  const g = hollow(["2.3"], { roll: 2 });
+  g.fresh[s("3.1")][0] = 2;
+  g.damaged[s("3.1")][0] = 1;
+  // Cloud Cities builds past the slot
+  g.buildings[s("3.1")] = [
+    { owner: 0, kind: "city", damaged: true },
+    { owner: 1, kind: "city", damaged: false },
+  ];
+  g.buildings[VOID].push({ owner: 2, kind: "city", damaged: false });
+  g.players[0].cities = 4;
+  g.players[1].cities = 4;
+  g.players[1].slots = ["fuel", "relic", "weapon", null, null, null];
+  g.supply.fuel = g.supply.relic = g.supply.weapon = 4;
+  const court = g.court.map((c) => c.card.id);
+  g.wrap();
+  assert.deepEqual([g.fresh[VOID][0], g.damaged[VOID][0], g.fresh[s("3.1")][0]], [2, 1, 0]);
+  assert.deepEqual([g.players[0].cities, g.players[1].cities, g.buildings[s("3.1")].some(Boolean), g.buildings[VOID].length], [5, 5, false, 1]);
+  assert.ok(g.players.every((p) => !p.outrage.length && p.trophies.flat().every((k) => !k)));
+  assert.deepEqual(
+    g.court.map((c) => c.card.id),
+    court,
+  );
+  // the third resource has no slot left
+  while (options(g)[0].kind === "discard") g.apply(options(g)[0]);
+  assert.equal(held(g.players[1]), 2);
+});
+
+test("The Void supply empty: with all five markers down, only the ships come back", () => {
+  const over = ["1.1", "1.2", "1.3", "2.1", "2.2"];
+  const g = hollow(over, { roll: 3, lost: [3, 1, 0] });
+  g.buildings[s("2.3")][0] = { owner: 1, kind: "city", damaged: false };
+  g.wrap();
+  assert.deepEqual([g.feature!.covered, g.fresh[VOID], !!g.buildings[s("2.3")][0]], [over.map(s), [3, 1, 0], true]);
+});
+
+test("a clone's Void is its own", () => {
+  const g = hollow(["1.2"], { roll: 2, lost: [1, 0, 0] });
+  const before = JSON.stringify([g.feature, g.adj, g.blocked, g.fresh]);
+  g.clone().wrap();
+  assert.equal(JSON.stringify([g.feature, g.adj, g.blocked, g.fresh]), before);
+  assert.equal(VOID, SYSTEMS);
+});
+
+test("the Void's words: its place, its taxes on one line, and the log", () => {
+  const g = hollow(["1.2"]);
+  g.fresh[VOID][0] = 1;
+  g.supply.fuel = 0;
+  turn(g, 0, "administration");
+  const who = (x: number) => `P${x}`;
+  assert.deepEqual(
+    drains(g, 0).map((c) => row(c, describe(g, 0, c, who))),
+    ["material", "fuel (supply empty)", "weapon", "relic", "psionic"].map((r) => ["Tax the Void for", r]),
+  );
+  assert.equal(say("0 taxes 7.0", who, false, true), "P0 taxes the Void");
+  assert.equal(say("the Void rolls 4 and covers 1.3", who, false, true), "The Void rolls 4 and covers 1 material");
+  assert.equal(say("0 taxes 7.0", who), "P0 taxes the Twisted Passage");
 });

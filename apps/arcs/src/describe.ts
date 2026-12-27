@@ -7,10 +7,10 @@ import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Game, keysOf, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
-import { cluster, id, TYPE } from "./map.ts";
+import { cluster, id, TYPE, VOID } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". */
-export const place = (s: number, g?: Game) => (s === TWISTED ? "the Twisted Passage" : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
+export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
 export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
@@ -413,7 +413,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
 
 /** The row that an option described as `text` goes in, and its button there. A resource stays lowercase: its icon replaces it. */
 export function row(c: Choice, text: string): [row: string, button: string] | null {
-  const split = ROWS[c.kind];
+  const split = c.kind === "tax" && c.slot < 0 && c.system === VOID ? /^(Tax .* for) (.*)$/ : ROWS[c.kind];
   const [match, words, button] = !split ? [] : split instanceof RegExp ? [split, "$1", "$2"] : split;
   if (!match?.test(text)) return null;
   return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^(?!(material|fuel|weapon|relic|psionic)\b)./, (x) => x.toUpperCase())];
@@ -478,6 +478,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
       const r = c.as ?? g.planet(c.system);
+      if (c.slot < 0 && c.system === VOID) return `Tax the Void for ${r}${g.supply[r!] ? "" : " (supply empty)"}`;
       if (c.slot < 0) return `Tax the Psionic Storm at ${at(c.system)}${g.supply.psionic ? "" : " (supply empty)"}`;
       const whose = owner === undefined ? "an empty slot" : g.ownerless(owner) ? "the Vault" : `${owner === seat ? "my" : "a Rival's"} city`;
       return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (supply empty)"}`;
@@ -1126,8 +1127,9 @@ export function unsaid(c: Choice, lines: string[]): string[] {
 }
 
 /** An engine log line in the site's words, or null for one it leaves out. */
-export function say(line: string, who: (seat: number) => string, kit = false): string | null {
+export function say(line: string, who: (seat: number) => string, kit = false, hollow = false): string | null {
   const title = (id: string) => faithTitle(id) ?? ((kit && kitCard(id)?.name) || (courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id)));
+  const at = (n: string) => (hollow && id(n) === VOID ? "the Void" : place(id(n)));
   // only ever a pick
   if (/^\d (leads|surpass|pivot) /.test(line)) return null;
   // the board throws these
@@ -1144,7 +1146,7 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
       r.self && `${r.self} self-hit${r.self > 1 ? "s" : ""}`,
       r.intercept && "intercept",
     ].filter(Boolean);
-    return `${who(+battle[1])} battles ${who(+battle[2])} at ${place(id(battle[3]))} and rolls ${parts.join(", ") || "nothing"}`;
+    return `${who(+battle[1])} battles ${who(+battle[2])} at ${at(battle[3])} and rolls ${parts.join(", ") || "nothing"}`;
   }
   const intercept = line.match(/^(\d) intercepts for (\d+)$/);
   if (intercept) return `${who(+intercept[1])}'s intercept lands ${intercept[2]} hit${+intercept[2] > 1 ? "s" : ""}`;
@@ -1175,13 +1177,13 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
     .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
-    .replace(/\b\d\.\d\b/g, (n) => place(id(n)))
+    .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
     .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/ (peeks at|asks) (\d)(.*)/, (_, verb, seat, rest) => ` ${verb} ${who(+seat)}${rest.replace(/ (\d)$/, " a $1")}`)
-    .replace(/ reveals (\d)([A-Z][a-z]+)$/, (_, number, suit) => ` reveals ${number} ${SUITS.find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`)
+    .replace(/ reveals (\d)([A-Z][a-z]+)$/, (_, number, suit) => ` reveals ${number} ${([...SUITS, "zeal", "wisdom"] as const).find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`)
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/the Vaults's city/, "the Vault")
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
