@@ -66,6 +66,22 @@ The committed version, 1,000 games each. The last row is the Hard before it, on 
 
 At a 4-player table with three of it, the person's wait between their picks was 0.5 s at the median, 2.5 s at the 90th percentile and 5.0 s at most (3 games, one core of a busy machine).
 
+### A judge that sees artifacts
+
+On 2026-12-26 the judge got a second model for games with artifacts, `artifactFeatures`. It also sees each leader's worth and who holds each artifact. `basevalues.ts --artifacts` makes its rows. I fit it on 176,000 games in five setups, 1.8M rows. On held-out games with artifacts its log loss is 0.013 lower than the first judge's (0.464 against 0.478). In Leaders & Lore it's 0.002 lower, and in the base game 0.001 higher. So only games with artifacts use it. Naming each Court card changed the loss by less than 0.001.
+
+One seat of online Hard with each judge at the same table, the rest Hard without its search. The two swap seats on every deal:
+
+| players | deals | the new judge | the old one | difference |
+| ------- | ----: | ------------: | ----------: | ---------: |
+| 2       | 1,092 |         52.2% |       47.8% | +4.4 ± 2.1 |
+| 3       |   803 |         47.7% |       44.6% | +3.1 ± 2.3 |
+| 4       |   594 |         44.9% |       42.0% | +2.9 ± 2.5 |
+
+Together that's +3.6 ± 1.3 points.
+
+What didn't help: the search always racing Medium's move when it uses a new card changed Hard's pick in 22 of 6,893 decisions that offered one. Racing up to 4 options of every new card changed 134 of 1,283, and Hard playing on from there won no more (+1.1 ± 1.6 points a pick at 2 players, +0.1 ± 2.3 at 4).
+
 ### Before the learned judge
 
 Against a Hard field on 2026-12-06 (1,000 or 2,000 games each):

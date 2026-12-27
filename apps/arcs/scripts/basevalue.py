@@ -4,17 +4,19 @@
 """Fits a base-game value model to `basevalues.ts`'s rows: whether a seat wins, from its numbers as
 a chapter ends. Holds out a tenth of the games, and reports log loss there against a model of
 players, chapter, Power and margin alone. Writes `dataset/basevalue.json`.
-`uv run scripts/basevalue.py`"""
+`uv run scripts/basevalue.py`, or with `-artifacts` for `basevalues.ts --artifacts`'s rows."""
 
 import json
+import sys
 from pathlib import Path
 
 import lightgbm as lgb
 import numpy as np
 
 root = Path(__file__).parent.parent / "dataset"
-names = open(root / "basevalues.csv").readline().strip().split(",")[1:-1]
-rows = np.loadtxt(root / "basevalues.csv", delimiter=",", skiprows=1, dtype=np.float64)
+suffix = sys.argv[1] if len(sys.argv) > 1 else ""
+names = open(root / f"basevalues{suffix}.csv").readline().strip().split(",")[1:-1]
+rows = np.loadtxt(root / f"basevalues{suffix}.csv", delimiter=",", skiprows=1, dtype=np.float64)
 game, X, y = rows[:, 0], rows[:, 1:-1], rows[:, -1]
 held = np.random.default_rng(1).permutation(int(game.max()) + 1)[game.astype(int)] % 10 == 0
 
@@ -38,4 +40,4 @@ for c in range(2, 6):
 gain = model.feature_importance("gain")
 print("gain:", ", ".join(f"{names[i]} {gain[i] / gain.sum():.3f}" for i in np.argsort(-gain)[:14]))
 dump = model.dump_model(num_iteration=model.best_iteration)
-(root / "basevalue.json").write_text(json.dumps({"tree_info": [{"tree_structure": t["tree_structure"]} for t in dump["tree_info"]]}))
+(root / f"basevalue{suffix}.json").write_text(json.dumps({"tree_info": [{"tree_structure": t["tree_structure"]} for t in dump["tree_info"]]}))

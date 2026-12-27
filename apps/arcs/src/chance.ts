@@ -1,10 +1,14 @@
 import { score, unpack } from "kit/trees.ts";
+import { ARTIFACTS } from "./artifacts.ts";
 import { AMBITIONS } from "./cards.ts";
 import { type Game, TARGET } from "./game.ts";
 import { RESOURCES, SYSTEMS } from "./map.ts";
+import artifactModel from "./packed/chance-artifacts.ts";
 import model from "./packed/chance.ts";
+import { WORTH } from "./players.ts";
 
 const forest = unpack(model);
+const artifactForest = unpack(artifactModel);
 
 export const FEATURES = [
   ...["players", "chapter", "power", "margin", "behind", "short", "rivalshort", "leaders", "initiative"],
@@ -51,5 +55,29 @@ export function features(g: Game, seat: number): number[] {
   ];
 }
 
-/** A seat's chance of winning the game, from the board as a chapter starts. `scripts/basevalue.py` fits the model. */
-export const chance = (g: Game, seat: number) => (g.over ? +(g.winner === seat) : 1 / (1 + Math.exp(-score(forest, features(g, seat)))));
+export const ARTIFACT_FEATURES = [...FEATURES, "worth", "rivalworth", ...ARTIFACTS.map((a) => a.id), "rivalartifacts"];
+
+/** A leader's worth to Hard when the model was fit: change `WORTH` for a leader and refit it. */
+const worth = (g: Game, seat: number) => WORTH[g.players[seat].leader!]?.[5 - g.n] ?? 0;
+
+/** `features`, the leaders' worths and who holds each artifact: 1 for `seat`, -1 for a Rival. */
+export function artifactFeatures(g: Game, seat: number): number[] {
+  const artifacts = g.trove?.artifacts ?? [];
+  const rivals = g.players.filter((q) => q.seat !== seat);
+  return [
+    ...features(g, seat),
+    worth(g, seat),
+    Math.max(...rivals.map((q) => worth(g, q.seat))),
+    ...ARTIFACTS.map(({ id }) => {
+      const held = artifacts.find((a) => a.id === id);
+      return held ? (held.seat === seat ? 1 : -1) : 0;
+    }),
+    artifacts.filter((a) => a.seat !== seat).length,
+  ];
+}
+
+/** A seat's chance of winning the game, from the board as a chapter starts. `scripts/basevalue.py` fits the models. */
+export function chance(g: Game, seat: number) {
+  if (g.over) return +(g.winner === seat);
+  return 1 / (1 + Math.exp(-(g.trove ? score(artifactForest, artifactFeatures(g, seat)) : score(forest, features(g, seat)))));
+}
