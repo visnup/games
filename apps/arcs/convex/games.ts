@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { shuffle } from "../src/game.ts";
 import { setups } from "../src/map.ts";
+import { POLITICS } from "../src/politics.ts";
 import { replay, setup, standing, undoTo } from "../src/replay.ts";
 import { ENGINE, extend, FIRST, type Start, startOf, type Stretch, stretchesOf, UPDATED } from "../src/stretches.ts";
 import { internal } from "./_generated/api.js";
@@ -115,18 +116,20 @@ export const start = mutation({
     kit: v.optional(v.boolean()),
     vaults: v.optional(v.boolean()),
     artifacts: v.optional(v.boolean()),
+    politics: v.optional(v.string()),
     split: v.optional(v.boolean()),
     card: v.optional(v.string()),
     hints: v.optional(v.boolean()),
     versions: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, vaults, artifacts, split, card, hints, versions }) => {
+  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, vaults, artifacts, politics, split, card, hints, versions }) => {
     const { db } = ctx;
     const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
     if (seats.length < 2 || seats.length > (campaign ? 4 : 5)) throw new ConvexError(campaign ? "2 to 4 players" : "2 to 5 players");
     if (card && !setups(seats.length).some((s) => s.name === card)) throw new ConvexError("that setup card is for another player count");
     if (lores !== undefined && ![1, 2, 3, 4, 5].includes(lores)) throw new ConvexError("1 to 5 lore cards each");
+    if (politics && politics !== "random" && !POLITICS.some((x) => x.id === politics)) throw new ConvexError("no such Politics card");
     const seed = Math.floor(Math.random() * 2 ** 32);
     const id = await db.insert("games", {
       table,
@@ -136,7 +139,7 @@ export const start = mutation({
       hints,
       versions,
       idle: true,
-      ...(campaign ? { campaign, ...(kit && { kit }) } : { leaders, ...(leaders && { lores, ...(artifacts && { artifacts }) }), ...(vaults && { vaults }), fixed: true, card }),
+      ...(campaign ? { campaign, ...(kit && { kit }) } : { leaders, ...(leaders && { lores, ...(artifacts && { artifacts }) }), ...(vaults && { vaults }), ...(politics && { politics }), fixed: true, card }),
     });
     await play(ctx, (await db.get("games", id))!, { picks: [], bots: [], engines: [] }, []);
     return id;

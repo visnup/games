@@ -9,6 +9,7 @@ import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
 import { setups } from "../map.ts";
+import { POLITICS } from "../politics.ts";
 import { useHydrated } from "./hydrated";
 import { type Level, LEVELS } from "./seats";
 import { useSky } from "./Sky";
@@ -104,7 +105,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { leaders, lores = 1, campaign, kit, vaults, artifacts, split } = settings;
+  const { leaders, lores = 1, campaign, kit, vaults, artifacts, politics, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -247,6 +248,21 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             </select>
           </label>
         )}
+        <label
+          className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75"
+          title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+        >
+          Politics (beta)
+          <select className="rounded-lg bg-white/10 px-2 py-1 text-white" value={(!campaign && politics) || ""} disabled={campaign} onChange={(e) => set({ politics: e.target.value })}>
+            <option value="">Off</option>
+            <option value="random">Random</option>
+            {POLITICS.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name.replace(" Politics", "")}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="mt-2 flex items-center justify-between gap-2 text-sm opacity-75">
           The Blighted Reach
           <input
@@ -300,6 +316,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               kit: campaign && kit,
               vaults: !campaign && vaults,
               artifacts: !campaign && leaders && artifacts,
+              politics: campaign ? undefined : politics,
               split,
               card,
               hints,

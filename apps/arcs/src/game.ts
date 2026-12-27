@@ -457,7 +457,7 @@ export class Game {
   /** The Reach Politics card's id in `POLITICS`. */
   politics: string | null = null;
   /** Court cards Reach Politics scrapped facedown. */
-  dropouts: Court[] = [];
+  dropouts: Court[] | null = null;
   /** Pragmatic Politics: the last card revealed on top of the Court deck, or "" when a shuffle hides it. */
   shown: string | null = null;
   /** Supplicants placed by the lead card this round, which nobody can Surpass. */
@@ -676,7 +676,7 @@ export class Game {
     g.court = this.court.map(({ card, agents }) => ({ card, agents: agents.slice() }));
     g.courtDeck = this.courtDeck.slice();
     g.courtDiscard = this.courtDiscard.slice();
-    g.dropouts = this.dropouts.slice();
+    g.dropouts = this.dropouts && this.dropouts.slice();
     g.faceup = this.faceup.slice();
     g.markers = this.markers.map((m) => ({ ...m }));
     g.surpass = this.surpass && [...this.surpass];

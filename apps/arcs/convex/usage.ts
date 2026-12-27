@@ -37,6 +37,7 @@ export const games = query({
           kit: !!g.kit,
           vaults: !!g.vaults,
           artifacts: !!g.artifacts,
+          politics: g.politics ?? null,
           idle: !!g.idle,
           winner: g.winner,
           progress: g.progress,

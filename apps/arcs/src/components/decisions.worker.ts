@@ -15,7 +15,20 @@ self.onmessage = ({ data: [kind, batch, ms] }: MessageEvent<[string | undefined,
   for (let seed = batch * 1e4 + 1; Date.now() < end; seed++) {
     const campaign = seed % 4 > 0;
     const players = 2 + (seed % 3);
-    const setup: Setup = { players, seed, bots: Array(players).fill("default"), campaign, kit: seed % 4 === 3, leaders: !campaign, vaults: seed % 8 === 0, artifacts: seed % 8 === 4, lores: 3, split: true, fixed: true };
+    const setup: Setup = {
+      players,
+      seed,
+      bots: Array(players).fill("default"),
+      campaign,
+      kit: seed % 4 === 3,
+      leaders: !campaign,
+      vaults: seed % 8 === 0,
+      artifacts: seed % 8 === 4,
+      politics: seed % 8 === 0 ? "random" : undefined,
+      lores: 3,
+      split: true,
+      fixed: true,
+    };
     const log: number[] = [];
     let last = -Infinity;
     try {

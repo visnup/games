@@ -37,8 +37,8 @@ export function redeal(g: Game, seat: number, seed: number) {
   for (const x of down) x.card = pool.shift()!;
   // Pragmatic Politics shows the top card, and nobody knows what Reach Politics scrapped
   const top = c.politics === "pragmatic" ? c.courtDeck.splice(0, 1) : [];
-  const deck = shuffle([...c.courtDeck, ...c.dropouts].sort(byId), c.rng);
-  c.dropouts = deck.splice(0, c.dropouts.length);
+  const deck = shuffle([...c.courtDeck, ...(c.dropouts ?? [])].sort(byId), c.rng);
+  if (c.dropouts) c.dropouts = deck.splice(0, c.dropouts.length);
   c.courtDeck = [...top, ...deck];
   const prophecy = c.artifact("KA10");
   if (prophecy?.secret && !prophecy.shown && prophecy.seat !== seat) prophecy.secret = AMBITIONS[Math.floor(c.rng() * AMBITIONS.length)];

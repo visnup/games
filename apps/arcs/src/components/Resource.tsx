@@ -5,6 +5,7 @@ import { COURT } from "../court.ts";
 import { CAMPAIGN_CARDS, UPGRADE_CARDS } from "../fates.ts";
 import { ARTIFACTS, VAULTS_LEADERS } from "../artifacts.ts";
 import { LEADERS, LORE } from "../leaders.ts";
+import { POLITICS } from "../politics.ts";
 import { VAULTS_COURT } from "../vaults.ts";
 import { SHAPES } from "./shapes.ts";
 
@@ -149,7 +150,7 @@ const BY_NAME = new Map<string, { id: string; print?: string; text: string; suit
   // Campaign Kit One's two renamed Vox cards
   ...["CC12", "CC14"].map((id) => [kitCard(id)!.name, { id, text: kitCard(id)!.text, court: true }] as const),
   ...[...COURT, ...VAULTS_COURT, ...[...CAMPAIGN_CARDS.values()].filter((c) => c.kind !== "lore")].map((c) => [c.name, { ...c, court: true }] as const),
-  ...[...LEADERS, ...VAULTS_LEADERS, ...ARTIFACTS, ...LORE, ...UPGRADE_CARDS].map((c) => [c.name, c] as const),
+  ...[...LEADERS, ...VAULTS_LEADERS, ...ARTIFACTS, ...LORE, ...POLITICS, ...UPGRADE_CARDS].map((c) => [c.name, c] as const),
 ]);
 const PIECES = new RegExp(
   `(${[...BY_NAME.keys()]
@@ -158,9 +159,9 @@ const PIECES = new RegExp(
     .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic|(?<=\\d )gate)s?\\b|(?:(?<=^Build )a|^A) (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
-/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none, and the CDN doesn't have the new Court deck's, the artifacts' or their leaders'. */
+/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none, and the CDN doesn't have the new Court deck's, the artifacts', their leaders' or the Politics cards'. */
 export const cardImage = (c: { id: string; print?: string }) =>
-  c.id.startsWith("FAITH") ? undefined : /^K[AC]|^LEAD(1[7-9]|2)/.test(c.id) ? kitImage(c.id) : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
+  c.id.startsWith("FAITH") ? undefined : /^K[AC]|^LEAD(1[7-9]|2)|^[a-z]/.test(c.id) ? kitImage(c.id) : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
 
 /** A card's face as Campaign Kit One reprints it, by the id of the card it replaces. Buried Giant's CDN doesn't have these. */
 export const kitImage = (id: string) => `/kit/${id}.webp`;

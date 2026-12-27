@@ -5,7 +5,7 @@ import { playersTable } from "kit/players.ts";
 /** A bot's kind: easy (`src/easy.ts`), medium (the default player) or hard (the learned one with search, `src/search.ts`). */
 export const bot = v.union(v.literal("easy"), v.literal("default"), v.literal("hard"));
 
-/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. `kit` plays the campaign with Campaign Kit One, and `vaults` a game with the new Court deck. `artifacts` makes Leaders & Lore the new setup, with artifacts and more leaders. */
+/** What a table's next game will be, which anyone at the table can change. Until someone sets `hints`, they're on for one person and off for more. `card` is a setup card's name, which only a game of its player count uses, or empty for a random one. `lores` is how many lore cards each player drafts with Leaders & Lore, 1 when unset. `kit` plays the campaign with Campaign Kit One, and `vaults` a game with the new Court deck. `artifacts` makes Leaders & Lore the new setup, with artifacts and more leaders. `politics` is a Politics card's id, "random", or empty for none. */
 export const settings = {
   bots: v.array(bot),
   leaders: v.boolean(),
@@ -14,6 +14,7 @@ export const settings = {
   kit: v.optional(v.boolean()),
   vaults: v.optional(v.boolean()),
   artifacts: v.optional(v.boolean()),
+  politics: v.optional(v.string()),
   split: v.boolean(),
   card: v.optional(v.string()),
   hints: v.optional(v.boolean()),
@@ -47,6 +48,8 @@ export default defineSchema({
     vaults: v.optional(v.boolean()),
     /** Whether a Leaders & Lore game deals the new leaders and artifacts (`src/artifacts.ts`). */
     artifacts: v.optional(v.boolean()),
+    /** A game's Politics card (`src/politics.ts`), or "random". */
+    politics: v.optional(v.string()),
     winner: v.optional(v.union(v.number(), v.null())),
     /** A person's seat whose turn ran out of actions. The game waits for them to confirm, so they can still undo. */
     held: v.optional(v.number()),

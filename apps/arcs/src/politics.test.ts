@@ -42,9 +42,9 @@ for (const vaults of [false, true])
       const n = adds === "vox" ? 6 : 5;
       const [base, other] = vaults ? [VAULTS_COURT, COURT] : [COURT, VAULTS_COURT];
       const cards = [...g.court.map((x) => x.card), ...g.courtDeck];
-      assert.deepEqual([cards.length, g.dropouts.length, g.court.length], [31, n, id === "chaotic" ? 3 : 4]);
+      assert.deepEqual([cards.length, g.dropouts!.length, g.court.length], [31, n, id === "chaotic" ? 3 : 4]);
       assert.deepEqual(new Set(cards.filter((c) => other.includes(c))), new Set(other.filter((c) => (adds === "vox" ? c.kind === "vox" : c.suit === adds))));
-      assert.ok(g.dropouts.every((c) => base.includes(c) && !cards.includes(c)));
+      assert.ok(g.dropouts!.every((c) => base.includes(c) && !cards.includes(c)));
       const h = load(new Game({ players: 3, rng: mulberry32(4), politics: id, vaults }), save(g));
       assert.equal(save(h), save(g));
     });

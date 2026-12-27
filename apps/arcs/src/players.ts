@@ -60,6 +60,12 @@ const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== sea
 /** The order to spend action cards in when copying, the first soonest. */
 const KEEP = ["mobilization", "construction", "administration", "aggression"];
 
+/** The Court card `c` secures and the agents it takes: none with Pragmatic Politics' other card. */
+export function prize(g: Game, c: Of<"secure">) {
+  const at = c.instead ?? c.card;
+  return at === c.card && at >= 0 ? g.court[at] : g.seated(at < 0 ? g.courtDeck[0] : g.court[at].card);
+}
+
 /** The artifacts worth stealing, the best first. */
 const LOOT = ["KA10", "KA09", "KA01", "KA04", "KA07", "KA05", "KA06"];
 
@@ -179,6 +185,19 @@ export const STEPS = {
         }
       })
     );
+  },
+  /**
+   * Politics cards' choices, one player with the rule against a table without it, at 4, 3 and 2 players
+   * (10,000 to 40,000 games each). Bloody: agents are Trophies only while Warlord is declared and
+   * Tyrant isn't: +2.4, +3.1 and +3.2 points over a random split. Corrupt: a resource secures a
+   * card, but not a Relic or Psionic whose ambition is declared: +0.7 and +1.5 at 4 and 2. Shifting to
+   * take the lead on a card gained 0.8 at 4 and lost 0.7 and 0.9. Giving a resource to keep agents in
+   * the Court gained nothing.
+   */
+  politics(g, d) {
+    if (!g.politics) return undefined;
+    const warlord = declared(g).includes("warlord") && !declared(g).includes("tyrant");
+    return best(d, "hear", () => 0) ?? best(d, "trophies", (c) => (warlord ? c.count : -c.count));
   },
   /**
    * Draft the leader or lore card worth the most at this player count. Against the league with
@@ -321,6 +340,15 @@ export const STEPS = {
     if (top(g)?.t === "charm") return best(d, "charm", (c) => (want(g, c.gain) > want(g, c.give) ? want(g, c.gain) - want(g, c.give) : null));
     return best(d, "prelude", (c) => (c.card === "L28" && !c.clear && p.slots.some((r) => (r === "material" || r === "fuel") && gains(r)) ? 1 : null));
   },
+  /** Corrupt Politics: spend a resource to secure a card, before spending one on anything else. */
+  corrupt(g, d) {
+    return best(d, "spend", (c) => {
+      if (c.card === undefined) return null;
+      const r = g.players[d.seat].slots[c.slot]!;
+      if ((r === "relic" || r === "psionic") && want(g, r) > 1) return null;
+      return want(g, g.court[c.card].card.suit!) - want(g, r);
+    });
+  },
   /**
    * In the Prelude, spend a resource whose ambition isn't declared for a secure, a city, a battle or
    * a move these steps would take: +2.3 points (40,000 games of 4). Spending one whose ambition is
@@ -330,7 +358,7 @@ export const STEPS = {
     return best(d, "spend", (c): number | null => {
       const r = g.players[d.seat].slots[c.slot]!;
       const a = AMBITION[r];
-      if (c.as !== r || (a && declared(g).includes(a))) return null;
+      if (c.as !== r || c.card !== undefined || (a && declared(g).includes(a))) return null;
       const options = g.actions(d.seat, r === "weapon" ? ["battle"] : g.grants(r));
       return (["secure", "city", "battle", "move"] as const).some((s): boolean => STEPS[s](g, { seat: d.seat, options }) !== undefined) ? 1 : null;
     });
@@ -338,7 +366,7 @@ export const STEPS = {
   /** Secure a Court card: a Guild card of a suit a declared ambition counts first, then the one with the most Rival agents. */
   secure(g, d) {
     return best(d, "secure", (c) => {
-      const { card, agents } = g.court[c.card];
+      const { card, agents } = prize(g, c);
       const rivals = agents.reduce((x, k, o) => x + (o === d.seat ? 0 : k), 0);
       return rivals + (card.kind === "guild" && card.suit ? 5 * (want(g, card.suit) - 1) : 0);
     });
@@ -631,6 +659,7 @@ export type StepName = keyof typeof STEPS;
 /** The kinds of option each step can pick, so `heuristic` skips a step a decision has none of. */
 const PICKS: Record<StepName, Choice["kind"][]> = {
   trove: ["gather", "slip", "prophesy", "inquire", "pilfer", "keep", "repatriate", "prelude", "use"],
+  politics: ["hear", "trophies"],
   draft: ["draft"],
   declare: ["lead"],
   lead: ["lead"],
@@ -647,6 +676,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   silver: ["prelude"],
   fence: ["prelude"],
   charm: ["prelude", "charm"],
+  corrupt: ["spend"],
   spend: ["spend"],
   secure: ["secure"],
   annex: ["annex"],

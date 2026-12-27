@@ -47,3 +47,15 @@ test("a redeal keeps the cards a seat has seen, and hides a Rival's written prop
   assert.ok(new Set(mine.map((c) => c.artifact("KA10")!.secret)).size > 1);
   assert.ok(Array.from({ length: 9 }, (_, i) => redeal(g, 1, i)).every((c) => c.artifact("KA10")!.secret === "keeper"));
 });
+
+test("a redeal hides what Reach Politics scrapped, and keeps the card Pragmatic Politics reveals", () => {
+  for (const politics of ["pragmatic", "corrupt"]) {
+    const g = new Game({ players: 3, rng: mulberry32(4), politics });
+    const d = g.decision()!;
+    const pool = (c: Game) => new Set([...c.courtDeck, ...c.dropouts!]);
+    const dealt = Array.from({ length: 20 }, (_, i) => redeal(g, d.seat, i));
+    for (const c of dealt) assert.deepEqual([pool(c), c.dropouts!.length], [pool(g), 5]);
+    assert.ok(dealt.some((c) => c.dropouts!.some((x) => !g.dropouts!.includes(x))));
+    assert.equal(new Set(dealt.map((c) => c.courtDeck[0])).size === 1, politics === "pragmatic");
+  }
+});

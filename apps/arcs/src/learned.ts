@@ -3,7 +3,7 @@ import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import { type Choice, type Decision, type Game, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
 import { isGate, RESOURCES, SLOTS } from "./map.ts";
-import { creative, defaultPolicy, expansionist, inverted, rigid, want } from "./players.ts";
+import { creative, defaultPolicy, expansionist, inverted, prize, rigid, want } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
 const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
@@ -125,7 +125,7 @@ function action(g: Game, seat: number, c: Choice, pick: boolean): number[] {
   const control = s < 0 ? -2 : g.controller(s);
   const buildings = s < 0 ? [] : g.buildings[s];
   const from = c.kind === "move" ? c.from : -1;
-  const card = c.kind === "influence" || c.kind === "secure" ? g.court[c.card] : null;
+  const card = c.kind === "influence" ? g.court[c.card] : c.kind === "secure" ? prize(g, c) : null;
   const resource = c.kind === "tax" ? (c.as ?? g.planet(c.system)) : c.kind === "spend" ? p.slots[c.slot] : null;
   return [
     KINDS.indexOf(c.kind),

@@ -3,7 +3,7 @@ import { isGate, SLOTS } from "./map.ts";
 import { best, heuristic, NAMES, picking, type StepName, STEPS } from "./players.ts";
 
 /** Medium's steps that act in the Prelude, which Easy goes without. */
-const PRELUDE: StepName[] = ["union", "muster", "interests", "silver", "fence", "charm", "spend"];
+const PRELUDE: StepName[] = ["union", "muster", "interests", "silver", "fence", "charm", "corrupt", "spend"];
 
 /** Battle a fleet at most half the size of ours, or buildings no ship defends, with as many dice as we can. */
 const battle = picking(["battle"], (g: Game, d: Decision) => {

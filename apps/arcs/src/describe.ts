@@ -27,6 +27,9 @@ export const faithTitle = (id: string) => {
 /** A Court card's name in `g`. */
 const courtTitle = (g: Game, card: { id: string; name: string }) => faithTitle(card.id) ?? (((g as Partial<Campaign>).kit && kitCard(card.id)?.name) || card.name);
 
+/** Court card `i`'s name, or the top of the Court deck's for -1. */
+const inCourt = (g: Game, i: number) => (i < 0 ? `${courtTitle(g, g.courtDeck[0])} from the deck` : courtTitle(g, g.court[i].card));
+
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");
 
@@ -148,6 +151,10 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   scoring: (t) => ["Parade-Masters", `Score only first place in ${t.a}`],
   raid: ["Raid", "End the raid"],
   rob: ["Steal", "Steal nothing"],
+  trophies: (t, _, who) => [`Bloody Politics: ${t.n === 1 ? "an agent" : `${t.n} agents`} of ${who(t.owner)}`, ""],
+  asking: ["Cordial Politics: who answers first?", ""],
+  bribe: (t, _, who) => [`Cordial Politics: ${who(t.by)} takes ${t.n === 1 ? "your agent" : `your ${t.n} agents`}`, "Give nothing"],
+  connected: ["Connected", ""],
   captives: ["Return Captives", "Return no more Captives"],
   declare: ["Declare an ambition?", "Declare nothing"],
   farseers: ["Farseers", "Swap nothing"],
@@ -259,6 +266,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   bargain: /^(Bargain with .*? for) (.*)$/,
   bestow: /^(Give .* to) (.*)$/,
   bodies: /^(Call Bodies at) (.*)$/,
+  bribe: [/^Give (.*) (to keep .*)$/, "Give $2", "$1"],
   break: /^(Break) (.*)$/,
   build: /^(Build|Summon) (a .*)$/,
   bunker: /^(Build a Bunker at) (.*)$/,
@@ -307,6 +315,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   hand: /^(Give .* to) (.*)$/,
   harvest: /^(Harvest Blight at .* for) (.*)$/,
   haven: /^(Hide the Pirate Haven at) (.*)$/,
+  hear: [/^Ask (.*) first$/, "Ask first", "$1"],
   hit: /^(Hit) (.*)$/,
   homestead: /^(Settle at) (.*)$/,
   idol: /^(Wake) (.*)$/,
@@ -340,7 +349,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   prune: /^(Prune my .* at) (.*)$/,
   purge: /^(Purge the Blight from) (.*)$/,
   raise: /^(Raise a Free .* at) (.*)$/,
-  ransack: /^(Ransack) (.*)$/,
+  ransack: /^(Ransack|Instead of .*, ransack) (.*)$/,
   recall: /^(Return your agent from) (.*)$/,
   recover: /^(Recover a Guild card under) (.*)$/,
   refit: /^(Repair) (.*)$/,
@@ -360,11 +369,12 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   scheme: /^(Refill the Court with .* to place a Conspiracy on) (.*)$/,
   scrapShip: /^(Scrap a ship (?:at|from)) (.*)$/,
   search: [/^Take (.*) (from the Court .*)$/, "Take $2", "$1"],
-  secure: /^(Secure) (.*)$/,
+  secure: /^(Secure|Instead of .*, secure) (.*)$/,
   seeded: /^(Seed the Blight at) (.*)$/,
   seek: /^(Scrap) (.*)$/,
   settle: [/^Place a (.*) at (.*)$/, "Place at $2", "$1"],
   shed: /^(Discard) (.*)$/,
+  shift: /^(Shift from .* to) (.*)$/,
   shelf: /^(Put it under) (.*)$/,
   slip: /^(Take|Give .*? my) (.*)$/,
   smite: /^(Destroy the damaged ships at) (.*)$/,
@@ -493,12 +503,12 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "influence":
       return `Influence ${courtTitle(g, g.court[c.card].card)}`;
     case "secure":
-      return `Secure ${courtTitle(g, g.court[c.card].card)}`;
+      return `${c.instead === undefined || c.card < 0 ? "Secure" : `Instead of ${inCourt(g, c.card)}, secure`} ${inCourt(g, c.instead ?? c.card)}`;
     case "spend": {
       const r = k && c.slot >= WELL ? (c.slot === WELL ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
       // the same resource in slots that cost a raid different keys
       const from = g.players[seat].slots.some((x, i) => x === r && c.slot < WELL && RAID[i] !== RAID[c.slot]) ? ` ${"⚷".repeat(RAID[c.slot])}` : "";
-      return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
+      return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
     case "done":
       return "End my turn";
@@ -544,7 +554,18 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         .concat((c.golems ?? []).map((slot) => `a Golem ${"⚷".repeat(RAID[slot])}`))
         .join("; ")}`;
     case "ransack":
-      return `Ransack ${courtTitle(g, g.court[c.card].card)}`;
+      return `${c.instead === undefined ? "Ransack" : `Instead of ${inCourt(g, c.card)}, ransack`} ${inCourt(g, c.instead ?? c.card)}`;
+    case "shift":
+      return `Shift from ${inCourt(g, c.from)} to ${inCourt(g, c.to)}`;
+    case "trophies": {
+      const { n } = g.stack.at(-1) as Extract<Task, { t: "trophies" }>;
+      if (n === 1) return c.count ? "Take it as a Trophy" : "Take it as a Captive";
+      return c.count ? `Take ${c.count} as ${c.count === 1 ? "a Trophy" : "Trophies"}` : "Take them all as Captives";
+    }
+    case "hear":
+      return `Ask ${who(c.of)} first`;
+    case "bribe":
+      return `Give ${g.players[seat].slots[c.slot]} ${"⚷".repeat(RAID[c.slot])} to keep them in the Court`;
     case "gate":
       return `Into ${at(c.system)}`;
     case "prelude": {
@@ -601,7 +622,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         case "KC19":
           return `Discard ${card} to provoke no Outrage`;
         case "KC21":
-          return `Secure the bottom Guild card with ${card}`;
+          return `Secure ${c.instead === undefined ? "the bottom Guild card" : inCourt(g, c.instead)} with ${card}`;
         case "KC22":
           return `Discard ${card} to score second place too`;
         case "KC23":
