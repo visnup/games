@@ -11,6 +11,7 @@ const must = (a: string, n: number) => `\n\nWhen you have initiative, you must *
 /** Beyond the Reach's new Fates, from Campaign Kit One (`rules/kit-one.md`). `start` holds the objective marker's starting space by Act. */
 export const NEW_FATES: readonly { id: string; name: string; act: 1 | 2 | 3; start: Record<number, [number, number, number]> }[] = [
   { id: "F25", name: "Councilor", act: 1, start: { 1: [16, 18, 20], 2: [20, 20, 20] } },
+  { id: "F26", name: "Radical", act: 1, start: { 1: [22, 20, 18], 2: [25, 25, 25] } },
   { id: "F27", name: "Socialite", act: 2, start: { 2: [12, 12, 12] } },
   { id: "F28", name: "Boss", act: 2, start: { 2: [20, 20, 20] } },
   { id: "F29", name: "Spymaster", act: 2, start: { 2: [18, 18, 18] } },
@@ -26,6 +27,38 @@ export const HALLS_CARDS: Record<string, Court> = Object.fromEntries(
       "Council Inquisitor",
       "relic",
       "**Crisis:** Take 1 Favor from a Regent's supply.\n\n**Administer (Summit):** Once per Summit, steal a resource from the Imperial Trust, ignoring frozen, with a Rival Regent's consent.",
+    ),
+    guild(
+      "RA03",
+      "Freedom Fighters",
+      "material",
+      "**Arm (Repair):** Repair a Cadre.\n\n**Strike (Battle):** Battle with a ***fresh*** Cadre, rolling 1 skirmish die plus 1 per icon you have matching its planet. Take Trophies for this battle. *(Ignore the Truce Law.)*",
+    ),
+    vox(
+      "RA05",
+      "Free States Revolt",
+      "**Crisis:** The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece. Tuck this card.\n\n**When Secured:** You may replace ***any*** city you control with a Free city to gain any number of matching resources. Tuck this card.",
+    ),
+    vox(
+      "RA07",
+      "Tax Riots",
+      "**Crisis:** Damage each city at a Cadre, except Solidarity's holder.\n\n**When Secured:** Tax all Loyal cities. *(Don't take Captives.)* Bury this card.\n\n**While in the Court:** Tyrant **scores** negative Power for its ambition markers. To **tax** a Loyal city, you must place a Loyal agent in your own Captives.",
+    ),
+    vox(
+      "RA08",
+      "Starport Strikes",
+      "**Crisis:** Damage each starport at a Cadre, except Solidarity's holder.\n\n**When Secured:** Repair all Loyal ships at Loyal starports. Damage all fresh Rival ships at their own starports. Bury this card.\n\n**While in the Court:** Starports always **build** damaged ships.",
+    ),
+    guild(
+      "RA12",
+      "Council Sympathizer",
+      "psionic",
+      "***You may spend Psionic on this card.***\n\nAfter War or Escalation Policy is enforced, gain 1 Psionic onto this card.\n\nAfter Peace Policy is enforced, return 1 Psionic from here to the supply.",
+    ),
+    vox(
+      "RA20",
+      "Freestate Congress",
+      "**Crisis:** For each Free city with a Cadre, the Radical places a matching resource from Growing Discontent on an ambition box. *(See Freestate Ambitions.)* Tuck this card.\n\n**When Secured:** You resolve the Crisis *(not the Radical)* and may gain any of these resources instead of placing them.",
     ),
     guild(
       "SO02",
@@ -63,13 +96,15 @@ export const HALLS_CARDS: Record<string, Court> = Object.fromEntries(
 );
 HALLS_CARDS.SP06 = { ...HALLS_CARDS.SP05, id: "SP06" };
 const vaults = (...ids: string[]) => ids.map((id) => VAULTS_COURT.find((c) => c.id === id)!);
-/** The cards the Councilor's Act I Resolution adds to the Court deck, whether they completed their objective or not. */
+/** The cards each Act I Resolution adds to the Court deck. */
 export const HALLS_RESOLUTION: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
   F25: { done: vaults("KC17", "KC25"), failed: vaults("KC17", "KC25") },
+  F26: { done: vaults("KC01", "KC06"), failed: vaults("KC01", "KC06") },
 };
 /** The cards each Act II Resolution adds to the Court deck. */
 export const HALLS_RESOLUTION2: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
   F25: { done: [HALLS_CARDS.SP07, ...vaults("KC23")], failed: [HALLS_CARDS.SP07, ...vaults("KC23")] },
+  F26: { done: vaults("KC04", "KC10"), failed: vaults("KC04", "KC10") },
   F27: { done: [HALLS_CARDS.SO06, HALLS_CARDS.SO07, ...vaults("KC24")], failed: [HALLS_CARDS.SO06, ...vaults("KC17", "KC25")] },
   F28: { done: [HALLS_CARDS.BO05, ...vaults("KC11", "KC13", "KC14")], failed: vaults("KC11", "KC13", "KC14") },
   F29: { done: ["SP05", "SP06", "SP07", "SP08"].map((id) => HALLS_CARDS[id]), failed: [HALLS_CARDS.SP07, HALLS_CARDS.SP08] },

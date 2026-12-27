@@ -89,6 +89,12 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
         "agreed",
         "regime",
         "turned",
+        "cadres",
+        "reserved",
+        "discontent",
+        "tapping",
+        "sympathy",
+        "pledges",
       ])
         if (!(added in then.o)) delete now.o[added]; // since 2026-12-26
       assert.deepEqual(now, then);

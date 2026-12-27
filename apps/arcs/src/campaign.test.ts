@@ -45,7 +45,9 @@ function census(g: Campaign) {
         g.supply[r] +
         players +
         [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault].filter((x) => x === r).length +
-        (r === "psionic" ? g.well - g.minted : r === "weapon" ? g.arsenal : 0) +
+        (g.discontent?.filter((x) => x === r).length ?? 0) +
+        g.pledges.flat().filter((x) => x === r).length +
+        (r === "psionic" ? g.well + g.sympathy - g.minted : r === "weapon" ? g.arsenal : 0) +
         g.removed[RESOURCES.indexOf(r)],
       5,
       r,

@@ -430,6 +430,7 @@ export const FATED: Record<string, Step> = {
     const lead = Math.max(...c.players.map((p, s) => (s === d.seat ? -1 : p.power)));
     return best(d, "liberate", (o) => {
       const owner = c.buildings[o.system][o.slot]!.owner;
+      if (owner === c.F) return 1000; // Free States Revolt: the resources cost no city
       if (owner === d.seat) return founder && c.chapter <= 2 ? 0 : null;
       const p = c.players[owner].power;
       if (!founder && p < lead) return null;
@@ -1486,7 +1487,7 @@ const kit: Step = (g, d) => {
 };
 /** What an action card is worth in a hand: its pips, and a 7's seize. */
 const value = (x: Card) => (x.event ? 0 : x.pips + 2 * +(x.number === 7));
-/** The Councilor, the Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+/** The Councilor, the Radical, the Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
   const threat = (seat: number) => c.players[seat].power;
@@ -1543,7 +1544,39 @@ const halls: Step = (g, d) => {
           );
           return hits >= 1 ? hits : null;
         })
-      : undefined)
+      : undefined) ??
+    radical(c, d)
+  );
+};
+/** The Radical's cards, for whoever has them. The Radical Strikes, Rallies, and Arms for its objective in Acts I and II. */
+const radical = (c: Campaign, d: Decision): number | undefined => {
+  const { seat } = d;
+  const t = c.stack.at(-1)!;
+  const power = (o: number) => c.players[o].power;
+  const mine = c.fate[seat] === "F26" && c.objective[seat] > 0;
+  // what a Cadre at `s` is worth: Rivals' ships to hit in Act I, and Free buildings where the Empire doesn't control in Act II
+  const worth = (s: number) =>
+    c.era === 1 ? c.players.reduce((x, _, o) => x + (o === seat ? 0 : c.fresh[s][o] + 2 * c.damaged[s][o]), 0) : c.era === 2 && !c.fresh[s][c.E] ? 1 + c.buildings[s].filter((b) => b?.owner === c.F).length : 0;
+  return (
+    first(d, "rise") ??
+    first(d, "tap", (o) => o.discontent !== (c.fate[seat] === "F26")) ??
+    first(d, "reserve") ??
+    first(d, "unpledge") ??
+    // gain it, or put it where a Rival leads
+    best(d, "canvass", (o) => (o.box === null ? 10 : c.places(o.box)[seat] === 1 ? 0 : 1)) ??
+    (t.t === "uprising" ? (best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner))) ?? first(d, "mutiny")) : undefined) ??
+    (t.t === "unrest" ? best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner) + 100 * +!!c.cadre(o.system))) : undefined) ??
+    // Free States Revolt frees a Free city for 4 at no cost
+    (t.t === "song" && t.free && mine && c.era === 1 ? best(d, "liberate", (o) => +(c.buildings[o.system][o.slot]!.owner !== seat)) : undefined) ??
+    (mine && c.era === 1 ? best(d, "battle", (o) => (o.cadre && o.defender < c.n ? Math.min(o.skirmish / 2, c.damaged[o.system][o.defender]) + (o.skirmish >= 2 ? 1 : 0) || null : null)) : undefined) ??
+    (mine
+      ? best(d, "rally", (o) => {
+          const cadre = c.cadres[RESOURCES.indexOf(TYPE[o.system]!)];
+          const gain = worth(o.system) - (cadre.at === null ? 0 : worth(cadre.at) + 1);
+          return gain > 0 ? gain : null;
+        })
+      : undefined) ??
+    (mine && c.era === 1 ? best(d, "repair", (o) => (o.piece === "cadre" && worth(o.system) ? worth(o.system) : null)) : undefined)
   );
 };
 Object.assign(FATED, {
@@ -1590,6 +1623,16 @@ FATED.halls = picking(
     "mug",
     "surrender",
     "clash",
+    "rise",
+    "tap",
+    "reserve",
+    "unpledge",
+    "canvass",
+    "liberate",
+    "mutiny",
+    "battle",
+    "rally",
+    "repair",
   ],
   halls,
 );

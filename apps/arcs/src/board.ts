@@ -62,6 +62,12 @@ const ADDED = [
   "agreed",
   "regime",
   "turned",
+  "cadres",
+  "reserved",
+  "discontent",
+  "tapping",
+  "sympathy",
+  "pledges",
 ];
 /** Fields only an earlier engine has. */
 const DROPPED: string[] = [];

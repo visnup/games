@@ -140,7 +140,8 @@ export type Target =
   | `flagship ${number}`
   | `judged flagship ${number}`
   | "bunker"
-  | "banner";
+  | "banner"
+  | "cadre";
 
 /** Every choice a player makes, one decision at a time. */
 export type Choice =
@@ -151,9 +152,9 @@ export type Choice =
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource; loyal?: true }
   | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; slot?: number; flagship?: true; judged?: true }
-  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" }
+  | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" | "cadre" }
   | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
-  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true }
+  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true; cadre?: true }
   | { kind: "influence"; card: number }
   // `instead`: Pragmatic Politics' other card, by index, or -1 for the top of the Court deck, which `card` can be too
   | { kind: "secure"; card: number; instead?: number }
@@ -353,7 +354,7 @@ export type Task =
   | { t: "toss"; seat: number; k: number; tossed: number }
   | { t: "uprising"; seat: number }
   | { t: "spreads"; seat: number }
-  | { t: "song"; seat: number }
+  | { t: "song"; seat: number; free?: true }
   | { t: "unearthed"; seat: number; system: number; slot: number; hit: boolean }
   | { t: "initiative"; seat: number }
   | { t: "struggle" }
@@ -420,6 +421,8 @@ export type Battle = {
   rolled?: { fresh: number[]; damaged: number[]; buildings: (Building | null)[]; /** The hits an intercept lands. */ intercept: number };
   imperial?: boolean;
   judged?: boolean;
+  /** The Radical's Strike: a Cadre attacks alone. */
+  cadre?: boolean;
   guard?: boolean;
   /** Scrappy: whether anyone took a hit. */
   struck?: true;
@@ -975,6 +978,10 @@ export class Game {
     this.trove!.crates![seat] = all ? box.filter((x) => x !== r) : box.toSpliced(box.indexOf(r), 1);
   }
   /** Whether `seat` has an `r` a Rival could steal outside battle. */
+  /** `k` resources of type `r` are spent or discarded. */
+  expend(r: Resource, k = 1) {
+    this.supply[r] += k;
+  }
   stealable(seat: number, r: Resource) {
     return this.players[seat].slots.includes(r) || this.crated(seat, r) > 0;
   }
@@ -982,8 +989,12 @@ export class Game {
   cartel(seat: number, r: Resource) {
     for (const q of this.players) {
       if (q.seat === seat) continue;
-      for (let i = 0; i < q.slots.length; i++) if (q.slots[i] === r) [q.slots[i], this.supply[r]] = [null, this.supply[r] + 1];
-      this.supply[r] += this.crated(q.seat, r);
+      for (let i = 0; i < q.slots.length; i++)
+        if (q.slots[i] === r) {
+          q.slots[i] = null;
+          this.expend(r);
+        }
+      this.expend(r, this.crated(q.seat, r));
       this.uncrate(q.seat, r, true);
     }
   }
@@ -1494,7 +1505,11 @@ export class Game {
       this.stack.push({ t: "spare", seat, resource: r, victim });
       return;
     }
-    for (let i = 0; i < 7; i++) if (p.slots[i] === r) [p.slots[i], this.supply[r]] = [null, this.supply[r] + 1];
+    for (let i = 0; i < 7; i++)
+      if (p.slots[i] === r) {
+        p.slots[i] = null;
+        this.expend(r);
+      }
     // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
     const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id] || !!this.battle?.kept?.includes(c.id);
     this.courtDiscard.push(...p.guild.filter((c) => !keep(c)));
@@ -1862,7 +1877,7 @@ export class Game {
           const r = p.slots[i];
           if (r !== "material" && r !== "fuel") continue;
           p.slots[i] = null;
-          this.supply[r]++;
+          this.expend(r);
         }
         return this.declare(seat, c.ambition!);
       case "L28":
@@ -2792,7 +2807,7 @@ export class Game {
         this.battle = null;
         // Fire Rifles isn't an attack in battle, and never sets `rolled`
         if (b.rolled && b.struck) this.stack.push({ t: "gain", seat: b.attacker, of: ["material", "fuel"] });
-        if (b.rolled) this.when(b.attacker, "battle", { system: b.system, done: b.stolen?.filter((id) => id === "KC10") ?? [] });
+        if (b.rolled && !b.cadre) this.when(b.attacker, "battle", { system: b.system, done: b.stolen?.filter((id) => id === "KC10") ?? [] });
         return;
       }
       case "resilient": {
@@ -3212,7 +3227,7 @@ export class Game {
         const i = p.extra.indexOf(c.resource);
         if (i >= 0) p.extra.splice(i, 1);
         else p.slots[p.slots.indexOf(c.resource)] = null;
-        this.supply[c.resource]++;
+        this.expend(c.resource);
         this.fit(seat);
         if (!p.extra.length) this.stack.splice(this.stack.lastIndexOf(t), 1);
         return;
@@ -3550,7 +3565,7 @@ export class Game {
     } else if (id === "BC24") {
       const r = p.slots[c.slot!]!;
       p.slots[c.slot!] = null;
-      this.supply[r]++;
+      this.expend(r);
       this.turn!.fenced = true;
       this.gain(seat, "relic");
     }
@@ -3658,7 +3673,7 @@ export class Game {
           if (c.cloud) {
             const r = this.planet(c.system)!;
             p.slots[c.slot ?? p.slots.indexOf(r)] = null;
-            this.supply[r]++;
+            this.expend(r);
           }
           this.found(seat, c.system, c.piece, damaged, c.cloud);
         }
@@ -3798,7 +3813,7 @@ export class Game {
       const max = Math.min(raid, RESOURCES.filter((r) => this.owned(seat, r) > 0).length);
       if (max) this.stack.push({ t: "torpedo", seat, max, raid: true });
     }
-    const max = this.has(p, "BC13") ? Math.min(skirmish, this.weapons(p)) : 0;
+    const max = this.has(p, "BC13") && !b.cadre ? Math.min(skirmish, this.weapons(p)) : 0;
     if (max) this.stack.push({ t: "reroll", seat, max, hits, blanks });
     // Seeker Torpedoes
     const torpedoes = seeker ? Math.min(assault, this.fresh[b.system][seat]) : 0;
@@ -3950,7 +3965,7 @@ export class Game {
     const turn = this.turn!;
     if (!turn.prelude) return;
     turn.prelude = false;
-    for (const r of turn.spent) this.supply[r]++;
+    for (const r of turn.spent) this.expend(r);
     turn.spent = [];
   }
 
@@ -4123,7 +4138,7 @@ export class Game {
           p.slots.forEach((x, i) => {
             if (x !== "fuel") return;
             p.slots[i] = null;
-            this.supply.fuel++;
+            this.expend("fuel");
           });
     if (a === "tycoon" && this.trove?.crates)
       for (const p of this.players)

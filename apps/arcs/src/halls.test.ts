@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { save } from "./board.ts";
 import { type Card, MACHINES, type Suit } from "./cards.ts";
+import { RESOURCES, type Resource, SLOTS, TYPE } from "./map.ts";
 
 process.env.KIT = "1";
 process.env.HALLS = "1";
@@ -1772,4 +1773,558 @@ test("CO19 Prime Council Seat: any Rival Regent consents, and its player can sti
   assert.equal(g.agreed, true);
   g.stack = [{ t: "crown", seat: 0 }];
   assert.ok(kinds(g).includes("enlist"));
+});
+
+/** A campaign with the Radical in seat 0, `cadres` as [resource, planet, hits]. */
+function radical(era: 1 | 2 | 3 = 1, ...cadres: [Resource, number, number?][]) {
+  const g =
+    era > 1
+      ? start("F26", era as 2 | 3)
+      : (() => {
+          const g = new Campaign({ players: 3, rng: mulberry32(3), first: 0, fates: ["F26", "F1", "F4"], kit: true, halls: true });
+          for (let d = g.decision(); d && !g.stack.some((t) => t.t === "lead"); d = g.decision()) g.apply(d.options[0]);
+          return g;
+        })();
+  for (let s = 0; s < 24; s++) {
+    g.fresh[s].fill(0);
+    g.damaged[s].fill(0);
+    g.buildings[s] = g.buildings[s].map(() => null);
+  }
+  if (era > 1) g.cadres = RESOURCES.map(() => ({ at: null, worn: 0, by: null }));
+  if (era > 1 && !g.players[0].lore.includes("RA04")) g.grant(0, "RA04");
+  if (!g.players[0].guild.some((c) => c.id === "RA03")) g.hire(0, card("RA03"));
+  for (const p of g.players) p.slots.fill(null);
+  for (const [r, at, worn = 0] of cadres) g.cadres[RESOURCES.indexOf(r)] = { at, worn, by: null };
+  g.objective[0] = 20;
+  g.regent.fill(true);
+  return g;
+}
+const PLANET = (r: Resource, k = 0) => TYPE.flatMap((x, s) => (x === r ? [s] : []))[k];
+const CITY_AT = (owner: number, damaged = false) => ({ owner, kind: "city" as const, damaged });
+const strikes = (g: G) => g.decision()!.options.filter((c): c is Kind<"battle"> => c.kind === "battle" && !!c.cadre);
+function lands(g: G, hits: number, blanks = 0) {
+  rigged(g, ...Array(hits).fill(HIT), ...Array(blanks).fill(MISS));
+}
+/** Attaches the Radical's `id` to the Imperial Council, In Session. */
+function attached(g: G, id: "RA05" | "RA20") {
+  g.attachments = [];
+  g.convene();
+  g.rise(id);
+}
+
+test("RA01: Freedom Fighters, Solidarity, and 5 Cadres, and the Court deck's Free States Revolt is scrapped", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(3), first: 0, fates: ["F26", "F1", "F4"], kit: true, halls: true });
+  for (let d = g.decision(); d && !g.stack.some((t) => t.t === "lead"); d = g.decision()) g.apply(d.options[0]);
+  assert.ok(g.players[0].guild.some((c) => c.id === "RA03"));
+  assert.ok(g.players[0].lore.includes("RA04") && g.laws.includes("RA02"));
+  assert.deepEqual([g.cadres.length, g.courtDeck.some((c) => c.id === "CC14")], [5, false]);
+  assert.ok(g.tuckedAway("RA05"));
+});
+
+test("RA02 Free Cadres: no building slot, no control, and only the Free States defend with one", () => {
+  const s = PLANET("material");
+  const g = radical(1, ["material", s]);
+  g.fresh[s][1] = 1;
+  assert.equal(g.controller(s), 1);
+  turn(g, 1);
+  const free = g.decision()!.options.filter((c): c is Kind<"battle"> => c.kind === "battle" && c.defender === g.F);
+  assert.ok(free.length && free.every((c) => !c.raid), "a lone Cadre can be battled, with no raid dice");
+  assert.ok(g.buildings[s].includes(null));
+});
+
+test("RA02 Free Cadres: 2 hits damage one and 2 more destroy it, one alone does nothing, and it's a Trophy until Warlord scores", () => {
+  const s = PLANET("material");
+  const g = radical(1, ["material", s]);
+  g.buildings[s][0] = CITY_AT(g.F);
+  g.fresh[s][1] = 4;
+  g.regent[1] = false;
+  const attack = (hits: number) => {
+    turn(g, 1);
+    lands(g, hits, 4 - hits);
+    pick(g, "battle", (c) => c.defender === g.F && !c.assault && c.skirmish === 4 && !c.raid);
+    while (g.decision()?.options.some((c) => c.kind === "hit")) pick(g, "hit", (c) => c.target === "cadre");
+  };
+  attack(3);
+  assert.deepEqual([g.cadres[0].worn, g.buildings[s][0]!.damaged], [2, false]);
+  attack(2);
+  assert.deepEqual(g.cadres[0], { at: null, worn: 0, by: 1 });
+  assert.equal(g.count("warlord", g.players[1]), 1);
+  assert.deepEqual(g.players[1].outrage, []);
+  // Rally can't place a Trophy
+  assert.ok(!g.actions(0, ["influence"]).some((c) => c.kind === "rally" && c.system === s));
+  g.markers[0].box = "warlord";
+  g.stack = [];
+  g.endChapter();
+  assert.equal(g.cadres[0].by, null);
+});
+
+test("RA03 Strike: 1 die and 1 for each icon, a Rival Regent with Imperial ships, no ships join, and it takes Trophies", () => {
+  const s = PLANET("material");
+  const g = radical(1, ["material", s]);
+  g.players[0].slots[0] = "material";
+  g.players[0].slots[1] = "fuel";
+  g.players[0].guild = [card("RA03")];
+  g.fresh[s][0] = 2;
+  g.damaged[s][1] = 1;
+  g.fresh[s][g.E] = 1;
+  turn(g, 0);
+  const mine = strikes(g).find((c) => c.defender === 1)!;
+  assert.deepEqual([mine.skirmish, mine.assault, mine.raid], [3, 0, 0]);
+  lands(g, 1, 2);
+  g.apply(mine);
+  assert.deepEqual(
+    g.decision()!.options.map((c) => (c.kind === "hit" ? c.target : c.kind)),
+    ["damaged", "imperial"],
+  );
+  pick(g, "hit", (c) => c.target === "damaged");
+  assert.deepEqual([g.players[0].trophies[1][0], g.fresh[s][0], g.objective[0]], [1, 2, 18]);
+});
+
+test("RA03 Strike: 6 dice at most, only a fresh Cadre, and a city it destroys Provokes no Outrage and ransacks nothing", () => {
+  const s = PLANET("weapon");
+  const g = radical(1, ["weapon", s]);
+  g.players[0].slots = ["weapon", "weapon", "weapon", "weapon", "weapon", null];
+  g.players[0].guild = [card("RA03"), card("KC19")];
+  assert.ok(g.strike(0, s) <= 6);
+  g.buildings[s][0] = CITY_AT(1, true);
+  g.players[1].cities--;
+  turn(g, 0);
+  const mine = strikes(g)[0];
+  lands(g, 1, mine.skirmish - 1);
+  g.apply(mine);
+  g.decision();
+  assert.deepEqual([g.buildings[s][0], g.players[0].outrage, g.players[0].trophies[1][1]], [null, [], 1]);
+  assert.ok(!g.stack.some((t) => t.t === "ransack"));
+  g.cadres[RESOURCES.indexOf("weapon")].worn = 2;
+  g.buildings[s][0] = CITY_AT(1);
+  turn(g, 0);
+  assert.deepEqual(strikes(g), []);
+});
+
+test("RA01 Form the Militant Vanguard: 2 for a Rival's ship a Cadre destroys, 1 for a Regent's or Imperial ship without one", () => {
+  const s = PLANET("fuel");
+  const sinks = (owner: "E" | number, cadre: boolean, regent = true) => {
+    const g = radical(1, ["fuel", s]);
+    const o = owner === "E" ? g.E : owner;
+    if (o < 3) g.regent[o] = regent;
+    g.regent[0] = false;
+    g.damaged[s][o] = 1;
+    g.fresh[s][0] = 1;
+    g.players[0].guild = [card("RA03")];
+    turn(g, 0);
+    const c = g.decision()!.options.find((c) => c.kind === "battle" && !!c.cadre === cadre && c.defender === o && !c.assault && c.skirmish === 1 && !c.raid)!;
+    lands(g, 1);
+    g.apply(c);
+    g.decision();
+    assert.equal(g.damaged[s][o], 0);
+    return 20 - g.objective[0];
+  };
+  assert.deepEqual([sinks(1, true), sinks(1, true, false), sinks("E", true)], [2, 2, 0]);
+  assert.deepEqual([sinks(1, false), sinks(1, false, false), sinks("E", false)], [1, 0, 1]);
+});
+
+test("RA03 Strike by a Rival who stole Freedom Fighters: their icons and Trophies, and the Radical still advances", () => {
+  const s = PLANET("relic");
+  const g = radical(1, ["relic", s]);
+  g.players[0].guild = [];
+  g.players[1].guild = [card("RA03")];
+  g.players[1].slots[0] = "relic";
+  g.damaged[s][2] = 1;
+  g.damaged[s][0] = 1;
+  const hit = (defender: number) => {
+    turn(g, 1);
+    const c = strikes(g).find((c) => c.defender === defender)!;
+    assert.equal(c.skirmish, 2);
+    lands(g, 1, 1);
+    g.apply(c);
+    g.decision();
+  };
+  hit(2);
+  assert.deepEqual([g.players[1].trophies[2][0], g.objective[0]], [1, 18]);
+  hit(0);
+  assert.deepEqual([g.players[1].trophies[0][0], g.objective[0]], [1, 18], "the Radical's own ship");
+});
+
+test("RA03 Arm: repairs a Cadre anywhere, with a Repair only", () => {
+  const s = PLANET("psionic");
+  const g = radical(1, ["psionic", s, 2]);
+  g.fresh[s][1] = 2;
+  assert.ok(!g.actions(0, ["move"]).some((c) => c.kind === "repair"));
+  const arm = g.actions(0, ["repair"]).find((c) => c.kind === "repair" && c.piece === "cadre")!;
+  g.act(0, arm);
+  assert.equal(g.cadres[RESOURCES.indexOf("psionic")].worn, 0);
+  assert.ok(!g.actions(1, ["repair"]).some((c) => c.kind === "repair" && c.piece === "cadre"));
+});
+
+test("RA04 Rally: a damaged Cadre at any planet of its type, moving one already on the map", () => {
+  const [at, to] = [PLANET("material"), PLANET("material", 1)];
+  const g = radical(1, ["material", at]);
+  const rallies = g.actions(0, ["influence"]).flatMap((c) => (c.kind === "rally" ? [c.system] : []));
+  assert.equal(rallies.length, TYPE.filter(Boolean).length, "every planet, and no gate");
+  g.act(0, { kind: "rally", system: to });
+  assert.deepEqual(g.cadres[0], { at: to, worn: 2, by: null });
+});
+
+test("RA04 Solidarity: declaring attaches Free States Revolt to the Council, which goes In Session, and so does winning", () => {
+  const g = radical();
+  const council = g.court.findIndex((c) => c.card.kind === "council");
+  g.court.splice(council, 1);
+  [g.session, g.tucked] = [false, 1];
+  g.stack = [];
+  g.follow(0, "tycoon", true);
+  g.stack = g.stack.filter((t) => t.t === "solidarity");
+  assert.deepEqual(kinds(g), ["stop", "rise"]);
+  pick(g, "rise");
+  assert.deepEqual([g.session, g.tucked, g.attachments.map((x) => x.card.id)], [true, null, ["RA05"]]);
+  g.stack = [{ t: "solidarity", seat: 0 }];
+  assert.ok(!g.decision()?.options.some((c) => c.kind === "rise"), "it's already there");
+  const h = radical();
+  h.stack = [];
+  h.won(0, "tycoon", 5);
+  assert.ok(h.stack.some((t) => t.t === "solidarity"));
+});
+
+test("RA05 Crisis: Solidarity's holder frees a Regent's city, their own included, or damages the Imperial ships at Free pieces", () => {
+  const [at, to] = [PLANET("material"), PLANET("fuel")];
+  const board = () => {
+    const g = radical(1, ["relic", PLANET("relic")]);
+    g.buildings[at][0] = CITY_AT(0, true);
+    g.buildings[to][0] = CITY_AT(1);
+    g.regent[2] = false;
+    g.buildings[PLANET("weapon")][0] = CITY_AT(2);
+    for (const p of g.players) p.cities--;
+    attached(g, "RA05");
+    g.crisis(card("RA05"));
+    return g;
+  };
+  const g = board();
+  assert.deepEqual(
+    g
+      .decision()!
+      .options.map((c) => (c.kind === "liberate" ? c.system : c.kind))
+      .toSorted(),
+    [at, to, "mutiny"].toSorted(),
+  );
+  const cities = g.players[0].cities;
+  pick(g, "liberate", (c) => c.system === at);
+  assert.deepEqual([g.buildings[at][0], g.players[0].cities, g.players[0].outrage], [CITY_AT(g.F, true), cities + 1, []]);
+  assert.equal(g.objective[0], 18, "nobody placed it");
+  assert.ok(g.tuckedAway("RA05"));
+  const h = board();
+  h.fresh[PLANET("relic")][h.E] = 2;
+  h.fresh[to][h.E] = 1;
+  pick(h, "mutiny");
+  assert.deepEqual([h.damaged[PLANET("relic")][h.E], h.fresh[to][h.E]], [2, 1], "a Cadre is a Free piece");
+});
+
+test("RA05 When Secured: whoever secures the Council may free any city they control, a Free one too, for its resources", () => {
+  const at = PLANET("material");
+  const g = radical();
+  g.buildings[at][0] = CITY_AT(g.F, true);
+  g.fresh[at][0] = 1;
+  attached(g, "RA05");
+  g.stack = [];
+  g.take(
+    0,
+    g.court.findIndex((c) => c.card.kind === "council"),
+    "captives",
+  );
+  pick(g, "liberate");
+  assert.deepEqual([g.buildings[at][0], g.objective[0]], [CITY_AT(g.F, true), 16]);
+  assert.ok(kinds(g).includes("gain"));
+  assert.ok(g.tuckedAway("RA05"));
+  const h = radical();
+  h.buildings[at][0] = CITY_AT(1);
+  h.players[1].cities--;
+  h.fresh[at][1] = 1;
+  h.stack = [{ t: "song", seat: 1, free: true }];
+  pick(h, "liberate");
+  assert.equal(h.objective[0], 18, "a Rival placed it");
+});
+
+test("RA07 and RA08 Crises: every city or starport at a Cadre is damaged, and a damaged one goes, but Solidarity's holder's", () => {
+  const s = PLANET(
+    "material",
+    TYPE.flatMap((x, i) => (x === "material" ? [i] : [])).findIndex((x) => SLOTS[x] === 2),
+  );
+  for (const [id, kind] of [
+    ["RA07", "city"],
+    ["RA08", "starport"],
+  ] as const) {
+    const g = radical(1, ["material", s]);
+    g.buildings[s] = [
+      { owner: g.F, kind, damaged: true },
+      { owner: 1, kind, damaged: false },
+    ];
+    g.court[1].card = card(id);
+    g.crisis(g.court[1].card);
+    assert.deepEqual(g.buildings[s], [null, { owner: 1, kind, damaged: true }]);
+    assert.ok(g.players.every((p) => !p.outrage.length && !p.trophies.some((t) => t.some(Boolean))));
+    g.buildings[s][1] = { owner: 0, kind, damaged: false };
+    g.crisis(g.court[1].card);
+    assert.equal(g.buildings[s][1]!.damaged, false);
+    assert.ok(g.sits(id === "RA07" ? "KC28" : "KC29"));
+  }
+});
+
+test("RA08 When Secured: Loyal ships at Loyal starports are repaired, Rivals' at theirs damaged, and Imperial ships are left", () => {
+  const [a, b] = [PLANET("fuel"), PLANET("weapon")];
+  const g = radical();
+  g.buildings[a][0] = { owner: 0, kind: "starport", damaged: true };
+  g.buildings[b][0] = { owner: 1, kind: "starport", damaged: true };
+  g.damaged[a][0] = 2;
+  g.fresh[b][1] = 2;
+  g.fresh[b][g.E] = 1;
+  g.secured(0, card("RA08"), 0);
+  assert.deepEqual([g.fresh[a][0], g.damaged[b][1], g.fresh[b][g.E], g.courtDeck.at(-1)!.id], [2, 2, 1, "RA08"]);
+});
+
+test("RA06: a completed objective repairs Cadres and picks a Vox card, a failed one destroys damaged Cadres, and a new Fate scraps the rest", () => {
+  const g = radical(1, ["fuel", PLANET("fuel"), 2], ["material", PLANET("material")]);
+  g.objective[0] = 0;
+  g.stack = [{ t: "intermission" }];
+  assert.deepEqual(kinds(g), ["reserve", "reserve"]);
+  assert.equal(g.cadres[1].worn, 0);
+  pick(g, "reserve", (c) => c.card === "RA08");
+  assert.deepEqual([g.courtDeck.some((c) => c.id === "RA08"), g.reserved!.id], [true, "RA07"]);
+  assert.ok(["KC01", "KC06"].every((id) => g.courtDeck.some((c) => c.id === id)));
+  while (kinds(g)[0] === "fate") {
+    const d = g.decision()!;
+    g.apply(d.options.find((c) => c.kind === "fate" && c.fate !== "F26")!);
+  }
+  assert.deepEqual([g.reserved, g.cadres[0].by, g.cadres[2].by], [null, null, -1]);
+  assert.ok(g.players[0].lore.includes("RA04"), "what's in play stays");
+  const h = radical(1, ["fuel", PLANET("fuel"), 2], ["material", PLANET("material")]);
+  h.resolve(0);
+  assert.deepEqual([h.cadres[1].at, h.cadres[0].at, h.reserved], [null, PLANET("material"), null]);
+});
+
+test("RA13 Growing Discontent: what players spend and discard goes there, and what returns goes to the supply", () => {
+  const g = radical(2);
+  const fuel = g.supply.fuel;
+  g.supply.fuel -= 3;
+  g.players[1].slots[0] = g.players[1].slots[1] = "fuel";
+  g.trust = ["fuel"];
+  g.outrage(1, "fuel", null);
+  assert.deepEqual([g.discontent, g.supply.fuel], [["fuel", "fuel"], fuel - 3]);
+  g.first = 1;
+  g.regent = [false, true, false];
+  g.outlaw(1);
+  assert.deepEqual([g.discontent!.length, g.supply.fuel], [2, fuel - 2]);
+});
+
+test("RA13 Growing Discontent: taxing or raiding a Free city gains from either place", () => {
+  const s = PLANET("material");
+  const tax = (supply: number, there: number) => {
+    const g = radical(2);
+    g.buildings[s][0] = CITY_AT(g.F);
+    g.fresh[s][1] = 1;
+    g.supply.material = supply;
+    g.discontent = Array(there).fill("material");
+    turn(g, 1);
+    g.act(
+      1,
+      g.actions(1, ["tax"]).find((c) => c.kind === "tax" && c.system === s)!,
+    );
+    return g;
+  };
+  const g = tax(2, 1);
+  assert.deepEqual(kinds(g), ["tap", "tap"]);
+  pick(g, "tap", (c) => c.discontent);
+  assert.deepEqual([g.supply.material, g.discontent, g.owned(1, "material")], [2, [], 1]);
+  const h = tax(0, 1);
+  assert.deepEqual([h.discontent, h.owned(1, "material")], [[], 1]);
+  const i = tax(0, 0);
+  assert.equal(i.owned(1, "material"), 0);
+  // a Loyal city's comes from the supply
+  const j = radical(2);
+  j.discontent = ["material"];
+  j.gain(1, "material");
+  assert.equal(j.discontent.length, 1);
+});
+
+test("RA13 Growing Discontent: in cleanup each empty supply may free a city of its type, then everything returns", () => {
+  const s = PLANET("material");
+  const g = radical(2);
+  g.buildings[s][0] = CITY_AT(1);
+  g.players[1].cities--;
+  g.fresh[s][g.E] = 1;
+  g.supply.material = 0;
+  g.discontent = Array(5).fill("material");
+  const cities = g.players[1].cities;
+  g.stack = [];
+  g.endChapter();
+  pick(g, "liberate", (c) => c.system === s);
+  g.decision();
+  assert.deepEqual([g.buildings[s][0], g.players[1].cities, g.players[0].outrage], [CITY_AT(g.F), cities + 1, []]);
+  assert.deepEqual([g.supply.material, g.discontent], [5, []]);
+  assert.equal(g.objective[0], 19, "1 for the First Regent in Chapter 1");
+});
+
+test("RA11 Stoke Discontent: each Cadre the Empire doesn't control and each Free building there, and the Chapter as an Outlaw or First Regent", () => {
+  const [a, b, c, d] = [PLANET("material"), PLANET("fuel"), PLANET("weapon"), PLANET("relic")];
+  const g = radical(2, ["material", a, 2], ["fuel", b], ["weapon", c]);
+  for (const s of [a, b, c, d]) g.buildings[s][0] = CITY_AT(g.F);
+  g.fresh[b][g.E] = 1;
+  g.fresh[b][1] = 3;
+  g.damaged[c][g.E] = 1;
+  g.first = 1;
+  g.chapter = 2;
+  g.foment();
+  assert.equal(g.objective[0], 16);
+  g.cadres.forEach((x) => (x.at = null));
+  g.regent[0] = false;
+  g.foment();
+  assert.equal(g.objective[0], 14);
+  g.first = 0;
+  g.foment();
+  assert.equal(g.objective[0], 10, "an Outlaw holding the title gets both");
+});
+
+test("RA12 Council Sympathizer: War and Escalation add a Psionic, Peace returns one, and it counts and can be spent", () => {
+  const g = radical(2);
+  const psionic = g.supply.psionic;
+  const enforce = (policy: "war" | "peace" | "escalation") => {
+    g.govern = [policy, ...(["war", "peace", "escalation"] as const).filter((x) => x !== policy)];
+    g.stack = [{ t: "imperial", seat: 1 }];
+    g.auto(g.stack[0]);
+  };
+  enforce("peace");
+  assert.equal(g.sympathy, 0);
+  enforce("war");
+  enforce("escalation");
+  assert.deepEqual([g.sympathy, g.supply.psionic, g.owned(0, "psionic"), g.count("empath", g.players[0])], [2, psionic - 2, 2, 3], "the card is Psionic too");
+  enforce("peace");
+  assert.deepEqual([g.sympathy, g.supply.psionic], [1, psionic - 1]);
+  // the card keeps them when it's stolen
+  g.players[1].guild.push(...g.players[0].guild.splice(0));
+  assert.deepEqual([g.owned(0, "psionic"), g.owned(1, "psionic")], [0, 1]);
+  // Outrage discards the card and what's on it
+  g.outrage(1, "psionic", null);
+  g.stack = [{ t: "declare", seat: 0, ambitions: ["tycoon"] }];
+  g.apply(g.decision()!.options[0]);
+  assert.deepEqual([g.sympathy, g.discontent!.includes("psionic")], [0, true]);
+});
+
+test("RA14 Guild Revanchism: a Regent keeps their Guild cards when a Cadre is still there", () => {
+  const s = PLANET("material");
+  for (const stays of [true, false]) {
+    const g = radical(2, ...(stays ? ([["material", s]] as [Resource, number][]) : []));
+    g.players[1].guild = [card("KC04")];
+    g.players[1].slots[0] = "material";
+    g.buildings[s][0] = CITY_AT(g.F, true);
+    g.fresh[s][1] = 1;
+    turn(g, 1);
+    lands(g, 1);
+    pick(g, "battle", (c) => c.defender === g.F && !c.assault && c.skirmish === 1 && !c.raid);
+    if (stays) pick(g, "hit", (c) => c.target === "damaged city");
+    g.decision();
+    assert.deepEqual([g.players[1].guild.length, g.players[1].slots[0], g.players[1].outrage], [stays ? 1 : 0, null, ["material"]]);
+  }
+});
+
+test("RA19 Call the Congress: the Radical may attach Freestate Congress to a Council with no attached card", () => {
+  const g = radical(3);
+  g.stack = g.edict(95);
+  assert.deepEqual(kinds(g), ["stop", "rise"]);
+  pick(g, "rise");
+  assert.deepEqual(
+    g.attachments.map((x) => x.card.id),
+    ["RA20"],
+  );
+  g.stack = g.edict(95);
+  assert.ok(!g.decision()?.options.some((c) => c.kind === "rise"));
+});
+
+test("RA20 Freestate Congress: each Free city at a Cadre puts a resource from Growing Discontent on a box that can hold it", () => {
+  const two = TYPE.flatMap((x, i) => (x && SLOTS[i] === 2 ? [i] : []))[0];
+  const r = TYPE[two]!;
+  const board = (there: number) => {
+    const g = radical(3, [r, two]);
+    g.buildings[two] = [CITY_AT(g.F), CITY_AT(g.F)];
+    g.supply[r] -= there;
+    g.discontent = Array(there).fill(r);
+    attached(g, "RA20");
+    return g;
+  };
+  const g = board(3);
+  g.stack = [];
+  g.crisis(card("RA20"));
+  const boxes = g.decision()!.options.flatMap((c) => (c.kind === "canvass" ? [c.box] : []));
+  assert.ok(boxes.includes("warlord") && boxes.includes("tyrant") && !boxes.includes(null));
+  assert.equal(new Set(boxes).size, r === "weapon" ? 2 : 3);
+  pick(g, "canvass", (c) => c.box === "tyrant");
+  pick(g, "canvass", (c) => c.box === "tyrant");
+  assert.deepEqual([g.discontent!.length, g.pledged("tyrant").length, g.neutral!.tyrant, g.tuckedAway("RA20")], [1, 2, 2, true]);
+  const h = board(1);
+  assert.equal(h.congress().length, 1);
+  // whoever secures it may gain them
+  h.stack = [];
+  h.take(
+    1,
+    h.court.findIndex((c) => c.card.kind === "council"),
+    "captives",
+  );
+  pick(h, "canvass", (c) => c.box === null);
+  assert.deepEqual([h.discontent, h.owned(1, r)], [[], 1]);
+});
+
+test("RA21 Reach Congress: declaring an ambition they're winning, untied, puts resources they hold on its box", () => {
+  const board = (rival: number) => {
+    const g = radical(3);
+    for (const p of g.players) p.guild = [];
+    g.players[0].slots = ["fuel", "fuel", "material", "weapon", null, null];
+    for (let i = 0; i < rival; i++) g.players[1].slots[i] = "material";
+    g.neutral = { tycoon: 0, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
+    g.stack = [];
+    g.follow(0, "tycoon", false);
+    g.stack = g.stack.filter((t) => t.t === "pledge");
+    return g;
+  };
+  assert.deepEqual(board(3).stack, []);
+  const g = board(2);
+  assert.deepEqual(
+    g.decision()!.options.map((c) => (c.kind === "pledge" ? c.slot : c.kind)),
+    ["stop", 0, 2],
+  );
+  pick(g, "pledge", (c) => c.slot === 0);
+  pick(g, "stop");
+  assert.deepEqual([g.count("tycoon", g.players[0]), g.pledged("tycoon")], [2, ["fuel"]]);
+  assert.deepEqual(g.places("tycoon").slice(0, 2), [2, 2]);
+});
+
+test("RA22 Freestate Ambitions: a box competes, a win empties it, and the Radical returns one from each other box", () => {
+  const g = radical(3);
+  for (const p of g.players) p.guild = [];
+  g.neutral = { tycoon: 0, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
+  g.pledge("tycoon", "fuel");
+  g.pledge("tycoon", "material");
+  g.pledge("tyrant", "relic");
+  g.pledge("tyrant", "fuel");
+  g.players[1].slots = ["fuel", "fuel", "fuel", null, null, null];
+  g.markers.forEach((m) => (m.box = null));
+  g.markers[0].box = "tycoon";
+  const supply = { ...g.supply };
+  g.stack = [];
+  g.endChapter();
+  pick(g, "unpledge", (c) => c.resource === "relic");
+  g.decision();
+  assert.deepEqual([g.pledged("tycoon"), g.pledged("tyrant"), g.neutral], [[], ["fuel"], { tycoon: 0, tyrant: 1, warlord: 0, keeper: 0, empath: 0 }]);
+  assert.deepEqual([g.supply.relic, g.supply.material], [supply.relic + 1, supply.material + 1]);
+});
+
+test("RA18 Ensure Freestate Hegemony: no Rival wins an ambition, and as many supplies as the Chapter are empty", () => {
+  const g = radical(3);
+  for (const p of g.players) p.guild = [];
+  g.chapter = 2;
+  g.markers.forEach((m) => (m.box = null));
+  assert.deepEqual(g.grand(0), [true, false]);
+  g.supply.fuel = g.supply.weapon = 0;
+  g.markers[0].box = "tycoon";
+  g.players[1].slots[0] = g.players[2].slots[0] = "fuel";
+  assert.deepEqual(g.grand(0), [true, true], "Rivals tied for first win nothing");
+  g.players[1].slots[1] = "fuel";
+  assert.deepEqual(g.grand(0), [false, true]);
+  g.neutral = { tycoon: 3, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
+  assert.deepEqual(g.grand(0), [true, true], "the box isn't a Rival");
 });
