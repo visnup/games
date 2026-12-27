@@ -23,6 +23,7 @@ export const begin = (setup: Setup, rng: () => number): Game =>
         fixed: !!setup.fixed,
         vaults: setup.vaults,
         artifacts: setup.artifacts,
+        politics: setup.politics,
       });
 
 /** Where one engine leaves a game for the next: its board, and how many dice its seed has given. */

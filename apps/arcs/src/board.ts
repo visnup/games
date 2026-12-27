@@ -32,7 +32,7 @@ export function save(game: Game): string {
 }
 
 /** Fields a board from an earlier engine may lack, where a new game's value is right mid-game too. */
-const ADDED = ["kit", "laughs", "vaults", "truce", "trove"];
+const ADDED = ["kit", "laughs", "vaults", "truce", "trove", "politics", "dropouts", "shown"];
 /** Fields only an earlier engine has. */
 const DROPPED: string[] = [];
 

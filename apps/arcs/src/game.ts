@@ -3,6 +3,7 @@ import { type Artifact, ARTIFACTS, type Trove, VAULTS_LEADERS } from "./artifact
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
+import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 import { LEADERS, LORE, type Placement } from "./leaders.ts";
 import { adjacency, cluster, isGate, name, RESOURCES, type Resource, type Setup, setups, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -151,8 +152,9 @@ export type Choice =
   | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true }
   | { kind: "influence"; card: number }
-  | { kind: "secure"; card: number }
-  | { kind: "spend"; slot: number; as: Resource }
+  // `instead`: Pragmatic Politics' other card, by index, or -1 for the top of the Court deck, which `card` can be too
+  | { kind: "secure"; card: number; instead?: number }
+  | { kind: "spend"; slot: number; as: Resource; /** Corrupt Politics: the Court card it secures. */ card?: number }
   | { kind: "done" }
   | { kind: "stop" }
   | { kind: "hit"; target: Target }
@@ -160,7 +162,7 @@ export type Choice =
   | { kind: "take"; from: number; card: number }
   | { kind: "discard"; resource: Resource }
   | { kind: "arrange"; slots: (Resource | null)[]; golems?: number[] }
-  | { kind: "ransack"; card: number }
+  | { kind: "ransack"; card: number; instead?: number }
   | { kind: "gate"; system: number }
   // Guild cards
   | { kind: "prelude"; card: string; system?: number; target?: number; slot?: number; count?: number; fuel?: number; empty?: true; clear?: true; ambition?: Ambition }
@@ -181,7 +183,7 @@ export type Choice =
   | { kind: "liberate"; system: number; slot: number }
   | { kind: "initiative" }
   // The second Court deck: a card's own action, or its power when something happens
-  | { kind: "use"; card: string; system?: number; slot?: number; target?: number; ambition?: Ambition; to?: number; fresh?: number; damaged?: number; resource?: Resource; scrap?: true }
+  | { kind: "use"; card: string; system?: number; slot?: number; target?: number; ambition?: Ambition; to?: number; fresh?: number; damaged?: number; resource?: Resource; scrap?: true; instead?: number }
   | { kind: "fetch"; card: string }
   // Artifacts and their leaders
   | { kind: "gather" }
@@ -191,6 +193,11 @@ export type Choice =
   | { kind: "keep"; resource: Resource }
   | { kind: "prophesy"; ambition: Ambition }
   | { kind: "repatriate"; from: number; owner: number; /** The Trophy's kind of piece, or a Captive. */ piece?: number }
+  // Reach Politics
+  | { kind: "shift"; from: number; to: number }
+  | { kind: "trophies"; owner: number; count: number }
+  | { kind: "hear"; of: number }
+  | { kind: "bribe"; slot: number }
   // Leaders & Lore
   | { kind: "draft"; card: string }
   | { kind: "first"; action: Action }
@@ -274,7 +281,7 @@ export type Task =
   | { t: "overflow"; seat: number }
   | { t: "arrange"; seat: number }
   | { t: "ransack"; seat: number; victim: number }
-  | { t: "refill"; i: number }
+  | { t: "refill"; i: number; /** Agents left for the new card, by owner. */ agents?: number[] }
   | { t: "eliminated"; seat: number }
   | { t: "rob"; seat: number; what: Resource | "any" | "guild"; n: number; optional: boolean; /** Guild cards of `what`'s suit too. */ cards?: true }
   // The second Court deck
@@ -289,6 +296,13 @@ export type Task =
   | { t: "tally"; a: Ambition; asked?: true }
   | { t: "scoring"; seat: number; a: Ambition }
   | { t: "clean"; a: Ambition }
+  // Reach Politics
+  | { t: "secured"; seat: number; card: Court; ransacked: boolean }
+  | { t: "trophies"; seat: number; owner: number; n: number }
+  | { t: "asking"; seat: number; suit: Resource; of: number[]; agents: number[] }
+  | { t: "bribe"; seat: number; by: number; suit: Resource; n: number }
+  | { t: "upheaval" }
+  | { t: "connected"; seat: number }
   // Artifacts and their leaders
   | { t: "heir"; seat: number }
   | { t: "reveal" }
@@ -438,8 +452,14 @@ export class Game {
   split = false;
   /** Whether starting resources stay in the slots setup puts them in. */
   fixed = true;
-  /** Whether it plays with the second Court deck, `VAULTS_COURT`. */
+  /** Whether cards of the second Court deck, `VAULTS_COURT`, are in play: it's the deck, or Reach Politics mixed some in. */
   vaults = false;
+  /** The Reach Politics card's id in `POLITICS`. */
+  politics: string | null = null;
+  /** Court cards Reach Politics scrapped facedown. */
+  dropouts: Court[] = [];
+  /** Pragmatic Politics: the last card revealed on top of the Court deck, or "" when a shuffle hides it. */
+  shown: string | null = null;
   /** Supplicants placed by the lead card this round, which nobody can Surpass. */
   truce: Court | null = null;
   /** The new leaders and artifacts' state, null without them. */
@@ -472,6 +492,7 @@ export class Game {
     fixed = true,
     vaults = false,
     artifacts = false,
+    politics,
     log,
   }: {
     players: number;
@@ -491,12 +512,14 @@ export class Game {
     vaults?: boolean;
     /** With `leaders`: 2 leaders and an artifact each to pick from, the new leaders among them, then Search the Archives. */
     artifacts?: boolean;
+    /** Play with a Reach Politics card: its id in `POLITICS`, or "random". */
+    politics?: string;
     log?: (line: string) => void;
   }) {
     if (copying) return;
     this.split = split;
     this.fixed = fixed;
-    this.vaults = vaults;
+    this.vaults = vaults || !!politics;
     this.n = players;
     this.rng = rng;
     this.log = log;
@@ -539,10 +562,21 @@ export class Game {
         this.neutral[r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath"]++;
       }
     }
+    const reach = politics === "random" ? POLITICS[Math.floor(rng() * POLITICS.length)] : POLITICS.find((x) => x.id === politics);
+    if (politics && !reach) throw new Error(`no Politics card ${politics}`);
+    this.politics = reach?.id ?? null;
+    if (this.politics === "corrupt") for (const r of RESOURCES) this.supply[r]--;
+    if (this.politics === "bloody") for (const p of this.players) p.agents -= 4;
     if (!leaders) this.deploy();
     this.courtDeck = shuffle(vaults ? VAULTS_COURT : COURT, rng);
-    for (let i = 0; i < (players === 2 ? 3 : 4); i++) this.refill(i, false);
-    this.stack = [{ t: "chapter" }];
+    if (reach) {
+      const added = (vaults ? COURT : VAULTS_COURT).filter((c) => (reach.adds === "vox" ? c.kind === "vox" : c.suit === reach.adds));
+      this.dropouts = this.courtDeck.splice(0, added.length);
+      this.courtDeck = shuffle([...this.courtDeck, ...added], rng);
+    }
+    for (let i = 0; i < (players === 2 ? 3 : 4) - +(this.politics === "chaotic"); i++) this.refill(i, false);
+    if (this.politics === "pragmatic") this.shown = this.courtDeck[0].id;
+    this.stack = [{ t: "chapter" }, ...this.stack.filter((t) => t.t === "gain")];
     if (!leaders) return;
     this.lores = lores;
     const order = this.order();
@@ -582,6 +616,8 @@ export class Game {
 
   /** Each player's starting pieces and resources: their leader's, or the setup card's. */
   deploy() {
+    // Corrupt Politics: seats short of a starting resource, in turn order
+    const short: number[] = [];
     this.setup.seats.forEach((systems, i) => {
       const seat = (this.initiative + i) % this.n;
       const p = this.players[seat];
@@ -594,7 +630,10 @@ export class Game {
       });
       // Decentralized
       if (p.leader === "LEAD13") p.cities -= 2;
-      for (const r of leader?.resources ?? [TYPE[systems[0]]!, TYPE[systems[1]]!]) this.gain(seat, r);
+      for (const r of leader?.resources ?? [TYPE[systems[0]]!, TYPE[systems[1]]!]) {
+        if (this.politics === "corrupt" && !this.supply[r]) short.push(seat);
+        this.gain(seat, r);
+      }
       // Cryptic and Greedy
       for (const r of p.leader === "LEAD02" ? (["material", "fuel"] as const) : p.leader === "LEAD16" ? (["material"] as const) : []) {
         p.outrage.push(r);
@@ -606,6 +645,7 @@ export class Game {
         p.agents -= 3;
       }
     });
+    for (const seat of short.reverse()) this.stack.push({ t: "gain", seat });
   }
 
   /** A copy to play on. Cards, the map and the policies are shared, since nothing changes them. */
@@ -636,6 +676,7 @@ export class Game {
     g.court = this.court.map(({ card, agents }) => ({ card, agents: agents.slice() }));
     g.courtDeck = this.courtDeck.slice();
     g.courtDiscard = this.courtDiscard.slice();
+    g.dropouts = this.dropouts.slice();
     g.faceup = this.faceup.slice();
     g.markers = this.markers.map((m) => ({ ...m }));
     g.surpass = this.surpass && [...this.surpass];
@@ -903,12 +944,43 @@ export class Game {
     this.players[owner].agents--;
     this.players[by].captives[owner]++;
     this.log?.(`${by} captures an agent of ${owner}`);
+    this.captured(by, owner, 1);
   }
-  refill(i: number, reveal = this.vaults) {
+  /** Bloody Politics: asks how many of `n` agents just captured go to `by`'s Trophies. */
+  captured(by: number, owner: number, n: number) {
+    if (this.politics === "bloody" && n) this.stack.push({ t: "trophies", seat: by, owner, n });
+  }
+  refill(i: number, reveal = this.vaults, agents?: number[]) {
+    this.surface();
     const card = this.courtDeck.shift();
-    if (!card) return;
-    this.court.splice(i, 0, this.seated(card));
-    if (reveal) this.revealed(card.id);
+    if (!card) return agents?.forEach((k, owner) => (this.players[owner].agents += k));
+    this.court.splice(i, 0, { card, agents: agents ?? Array(this.n).fill(0) });
+    // Pragmatic Politics revealed it on top of the deck
+    if (reveal && this.shown !== card.id) this.revealed(card.id);
+    this.surface();
+  }
+  /** Pragmatic Politics: reveals a new top card of the Court deck. */
+  surface() {
+    const top = this.courtDeck[0]?.id ?? "";
+    if (this.shown === null || this.shown === top) return;
+    this.shown = top;
+    this.revealed(top);
+  }
+  /** Pragmatic Politics: what `seat` may secure in place of Court card `i`, by index, or -1 for the top of the Court deck. */
+  instead(i: number): number[] {
+    if (this.politics !== "pragmatic") return [];
+    return [...(this.courtDeck.length && i >= 0 ? [-1] : []), ...this.court.flatMap(({ agents }, j) => (j !== i && !agents.some(Boolean) ? [j] : []))];
+  }
+  /** Secures Court card `i`, or the top of the Court deck for -1. With `instead`, `seat`'s agents leave `i` and it secures that one. */
+  secure(seat: number, i: number, as: "captives" | "trophies", instead?: number) {
+    if (instead !== undefined) {
+      const left = this.court[i]?.agents;
+      if (left) [this.players[seat].agents, left[seat]] = [this.players[seat].agents + left[seat], 0];
+      i = instead;
+    }
+    if (i >= 0) return this.take(seat, i, as);
+    this.court.push(this.seated(this.courtDeck.shift()!));
+    this.take(seat, this.court.length - 1, as, false);
   }
   /** The second Court deck's When Revealed. The starting Court comes before any piece is on the map (rule 3.1.1.8). */
   revealed(id: string) {
@@ -954,17 +1026,30 @@ export class Game {
   take(seat: number, i: number, as: "captives" | "trophies", refill = true) {
     const [{ card, agents }] = this.court.splice(i, 1);
     const p = this.players[seat];
+    const ask = as === "captives" && this.politics === "cordial" && card.kind === "guild" ? agents.flatMap((k, o) => (k && o !== seat && this.players[o].slots.includes(card.suit!) ? [o] : [])) : [];
     agents.forEach((k, owner) => {
       if (owner === seat) p.agents += k;
+      else if (ask.includes(owner)) return;
       else if (as === "captives") p.captives[owner] += k;
       else p.trophies[owner][AGENT] += k;
     });
     this.log?.(`${seat} secures ${card.id}`);
     if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id);
+    if (this.politics === "chaotic" && card.kind === "vox") this.stack.push({ t: "upheaval" });
     if (refill) this.stack.push({ t: "refill", i });
+    if (ask.length) this.stack.push({ t: "asking", seat, suit: card.suit!, of: ask, agents });
+    // Keepers' Jubilee returns Captives, so Bloody Politics' Trophies come first
+    if (this.politics === "bloody" && as === "captives" && agents.some((k, o) => k && o !== seat)) {
+      this.stack.push({ t: "secured", seat, card, ransacked: false });
+      agents.forEach((k, owner) => owner !== seat && this.captured(seat, owner, k));
+    } else this.settleCard(seat, card, as === "trophies");
+  }
+  /** What `seat` does with the card it secured: keeps a Guild card, or resolves a Vox's When Secured. */
+  settleCard(seat: number, card: Court, ransacked: boolean) {
+    const p = this.players[seat];
     if (card.kind === "guild") {
       p.guild.push(card);
-      if (as === "trophies" && this.battle) (this.battle.kept ??= []).push(card.id);
+      if (ransacked && this.battle) (this.battle.kept ??= []).push(card.id);
       return;
     }
     switch (card.id) {
@@ -1027,6 +1112,7 @@ export class Game {
   shuffleIn(...cards: Court[]) {
     this.courtDeck = shuffle([...this.courtDeck, ...cards], this.rng);
     this.log?.("the Court deck is shuffled");
+    if (this.shown) this.shown = "";
   }
   /** Steals Guild card `i`. Stolen Sworn Guardians are buried. */
   pinch(seat: number, from: number, i: number) {
@@ -1257,18 +1343,20 @@ export class Game {
     if (p.leader === "LEAD08") this.stack.push({ t: "bold", seat, done: [] });
     if (p.leader === "LEAD07") this.stack.push({ t: "give", seat });
     // Connected, after Farseers' window (card FAQ)
-    if (p.leader === "LEAD12" && this.markers.filter((m) => m.box === a).length === 1) this.connect(seat);
+    if (p.leader === "LEAD12" && this.markers.filter((m) => m.box === a).length === 1) {
+      if (this.instead(-1).length) this.stack.push({ t: "connected", seat });
+      else this.connect(seat);
+    }
   }
   /** A Court entry for `card`, with no agents on it. */
   seated(card: Court) {
     return { card, agents: Array(this.n).fill(0) };
   }
   /** Connected: `seat` draws and secures the top card of the Court deck, without its Prelude action this turn. */
-  connect(seat: number) {
-    const card = this.courtDeck.shift();
+  connect(seat: number, instead?: number) {
+    const card = instead === undefined ? this.courtDeck[0] : this.court[instead].card;
     if (!card) return;
-    this.court.push(this.seated(card));
-    this.take(seat, this.court.length - 1, "captives", false);
+    this.secure(seat, -1, "captives", instead);
     if (this.turn?.seat === seat) return;
     const next = this.stack.findLast((t) => t.t === "turn" && t.seat === seat) as Extract<Task, { t: "turn" }> | undefined;
     if (next) next.secured = [...(next.secured ?? []), card.id];
@@ -1338,6 +1426,10 @@ export class Game {
         if (this.has(p, "BC12") && p.captives.some((k) => k)) out.push({ kind: "pressgang" });
       }
       if (this.vaults && p.guild.length) this.jobs(seat, a, out);
+      if (a === "move" && this.politics === "conniving")
+        this.court.forEach(({ agents }, from) => {
+          if (agents[seat]) for (const to of [from - 1, from + 1]) if (this.court[to]) out.push({ kind: "shift", from, to });
+        });
       if (a === "repair")
         for (let s = 0; s < this.buildings.length; s++) {
           if (this.damaged[s][seat]) out.push({ kind: "repair", system: s, piece: "ship" });
@@ -1410,13 +1502,20 @@ export class Game {
         if (this.has(p, "BC12") && p.captives.some((k) => k)) out.push({ kind: "execute" });
       }
       if (a === "secure")
-        this.court.forEach(({ card, agents }, i) => {
-          // Paranoid
-          if (agents[seat] === 1 && card.kind === "guild" && p.leader === "LEAD08") return;
-          if (agents[seat] && agents.every((k, o) => o === seat || k < agents[seat])) out.push({ kind: "secure", card: i });
+        this.court.forEach((_, card) => {
+          if (!this.securable(seat, card)) return;
+          out.push({ kind: "secure", card });
+          for (const instead of this.instead(card)) out.push({ kind: "secure", card, instead });
         });
     }
     return out;
+  }
+  /** Whether `seat` has the most agents on Court card `i`. */
+  securable(seat: number, i: number) {
+    const { card, agents } = this.court[i];
+    // Paranoid
+    if (agents[seat] === 1 && card.kind === "guild" && this.players[seat].leader === "LEAD08") return false;
+    return agents[seat] > 0 && agents.every((k, o) => o === seat || k < agents[seat]);
   }
 
   /** The second Court deck's new actions that stand in for `a`. */
@@ -1560,7 +1659,10 @@ export class Game {
     p.slots.forEach((r, slot) => {
       if (!r || p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot])) return;
       for (const as of new Set([r, ...loyal])) {
-        if (as === r && p.outrage.includes(r) && !loyal.includes(r)) continue;
+        const barred = as === r && p.outrage.includes(r) && !loyal.includes(r);
+        // a Relic that isn't Outraged secures any card anyway
+        if (this.politics === "corrupt" && (barred || as !== "relic")) this.court.forEach((x, card) => x.card.suit === as && this.securable(seat, card) && out.push({ kind: "spend", slot, as, card }));
+        if (barred) continue;
         if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
       }
     });
@@ -1777,9 +1879,24 @@ export class Game {
       }
       case "ransack": {
         const out: Choice[] = [];
-        this.court.forEach(({ agents }, card) => agents[t.victim] && out.push({ kind: "ransack", card }));
+        this.court.forEach(({ agents }, card) => {
+          if (!agents[t.victim]) return;
+          out.push({ kind: "ransack", card });
+          for (const instead of this.instead(card)) out.push({ kind: "ransack", card, instead });
+        });
         return out.length ? out : null;
       }
+      case "trophies":
+        return Array.from({ length: t.n + 1 }, (_, count) => ({ kind: "trophies", owner: t.owner, count }));
+      case "asking":
+        return t.of.length ? t.of.map((of) => ({ kind: "hear", of })) : null;
+      case "bribe": {
+        const { slots } = this.players[t.seat];
+        const from = slots.flatMap((r, slot) => (r === t.suit && !slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) ? [slot] : []));
+        return [{ kind: "stop" }, ...from.map((slot): Choice => ({ kind: "bribe", slot }))];
+      }
+      case "connected":
+        return [{ kind: "secure", card: -1 }, ...this.instead(-1).map((instead): Choice => ({ kind: "secure", card: -1, instead }))];
       case "eliminated": {
         const p = this.players[t.seat];
         const alive = this.fresh.some((f, s) => f[t.seat] || this.damaged[s][t.seat]) || this.buildings.some((bs) => bs.some((b) => b?.owner === t.seat && b.kind === "starport"));
@@ -2103,7 +2220,10 @@ export class Game {
       if (on === "play" && card === (this.stack.findLast((x) => x.t === "turn")?.mode === "copy" ? "KC14" : "KC13")) offer();
       if (on === "declare") {
         if (AUDITORS[card] && this.supply[AUDITORS[card]]) offer();
-        if (card === "KC21" && this.courtDeck.some((c) => c.kind === "guild")) offer();
+        if (card === "KC21" && this.courtDeck.some((c) => c.kind === "guild")) {
+          offer();
+          for (const instead of [...(this.politics === "pragmatic" ? [-1] : []), ...this.instead(-1)]) offer({ instead });
+        }
         if (card === "KC23" && t.lead) offer();
       }
       if (on === "battle") {
@@ -2189,6 +2309,13 @@ export class Game {
         this.stack.push({ t: "clean", a: c.ambition! }, { t: "tally", a: c.ambition! });
         return;
       case "KC21": {
+        if (c.instead !== undefined) {
+          const { suit } = c.instead < 0 ? this.courtDeck[0] : this.court[c.instead].card;
+          const match = suit && p.guild.some((x) => x.suit === suit);
+          this.secure(seat, c.instead, "captives");
+          if (match) this.drop(seat, card);
+          return;
+        }
         const [drawn] = this.courtDeck.splice(
           this.courtDeck.findLastIndex((x) => x.kind === "guild"),
           1,
@@ -2222,6 +2349,7 @@ export class Game {
     while (this.stack.length && !this.over) {
       if (++this.steps > MAX_STEPS) throw new Error("stalled");
       if (this.owing) this.settle();
+      this.surface();
       const t = this.stack.at(-1)!;
       const options = this.options(t);
       if (options === null) this.auto(t);
@@ -2376,7 +2504,16 @@ export class Game {
         return;
       }
       case "refill":
-        return this.refill(t.i);
+        return this.refill(t.i, this.vaults, t.agents);
+      case "secured":
+        return this.settleCard(t.seat, t.card, t.ransacked);
+      case "upheaval": {
+        const left = this.court.splice(0);
+        this.courtDeck.push(...left.map((x) => x.card));
+        this.log?.("the Court is buried and refilled");
+        left.forEach((x, i) => this.refill(i, true, x.agents));
+        return;
+      }
       case "struggle": {
         const guild = this.courtDiscard.filter((c) => c.kind === "guild");
         this.courtDiscard = this.courtDiscard.filter((c) => c.kind !== "guild");
@@ -2470,6 +2607,15 @@ export class Game {
       return this.act(t.seat, c, false);
     }
     if (t.t === "when" && c.kind !== "stop") return this.power(t, c);
+    if (t.t === "connected" && c.kind === "secure") {
+      this.stack.pop();
+      return this.connect(t.seat, c.instead);
+    }
+    if (t.t === "bribe" && c.kind === "stop") {
+      this.stack.pop();
+      this.players[t.by].captives[t.seat] += t.n;
+      return;
+    }
     if (t.t === "again" && c.kind === "tax") {
       this.stack.pop();
       return this.act(t.seat, c, false);
@@ -2606,7 +2752,8 @@ export class Game {
         p.slots[c.slot] = null;
         turn.spent.push(r);
         turn.preludes++;
-        if (c.as === "weapon") turn.weapon = true;
+        if (c.card !== undefined) this.take(turn.seat, c.card, "captives");
+        else if (c.as === "weapon") turn.weapon = true;
         else this.stack.push({ t: "free", seat: turn.seat, allowed: this.grants(c.as) });
         return;
       }
@@ -2752,7 +2899,31 @@ export class Game {
       case "ransack": {
         const { seat } = t as { seat: number };
         this.stack.pop();
-        this.take(seat, c.card, "trophies");
+        this.secure(seat, c.card, "trophies", c.instead);
+        return;
+      }
+      case "trophies": {
+        const { seat, owner } = this.stack.pop() as Extract<Task, { t: "trophies" }>;
+        const p = this.players[seat];
+        p.captives[owner] -= c.count;
+        p.trophies[owner][AGENT] += c.count;
+        if (c.count) this.log?.(`${seat} takes ${c.count} of ${owner}'s agents as Trophies`);
+        return;
+      }
+      case "hear": {
+        const x = t as Extract<Task, { t: "asking" }>;
+        x.of = x.of.filter((o) => o !== c.of);
+        this.stack.push({ t: "bribe", seat: c.of, by: x.seat, suit: x.suit, n: x.agents[c.of] });
+        return;
+      }
+      case "bribe": {
+        const x = this.stack.pop() as Extract<Task, { t: "bribe" }>;
+        const refill = this.stack.findLast((y) => y.t === "refill") as Extract<Task, { t: "refill" }>;
+        refill.agents ??= Array<number>(this.n).fill(0);
+        refill.agents[x.seat] += x.n;
+        this.players[x.seat].slots[c.slot] = null;
+        this.log?.(`${x.seat} gives ${x.by} ${x.suit} to keep ${x.n} agents in the Court`);
+        this.hold(x.by, x.suit);
         return;
       }
       case "gate": {
@@ -2880,7 +3051,7 @@ export class Game {
         this.stack.push({ t: "extra", seat: turn.seat, allowed: this.allowed(turn), like: c });
       }
       // Influential
-      if (c.kind === "influence" && copyOrPivot(turn.mode) && this.players[turn.seat].leader === "LEAD12") this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"] });
+      if ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) && this.players[turn.seat].leader === "LEAD12") this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"] });
     }
     this.act(turn.seat, c, pip);
   }
@@ -3177,6 +3348,7 @@ export class Game {
           if (o === seat) return;
           p.captives[o] += k;
           agents[o] = 0;
+          this.captured(seat, o, k);
         });
         return;
       }
@@ -3191,8 +3363,14 @@ export class Game {
         p.agents--;
         this.court[c.card].agents[seat]++;
         return;
+      case "shift": {
+        const { agents } = this.court[c.from];
+        this.court[c.to].agents[seat] += agents[seat];
+        agents[seat] = 0;
+        return;
+      }
       case "secure":
-        this.take(seat, c.card, "captives");
+        this.secure(seat, c.card, "captives", c.instead);
         return;
     }
   }
@@ -3605,6 +3783,12 @@ export class Game {
       return;
     }
     this.chapter++;
+    if (this.politics !== "chaotic") return;
+    const size = this.court.length;
+    const empty = this.court.filter((x) => !x.agents.some(Boolean));
+    this.court = this.court.filter((x) => !empty.includes(x));
+    this.shuffleIn(...empty.map((x) => x.card));
+    while (this.court.length < size) this.refill(this.court.length);
   }
 }
 
