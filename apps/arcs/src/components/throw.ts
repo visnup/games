@@ -239,11 +239,10 @@ export function diceTable(host: HTMLElement, still: boolean) {
         about("x", to[0] + (from[0] - to[0]) * rest),
         about("y", to[1] + (from[1] - to[1]) * rest),
       ].reduce(times);
-      const drift = Math.sin(Math.PI * Math.min(1, t / BOUNCES[2]));
-      const x = b.x + b.width * (0.06 * vary(i, 7) + 0.5 * vary(i, 1) * drift);
-      const y = b.y + b.width * (0.08 * vary(i, 8) + 0.3 * vary(i, 2) * drift);
+      const x = b.x + b.width * 0.06 * vary(i, 7);
+      const y = b.y + b.width * 0.08 * vary(i, 8);
       // half a die's side, in pixels
-      const size = (b.width / 2) * 0.86 * (1 + lift * 0.9);
+      const size = (b.width / 2) * 0.86;
       return { kind: KINDS.indexOf(b.kind), x, y, up: b.width * lift * 1.3, size, lift, seed: i, fade: b.opacity, turn };
     });
     // the highest over the rest
@@ -298,7 +297,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
     };
     // a reroll's kept dice first, so each stays the die that shows its face
     const order = dice.map((die, i) => ({ die, i })).sort((a, b) => +!!a.die.fresh - +!!b.die.fresh);
-    let thrown = 0;
+    const left = Math.min(...places.filter((_, i) => dice[i].fresh).map((p) => p.offsetLeft));
     for (const { die, i } of order) {
       let b = (die.face !== undefined && !die.fresh && take((b) => b.kind === die.kind && b.face === die.face)) || take((b) => b.kind === die.kind);
       if (!b) {
@@ -309,7 +308,8 @@ export function diceTable(host: HTMLElement, still: boolean) {
       }
       b.place = places[i];
       b.rolled = die.face !== undefined;
-      b.thrown = die.fresh && !still ? { at: now + toss + thrown++ * APART * pace, from: b.face, pace } : undefined;
+      // left to right, so dice in two rows rise together
+      b.thrown = die.fresh && !still ? { at: now + toss + ((places[i].offsetLeft - left) / (1.4 * places[i].offsetWidth)) * APART * pace, from: b.face, pace } : undefined;
       b.face = die.face ?? b.face;
     }
     wake();
