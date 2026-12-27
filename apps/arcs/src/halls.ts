@@ -12,6 +12,7 @@ const must = (a: string, n: number) => `\n\nWhen you have initiative, you must *
 export const NEW_FATES: readonly { id: string; name: string; act: 1 | 2 | 3; start: Record<number, [number, number, number]> }[] = [
   { id: "F28", name: "Boss", act: 2, start: { 2: [20, 20, 20] } },
   { id: "F29", name: "Spymaster", act: 2, start: { 2: [18, 18, 18] } },
+  { id: "F30", name: "Machine", act: 3, start: { 3: [30, 30, 30] } },
   { id: "F31", name: "Herald", act: 3, start: { 3: [14, 14, 14] } },
 ];
 

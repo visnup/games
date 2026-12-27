@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { save } from "./board.ts";
+import { type Card, MACHINES, type Suit } from "./cards.ts";
 
 process.env.KIT = "1";
 process.env.HALLS = "1";
@@ -831,6 +832,218 @@ test("HE07: a Spy on a Herald Guild goes home when the card returns", () => {
   while (g.decision()!.options[0].kind !== "proclaim") g.apply(g.decision()!.options[0]);
   assert.deepEqual([g.spies, g.duty!.every((c) => c.spy === undefined && c.suit), g.moles(2)], [0, true, 0]);
   assert.ok(g.players[2].agents >= agents);
+});
+
+/** Seat 0 the Machine in Act III, and seat 1 on turn with `card` from hand played by `mode` behind seat 2's lead. */
+const EIGHT = (suit: Suit) => MACHINES.find((c) => c.suit === suit && c.number === 8)!;
+const ZERO = MACHINES.find((c) => c.number === 0)!;
+const plain = (suit: Suit, number: number, pips = 2): Card => ({ suit, number, pips });
+function machine(hand: Card[] = []) {
+  const g = start("F30", 3);
+  g.initiative = 0;
+  g.players[0].hand = hand;
+  g.players[0].guild = [];
+  g.forged = MACHINES.slice(0, 5);
+  return g;
+}
+/** `seat` answers a lead of `card` by seat `by`. */
+function answers(g: G, seat: number, card: Card, by: number) {
+  g.initiative = by;
+  g.lead = card;
+  g.leadNumber = card.number;
+  g.played = [{ seat: by, card, up: true }];
+  g.stack = [{ t: "endRound" }, { t: "follow", seat }];
+  return g.decision()!;
+}
+const modes = (g: G) => [...new Set(g.decision()!.options.map((c) => (c.kind === "play" ? c.mode : c.kind)))].toSorted();
+
+test("MA01 Machine setup: Machine Age, Machine Laws, and 30 to go", () => {
+  const g = start("F30", 3);
+  assert.deepEqual([g.objective[0], g.players[0].lore.filter((x) => x.startsWith("MA")).toSorted(), g.mind, g.forged], [30, ["MA02", "MA03"], [], []]);
+});
+
+test("MA02 Must Surpass: a Machine that can Surpass plays a card that does, and may still seize", () => {
+  const g = machine([plain("construction", 5), plain("construction", 6), plain("aggression", 6), { suit: "administration", number: -1, pips: 0, event: true }]);
+  answers(g, 0, plain("construction", 4), 1);
+  assert.deepEqual(modes(g), ["surpass"]);
+  assert.equal(g.decision()!.options.length, 2);
+  pick(g, "play");
+  assert.ok(kinds(g).includes("seize"));
+  // it can't: anything goes
+  answers(g, 0, plain("mobilization", 4), 1);
+  assert.deepEqual(modes(g), ["copy", "event", "pivot"]);
+  // a Rival isn't bound
+  g.players[1].hand = [plain("construction", 5)];
+  answers(g, 1, plain("construction", 4), 2);
+  assert.deepEqual(modes(g), ["copy", "surpass"]);
+});
+
+test("MA02 Must Declare: the Machine leads a card that declares, and can't pass", () => {
+  const g = machine([plain("construction", 1), plain("construction", 2), plain("construction", 3)]);
+  g.stack = [{ t: "endRound" }, { t: "lead" }];
+  assert.deepEqual(
+    g.decision()!.options.map((c) => (c.kind === "lead" ? c.declare : c.kind)),
+    ["tycoon", "tyrant"],
+  );
+  pick(g, "lead");
+  assert.deepEqual(g.marked, ["tycoon"]);
+  // with only a 1, or no marker, it isn't able
+  g.players[0].hand = [plain("construction", 1)];
+  g.stack = [{ t: "endRound" }, { t: "lead" }];
+  assert.deepEqual(kinds(g), ["lead", "pass"]);
+  g.players[0].hand = [plain("construction", 2)];
+  for (const m of g.markers) m.box = "tycoon";
+  assert.deepEqual(kinds(g), ["lead", "pass"]);
+});
+
+test("MA02: every ambition the Machine declares takes a token, up to 3, and scoring returns them", () => {
+  const g = machine();
+  g.declare(0, "tyrant");
+  g.declare(1, "keeper");
+  g.declare(0, "tyrant");
+  assert.deepEqual(g.marked, ["tyrant", "tyrant"]);
+  g.stack = [{ t: "endChapter" }];
+  g.decision();
+  assert.deepEqual(g.marked, []);
+});
+
+test("MA01B: a win of a marked ambition advances its Power, a Rival's lowers it, past 30 and back from 0", () => {
+  const g = machine();
+  g.marked = ["tycoon"];
+  g.won(0, "tycoon", 7);
+  assert.equal(g.objective[0], 23);
+  g.won(0, "tyrant", 7);
+  assert.equal(g.objective[0], 23);
+  g.won(1, "tycoon", 9);
+  assert.equal(g.objective[0], 32);
+  g.objective[0] = 0;
+  g.won(1, "tycoon", 4);
+  assert.equal(g.objective[0], 4);
+  // Edenguard is its own box
+  g.won(1, "tycoon", 4, true);
+  assert.equal(g.objective[0], 4);
+});
+
+/** Seat 0's options to Expand, on its own Construction turn. */
+function expands(g: G) {
+  g.initiative = 0;
+  g.lead = plain("construction", 2);
+  g.played = [{ seat: 0, card: g.lead, up: true }];
+  g.stack = [{ t: "endRound" }, { t: "turn", seat: 0, card: g.lead, suit: "construction", pips: 4, mode: "lead" }];
+  return g.decision()!.options.filter((c) => c.kind === "expand");
+}
+
+test("MA03 Expand the Machine Mind: it costs as many different items as cards are tucked, the new one included", () => {
+  const g = machine([plain("aggression", 3), plain("aggression", 4), { suit: "administration", number: -1, pips: 0, event: true }]);
+  const p = g.players[0];
+  g.forged = [];
+  p.slots = ["fuel", "fuel", null, null, null, null];
+  p.captives.fill(0);
+  p.trophies.forEach((row) => row.fill(0));
+  const fuel = g.supply.fuel;
+  assert.equal(expands(g).length, 2);
+  pick(g, "expand", (c) => c.card.number === 3);
+  if (kinds(g).includes("fee")) pick(g, "fee");
+  assert.deepEqual(kinds(g), Array(6).fill("forge"));
+  pick(g, "forge", (c) => c.card.number === 0);
+  assert.deepEqual([g.objective[0], g.mind!.map((c) => c.number), p.hand.map((c) => c.number), g.supply.fuel], [27, [3], [4, -1, 0], fuel + 1]);
+  // two Fuel are one item
+  p.slots = ["fuel", "fuel", null, null, null, null];
+  assert.equal(expands(g).length, 0);
+  // a Captive and a Trophy of the same Rival are two, and go home
+  p.slots.fill(null);
+  p.captives[1] = 2;
+  p.trophies[1][AGENT] = 1;
+  const agents = g.players[1].agents;
+  assert.equal(expands(g).length, 2);
+  pick(g, "expand");
+  while (kinds(g).includes("fee")) pick(g, "fee");
+  pick(g, "forge");
+  assert.deepEqual([p.captives[1], p.trophies[1][AGENT], g.players[1].agents, g.objective[0]], [1, 0, agents + 2, 24]);
+});
+
+test("MA03: the tucked cards leave the deck and the Machine's join it", () => {
+  const g = machine();
+  g.mind = [plain("aggression", 3)];
+  g.forged = [ZERO];
+  const cards = g.cards();
+  assert.ok(!cards.some((c) => c.suit === "aggression" && c.number === 3) && cards.some((c) => c.number === 0));
+});
+
+test('the Machine\'s action cards: "?" declares any ambition, and an 8 seizes when it Surpasses, as a 7 does', () => {
+  const g = machine();
+  g.players[1].hand = [EIGHT("construction"), ZERO];
+  g.initiative = 1;
+  g.stack = [{ t: "endRound" }, { t: "lead" }];
+  const leads = g.decision()!.options.flatMap((c) => (c.kind === "lead" && c.declare ? [c.card.number] : []));
+  assert.deepEqual([leads.filter((n) => n === 8).length, leads.filter((n) => n === 0).length], [5, 5]);
+  answers(g, 1, plain("construction", 6), 2);
+  pick(g, "play", (c) => c.mode === "surpass");
+  assert.equal(g.seized, 1);
+  // nothing Surpasses Introspection
+  g.seized = null;
+  g.players[1].hand = [EIGHT("construction"), plain("aggression", 6)];
+  answers(g, 1, ZERO, 2);
+  assert.deepEqual(modes(g), ["copy", "pivot"]);
+});
+
+test("Before your action: the Machine acts between a Rival's Prelude and their first pip, once", () => {
+  const g = machine();
+  g.players[1].hand = [EIGHT("mobilization"), plain("aggression", 6)];
+  const pips = 2;
+  answers(g, 1, plain("mobilization", 3), 2);
+  pick(g, "play", (c) => c.mode === "surpass");
+  while (g.decision()!.options.some((c) => c.kind === "seize")) g.apply(g.decision()!.options[0]);
+  assert.ok(kinds(g).includes("ready") && !kinds(g).includes("move") && !kinds(g).includes("influence"));
+  pick(g, "ready");
+  let d = g.decision()!;
+  assert.equal(d.seat, 0);
+  assert.ok(d.options.every((c) => c.kind === "move" || c.kind === "influence"));
+  const agents = g.players[0].agents;
+  pick(g, "influence");
+  d = g.decision()!;
+  assert.deepEqual([d.seat, g.turn!.seat, g.turn!.pips, g.players[0].agents], [1, 1, pips, agents - 1]);
+  assert.ok(kinds(g).includes("move") && !kinds(g).includes("ready"));
+});
+
+test("Before your action: not for the Machine's own play, a Copy, or another card", () => {
+  const ready = (seat: number, card: Card, mode: "surpass" | "copy" | "pivot") => {
+    const g = machine();
+    g.players[seat].hand = [card];
+    answers(g, seat, plain("mobilization", 3), 2);
+    if (kinds(g).includes("play")) pick(g, "play", (c) => c.mode === mode);
+    while (g.decision()!.options.some((c) => c.kind === "seize")) g.apply(g.decision()!.options[0]);
+    return kinds(g).includes("ready");
+  };
+  assert.deepEqual(
+    [ready(1, EIGHT("mobilization"), "surpass"), ready(1, ZERO, "pivot"), ready(1, EIGHT("mobilization"), "copy"), ready(1, plain("mobilization", 5), "surpass"), ready(0, EIGHT("mobilization"), "surpass")],
+    [true, true, false, false, false],
+  );
+});
+
+test("Before your action: the Machine takes the standard action, not a Guild card's", () => {
+  const g = machine();
+  g.players[0].guild = [card("CC01")];
+  g.players[1].hand = [EIGHT("construction")];
+  answers(g, 1, plain("construction", 3), 2);
+  pick(g, "play", (c) => c.mode === "surpass");
+  while (g.decision()!.options.some((c) => c.kind === "seize")) g.apply(g.decision()!.options[0]);
+  if (kinds(g).includes("ready")) pick(g, "ready");
+  const d = g.decision()!;
+  assert.ok(d.seat !== 0 || d.options.every((c) => c.kind === "build" || c.kind === "repair" || c.kind === "upgrade"));
+});
+
+test("the Machine's Event: no play while an Event or the Council will resolve", () => {
+  const g = machine();
+  const event = MACHINES.find((c) => c.event)!;
+  g.players[1].hand = [event, plain("aggression", 2)];
+  answers(g, 1, plain("mobilization", 3), 2);
+  assert.ok(kinds(g).includes("event"));
+  g.events = 1;
+  assert.ok(!kinds(g).includes("event"));
+  g.events = 0;
+  g.tucked = 0;
+  assert.ok(!kinds(g).includes("event"));
 });
 
 test("the new Fates: playing on from a clone leaves the campaign it came from alone", () => {

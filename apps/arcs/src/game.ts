@@ -260,7 +260,7 @@ export type Task =
   | { t: "seize"; seat: number }
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"]; secured?: string[] }
   | { t: "act"; seat: number }
-  | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean }
+  | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean; /** Only the standard actions, for the Machine. */ bare?: true }
   | {
       t: "catapult";
       seat: number;
@@ -386,6 +386,8 @@ export type Turn = {
   doubled?: true;
   /** The resources held at the last Tycoon's Charm, which waits until they change. Bots that declined it played it forever. */
   charmed?: string;
+  /** The Machine has had its action before this turn's. */
+  ready?: true;
 };
 /** An ambition box: the five ambitions, and the campaign's Edenguard and Blightkin beside Tycoon and Empath. */
 export type Box = Ambition | "edenguard" | "blightkin";
@@ -3047,7 +3049,7 @@ export class Game {
                 : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: this.pivots(p, c.card), mode: "pivot" };
         this.stack.push(turn);
         const boss = this.vaults && c.card.suit === "construction" && this.has(p, "KC03");
-        if (c.mode === "surpass" && (c.card.number === 7 || boss) && this.seized === null) {
+        if (c.mode === "surpass" && (c.card.number === 7 || c.card.machine || boss) && this.seized === null) {
           this.seized = seat;
           this.when(seat, "seize");
         } else this.stack.push({ t: "seize", seat });

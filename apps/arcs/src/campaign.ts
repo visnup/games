@@ -1,4 +1,4 @@
-import { type Action, AMBITIONS, type Ambition, type Card, deck, FAITHFUL } from "./cards.ts";
+import { type Action, ACTIONS, AMBITIONS, type Ambition, type Card, deck, FAITHFUL, label, MACHINES } from "./cards.ts";
 import type { Court } from "./court.ts";
 import {
   B_FATES,
@@ -25,6 +25,7 @@ import {
 import {
   AGENT,
   type Box,
+  type Turn,
   CARTELS as BASE_CARTELS,
   CITY,
   type Choice,
@@ -225,6 +226,10 @@ export type CampaignChoice =
   | { kind: "expose"; of: number }
   | { kind: "jam" }
   | { kind: "entrust"; card: string; to: number }
+  | { kind: "expand"; card: Card }
+  | { kind: "fee"; what: Spoil; owner: number; k: number }
+  | { kind: "forge"; card: Card }
+  | { kind: "ready" }
   | { kind: "proclaim"; edict: string }
   | { kind: "heed"; card: "HE10" | "HE11" }
   | { kind: "heist"; from: number; first: boolean }
@@ -335,6 +340,9 @@ export type CampaignTask =
   | { t: "expose"; seat: number }
   | { t: "jam"; seat: number }
   | { t: "entrust"; seat: number; to: number[] }
+  | { t: "fee"; seat: number; left: number; from: number }
+  | { t: "forge"; seat: number }
+  | { t: "resume"; turn: Turn }
   | { t: "proclaim"; seat: number }
   | { t: "heed"; seat: number; card: "HE10" | "HE11"; done: number[] }
   | { t: "heist"; seat: number }
@@ -460,6 +468,8 @@ const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
+/** The seven actions of the rulebook, and the Flagship's Build. */
+const standard = (c: Choice) => ["tax", "build", "repair", "move", "battle", "influence", "secure", "upgrade"].includes(c.kind);
 export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
 export const HOARD = 8;
@@ -723,6 +733,10 @@ export class Campaign extends Game {
   duty: Court[] | null = null;
   callings: Record<string, number> = {};
   crier: string[] = [];
+  /** The Machine: the action cards tucked under Machine Age, the Machine's own in the game, and the boxes its tokens are in. */
+  mind: Card[] | null = null;
+  forged: Card[] = [];
+  marked: Box[] = [];
   /**
    * Campaign Kit One's titles: Regent Probate, which a failed Demand makes an Outlaw and the next Act makes a
    * Regent again; Senior Regent, which Rivals can't make Probate or Outlaw; and the Outlaw titles placed on a
@@ -868,16 +882,21 @@ export class Campaign extends Game {
     g.untucked = this.untucked.slice();
     g.duty = this.duty && this.duty.slice();
     g.callings = { ...this.callings };
+    g.mind = this.mind && this.mind.slice();
+    g.forged = this.forged.slice();
+    g.marked = this.marked.slice();
     g.flagship = this.flagship.map((f) => f && { system: f.system, upgrades: f.upgrades.map((x) => x && { ...x }), armor: f.armor.map((x) => x && { ...x }) });
     return g;
   }
 
   cards(): readonly Card[] {
-    return [
+    const all = [
       ...deck(this.n).filter((c) => !this.burned.some((x) => same(x, c))),
       ...Array.from({ length: (this.n === 4 ? 3 : 2) + (this.laws.includes("F515") ? 1 : 0) }, (_, i) => EVENT(i)),
       ...this.joined.map((k) => FAITHFUL[k - 1]),
+      ...this.forged,
     ];
+    return this.mind?.length ? all.filter((c) => !this.mind!.some((x) => (x.faithful && c.faithful ? x.number === c.number : same(x, c)))) : all;
   }
   /** `hand` with each Faithful card on both its sides. */
   sides(hand: Card[]): Card[] {
@@ -1557,6 +1576,27 @@ export class Campaign extends Game {
     cards[i] = bare!;
     this.spies--;
     to(spy!);
+  }
+  /** The different items `seat` could spend to Expand: a resource of each type, a Captive of each player, and a Trophy of each piece of each owner. */
+  items(seat: number): Of<"fee">[] {
+    const p = this.players[seat];
+    return [
+      ...p.slots.flatMap((r, k): Of<"fee">[] => (r && p.slots.indexOf(r) === k ? [{ kind: "fee", what: "resource", owner: seat, k }] : [])),
+      ...p.captives.flatMap((n, owner): Of<"fee">[] => (n ? [{ kind: "fee", what: "captive", owner, k: 0 }] : [])),
+      ...p.trophies.flatMap((row, owner) => row.flatMap((n, k): Of<"fee">[] => (n ? [{ kind: "fee", what: "trophy", owner, k }] : []))),
+    ];
+  }
+  /** The Machine's turn before `turn`'s first action, if `turn` played one of the Machine's cards for its own actions and the Machine has one to take. */
+  minds(turn: Turn, sure = false): Turn | null {
+    if ((!sure && turn.ready) || !this.forged.length || turn.mode === "copy" || turn.mode === "event") return null;
+    const seat = this.fate.indexOf("F30");
+    if (seat === turn.seat || !this.played.findLast((x) => x.seat === turn.seat && x.up)?.card.machine) return null;
+    const own: Turn = { seat, suit: turn.suit, pips: 0, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+    if (sure) return own;
+    this.turn = own;
+    const can = this.actions(seat, ACTIONS[turn.suit]).some(standard);
+    this.turn = turn;
+    return can ? own : null;
   }
   /** The Herald's Duty: Herald Guilds in a Court pile go under it, and a player who took one since the last decision resolves its "When taken". */
   tuck() {
@@ -2253,6 +2293,9 @@ export class Campaign extends Game {
         const rivals = this.players.flatMap((q, o) => (o !== seat && q.agents ? [o] : []));
         for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.bunkers.includes(s) && this.present(s, seat)) for (const rival of rivals.length ? rivals : [null]) out.push({ kind: "bunker", system: s, rival });
       }
+      // Machine Age's Expand the Machine Mind
+      if (a === "build" && this.mind && this.forged.length < MACHINES.length && this.knows(seat, "MA03") && this.items(seat).length > this.mind.length)
+        for (const card of p.hand) if (!card.event) out.push({ kind: "expand", card });
       // Spore Guides' Seed
       if (a === "build" && this.has(p, "F2103")) out.push({ kind: "seed" });
       // Arms Interest's Assemble
@@ -2805,15 +2848,18 @@ export class Campaign extends Game {
     switch (t.t) {
       case "lead": {
         const out = this.eitherSide(this.initiative, t);
-        const legal = out && out.filter((c) => !(c.kind === "lead" && (c.card.event || (c.declare && this.barred(this.initiative, c.declare, !!c.card.faithful)))));
+        let legal = out && out.filter((c) => !(c.kind === "lead" && (c.card.event || (c.declare && this.barred(this.initiative, c.declare, !!c.card.faithful)))));
         // the Herald's Guild cards: "you must declare … if able, ignoring your card number"
         const lists = this.listed(this.initiative);
-        if (!legal || !lists.length || !this.placeable(this.initiative) || !this.canDeclare(this.initiative)) return legal;
-        return legal.flatMap((c): Choice[] => {
-          if (c.kind !== "lead") return [c];
-          const must = lists.filter((a) => !this.barred(this.initiative, a, !!c.card.faithful));
-          return !must.length ? [c] : c.declare ? [] : must.map((declare) => ({ ...c, declare }));
-        });
+        if (legal && lists.length && this.placeable(this.initiative) && this.canDeclare(this.initiative))
+          legal = legal.flatMap((c): Choice[] => {
+            if (c.kind !== "lead") return [c];
+            const must = lists.filter((a) => !this.barred(this.initiative, a, !!c.card.faithful));
+            return !must.length ? [c] : c.declare ? [] : must.map((declare) => ({ ...c, declare }));
+          });
+        // Machine Laws' Must Declare
+        const declares = legal && this.knows(this.initiative, "MA02") ? legal.filter((c) => c.kind === "lead" && c.declare) : [];
+        return declares.length ? declares : legal;
       }
       case "declare": {
         const out = super.options(t);
@@ -2925,7 +2971,10 @@ export class Campaign extends Game {
         const out = this.eitherSide(t.seat, t);
         if (!out) return out;
         const p = this.players[t.seat];
-        const events = this.jammed ? [] : p.hand.filter((c) => c.event);
+        // Machine Laws' Must Surpass
+        const surpasses = this.knows(t.seat, "MA02") ? out.filter((c) => c.kind === "play" && c.mode === "surpass") : [];
+        if (surpasses.length) return surpasses;
+        const events = this.jammed ? [] : p.hand.filter((c) => c.event && !(c.machine && (this.events || this.tucked !== null)));
         // a Faithful card copies face down, so its side doesn't matter
         const copies = (c: Choice) => !this.doctrine && c.kind === "play" && c.mode === "copy" && c.card.faithful && !p.hand.some((x) => x.faithful && same(x, c.card));
         const all = [...out.filter((c) => !(c.kind === "play" && c.card.event) && !copies(c)), ...events.map((card): Choice => ({ kind: "event", card }))];
@@ -3349,6 +3398,27 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, ...this.order().flatMap((of): Choice[] => (this.players[t.seat].guild.some((c) => c.spy === of) ? [{ kind: "expose", of }] : []))];
       case "jam":
         return [{ kind: "stop" }, { kind: "jam" }];
+      case "act": {
+        // before a Rival's action from the Machine's card, the Machine's
+        const turn = this.turn!;
+        if (!turn.pips || !this.minds(turn)) return super.options(t);
+        const { pips } = turn;
+        turn.pips = 0;
+        const out = super.options(t)!;
+        turn.pips = pips;
+        return [{ kind: "ready" }, ...out];
+      }
+      case "free": {
+        const out = super.options(t);
+        const bare = out && t.bare ? out.filter(standard) : out;
+        return bare?.length ? bare : null;
+      }
+      case "fee": {
+        const items = this.items(t.seat);
+        return items.slice(t.from, items.length - t.left + 1);
+      }
+      case "forge":
+        return MACHINES.filter((c) => !this.forged.includes(c)).map((card): Choice => ({ kind: "forge", card }));
       case "entrust":
         return t.to.length && this.duty!.length ? this.duty!.flatMap(({ id }) => t.to.map((to): Choice => ({ kind: "entrust", card: id, to }))) : null;
       case "proclaim":
@@ -3997,6 +4067,11 @@ export class Campaign extends Game {
       case "intermission":
         this.stack.pop();
         return this.intermission();
+      case "resume":
+        this.stack.pop();
+        // the copy keeps a clone's turn its own
+        this.turn = structuredClone(t.turn);
+        return;
       case "turn":
         this.spied = this.slipped = this.spirited = this.bodied = this.prepared = this.fawned = this.infiltrated = false;
         if (this.walked.length) this.walked = [];
@@ -4204,7 +4279,10 @@ export class Campaign extends Game {
         const live = !this.events && this.tucked === null;
         this.events++;
         this.log?.(`${seat} plays an Event`);
-        this.stack.push({ t: "turn", seat, card: c.card, suit: lead.suit, pips: live ? lead.pips : 0, mode: "event" }, { t: "seize", seat });
+        this.stack.push({ t: "turn", seat, card: c.card, suit: lead.suit, pips: live ? lead.pips : 0, mode: "event" });
+        // the initiative icon the 7s have
+        if (c.card.machine && this.canSeize(seat)) this.seizes(seat);
+        else this.stack.push({ t: "seize", seat });
         return;
       }
       case "fate": {
@@ -4532,6 +4610,49 @@ export class Campaign extends Game {
         const task = t as Extract<Task, { t: "surrender" }>;
         task.hits = task.hits.map((k, o) => k - +(o === c.to));
         return this.seizeAgents(c.to, task.seat, task.card, 1);
+      }
+      case "ready": {
+        const turn = this.turn!;
+        this.endPrelude();
+        turn.ready = true;
+        const own = this.minds(turn, true)!;
+        this.stack.push({ t: "resume", turn }, { t: "free", seat: own.seat, allowed: ACTIONS[turn.suit], bare: true });
+        this.turn = own;
+        return;
+      }
+      case "fee": {
+        const task = t as Extract<Task, { t: "fee" }>;
+        this.stack.pop();
+        const at = this.items(task.seat).findIndex((x) => x.what === c.what && x.owner === c.owner && x.k === c.k);
+        const p = this.players[task.seat];
+        let gone = true;
+        if (c.what === "resource") {
+          const r = p.slots[c.k]!;
+          p.slots[c.k] = null;
+          // spent in the Prelude, the resource waits for it to end
+          if (this.turn!.prelude) this.turn!.spent.push(r);
+          else this.supply[r]++;
+        } else if (c.what === "captive") {
+          p.captives[c.owner]--;
+          this.restore(c.owner, AGENT);
+          gone = !p.captives[c.owner];
+        } else {
+          p.trophies[c.owner][c.k]--;
+          this.restore(c.owner, c.k);
+          gone = !p.trophies[c.owner][c.k];
+        }
+        if (task.left > 1) this.stack.push({ ...task, left: task.left - 1, from: gone ? at : at + 1 });
+        return;
+      }
+      case "forge": {
+        const { seat } = t as { seat: number };
+        this.stack.pop();
+        this.log?.(`${seat} draws ${c.card.event ? "the Machine's Event" : label(c.card)}`);
+        this.forged.push(c.card);
+        this.seen.push(c.card);
+        this.players[seat].hand.push(c.card);
+        this.advance(this.fate.indexOf("F30"), 3, 3);
+        return;
       }
       case "entrust":
         this.stack.pop();
@@ -5774,6 +5895,14 @@ export class Campaign extends Game {
       return this.place(seat, c.system, 1, this.hostile(c.system, seat) && !this.knows(seat, "L05"));
     }
     if (c.kind === "clue") return this.uncover(seat, c.slot);
+    if (c.kind === "expand") {
+      const p = this.players[seat];
+      p.hand = p.hand.filter((x) => !same(x, c.card));
+      this.mind!.push(c.card);
+      this.log?.(`${seat} expands the Machine Mind with ${label(c.card)}`);
+      this.stack.push({ t: "forge", seat }, { t: "fee", seat, left: this.mind!.length, from: 0 });
+      return;
+    }
     if (c.kind === "teach") {
       const k = this.faith.pop()!;
       this.attachments.push({ under: this.court[c.card].card, card: FAITH(k) });
@@ -6035,6 +6164,7 @@ export class Campaign extends Game {
   /** What declaring `a` sets off in the campaign. Edenguard and Blightkin set off only what any declaration does. */
   follow(seat: number, a: Box, plot: boolean) {
     const p = this.players[seat];
+    if (this.fate[seat] === "F30" && this.mind && this.marked.length < 3) this.marked.push(a);
     // Imperial Sponsor
     if (a === this.sponsored) {
       this.sponsored = null;
@@ -6990,6 +7120,7 @@ export class Campaign extends Game {
       this.fresh[TWISTED][o] += k + (this.dead[o] ?? 0);
     });
     if (wraith >= 0) this.dead = [];
+    this.marked = [];
     if (this.duty) {
       // The Herald's Duty, in cleanup
       for (const p of this.players) {
@@ -7654,6 +7785,11 @@ export class Campaign extends Game {
     // The Mighty Do What they Will
     if (fate === "F28") this.laws.push("BO10");
     if (fate === "F29") this.hire(seat, HALLS_CARDS.SP11);
+    if (fate === "F30") {
+      this.grant(seat, "MA02");
+      this.grant(seat, "MA03");
+      this.mind = [];
+    }
     if (fate === "F31") {
       // The Herald's Duty and its Guild cards, and the five edicts
       this.grant(seat, "HE07");
@@ -8081,6 +8217,15 @@ export class Campaign extends Game {
     // the Herald: whoever wins, holding any of the Herald's Guild cards
     const lists = this.listed(seat);
     if (lists.length) this.advance(this.fate.indexOf("F31"), !alt && lists.includes(a) ? 2 : 1, 3);
+    // the Machine, "for each power scored"
+    if (this.marked.includes(alt ? (a === "tycoon" ? "edenguard" : "blightkin") : a)) {
+      const machine = this.fate.indexOf("F30");
+      if (seat === machine) this.advance(machine, power, 3);
+      else if (power > 0) {
+        this.objective[machine] += power;
+        this.log?.(`${machine} falls back ${power}, to ${this.objective[machine]}`);
+      }
+    }
     this.victors[seat] = true;
     this.champions[AMBITIONS.indexOf(a)] = seat;
     switch (this.fate[seat]) {
