@@ -1567,15 +1567,16 @@ export class Campaign extends Game {
   warring() {
     return this.court.some(({ card }) => card.id === "SP05" || card.id === "SP06");
   }
-  /** Where `seat` may infiltrate in their Prelude: a Rival with no Spy, and a card of the suit they spend, or any card for free under Secret War. */
+  /** Where `seat` may infiltrate in their Prelude: a Rival's card with no Spy, of the suit they spend, or of any suit for free under Secret War. */
   infiltrable(seat: number, out: Choice[]) {
     const p = this.players[seat];
     if (!p.agents) return;
     const free = this.warring();
     const loyal = p.guild.flatMap((c) => LOYAL[c.id] ?? []);
     for (const { seat: from, guild } of this.players) {
-      if (from === seat || guild.some((c) => c.spy !== undefined)) continue;
-      guild.forEach(({ suit }, card) => {
+      if (from === seat) continue;
+      guild.forEach(({ suit, spy }, card) => {
+        if (spy !== undefined) return;
         if (free) out.push({ kind: "infiltrate", from, card });
         else p.slots.forEach((r, slot) => r && (r === suit || loyal.includes(suit!)) && !p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "infiltrate", from, card, slot }));
       });

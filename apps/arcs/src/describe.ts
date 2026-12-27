@@ -824,8 +824,9 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "force": {
       const k = (g as Campaign).price(c.from, c.deal);
       const all = !(g as Campaign).kit ? undefined : c.deal.a === "cede" ? `all their pieces at ${at(c.deal.system)}` : c.deal.a === "delegate" ? `all their agents on ${court(c.deal.card)}` : undefined;
-      const spies = c.spies?.length ?? 0;
-      const cost = [k > spies && `${k - spies} Favor${k - spies === 1 ? "" : "s"}`, spies && `${spies === 1 ? "a Spy" : `${spies} Spies`}`].filter(Boolean).join(" and ");
+      const spies = c.spies?.map((i) => g.players[c.from].guild[i].name) ?? [];
+      const favors = k - spies.length;
+      const cost = [favors > 0 && `${favors} Favor${favors === 1 ? "" : "s"}`, spies.length && `the ${spies.length === 1 ? "Spy" : "Spies"} on ${spies.join(" and ")}`].filter(Boolean).join(" and ");
       return `Return ${cost} to force ${who(c.from)} to give ${all ?? deal(g, c.from, c.deal, who, at)}`;
     }
     case "offer":
@@ -1034,7 +1035,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "enlist":
       return g.stack.at(-1)?.t === "throne" ? "Take the First Regent title" : "Join the Empire";
     case "compel":
-      return `Spend a ${c.spies ? "Spy" : "Favor"} to compel ${who(c.holder)}`;
+      return `Spend ${c.spies ? `the Spy on ${g.players[c.holder].guild[c.spies[0]].name}` : "a Favor"} to compel ${who(c.holder)}`;
     case "absolve":
       return `Give ${who(c.from)} psionic to forgive my ${c.r} Outrage`;
     case "shelve":

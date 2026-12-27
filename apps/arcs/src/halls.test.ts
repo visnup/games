@@ -7,6 +7,7 @@ process.env.HALLS = "1";
 const { Campaign } = await import("./campaign.ts");
 const { VAULTS_COURT } = await import("./vaults.ts");
 const { CAMPAIGN_CARDS } = await import("./fates.ts");
+const { describe } = await import("./describe.ts");
 const { NEW_FATES } = await import("./halls.ts");
 const { AGENT, mulberry32 } = await import("./game.ts");
 
@@ -301,9 +302,17 @@ test("SP03 Spies: once a Prelude, any player spends a resource to place a Spy on
   assert.equal(g.players[2].agents, agents - 1);
   assert.equal(g.players[2].slots[0], null);
   assert.ok(!kinds(g).includes("infiltrate"));
-  // "held by a Rival with no Spy": the Rival, on any of their cards (the user, 2026-12-26)
-  g.players[0].slots[0] = "weapon";
-  assert.equal(prelude(g, 0).length, 0);
+  // "a matching Guild card held by a Rival with no Spy": the card has none, so the Rival's others are open (the user, 2026-12-26)
+  [g.players[0].slots[0], g.players[0].slots[1]] = ["weapon", "fuel"];
+  assert.deepEqual(
+    prelude(g, 0).map((c) => [c.from, c.card]),
+    [[1, 0]],
+  );
+  g.court[0] = { card: card("SP05"), agents: [0, 0, 0] };
+  assert.deepEqual(
+    prelude(g, 0).map((c) => [c.from, c.card]),
+    [[1, 0]],
+  );
 });
 
 test("SP03 Spies: a card that leaves a Rival's play area sends its Spy home and gets its suit back", () => {
@@ -565,6 +574,7 @@ test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards 
   g.favors[0][1] = 2;
   const force = summit().find(fuel)!;
   assert.deepEqual(force.spies, [0]);
+  assert.match(describe(g, 0, force), /^Return 2 Favors and the Spy on Skirmishers to force /);
   g.apply(force);
   g.decision();
   assert.equal(g.favors[0][1], 0);
