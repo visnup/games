@@ -680,11 +680,13 @@ export function Map({
             <path d={sides(s, FAR)} fill="none" strokeWidth={1.6} strokeLinejoin="round" stroke={planet ? `url(#border-${s})` : "#bdb8c6"} strokeOpacity={0.6} className="pointer-events-none" />
             {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
             {planet && game instanceof Campaign && <IdTab s={s} a={(span(s).a0 + span(s).a1) / 2} />}
-            {picked.includes(s) ? (
-              <path d={wedge(s, planet ? 2 * RIM : undefined)} className="pointer-events-none" fill="url(#picked)" fillOpacity={0.25} />
-            ) : (
-              // clipped to its inside, so neighbors that are both lit each show their own
-              lit.has(s) && <path d={sides(s, 2 * RIM)} clipPath={`url(#clip-${s})`} className="pointer-events-none animate-pulse" fill="none" stroke="url(#lit)" strokeWidth={4} />
+            {(lit.has(s) || picked.includes(s)) && (
+              <path
+                d={wedge(s, planet ? 2 * RIM : undefined)}
+                className={`pointer-events-none ${picked.includes(s) ? "" : "animate-pulse"}`}
+                fill={`url(#${picked.includes(s) ? "picked" : "lit"})`}
+                fillOpacity={picked.includes(s) ? 0.25 : 0.15}
+              />
             )}
             {game.battle?.system === s && (
               <g className="pointer-events-none animate-pulse" fill="none" strokeWidth={5}>
@@ -745,7 +747,7 @@ export function Map({
         <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
           <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} fill="transparent" />
           {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
-            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-none stroke-accent stroke-2"}`} />
+            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/15"}`} />
           )}
           <text textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
             <tspan x={0} y={-28}>
