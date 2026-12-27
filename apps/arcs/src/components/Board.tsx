@@ -538,6 +538,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
               ✕
             </button>
           </div>
+          <p className="m-0 mb-3 text-sm opacity-75">Report a bug or suggest a change.</p>
           <Chat messages={chat?.messages ?? []} place={{ ...place, names }} pick={viewing ?? saved.log.length - 1} focus />
         </div>
       )}
