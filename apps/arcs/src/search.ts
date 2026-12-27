@@ -90,7 +90,7 @@ export function search(k: number, deals: number, cards: number, rest: number, mo
       const others = [...d.options.keys()].filter((i) => i !== first).sort((a, b) => s[b] - s[a]);
       return [first, ...others].slice(0, cards);
     }
-    if (!isAction(d)) return ["draft", "slip", "prophesy"].includes(d.options[0].kind) || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
+    if (!isAction(d)) return ["draft", "slip"].includes(d.options[0].kind) || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
     const which = candidates(g, d, pick);
     const xs = actionRows(g, d, pick, which);
     const s = scoreFast(model, xs, xs[0].length - ACTION);

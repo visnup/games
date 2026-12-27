@@ -82,6 +82,8 @@ Together that's +3.6 ± 1.3 points.
 
 What didn't help: the search always racing Medium's move when it uses a new card changed Hard's pick in 22 of 6,893 decisions that offered one. Racing up to 4 options of every new card changed 134 of 1,283, and Hard playing on from there won no more (+1.1 ± 1.6 points a pick at 2 players, +0.1 ± 2.3 at 4).
 
+On the same day I let the search race the setup's picks, and Hard played each changed pick out 64 times. Racing the Ancient Prophecy's ambition gained 3.0 ± 0.8, 1.4 ± 0.9 and 1.5 ± 1.2 points a changed pick at 2, 3 and 4 players, and it changed about half of them. Hard now races it. Racing leaders in the original Leaders & Lore lost 8.3 ± 2.3 and 6.0 ± 1.6 at 2 and 3 players. Racing the new leaders, lore, what to slip and the Oracle's question didn't beat the noise. An action card or lore was never worth racing: it changed 1 of 481 picks. So Hard still drafts by `WORTH`.
+
 ### Before the learned judge
 
 Against a Hard field on 2026-12-06 (1,000 or 2,000 games each):
