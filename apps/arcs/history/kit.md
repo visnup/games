@@ -32,3 +32,19 @@
 - 2026-12-26, two bugs in the new leaders and artifacts, both live for a few hours.
   - The Shaper holding Jade Box could place one of its resources with Mythic. The engine took Jade Box's resources for a Cartel's, and took one from the supply. An empty supply went to -1. Highborn's "gain any number of resources" then never ran out, and a bot gained forever: 2 of about 12,500 Hard games stalled. "These resources cannot be removed", so Mythic no longer offers them. 45,000 games since had no negative supply and no stall.
   - Gathering an action card at setup changed the game a clone came from. Only a review of that pick could be wrong.
+- 2026-12-26, the six Politics cards. 10 rulings settled how they read, and none needed the user. 22,000 random and mostly-Medium games at 2 to 5 players, with either Court deck and either Leaders & Lore, kept every agent, resource and Court card accounted for. The only cards missing were the ones the Monolith scraps. `bench.ts`'s hashes of games without a card didn't change.
+  - Medium's rules, one player with the rule against a table without it, at 4, 3 and 2 players (10,000 to 40,000 games each, ±0.3 to 0.4):
+
+    | Card      | Rule                                                         | 4    | 3    | 2    |
+    | --------- | ------------------------------------------------------------ | ---- | ---- | ---- |
+    | Bloody    | Trophies only while Warlord is declared and Tyrant isn't     | +2.4 | +3.1 | +3.2 |
+    | Bloody    | Always Captives                                              | +2.0 |      | +2.5 |
+    | Bloody    | Always Trophies                                              | -2.4 |      | -5.1 |
+    | Corrupt   | Secure with a resource, but not a declared Relic or Psionic  | +0.7 |      | +1.5 |
+    | Pragmatic | Never take the other card                                    | -0.6 |      | -1.8 |
+    | Conniving | Shift to take the lead on a card                             | +0.8 | -0.7 | -0.9 |
+    | Cordial   | Give a resource whose ambition isn't declared to keep agents | +0.1 | +0.1 | +0.6 |
+
+    Medium has the first and the fourth. It takes Pragmatic's other card when that is worth more. I dropped the last two.
+
+  - Online Hard won all 215 games at 3 players against two Mediums, 33 to 40 with each card. The same script gave 33 of 34 in the base game.

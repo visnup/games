@@ -454,6 +454,20 @@ The engine departs from the judge on one more. The judge said a raid can't take 
 - Efficient repeats the Copy's first action, with other details if its player likes. It costs no pip.
 - Crafty's card stays in hand.
 
+## Reach Politics
+
+A game made with `politics` plays with one of Lost Vaults & Fated Leaders' 6 Politics cards (`src/politics.ts`). The judges ruled on 10 questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards against the rulebook. `src/politics.test.ts` has each ruling's test.
+
+- **Setup.** The scrapped cards stay hidden. The starting Court comes from the mixed deck.
+- **Chaotic.** A secured Vox card resolves first. Its space then refills. Then every other card is buried, the one just drawn included, and the Court refills with agents left in their spaces. A card drawn this way happens "When Revealed", in cleanup too. A Ransacked Vox card counts as secured.
+- **Corrupt.** The Prelude secure still needs more Loyal agents than each Rival ("secure"). Outrage doesn't stop it. The card's own Prelude waits for a later one.
+- **Cordial.** Only a resource counts as "a matching resource". A Guild card or a Cartel's supply doesn't. A securer with full slots takes it, then discards one of their choice. The agents stay either way. A Ransack takes Trophies, so it doesn't apply there.
+- **Bloody.** Each captured agent is its own choice. It covers every capture: Secure, Tax, and cards. A Ransack takes no Captives, so it asks nothing.
+- **Bloody and When Secured.** The choice comes before the card's When Secured. Keepers' Jubilee returns Captives, so the order matters. This is our choice.
+- **Pragmatic.** It applies to every securing, Ransacks and card effects included. The securing it replaces must be legal. All the player's agents on the first card go home, and Rival agents stay. The first card isn't secured. The top card leaves no space to refill.
+- **Pragmatic and "When Revealed".** Tax Riots happens once, when it's revealed on top of the deck. It doesn't happen again on entering the Court ("draw" isn't "reveal"). "While in the Court" waits until it's there.
+- **Conniving.** Shift costs a Move. Adjacent is side by side, with no wrap. It contains an influence, so the Noble's Influential applies to it.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:

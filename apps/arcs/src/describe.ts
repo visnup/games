@@ -266,7 +266,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   bargain: /^(Bargain with .*? for) (.*)$/,
   bestow: /^(Give .* to) (.*)$/,
   bodies: /^(Call Bodies at) (.*)$/,
-  bribe: [/^Give (.*) (to keep .*)$/, "Give $2", "$1"],
+  bribe: [/^Give (.*) (to stay .*)$/, "Give $2", "$1"],
   break: /^(Break) (.*)$/,
   build: /^(Build|Summon) (a .*)$/,
   bunker: /^(Build a Bunker at) (.*)$/,
@@ -565,7 +565,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "hear":
       return `Ask ${who(c.of)} first`;
     case "bribe":
-      return `Give ${g.players[seat].slots[c.slot]} ${"⚷".repeat(RAID[c.slot])} to keep them in the Court`;
+      return `Give ${g.players[seat].slots[c.slot]} ${"⚷".repeat(RAID[c.slot])} to stay in the Court`;
     case "gate":
       return `Into ${at(c.system)}`;
     case "prelude": {
