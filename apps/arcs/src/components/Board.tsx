@@ -285,6 +285,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
+  // the last pick that showed by itself, and where the card it played came from
+  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null } | null>(null);
   const own = pending?.seat === seat && saved._id !== "test";
   const flight = useMemo((): Flight | null => {
     const move = pending && !calm && moving(replayed.game, pending.seat, pending.choice);
@@ -295,9 +297,15 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   }, [pending, calm, own, speed]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
   useEffect(() => {
     if (!pending || rolling) return;
-    const timeout = setTimeout(() => setShown(at + 1), flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed));
+    const timeout = setTimeout(
+      () => {
+        setStepped({ n: at + 1, from: calm ? null : (dealt(pending)?.getBoundingClientRect() ?? null) });
+        setShown(at + 1);
+      },
+      flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed),
+    );
     return () => clearTimeout(timeout);
-  }, [pending, flight, at, own, speed, rolling]);
+  }, [pending, flight, at, own, speed, rolling, calm]);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
@@ -444,6 +452,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     decision: mine,
     pass: seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1),
     choose,
+    dealt: stepped?.n === at && viewing === null ? stepped.from : null,
     aboard: picking.aboard,
     setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
   };
@@ -1098,6 +1107,7 @@ function Seats({
   decision,
   pass,
   choose,
+  dealt,
   aboard,
   setAboard,
   take,
@@ -1113,6 +1123,8 @@ function Seats({
   /** The option that declines to seize, or -1. */
   pass: number;
   choose: (i: number) => void;
+  /** Where the card just played came from. */
+  dealt: DOMRect | null;
   /** The slot picked on your Flagship board. */
   aboard?: Slot;
   setAboard: (s?: Slot) => void;
@@ -1179,7 +1191,7 @@ function Seats({
               <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
               {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} />}
               <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
+                <span className="count" data-hand={p.seat} data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                   <CardBack />
                   {p.hand.length}
                   {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
@@ -1248,7 +1260,7 @@ function Seats({
                 </div>
               )}
             </section>
-            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} />
+            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} dealt={dealt} />
           </div>
         ))}
     </div>
@@ -1712,9 +1724,17 @@ const faceup = (cards: CardType[]) => {
 };
 
 /** The card `seat` played this round, beside its board, or inside its right end on a phone. */
-function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void }) {
+function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: DOMRect | null }) {
   // a seizer's extra face-down card follows its played card
   const [x, ...extra] = game.played.filter((y) => y.seat === seat);
+  const face = useRef<HTMLDivElement>(null);
+  const arrive = useEffectEvent(() => {
+    if (!dealt || !face.current || game.played.at(-1) !== x) return;
+    const to = face.current.getBoundingClientRect();
+    const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2];
+    face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350, easing: "ease-out" });
+  });
+  useLayoutEffect(() => arrive(), [dealt]);
   if (!x) return null;
   const at = game.played.indexOf(x);
   const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
@@ -1745,7 +1765,7 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
             <Initiative color="#aaa" className="size-4" />
           </span>
         )}
-        <div className="relative">
+        <div ref={face} className="relative">
           {x.up ? <Card card={x.card} seat={seat} declared={!!game.lead && at === 0 && game.leadNumber !== x.card.number} /> : <div className="card back" />}
           {pass >= 0 && game.played.at(-1)!.seat === seat && (
             <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
@@ -2265,6 +2285,12 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
   );
 }
 
+/** What a pick's card leaves from: its place in your hand, or the count of its player's hand. */
+const dealt = ({ seat, choice }: Pick) => {
+  const card = played(choice);
+  return card && (document.querySelector(`[data-in-hand="${inHand(card)}"]`) ?? document.querySelector(`[data-hand="${seat}"]`));
+};
+
 /** A card's name in the hand, with its number to tell two Event cards apart. */
 const inHand = (c: CardType) => `${cardName(c)} ${c.number}`;
 
@@ -2296,7 +2322,7 @@ function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; c
                 className={`relative min-w-0 shrink-1 grow-0 basis-[4.35rem] transition-transform last:shrink-0 last:basis-auto ${mine && !seizing ? "cursor-pointer hover:-translate-y-1" : ""} ${open === name ? "z-10 -translate-y-2!" : ""}`}
                 onClick={() => mine && !seizing && setOpened(open === name ? null : { n, name })}
               >
-                <div className="relative w-max">
+                <div className="relative w-max" data-in-hand={name}>
                   <Card card={c} seat={seat} />
                   {/* a card's plays sit on it, so choosing one moves nothing else */}
                   {open === name && mine && !seizing && (

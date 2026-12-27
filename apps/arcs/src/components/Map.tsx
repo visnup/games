@@ -548,9 +548,10 @@ export function Map({
   const launch = useEffectEvent(() => {
     if (!flight) return;
     const { from, to, fleets } = flight;
-    const routes = fleets.flatMap((f) => {
+    const [x, y] = nearTo(facing(to, from));
+    const routes = fleets.flatMap((f, i) => {
       const a = fleetAt[from]?.[f.seat]?.at;
-      const b = fleetAt[to]?.[f.seat]?.at ?? nearTo(facing(to, from));
+      const b = fleetAt[to]?.[f.seat]?.at ?? [x, y + (i - (fleets.length - 1) / 2) * 24];
       return a && b ? [{ fleet: f, a, b }] : [];
     });
     if (routes.length === fleets.length) setFlying({ flight, routes });
