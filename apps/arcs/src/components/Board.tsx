@@ -1594,7 +1594,7 @@ function FlagshipBoard({ game, seat, decision, choose, picked, setPicked }: { ga
   };
   const holds = (p: { kind: string; damaged: boolean } | null, r: string | null) => (p ? `a ${p.damaged ? "damaged " : ""}${p.kind}` : `builds at ${r ? `a ${r}` : "any"} planet`);
   return (
-    <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full max-[640px]:ml-0" aria-label="Flagship board">
+    <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full" aria-label="Flagship board">
       {UPGRADE_CARDS.map(({ id, name, text }, i) => (
         <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}.\nIts Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`} data-nowrap>
           <rect x={i * 40} width={40} height={67} fill="transparent" />
@@ -1635,7 +1635,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
   const open = game.open(p);
   const col = (c: number) => c * 28;
   return (
-    <svg viewBox="0 0 221 40" className="font-numbers mx-auto mt-1 w-60 max-w-full max-[640px]:ml-0">
+    <svg viewBox="0 0 221 40" className="font-numbers mx-auto mt-1 w-60 max-w-full">
       {RAID.slice(0, 6).map((k, i) => (
         <g key={i} className="fill-white opacity-50">
           <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
