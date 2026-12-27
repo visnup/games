@@ -499,7 +499,7 @@ const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball", 
 /** Campaign Kit One: the Summit actions no Favor can force. Honor replaces a piece. */
 const UNFORCED: Deal["a"][] = ["favor", "owed", "partner", "honor"];
 /** The Councilor's seat cards by Act: Council Seat, High Council Seat, and Prime Council Seat. */
-const SEATS = ["CO02", "CO08", "CO19"];
+export const SEATS = ["CO02", "CO08", "CO19"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
@@ -3000,7 +3000,8 @@ export class Campaign extends Game {
       }
       case "declare": {
         const out = super.options(t);
-        return out && out.filter((c) => !(c.kind === "declare" && this.barred(t.seat, c.ambition)));
+        const open = out && out.filter((c) => !(c.kind === "declare" && this.barred(t.seat, c.ambition)));
+        return open?.length ? open : null;
       }
       case "doctrine":
         return [{ kind: "stop" }, { kind: "doctrine" }];
@@ -4881,7 +4882,7 @@ export class Campaign extends Game {
       case "endorse":
         this.stack.pop();
         [this.first, this.initiative] = [c.to, c.to];
-        return this.log?.(`${c.to} becomes First Regent`);
+        return;
       case "tribute":
         this.stack.pop();
         return this.favor(c.from, (t as { seat: number }).seat);

@@ -892,6 +892,15 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
   assert.ok(!g.has(g.players[0], "F702") && !g.controls(s, 0));
 });
 
+test("F830 Dominant Faith: a declaration no ambition is open to is skipped", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
+  g.laws.push("F830");
+  g.ideals = Array(5).fill("zeal");
+  g.stack = [{ t: "lead", seat: 0 } as never, { t: "declare", seat: 0, ambitions: ["tycoon", "tyrant"], must: true } as never];
+  assert.ok(g.decision()!.options.length);
+  assert.notEqual(g.stack.at(-1)!.t, "declare");
+});
+
 test("L16 Force Beams: guiding every fresh ship of a player guides their Flagship too", () => {
   const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
   for (const row of [g.fresh[0], g.fresh[1]]) row.fill(0);

@@ -37,7 +37,7 @@ Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, 
 
 | Fate      | Acts     | Kit cards | What it needs that the engine lacks                                                              |
 | --------- | -------- | --------- | ------------------------------------------------------------------------------------------------ |
-| Councilor | I to III | 27        | Policy changes by Summit deal, policy regimes, its own Imperial Council                          |
+| Councilor | I to III | 27        | Nothing. It's in                                                                                 |
 | Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources |
 | Socialite | II, III  | 16        | Nothing. It's in. Not for 2 players                                                              |
 | Boss      | II, III  | 13        | Nothing. It's in                                                                                 |

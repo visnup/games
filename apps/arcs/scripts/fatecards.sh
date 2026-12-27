@@ -9,6 +9,9 @@ cd "$(dirname "$0")/.."
 cut() { cwebp -quiet -q 80 -crop $(($2 % 7 * 744 + 1)) $(($2 / 7 * 1039 + 1)) 742 1036 "$sheets/$1.jpg" -o "public/kit/$3.webp"; }
 # fate CELL ID: 4 across, 827×1417 each
 fate() { cwebp -quiet -q 80 -crop $(($1 % 4 * 827 + 38)) $(($1 / 4 * 1417 + 36)) 750 1342 "$sheets/Fate Cards.jpg" -o "public/kit/FATE$2.webp"; }
+fate 0 25
+for n in 2 3 8 9 10 11 12 13 18 19; do cut Councilor $((n - 1)) "CO$(printf %02d "$n")"; done
+for n in 1 2 7 8 17 18 19; do cut "Councilor Backs" $((n - 1)) "CO$(printf %02d "$n")B"; done
 fate 2 27
 for n in 2 3 5 6 7 12 13; do cut Socialite $((n - 1)) "SO$(printf %02d "$n")"; done
 cut "Socialite Backs" 0 SO01B

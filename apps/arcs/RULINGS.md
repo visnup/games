@@ -583,6 +583,26 @@ The Herald:
 - **The Galactic Bards.** Seizing the initiative with them forces nothing. The judge thought it would. We read "ignoring your card number" as tying the duty to the card the player leads.
 - **The objective.** It advances for any player's win, the Herald's included, once a win. A win in Edenguard isn't one the Builder or the Explorer lists. A tie for first isn't a win (rule 12.5.2).
 
+The Councilor:
+
+- **Shape Policy** needs the consent its card names. Council Seat needs a Rival First Regent. High Council Seat needs the First Regent, who can be the card's own player, or any Rival Regent in a Summit its player called. Prime Council Seat needs any Rival Regent. The deal names the Policy. An Outlaw can use all three. A Favor can force the consent, since the action gives and replaces no piece.
+- **Keeping the Policy** flips the card and advances nothing.
+- **Policy Agreement** flips back as soon as anyone calls a Summit, so its player can use Shape Policy in that Summit. It stays through the Intermission. Each new seat card starts on its front.
+- **"The Imperial Policy cannot change"** leaves the First Regent one choice: enforce it.
+- **"You cannot become First Regent"** stops the Council's title and the hand-over from a First Regent who becomes an Outlaw. The next Regent by Power gets the tile. With no other Regent, nobody does. A First Regent who flips High Council Seat stays First Regent.
+- **"A new player becomes First Regent"** is any change of holder, back to an earlier one and to the Councilor included. Setup's choice doesn't count.
+- **Winning an ambition** is an untied first place (rule 12.5.2). An Outlaw who wins none advances the Councilor even in a chapter with nothing declared.
+- **Council Inquisitor's Administer** steals any one resource from a Rival First Regent's Trust, once a Summit, with any Rival Regent's consent. The First Regent loses no Power for it. A Favor can force it. Its Crisis resolves with the other held cards' Crises. Its holder picks the Rival Regent, who can't refuse. The X on its key tab protects it (rule 13.1).
+- **Guide the Imperial Policy** counts when the Imperial Action resolves, after the Demand. War counts the Councilor too, while they're a Regent. Imperial, Free, and Blight Trophies count. Peace advances even when nobody paid. Escalation counts types of resource. The Councilor can be an Outlaw.
+- **Council Privilege** works on any Regent's title, its player's own included, any number of times. A Favor can force Forgive. It can't force Honor, which replaces a piece. A Senior Regent title stays into the next Act.
+- **Institute Policy Regime** resolves after Govern the Imperial Reach, and reads the Policy on top then. The regime in play goes back first, so at most one is ever out. It stays out until the edict resolves again, whatever the Policy does. "The player with Council Seat" is whoever has any of the three seat cards. No other reading gives the edict a player.
+- **Imperial Protection** protects Rival Regents in every system of a cluster with an Imperial ship, fresh or damaged. It changes nothing else about control, movement, or defense.
+- **Imperial Surveillance** covers every card a Regent secures. They still capture Outlaws' agents. Abduct and Whisper aren't securing.
+- **Imperial Celebration** needs a Regent alone in first place and a Regent alone in second.
+- **"No Rival wins Tyrant"** holds when nobody declared it, and when players tie for first.
+- **"The First Regent changed players"** holds for the rest of the chapter, even if the title comes back. A title that nobody held and somebody takes isn't a change of players.
+- **The Prime Council** is the Imperial Council for every card that names it. It has no line against Ransack, so a Regent can ransack it. An Outlaw's steal still costs the First Regent 1 Power each: the rulebook says so, and the card says nothing. The Councilor captures Regents' agents from it while they're a Regent.
+
 The Socialite:
 
 - **"While you have the initiative"** means leading. A Surpass, a card that seizes, and the extra card played to seize all come before the marker does. The Partisan's objective reads the same way.

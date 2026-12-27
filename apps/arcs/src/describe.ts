@@ -76,6 +76,9 @@ export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) =>
   return null;
 }
 
+/** The Policy Regime each Policy lets the Councilor place. */
+export const REGIMES = { war: "CO11", escalation: "CO12", peace: "CO13" };
+
 const NAMED = NAMES as Record<string, string>;
 /** An Act's name, like "Act II". */
 export const actName = (act: number) => `Act ${["I", "II", "III"][act - 1]}`;
@@ -207,6 +210,9 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   beckon: ["An Invitation: name an action card", ""],
   barter: ["Nectar Dealer", "Swap nothing"],
   couple: ["Dance Partners", ""],
+  endorse: ["Councilor: choose the First Regent", ""],
+  tribute: ["Council Inquisitor: take a Favor", ""],
+  regime: ["Institute Policy Regime", "Place no regime"],
   present: (t, _, who) => [`Dance Partners: pass a card to ${who(t.to)}`, ""],
   heed: (t) => [`${t.card === "HE10" ? "The Monarch" : "The Warrior"}`, t.card === "HE10" ? "Influence nothing" : "Build nothing"],
   heist: ["Spies steal Sworn Guardians: in which order?", ""],
@@ -309,6 +315,9 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   dance: /^(Pass the initiative to) (.*)$/,
   barter: /^(Swap .* for) (.*)$/,
   couple: /^(Take .* as Current Partner), (and .*)$/,
+  endorse: /^(Give First Regent and the initiative to) (.*)$/,
+  tribute: /^(Take a Favor from) (.*)$/,
+  shape: /^(Change the policy to) (.*)$/,
   expand: /^(Expand the Machine Mind with) (.*)$/,
   fee: /^(Spend) (.*)$/,
   forge: /^(Draw) (.*)$/,
@@ -1034,11 +1043,11 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "couple":
       return `Take ${who(c.current)} as Current Partner, and ${who(c.future)} as Future Partner`;
     case "endorse":
-      return `Make ${who(c.to)} the First Regent, with the initiative`;
+      return `Give First Regent and the initiative to ${who(c.to)}`;
     case "tribute":
       return `Take a Favor from ${who(c.from)}`;
     case "regime":
-      return `Place ${{ war: "Imperial Protection", escalation: "Imperial Surveillance", peace: "Imperial Celebration" }[c.policy]}`;
+      return `Place ${kitCard(REGIMES[c.policy])!.name}`;
     case "shape":
       return c.policy === g.govern[0] ? `Keep the policy at ${c.policy}` : `Change the policy to ${c.policy}`;
     case "pardon":
@@ -1297,7 +1306,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|SO\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|CO\d\d|SO\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

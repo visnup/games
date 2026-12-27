@@ -9,13 +9,13 @@ import { useRouter } from "next/router";
 import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
-import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
+import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT, SEATS as COUNCIL_SEATS } from "../campaign.ts";
 import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
-import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
+import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, systems, unsaid } from "../describe.ts";
 import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
@@ -1202,6 +1202,8 @@ function Seats({
                         ) : (
                           <CourtName name="Hammer Fragments" id="F1103A" />
                         )
+                      ) : COUNCIL_SEATS.includes(id) && (game as Partial<Campaign>).agreed ? (
+                        <CourtName name="Policy Agreement" id={`${id}B`} />
                       ) : (
                         <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
                       )}
@@ -1515,6 +1517,9 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   );
 }
 
+/** The Council's face, In Session or Decided. The Councilor's Act III replaces it with the Prime Council. */
+const councilFace = (g: Campaign, session: boolean) => (g.prime() ? (session ? "CO18" : "CO18B") : session ? "AID01A" : "AID01B");
+
 /** Each Upgrade's color on the printed Flagship board, lightened to read as text. */
 const UPGRADE_COLORS = ["#b3b05a", "#cbbfb3", "#7fb6c7", "#e8705c", "#e6a53a", "#d5d5d5"];
 
@@ -1758,7 +1763,9 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
   const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
   const under = [
     ...game.unions.filter((u) => u.target === at).map((u) => ({ card: u.card, seat: u.seat, text: `${u.card.name}. ${u.card.text.replace(/\*/g, "")}`, caption: `${who(u.seat)} waiting to take ${cardName(x.card)}` })),
-    ...(game instanceof Campaign && game.tucked === seat ? [{ card: { id: "AID01B" }, seat, text: "Imperial Council Decided", caption: `Tucked under ${who(seat)}’s card until the round ends` }] : []),
+    ...(game instanceof Campaign && game.tucked === seat
+      ? [{ card: { id: councilFace(game, false) }, seat, text: `${game.prime() ? "Prime" : "Imperial"} Council Decided`, caption: `Tucked under ${who(seat)}’s card until the round ends` }]
+      : []),
   ];
   return (
     <div className="pointer-events-auto z-10 col-start-1 row-start-1 w-max self-start justify-self-end max-[640px]:mx-2 max-[640px]:mb-2 min-[640px]:col-start-2">
@@ -1988,6 +1995,7 @@ const BOOKLET = {
     "F1805",
     "F821",
     "F827",
+    "CO10",
     "HE02",
     "HE03",
     "HE04",
@@ -2098,7 +2106,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           Campaign Kit One
         </div>
       )}
-      {(game.laws.length > 0 || game.doctrine || game.jammed) && (
+      {(game.laws.length > 0 || game.doctrine || game.jammed || game.regime) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
             const cards =
@@ -2117,6 +2125,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
                   ];
             const all = [
               ...(side === "Laws" && game.jammed ? [<CourtName key="SP02" name="Comms Jamming" id="SP02" />] : []),
+              ...(side === "Laws" && game.regime ? [<CourtName key="regime" name={kitCard(REGIMES[game.regime])!.name} id={REGIMES[game.regime]} />] : []),
               ...states,
               ...cards.map((id) => (
                 <span key={id}>
@@ -2249,7 +2258,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
       )}
       <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
-          const face = card.kind === "council" && game instanceof Campaign ? { id: game.session ? "AID01A" : "AID01B" } : card;
+          const face = card.kind === "council" && game instanceof Campaign ? { id: councilFace(game, game.session) } : card;
           const { image, text } = printed(game, { ...card, ...face });
           const peeks = game instanceof Campaign ? Math.max(0, ...game.court.map((c) => game.attachments.filter((a) => a.under === c.card).length)) : 0;
           const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];

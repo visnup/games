@@ -164,7 +164,7 @@ const PIECES = new RegExp(
 export const cardImage = (c: { id: string; print?: string }) =>
   c.id.startsWith("FAITH")
     ? undefined
-    : /^(K[AC]|FL|SO|BO|SP|HE|MA)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
+    : /^(K[AC]|FL|CO|SO|BO|SP|HE|MA)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
       ? kitImage(c.id)
       : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
 
@@ -182,7 +182,7 @@ const OBJECTIVE_CARDS = [
 ]; // prettier-ignore
 
 /** The new Fates' Objective cards, the same way. */
-const NEW_OBJECTIVES: Record<string, string[]> = { F27: ["SO01", "SO11"], F28: ["BO01", "BO09"], F29: ["SP01", "SP09"], F31: ["HE01"], F30: ["MA01"] };
+const NEW_OBJECTIVES: Record<string, string[]> = { F25: ["CO01", "CO07", "CO17"], F27: ["SO01", "SO11"], F28: ["BO01", "BO09"], F29: ["SP01", "SP09"], F31: ["HE01"], F30: ["MA01"] };
 
 export const objectiveImage = (fate: string, era: number) => cardImage({ id: `${NEW_OBJECTIVES[fate]?.at(era - 4) ?? `F${OBJECTIVE_CARDS[Number(fate.slice(1)) - 1].at(era - 4)}`}B` });
 
