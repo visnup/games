@@ -1,5 +1,5 @@
 import { arrange, type Area, reach } from "./arrange.ts";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID, RESOURCES } from "../map.ts";
@@ -509,7 +509,10 @@ export function Map({
 }) {
   const [flying, setFlying] = useState<Flying | null>(null);
   const inAir = flight && flying?.flight === flight ? flying : null;
-  const counted = (s: number) => swimmers(game, s, counts, inAir?.flight.from === s ? inAir.flight.fleets : []);
+  // while ships fly, both systems are packed as they will be, so everything in them moves at once
+  const packing = inAir ? landed(game, inAir.flight) : game;
+  const counted = (s: number) => swimmers(packing, s, counts);
+  const aloft = (sys: number) => (inAir && (sys === inAir.flight.from || sys === inAir.flight.to) ? "hidden" : undefined);
   const covered = game.feature?.covered ?? [];
   /** The system drawn at `s`: the Void at each planet it covers. */
   const drawn = (s: number) => (covered.includes(s) ? VOID : s);
@@ -563,16 +566,10 @@ export function Map({
   const [w, h] = [MAP_SIZE, MAP_SIZE];
   // each system's fleets by seat, filled while the systems draw, for move arrows to start from
   const fleetAt: Record<number, Record<number, { at: number[]; fleet: React.ReactNode; half: number[]; angle: number }>> = {};
+  const berths: Berths = {};
+  const tokensAt: Record<number, { system: number; at: number[]; art: React.ReactNode }[]> = {};
   const launch = useEffectEvent(() => {
-    if (!flight) return;
-    const { from, to, fleets } = flight;
-    const [x, y] = nearTo(facing(to, from));
-    const routes = fleets.flatMap((f, i) => {
-      const a = fleetAt[from]?.[f.seat]?.at;
-      const b = fleetAt[to]?.[f.seat]?.at ?? [x, y + (i - (fleets.length - 1) / 2) * 24];
-      return a && b ? [{ fleet: f, a, b }] : [];
-    });
-    if (routes.length === fleets.length) setFlying({ flight, routes });
+    if (flight && flight.fleets.every((f) => berths[flight.from]?.[f.seat])) setFlying({ flight, berths, tokensAt });
   });
   useEffect(() => {
     if (!flight) return;
@@ -777,12 +774,13 @@ export function Map({
               {ships.map((f, i) => {
                 const block = crowd?.fleets[i];
                 const where = block ? [block.x, block.y] : packed[gate ? marks.length : 0];
+                (berths[sys] ??= {})[f[0].seat] = block ? f.flatMap((ship, j) => berth([ship], block.poses[j])) : berth(f, [where[0], where[1], heading]);
                 const fleet = block ? (
-                  <g key={`fleet${f[0].seat}`} data-spot={fleetIn(sys, f[0].seat)}>
+                  <g key={`fleet${f[0].seat}`} data-spot={fleetIn(sys, f[0].seat)} visibility={aloft(sys)}>
                     {posed(f, block.poses)}
                   </g>
                 ) : (
-                  <g key={`fleet${f[0].seat}`} data-spot={fleetIn(sys, f[0].seat)} transform={`translate(${where.join(" ")})`}>
+                  <g key={`fleet${f[0].seat}`} data-spot={fleetIn(sys, f[0].seat)} visibility={aloft(sys)} transform={`translate(${where.join(" ")})`}>
                     <Fleets game={game} ships={f} angle={heading} boxes={boxes} who={who} />
                   </g>
                 );
@@ -790,15 +788,23 @@ export function Map({
                 (fleetAt[sys] ??= {})[f[0].seat] = { at: where, fleet, half: half.map((v) => v + 10), angle: block?.angle ?? heading };
                 return fleet;
               })}
-              {marks.map((t, i) => (
-                <g key={`token${i}`} {...explain(t.title, t.card)} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
-                  <TokenImage token={t} />
-                  {/* agents on the token, along its bottom edge */}
-                  {t.agents?.map((o, k) => (
-                    <Icon key={o} name="agent" color={tint(game, o)} field={tint(game, o)} x={(k - (t.agents!.length - 1) / 2) * 10 - 5} y={ROUND / 2 - 9} width={10} height={10} />
-                  ))}
-                </g>
-              ))}
+              {marks.map((t, i) => {
+                const art = (
+                  <g transform={`rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
+                    <TokenImage token={t} />
+                    {/* agents on the token, along its bottom edge */}
+                    {t.agents?.map((o, k) => (
+                      <Icon key={o} name="agent" color={tint(game, o)} field={tint(game, o)} x={(k - (t.agents!.length - 1) / 2) * 10 - 5} y={ROUND / 2 - 9} width={10} height={10} />
+                    ))}
+                  </g>
+                );
+                (tokensAt[s] ??= [])[i] = { system: sys, at: spotted[i], art };
+                return (
+                  <g key={`token${i}`} {...explain(t.title, t.card)} visibility={aloft(sys)} transform={`translate(${spotted[i].join(" ")})`}>
+                    {art}
+                  </g>
+                );
+              })}
             </g>
           );
         })}
@@ -836,8 +842,9 @@ export function Map({
             )}
             {twisted.map((f, i) => {
               const { x, y, poses, half, angle } = inHole!.fleets[i];
+              (berths[TWISTED] ??= {})[f[0].seat] = f.flatMap((ship, j) => berth([ship], poses[j]));
               const fleet = (
-                <g key={`fleet${f[0].seat}`} data-spot={fleetIn(TWISTED, f[0].seat)}>
+                <g key={`fleet${f[0].seat}`} data-spot={fleetIn(TWISTED, f[0].seat)} visibility={aloft(TWISTED)}>
                   {posed(f, poses)}
                 </g>
               );
@@ -921,10 +928,27 @@ export function Map({
       {inAir && (
         // over the map's SVG, since Safari repaints all of it for each frame of an animation inside
         <div className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
-          {inAir.routes.map(({ fleet: f, a, b }) => (
-            <Glide key={f.seat} a={a} b={b} duration={inAir.flight.duration}>
-              <Fleets game={game} ships={fleet(game, f, counts)} angle={(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI} who={who} />
-            </Glide>
+          {Object.entries(tokensAt).flatMap(([s, tokens]) =>
+            tokens.map((t, i) => {
+              const a = inAir.tokensAt[+s]?.[i]?.at;
+              return a && aloft(t.system) ? (
+                <Glide key={`token ${s} ${i}`} path={[a, t.at].map(([x, y]) => `translate(${x}px, ${y}px)`)} duration={inAir.flight.duration}>
+                  {t.art}
+                </Glide>
+              ) : null;
+            }),
+          )}
+          {routes(inAir, berths, (f) => fleet(game, f, counts)).map(({ ship, path }, i) => (
+            <Fragment key={i}>
+              <Glide path={path.map(hull(ship))} duration={inAir.flight.duration} flying>
+                <Hull game={game} ship={ship} />
+              </Glide>
+              {ship.k !== undefined && (
+                <Glide path={path.map(count)} duration={inAir.flight.duration}>
+                  <Count game={game} ship={ship} />
+                </Glide>
+              )}
+            </Fragment>
           ))}
         </div>
       )}
@@ -934,25 +958,66 @@ export function Map({
 
 /** Ships that fly after `delay` for `duration`, in ms. */
 export type Flight = Move & { delay: number; duration: number };
-type Flying = { flight: Flight; routes: { fleet: Fleet; a: number[]; b: number[] }[] };
+/** Each seat's ships in a system, and each one's middle and heading. */
+type Berth = { ship: Swimmer; pose: number[] };
+type Berths = Record<number, Record<number, Berth[]>>;
+/** A flight, and where everything was as it left. */
+type Flying = { flight: Flight; berths: Berths; tokensAt: Record<number, { at: number[] }[]> };
 
-/** Its children, gliding from `a` to `b` on a curve that bows away from the map's middle. */
-function Glide({ a, b, duration, children }: { a: number[]; b: number[]; duration: number; children: React.ReactNode }) {
+/** `game` with its ships as they'll be once `move` lands. */
+const landed = (game: Game, { from, to, fleets }: Move): Game => {
+  const carry = (ships: number[][], k: "fresh" | "damaged") => ships.map((row, s) => (s === from || s === to ? row.map((n, seat) => n + (s === to ? 1 : -1) * (fleets.find((f) => f.seat === seat)?.[k] ?? 0)) : row));
+  const flagship = game instanceof Campaign && game.flagship.map((x, seat) => (x && fleets.some((f) => f.flagship && f.seat === seat) ? { ...x, system: to } : x));
+  return Object.assign(Object.create(game), { fresh: carry(game.fresh, "fresh"), damaged: carry(game.damaged, "damaged"), ...(flagship && { flagship }) });
+};
+
+/** Each ship to draw during a flight, and the poses it goes through: the ones that fly, and the ones that make room. */
+function routes({ flight: { from, to, fleets }, berths: before }: Flying, after: Berths, drawn: (f: Fleet) => Swimmer[]) {
+  // the `i`th ship like it, or the one that counts them all
+  const like = (list: Berth[] = [], { icon }: Swimmer, i: number) => {
+    const same = list.filter((b) => b.ship.icon === icon);
+    return same[Math.min(i, same.length - 1)]?.pose;
+  };
+  const nth = (list: Swimmer[], i: number) => list.slice(0, i).filter((x) => x.icon === list[i].icon).length;
+  const pair = (ship: Swimmer, a: number[] | undefined, b: number[] | undefined, flies: boolean) => (a && b ? [{ ship, path: course(a, b, flies) }] : []);
+  const seats = (at: Berths[number] = {}) => Object.values(at).map((list) => list.map((b) => b.ship));
+  return [
+    ...seats(after[from]).flatMap((list) => list.flatMap((x, i) => pair(x, like(before[from]?.[x.seat], x, nth(list, i)), like(after[from][x.seat], x, nth(list, i)), false))),
+    ...seats(before[to]).flatMap((list) => list.flatMap((x, i) => pair(x, like(before[to][x.seat], x, nth(list, i)), like(after[to]?.[x.seat], x, nth(list, i)), false))),
+    ...fleets.flatMap((f) => {
+      const list = drawn(f);
+      const past = (at: Berth[] = [], x: Swimmer) => at.filter((b) => b.ship.icon === x.icon).length;
+      return list.flatMap((x, i) => pair(x, like(before[from]?.[f.seat], x, past(after[from]?.[f.seat], x) + nth(list, i)), like(after[to]?.[f.seat], x, past(before[to]?.[f.seat], x) + nth(list, i)), true));
+    }),
+  ];
+}
+
+/** Poses from `a` to `b`. A ship that `flies` bows away from the map's middle, and heads the way it goes between. */
+function course(a: number[], b: number[], flies: boolean) {
+  const nearest = (angle: number, to: number) => to + ((((angle - to + 180) % 360) + 360) % 360) - 180;
+  const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const bow = flies ? (Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.15) / Math.max(1, Math.hypot(mx, my)) : 0;
+  const [cx, cy] = [mx * (1 + 2 * bow), my * (1 + 2 * bow)];
+  const way = flies ? nearest((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI, a[2]) : a[2];
+  const end = nearest(b[2], way);
+  return Array.from({ length: 25 }, (_, i) => {
+    const u = i / 24;
+    const [x, y] = [0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * u * (1 - u) * [cx, cy][k] + u * u * b[k]);
+    const angle = !flies ? way + (end - way) * u : u < 0.5 ? a[2] + (way - a[2]) * Math.min(1, u / 0.3) : way + (end - way) * Math.max(0, (u - 0.7) / 0.3);
+    return [x, y, angle];
+  });
+}
+
+/** Its children, gliding along `path`, a transform at a time. */
+function Glide({ path, duration, flying, children }: { path: string[]; duration: number; flying?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [transform] = useState(path);
   useLayoutEffect(() => {
-    const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const bow = (Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.15) / Math.max(1, Math.hypot(mx, my));
-    const [cx, cy] = [mx * (1 + 2 * bow), my * (1 + 2 * bow)];
-    const steps = Array.from({ length: 13 }, (_, i) => {
-      const u = i / 12;
-      const [x, y] = [0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * u * (1 - u) * [cx, cy][k] + u * u * b[k]);
-      return `translate(${x}px, ${y}px)`;
-    });
-    ref.current!.animate({ transform: steps }, { duration, easing: "ease-in-out", fill: "both" });
-  }, [a, b, duration]);
+    ref.current!.animate({ transform }, { duration, easing: "ease-in-out", fill: "both" });
+  }, [transform, duration]);
   return (
-    <div ref={ref} className="absolute" data-flying>
-      <svg viewBox="-80 -80 160 160" width={160} height={160} className="absolute -top-20 -left-20 max-w-none overflow-visible">
+    <div ref={ref} className="absolute" data-flying={flying}>
+      <svg viewBox="-40 -40 80 80" width={80} height={80} className="absolute -top-10 -left-10 max-w-none overflow-visible">
         {children}
       </svg>
     </div>
@@ -1150,12 +1215,8 @@ const UPRIGHT = new Set(["flagship", "blight"]);
 type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number };
 
 /** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. With `counts`, each seat's fresh and damaged ships are one ship each, with their count. */
-const swimmers = (game: Game, s: number, counts: boolean, leaving: Fleet[] = []): Swimmer[] =>
-  game.fresh[s].flatMap((fresh, seat) => {
-    const gone = leaving.find((f) => f.seat === seat);
-    const flagship = game instanceof Campaign && game.flagship[seat]?.system === s && !gone?.flagship;
-    return fleet(game, { seat, fresh: fresh - (gone?.fresh ?? 0), damaged: game.damaged[s][seat] - (gone?.damaged ?? 0), flagship }, counts);
-  });
+const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
+  game.fresh[s].flatMap((fresh, seat) => fleet(game, { seat, fresh, damaged: game.damaged[s][seat], flagship: game instanceof Campaign && game.flagship[seat]?.system === s }, counts));
 
 const fleet = (game: Game, { seat, fresh, damaged, flagship }: Fleet, counts: boolean): Swimmer[] =>
   Array.from({ length: fresh + damaged }, (_, i) => {
@@ -1212,70 +1273,102 @@ const Outline = ({ box: [x0, y0, x1, y1], stroke }: { box: number[]; stroke: str
   <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="none" stroke={stroke} strokeWidth={0.8} strokeDasharray="3 2" className="pointer-events-none" />
 );
 
+/** Whether a ship heads right. Its art is right side up heading left, so heading right it mirrors. */
+const rightward = (angle: number) => Math.cos((angle * Math.PI) / 180) > 1e-9;
+/** Each ship's middle in its system's block, heading along x. */
+const slots = (ships: Swimmer[], right: boolean) => {
+  const [d, w] = blockSize(ships);
+  const gs = groups(ships);
+  return gs.flatMap((g, k) => {
+    const top = gs.slice(0, k).reduce((t, g) => t + wide(g), -w / 2);
+    return g.ships.map((f, i) => {
+      const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
+      return [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
+    });
+  });
+};
+/** Where `ships` sit on the map, in a block at `x`, `y` that heads `angle`. */
+const berth = (ships: Swimmer[], [x, y, angle]: number[]): Berth[] =>
+  slots(ships, rightward(angle)).map(([sx, sy], i) => {
+    const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    return { ship: ships[i], pose: [x + c * sx - s * sy, y + s * sx + c * sy, angle] };
+  });
+/** A count's middle from its ship's, heading along x: the ship's top faces +y heading left and -y heading right, where it mirrors. */
+const label = (right: boolean) => [BOW, right ? -LABEL : LABEL];
+/** A flying ship's transform at a pose. */
+const hull =
+  ({ icon }: Swimmer) =>
+  ([x, y, angle]: number[]) =>
+    `translate(${x}px, ${y}px) rotate(${UPRIGHT.has(icon) ? 0 : angle}deg) scale(1, ${!UPRIGHT.has(icon) && rightward(angle) ? -1 : 1})`;
+/** A flying ship's count's transform at a pose. */
+const count = ([x, y, angle]: number[]) => {
+  const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+  const [lx, ly] = label(rightward(angle));
+  return `translate(${x + c * lx - s * ly}px, ${y + s * lx + c * ly}px)`;
+};
+
+/** A ship centered on 0, heading right before it mirrors. */
+const Hull = ({ game, ship: f }: { game: Game; ship: Swimmer }) =>
+  f.icon === "blight" ? (
+    <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
+  ) : (
+    <g transform={UPRIGHT.has(f.icon) ? undefined : `rotate(${-NOSE[f.icon]})`}>
+      <Icon
+        name={f.icon}
+        color={tint(game, f.seat)}
+        field={f.kind === "ship" ? tint(game, f.seat) : "none"}
+        print={f.seat < game.n ? f.seat : f.icon === "imperial" ? 0 : undefined}
+        x={-f.size / 2}
+        y={-f.size / 2}
+        width={f.size}
+        height={f.size}
+      />
+    </g>
+  );
+
+/** How many ships a ship stands for, centered on 0. */
+const Count = ({ game, ship: f }: { game: Game; ship: Swimmer }) => (
+  <text y={4} textAnchor="middle" paintOrder="stroke" style={{ stroke: `color-mix(in oklab, ${tint(game, f.seat)} 45%, black)` }} strokeWidth={3} className="fill-white text-[11px] font-bold">
+    {f.k}
+  </text>
+);
+
 /** A system's ships in tight parallel rows, every ship heading `angle` degrees. Each seat's fresh and damaged ships group apart. */
 function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships: Swimmer[]; angle: number; boxes?: boolean; who: (s: number) => string }) {
   const [d, w] = blockSize(ships);
-  // the ship's art is right side up heading left, so heading right it mirrors
-  const right = Math.cos((angle * Math.PI) / 180) > 1e-9;
-  const gs = groups(ships);
-  const tops = gs.map((_, k) => gs.slice(0, k).reduce((t, g) => t + wide(g), -w / 2));
+  const right = rightward(angle);
+  const at = slots(ships, right);
+  const [lx, ly] = label(right);
   return (
     <g transform={`rotate(${angle})`}>
       {boxes && <Outline box={[-d / 2 - ART[0], -w / 2 - ART[1], d / 2 + ART[0], w / 2 + ART[1]]} stroke="lime" />}
       {boxes && <Outline box={[-d / 2 - ART[0] - 10, -w / 2 - ART[1] - 10, d / 2 + ART[0] + 10, w / 2 + ART[1] + 10]} stroke="cyan" />}
-      {gs.map((g, k) => {
-        const top = tops[k];
-        return g.ships.map((f, i) => {
-          const [col, row] = [Math.floor(i / abreast(g)), i % abreast(g)];
-          const [x, y] = [d / 2 - (LENGTH / 2 + col * ROW) * grow(g), top + (f.k !== undefined && right ? LABEL : 0) + (BEAM / 2 + (row + (col % 2) / 2) * ACROSS) * grow(g)];
-          const at = `translate(${x} ${y})`;
-          return (
-            <g key={`${k}-${i}`}>
-              <g
-                data-tip={
-                  f.icon === "flagship" && game instanceof Campaign
-                    ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase())
-                    : f.icon === "blight"
-                      ? f.kind === "ship"
-                        ? "Blight"
-                        : "Damaged Blight"
-                      : undefined
-                }
-                data-nowrap
-                transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}
-              >
-                {f.icon === "blight" ? (
-                  <TokenImage token={{ title: f.kind === "ship" ? "Blight" : "Damaged Blight", cell: 35, back: f.kind === "ship" }} />
-                ) : (
-                  <Icon
-                    name={f.icon}
-                    color={tint(game, f.seat)}
-                    field={f.kind === "ship" ? tint(game, f.seat) : "none"}
-                    print={f.seat < game.n ? f.seat : f.icon === "imperial" ? 0 : undefined}
-                    x={-f.size / 2}
-                    y={-f.size / 2}
-                    width={f.size}
-                    height={f.size}
-                  />
-                )}
-              </g>
-              {f.k !== undefined && (
-                <text
-                  // the ship's top faces +y heading left and -y heading right, where it mirrors
-                  transform={`translate(${x + BOW} ${y + (right ? -LABEL : LABEL)}) rotate(${-angle})`}
-                  y={4}
-                  textAnchor="middle"
-                  paintOrder="stroke"
-                  style={{ stroke: `color-mix(in oklab, ${tint(game, f.seat)} 45%, black)` }}
-                  strokeWidth={3}
-                  className="fill-white text-[11px] font-bold"
-                >
-                  {f.k}
-                </text>
-              )}
+      {ships.map((f, i) => {
+        const [x, y] = at[i];
+        return (
+          <g key={i}>
+            <g
+              data-tip={
+                f.icon === "flagship" && game instanceof Campaign
+                  ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase())
+                  : f.icon === "blight"
+                    ? f.kind === "ship"
+                      ? "Blight"
+                      : "Damaged Blight"
+                    : undefined
+              }
+              data-nowrap
+              transform={`translate(${x} ${y}) ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : right ? "scale(1 -1)" : ""}`}
+            >
+              <Hull game={game} ship={f} />
             </g>
-          );
-        });
+            {f.k !== undefined && (
+              <g transform={`translate(${x + lx} ${y + ly}) rotate(${-angle})`}>
+                <Count game={game} ship={f} />
+              </g>
+            )}
+          </g>
+        );
       })}
     </g>
   );
