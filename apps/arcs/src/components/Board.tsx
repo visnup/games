@@ -1081,7 +1081,7 @@ function Seats({
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
-          <div key={p.seat} className="grid min-h-[7.86rem] min-[640px]:min-h-[7.36rem] min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-1">
+          <div key={p.seat} className="grid min-h-[7.54rem] min-[640px]:min-h-[7.04rem] min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-1">
             <section className={`seat pointer-events-auto col-start-1 row-start-1 text-sm max-[640px]:pr-20 ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
               <div className="flex items-baseline gap-2">
                 <b className="flex min-w-0 items-baseline">
@@ -1679,7 +1679,7 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
   ];
   return (
     <div className="pointer-events-auto z-10 col-start-1 row-start-1 w-max self-start justify-self-end max-[640px]:mx-2 max-[640px]:mb-2 min-[640px]:col-start-2">
-      <div className="relative mt-8">
+      <div className="relative mt-6.75">
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
@@ -1696,7 +1696,7 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
           />
         ))}
         {seat === next && (
-          <span className="absolute -top-5.5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1" data-tip="Takes the initiative next">
+          <span className="absolute -top-4.25 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1" data-tip="Takes the initiative next">
             <Initiative color="#aaa" className="size-4" />
           </span>
         )}
