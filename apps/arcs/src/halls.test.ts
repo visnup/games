@@ -1835,6 +1835,18 @@ test("RA01: Freedom Fighters, Solidarity, and 5 Cadres, and the Court deck's Fre
   assert.ok(g.tuckedAway("RA05"));
 });
 
+// Setup says "from the Court deck", and the Court is dealt first. The user: "Scrap it if it's face up".
+test("RA01: setup scraps the Court deck's Free States Revolt from the Court too, and refills it", () => {
+  let dealt = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    const g = new Campaign({ players: 3, rng: mulberry32(seed), first: 0, fates: ["F26", "F1", "F4"], kit: true, halls: true });
+    dealt += +g.court.some((c) => c.card.id === "CC14");
+    for (let d = g.decision(); d && !g.stack.some((t) => t.t === "lead"); d = g.decision()) g.apply(d.options[0]);
+    assert.deepEqual([[...g.court.map((c) => c.card), ...g.courtDeck].some((c) => c.id === "CC14"), g.scrapped.filter((c) => c.id === "CC14").length, g.court.length], [false, 1, 5]);
+  }
+  assert.ok(dealt > 5);
+});
+
 test("RA02 Free Cadres: no building slot, no control, and only the Free States defend with one", () => {
   const s = PLANET("material");
   const g = radical(1, ["material", s]);

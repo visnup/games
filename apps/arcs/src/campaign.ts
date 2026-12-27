@@ -8849,6 +8849,8 @@ export class Campaign extends Game {
         this.grant(seat, "RA04");
         const revolt = this.courtDeck.findIndex((c) => c.id === "CC14");
         if (revolt >= 0) this.scrapped.push(...this.courtDeck.splice(revolt, 1));
+        const dealt = this.court.findIndex((c) => c.card.id === "CC14");
+        if (dealt >= 0) this.scrapped.push(this.remove(dealt));
         return;
       }
       case "F25":
