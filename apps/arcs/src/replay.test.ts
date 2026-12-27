@@ -89,11 +89,52 @@ test("a look at a hand with Farseers can't be taken back, even when only one Riv
   }
 });
 
+test("a pick can't be taken back past a card you draw, a card a rival plays or a hand you peek at", () => {
+  const found = new Set<string>();
+  for (let seed = 1; seed <= 150; seed++) {
+    const setup = { players: 2, seed, leaders: true, artifacts: seed % 2 === 0, bots: [false, false] as false[] };
+    const { made } = replay({ ...setup, bots: ["default", "default"] }, []);
+    const sights: Record<string, Set<unknown>>[] = [];
+    const known = new Set<unknown>();
+    replay(setup, made, {}, (g) => {
+      const drawn = new Set(g.players[0].hand.filter((c) => !known.has(c) && !g.seen.includes(c)));
+      for (const c of g.players[0].hand) known.add(c);
+      const t = g.stack.at(-1);
+      if (t?.t === "farseers" && t.seat === 0 && t.of !== undefined) for (const c of g.players[t.of].hand) known.add(c);
+      sights.push({
+        drawn,
+        played: new Set(g.played.filter((x) => x.seat !== 0)),
+        // a card you give away is in `peeks` too
+        peeked: new Set(g.trove?.peeks.flatMap((x) => (x.by === 0 ? x.cards.filter((c) => !known.has(c)) : []))),
+      });
+      const n = sights.length - 1;
+      const why = n && Object.keys(sights[n]).find((k) => sights[n][k].difference(sights[n - 1][k]).size);
+      if (!why || (found.has(why) && n % 10)) return;
+      found.add(why);
+      assert.deepEqual(undoTo(replay(setup, made.slice(0, n)), 0, [false, "default"]), [], `${why} by pick ${n} of seed ${seed}`);
+    });
+  }
+  assert.deepEqual([...found].sort(), ["drawn", "peeked", "played"]);
+});
+
+test("a campaign's guesses can't be taken back: a foil, a Clue or a search for the Haven", () => {
+  const kinds = new Set<string>();
+  for (let seed = 1; seed <= 12; seed++) {
+    const setup = { players: 3, seed, campaign: true, bots: [false, false, false] as false[] };
+    const { made } = replay({ ...setup, bots: Array(3).fill("default") }, []);
+    const tells: [number, number, string][] = [];
+    let n = 0;
+    replay(setup, made, {}, (_, d, c) => (n++, ["foil", "clue", "guess"].includes(c.kind) && !kinds.has(c.kind) && (kinds.add(c.kind), tells.push([n, d.seat, c.kind]))));
+    for (const [k, seat, kind] of tells) assert.deepEqual(undoTo(replay(setup, made.slice(0, k)), seat, setup.bots), [], kind);
+  }
+  assert.ok(kinds.size, "no guesses");
+});
+
 test("a person may take back picks past bots' picks, but not past another person's", () => {
-  const { made } = replay({ players: 3, seed: 5, bots: Array(3).fill("default") }, []);
+  const { made } = replay({ players: 3, seed: 5, leaders: true, bots: Array(3).fill("default") }, []);
   let past = 0;
   for (let k = 1; k <= made.length; k++) {
-    const r = replay({ players: 3, seed: 5, bots: [false, false, false] }, made.slice(0, k));
+    const r = replay({ players: 3, seed: 5, leaders: true, bots: [false, false, false] }, made.slice(0, k));
     const withBots = undoTo(r, 0, [false, "default", "default"]);
     past += +withBots.some((j) => r.seats.slice(j + 1).some((s) => s !== 0));
     for (const j of undoTo(r, 0, [false, false, "default"])) assert.ok(!r.seats.slice(j).includes(1));

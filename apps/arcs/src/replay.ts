@@ -1,3 +1,4 @@
+import type { Campaign } from "./campaign.ts";
 import { fated } from "./fated.ts";
 import { takeOver } from "./frozen.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Policy } from "./game.ts";
@@ -74,11 +75,32 @@ export const setup = ({
   feature,
 });
 
+/** What `seat` can't see: cards in rivals' hands, in decks, face down or scrapped, and a campaign's secrets. */
+function secrets(g: Game, seat: number) {
+  const known = new Set<object>([...g.seen, ...(g.trove?.peeks ?? []).filter((x) => x.by === seat).flatMap((x) => x.cards)]);
+  const t = g.stack.at(-1);
+  if (t?.t === "farseers" && t.seat === seat && t.of !== undefined) for (const x of g.players[t.of].hand) known.add(x);
+  const out = new Set<object>();
+  const add = (xs: readonly object[] = []) => xs.forEach((x) => known.has(x) || out.add(x));
+  for (const p of g.players) if (p.seat !== seat) add(p.hand);
+  for (const x of g.played) if (!x.up && x.seat !== seat) add([x.card]);
+  add(g.discard);
+  add(g.courtDeck);
+  add(g.dropouts ?? []);
+  add(g.trove?.artifacts.filter((a) => a.secret && !a.shown && a.seat !== seat));
+  const c = g as Partial<Campaign>;
+  add(c.loreDeck);
+  add(c.golems?.filter((x) => !x.awake && x.system !== null));
+  if (c.fate?.[seat] !== "F23") add(c.plots);
+  if (c.fate?.[seat] !== "F12") add(c.rumors?.filter((r) => !r.up && !r.agents[seat]));
+  return out;
+}
+
 /**
  * Plays `setup` through `log`, with bots picking for their seats as the player of their kind in
  * `bots`, or the default. Returns the game, the decision it waits on (null once it's over), how
  * many decisions came before it, the bots' picks made past `log`, the seat of the last pick, and
- * the last pick that showed something hidden (a die, a shuffle, a Court card or the hand Farseers looks at), or -1. `onPick` sees
+ * for each person's seat the last pick that showed it something hidden (a die, a Court card, a rival's card), or -1. `onPick` sees
  * each pick before it's made. `from` is where an earlier engine left the game: `log` still counts from
  * the first pick, and `seats` has none of the earlier engine's.
  */
@@ -86,17 +108,28 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
   const { game, drawn: draws } = takeOver(setup, from);
   const made: number[] = [];
   let n = from?.n ?? 0;
-  let drawn = n - 1;
+  const drawn: number[] = Array(setup.players).fill(n - 1);
   let last = -1;
   const seats: number[] = new Array(n);
   let d: Decision | null = game.decision();
   let mark = [draws(), game.courtDeck[0]];
-  const hidden = () => {
-    const t = game.stack.at(-1);
-    return draws() !== mark[0] || game.courtDeck[0] !== mark[1] || (t?.t === "farseers" && t.of !== undefined);
+  // even a wrong guess tells you something
+  let guess = false;
+  let played = new Set(game.played);
+  const people = drawn.flatMap((_, seat) => (setup.bots[seat] ? [] : [seat]));
+  // an undo never reaches further back than the last few picks, so only those are worth the time
+  const near = () => n >= log.length - 60;
+  let unseen = people.map((seat) => (near() ? secrets(game, seat) : null));
+  const look = () => {
+    const all = guess || draws() !== mark[0] || game.courtDeck[0] !== mark[1];
+    const now = people.map((seat) => (near() ? secrets(game, seat) : null));
+    const plays = game.played.filter((x) => !played.has(x));
+    played = new Set(game.played);
+    for (const [i, seat] of people.entries()) if (all || plays.some((x) => x.seat !== seat) || !now[i] || !unseen[i]?.isSubsetOf(now[i])) drawn[seat] = n - 1;
+    unseen = now;
   };
   for (; d; d = game.decision(), n++) {
-    if (hidden()) drawn = n - 1;
+    look();
     let i = log[n];
     if (i === undefined) {
       const kind = setup.bots[d.seat];
@@ -116,11 +149,12 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
     if (!Number.isInteger(i) || i < 0 || i >= d.options.length) throw new Error(`decision ${n} has no option ${i}`);
     onPick?.(game, d, d.options[i]);
     mark = [draws(), game.courtDeck[0]];
+    guess = ["clue", "foil", "guess"].includes(d.options[i].kind);
     last = d.seat;
     seats.push(d.seat);
     game.apply(d.options[i]);
   }
-  if (hidden()) drawn = n - 1;
+  look();
   if (n < log.length) throw new Error(`${log.length - n} decisions past the end of the game`);
   return { game, decision: d, n, made, last, drawn, seats };
 }
@@ -132,13 +166,13 @@ export const standing = (g: Game) => ({
 });
 
 /**
- * The picks `seat` may take back to, newest first: their own since the last that drew something
- * hidden, with only bots' picks between them and now. `bots` is the setup's.
+ * The picks `seat` may take back to, newest first: their own since the last that showed them
+ * something hidden, with only bots' picks between them and now. `bots` is the setup's.
  */
 export function undoTo({ game, n, drawn, seats }: ReturnType<typeof replay>, seat: number, bots: Setup["bots"]) {
   const out: number[] = [];
   if (game.over) return out;
-  for (let k = n - 1; k > drawn; k--) {
+  for (let k = n - 1; k > drawn[seat]; k--) {
     if (seats[k] === seat) out.push(k);
     else if (!bots[seats[k]]) break;
   }

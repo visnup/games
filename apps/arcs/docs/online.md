@@ -11,7 +11,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Bots pick on a clone with dice of their own. So a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
 - When a bot is up, `decide` schedules `bots`. That action picks for the bots up to the next person. `record` saves those picks unless the game has moved on.
-- When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
+- When a person's last action ends their turn, the game is `held` until they call `confirm`. They can still undo until then, unless the action showed them something hidden. No bot or other person moves while it's held. Choosing "End my turn" needs no confirm.
 
 ## Engines
 

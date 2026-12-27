@@ -40,7 +40,7 @@ export function rerun(setup: Setup, log: number[], past?: Past, onPick?: (game: 
       const { play, save } = engines[s.engine];
       const { decision, leave } = play(setup, log.slice(s.from, n), from, onPick && ((g, d, c) => onPick(view(setup, save(g)), d, c, g)));
       from = leave();
-      if (n === log.length && n < start.n) return { game: view(setup, from.board), decision, n, made: [], last: -1, drawn: n - 1, seats: new Array(n) };
+      if (n === log.length && n < start.n) return { game: view(setup, from.board), decision, n, made: [], last: -1, drawn: Array(setup.players).fill(n - 1), seats: new Array(n) };
     }
   }
   return replay(setup, log, {}, pick, start);

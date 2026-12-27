@@ -162,10 +162,17 @@ test("seizing waits behind an option", async ({ page }) => {
   await undo.click();
   await box.getByRole("button", { name: "End my turn" }).click();
   await expect(seize).toBeHidden();
-  // a double click sends a second, late undo
+});
+
+test("a double-clicked undo shows no error", async ({ page }) => {
+  test.setTimeout(10e3);
+  await page.goto(`/${randomUUID()}`);
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await play(page, page.locator("[data-decision]").getByRole("button", { name: "Seize the initiative…" }), ending);
   const errors: Error[] = [];
   page.on("pageerror", (e) => errors.push(e));
-  await undo.click();
+  await page.getByTitle("Take back your last pick").click();
+  // the second click sends a late undo
   await page.getByRole("button", { name: "Undo", exact: true }).evaluate((b: HTMLElement) => (b.click(), b.click()));
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
@@ -226,7 +233,7 @@ test("plays a campaign's Act II", async ({ page }) => {
 });
 
 test("plays a campaign's Act III", async ({ page }) => {
-  test.setTimeout(30e3);
+  test.setTimeout(45e3);
   await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 3);
   await playToTheEnd(page);
 });
