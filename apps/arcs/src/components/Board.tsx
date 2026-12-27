@@ -1729,8 +1729,9 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
 
 /** The action discard pile's size. Its tip lists the face-up cards, and what a campaign added or scrapped. */
 function Discard({ game }: { game: Game }) {
+  const total = game.discard.length + game.faceup.length;
   const tip = [
-    `${game.discard.length} action cards in the discard pile`,
+    `${total} action cards in the discard pile`,
     game.split && game.faceup.length > 0 && `${game.faceup.length} face up:\n${faceup(game.faceup)}`,
     game instanceof Campaign && game.joined.length > 0 && `Faithful cards added: ${game.joined.toSorted((a, b) => a - b).join(" ")}`,
     game instanceof Campaign && game.burned.length > 0 && `Scrapped: ${game.burned.map((c) => `${c.suit} ${c.number}`).join(", ")}`,
@@ -1738,7 +1739,7 @@ function Discard({ game }: { game: Game }) {
   return (
     <span className="count justify-self-end pr-2" data-tip={tip.filter(Boolean).join("\n")} data-nowrap>
       <CardBack />
-      {game.discard.length}
+      {total}
     </span>
   );
 }
