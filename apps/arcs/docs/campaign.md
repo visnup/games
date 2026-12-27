@@ -28,7 +28,7 @@
 
 ## Summits
 
-Summits are propose and accept. A `talks` task goes round the table. Each proposal is an `offer` (what I do for you), an `ask` (what you do for me) and an `answer`. A player makes at most 3 proposals a Summit.
+Summits are propose and accept. A `talks` task goes round the table. Each proposal is an `offer` (what I do for you), an `ask` (what you do for me) and an `answer`. Before the `ask`, an `add` puts one more action on either side (17.2.2). `beside` finds what can still join, and `exchange` resolves the whole proposal. A player makes at most 3 proposals a Summit.
 
 ## Faith
 

@@ -40,6 +40,7 @@ const SKIP: Record<string, string[]> = {
     "raise",
     "tag",
     "station",
+    "add",
   ],
   // never offered in those campaigns
   unseen: [

@@ -104,6 +104,16 @@ export type Deal =
   | { a: "share"; token: number }
   | { a: "peace"; cluster: number };
 
+/** What a proposal of several actions has beyond its first `give` and `get`. While it's being made, `get` has everything asked for. */
+export type Also = { give: Deal[]; get: Deal[] };
+/** Each side of a proposal, whole. */
+export const sides = (x: { give: Deal | null; get?: Deal | null; also?: Also }): Also => ({
+  give: [...(x.give ? [x.give] : []), ...(x.also?.give ?? [])],
+  get: [...(x.get ? [x.get] : []), ...(x.also?.get ?? [])],
+});
+/** Negotiation actions a proposal has at most one of. */
+const ONCE = ["invite", "petition", "ball", "partner", "shape", "audit", "pardon", "honor"];
+
 type Spoil = "trophy" | "captive" | "resource";
 export type CampaignChoice =
   | { kind: "titles"; now: boolean }
@@ -120,6 +130,8 @@ export type CampaignChoice =
   | { kind: "force"; from: number; deal: Deal; spies?: number[] }
   | { kind: "offer"; to: number; deal: Deal | null }
   | { kind: "ask"; deal: Deal | null }
+  /** One more thing in the proposal, given or asked for, before the `ask` that sends it. */
+  | { kind: "add"; give: boolean; deal: Deal }
   | { kind: "answer"; accept: boolean }
   | { kind: "enforce" }
   | { kind: "policy"; policy: Govern }
@@ -317,8 +329,8 @@ export type CampaignTask =
   | { t: "dice"; seat: number }
   | { t: "order"; seat: number; left: boolean; revived: boolean }
   | { t: "talks"; seat: number; passes: number; made: number[]; refused?: string[]; caller?: number; had?: number[]; audited?: true; pardoned?: number[] }
-  | { t: "ask"; seat: number; to: number; give: Deal | null }
-  | { t: "answer"; seat: number; from: number; give: Deal | null; get: Deal | null }
+  | { t: "ask"; seat: number; to: number; give: Deal | null; also?: Also }
+  | { t: "answer"; seat: number; from: number; give: Deal | null; get: Deal | null; also?: Also }
   | { t: "crises"; seat: number; rolled: boolean; asked?: true }
   | { t: "society"; seat: number }
   | { t: "fury"; cluster: number; asked?: true }
@@ -489,12 +501,12 @@ export type CampaignTask =
   | { t: "sycophants"; seat: number; resource: Resource }
   | { t: "resist"; seat: number; against: number }
   | { t: "shatter"; seat: number }
-  | { t: "consent"; seat: number; rest: number[]; from: number; to: number; give: Deal | null; get: Deal | null; forced?: boolean; spies?: number[] };
+  | { t: "consent"; seat: number; rest: number[]; from: number; to: number; give: Deal | null; get: Deal | null; also?: Also; forced?: boolean; spies?: number[] };
 
 /** Proposals a player may make in one Summit's Negotiations. */
 const PROPOSALS = 3;
 /** A Summit proposal, as the talks task records the refused ones. */
-export const proposal = (from: number, to: number, give: Deal | null, get: Deal | null) => `${from}>${to} ${JSON.stringify(give)} ${JSON.stringify(get)}`;
+export const proposal = (from: number, to: number, give: Deal | null, get: Deal | null, also?: Also) => `${from}>${to} ${JSON.stringify(give)} ${JSON.stringify(get)}${also ? ` ${JSON.stringify(also)}` : ""}`;
 const AUTHORITY: Court = {
   id: "F102",
   name: "Imperial Authority",
@@ -1367,16 +1379,14 @@ export class Campaign extends Game {
     });
   }
   /** Monopoly Consent: the Monopoly holders, neither giving nor getting, whose consent these Negotiation actions still need. */
-  consents(from: number, to: number, give: Deal | null, get: Deal | null) {
+  consents(from: number, to: number, give: Deal | null, get: Deal | null, also?: Also) {
     const out: number[] = [];
-    for (const [d, giver] of [
-      [give, from],
-      [get, to],
-    ] as const) {
-      const r = d?.a === "resource" ? this.players[giver].slots[d.slot] : d?.a === "league" ? this.league[d.k] : null;
+    const all = sides({ give, get, also });
+    for (const [d, giver] of [...all.give.map((d) => [d, from] as const), ...all.get.map((d) => [d, to] as const)]) {
+      const r = d.a === "resource" ? this.players[giver].slots[d.slot] : d.a === "league" ? this.league[d.k] : null;
       // Guild Negotiations: the Advocate consents to a Guild card given
       const advocate = this.fate.indexOf("F4");
-      const h = d?.a === "guild" ? (advocate < 0 ? null : advocate) : r ? this.monopolies[RESOURCES.indexOf(r)] : null;
+      const h = d.a === "guild" ? (advocate < 0 ? null : advocate) : r ? this.monopolies[RESOURCES.indexOf(r)] : null;
       if (h !== null && h !== undefined && h !== from && h !== to && !this.forced.includes(h) && !out.includes(h)) out.push(h);
     }
     return out;
@@ -3001,6 +3011,71 @@ export class Campaign extends Game {
     }
     return out;
   }
+  /**
+   * Negotiation actions `from` can take for `to` in the same proposal as `parts`, each with its giver. They
+   * resolve at once (17.2.2), so each needs its own piece, from what its giver has before any of them.
+   */
+  beside(from: number, to: number, parts: { by: number; d: Deal }[]): Deal[] {
+    const all = this.deals(from, to);
+    if (!parts.length) return all;
+    // whose supply an action takes an agent from: the giver's for a Favor, the taker's for a delegate or a shared Rumor
+    const spends = (by: number, d: Deal) => (d.a === "favor" ? by : d.a === "delegate" || d.a === "share" ? (by === from ? to : from) : -1);
+    const p = this.players[from];
+    const q = this.players[to];
+    const mine = parts.filter((x) => x.by === from).map((x) => x.d);
+    const ceded = (kind: string) => mine.filter((x) => x.a === "cede" && (kind === "ship" ? x.piece === "fresh" || x.piece === "damaged" : x.piece.endsWith(kind))).length;
+    const out: Deal[] = [];
+    for (let d of all) {
+      if (d.a === "league") {
+        // each resource of the type is an action of its own
+        const r = this.league[d.k];
+        const k = this.league.findIndex((x, i) => x === r && !mine.some((y) => y.a === "league" && y.k === i));
+        if (k < 0) continue;
+        d = { a: "league", k };
+      }
+      if (ONCE.includes(d.a) && parts.some((x) => x.d.a === d.a)) continue;
+      const spent = spends(from, d);
+      if (spent >= 0 && parts.filter((x) => spends(x.by, x.d) === spent).length >= this.players[spent].agents) continue;
+      const key = JSON.stringify(d);
+      const same = mine.filter((x) => JSON.stringify(x) === key).length;
+      let have = 1;
+      if (d.a === "favor") have = p.agents;
+      else if (d.a === "delegate") have = this.court[d.card].agents[from];
+      else if (d.a === "captive") have = p.captives[d.of];
+      else if (d.a === "trophy") have = p.trophies[d.of][d.k];
+      else if (d.a === "owed") have = this.favors[from][d.of];
+      else if (d.a === "cede") {
+        const { system, piece } = d;
+        const ship = piece === "fresh" || piece === "damaged";
+        const kind = ship ? "ship" : piece.endsWith("city") ? "city" : "starport";
+        const built = this.buildings.flat().filter((b) => b?.owner === from && b.kind === kind).length;
+        const [total, room] = ship ? [this.fresh.reduce((x, _, s) => x + this.ships(s, from), 0), q.ships] : [built, kind === "city" ? q.cities : q.starports];
+        // the last piece on the map stays, but Campaign Kit One protects only the last ship
+        if (ceded(kind) >= Math.min(room, total - (ship || !this.kit ? 1 : 0))) continue;
+        have =
+          piece === "fresh"
+            ? this.loose(system, from)
+            : piece === "damaged"
+              ? this.damaged[system][from]
+              : this.buildings[system].filter((b) => b?.owner === from && b.kind === kind && b.damaged === piece.startsWith("damaged")).length;
+      }
+      if (same < have) out.push(d);
+    }
+    return out;
+  }
+  /** Resolves an accepted proposal from `from` to `to`. */
+  exchange(from: number, to: number, x: { give: Deal | null; get: Deal | null; also?: Also }) {
+    const { give, get } = sides(x);
+    // Slots, League and Guild cards go by where they were before the deal. A lore card can take a slot along
+    const late = (d: Deal) => (d.a === "league" ? 100 - d.k : d.a === "cede" ? 200 : d.a === "guild" ? 400 - d.card : d.a === "lore" ? 500 : 0);
+    const parts = [...give.map((d) => ({ by: from, on: to, d })), ...get.map((d) => ({ by: to, on: from, d }))];
+    if (x.also) parts.sort((a, b) => late(a.d) - late(b.d));
+    this.talking = true;
+    for (const { by, on, d } of parts) this.deal(by, on, d);
+    this.talking = false;
+    // a slot the deal emptied can hold what it brought
+    for (const seat of [from, to]) if (this.players[seat].extra.length) this.fit(seat);
+  }
   /** `from` takes Negotiation action `d` for `to`. */
   deal(from: number, to: number, d: Deal) {
     const p = this.players[from];
@@ -3635,14 +3710,15 @@ export class Campaign extends Game {
         return out;
       }
       case "ask": {
-        // a Favor and a delegate each take an agent from a supply: the giver's for a Favor, the taker's for a delegate
-        const agent = (d: Deal | null, giver: number, taker: number) => (d?.a === "favor" ? giver : d?.a === "delegate" ? taker : -1);
-        const spent = agent(t.give, t.seat, t.to);
-        const out: Choice[] = this.deals(t.to, t.seat)
-          .filter((deal) => spent < 0 || agent(deal, t.to, t.seat) !== spent || this.players[spent].agents > 1)
-          .map((deal) => ({ kind: "ask", deal }));
-        if (t.give) out.push({ kind: "ask", deal: null });
-        return out.length ? out : null;
+        const { give, get } = sides(t);
+        const parts = [...give.map((d) => ({ by: t.seat, d })), ...get.map((d) => ({ by: t.to, d }))];
+        const asks = this.beside(t.to, t.seat, parts);
+        const out: Choice[] = asks.map((deal) => ({ kind: "ask", deal }));
+        if (parts.length) out.push({ kind: "ask", deal: null });
+        if (!out.length) return null;
+        for (const deal of this.beside(t.seat, t.to, parts)) out.push({ kind: "add", give: true, deal });
+        for (const deal of asks) out.push({ kind: "add", give: false, deal });
+        return out;
       }
       case "consent":
       case "answer":
@@ -5674,7 +5750,18 @@ export class Campaign extends Game {
       case "ask": {
         const ask = t as Extract<Task, { t: "ask" }>;
         this.stack.pop();
-        this.stack.push({ t: "answer", seat: ask.to, from: ask.seat, give: ask.give, get: c.deal });
+        const { give, get } = sides(ask);
+        if (c.deal) get.push(c.deal);
+        const also = (give.length > 1 || get.length > 1) && { also: { give: give.slice(1), get: get.slice(1) } };
+        this.stack.push({ t: "answer", seat: ask.to, from: ask.seat, give: ask.give, get: get[0] ?? null, ...also });
+        return;
+      }
+      case "add": {
+        const ask = t as Extract<Task, { t: "ask" }>;
+        const { give, get } = ask.also ?? { give: [], get: [] };
+        if (!c.give) ask.also = { give, get: [...get, c.deal] };
+        else if (ask.give) ask.also = { give: [...give, c.deal], get };
+        else ask.give = c.deal;
         return;
       }
       case "compel": {
@@ -5688,10 +5775,10 @@ export class Campaign extends Game {
         this.stack.pop();
         if (!c.accept) {
           const talks = this.stack.findLast((x) => x.t === "talks");
-          if (talks) talks.refused = [...(talks.refused ?? []), proposal(a.from, a.seat, a.give, a.get)];
+          if (talks) talks.refused = [...(talks.refused ?? []), proposal(a.from, a.seat, a.give, a.get, a.also)];
           return;
         }
-        const holders = t.t === "consent" ? t.rest : this.consents(a.from, a.seat, a.give, a.get);
+        const holders = t.t === "consent" ? t.rest : this.consents(a.from, a.seat, a.give, a.get, a.also);
         if (holders.length) {
           this.stack.push({
             t: "consent",
@@ -5701,6 +5788,7 @@ export class Campaign extends Game {
             to: a.seat,
             give: a.give,
             get: a.get,
+            ...(a.also && { also: a.also }),
             ...(t.t === "consent" && t.forced && { forced: true, ...(t.spies && { spies: t.spies }) }),
           });
           return;
@@ -5709,10 +5797,7 @@ export class Campaign extends Game {
           this.repay(a.seat, a.from, this.price(a.from, a.give!), t.spies);
           return this.deal(a.from, a.seat, a.give!);
         }
-        this.talking = true;
-        if (a.give) this.deal(a.from, a.seat, a.give);
-        if (a.get) this.deal(a.seat, a.from, a.get);
-        this.talking = false;
+        this.exchange(a.from, a.seat, a);
         // a Favor the caller gave away is no longer one they came with
         const talks = this.stack.findLast((x) => x.t === "talks");
         if (talks?.had) talks.had = talks.had.map((k, of) => Math.min(k, this.favors[talks.caller!][of]));

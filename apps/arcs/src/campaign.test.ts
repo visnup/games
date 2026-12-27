@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { describe, ended, faceDown, row, say, unsaid } from "./describe.ts";
+import { asks, describe, ended, faceDown, row, say, unsaid } from "./describe.ts";
 import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
@@ -4506,6 +4506,136 @@ test("Summits: a proposal can't spend a player's last agent twice, as a Favor an
   assert.equal(asks().length, 0);
   g.players[0].agents = 2;
   assert.equal(asks().length, 1);
+});
+
+// 17.2.2: "You may agree with any players to simultaneously take any number of Negotiation actions that can be resolved immediately."
+const summit = (g: Campaign) => {
+  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [0, 0, 0] }];
+  const take = (c: Choice) => {
+    const i = g.decision()!.options.findIndex((o) => JSON.stringify(o) === JSON.stringify(c));
+    assert.ok(i >= 0, `offered ${JSON.stringify(c)}`);
+    g.apply(g.decision()!.options[i]);
+  };
+  const adds = (give: boolean) => g.decision()!.options.flatMap((c) => (c.kind === "add" && c.give === give ? [c.deal] : []));
+  return { take, adds };
+};
+
+test("Summits: a proposal can have several actions from each side, and all of them resolve or none", () => {
+  for (const accept of [true, false]) {
+    const g = start();
+    const [p, q] = g.players;
+    p.slots = ["fuel", "relic", null, null, null, null];
+    q.slots = ["weapon", "psionic", null, null, null, null];
+    const { take } = summit(g);
+    take({ kind: "offer", to: 1, deal: { a: "resource", slot: 0 } });
+    take({ kind: "add", give: true, deal: { a: "favor" } });
+    take({ kind: "add", give: true, deal: { a: "favor" } });
+    take({ kind: "add", give: false, deal: { a: "resource", slot: 1 } });
+    const who = (s: number) => ["me", "Bo", "Cy"][s];
+    assert.equal(asks(g, who), "Proposal to Bo: give fuel and a Favor ×2, get psionic");
+    take({ kind: "ask", deal: { a: "resource", slot: 0 } });
+    assert.equal(g.decision()!.seat, 1);
+    assert.equal(describe(g, 1, { kind: "answer", accept: true }, who), "Accept: me gives fuel and a Favor ×2 and gets psionic and weapon");
+    g.apply({ kind: "answer", accept });
+    assert.deepEqual(
+      [[...p.slots, ...p.extra].filter(Boolean).sort(), [...q.slots, ...q.extra].filter(Boolean).sort(), g.favors[1][0]],
+      accept ? [["psionic", "relic", "weapon"], ["fuel"], 2] : [["fuel", "relic"], ["psionic", "weapon"], 0],
+    );
+    const talks = g.stack.find((t) => t.t === "talks") as { refused?: string[]; made: number[] };
+    assert.deepEqual([talks.made, talks.refused?.length], [[1, 0, 0], accept ? undefined : 1]);
+  }
+});
+
+test("Summits: a proposal can't use a piece twice, or one it brings", () => {
+  const g = start();
+  const [p, q] = g.players;
+  [p.agents, p.slots, q.slots] = [2, ["fuel", null, null, null, null, null], [null, null, null, null, null, null]];
+  p.captives[2] = 1;
+  const { take, adds } = summit(g);
+  const has = (give: boolean, deal: Deal) => adds(give).some((d) => JSON.stringify(d) === JSON.stringify(deal));
+  take({ kind: "offer", to: 1, deal: { a: "resource", slot: 0 } });
+  assert.ok(!adds(true).some((d) => d.a === "resource"));
+  assert.ok(!adds(false).some((d) => d.a === "resource"), "the fuel isn't Bo's to give back");
+  take({ kind: "add", give: true, deal: { a: "captive", of: 2 } });
+  assert.ok(!has(true, { a: "captive", of: 2 }));
+  take({ kind: "add", give: true, deal: { a: "favor" } });
+  assert.ok(has(true, { a: "favor" }));
+  take({ kind: "add", give: true, deal: { a: "favor" } });
+  assert.ok(!has(true, { a: "favor" }), "no agents left");
+});
+
+test("Summits: a proposal of several Cedes keeps the last ship on the map", () => {
+  const g = start();
+  for (let s = 0; s < SYSTEMS; s++) lift(g, s, 0);
+  g.fresh[1][0] = 3;
+  g.players[0].ships -= 3;
+  const { take, adds } = summit(g);
+  const cede: Deal = { a: "cede", system: 1, piece: "fresh" };
+  take({ kind: "offer", to: 1, deal: cede });
+  take({ kind: "add", give: true, deal: cede });
+  assert.ok(!adds(true).some((d) => d.a === "cede" && d.piece === "fresh"));
+  take({ kind: "ask", deal: null });
+  g.apply({ kind: "answer", accept: true });
+  assert.equal(g.fresh[1][0], 1);
+  census(g);
+});
+
+test("Summits: Guild cards and League resources in one proposal go by where they were before it", () => {
+  const g = start("F3");
+  g.laws.push("F414");
+  const [p, q] = g.players;
+  const league = p.guild.find((c) => c.id === "F302")!;
+  const [a, b] = g.courtDeck.filter((c) => c.kind === "guild");
+  g.courtDeck = g.courtDeck.filter((c) => c !== a && c !== b);
+  p.guild = [a, league, b];
+  g.league = ["relic", "fuel", "relic"];
+  p.slots = p.slots.map(() => null);
+  q.slots = q.slots.map(() => null);
+  const { take } = summit(g);
+  take({ kind: "offer", to: 1, deal: { a: "guild", card: 0 } });
+  take({ kind: "add", give: true, deal: { a: "league", k: 0 } });
+  take({ kind: "add", give: true, deal: { a: "league", k: 2 } });
+  take({ kind: "add", give: true, deal: { a: "guild", card: 2 } });
+  take({ kind: "ask", deal: null });
+  g.apply({ kind: "answer", accept: true });
+  assert.deepEqual([p.guild, g.league], [[league], ["fuel"]]);
+  assert.ok(q.guild.includes(a) && q.guild.includes(b));
+  assert.deepEqual([...q.slots, ...q.extra].filter(Boolean), ["relic", "relic"]);
+});
+
+test("Summits: a swap between full slots discards nothing", () => {
+  const g = start();
+  const [p, q] = g.players;
+  const full = (r: Resource) => Array.from({ length: 6 }, (_, i) => (i < g.open(q) ? r : null));
+  q.slots = full("material");
+  p.slots = ["fuel", "relic", null, null, null, null];
+  const { take } = summit(g);
+  take({ kind: "offer", to: 1, deal: { a: "resource", slot: 0 } });
+  take({ kind: "add", give: true, deal: { a: "resource", slot: 1 } });
+  take({ kind: "add", give: false, deal: { a: "resource", slot: 0 } });
+  take({ kind: "ask", deal: { a: "resource", slot: 1 } });
+  g.apply({ kind: "answer", accept: true });
+  assert.deepEqual(q.extra, []);
+  for (let d = g.decision()!; d.seat !== 0 || g.stack.at(-1)!.t !== "talks"; d = g.decision()!) {
+    if (g.stack.at(-1)!.t === "talks") break;
+    assert.notEqual(d.options[0].kind, "discard");
+    g.apply(d.options[0]);
+  }
+});
+
+test("Summits: every Monopoly holder a proposal's parts need consents to all of it", () => {
+  const g = start();
+  g.players[0].slots = ["fuel", "relic", null, null, null, null];
+  g.monopolies[RESOURCES.indexOf("relic")] = 2;
+  const { take } = summit(g);
+  take({ kind: "offer", to: 1, deal: { a: "resource", slot: 0 } });
+  take({ kind: "add", give: true, deal: { a: "resource", slot: 1 } });
+  take({ kind: "ask", deal: null });
+  g.apply({ kind: "answer", accept: true });
+  assert.deepEqual([g.stack.at(-1)!.t, g.decision()!.seat], ["consent", 2]);
+  assert.match(describe(g, 2, { kind: "answer", accept: true }), /gives fuel and relic to/);
+  g.apply({ kind: "answer", accept: true });
+  assert.deepEqual(g.players[0].slots.filter(Boolean), []);
 });
 
 test("Rebuke of the Empaths discards Psionic Outrage from the Well of Empathy too", () => {

@@ -37,7 +37,7 @@ Each fix goes out after `pnpm preflight`. Fix them in one batch before the next 
 I checked this list against the code on 2026-12-22. Everything here is a narrow campaign case. The base game and Leaders & Lore have no known gap.
 
 1. **Missing rules,** all in campaigns.
-   - Summit proposals trade at most one thing from each side. The rules allow "any number of Negotiation actions" at once, among any players (Multipart Negotiations). A player asked for it in feedback on 2026-12-24. Next: let either side of a proposal grow, with the new options after the old ones so live games replay.
+   - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
    - The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own. First rule on whether one turn allows two Slipstreams, the Chosen's own and the Judge's.
    - Once the Green Vault leaves its holder, a steal outside battle (`rob`) and Transfer Asset should reach its resources. A new Guardian who freezes one takes over the old holder's (`keeper`).
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
@@ -77,7 +77,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Hold for growth: section 4's bug hunts, and section 5's guide and bot research.
 
 3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
-   - **The order,** from the user on 2026-12-25. The stalls, the Act summary, clearer Fates, and Kit One in the lobby are done. Next, Summit proposals of more than one thing, with the other missing rules (section 2).
+   - **The order,** from the user on 2026-12-25. The stalls, the Act summary, clearer Fates, and Kit One in the lobby are done. So are Summit proposals of more than one thing. Next, the other missing rules (section 2).
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
    - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 

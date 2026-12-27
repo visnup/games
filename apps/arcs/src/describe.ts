@@ -1,4 +1,4 @@
-import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, SYMPATHY, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { type Also, ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
@@ -238,6 +238,11 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   loot: ["The Imperial Trust", "Take nothing more"],
   order: (_, g) => [(g as Campaign).kit ? "Summit: Return Favors" : "Summit: Call to Order", "Go on to Negotiations"],
   talks: ["Summit: Negotiations", "Make no more proposals"],
+  ask: (t, g, who) => {
+    const { give, get } = sides(t);
+    const side = (from: number, x: Deal[]) => deals(g as Campaign, from, x, anyone(g, who), (s) => place(s, g));
+    return [`Proposal to ${who(t.to)}: give ${side(t.seat, give)}${get.length ? `, get ${side(t.to, get)}` : ""}`, ""];
+  },
   agents: ["Place agents", "Place no more agents"],
   looms: ["Blight Looms", "Purge nothing"],
   fiasco: (t) => [t.once ? "Envoys Protest" : "Diplomatic Fiasco", ""],
@@ -305,7 +310,8 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   anoint: [/^(?:(Take their agent from) (.*)|(Name) (.*)( the Judge's Chosen))$/, "$1$3$5", "$2$4"],
   apostasy: /^(Remove) (.*)$/,
   armistice: /^(Sign the Armistice on) (.*)$/,
-  ask: [/^Ask for (.*) in return$/, "In return, ask for", "$1"],
+  add: /^(First, also give|First, also ask for) (.*)$/,
+  ask: [/^Ask for (.*) in return$/, "Propose it, asking for", "$1"],
   balk: /^(Balk at peace in) (.*)$/,
   bargain: /^(Bargain with .*? for) (.*)$/,
   bestow: /^(Give .* to) (.*)$/,
@@ -519,6 +525,9 @@ export function ended(g: Game, who: (s: number) => string): [result: string, why
   return [result, tied ? `${most} An A Fate wins a tie over a B Fate, and a B Fate over a C Fate. Turn order breaks the rest.` : most];
 }
 
+/** `who`, for seats past the players' too. */
+const anyone = (g: Game, who: (s: number) => string) => (s: number) => (s < g.players.length ? who(s) : g.ownerless(s) ? "the Vaults" : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
+
 /** What the current decision is about, for its header. */
 export const asks = (g: Game, who: (s: number) => string) => words(g, who)?.[0];
 
@@ -526,7 +535,7 @@ export const asks = (g: Game, who: (s: number) => string) => words(g, who)?.[0];
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   const k = "rolled" in g ? (g as Campaign) : null;
   const at = (s: number) => place(s, g);
-  const whom = (s: number) => (s < g.players.length ? who(s) : g.ownerless(s) ? "the Vaults" : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
+  const whom = anyone(g, who);
   switch (c.kind) {
     case "lead":
       return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
@@ -860,9 +869,18 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
   }
 }
 
+/** One side of a Summit proposal, with how many of each thing it has more than one of. */
+function deals(g: Campaign, from: number, side: Deal[], who: (s: number) => string, at: (s: number) => string): string {
+  const counts = Map.groupBy(
+    side.map((d) => deal(g, from, d, who, at)),
+    (x) => x,
+  );
+  return new Intl.ListFormat("en").format([...counts].map(([x, all]) => (all.length > 1 ? `${x} ×${all.length}` : x))) || "nothing";
+}
+
 /** The campaign's own choices. */
 function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => string, at: (s: number) => string): string {
-  const t = g.stack.at(-1) as { seat?: number; to?: number; from?: number } | undefined;
+  const t = g.stack.at(-1) as { seat?: number; to?: number; from?: number; also?: Also } | undefined;
   const guild = (card: number) => g.players[seat].guild[card].name;
   const court = (card: number) => courtTitle(g, g.court[card].card);
   const slot = (s: number, armor: boolean) => `${UPGRADES[s]}${armor ? " Armor" : ""}`;
@@ -896,11 +914,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "offer":
       return `Propose to ${who(c.to)}, giving ${c.deal ? deal(g, seat, c.deal, who, at) : "nothing"}`;
     case "ask":
-      return `Ask for ${c.deal ? deal(g, t?.to ?? seat, c.deal, who, at) : "nothing"} in return`;
+      return `Ask for ${c.deal ? deal(g, t?.to ?? seat, c.deal, who, at) : t?.also?.get.length ? "nothing more" : "nothing"} in return`;
+    case "add":
+      return `First, also ${c.give ? "give" : "ask for"} ${deal(g, c.give ? seat : (t?.to ?? seat), c.deal, who, at)}`;
     case "answer": {
-      const a = g.stack.at(-1) as { t: string; from: number; to?: number; give: Deal | null; get: Deal | null };
-      const give = a.give ? deal(g, a.from, a.give, who, at) : "nothing";
-      const get = a.get ? deal(g, a.to ?? seat, a.get, who, at) : "nothing";
+      const a = g.stack.at(-1) as { t: string; from: number; to?: number; give: Deal | null; get: Deal | null; also?: Also };
+      const all = sides(a);
+      const give = deals(g, a.from, all.give, who, at);
+      const get = deals(g, a.to ?? seat, all.get, who, at);
       return `${c.accept ? "Accept" : "Refuse"}: ${who(a.from)} gives ${give}${a.t === "consent" ? ` to ${who(a.to!)}` : ""} and gets ${get}`;
     }
     case "enforce":

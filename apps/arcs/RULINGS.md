@@ -186,6 +186,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Ships that a Blight Crisis or the intermission destroys return to their supplies. Nobody takes them as Trophies.
 - A Regent may battle with Imperial ships alone where the Presence Law lets them act. Requiring a Loyal ship moved no Fate's wins or completion by more than about 2 points (2026-12-10).
 - An Event card can't be the card discarded to seize. A 2-player mulligan keeps Event cards.
+- A Summit proposal's actions resolve at once (17.2.2: "simultaneously take any number of Negotiation actions"). So each needs its own piece, one its giver has before the deal. Nobody can pass on what the same deal brings. A slot the deal empties can hold a resource it brings. Nobody has confirmed this reading.
 - The Call to Order's caller may return a Rival's Favor to force that Rival to Promise Favor to the caller. The returned Favor's agent is the one the Rival gives. No text forbids it: 17.1.1 lets the caller force Negotiation actions "you choose, _**targeting you**_".
 - Use Imperial Foundries replaces a damaged Loyal ship with a damaged Imperial ship. Bots get the choice in about 1 Admiral campaign in 200 (2026-12-10).
 - An Imperial Authority tax never takes a Captive. It works on any city in an Empire-controlled system, the Steward's control there included. The rules FAQ on 23.1.15 reads "like they are Loyal" as "you don't take a Captive." The engine offers one tax per city. So a holder who controls an Outlaw's city there can't choose the ordinary tax and its Captive.

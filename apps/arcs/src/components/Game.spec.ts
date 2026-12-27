@@ -422,6 +422,21 @@ test("on touch, a tap beside a card's name picks at once", async ({ browser }) =
   await expect(decision).not.toHaveAttribute("data-decision", before!);
 });
 
+test("a Summit proposal takes more than one thing from each side", async ({ page }) => {
+  test.setTimeout(20e3);
+  await startAt(page, { bots: ["default", "default"], campaign: true }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "add" && c.give) && d.options.some((c) => c.kind === "add" && !c.give));
+  const box = page.locator("[data-decision]");
+  const row = (label: string) => box.locator("li").filter({ hasText: label }).getByRole("button");
+  const heading = box.getByRole("heading", { name: /^Proposal to/ });
+  await expect(heading).not.toContainText(", get ");
+  await row("First, also ask for").first().click();
+  await expect(heading).toContainText(", get ");
+  await row("First, also give").first().click();
+  await expect(heading).toContainText(/ and | ×2/);
+  await row("Propose it, asking for").filter({ hasText: "Nothing more" }).click();
+  await expect(heading).toHaveCount(0);
+});
+
 test("two people at one table each see the game", async ({ browser }) => {
   const table = randomUUID();
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
