@@ -2090,8 +2090,8 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
         </h2>
         <div className="flex shrink-0">
           {[
-            { sign: "−", n: columns - 1, tip: "Fewer Court cards in a row" },
-            { sign: "+", n: columns + 1, tip: "More Court cards in a row" },
+            { sign: "−", n: columns + 1, tip: "Smaller Court cards, more in a row" },
+            { sign: "+", n: columns - 1, tip: "Bigger Court cards, fewer in a row" },
           ].map(({ sign, n, tip }) => (
             <button
               key={sign}
