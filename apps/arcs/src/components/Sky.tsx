@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { mix, noise, Wash } from "./Map";
+import { mix, noise, PIGMENTS, Wash } from "./Map";
 import { PlanetImage } from "./Planet";
 import { FIELDS, RESOURCE_COLORS, STAR } from "./Resource";
 
@@ -22,15 +22,14 @@ const resized = (f: () => void) => {
   return () => removeEventListener("resize", f);
 };
 
-/** A sky `w` by `h`: its planets, scattered stars, and a nebula as along the map's gates, pale and dark blots on a sweeping band. */
+/** A sky `w` by `h`: its planets, scattered stars, and a nebula as along the map's gates, blots of paint on a sweeping band. */
 const sky = (w: number, h: number) => ({
   planets: PLANETS.map(([r, x, y, s, seed]) => [r, x * w, y * h, s * Math.min(w, h), seed] as const),
   stars: Array.from({ length: Math.round((w * h) / 23000) }, (_, i) => [hash(i, 1) * w, hash(i, 2) * h, 5 + 7 * hash(i, 3)]),
-  clouds: Array.from({ length: 36 }, (_, i): [number, number, number, string, number] => {
-    const t = i / 35;
-    const [x, y] = [-100 + t * (w + 200), h * (0.85 - 0.6 * t) + 120 * Math.sin(t * 5) + (hash(i, 4) - 0.5) * 160];
-    const pale = i % 3 !== 0;
-    return [x, y, 40 + 60 * hash(i, 5), pale ? "#bdb6cc" : "#0c0a1c", pale ? 0.08 : 0.15];
+  clouds: Array.from({ length: 40 }, (_, i): [number, number, number, string, number] => {
+    const t = i / 39;
+    const [x, y] = [-100 + t * (w + 200), h * (0.85 - 0.6 * t) + 120 * Math.sin(t * 5) + (hash(i, 4) - 0.5) * 220];
+    return [x, y, 50 + 110 * hash(i, 5), PIGMENTS[i % PIGMENTS.length], 0.13];
   }),
 });
 
@@ -75,7 +74,7 @@ export function Sky() {
           </radialGradient>
         ))}
       </defs>
-      <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} />
+      <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} k={1} />
       {stars.map(([x, y, size], i) => {
         const hollow = i % 3 === 0;
         return (

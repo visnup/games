@@ -286,15 +286,16 @@ const layout = remember((clusters: number[]) => {
       return [...point(i < 10 ? r0 + 22 + v * (r1 - r0 - 32) : r1 + v * 0.6 * RIM, a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
     });
   };
-  /** A gate's nebula, as on the printed map: blurred pale and dark blots along its outer edge, each `[x, y, r, pale]`. */
+  /** A gate's nebula, along its outer edge as on the printed map: blots of paint for `Wash`. */
   const clouds = (s: number) => {
     const { a0, a1 } = span(s);
-    return Array.from({ length: 12 }, (_, i) => {
+    return Array.from({ length: 15 }, (_, i): [number, number, number, string, number] => {
       const [u, v, w] = [1, 2, 3].map((k) => noise(s * 23.9 + i * 71.3 + k * 19.7));
-      return [...point(GATES + 4 - v * 6, a0 + ((i + u) / 12) * (a1 - a0)), 10 + w * 10, i % 3 ? 1 : 0];
+      const [x, y] = point(GATES + 4 - v * 24, a0 + ((i + u) / 15) * (a1 - a0));
+      return [x, y, 14 + w * 20, PIGMENTS[i % PIGMENTS.length], 0.22];
     });
   };
-  /** A planet's smudges of shadow, as on the printed map: blurred blots along its sides and at its inner end, each `[x, y, r]`. */
+  /** A planet's smudges, as on the printed map: blots along its sides and at its inner end, each `[x, y, r]`. */
   const smudges = (s: number) => {
     const { a0, a1 } = span(s);
     return Array.from({ length: 9 }, (_, i) => {
@@ -302,7 +303,7 @@ const layout = remember((clusters: number[]) => {
       // the first at the inner end, then along alternate sides
       const r = i ? GATES + 40 + v * (2 * RIM - GATES) : GATES + 10;
       const f = i ? (i % 2 ? 0.08 : 0.92) + (u - 0.5) * 0.1 : u;
-      return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
+      return [...point(r, a0 + f * (a1 - a0)), 40 + w * 45];
     });
   };
   /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
@@ -429,8 +430,25 @@ export const mix = (a: string, b: string, t: number) =>
 
 const washes = new globalThis.Map<string, { href: string; x: number; y: number; w: number; h: number }>();
 
-/** Blurred blots as a watercolor wash, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
-export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, number, number, string, number][] }) {
+/** A nebula's paints. */
+export const PIGMENTS = ["#a99fd0", "#5f78d0", "#c070b0", "#0c0a1c", "#62b0c0"];
+
+/** A wash's filter, as wet paint dries: ragged washes, pigment pooled at each one's edge, some of it rinsed away, and the rest settled into the paper's grain. `k` scales all but the grain. */
+const watercolor = (k: number) => `
+  <feTurbulence type="fractalNoise" baseFrequency="${0.007 / k}" numOctaves="6" seed="3" result="warp"/>
+  <feDisplacementMap in="SourceGraphic" in2="warp" scale="${260 * k}" xChannelSelector="R" yChannelSelector="G"/>
+  <feGaussianBlur stdDeviation="${1.2 * k}" result="torn"/>
+  <feGaussianBlur in="torn" stdDeviation="${22 * k}" result="soft"/>
+  <feComposite in="torn" in2="soft" operator="arithmetic" k2="1.5" k3="-0.8" result="pooled"/>
+  <feTurbulence type="fractalNoise" baseFrequency="${0.006 / k}" numOctaves="3" seed="8"/>
+  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.5 0 0 0 -1.3" result="rinse"/>
+  <feComposite in="pooled" in2="rinse" operator="in" result="rinsed"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" seed="7"/>
+  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.2 0 0 0 0.25" result="grain"/>
+  <feComposite in="rinsed" in2="grain" operator="in"/>`;
+
+/** Blots as a watercolor wash, clipped to `clip` and scaled by `k`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
+export function Wash({ id, clip, blots, k }: { id: string; clip: string; blots: [number, number, number, string, number][]; k: number }) {
   let wash = washes.get(id);
   if (!wash) {
     const m = 50;
@@ -438,8 +456,7 @@ export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [nu
     const y = Math.min(...blots.map(([, by, r]) => by - r)) - m;
     const w = Math.max(...blots.map(([bx, , r]) => bx + r)) + m - x;
     const h = Math.max(...blots.map(([, by, r]) => by + r)) + m - y;
-    // torn ragged by noise, softened, then mottled so no blot has a solid middle
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="3" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="70" xChannelSelector="R" yChannelSelector="G" result="torn"/><feGaussianBlur in="torn" stdDeviation="10" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="mottle"/><feComposite in="soft" in2="mottle" operator="in"/></filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${watercolor(k)}</filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
     wash = { href: `data:image/svg+xml,${encodeURIComponent(svg)}`, x, y, w, h };
     washes.set(id, wash);
   }
@@ -678,7 +695,14 @@ export function Map({
                   <Wash
                     id={`planet ${s} ${clusters.join()}`}
                     clip={wedge(s, FAR)}
-                    blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55 * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM))])}
+                    blots={smudges(s).map(([cx, cy, r], i) => [
+                      cx,
+                      cy,
+                      r,
+                      i % 3 === 2 ? RESOURCE_COLORS[TYPE[s]!] : mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35),
+                      (i % 3 === 2 ? 0.18 : 0.45) * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM)),
+                    ])}
+                    k={0.7}
                   />
                 </>
               )}
@@ -693,7 +717,7 @@ export function Map({
                   <clipPath id={`clip-${s}`}>
                     <path d={wedge(s)} />
                   </clipPath>
-                  <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s).map(([cx, cy, r, pale]) => [cx, cy, r, pale ? "#bdb6cc" : "#0c0a1c", pale ? 0.18 : 0.35])} />
+                  <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s)} k={0.3} />
                 </>
               )}
               {(gate || hole) &&
