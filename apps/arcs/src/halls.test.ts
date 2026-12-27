@@ -597,6 +597,239 @@ test("SP10 the Spymaster's grand ambitions: no Rival won Tyrant, and more suits 
   assert.deepEqual(g.grand(0), [false, true]);
 });
 
+/** Seat 0 the Herald in Act III, with `edict` on top and seat 0 leading. */
+function herald(edict = "HE05") {
+  const g = start("F31", 3);
+  g.crier = g.crier.filter((id) => id !== edict);
+  g.laws.push(edict);
+  g.initiative = 0;
+  return g;
+}
+const tucked = (g: G) => g.duty!.map((c) => c.id);
+/** The Herald gives `id` to `to` by the edict in force. */
+function proclaim(g: G, id: string, to: number) {
+  g.stack.push(...g.edict(95));
+  pick(g, "entrust", (c) => c.card === id && c.to === to);
+  g.decision();
+}
+const heirs = (g: G) => {
+  g.stack.push(...g.edict(95));
+  const d = g.decision()!;
+  return [...new Set(d.options.flatMap((c) => (c.kind === "entrust" ? [c.to] : [])))];
+};
+const declares = (g: G) => {
+  g.tuck();
+  g.stack = [{ t: "endRound" }, { t: "lead" }];
+  return [...new Set(g.decision()!.options.flatMap((c) => (c.kind === "lead" ? [c.declare] : [])))].toSorted();
+};
+
+test("HE01 Herald setup: six Guild cards under the Duty, and the Herald picks the edict on top", () => {
+  const g = start("F31", 3);
+  assert.deepEqual([tucked(g).length, g.crier.length, g.objective[0], g.players[0].lore.includes("HE07")], [6, 5, 14, true]);
+  g.stack = [{ t: "endChapter" }, { t: "proclaim", seat: 0 }];
+  assert.deepEqual(g.decision()!.seat, 0);
+  pick(g, "proclaim", (c) => c.edict === "HE04");
+  assert.deepEqual([g.laws.includes("HE04"), g.crier.toSorted()], [true, ["HE02", "HE03", "HE05", "HE06"]]);
+});
+
+test("HE05 Herald of the Chosen: the Herald gives any tucked card to any Rival, once each time the Edicts resolve, until none is left", () => {
+  const g = herald();
+  assert.deepEqual(heirs(g).toSorted(), [1, 2]);
+  g.stack.pop();
+  for (let k = 5; k >= 0; k--) {
+    g.stack = [{ t: "lead" }, ...g.edict(95)];
+    pick(g, "entrust", (c) => c.to === 1 && c.card === tucked(g)[0]);
+    assert.equal(tucked(g).length, k);
+    g.decision();
+  }
+  g.stack = [{ t: "lead" }, ...g.edict(95)];
+  assert.ok(!kinds(g).includes("entrust"));
+});
+
+test("HE02 Herald of the Emperor: only a Rival Regent, and with none the card stays tucked", () => {
+  const g = herald("HE02");
+  g.regent = [true, true, false];
+  g.first = 0;
+  assert.deepEqual(heirs(g), [1]);
+  g.stack.pop();
+  g.regent = [true, false, false];
+  g.stack = [{ t: "lead" }, ...g.edict(95)];
+  assert.ok(!kinds(g).includes("entrust"));
+  assert.equal(tucked(g).length, 6);
+});
+
+test('HE03 and HE04: a tie goes to the earliest in turn order (rule 22.1.1), and "the player" can be the Herald', () => {
+  const g = herald("HE04");
+  g.players.forEach((p, i) => (p.power = [9, 9, 9][i]));
+  g.initiative = 1;
+  assert.deepEqual(heirs(g), [1]);
+  g.stack.pop();
+  g.players[1].power = 2;
+  assert.deepEqual(heirs(g), [2]);
+  g.stack.pop();
+  g.laws = ["HE03"];
+  g.players.forEach((p, i) => (p.power = [1, 4, 4][i]));
+  assert.deepEqual(heirs(g), [0]);
+});
+
+test("HE06 Herald of the Founders: the Herald takes the card, and its When taken", () => {
+  const g = herald("HE06");
+  const had = g.supply.relic;
+  assert.deepEqual(heirs(g), [0]);
+  g.stack.pop();
+  proclaim(g, "HE12", 0);
+  assert.ok(g.has(g.players[0], "HE12"));
+  assert.equal(g.supply.relic, had - 1);
+});
+
+test("HE07 The Herald's Duty: a Herald Guild that's discarded or buried goes under it, and a scrapped one is gone", () => {
+  const g = herald();
+  proclaim(g, "HE08", 1);
+  proclaim(g, "HE13", 1);
+  proclaim(g, "HE09", 1);
+  g.outrage(1, "material", null);
+  g.inter(1, "HE13");
+  g.decision();
+  assert.ok(tucked(g).includes("HE08") && tucked(g).includes("HE13"));
+  assert.ok(![...g.courtDeck, ...g.courtDiscard].some((c) => c.id.startsWith("HE")));
+  g.scrapped.push(...g.players[1].guild.splice(0));
+  g.decision();
+  assert.ok(!tucked(g).includes("HE09"));
+});
+
+test("HE08 When taken: whoever takes the card from its holder gains too", () => {
+  const g = herald();
+  proclaim(g, "HE08", 1);
+  const had = g.supply.material;
+  g.players[2].guild.push(
+    ...g.players[1].guild.splice(
+      g.players[1].guild.findIndex((c) => c.id === "HE08"),
+      1,
+    ),
+  );
+  g.decision();
+  assert.equal(g.supply.material, had - 1);
+});
+
+test("HE10 The Monarch: every card in the Court or none, and with too few agents as many as the holder has", () => {
+  const g = herald();
+  const agents = () => g.court.map((c) => c.agents[1]);
+  g.court.forEach((c) => c.agents.fill(0));
+  g.players[1].agents = 9;
+  proclaim(g, "HE10", 1);
+  assert.deepEqual(kinds(g), ["stop", "heed"]);
+  pick(g, "heed");
+  assert.deepEqual([agents(), g.players[1].agents], [g.court.map(() => 1), 9 - g.court.length]);
+
+  const h = herald();
+  h.court.forEach((c) => c.agents.fill(0));
+  h.players[1].agents = 2;
+  proclaim(h, "HE10", 1);
+  assert.deepEqual([...new Set(kinds(h))], ["stop", "influence"]);
+  pick(h, "influence", (c) => c.card === 1);
+  assert.ok(kinds(h).every((k) => k === "influence"));
+  assert.ok(!h.decision()!.options.some((c) => c.kind === "influence" && c.card === 1));
+  pick(h, "influence", (c) => c.card === 2);
+  assert.deepEqual([h.court.map((c) => c.agents[1]).filter(Boolean).length, h.players[1].agents], [2, 0]);
+});
+
+test("HE11 The Warrior: a ship at each Loyal starport, damaged where a Rival controls (rule 7.2.2)", () => {
+  const g = herald();
+  g.buildings.forEach((bs, s) => bs.forEach((b, i) => b?.kind === "starport" && b.owner === 1 && (g.buildings[s][i] = null)));
+  for (const s of [1, 2]) {
+    g.fresh[s].fill(0);
+    g.damaged[s].fill(0);
+    g.buildings[s][0] = { owner: 1, kind: "starport", damaged: false };
+  }
+  g.fresh[1][2] = 3;
+  g.players[1].ships = 5;
+  proclaim(g, "HE11", 1);
+  assert.deepEqual(kinds(g), ["stop", "heed"]);
+  pick(g, "heed");
+  assert.deepEqual([g.damaged[1][1], g.fresh[2][1], g.players[1].ships], [1, 1, 3]);
+});
+
+test("HE08 to HE13: a holder who leads must declare a listed ambition on any card, or may pass", () => {
+  const g = herald();
+  g.players[0].hand = [
+    { suit: "aggression", number: 1, pips: 4 },
+    { suit: "aggression", number: 4, pips: 3 },
+  ];
+  g.players[0].guild = [];
+  assert.deepEqual(declares(g), [null, "warlord"].toSorted());
+  g.players[0].guild = [card("HE09")];
+  assert.deepEqual(declares(g), ["tycoon"]);
+  assert.ok(kinds(g).includes("pass"));
+  // two cards: either
+  g.players[0].guild.push(card("HE12"));
+  assert.deepEqual(declares(g), ["keeper", "tycoon"]);
+  // declared already, it's declared again
+  g.markers[0].box = "tycoon";
+  g.players[0].guild = [card("HE09")];
+  assert.deepEqual(declares(g), ["tycoon"]);
+  pick(g, "lead", (c) => c.card.number === 4);
+  assert.deepEqual([g.leadNumber, g.markers.filter((m) => m.box === "tycoon").length], [0, 2]);
+  // no marker is left, so nobody is able
+  for (const m of g.markers) m.box = "tycoon";
+  g.players[0].hand = [{ suit: "aggression", number: 4, pips: 3 }];
+  assert.deepEqual(declares(g), [null]);
+});
+
+test("HE12: a player an oath bars from the ambition isn't able", () => {
+  const g = herald();
+  g.players[0].hand = [{ suit: "aggression", number: 2, pips: 4 }];
+  g.players[0].guild = [card("HE12")];
+  g.grant(0, "F1902");
+  assert.deepEqual(declares(g), [null, "tycoon"].toSorted());
+});
+
+test("HE01B Herald the Victor: 1 for a holder's win, and 1 more if a card they hold lists it, whoever wins", () => {
+  const g = herald();
+  const space = () => g.objective[0];
+  g.players[1].guild = [card("HE08"), card("HE09"), card("HE12")];
+  g.won(1, "tycoon", 5);
+  assert.equal(space(), 12);
+  g.won(1, "warlord", 5);
+  assert.equal(space(), 11);
+  g.won(2, "tycoon", 5);
+  assert.equal(space(), 11);
+  g.players[0].guild = [card("HE13")];
+  g.won(0, "empath", 5);
+  assert.equal(space(), 9);
+  // Edenguard isn't the ambition the Builder lists
+  g.won(1, "tycoon", 5, true);
+  assert.equal(space(), 8);
+});
+
+test("HE07 cleanup: after scoring, the Herald Guilds return, the edict is scrapped, and the Herald adds another", () => {
+  const g = herald("HE04");
+  proclaim(g, "HE12", [0, 1, 2].toSorted((a, b) => g.players[b].power - g.players[a].power || a - b)[0]);
+  assert.equal(tucked(g).length, 5);
+  g.stack = [{ t: "endChapter" }];
+  while (g.decision()!.options[0].kind !== "proclaim") g.apply(g.decision()!.options[0]);
+  assert.deepEqual([tucked(g).length, g.laws.some((id) => id.startsWith("HE")), g.decision()!.seat], [6, false, 0]);
+  assert.deepEqual(
+    g
+      .decision()!
+      .options.map((c) => (c as Kind<"proclaim">).edict)
+      .toSorted(),
+    ["HE02", "HE03", "HE05", "HE06"],
+  );
+  pick(g, "proclaim");
+  assert.equal(g.laws.filter((id) => id.startsWith("HE")).length, 1);
+});
+
+test("HE07: a Spy on a Herald Guild goes home when the card returns", () => {
+  const g = herald();
+  proclaim(g, "HE12", 1);
+  const agents = g.players[2].agents;
+  spy(g, 2, 1, "HE12");
+  g.stack = [{ t: "endChapter" }];
+  while (g.decision()!.options[0].kind !== "proclaim") g.apply(g.decision()!.options[0]);
+  assert.deepEqual([g.spies, g.duty!.every((c) => c.spy === undefined && c.suit), g.moles(2)], [0, true, 0]);
+  assert.ok(g.players[2].agents >= agents);
+});
+
 test("the new Fates: random campaigns play all three Acts, and every piece stays accounted for", () => {
   const r = spawnSync(process.execPath, ["--test", "--test-name-pattern", "^random campaigns", "src/campaign.test.ts"], {
     env: { ...process.env, KIT: "1", HALLS: "1", NODE_TEST_CONTEXT: undefined },

@@ -55,7 +55,7 @@ function census(g: Campaign) {
   const guild = g.players.reduce((x, p) => x + p.guild.length, 0);
   for (const r of RESOURCES) assert.ok(g.supply[r] >= 0, r);
   assert.equal(
-    g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + guild + lore + (g.tucked === null ? 0 : 1) + g.stack.filter((t) => t.t === "mend").length,
+    g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + (g.duty?.length ?? 0) + guild + lore + (g.tucked === null ? 0 : 1) + g.stack.filter((t) => t.t === "mend").length,
     16 + n + g.issued,
     "Court cards",
   );

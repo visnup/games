@@ -47,7 +47,7 @@ import {
   type Target,
   type Task,
 } from "./game.ts";
-import { HALLS_CARDS, HALLS_RESOLUTION2, NEW_FATES } from "./halls.ts";
+import { HALLS_CARDS, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -224,6 +224,9 @@ export type CampaignChoice =
   | { kind: "infiltrate"; from: number; card: number; slot?: number }
   | { kind: "expose"; of: number }
   | { kind: "jam" }
+  | { kind: "entrust"; card: string; to: number }
+  | { kind: "proclaim"; edict: string }
+  | { kind: "heed"; card: "HE10" | "HE11" }
   | { kind: "heist"; from: number; first: boolean }
   | { kind: "spirits"; system: number }
   | { kind: "bodies"; system: number }
@@ -331,6 +334,9 @@ export type CampaignTask =
   /** Mob Captain: `by` is securing `card`, and `seat` may Clash first. Then whether the secure goes on. */
   | { t: "expose"; seat: number }
   | { t: "jam"; seat: number }
+  | { t: "entrust"; seat: number; to: number[] }
+  | { t: "proclaim"; seat: number }
+  | { t: "heed"; seat: number; card: "HE10" | "HE11"; done: number[] }
   | { t: "heist"; seat: number }
   | { t: "mob"; seat: number; by: number; card: number; as: "captives" | "trophies" }
   | { t: "siege"; by: number; card: number; as: "captives" | "trophies"; led: boolean }
@@ -452,7 +458,7 @@ const ROGUES = ["F706", "F707"];
 /** Summit actions that give and replace no piece. */
 const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
-export const EDICTS = [0, 2, 3, 5, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90];
+export const EDICTS = [0, 2, 3, 5, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
@@ -713,6 +719,10 @@ export class Campaign extends Game {
   infiltrated = false;
   /** Whether Comms Jamming is out this round. */
   jammed = false;
+  /** The Herald's Guild cards under The Herald's Duty, who holds each of the others, and the edicts not used yet. */
+  duty: Court[] | null = null;
+  callings: Record<string, number> = {};
+  crier: string[] = [];
   /**
    * Campaign Kit One's titles: Regent Probate, which a failed Demand makes an Outlaw and the next Act makes a
    * Regent again; Senior Regent, which Rivals can't make Probate or Outlaw; and the Outlaw titles placed on a
@@ -1546,9 +1556,44 @@ export class Campaign extends Game {
     this.spies--;
     to(spy!);
   }
+  /** The Herald's Duty: Herald Guilds in a Court pile go under it, and a player who took one since the last decision resolves its "When taken". */
+  tuck() {
+    const duty = this.duty!;
+    for (const pile of [this.courtDeck, this.courtDiscard]) for (let i = pile.length - 1; i >= 0; i--) if (HERALDS[pile[i].id]) duty.push(...pile.splice(i, 1));
+    for (const id in HERALDS) {
+      const seat = this.players.findIndex((p) => this.has(p, id));
+      if (seat === (this.callings[id] ?? -1)) continue;
+      this.callings[id] = seat;
+      if (seat < 0) continue;
+      if (id === "HE10" || id === "HE11") this.stack.push({ t: "heed", seat, card: id, done: [] });
+      else this.gain(seat, HALLS_CARDS[id].suit!);
+    }
+  }
+  /** Where the Monarch influences or the Warrior builds: Court cards, or a system for each Loyal starport yet to build. */
+  calls(t: Extract<Task, { t: "heed" }>): number[] {
+    if (t.card === "HE10") return this.court.flatMap(({ card }, i) => (!t.done.includes(i) && (card.kind === "council" ? this.session && !this.jammed : !this.courts.length || this.peer(t.seat, card)) ? [i] : []));
+    const built = [...(this.turn?.built ?? []), ...(this.turn ? [] : t.done)];
+    return this.fresh.flatMap((_, s) => (this.blocked[s] ? [] : Array<number>(Math.max(0, this.starports(s, t.seat) - built.filter((x) => x === s).length)).fill(s)));
+  }
+  /** One of `calls`. */
+  answer(t: Extract<Task, { t: "heed" }>, at: number) {
+    const p = this.players[t.seat];
+    t.done.push(at);
+    if (t.card === "HE10") {
+      p.agents--;
+      this.court[at].agents[t.seat]++;
+      return;
+    }
+    this.turn?.built.push(at);
+    this.log?.(`${t.seat} builds a ship at ${name(at)}`);
+    this.place(t.seat, at, 1, this.hostile(at, t.seat) || this.sits("KC29"));
+  }
   /** Spies go home from cards that left a Rival's play area (`RULINGS.md`). */
   recall() {
-    if (!this.spies) return;
+    if (this.spies) this.exfiltrate();
+    if (this.duty) this.tuck();
+  }
+  exfiltrate() {
     let held = 0;
     for (const { seat, guild } of this.players)
       guild.forEach((c, i) => {
@@ -2758,7 +2803,15 @@ export class Campaign extends Game {
     switch (t.t) {
       case "lead": {
         const out = this.eitherSide(this.initiative, t);
-        return out && out.filter((c) => !(c.kind === "lead" && (c.card.event || (c.declare && this.barred(this.initiative, c.declare, !!c.card.faithful)))));
+        const legal = out && out.filter((c) => !(c.kind === "lead" && (c.card.event || (c.declare && this.barred(this.initiative, c.declare, !!c.card.faithful)))));
+        // the Herald's Guild cards: "you must declare … if able, ignoring your card number"
+        const lists = this.listed(this.initiative);
+        if (!legal || !lists.length || !this.placeable(this.initiative) || !this.canDeclare(this.initiative)) return legal;
+        return legal.flatMap((c): Choice[] => {
+          if (c.kind !== "lead") return [c];
+          const must = lists.filter((a) => !this.barred(this.initiative, a, !!c.card.faithful));
+          return !must.length ? [c] : c.declare ? [] : must.map((declare) => ({ ...c, declare }));
+        });
       }
       case "declare": {
         const out = super.options(t);
@@ -3294,6 +3347,20 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, ...this.order().flatMap((of): Choice[] => (this.players[t.seat].guild.some((c) => c.spy === of) ? [{ kind: "expose", of }] : []))];
       case "jam":
         return [{ kind: "stop" }, { kind: "jam" }];
+      case "entrust":
+        return t.to.length && this.duty!.length ? this.duty!.flatMap(({ id }) => t.to.map((to): Choice => ({ kind: "entrust", card: id, to }))) : null;
+      case "proclaim":
+        return this.crier.map((edict): Choice => ({ kind: "proclaim", edict }));
+      case "heed": {
+        const p = this.players[t.seat];
+        const at = this.calls(t);
+        const left = t.card === "HE10" ? p.agents : p.ships;
+        if (!at.length || !left) return null;
+        const first: Choice[] = t.done.length ? [] : [{ kind: "stop" }];
+        // "not fewer": all of them, or as many as the pieces reach
+        if (!t.done.length && left >= at.length) return [...first, { kind: "heed", card: t.card }];
+        return [...first, ...[...new Set(at)].map((x): Choice => (t.card === "HE10" ? { kind: "influence", card: x } : { kind: "build", system: x, piece: "ship" }))];
+      }
       case "heist": {
         // stealing Sworn Guardians first bares the holder's other cards
         const from = this.players.findIndex(({ guild }) => guild.some((c) => c.id === "BC22" && c.spy !== undefined) && guild.some((c) => c.id !== "BC22" && c.spy !== undefined && c.keys));
@@ -4113,6 +4180,7 @@ export class Campaign extends Game {
 
   apply(c: Choice) {
     const t = this.stack.at(-1)!;
+    if (t.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
     const n = this.n;
     switch (c.kind) {
       case "mulligan": {
@@ -4462,6 +4530,29 @@ export class Campaign extends Game {
         const task = t as Extract<Task, { t: "surrender" }>;
         task.hits = task.hits.map((k, o) => k - +(o === c.to));
         return this.seizeAgents(c.to, task.seat, task.card, 1);
+      }
+      case "entrust":
+        this.stack.pop();
+        this.log?.(`${(t as { seat: number }).seat} gives ${c.card} to ${c.to}`);
+        this.players[c.to].guild.push(
+          ...this.duty!.splice(
+            this.duty!.findIndex((x) => x.id === c.card),
+            1,
+          ),
+        );
+        return;
+      case "proclaim":
+        this.stack.pop();
+        this.log?.(`${(t as { seat: number }).seat} proclaims ${c.edict}`);
+        this.crier = this.crier.filter((id) => id !== c.edict);
+        this.laws.push(c.edict);
+        return;
+      case "heed": {
+        const task = t as Extract<Task, { t: "heed" }>;
+        this.stack.pop();
+        this.log?.(`${task.seat} uses ${c.card}`);
+        for (const at of this.calls(task)) this.answer(task, at);
+        return;
       }
       case "infiltrate": {
         const turn = this.turn!;
@@ -6786,7 +6877,7 @@ export class Campaign extends Game {
           const gain = this.knows(this.chosen, "F1802") ? second : first + this.bonus(this.players[this.chosen]);
           this.players[this.chosen].power += gain;
           for (const i of firsts) if (i !== this.chosen) this.players[i].power += second;
-          this.won(this.chosen, box, gain);
+          this.won(this.chosen, box, gain, true);
           return logged([true, this.chosen]);
         }
         for (const i of firsts) this.players[i].power += second;
@@ -6798,7 +6889,7 @@ export class Campaign extends Game {
       const runner = Math.max(...all.filter((_, i) => i !== firsts[0]));
       const seconds = all.flatMap((k, i) => (i !== firsts[0] && k === runner ? [i] : []));
       if (runner > 0 && seconds.length === 1) this.players[seconds[0]].power += second;
-      this.won(firsts[0], box, gain);
+      this.won(firsts[0], box, gain, true);
       return logged([true, firsts[0]]);
     };
     this.eden = alt("tycoon", (seat) => this.edenguard(seat));
@@ -6897,6 +6988,16 @@ export class Campaign extends Game {
       this.fresh[TWISTED][o] += k + (this.dead[o] ?? 0);
     });
     if (wraith >= 0) this.dead = [];
+    if (this.duty) {
+      // The Herald's Duty, in cleanup
+      for (const p of this.players) {
+        this.courtDiscard.push(...p.guild.filter((c) => HERALDS[c.id]));
+        p.guild = p.guild.filter((c) => !HERALDS[c.id]);
+      }
+      this.recall();
+      this.laws = this.laws.filter((id) => !HERALD_EDICTS.includes(id));
+      if (chapter < 4) this.stack.push({ t: "proclaim", seat: this.fate.indexOf("F31") });
+    }
     this.chapterEnd();
     this.victors = [];
     this.arbitrated = false;
@@ -7551,6 +7652,13 @@ export class Campaign extends Game {
     // The Mighty Do What they Will
     if (fate === "F28") this.laws.push("BO10");
     if (fate === "F29") this.hire(seat, HALLS_CARDS.SP11);
+    if (fate === "F31") {
+      // The Herald's Duty and its Guild cards, and the five edicts
+      this.grant(seat, "HE07");
+      this.duty = Object.keys(HERALDS).map((id) => HALLS_CARDS[id]);
+      this.issued += this.duty.length;
+      this.crier = [...HERALD_EDICTS];
+    }
     // Sower of Division
     if (fate === "F6") {
       this.grant(seat, "F625");
@@ -7738,6 +7846,7 @@ export class Campaign extends Game {
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F17" && !this.players[seat].outrage.length).map((seat): Task => ({ t: "dread", seat })),
       ...order.filter((seat) => this.era === 3 && this.flagship[seat] && dealtIn(this.fate[seat]!) === 3).map((seat): Task => ({ t: "resettle", seat })),
     );
+    if (this.duty) this.stack.push({ t: "proclaim", seat: this.fate.indexOf("F31") });
     // Govern with Authority: the First Regent chooses the top Policy
     if (this.era === 3 && this.laws.includes("F124") && this.first !== null) this.stack.push({ t: "decree", seat: this.first });
   }
@@ -7926,6 +8035,17 @@ export class Campaign extends Game {
           .filter((s) => this.players[s].power > this.players[survivalist].power)
           .map((seat): Task => ({ t: "release", seat }));
       }
+      case 95: {
+        // the Herald's edict in force
+        const seat = fate("F31");
+        const held = HERALD_EDICTS.find((id) => laws.includes(id));
+        if (seat < 0 || !held) return [];
+        const order = this.order();
+        const power = order.map((s) => this.players[s].power);
+        const rivals = order.filter((s) => s !== seat);
+        const to = { HE02: rivals.filter((s) => this.regent[s]), HE03: [order[power.indexOf(Math.min(...power))]], HE04: [order[power.indexOf(Math.max(...power))]], HE05: rivals, HE06: [seat] }[held]!;
+        return [{ t: "entrust", seat, to }];
+      }
       case 90: {
         // Set Lay Doctrine: whoever reveals the highest Faithful card sets it instead
         if (!this.doctrine) return [];
@@ -7949,9 +8069,16 @@ export class Campaign extends Game {
     for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.B] > 0 && this.holds(s, seat)) k++;
     return k;
   }
-  /** `seat` won ambition `a`, first place and not tied, for `power` Power. */
-  won(seat: number, a: Ambition, power: number) {
+  /** The ambitions the Herald's Guild cards `seat` holds list. */
+  listed(seat: number): Ambition[] {
+    return this.duty ? [...new Set(this.players[seat].guild.flatMap((c) => HERALDS[c.id] ?? []))] : [];
+  }
+  /** `seat` won ambition `a`, first place and not tied, for `power` Power. `alt`: it was Edenguard or Blightkin, from `a`'s box. */
+  won(seat: number, a: Ambition, power: number, alt = false) {
     const p = this.players[seat];
+    // the Herald: whoever wins, holding any of the Herald's Guild cards
+    const lists = this.listed(seat);
+    if (lists.length) this.advance(this.fate.indexOf("F31"), !alt && lists.includes(a) ? 2 : 1, 3);
     this.victors[seat] = true;
     this.champions[AMBITIONS.indexOf(a)] = seat;
     switch (this.fate[seat]) {

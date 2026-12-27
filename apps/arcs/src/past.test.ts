@@ -60,7 +60,7 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
     for (const n of [0, 1, 60, 119]) {
       const now = JSON.parse(save(rerun(setup, more.slice(0, n), later).game));
       const then = JSON.parse(play(setup, more.slice(0, n)).leave().board);
-      for (const added of ["kit", "laughs", "vaults", "truce", "trove", "politics", "dropouts", "shown", "feature", "halls", "spies", "infiltrated", "jammed"]) if (!(added in then.o)) delete now.o[added]; // since 2026-12-26
+      for (const added of ["kit", "laughs", "vaults", "truce", "trove", "politics", "dropouts", "shown", "feature", "halls", "spies", "infiltrated", "jammed", "duty", "callings", "crier"]) if (!(added in then.o)) delete now.o[added]; // since 2026-12-26
       assert.deepEqual(now, then);
     }
   });
