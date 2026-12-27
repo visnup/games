@@ -1,4 +1,4 @@
-import { type Ambition, AMBITIONS, type Card } from "./cards.ts";
+import { type Ambition, AMBITIONS, type Card, declarable } from "./cards.ts";
 import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
@@ -69,6 +69,46 @@ export function prize(g: Game, c: Of<"secure">) {
 /** The artifacts worth stealing, the best first. */
 const LOOT = ["KA10", "KA09", "KA01", "KA04", "KA07", "KA05", "KA06"];
 
+/** `seat`'s Power over the best Rival's if the chapter ended now, with `more` added to its counts. */
+export function margin(g: Game, seat: number, more: Partial<Record<Ambition, number>> = {}) {
+  const power = g.players.map((p) => p.power);
+  for (const a of AMBITIONS) {
+    let [first, second] = [0, 0];
+    for (const m of g.markers) if (m.box === a) [first, second] = [first + m.first, second + m.second];
+    if (!first) continue;
+    const counts = g.players.map((p) => g.count(a, p) + (p.seat === seat ? (more[a] ?? 0) : 0));
+    if (g.neutral) counts.push(g.neutral[a]);
+    const most = Math.max(...counts);
+    if (!most) continue;
+    const next = Math.max(0, ...counts.filter((x) => x < most));
+    const tied = counts.filter((x) => x === most).length > 1;
+    const alone = next > 0 && counts.filter((x) => x === next).length === 1;
+    power.forEach((_, s) => (power[s] += counts[s] === most ? (tied ? second : first) : !tied && alone && counts[s] === next ? second : 0));
+  }
+  return power[seat] - Math.max(...power.filter((_, s) => s !== seat));
+}
+
+const captives = (g: Game, seat: number) => g.players[seat].captives.reduce((x, k) => x + k, 0);
+
+/** Prison Wardens' Execute: the fewest Captives to make Trophies for the best `margin`. */
+function executes(g: Game, seat: number) {
+  let [k, top] = [0, margin(g, seat)];
+  for (let j = 1; j <= captives(g, seat); j++) {
+    const m = margin(g, seat, { warlord: j, tyrant: -j });
+    if (m > top) [k, top] = [j, m];
+  }
+  return k;
+}
+
+/** Prison Wardens' Pressgang: the Captives we have room to trade for resources without losing `margin`. */
+function ransoms(g: Game, seat: number) {
+  const now = margin(g, seat);
+  const most = Math.min(captives(g, seat), g.empty(g.players[seat]));
+  let k = 0;
+  while (k < most && margin(g, seat, { tyrant: -k - 1 }) >= now) k++;
+  return k;
+}
+
 const top = (g: Game) => g.stack[g.stack.length - 1];
 
 /**
@@ -131,6 +171,75 @@ export const WORTH: Record<string, [number, number, number, number]> = {
 };
 
 export const STEPS = {
+  /**
+   * The Court cards' effects from here to `freedom`, each measured by one player with the step against a
+   * table without it, on the same 40,000 deals at 4, 3 and 2 players. Prison Wardens: Execute when
+   * more Trophies than Captives would gain Power at the chapter's end, +0.1 at each. Pressgang when 2
+   * or more Captives aren't needed for Tyrant: +0.1, 0.0 and 0.0. Gatekeepers' Prelude and the
+   * Cartels' lost up to 0.4 and 0.5, so no step plays those.
+   */
+  wardens(g, d) {
+    return (
+      best(d, "execute", () => (executes(g, d.seat) ? 0 : null)) ??
+      best(d, "pressgang", () => (ransoms(g, d.seat) >= 2 ? 0 : null)) ??
+      best(d, "captive", (c) => {
+        if ((top(g) as { as: string }).as === "execute") return executes(g, d.seat) ? 0 : null;
+        return c.resource && ransoms(g, d.seat) ? want(g, c.resource) : null;
+      })
+    );
+  },
+  /** Court Enforcers' Abduct, for 2 Captives or for Power at the chapter's end: a tie. */
+  abduct(g, d) {
+    return best(d, "abduct", (c) => {
+      const k = g.court[c.card].agents.reduce((x, n, o) => x + (o === d.seat ? 0 : n), 0);
+      const gain = margin(g, d.seat, { tyrant: k }) - margin(g, d.seat);
+      return gain > 0 || k > 1 ? 10 * gain + k : null;
+    });
+  },
+  /** Elder Broker's Trade, for a resource we want more: a tie. */
+  trade(g, d) {
+    return best(d, "trade", (c) => {
+      const gain = want(g, c.as ?? g.planet(c.system)!) - want(g, c.give);
+      return gain > 0 ? gain : null;
+    });
+  },
+  /** Elder Broker's Prelude, with room for all 3 resources: 0.0, +0.2 and 0.0. */
+  broker(g, d) {
+    return best(d, "prelude", (c) => (c.card === "BC23" && !c.empty && !c.clear && g.empty(g.players[d.seat]) >= 3 ? 1 : null));
+  },
+  /** Farseers' swap: our lowest card for the highest in the hand of the Rival with the most Power, the only hand we look at. +0.2, +0.4 and +0.3. */
+  farseers(g, d) {
+    const from = leader(g, d.seat);
+    return best(d, "swap", (c) => (c.seat === from && c.take.number - c.give.number >= 2 ? c.take.number - c.give.number : null));
+  },
+  /** Farseers' Prelude, to draw again for 2 or more cards numbered 1 or 2: +0.4, +0.3 and +0.2. */
+  toss(g, d) {
+    return (
+      best(d, "prelude", (c) => (c.card === "BC17" && !c.empty && !c.clear && g.players[d.seat].hand.filter((x) => x.number <= 2).length > 1 ? 1 : null)) ??
+      best(d, "toss", (c) => (c.card.number <= 2 ? -c.card.number : null))
+    );
+  },
+  /** Lattice Spies' Prelude, seizing to declare an ambition we alone lead: 0.0, +0.1 and +0.2. */
+  spies(g, d) {
+    return best(d, "prelude", (c) => (c.card === "BC16" && !c.empty && !c.clear && g.markers.some((m) => !m.box) && g.players[d.seat].hand.some((x) => declarable(x).some((a) => ahead(g, d.seat, a))) ? 1 : null));
+  },
+  /** Outrage Spreads, on the type that costs a Rival the most and us little: +0.4, +0.5 and +0.7. */
+  spreads(g, d) {
+    return best(d, "outrage", (c) => {
+      const costs = g.players.map((p) => p.slots.filter((r) => r === c.resource).length + p.guild.filter((x) => x.suit === c.resource && !x.name.startsWith("Loyal")).length);
+      const gain = Math.max(...costs.filter((_, s) => s !== d.seat)) - 2 * costs[d.seat];
+      return gain > 1 ? gain : null;
+    });
+  },
+  /** Song of Freedom, on a city of the Rival with the most Power, then seizing: 0.0, +0.1 and +0.1. */
+  freedom(g, d) {
+    return (
+      best(d, "liberate", (c) => {
+        const { owner } = g.buildings[c.system][c.slot]!;
+        return owner === d.seat ? null : (g.players[owner]?.power ?? null);
+      }) ?? best(d, "initiative", () => 0)
+    );
+  },
   /**
    * The new leaders' and artifacts' choices. In games with them, one player against a table of the
    * default, at 4, 3 and 2 players (20,000 to 40,000 games each, ±0.6). An extra action card over a
@@ -379,6 +488,13 @@ export const STEPS = {
     return best(d, "annex", (c) => (g.buildings[c.system][c.slot]!.kind === "city" ? 2 : 1));
   },
   /**
+   * Lost Vaults' Unearth, for its artifact, even at the risk of Outrage. With this step and no
+   * battles against the Vaults alone, a player gains 8.2, 6.2 and 8.8 points at 4, 3 and 2 players.
+   */
+  unearth(g, d) {
+    return best(d, "unearth", () => 0);
+  },
+  /**
    * Build a city, on the planet whose resource we want most. The Imperator's starports uncover its
    * building slots, so it builds one first: holding it went from -13.0, -16.6 and -23.1 points
    * against the table to +5.0, +7.3 and +6.8 at 4, 3 and 2 players (12,000 to 22,000 games each).
@@ -411,7 +527,7 @@ export const STEPS = {
     let rich: boolean[] | undefined;
     let raids: Set<number> | undefined;
     return best(d, "battle", (c) => {
-      if (c.assault) return null;
+      if (c.assault || g.ownerless(c.defender)) return null;
       const theirs = g.ships(c.system, c.defender);
       if (!rebel && !on && g.fresh[c.system][d.seat] <= theirs) return null;
       if (!rich) {
@@ -431,7 +547,7 @@ export const STEPS = {
     return best(d, "tax", (c) => {
       const r = c.as ?? g.planet(c.system)!;
       const b = g.buildings[c.system][c.slot];
-      const rival = !!b && b.owner !== d.seat && !c.loyal;
+      const rival = !!b && b.owner !== d.seat && !g.ownerless(b.owner) && !c.loyal;
       const gain = g.supply[r] && g.empty(p) ? want(g, r) : 0;
       return gain + (rival ? 1 : 0) || null;
     });
@@ -658,6 +774,15 @@ export type StepName = keyof typeof STEPS;
 
 /** The kinds of option each step can pick, so `heuristic` skips a step a decision has none of. */
 const PICKS: Record<StepName, Choice["kind"][]> = {
+  wardens: ["execute", "pressgang", "captive"],
+  abduct: ["abduct"],
+  trade: ["trade"],
+  broker: ["prelude"],
+  farseers: ["swap"],
+  toss: ["prelude", "toss"],
+  spies: ["prelude"],
+  spreads: ["outrage"],
+  freedom: ["liberate", "initiative"],
   trove: ["gather", "slip", "prophesy", "inquire", "pilfer", "keep", "repatriate", "prelude", "use"],
   politics: ["hear", "trophies"],
   draft: ["draft"],
@@ -680,6 +805,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   spend: ["spend"],
   secure: ["secure"],
   annex: ["annex"],
+  unearth: ["unearth"],
   city: ["build"],
   martyr: ["martyr"],
   battle: ["battle"],
