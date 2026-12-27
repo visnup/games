@@ -430,7 +430,6 @@ export const FATED: Record<string, Step> = {
     const lead = Math.max(...c.players.map((p, s) => (s === d.seat ? -1 : p.power)));
     return best(d, "liberate", (o) => {
       const owner = c.buildings[o.system][o.slot]!.owner;
-      if (owner === c.F) return 1000; // Free States Revolt: the resources cost no city
       if (owner === d.seat) return founder && c.chapter <= 2 ? 0 : null;
       const p = c.players[owner].power;
       if (!founder && p < lead) return null;
@@ -1566,8 +1565,7 @@ const radical = (c: Campaign, d: Decision): number | undefined => {
     best(d, "canvass", (o) => (o.box === null ? 10 : c.places(o.box)[seat] === 1 ? 0 : 1)) ??
     (t.t === "uprising" ? (best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner))) ?? first(d, "mutiny")) : undefined) ??
     (t.t === "unrest" ? best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner) + 100 * +!!c.cadre(o.system))) : undefined) ??
-    // Free States Revolt frees a Free city for 4 at no cost
-    (t.t === "song" && t.free && mine && c.era === 1 ? best(d, "liberate", (o) => +(c.buildings[o.system][o.slot]!.owner !== seat)) : undefined) ??
+    (t.t === "song" && mine && c.era === 1 ? best(d, "liberate", (o) => +(c.buildings[o.system][o.slot]!.owner !== seat)) : undefined) ??
     (mine && c.era === 1 ? best(d, "battle", (o) => (o.cadre && o.defender < c.n ? Math.min(o.skirmish / 2, c.damaged[o.system][o.defender]) + (o.skirmish >= 2 ? 1 : 0) || null : null)) : undefined) ??
     (mine
       ? best(d, "rally", (o) => {

@@ -3523,7 +3523,7 @@ export class Campaign extends Game {
       case "song": {
         const out: Choice[] = [{ kind: "stop" }];
         // Campaign Kit One's Free States Revolt frees any city they control, Free ones aside
-        for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, t.seat)) this.buildings[s].forEach((b, slot) => b?.kind === "city" && (b.owner < n || t.free) && out.push({ kind: "liberate", system: s, slot }));
+        for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, t.seat)) this.buildings[s].forEach((b, slot) => b?.kind === "city" && b.owner < n && out.push({ kind: "liberate", system: s, slot }));
         return out.length > 1 ? out : null;
       }
       case "fate":
@@ -7042,7 +7042,7 @@ export class Campaign extends Game {
           break;
         case "RA05":
           this.issued--;
-          this.stack.push({ t: "song", seat, free: true });
+          this.stack.push({ t: "song", seat });
           return;
         case "RA20":
           this.issued--;

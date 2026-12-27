@@ -354,7 +354,7 @@ export type Task =
   | { t: "toss"; seat: number; k: number; tossed: number }
   | { t: "uprising"; seat: number }
   | { t: "spreads"; seat: number }
-  | { t: "song"; seat: number; free?: true }
+  | { t: "song"; seat: number }
   | { t: "unearthed"; seat: number; system: number; slot: number; hit: boolean }
   | { t: "initiative"; seat: number }
   | { t: "struggle" }

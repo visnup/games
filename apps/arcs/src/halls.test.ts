@@ -2031,10 +2031,15 @@ test("RA05 Crisis: Solidarity's holder frees a Regent's city, their own included
   assert.deepEqual([h.damaged[PLANET("relic")][h.E], h.fresh[to][h.E]], [2, 1], "a Cadre is a Free piece");
 });
 
-test("RA05 When Secured: whoever secures the Council may free any city they control, a Free one too, for its resources", () => {
+test("RA05 When Secured: whoever secures the Council may free any city they control, Free ones aside, for its resources", () => {
   const at = PLANET("material");
   const g = radical();
-  g.buildings[at][0] = CITY_AT(g.F, true);
+  g.buildings[at][0] = CITY_AT(1);
+  g.players[1].cities--;
+  // the user, 2026-12-14: replacing a Free city with a Free city isn't a replace
+  const freed = PLANET("fuel");
+  g.buildings[freed][0] = CITY_AT(g.F);
+  g.fresh[freed][0] = 1;
   g.fresh[at][0] = 1;
   attached(g, "RA05");
   g.stack = [];
@@ -2043,15 +2048,19 @@ test("RA05 When Secured: whoever secures the Council may free any city they cont
     g.court.findIndex((c) => c.card.kind === "council"),
     "captives",
   );
+  assert.deepEqual(
+    g.decision()!.options.flatMap((c) => (c.kind === "liberate" ? [c.system] : [])),
+    [at],
+  );
   pick(g, "liberate");
-  assert.deepEqual([g.buildings[at][0], g.objective[0]], [CITY_AT(g.F, true), 16]);
+  assert.deepEqual([g.buildings[at][0], g.objective[0]], [CITY_AT(g.F), 16]);
   assert.ok(kinds(g).includes("gain"));
   assert.ok(g.tuckedAway("RA05"));
   const h = radical();
   h.buildings[at][0] = CITY_AT(1);
   h.players[1].cities--;
   h.fresh[at][1] = 1;
-  h.stack = [{ t: "song", seat: 1, free: true }];
+  h.stack = [{ t: "song", seat: 1 }];
   pick(h, "liberate");
   assert.equal(h.objective[0], 18, "a Rival placed it");
 });

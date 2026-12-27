@@ -178,7 +178,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   farseers: ["Farseers", "Swap nothing"],
   toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
   spreads: ["Outrage Spreads", "Choose no Outrage"],
-  song: (t) => (t.free ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
+  song: (_, g) => ((g as Partial<Campaign>).kit ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
   initiative: ["Seize the initiative?", "Leave the initiative"],
   ruthless: ["Ruthless", "Don't hit the building"],
   mythic: ["Mythic", "Leave the planet as it is"],
@@ -769,7 +769,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "liberate": {
       const owner = g.buildings[c.system][c.slot]?.owner ?? seat;
       const t = g.stack.at(-1)!;
-      return `${t.t === "song" && !t.free ? "Return" : "Free"} ${owner === seat ? "my" : owner < g.n ? `${who(owner)}'s` : "a Free"} city at ${at(c.system)}`;
+      return `${t.t === "song" && !(g as Partial<Campaign>).kit ? "Return" : "Free"} ${owner === seat ? "my" : owner < g.n ? `${who(owner)}'s` : "a Free"} city at ${at(c.system)}`;
     }
     case "initiative":
       return "Take the initiative";
