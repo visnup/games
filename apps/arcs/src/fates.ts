@@ -112,6 +112,8 @@ export const C_FATES: readonly { id: string; name: string; third: [number, numbe
   { id: "F23", name: "Conspirator", third: [12, 9, 6] },
   { id: "F24", name: "Judge", third: [6, 6, 6] },
 ];
+/** The Act that deals a Fate: 1 for an A Fate, 2 for a B Fate, 3 for a C Fate. */
+export const dealtIn = (id: string) => (C_FATES.some((f) => f.id === id) ? 3 : B_FATES.some((f) => f.id === id) ? 2 : 1);
 /** Act III's Chapter track: the Power for one grand ambition and for both, by chapter. From arcs-ttpg's `chapter-back.jpg`. */
 export const GRAND: readonly (readonly [number, number])[] = [
   [2, 4],

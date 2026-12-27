@@ -10,7 +10,7 @@ import { api } from "../../convex/_generated/api";
 import { useActive } from "./active";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ARMOR_AT, Campaign, CARTELS as FATE_CARTELS, GOLEMS, UPGRADE_AT } from "../campaign.ts";
-import { DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
+import { dealtIn, DEMAND, type Govern, GRAND, UPGRADE_CARDS } from "../fates.ts";
 import { goals, objective } from "./goals.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
@@ -868,7 +868,7 @@ function Scores({ scoring, last, game, who }: { scoring: Scoring; last: Pick; ga
 }
 
 /** How far `seat`'s objective is, or null for an A or B Fate kept into Act III, which has none. */
-const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[seat]} to go` : g.era < 3 || +g.fate[seat]!.slice(1) > 16 ? "done" : null);
+const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[seat]} to go` : g.era < 3 || dealtIn(g.fate[seat]!) === 3 ? "done" : null);
 
 /** Whether a battle's dice lie on the map as they fell: while they're rerolled, then while their hits land. */
 const resting = ({ game: { battle }, decision: d }: { game: Game; decision: Decision | null }) =>
@@ -1394,7 +1394,7 @@ function Fate({ game, seat }: { game: Campaign; seat: number }) {
   const fate = game.fate[seat];
   const name = fate && FATE_NAMES[fate];
   // the Pirate and the Caretaker choose at the chapter's end, and the Pirate's would tell where the Haven is
-  const met = game.era === 3 && fate && +fate.slice(1) <= 16 && fate !== "F12" && fate !== "F5" && game.chapter <= GRAND.length ? game.grand(seat) : null;
+  const met = game.era === 3 && fate && dealtIn(fate) < 3 && fate !== "F12" && fate !== "F5" && game.chapter <= GRAND.length ? game.grand(seat) : null;
   const stores: [string, string[]][] = [...RESOURCES.flatMap((r, k): [string, string[]][] => (game.monopolies[k] === seat ? [[`${r[0].toUpperCase()}${r.slice(1)} Monopoly`, Array(game.supply[r]).fill(r)]] : []))];
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">

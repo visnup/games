@@ -2,7 +2,7 @@ import { ACTIONS, AMBITIONS, type Ambition } from "./cards.ts";
 import { type Campaign, type Deal, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
-import { B_FATES, C_FATES } from "./fates.ts";
+import { dealtIn } from "./fates.ts";
 import { best, heuristic, NAMES, picking, type Step, STEPS, want } from "./players.ts";
 
 /** The first option of kind `kind` that `ok` accepts. */
@@ -593,7 +593,7 @@ export const FATED: Record<string, Step> = {
   fate(g, d) {
     if (!d.options.every((c) => c.kind === "fate")) return;
     const fates = d.options.map((c) => (c as { fate: string }).fate);
-    const act = Math.max(...fates.map((f) => (C_FATES.some((x) => x.id === f) ? 3 : B_FATES.some((x) => x.id === f) ? 2 : 1)));
+    const act = Math.max(...fates.map(dealtIn));
     const worth = fates.map((f) => WORTH[`${act}|${f}`] ?? 0);
     return worth.indexOf(Math.max(...worth));
   },

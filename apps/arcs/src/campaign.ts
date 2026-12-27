@@ -3,6 +3,7 @@ import type { Court } from "./court.ts";
 import {
   B_FATES,
   C_FATES,
+  dealtIn,
   CAMPAIGN_COURT,
   COUNCIL,
   DEMAND,
@@ -6723,7 +6724,7 @@ export class Campaign extends Game {
           .reverse()
           .map((seat): Task => ({ t: "guess", seat })),
       );
-    const tier = (seat: number) => Math.ceil(+this.fate[seat]!.slice(1) / 8);
+    const tier = (seat: number) => dealtIn(this.fate[seat]!);
     const best = this.ahead(seats);
     const top = Math.min(...best.map(tier));
     this.over = true;
@@ -7350,7 +7351,7 @@ export class Campaign extends Game {
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F12").map((seat): Task => ({ t: "rumors", seat })),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F22").map((seat): Task => ({ t: "passage", seat })),
       ...order.filter((seat) => this.era === 3 && this.fate[seat] === "F17" && !this.players[seat].outrage.length).map((seat): Task => ({ t: "dread", seat })),
-      ...order.filter((seat) => this.era === 3 && this.flagship[seat] && C_FATES.some((f) => f.id === this.fate[seat])).map((seat): Task => ({ t: "resettle", seat })),
+      ...order.filter((seat) => this.era === 3 && this.flagship[seat] && dealtIn(this.fate[seat]!) === 3).map((seat): Task => ({ t: "resettle", seat })),
     );
     // Govern with Authority: the First Regent chooses the top Policy
     if (this.era === 3 && this.laws.includes("F124") && this.first !== null) this.stack.push({ t: "decree", seat: this.first });
@@ -7651,7 +7652,7 @@ export class Campaign extends Game {
   }
   /** A completed final objective with at least 1 Power wins. */
   verdict() {
-    const done = this.order().filter((seat) => +this.fate[seat]!.slice(1) > 16 && !this.objective[seat] && this.players[seat].power >= 1);
+    const done = this.order().filter((seat) => dealtIn(this.fate[seat]!) === 3 && !this.objective[seat] && this.players[seat].power >= 1);
     if (done.length) this.finish(done);
   }
   /** After a chapter's scoring in Act II. */
