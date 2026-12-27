@@ -21,7 +21,7 @@ void main() {
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
 }`;
 
-// A die is a rounded cube from -1 to 1, found by marching along each pixel's ray. The symbols' edges tilt its surface, which carves them in.
+// A die is a rounded cube from -1 to 1, found by marching along each pixel's ray. It's drawn flat: an ink outline, one tone a face, and dry paint.
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 at;
@@ -31,7 +31,8 @@ uniform bool shadow;
 uniform sampler2D faces;
 out vec4 color;
 
-const float ROUND = 0.26;
+const float ROUND = 0.26, LINE = 0.075;
+const vec3 INK = vec3(0.07, 0.05, 0.12), CREAM = vec3(0.97, 0.94, 0.87);
 
 // each face's cell in the texture, 3 by 3
 vec2 cell(vec3 n) {
@@ -59,27 +60,7 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-// thin scratches, each layer its own way across the face
-float scratches(vec2 p) {
-  float s = 0.0;
-  for (float i = 0.0; i < 3.0; i++) {
-    float a = 6.28 * hash(vec2(i + 1.7, 3.1));
-    vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * p * vec2(0.8, 4.5) * (1.0 + 0.25 * i) + 7.0 * i;
-    vec2 f = fract(q);
-    float h = hash(floor(q) + i);
-    float line = smoothstep(0.08, 0.01, abs(f.y - 0.5 - (h - 0.5) * 0.5 * (f.x - 0.5)));
-    s += line * step(0.86, h) * h * smoothstep(0.0, 0.3, f.x) * smoothstep(1.0, 0.6, f.x);
-  }
-  return min(s, 1.0);
-}
 void main() {
-  if (shadow) {
-    float soft = 0.5 + lift * 0.6;
-    vec2 q = abs(at) - 0.75;
-    float d = length(max(q, 0.0));
-    color = vec4(0, 0, 0, 0.6 / (1.0 + lift * 2.0) * (1.0 - smoothstep(0.0, soft, d)) * fade);
-    return;
-  }
   vec3 eye = vec3(0, 0, 9);
   vec3 from = eye * turn;
   vec3 ray = normalize(vec3(at, 0) - eye) * turn;
@@ -92,11 +73,16 @@ void main() {
     if (d < 0.001 || t > 12.0) break;
     t += d;
   }
-  // a near miss is an edge's soft pixel
-  float cover = 1.0 - clamp((near - 0.004) * size, 0.0, 1.0);
+  // the outline is the near misses, and a pen's width wavers
+  float px = 1.0 / size;
+  float waver = 0.035 * (noise(at * 3.0 + seed * 7.0) - 0.5);
+  float cover = 1.0 - smoothstep(-px, px, near - LINE - waver);
   if (cover <= 0.0) discard;
+  if (shadow) {
+    color = vec4(0, 0, 0, 0.45 / (1.0 + lift) * cover * fade);
+    return;
+  }
 
-  vec3 n = normalize(sign(p) * max(abs(p) - (1.0 - ROUND), 0.0));
   vec3 a = abs(p);
   vec3 face = a.z >= a.x && a.z >= a.y ? vec3(0, 0, sign(p.z)) : a.x >= a.y ? vec3(sign(p.x), 0, 0) : vec3(0, sign(p.y), 0);
   vec3 up = abs(face.y) > 0.5 ? vec3(0, 0, -face.y) : vec3(0, 1, 0);
@@ -105,30 +91,20 @@ void main() {
   vec2 c = cell(face);
   vec3 base = texture(faces, vec2(0.95, 0.05)).rgb;
 
-  vec3 light = normalize(vec3(-0.45, 0.85, 1.1)) * turn;
-  float e = 0.035;
-  float m = ink(c, uv, base);
-  vec2 slope = vec2(ink(c, uv + vec2(e, 0), base) - ink(c, uv - vec2(e, 0), base), ink(c, uv + vec2(0, e), base) - ink(c, uv - vec2(0, e), base));
-  // each face of each die has its own wear
-  vec2 w = uv + 13.0 * seed + 5.0 * c;
-  n = normalize(n + 0.35 * (slope.x * right + slope.y * up));
-  float scuff = smoothstep(0.35, 0.8, 0.65 * noise(w * 2.3 + 40.0) + 0.35 * noise(w * 9.0));
-  float scratch = scratches(w);
-  // the rim nearest the light shades the floor of the carving
-  vec2 toward = normalize(vec2(dot(light, right), dot(light, up)) + 1e-4);
-  float shade = m * (1.0 - ink(c, uv + toward * 0.07, base));
+  float front = dot(face, vec3(0, 0, 1) * turn);
+  float lit = dot(face, normalize(vec3(0.1, 0.9, 0.7)) * turn);
+  float tone = front > 0.7 ? 1.0 : lit > 0.62 ? 1.25 : lit > 0.3 ? 0.74 : 0.5;
+  // a side seen edge-on would show its symbols as specks
+  float m = smoothstep(0.35, 0.65, ink(c, uv, base)) * smoothstep(0.1, 0.3, front);
+  float largest = max(a.x, max(a.y, a.z));
+  float second = a.x + a.y + a.z - largest - min(a.x, min(a.y, a.z));
+  float edge = 1.0 - smoothstep(0.03, 0.03 + 2.0 * px, largest - second + 0.6 * waver);
+  // where the paint missed the paper, its own way on each face of each die
+  float dry = smoothstep(0.72, 0.9, 0.6 * noise(uv * 5.0 + seed * 11.0 + 3.0 * c) + 0.4 * noise(uv * 22.0 + seed));
 
-  vec3 look = -ray;
-  float lit = max(dot(n, light), 0.0);
-  float shine = max(dot(n, normalize(light + look)), 0.0);
-  float rim = pow(1.0 - max(dot(n, look), 0.0), 3.0);
-  // a soft window reflected in the plastic
-  vec3 back = turn * reflect(ray, n);
-  float window = smoothstep(0.25, 0.75, back.y) * smoothstep(1.0, 0.2, abs(back.x + 0.2));
-  vec3 paint = mix(base * 1.05, vec3(0.97, 0.95, 0.9), m);
-  paint = mix(paint, vec3(0.9, 0.87, 0.82), (0.07 * scuff + 0.16 * scratch) * (1.0 - m));
-  float gloss = (1.0 - 0.75 * m) * (1.0 - 0.6 * scuff);
-  vec3 rgb = paint * (0.38 + 0.2 * m + 0.78 * lit) * (1.0 - 0.3 * shade) + gloss * (0.3 * pow(shine, 50.0) + 0.1 * pow(shine, 8.0) + 0.05 * window + 0.12 * rim);
+  vec3 rgb = mix(base * tone, mix(base, CREAM, 0.35), front > 0.7 ? 0.45 * dry : 0.0);
+  rgb = mix(rgb, CREAM * min(1.0, 0.6 + 0.4 * tone), m);
+  rgb = mix(rgb, INK, max(edge, smoothstep(0.0, 1.5 * px, near - 0.004)));
   color = vec4(min(rgb, 1.0), 1.0) * cover * fade;
 }`;
 
@@ -159,7 +135,6 @@ const FRONT = [
   [0, 90],
   [0, 180],
 ];
-const TILT = times(about("x", 14), about("y", 12));
 
 /** A number from -1 to 1 that's always the same for `i` and `k`. */
 const vary = (i: number, k: number) => {
@@ -258,7 +233,6 @@ export function diceTable(host: HTMLElement, still: boolean) {
       const way = (k: number) => (vary(i, k) < 0 ? -360 : 360);
       const [from, to] = [FRONT[b.thrown?.from ?? b.face], FRONT[b.face]];
       const turn = [
-        TILT,
         about("x", 2 * way(3) * rest),
         about("y", way(4) * rest),
         about("z", way(5) * rest + 14 * vary(i, 6)),
@@ -277,7 +251,7 @@ export function diceTable(host: HTMLElement, still: boolean) {
     for (const shadow of [true, false])
       for (const d of placed) {
         gl.uniform1i(u.shadow, +shadow);
-        gl.uniform2f(u.center, (d.x + (shadow ? d.size * (0.12 + d.lift * 0.4) : 0)) * scale, (d.y + (shadow ? d.size * 0.3 : -d.up)) * scale);
+        gl.uniform2f(u.center, (d.x + (shadow ? d.size * (0.1 + d.lift * 0.4) : 0)) * scale, (d.y + (shadow ? d.size * 0.16 : -d.up)) * scale);
         gl.uniform1f(u.size, d.size * scale);
         gl.uniform1f(u.lift, d.lift);
         gl.uniform1f(u.fade, d.fade);
