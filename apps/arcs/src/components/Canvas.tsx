@@ -2,14 +2,12 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 
 type View = { x: number; y: number; s: number };
 
-/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box, centered above the bottom `clear` pixels, or above `cover`, which covers them. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. The middle of what it fits stays within the surface's circle, so nobody can pan the map out of sight. */
+/** A `width` × `height` surface to pan by scrolling or dragging, and to zoom by pinching, Shift-scrolling or the buttons. `controls` go under the buttons. It starts fit to its box. With a `frame`, it fits that element's box instead, and its buttons sit at the frame's corner. The middle of what it fits stays within the surface's circle, so nobody can pan the map out of sight. */
 export function Canvas({
   width,
   height,
   children,
   controls,
-  clear = 0,
-  cover,
   frame,
   className = "",
   invert = false,
@@ -18,9 +16,6 @@ export function Canvas({
   height: number;
   children: React.ReactNode;
   controls?: React.ReactNode;
-  clear?: number;
-  /** What covers the bottom: fitting centers above its top, in place of `clear`. */
-  cover?: React.RefObject<HTMLElement | null>;
   frame?: React.RefObject<HTMLElement | null>;
   className?: string;
   /** Flips which way Shift-scrolling zooms. */
@@ -31,8 +26,6 @@ export function Canvas({
   const [corner, setCorner] = useState({ top: 0, right: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
-  // until someone pans or zooms, the map refits as what covers it changes size
-  const moved = useRef(false);
   // a will-change layer keeps the raster scale it started at, so zoomed tokens blur: hold it only while the view moves
   const [settled, setSettled] = useState(view);
   useEffect(() => {
@@ -41,13 +34,11 @@ export function Canvas({
   }, [view]);
   const moving = settled !== view;
 
-  /** The box to fit, and the middle of its uncovered part from the canvas's corner. */
+  /** The box to fit, and its middle from the canvas's corner. */
   const area = (r: DOMRect) => {
     const box = frame?.current?.getBoundingClientRect();
     const f = box?.width ? box : r;
-    const over = cover?.current?.getBoundingClientRect();
-    const below = over?.height ? Math.max(0, f.bottom - over.top) : clear;
-    return { f, cx: f.left - r.left + f.width / 2, cy: f.top - r.top + (f.height - below) / 2 };
+    return { f, cx: f.left - r.left + f.width / 2, cy: f.top - r.top + f.height / 2 };
   };
 
   const fit = () => {
@@ -55,13 +46,12 @@ export function Canvas({
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
     const { f, cx, cy } = area(r);
-    moved.current = false;
     const s = Math.min(f.width / width, f.height / height, 1.5);
     setView({ s, x: cx - (width * s) / 2, y: cy - (height * s) / 2 });
     setCorner({ top: f.top - r.top, right: r.right - f.right });
   };
   const refit = useEffectEvent(fit);
-  useLayoutEffect(() => refit(), [width, height, clear]);
+  useLayoutEffect(() => refit(), [width, height]);
   useEffect(() => {
     // iOS resizes the height as its toolbar shows and hides while you scroll
     let w = innerWidth;
@@ -74,16 +64,7 @@ export function Canvas({
     return () => removeEventListener("resize", resize);
   }, []);
 
-  useEffect(() => {
-    const el = cover?.current;
-    if (!el) return;
-    const watch = new ResizeObserver(() => !moved.current && refit());
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [cover]);
-
   const change = (to: (v: View) => View) => {
-    moved.current = true;
     const { cx, cy } = area(ref.current!.getBoundingClientRect());
     setView((v) => {
       const { s, x, y } = to(v);

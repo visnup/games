@@ -367,8 +367,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
   const [logFolded] = useStored("foldLog");
-  // a phone puts the map in a box under the seats
-  const phone = useMedia("(max-width: 639.98px)");
 
   useEffect(() => {
     // /-/test/game's games aren't in Convex
@@ -494,8 +492,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           <Canvas
             width={MAP_SIZE}
             height={MAP_SIZE}
-            clear={phone ? 0 : 280}
-            cover={phone ? undefined : box}
             frame={frame}
 
             className="pointer-events-auto absolute! inset-0 bg-(--void) min-[640px]:fixed!"
