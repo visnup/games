@@ -34,7 +34,7 @@ The user's order for the interface (2026-12-26), after fixes to what just went l
 
 Each fix goes out after `pnpm preflight`. Fix them in one batch before the next baseline, so one rerun covers them all. Each gets a test first.
 
-I checked this list against the code on 2026-12-22. Everything here is a narrow campaign case. The base game has no known gap. Leaders & Lore has one (section 3's item 14).
+I checked this list against the code on 2026-12-22. The missing rules are narrow campaign cases. The base game has one open question, item 2. Leaders & Lore has one (section 3's item 14).
 
 1. **Missing rules,** all in campaigns.
    - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
@@ -44,6 +44,7 @@ I checked this list against the code on 2026-12-22. Everything here is a narrow 
    - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
    - Resource slots on cards (9.3.1). Run the `ruling` skill on two cases first: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude.
+2. **Short of ships, Mass Uprising picks for the player.** With fewer ships than systems, the engine fills the cluster in order: the gate, then the planets. It happened in lynx-888 (pick 242) and harbor-nhp (pick 345). Gatekeepers has the same loop. The user hasn't ruled on whether the player picks, as `RULINGS.md` has it for Peace Dividends.
 
 ### Finding bugs
 
@@ -91,6 +92,16 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 5. **Levels.** Easy is in the lobby since 2026-12-24, for new players who want a gentler first game. Watch how many people pick it, and how many of those finish. Nobody has tested it on new players. People playing alone beat two Medium bots in 22 of 43 finished 3-player games. The lobby still seats two Medium bots by default (`Game.tsx`). Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, add a level between. The default of 3 seats stays: on 2026-12-21, solo people finished 9% of 227 games at 3 seats and 10% of 89 at 4. To test a default of 4, deal new tables 3 or 4 seats at random and compare finish rates. At about 30 solo games a day, telling 9% from 12% takes weeks. The same test could randomize the bots' default level. Compare finish rates, and how often a person starts another game at the table. Hard hasn't lost a finished game to a person yet, so the level between them would make a gentler second arm than Hard.
 6. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium moves ships out and back in 12.8% of its turns with moves. Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
+   - An audit of the last 30 finished games online (2026-12-27) found effects the log leaves out. Each needs a line at the engine's next freeze:
+     - Ships placed by Mass Uprising, and Quartermaster's repairs.
+     - Discards to Cartels.
+     - Court Enforcers' captures.
+     - Lattice Spies seizing the initiative.
+     - Overseer's Ruthless hits, and Railgun Arrays by name.
+     - The marker that Populist Demands' Crisis returns.
+     - Whether a Conspiracy guess was right, and the final objective that won a campaign.
+   - Two labels mislead. An Imperial demand says "Pay fuel" without naming who pays. A tax says "(supply empty)" when a resource spent in the Prelude is about to refill the supply.
+   - In the same games Medium moved ships straight back in 14 of its 74 turns with moves, and Hard in 6 of 279. Hard taxed its own city 15 times with an empty supply. Medium discarded Empath's Vision to clear Outrage it didn't have.
 7. **Summits with people.** People accepted 2 of 19 bots' proposals in production's export of 2026-12-20. Bots now skip pure asks and refused repeats (`history/campaign.md`). Next: in the next export, count proposals people accept. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
 8. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
    - Progress: the time each game takes to reach each chapter, abandoned games, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
