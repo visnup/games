@@ -2312,16 +2312,16 @@ function CardBack() {
   );
 }
 
-/** The Court cards' back, simplified the same way: two blue planets over an orange one. */
+/** The Court cards' back at icon size: two blue planets over an orange one. */
 function CourtBack() {
   return (
     <svg viewBox="0 0 12 17" className="h-3.5 w-auto">
-      <rect width="12" height="17" rx="1.8" fill="#d9d3c4" />
-      <svg x="1" y="1" width="10" height="15" stroke="#d9d3c4" strokeWidth="0.8">
-        <rect width="10" height="15" rx="1" fill="#1b1a22" stroke="none" />
-        <circle cx="1.6" cy="7" r="2.8" fill="#3f6e78" />
-        <circle cx="7.4" cy="3.2" r="3.6" fill="#3f6e78" />
-        <circle cx="5.4" cy="15" r="5.6" fill="#e0752d" />
+      <rect width="12" height="17" rx="1.8" fill="#f1ede3" />
+      <svg x="1" y="1" width="10" height="15">
+        <rect width="10" height="15" rx="1" fill="#1b1a22" />
+        <circle cx="7.6" cy="3" r="3.7" fill="#6fa3ab" />
+        <circle cx="1.8" cy="7.2" r="2.9" fill="#4f8490" />
+        <circle cx="5.2" cy="15.2" r="5.9" fill="#d2602c" />
       </svg>
     </svg>
   );
