@@ -12,6 +12,16 @@ fate() { cwebp -quiet -q 80 -crop $(($1 % 4 * 827 + 38)) $(($1 / 4 * 1417 + 36))
 fate 0 25
 for n in 2 3 8 9 10 11 12 13 18 19; do cut Councilor $((n - 1)) "CO$(printf %02d "$n")"; done
 for n in 1 2 7 8 17 18 19; do cut "Councilor Backs" $((n - 1)) "CO$(printf %02d "$n")B"; done
+fate 1 26
+for n in 2 3 4 5 7 8 12 13 14 19 20 21 22; do cut Radical $((n - 1)) "RA$(printf %02d "$n")"; done
+for n in 1 11 18; do cut "Radical Backs" $((n - 1)) "RA$(printf %02d "$n")B"; done
+# the Cadres, 295 across, cut around their art, damaged on the back
+i=0
+for r in weapon fuel material psionic relic; do
+  cwebp -quiet -q 85 -crop $((i * 295 + 11)) 55 250 250 "$sheets/Cadre Tokens.jpg" -o "public/tokens/cadre-$r.webp"
+  cwebp -quiet -q 85 -crop $((i * 295 + 11)) 55 250 250 "$sheets/Cadre Tokens Backs.jpg" -o "public/tokens/cadre-$r-back.webp"
+  i=$((i + 1))
+done
 fate 2 27
 for n in 2 3 5 6 7 12 13; do cut Socialite $((n - 1)) "SO$(printf %02d "$n")"; done
 cut "Socialite Backs" 0 SO01B

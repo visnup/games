@@ -603,6 +603,32 @@ The Councilor:
 - **"The First Regent changed players"** holds for the rest of the chapter, even if the title comes back. A title that nobody held and somebody takes isn't a change of players.
 - **The Prime Council** is the Imperial Council for every card that names it. It has no line against Ransack, so a Regent can ransack it. An Outlaw's steal still costs the First Regent 1 Power each: the rulebook says so, and the card says nothing. The Councilor captures Regents' agents from it while they're a Regent.
 
+The Radical:
+
+- **Cadres** sit at planets of their own type, one to a planet, and fill no building slot. They count for no control. A gate holds none. Break World leaves one where it is.
+- **Tough.** Two hits damage a Cadre, and two more destroy it. A single hit left over at the end of a battle does nothing.
+- **Attacking a Cadre.** The Free States can be the defender where only a Cadre stands, since "harmed like buildings" makes it something to harm. The attacker can't roll raid dice there without a Free building. Destroying one Provokes no Outrage and ransacks nothing. It's a Trophy, worth 1 for Warlord, until Warlord scores. Then it goes back to the Radical. Rally can't place one that's a Trophy.
+- **Strike** rolls 1 die plus 1 for each matching resource and Guild card, up to 6. No ships join. Self-hits and intercepts land on nothing. Battle powers the player holds don't change the roll. The Trophies go to the player who Strikes.
+- **Who a Strike can attack.** Rivals, with the Truce Law ignored, the Blight, and the Imperial ships there. The last one is our reading, from the FAQ on Rogue Admirals. The user hasn't ruled on it.
+- **Freedom Fighters in a Rival's hands** still Arms and Strikes. That player's icons count, and they take the Trophies.
+- **Act I's objective.** "A Cadre destroys a Rival ship" counts whoever Strikes, and any player's ship but the Radical's. An Imperial ship isn't a Rival's. "Attacking without a Cadre" means a battle, and it counts ships only.
+- **"If you placed it"** covers every effect that has the Radical replace or place a Free city, When Secured included. The Crisis of Free States Revolt says "chooses", so its city counts 2 for whoever picks it. The Free cities setup places count too.
+- **Rally** reaches any planet of the Cadre's type, with no presence needed. A fresh Cadre can go back where it stood, damaged.
+- **Solidarity** attaches Free States Revolt when its player declares or wins an ambition. It does nothing when the card isn't tucked there, or when the Council already has a card attached. The Council marker returns to the Council, and the Council doesn't resolve that round. The card doesn't say what the marker does. That part is our reading.
+- **Free States Revolt** goes back under Solidarity. The card prints ">F205", which is a card of the Founder's. Its Crisis lets Solidarity's holder pick their own city if they're a Regent. The city keeps its damage. Cadres count as Free pieces for the Imperial ships. When Secured works on any city its player controls, a Free one included.
+- **The Court deck's Free States Revolt** is scrapped when it's in the deck. One already in the Court stays. The user hasn't ruled on that.
+- **Tax Riots and Starport Strikes.** The Crisis hits every city or starport at a Cadre, a Free one included. A damaged one is destroyed, with no Trophy and no Outrage. When Starport Strikes is secured, damaged starports count, and so does a starport on a Flagship. Imperial ships aren't a Rival's.
+- **Growing Discontent** takes every resource a card or rule has a player spend or discard. A resource that "returns" goes to the supply: the Imperial Trust's, the Green Vault's, and the Intermission's. A player who taxes or raids a Free city picks between the supply and Growing Discontent. When one is empty, it comes from the other.
+- **In cleanup** the Radical may free one city, anyone's, for each empty supply. The owner's city goes back to their board. Nobody takes Outrage. Then everything returns, and then Stoke Discontent advances. The player with initiative should choose which of the two comes first. The engine always takes Growing Discontent first.
+- **Stoke Discontent.** Damaged Cadres count. A fresh Imperial ship makes the planet the Empire's, whatever ships are there. Free buildings count only on planets with a Cadre that counts. The Chapter is the one that just ended. An Outlaw who holds First Regent advances for both.
+- **Council Sympathizer's Psionic** counts for Empath and as an icon. It stays on the card when another player takes it. Raids can't take the Psionic alone. Other steals can. When the card is discarded, so is the Psionic. The engine doesn't let it move to a board slot. The user hasn't ruled on that.
+- **Guild Revanchism** needs the Cadre to be there still when the city falls. The Regent still places the agent and discards matching resources.
+- **After the Radical.** Cadres in play, the Laws, and the lore cards stay when the player takes another Fate. Lines that name the Radical do nothing with no Radical in play.
+- **Freestate Congress.** Each Free city at a Cadre takes one matching resource, so two cities take two. With none left it does nothing. Whoever secures it may gain the resources. Growing Discontent says players can gain them only from Free cities, and this card is the more specific one (rule 22.4.2).
+- **Reach Congress** asks that its player be alone in first when they declare. Any number of the resources they hold can go on the box. They compete against everyone, their player included.
+- **Freestate Ambitions.** Every resource on Warlord or Tyrant counts 1. A box in first place isn't a player who wins. After scoring, a box whose ambition a player won returns everything, 2-player setup resources included. The Radical returns one from every other box, declared or not.
+- **"No Rivals win ambitions"** holds when nobody declared one, and when Rivals tie. The supplies are counted at scoring, before Growing Discontent returns anything.
+
 The Socialite:
 
 - **"While you have the initiative"** means leading. A Surpass, a card that seizes, and the extra card played to seize all come before the marker does. The Partisan's objective reads the same way.

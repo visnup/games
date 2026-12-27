@@ -1,4 +1,4 @@
-import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, SYMPATHY, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
@@ -99,8 +99,9 @@ const TARGETS: Partial<Record<Target, string>> = {
   "damaged judged": "damaged Judge's ship",
   bunker: "Bunker",
   banner: "Banner",
+  cadre: "Cadre",
 };
-const REPAIRS: Record<string, string> = { imperial: "an Imperial ship", judged: "a Judge's ship", blight: "Blight", bunker: "a Bunker", banner: "a Banner" };
+const REPAIRS: Record<string, string> = { imperial: "an Imperial ship", judged: "a Judge's ship", blight: "Blight", bunker: "a Bunker", banner: "a Banner", cadre: "a Cadre" };
 /** Ships moving: Loyal ones as the base game says them, then Imperial ones and the Judge's. */
 function ships(c: { fresh: number; damaged: number; imperial?: [number, number]; judged?: [number, number, true?] }) {
   const loyal = [c.fresh && `${c.fresh} ship${c.fresh > 1 ? "s" : ""}`, c.damaged && `${c.damaged} damaged`].filter(Boolean).join(" and ");
@@ -177,7 +178,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   farseers: ["Farseers", "Swap nothing"],
   toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
   spreads: ["Outrage Spreads", "Choose no Outrage"],
-  song: ["Return a city?", "Return no city"],
+  song: (t) => (t.free ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
   initiative: ["Seize the initiative?", "Leave the initiative"],
   ruthless: ["Ruthless", "Don't hit the building"],
   mythic: ["Mythic", "Leave the planet as it is"],
@@ -213,6 +214,15 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   endorse: ["Councilor: choose the First Regent", ""],
   tribute: ["Council Inquisitor: take a Favor", ""],
   regime: ["Institute Policy Regime", "Place no regime"],
+  solidarity: ["Solidarity", "Leave Free States Revolt tucked"],
+  congress: ["Call the Congress", "Leave Freestate Congress tucked"],
+  uprising: ["Free States Revolt", ""],
+  reserve: ["Radical: which Vox card joins the Court deck?", ""],
+  source: (t) => [`Growing Discontent: gain ${t.r} from where?`, ""],
+  unrest: (t) => [`Growing Discontent: the ${t.r} supply is empty`, "Free no city"],
+  pledge: (t) => [`Reach Congress: resources on the ${t.a} box`, "Place nothing more"],
+  unpledge: (t) => [`Freestate Ambitions: return a resource from the ${t.a} box`, ""],
+  canvass: ["Freestate Congress", ""],
   present: (t, _, who) => [`Dance Partners: pass a card to ${who(t.to)}`, ""],
   heed: (t) => [`${t.card === "HE10" ? "The Monarch" : "The Warrior"}`, t.card === "HE10" ? "Influence nothing" : "Build nothing"],
   heist: ["Spies steal Sworn Guardians: in which order?", ""],
@@ -318,6 +328,12 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   endorse: /^(Give First Regent and the initiative to) (.*)$/,
   tribute: /^(Take a Favor from) (.*)$/,
   shape: /^(Change the policy to) (.*)$/,
+  rally: /^(Rally: place a damaged Cadre at) (.*)$/,
+  reserve: /^(Shuffle in) (.*)$/,
+  tap: /^(Gain it from) (.*)$/,
+  pledge: /^(Place) (.*)$/,
+  unpledge: /^(Return) (.*)$/,
+  canvass: [/^(?:(Place .* on) (.*)|(Gain) (.*))$/, "$1$3", "$2$4"],
   expand: /^(Expand the Machine Mind with) (.*)$/,
   fee: /^(Spend) (.*)$/,
   forge: /^(Draw) (.*)$/,
@@ -372,7 +388,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   inquire: /^(Ask .* for) (.*)$/,
   keep: /^(Keep) (.*)$/,
   levy: /^(Levy a ship from) (.*)$/,
-  liberate: /^(Return .* city at) (.*)$/,
+  liberate: /^((?:Return|Free) .* city at) (.*)$/,
   lodge: /^(Put the Golem on) (.*)$/,
   loot: [/^Steal (.*) from the Imperial Trust$/, "Steal from the Imperial Trust", "$1"],
   manipulate: /^(Take a card from .* for my) (.*)$/,
@@ -551,6 +567,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Move ${ships(c)}${c.flagship ? " with my Flagship" : ""} from ${at(c.from)} to ${at(c.to)}`;
     case "battle": {
       const fleets = [c.imperial && "Imperial ships", c.judged && "the Judge's ships"].filter(Boolean).join(" and ");
+      if (c.cadre) return `Strike ${whom(c.defender)} at ${at(c.system)} with the Cadre: ${c.skirmish} skirmish`;
       return `Battle ${whom(c.defender)} at ${at(c.system)}${fleets ? ` with ${fleets}` : ""}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
     }
     case "influence":
@@ -558,7 +575,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "secure":
       return `${c.instead === undefined || c.card < 0 ? "Secure" : `Instead of ${inCourt(g, c.card)}, secure`} ${inCourt(g, c.instead ?? c.card)}`;
     case "spend": {
-      const r = k && c.slot >= WELL ? (c.slot === WELL ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
+      const r = k && c.slot >= WELL ? (c.slot === WELL || c.slot === SYMPATHY ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
       const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : "";
       return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
@@ -575,6 +592,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     }
     case "steal":
       if (k && c.slot === ARSENAL) return `Steal a weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;
+      if (k && c.slot === SYMPATHY) return `Steal a psionic from ${who(c.from)}'s Council Sympathizer`;
       if (k && c.slot === WELL) return `Steal a psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
       if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
@@ -750,7 +768,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `${g.stack.at(-1)?.t === "seize" ? "Seize the initiative for " : ""}${c.resource} Outrage`;
     case "liberate": {
       const owner = g.buildings[c.system][c.slot]?.owner ?? seat;
-      return `Return ${owner === seat ? "my" : `${who(owner)}'s`} city at ${at(c.system)}`;
+      const t = g.stack.at(-1)!;
+      return `${t.t === "song" && !t.free ? "Return" : "Free"} ${owner === seat ? "my" : owner < g.n ? `${who(owner)}'s` : "a Free"} city at ${at(c.system)}`;
     }
     case "initiative":
       return "Take the initiative";
@@ -1050,6 +1069,22 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Place ${kitCard(REGIMES[c.policy])!.name}`;
     case "shape":
       return c.policy === g.govern[0] ? `Keep the policy at ${c.policy}` : `Change the policy to ${c.policy}`;
+    case "rally":
+      return `Rally: place a damaged Cadre at ${at(c.system)}`;
+    case "rise":
+      return `Attach ${CAMPAIGN_CARDS.get(g.stack.at(-1)!.t === "congress" ? "RA20" : "RA05")!.name} to the Imperial Council`;
+    case "mutiny":
+      return "Damage every Imperial ship at a Free piece";
+    case "reserve":
+      return `Shuffle in ${CAMPAIGN_CARDS.get(c.card)!.name}`;
+    case "tap":
+      return `Gain it from ${c.discontent ? "Growing Discontent" : "the supply"}`;
+    case "pledge":
+      return `Place ${g.players[seat].slots[c.slot]}`;
+    case "unpledge":
+      return `Return ${c.resource}`;
+    case "canvass":
+      return c.box === null ? `Gain ${c.resource}` : `Place ${c.resource} on ${c.box}`;
     case "pardon":
       return "Flip my Regent Probate title to Imperial Regent";
     case "honor":
@@ -1166,7 +1201,13 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     }
     case "extort": {
       const r = (g.stack.at(-1) as { r?: string }).r;
-      return c.slot === HOARD ? `Discard the ${r} on the Pirate Hoard` : c.slot === WELL ? `Discard a ${r} on the Well of Empathy` : `Discard the ${r} in my slots`;
+      return c.slot === HOARD
+        ? `Discard the ${r} on the Pirate Hoard`
+        : c.slot === WELL
+          ? `Discard a ${r} on the Well of Empathy`
+          : c.slot === SYMPATHY
+            ? `Discard a ${r} on Council Sympathizer`
+            : `Discard the ${r} in my slots`;
     }
     case "unclue":
       return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
@@ -1230,6 +1271,10 @@ const SAID: Partial<Record<Choice["kind"], string>> = {
   clash: "clashes",
   entrust: "gives",
   expand: "expands",
+  rally: "places",
+  rise: "attaches",
+  pledge: "goes",
+  canvass: "goes",
   dance: "passes",
   waltz: "swaps",
   beckon: "names",
@@ -1306,7 +1351,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|CO\d\d|SO\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|CO\d\d|RA\d\d|SO\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

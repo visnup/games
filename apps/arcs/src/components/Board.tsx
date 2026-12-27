@@ -1409,7 +1409,8 @@ function Kept({ game, id }: { game: Game; id: string }) {
     ) : (
       <Empty />
     );
-  const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), F2002: game.vault }[id] as ResourceType[] | undefined;
+  const rs = { F1202: game.hoard, F1403: Array(game.well).fill("psionic"), F1503: Array(game.arsenal).fill("weapon"), RA12: Array(game.sympathy).fill("psionic"), RA13: game.discontent ?? [], F2002: game.vault }[id] as
+    ResourceType[] | undefined;
   if (!rs) return null;
   return rs.length ? (
     <span className="ml-1 inline-flex gap-1 align-[-0.3em]">
@@ -1679,8 +1680,9 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           ] as const
         ).filter(([k]) => k)
       : [];
+  const cadres = game instanceof Campaign ? game.cadres.flatMap((c, i) => (c.by === seat ? [RESOURCES[i]] : [])) : [];
   const crates = game.trove?.crates?.[seat] ?? [];
-  if (!p.captives.some(Boolean) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length) return null;
+  if (!p.captives.some(Boolean) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length && !cadres.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
   const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>.count]:align-top";
   return (
@@ -1710,14 +1712,18 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
           {favors.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
         </span>
       )}
-      {(trophies.length > 0 || tokens.length > 0) && (
+      {(trophies.length > 0 || tokens.length > 0 || cadres.length > 0) && (
         <span
           className={row}
           data-tip={tip(
             "Trophies",
             p.trophies.map((t, o) => [
               o,
-              [...t.flatMap((k, i) => (k ? [shape(game, o, TROPHIES[i]) === "blight" ? `${k} Blight` : count(k, TROPHIES[i])] : [])), ...tokens.flatMap(([k, , kind, of]) => (of === o ? [count(k!, kind)] : []))],
+              [
+                ...t.flatMap((k, i) => (k ? [shape(game, o, TROPHIES[i]) === "blight" ? `${k} Blight` : count(k, TROPHIES[i])] : [])),
+                ...tokens.flatMap(([k, , kind, of]) => (of === o ? [count(k!, kind)] : [])),
+                ...(cadres.length && o === game.n + 2 ? [count(cadres.length, "Cadre")] : []),
+              ],
             ]),
           )}
         >
@@ -1728,6 +1734,9 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
               <Token cell={cell} />
               {k}
             </span>
+          ))}
+          {cadres.map((r) => (
+            <img key={r} src={`/tokens/cadre-${r}-back.webp`} alt="Cadre" className="inline size-4 rounded-full align-[-0.2em]" />
           ))}
         </span>
       )}
@@ -1924,15 +1933,17 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                   </td>
                 )}
                 {game.neutral && (
-                  <td className="font-numbers whitespace-nowrap" style={{ color: EMPIRE }} data-tip={game.neutral[a] ? `Out of play: ${game.neutral[a]} to beat` : undefined}>
+                  <td
+                    className="font-numbers whitespace-nowrap"
+                    style={{ color: EMPIRE }}
+                    data-tip={game.neutral[a] ? `${game instanceof Campaign && game.pledges.length ? "On the box" : "Out of play"}: ${game.neutral[a]} to beat` : undefined}
+                  >
                     <div className={LINE_BEFORE}>
                       {game.neutral[a] > 0 && (
                         <span>
-                          {removed(game)
-                            .filter((r) => AMBITION_OF[r] === a)
-                            .map((r, i) => (
-                              <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
-                            ))}{" "}
+                          {(game instanceof Campaign ? game.pledged(a) : removed(game).filter((r) => AMBITION_OF[r] === a)).map((r, i) => (
+                            <Resource key={i} r={r} className="inline size-3.5 align-[-0.15em] opacity-75" />
+                          ))}{" "}
                           <span className={UNDERLINES[place[game.n]]}>{game.neutral[a]}</span>
                         </span>
                       )}
@@ -2001,6 +2012,7 @@ const BOOKLET = {
     "HE04",
     "HE05",
     "HE06",
+    "RA19",
   ]),
   Summits: new Set(["F1212", "F1411", "F1511", "F319", "F414", "F514", "SO03", "SO12"]),
   Laws: new Set<string>(),

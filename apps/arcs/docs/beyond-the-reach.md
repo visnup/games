@@ -35,15 +35,15 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 
 Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, objective and other cards have real text.
 
-| Fate      | Acts     | Kit cards | What it needs that the engine lacks                                                              |
-| --------- | -------- | --------- | ------------------------------------------------------------------------------------------------ |
-| Councilor | I to III | 27        | Nothing. It's in                                                                                 |
-| Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources |
-| Socialite | II, III  | 16        | Nothing. It's in. Not for 2 players                                                              |
-| Boss      | II, III  | 13        | Nothing. It's in                                                                                 |
-| Spymaster | II, III  | 12        | Nothing. It's in                                                                                 |
-| Machine   | III      | 7         | Nothing. It's in                                                                                 |
-| Herald    | III      | 15        | Nothing. It's in                                                                                 |
+| Fate      | Acts     | Kit cards | What it needs that the engine lacks |
+| --------- | -------- | --------- | ----------------------------------- |
+| Councilor | I to III | 27        | Nothing. It's in                    |
+| Radical   | I to III | 26        | Nothing. It's in                    |
+| Socialite | II, III  | 16        | Nothing. It's in. Not for 2 players |
+| Boss      | II, III  | 13        | Nothing. It's in                    |
+| Spymaster | II, III  | 12        | Nothing. It's in                    |
+| Machine   | III      | 7         | Nothing. It's in                    |
+| Herald    | III      | 15        | Nothing. It's in                    |
 
 A card with two sides counts once per side.
 
