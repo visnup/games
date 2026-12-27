@@ -232,7 +232,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - A single game's menus say Original and New (beta), as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
    - A campaign's "Campaign Kit One (beta)" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates get a "Beyond the Reach & Halls of Power" switch.
 4. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
-5. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
+5. **Seven new Fates.** The Boss is in, behind `halls`, which the lobby doesn't offer yet. The other six come next, then the switch. Medium completes the Boss's Act II objective in 0.4% of its campaigns. Every card is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
 6. **Bots and online for the kits.** `WORTH` values and `fated` steps for the new Fates. `redeal` for Spies and Dance Partners. Refit the models, which have never seen the Fated Leaders. Lobby options, words, map tokens and card images.
    - The Schemer loses 7 to 10 points in either bot's hands. Nobody has found a rule that helps.
    - Medium never uses Emperor's Writ or Glass Diadem, or the Profiteer's Calculating. The Profiteer loses 2 to 6 points in Hard's hands.

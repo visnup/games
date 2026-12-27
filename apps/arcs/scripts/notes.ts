@@ -73,6 +73,11 @@ const KIT: Record<string, string[]> = {
   "Well of Empathy": ["F1403"],
   "Peace Dividends": ["F1510"],
   "Judge's Chosen": ["F2404"],
+  // the new Fates' objectives and laws, which `HALLS_CARDS` doesn't hold
+  "Boss - Act II objective": ["BO01B"],
+  Clashes: ["BO03"],
+  "Boss - Act III objective": ["BO09B"],
+  "The Mighty Do What they Will": ["BO10"],
 };
 const kit: Record<string, { name: string; text: string }> = {};
 for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^### /m).slice(1)) {
@@ -87,13 +92,14 @@ for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^##
         .replace(/ ?\*\*\*<THIS IS CHANGED!>\*\*\*/, "")
         .replace("[key][key]", "2 keys")
         .replace("[key]", "a key")
+        .replace("<HIT>", "hit")
         .replace("[hexagon]", "⬡")
         .replace("[arrowhead]", "▲")
         .replace("[crescent]", "☾"),
     )
     .map((x) => x.replace(/ \*?\(icons: [^)]*\)|\(icons: .*\)$/i, ""))
     .join("\n");
-  // the unfinished Fates after the kit repeat some names
+  // the new Fates after the kit repeat some names
   for (const id of KIT[name] ?? []) kit[id] ??= { name: name.replace("Govern the Imperial Reach — ", ""), text };
 }
 const missing = Object.values(KIT)

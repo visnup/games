@@ -542,6 +542,20 @@ The user ruled on two on 2026-12-26:
 - **The closest planet** is the next one around the ring of planets, past gates, thick borders, and out-of-play clusters.
 - **The number die** is the one in rule 2.5.12, which campaigns roll for Crises. It shows 1 to 6.
 
+## Beyond the Reach's new Fates
+
+A campaign made with `halls` deals Campaign Kit One's new Fates (`src/halls.ts`). It needs `kit`. The judges ruled on the questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards' words.
+
+The Boss:
+
+- **A Clash.** The Clasher rolls 1 die plus 1 for each of their agents on the card. Each Rival there rolls 1 for each of theirs. The Clasher picks whose agents their hits take. The Rivals' hits take only the Clasher's agents ("take a Rival agent as a Trophy, and vice versa").
+- **Where a Clash can happen.** Any card in the Court with the Clasher's agents, the Imperial Council included. Regents may take each other's agents as Trophies there. The engine offers no Clash on a card without Rival agents. The judge would allow one, but it does nothing, and the user ruled the same way on Abduct.
+- **Mob Captain.** Only the Rival who is securing rolls and takes hits ("Clash against them"). The Clash costs its holder nothing. A Rival who no longer has the most agents has still spent the action pip.
+- **Weapon icons.** Weapon resources and Weapon Guild cards, as War Profiteering counts them. The Mighty Do What they Will counts them for every player.
+- **Violent Rhetoric.** Its Crisis does nothing with no ambition marker Available. In the Court it lets a player declare Tyrant or Warlord with any card, a 1 included. It lets nobody declare who couldn't already ("with any card number").
+- **Retuck.** Mercenary Outfit and Data Eater say "retuck this", and nothing defines it. Kit Three prints both with "discard this". The engine discards them.
+- **Mercenary Outfit** still gives all the pips when someone has already seized the initiative. The seize does nothing.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:

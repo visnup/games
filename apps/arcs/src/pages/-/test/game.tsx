@@ -9,7 +9,7 @@ import { useHydrated } from "../../../components/hydrated";
 import { actName } from "../../../describe.ts";
 import { ENGINE } from "../../../stretches.ts";
 
-/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?kit` (Campaign Kit One), `?vaults` (the new Court deck), `?leaders`, `?artifacts` (with the new leaders and artifacts), `?politics=`, `?feature=` (a Politics card's id), `?lores=` (lore cards each), `?split` and `?card=` (a setup card's name) set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. `?speed=` is the Options menu's: fast, slow or off. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
+/** Medium bots in every seat play a game from `?seed=` (1 by default) and the board shows it, at `?at=` decisions or at the end. `?players=`, `?campaign`, `?kit` (Campaign Kit One), `?halls` (its new Fates), `?vaults` (the new Court deck), `?leaders`, `?artifacts` (with the new leaders and artifacts), `?politics=`, `?feature=` (a Politics card's id), `?lores=` (lore cards each), `?split` and `?card=` (a setup card's name) set it up as the lobby would. `?seat=` watches from that seat, as a person, for the boxes only a seated person sees, like a chapter's scoring. `?then=` plays on to that decision a moment after loading, as if others had picked: past a chapter's end, the seat sees its scoring. `?speed=` is the Options menu's: fast, slow or off. The longest run of picks for a setup stays in sessionStorage, so a reload replays it in place of the bots; `?fresh` plays the bots again. */
 export default function TestGame() {
   const { query, isReady } = useRouter();
   // the server renders no game: without a query, the router is ready on the client's first render and not on the server's
@@ -30,7 +30,8 @@ export default function TestGame() {
       seed: Number(query.seed ?? 1),
       bots: Array.from({ length: players }, () => "default" as const),
       campaign,
-      kit: campaign && on("kit"),
+      kit: campaign && (on("kit") || on("halls")),
+      halls: campaign && on("halls"),
       vaults: !campaign && on("vaults"),
       leaders: !campaign && (on("leaders") || on("artifacts")),
       artifacts: !campaign && on("artifacts"),
@@ -76,6 +77,7 @@ export default function TestGame() {
       seats: seated,
       campaign,
       kit: setup.kit,
+      halls: setup.halls,
       vaults: setup.vaults,
       leaders: setup.leaders,
       artifacts: setup.artifacts,

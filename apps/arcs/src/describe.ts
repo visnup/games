@@ -153,6 +153,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   scoring: (t) => ["Parade-Masters", `Score only first place in ${t.a}`],
   raid: ["Raid", "End the raid"],
   rob: ["Steal", "Steal nothing"],
+  propaganda: ["Steal or take a Weapon card", ""],
   trophies: (t, _, who) => [`Bloody Politics: ${t.n === 1 ? "an agent" : `${t.n} agents`} of ${who(t.owner)}`, ""],
   asking: ["Cordial Politics: who answers first?", ""],
   bribe: (t, _, who) => [`Cordial Politics: ${who(t.by)} takes ${t.n === 1 ? "your agent" : `your ${t.n} agents`}`, "Give nothing"],
@@ -188,6 +189,9 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
     return [`${GOLEMS[kind]} Golem`, ["Destroy nothing", "Repair nothing more", "Move no ships", "Gain nothing"][kind]];
   },
   liaison: ["Liaisons", "Gain nothing"],
+  mob: (t, g, who) => [`Mob Captain: ${who(t.by)} is securing ${courtTitle(g, g.court[t.card].card)}`, "Let them secure it"],
+  mug: (t) => [`Clash: ${t.hits} hit${t.hits === 1 ? "" : "s"} left`, ""],
+  surrender: ["Clash: who takes my agents?", ""],
   speakers: (_, g) => ["Stone-Speakers", (g as Campaign).kit ? "Don't roll the event die" : "Keep my turn"],
   ships: (t, _, who) => ["Requisition Ships", `Leave ${who(t.regents[0])}'s ships`],
   rebel: ["Becoming an Outlaw", "Place no Outlaw title"],
@@ -277,6 +281,8 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   captive: [/^(Return a Captive of .*?)(?: for (.*))?$/, "$1 for", "$2"],
   charm: /^(Discard .* to gain) (.*)$/,
   claim: /^(Claim) (.*)$/,
+  clash: /^(Clash at) (.*)$/,
+  mug: /^(Take an agent of) (.*)$/,
   clue: /^(Uncover a clue with) (.*)$/,
   cluster: /^(Cluster) (.*)$/,
   colors: /^(Take the Banner at) (.*)$/,
@@ -964,6 +970,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Harvest Blight at ${at(c.system)} for ${c.as}`;
     case "manipulate":
       return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : " and give it back"}`;
+    case "clash":
+      return `Clash at ${court(c.card)}`;
+    case "ambush":
+      return "Clash first";
+    case "mug":
+      return `Take an agent of ${who(c.of)}`;
+    case "surrender":
+      return `${who(c.to)} takes an agent`;
     case "pacify":
       return "Pacify the damaged ships where I rule";
     case "worship":
@@ -1113,6 +1127,7 @@ const SAID: Partial<Record<Choice["kind"], string>> = {
   repair: "repairs",
   tax: "taxes",
   secure: "secures",
+  clash: "clashes",
   ransack: "secures",
   lead: "declares",
   declare: "declares",
@@ -1176,7 +1191,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)

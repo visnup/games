@@ -40,7 +40,7 @@ Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, 
 | Councilor | I to III | 27        | Policy changes by Summit deal, policy regimes, its own Imperial Council                                 |
 | Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources        |
 | Socialite | II, III  | 16        | Swaps through the Grand Ball, Spotlight and Partner tokens, passing cards in cleanup. Not for 2 players |
-| Boss      | II, III  | 13        | Clashes over Court cards, Weapon icons that count for Tyrant                                            |
+| Boss      | II, III  | 13        | Nothing. It's in                                                                                        |
 | Spymaster | II, III  | 12        | Spies on Rivals' Guild cards, which lose their suit                                                     |
 | Machine   | III      | 7         | Cards tucked for new Machine action cards, an extra action on others' plays                             |
 | Herald    | III      | 15        | Forced declarations, Guild cards handed out by an edict                                                 |
@@ -56,7 +56,7 @@ A ruling settles each before its card goes in. `rules/kit-three.md` notes smalle
 - The Machine's objective advances 3 for each Expand. Machine Age says 2.
 - The Socialite's Act III objective asks for 3 or more Spotlights, then for 5 or more. The first follows from the second. The cards don't say which counts at which player count.
 - The Herald's setup carries a designer's note: "Might not be workable in phsyical game".
-- Mercenary Outfit and Data Eater, in the Boss's set, say "retuck this". Nothing defines retuck.
+- Mercenary Outfit and Data Eater, in the Boss's set, say "retuck this". Nothing defines retuck. Kit Three prints the same two cards with "discard this", and the engine follows it.
 - The Boss's cards share the Founder's ids (`F2`), and the Radical's ids differ between the PDF and the Tabletop Simulator sheet.
 - In Kit Three, the Edenlord places an "Edenguard marker". The kit prints no such marker, and the Edenlord's rules card is titled "Evergreen Vaults".
 - The Profiteer names the "Weapons Cartel" and a "War Profiteering marker". The kit prints a "Weapon Cartel", and War Profiteering only as a rules card.

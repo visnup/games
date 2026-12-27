@@ -160,14 +160,18 @@ const PIECES = new RegExp(
     .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic|(?<=\\d )gate)s?\\b|(?:(?<=^Build )a|^A) (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
-/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none, and the CDN doesn't have the new Court deck's, the artifacts', their leaders', the Fated Leaders' support cards', the Politics cards' or the Reach Features'. */
+/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none, and the CDN doesn't have the new Court deck's, the artifacts', their leaders', the Fated Leaders' support cards', the Politics cards', the Reach Features' or the new Fates'. */
 export const cardImage = (c: { id: string; print?: string }) =>
-  c.id.startsWith("FAITH") ? undefined : /^(K[AC]|FL)|^LEAD(1[7-9]|2)|^[a-z]/.test(c.id) ? kitImage(c.id) : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
+  c.id.startsWith("FAITH")
+    ? undefined
+    : /^(K[AC]|FL|BO)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
+      ? kitImage(c.id)
+      : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
 
 /** A card's face as Campaign Kit One reprints it, by the id of the card it replaces. Buried Giant's CDN doesn't have these. */
 export const kitImage = (id: string) => `/kit/${id}.webp`;
 
-/** A Fate's card, `F1` to `F24`. */
+/** A Fate's card. */
 export const fateImage = (fate: string) => cardImage({ id: `FATE${fate.slice(1).padStart(2, "0")}` });
 
 /** Each Fate's Objective cards by number, ending with Act III's. */
@@ -177,7 +181,10 @@ const OBJECTIVE_CARDS = [
   [1701], [1801], [1901], [2001], [2101], [2201], [2301], [2401],
 ]; // prettier-ignore
 
-export const objectiveImage = (fate: string, era: number) => cardImage({ id: `F${OBJECTIVE_CARDS[Number(fate.slice(1)) - 1].at(era - 4)}B` });
+/** The new Fates' Objective cards, the same way. */
+const NEW_OBJECTIVES: Record<string, string[]> = { F28: ["BO01", "BO09"] };
+
+export const objectiveImage = (fate: string, era: number) => cardImage({ id: `${NEW_OBJECTIVES[fate]?.at(era - 4) ?? `F${OBJECTIVE_CARDS[Number(fate.slice(1)) - 1].at(era - 4)}`}B` });
 
 /** A Court card's suit, or the Vox icon. */
 export const CourtSuit = ({ suit, className }: { suit?: string; className: string }) => (suit ? <Resource r={suit} className={className} /> : <Icon name="vox" color="#ddd" className={className} />);

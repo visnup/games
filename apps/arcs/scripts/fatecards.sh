@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Cuts the new Fates' cards out of Campaign Kit One's Tabletop Simulator sheets into public/kit: a card by its Fate's code and number,
+# an objective with a B after it, and the Fate card itself as FATE25.webp and on. `NEW_FATES` and `HALLS_CARDS` use the same ids.
+# bash scripts/fatecards.sh ".../Campaign Kit One/TTS Assets"
+set -euo pipefail
+sheets=$1
+cd "$(dirname "$0")/.."
+# cut SHEET CELL NAME: 7 across, 744×1039 each
+cut() { cwebp -quiet -q 80 -crop $(($2 % 7 * 744 + 1)) $(($2 / 7 * 1039 + 1)) 742 1036 "$sheets/$1.jpg" -o "public/kit/$3.webp"; }
+# fate CELL ID: 4 across, 827×1417 each
+fate() { cwebp -quiet -q 80 -crop $(($1 % 4 * 827 + 38)) $(($1 / 4 * 1417 + 36)) 750 1342 "$sheets/Fate Cards.jpg" -o "public/kit/FATE$2.webp"; }
+fate 4 28
+for n in 2 3 5 10; do cut Boss $((n - 1)) "BO$(printf %02d "$n")"; done
+cut "Boss Backs" 0 BO01B
+cut "Boss Backs" 8 BO09B
