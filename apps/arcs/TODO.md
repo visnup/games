@@ -85,7 +85,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).
    - Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
    - Add the Flagships' screen prints. Each player color has its own design, and we have a photo of only the pink one. arcs_tts has none: its ships are plain tints, and its miniatures are 3D models.
-   - Show each player's played cards to the right of their board, in place of the shared played area. The user asked on 2026-12-25. A phone has no room beside a board, so it needs its own layout. Next: mock up both, and show the user before building.
+   - Maybe mark the card that led. Only the crown by a player's name shows who led now. The user wants to see it running first (2026-12-26).
    - Auto-zoom the map to the decision. When a decision lights systems, fit them. When it lights none, fit the whole map.
    - More decisions on the play area, where they take effect, as moves, battles and Court cards are.
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
