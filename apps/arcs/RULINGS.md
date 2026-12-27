@@ -67,7 +67,7 @@ Readings of lore cards that meet. A judge that saw only the published texts rule
 - No ruling covers this one: when a system has two starports and one has built, the engine takes the one that leaves as the one that built.
 - The attacker picks dice after Predictive Sensors' moves, with or without Railgun Arrays ("before the attacker collects dice").
 - Cloud Cities: the player picks which slot's resource pays. The rest stay where they are (FAQ on 9.2.1: "Can I rearrange resources when I lose a resource? No, only when gaining.").
-- Seeker Torpedoes and Empath's Vision: the attacker orders them (rule 22.1.2). The engine always resolves Vision first and doesn't offer the choice.
+- Empath's Vision, Seeker Torpedoes, Skirmishers, Hunter Squads and Tricky: the attacker orders the ones that apply (rule 22.1.2). Its FAQ names "After rolling dice in battle: Skirmishers and Empath's Vision". Each card rerolls once. Two cards may reroll the same die.
 
 Two readings from the rules, after a player's feedback on 2026-12-23:
 
@@ -722,7 +722,7 @@ The second audit added these readings. Nobody has confirmed them:
 
 - A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row (F402: "a card in the Court with no agents").
 - Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above. A forced deal offers only board-slot resources and Merchant League's, and a protected card's price is 0.
-- Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice (the user ruled 2026-12-21). The Chosen builds their own ships at the Judge's Flagship, up to 2 a turn there, apart from their own Ship Crane. With Control Array the Chosen taxes any city in the cluster and gains the resource. Slipstream Drive is once in each player's own Prelude. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
+- Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice (the user ruled 2026-12-21). The Chosen builds their own ships at the Judge's Flagship, up to 2 a turn there, apart from their own Ship Crane. With Control Array the Chosen taxes any city in the cluster and gains the resource. The Judge's Slipstream Drive has its own reading, 2026-12-27. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
 - The Green Vault's resources, once the card changes hands or is scrapped, stay in the old holder's Captives unfrozen (card FAQ: "still Captives, but they are no longer frozen"). They still count toward Tyrant, and toward Tycoon as resources (6.2.1). A steal outside battle can take them. A raid can't: the Captives box has no raid cost (7.7.5). Discards like Outrage reach them, and Transfer Asset can give them. They return to the supply when Tyrant scores (6.2.2.1). The Vault comes out only in the third act, so no Intermission follows. Their holder may spend them in a Prelude (the user ruled 2026-12-21).
 
 ## Readings from the texts, 2026-12-24
@@ -735,19 +735,19 @@ The user confirmed these on 2026-12-24:
 ## Readings from the texts, 2026-12-27
 
 - A player short of ships for Mass Uprising or Gatekeepers places all they have, 1 to a system, in the systems they pick (22.3.4: "do the maximum possible"; 22.1.2: "the player taking their turn chooses their order"). BC26 says "place 1 ship in each system of that cluster", and BC08 says "place 1 ship in each gate". Neither says which systems go without.
+- The Judge's Chosen may use both Slipstream Drives in one turn, their own and the Judge's, once each. The texts leave this open. The user ruled yes for now. The Judge's Drive moves the Judge's Flagship alone, or other ships from its system.
+- A spent Golem can't go on a Rival's Pirate Hoard. The FAQ on 9.3.1 says a card's slots are "reserved only for those resources". The Golems FAQ says "Are Golems resources? Nope!" With no empty slot or Golem Hearth among the Rivals, the spender keeps it.
+- A Cartel's Prelude steals 1 resource even when the player's board is full. The resource may go on the player's Pirate Hoard.
 
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.
 
-- Seeker Torpedoes and Empath's Vision, both held by the attacker: the engine resolves Vision first and doesn't let the attacker order them (rule 22.1.2).
-
-The rest are campaign rules:
+These are campaign rules:
 
 - A Summit deal among three or more players (rule 17.2.2: "with any players").
 - Once the Green Vault leaves its holder, steals outside battle and Transfer Asset reach its resources, from the 2026-12-21 reading above.
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
-- The Chosen's Slipstream Drive on the Judge's Flagship, from the 2026-12-21 reading above.
 - Cards that hold resources have slots for them (rule 9.3.1).
 - In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.

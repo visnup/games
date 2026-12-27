@@ -919,7 +919,7 @@ Object.assign(TRY, {
     const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
     if (open(f.system)) return;
     const dist = hops(c, open);
-    return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
+    return best(d, "slipstream", (o) => (o.by === undefined && dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
   /**
    * A kept Magnate in Act II declares at every lead for Merchant League's 2 resources, and takes them of the type without its Monopoly that it has most of. It secures the Council when it holds more than half of such a type, so the Edict gives it the Monopoly.
@@ -995,7 +995,7 @@ Object.assign(TRY, {
     const f = c.flagship[d.seat];
     if (c.era !== 2 || c.hammers >= 6 || !f) return;
     const dist = hops(c, (s) => c.fragments.includes(s) && !c.controls(s, d.seat));
-    return best(d, "slipstream", (o) => (dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
+    return best(d, "slipstream", (o) => (o.by === undefined && dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
   },
   /**
    * Campaign Kit One's Founder, who becomes an Outlaw only by declaring, also leaves in Act I's second chapter. With

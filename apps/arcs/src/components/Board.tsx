@@ -910,7 +910,7 @@ const togo = (g: Campaign, seat: number) => (g.objective[seat] ? `${g.objective[
 
 /** Whether a battle's dice lie on the map as they fell: while they're rerolled, then while their hits land. */
 const resting = ({ game: { battle }, decision: d }: { game: Game; decision: Decision | null }) =>
-  !!battle && !!d && (d.options.some((c) => c.kind === "reroll" || c.kind === "torpedo") || (!!battle.rolled && hitting(d)));
+  !!battle && !!d && (d.options.some((c) => c.kind === "reroll" || c.kind === "torpedo" || c.kind === "recast") || (!!battle.rolled && hitting(d)));
 
 /** `text` with each seat's name in its color. */
 function Named({ text, players, who }: { text: string; players: number; who: (s: number) => string }) {

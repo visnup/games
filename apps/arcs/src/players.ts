@@ -777,6 +777,10 @@ export const STEPS = {
   torpedo(g, d) {
     return best(d, "torpedo", (c) => (c.dice.every((k, f) => f === 5 || !k) ? c.dice[5] : null));
   },
+  /** Empath's Vision before a card that rerolls fewer dice. */
+  recast(g, d) {
+    return best(d, "recast", (c) => +(c.card === "L19"));
+  },
   /** Stop whatever else a card offers. */
   stop(g, d) {
     return best(d, "stop", () => 0);
@@ -852,6 +856,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   ambition: ["declare"],
   gain: ["gain"],
   torpedo: ["torpedo"],
+  recast: ["recast"],
   stop: ["stop"],
   rest: ["prune"],
 };

@@ -215,7 +215,7 @@ export type CampaignChoice =
   | { kind: "upgrade"; slot: number; armor: boolean; piece: "city" | "starport" }
   | { kind: "refit"; slot: number; armor: boolean }
   | { kind: "salve"; owner: number; system: number }
-  | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true] }
+  | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; by?: number }
   | { kind: "collect"; board: boolean }
   | { kind: "calm"; resource: Resource }
   | { kind: "enlist" }
@@ -478,7 +478,7 @@ export type CampaignTask =
   | { t: "shelf"; seat: number }
   | { t: "storms"; seat: number }
   | { t: "vow"; seat: number; left: number; safe: number[] }
-  | { t: "break"; seat: number; system: number; slots: (number | null)[] }
+  | { t: "break"; seat: number; system: number; slots: (number | null)[]; owner?: number }
   | { t: "precede"; seat: number; redeemer: number }
   | { t: "hosts"; seat: number; left: number; ships: number[]; agents: number[] }
   | { t: "cartel"; seat: number }
@@ -656,7 +656,7 @@ export class Campaign extends Game {
   judgedCraned = 0;
   slipped = false;
   rode = false;
-  /** Whether the hop under way is Slipstream Drive's own move. */
+  /** Whether the hop under way is Slipstream Drive's own move, by the last of `turn.drives`. */
   drive = false;
   /** In a Catapult move's options, whether the Flagship is among the ships moving. */
   riding: boolean | null = null;
@@ -1274,7 +1274,7 @@ export class Campaign extends Game {
     else if (slot === SYMPATHY) this.sympathy--;
     else if (slot >= TRUST) this.trust.splice(slot - TRUST, 1);
     else this.hoard.splice(slot - HOARD, 1);
-    this.log?.(`${seat} steals ${r}`);
+    this.log?.(`${seat} steals ${r} from ${from}`);
     if (this.knows(seat, "F1202")) this.stack.push({ t: "stow", seat, r, to: "hoard" });
     else this.hold(seat, r);
   }
@@ -2854,6 +2854,8 @@ export class Campaign extends Game {
     const cap = this.cap?.judged;
     const fleets = this.judgedFleets(from, o, cap ? cap[0] : this.fresh[from][o], cap ? cap[1] : this.damaged[from][o], cap ? !!cap[2] : true);
     for (let i = start, end = out.length; i < end; i++) for (const judged of fleets) out.push({ ...(out[i] as Of<"move">), judged });
+    // a Catapult keeps moving the Judge's ships with none of the Chosen's
+    if (cap) for (const to of this.adj[from]) for (const judged of fleets) out.push({ kind: "move", from, to, fresh: 0, damaged: 0, judged });
   }
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: [number, number][] | null = null) {
     const fleets: [number, [number, number, true?]][] = [];
@@ -2888,8 +2890,8 @@ export class Campaign extends Game {
       if (["catapult", "sprint"].includes(this.stack.at(-1)!.t)) this.stack.pop();
       this.breach(c.to);
       this.stack.push({ t: "catapult", seat, at: TWISTED, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint: null, flagship: !!c.flagship });
-      if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used });
-      else if (used.length) this.smash(seat, c.from, used[0]);
+      if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used, ...(this.drive && { owner: this.turn!.drives!.at(-1)! }) });
+      else if (used.length) this.smash(used[0] === null ? this.turn!.drives!.at(-1)! : seat, c.from, used[0]);
       return;
     }
     const top = this.stack.at(-1);
@@ -2907,19 +2909,18 @@ export class Campaign extends Game {
       if (b?.kind !== "starport") return;
       if (b.owner === seat || (b.owner === this.F ? this.uses(seat, s) : b.owner < this.n && overdrive)) out.push(i);
     });
-    const f = this.flagship[seat];
-    if (this.drive && f?.system === s && f.upgrades[SLIPSTREAM]) out.push(null);
+    if (this.drive) out.push(null);
     return out;
   }
-  /** Breaking Gates: destroys starport `slot` in `s`, or with null the Flagship's Slipstream Drive and its Armor, as no one's Trophy. */
-  smash(seat: number, s: number, slot: number | null) {
+  /** Breaking Gates: destroys starport `slot` in `s`, or with null `owner`'s Slipstream Drive and its Armor, as no one's Trophy. */
+  smash(owner: number, s: number, slot: number | null) {
     if (slot !== null) {
       this.restore(this.buildings[s][slot]!.owner, STARPORT);
       return this.raze(s, slot);
     }
-    const f = this.flagship[seat]!;
+    const f = this.flagship[owner]!;
     for (const part of [f.upgrades, f.armor]) {
-      if (part[SLIPSTREAM]) this.restore(seat, PIECE[part[SLIPSTREAM].kind]);
+      if (part[SLIPSTREAM]) this.restore(owner, PIECE[part[SLIPSTREAM].kind]);
       part[SLIPSTREAM] = null;
     }
   }
@@ -5072,17 +5073,20 @@ export class Campaign extends Game {
       case "slipstream": {
         const seat = this.turn!.seat;
         this.turn!.preludes++;
-        [this.slipped, this.rode] = [true, false];
-        const move = { kind: "move" as const, from: this.flagship[seat]!.system, to: c.to, fresh: c.fresh, damaged: c.damaged, ...(c.imperial && { imperial: c.imperial }), ...(c.judged && { judged: c.judged }) };
+        this.rode = false;
+        const owner = c.by ?? seat;
+        if (owner === seat) this.slipped = true;
+        this.turn!.drives = [...(this.turn!.drives ?? []), owner];
+        const move = { kind: "move" as const, from: this.flagship[owner]!.system, to: c.to, fresh: c.fresh, damaged: c.damaged, ...(c.imperial && { imperial: c.imperial }), ...(c.judged && { judged: c.judged }) };
         this.drive = true;
         this.hop(seat, c.flagship ? { ...move, flagship: true } : move, true, 0);
         this.drive = false;
         return;
       }
       case "break": {
-        const { seat, system } = t as Extract<Task, { t: "break" }>;
+        const { seat, system, owner = seat } = t as Extract<Task, { t: "break" }>;
         this.stack.pop();
-        return this.smash(seat, system, c.slot);
+        return this.smash(owner, system, c.slot);
       }
       case "precede": {
         const { redeemer } = t as Extract<Task, { t: "precede" }>;
@@ -6701,11 +6705,41 @@ export class Campaign extends Game {
     if (this.court[i]) this.courts.push({ card: this.court[i].card, fief: this.relay });
     this.relay = null;
   }
+  /** Slipstream Drive: a Catapult move of `owner`'s Flagship alone, or of other ships from it. The Judge's Chosen uses the Judge's too, and each Drive moves once a turn. */
+  slips(seat: number, owner: number, out: Choice[]) {
+    const f = this.flagship[owner];
+    const own = owner === seat;
+    if (!f?.upgrades[SLIPSTREAM] || (own ? this.slipped : this.turn!.drives?.includes(owner))) return;
+    const s = f.system;
+    const o = this.judge(seat);
+    const by = own ? {} : { by: owner };
+    // the Chosen's own Flagship is another ship at the Judge's
+    const rider = !own && this.aboard(s, seat);
+    const fleets = o < 0 ? [] : this.judgedFleets(s, o, this.fresh[s][o] - +!own, this.damaged[s][o], own);
+    for (const to of this.adj[s]) {
+      out.push(own ? { kind: "slipstream", to, fresh: 1, damaged: 0, flagship: true } : { kind: "slipstream", to, fresh: 0, damaged: 0, flagship: false, judged: [1, 0, true], ...by });
+      const start = out.length;
+      for (let i = 0; i <= this.loose(s, seat); i++)
+        for (let j = 0; j <= this.damaged[s][seat]; j++) {
+          if (i || j) out.push({ kind: "slipstream", to, fresh: i, damaged: j, flagship: false, ...by });
+          if (rider) out.push({ kind: "slipstream", to, fresh: i + 1, damaged: j, flagship: true, ...by });
+        }
+      // Imperial ships go along under the Movement Law
+      if (this.regent[seat]) {
+        const free = this.ignores(seat, "movement");
+        for (let k = start, end = out.length; k < end; k++) {
+          const m = out[k] as Of<"slipstream">;
+          for (let a = 0; a <= this.fresh[s][this.E]; a++) for (let b = 0; b <= this.damaged[s][this.E] && (free || a + b <= m.fresh + m.damaged); b++) if (a || b) out.push({ ...m, imperial: [a, b] });
+        }
+      }
+      for (let k = start, end = out.length; k < end; k++) for (const judged of fleets) out.push({ ...(out[k] as Of<"slipstream">), judged });
+      for (const judged of fleets) out.push({ kind: "slipstream", to, fresh: 0, damaged: 0, flagship: false, judged, ...by });
+    }
+  }
   preludes(seat: number): Choice[] {
     const out = super.preludes(seat);
     // Golem Actions
     this.golems.forEach((g, golem) => g.seat === seat && g.awake && out.push({ kind: "golem", golem }));
-    // Slipstream Drive: a Catapult move of the Flagship alone, or of other ships from it
     const f = this.flagship[seat];
     // Pilgrims: each moves once a turn, into a system the Pathfinder controls or their Flagship is in
     if (this.era === 3 && this.fate[seat] === "F9")
@@ -6741,26 +6775,8 @@ export class Campaign extends Game {
     }
     // Uncovering Clues
     if (!this.kit) this.uncoverable(seat, out);
-    if (f?.upgrades[SLIPSTREAM] && !this.slipped)
-      for (const to of this.adj[f.system]) {
-        out.push({ kind: "slipstream", to, fresh: 1, damaged: 0, flagship: true });
-        for (let i = 0; i <= this.loose(f.system, seat); i++)
-          for (let j = 0; j <= this.damaged[f.system][seat]; j++) {
-            if (!i && !j) continue;
-            const start = out.length;
-            out.push({ kind: "slipstream", to, fresh: i, damaged: j, flagship: false });
-            // Imperial ships go along under the Movement Law
-            if (this.regent[seat]) {
-              const free = this.ignores(seat, "movement");
-              for (let a = 0; a <= this.fresh[f.system][this.E]; a++)
-                for (let b = 0; b <= this.damaged[f.system][this.E] && (free || a + b <= i + j); b++) if (a || b) out.push({ kind: "slipstream", to, fresh: i, damaged: j, flagship: false, imperial: [a, b] });
-            }
-            const o = this.judge(seat);
-            if (o >= 0)
-              for (let k = start, end = out.length; k < end; k++)
-                for (const judged of this.judgedFleets(f.system, o, this.fresh[f.system][o], this.damaged[f.system][o])) out.push({ ...(out[k] as Of<"slipstream">), judged });
-          }
-      }
+    this.slips(seat, seat, out);
+    if (this.judge(seat) >= 0) this.slips(seat, this.judge(seat), out);
     const p = this.players[seat];
     for (const { id } of p.guild) {
       if (this.turn!.secured.includes(id)) continue;
@@ -6799,7 +6815,7 @@ export class Campaign extends Game {
     if (ARMS.includes(c.card)) {
       const gained = Math.min(c.count!, this.supply.weapon);
       this.drop(seat, c.card);
-      for (let i = 0; i < gained; i++) this.gain(seat, "weapon");
+      if (gained) this.award(seat, ["weapon"], gained);
       if (c.count! > gained) this.stack.push({ t: "rob", seat, what: "weapon", n: c.count! - gained, optional: false });
       return;
     }
@@ -7896,8 +7912,9 @@ export class Campaign extends Game {
     }
     grand.forEach(([a, b], seat) => {
       if (!a && !b) return;
-      this.players[seat].power += GRAND[chapter - 1][a && b ? 1 : 0];
-      this.log?.(`${seat} fulfills ${a && b ? "both grand ambitions" : "a grand ambition"}`);
+      const power = GRAND[chapter - 1][a && b ? 1 : 0];
+      this.players[seat].power += power;
+      this.log?.(`${seat} fulfills ${a && b ? "both grand ambitions" : "a grand ambition"} for ${power} Power`);
       // the Magnate scraps 1 Monopoly of their choice
       const held = this.fate[seat] === "F3" ? RESOURCES.flatMap((_, i) => (this.monopolies[i] === seat ? [i] : [])) : [];
       if (held.length === 1) this.riches(seat, held[0]);

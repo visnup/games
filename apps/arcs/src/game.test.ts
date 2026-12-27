@@ -869,7 +869,7 @@ test("Silver-Tongues steal a Guild card or resource; Sworn Guardians protect all
   g.apply({ kind: "take", from: 1, card: 0 });
   assert.deepEqual(ids(g.players[0]), []);
   assert.equal(g.courtDeck.at(-1)!.id, "BC22");
-  assert.deepEqual(lines, ["0 steals BC22", "BC22 is buried"]);
+  assert.deepEqual(lines, ["0 steals BC22 from 1", "BC22 is buried"]);
 });
 
 test("Elder Broker: Trade swaps with a Rival city you control, and its Prelude gains Material, Fuel and Weapon", () => {
@@ -2240,4 +2240,26 @@ test("L28 Tycoon's Charm: while Tycoon is declared, discard Material and Fuel to
   g.players[0].agents = 7;
   g.apply({ kind: "prelude", card: "L28", clear: true });
   assert.deepEqual([g.players[0].lore, g.players[0].outrage, g.players[0].agents], [[], ["relic"], 9]);
+});
+
+test("the log says what a card gave, whom it came from and what a leader discards", () => {
+  const g = blank(3);
+  const lines: string[] = [];
+  g.log = (line) => lines.push(line);
+  give(g, 0, "BC23");
+  g.supply.fuel = 0;
+  prelude(g, 0);
+  g.prelude(0, { kind: "prelude", card: "BC23" });
+  assert.deepEqual(lines.splice(0), ["0 uses BC23", "0 gains no fuel: supply empty", "0 gains 1 material and 1 weapon"]);
+  g.outrage(1, "relic", null);
+  g.outrage(1, "relic", null);
+  assert.deepEqual(lines.splice(0), ["1 provokes relic outrage", "1 provokes relic outrage again"]);
+  leads(g, 2, "LEAD03");
+  g.players[2].slots = ["fuel", "fuel", "relic", null, null, null];
+  g.clean("tycoon");
+  assert.deepEqual([lines.splice(0), g.supply.fuel], [["2 discards 2 fuel to LEAD03"], 2]);
+  turn(g, 2);
+  g.turn!.mode = "copy";
+  g.attuned(2, true);
+  assert.deepEqual(lines, ["2 gains 1 fuel from LEAD03"]);
 });

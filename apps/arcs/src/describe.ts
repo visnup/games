@@ -177,6 +177,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   declare: ["Declare an ambition?", "Declare nothing"],
   uprising: ["Mass Uprising: choose a cluster", ""],
   landing: (t, g) => [`Place a ship in which systems? ${g.players[t.seat].ships} left`, ""],
+  recasts: ["Which card rerolls dice first?", ""],
   farseers: ["Farseers", "Swap nothing"],
   toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
   spreads: ["Outrage Spreads", "Choose no Outrage"],
@@ -438,6 +439,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   reprisal: /^(Reprisal in) (.*)$/,
   requisition: /^(.* Imperial ship at) (.*)$/,
   resolve: /^(Resolve) (.*)$/,
+  recast: /^(Reroll with) (.*)$/,
   revolt: /^(Incite revolt at) (.*)$/,
   rifles: /^(Fire rifles from .* in) (.*)$/,
   rumor: /^(Investigate the rumor at) (.*)$/,
@@ -903,6 +905,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Play an event card${g.events || g.tucked !== null ? ", for no actions" : ""}`;
     case "summit":
       return "Call a Summit";
+    case "recast":
+      return `Reroll with ${courtName(c.card) ?? CAMPAIGN_CARDS.get(c.card)?.name ?? cardTitle(c.card)}`;
     case "resolve":
       return `Resolve the ${c.what === "crises" ? "Crises" : "Edicts"}`;
     case "loot":
@@ -1178,7 +1182,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "salve":
       return `Repair ${who(c.owner)}'s ship at ${at(c.system)}`;
     case "slipstream":
-      return `Slipstream ${c.flagship ? "my Flagship" : ships(c)} to ${at(c.to)}`;
+      return `Slipstream ${c.flagship && c.by === undefined ? "my Flagship" : ships(c)} to ${at(c.to)}${c.by === undefined ? "" : ` with ${who(c.by)}'s Drive`}`;
     case "collect":
       return c.board ? "Take it from their board" : "Take it from the supply";
     case "calm":
@@ -1399,6 +1403,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
       / (reveals|draws|with) (\d)([A-Z][a-z]+)$/,
       (_, verb, number, suit) => ` ${verb} ${number} ${([...SUITS, "zeal", "wisdom", "introspection"] as const).find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`,
     )
+    .replace(/( steals .*) from (\d)$/, (_, what, seat) => `${what} from ${who(+seat)}`)
     .replace(/(agents?) of (\d)/, (_, agents, seat) => `${agents} of ${who(+seat)}`)
     .replace(/the Vaults's city/, "the Vault")
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")

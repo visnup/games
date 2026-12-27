@@ -9,6 +9,7 @@ import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FAITH, FATE_CARDS, LIAISONS, LORE_COURT
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
+import { court, turn } from "./test.ts";
 
 /** Every Fate's Edicts at once, as if none changed what the next one does. */
 const fateEdicts = (g: Campaign) => EDICTS.filter((k) => k > 3).flatMap((k) => g.edict(k));
@@ -5902,4 +5903,75 @@ test("the log counts ships repaired and agents captured", () => {
   assert.equal(say("1 repairs 2 ships at 1.1", who), "Teal repairs 2 ships at 1 weapon");
   assert.equal(say("1 repairs ship at 1.1", who), "Teal repairs a ship at 1 weapon");
   assert.equal(say("0 captures 2 agents of 1", who), "Red captures 2 agents of Teal");
+});
+
+test("F2404 Judge's Chosen: uses the Judge's Slipstream Drive and their own, once each a turn", () => {
+  // F2404 FAQ: "You could use their Flagship to build ships, Catapult move". The user ruled 2026-12-27: each Drive once a turn
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F24";
+  g.thirdSetup(0);
+  g.chosen = 1;
+  g.regent.fill(false);
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+  const drive = () => ({ system: 1, upgrades: [port(), null, null, null, null, null], armor: Array(6).fill(null) });
+  g.flagship[0] = drive();
+  g.flagship[1] = { ...drive(), system: 5 };
+  g.fresh[1] = g.fresh[1].map((_, o) => (o === 0 ? 2 : o === 1 ? 1 : 0));
+  g.fresh[5][1] = 1;
+  turn(g, 1);
+  g.turn!.prelude = true;
+  g.stack = [{ t: "act", seat: 1 }];
+  const slips = () => g.preludes(1).filter((c) => c.kind === "slipstream");
+  // the Judge's Drive moves their Flagship alone, or the ships beside it
+  const theirs = slips().filter((c) => c.by === 0 && c.to === 0);
+  assert.deepEqual(
+    theirs.map((c) => [c.fresh, c.judged ?? null]),
+    [
+      [0, [1, 0, true]],
+      [1, null],
+      [1, [1, 0]],
+      [0, [1, 0]],
+    ],
+  );
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  assert.equal(describe(g, 1, theirs[0], who), "Slipstream the Judge's Flagship to 1 gate with Red's Drive");
+  g.apply(theirs[0]);
+  // a Catapult: through the gate, with none of the Chosen's ships
+  const on = g.decision()!.options.find((c) => c.kind === "move" && c.to === 4);
+  assert.ok(on);
+  g.apply(on);
+  assert.deepEqual([g.flagship[0]!.system, g.flagship[1]!.system, g.fresh[1][0]], [4, 5, 1]);
+  g.stack = [{ t: "act", seat: 1 }];
+  assert.ok(slips().length && slips().every((c) => c.by === undefined));
+  g.apply(slips().find((c) => c.flagship && c.to === 4)!);
+  assert.equal(g.flagship[1]!.system, 4);
+  g.stack = [{ t: "act", seat: 1 }];
+  assert.deepEqual(slips(), []);
+});
+
+test("F1202 Pirate Hoard: a Cartel's Prelude steals with a full board, and the resource may go on the Hoard", () => {
+  // FAQ on 9.3.1: cards that hold resources "effectively 'have resource slots' reserved only for those resources"
+  const g = start();
+  const [p, q] = g.players;
+  p.lore = [...p.lore, "F1202"];
+  p.slots = p.slots.map(() => "fuel" as const);
+  p.guild.push(court("BC03"));
+  q.slots = q.slots.map((_, i) => (i ? null : "material"));
+  g.stack = [{ t: "rob", seat: 0, what: "material", n: 1, optional: false }];
+  g.apply(g.options(g.stack[0])!.find((c) => c.kind === "steal" && c.from === 1)!);
+  assert.equal(
+    g.decision()!.options.some((c) => c.kind === "stow" && c.card),
+    true,
+  );
+  g.apply({ kind: "stow", card: true });
+  assert.deepEqual([g.hoard, q.slots[0], p.slots.every((r) => r === "fuel")], [["material"], null, true]);
+});
+
+test("F505 Golems: a spent Golem never goes on a Rival's Pirate Hoard", () => {
+  // FAQ on 9.3.1: the Hoard's slots are "reserved only for those resources". Golems FAQ: "Are Golems resources? Nope!"
+  const g = start();
+  g.players[1].lore = [...g.players[1].lore, "F1202"];
+  for (const p of g.players) p.slots = p.slots.map(() => "fuel" as const);
+  assert.deepEqual(g.lodgings(0), []);
 });

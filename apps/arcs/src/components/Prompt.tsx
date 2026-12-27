@@ -255,6 +255,8 @@ export function Prompt({
       </>
     );
   const slips = Map.groupBy(of(options, "slipstream"), (o) => o.c.to);
+  // the Judge's Chosen has the Judge's Drive too
+  const drives = (o: { c: Of<"slipstream">; i: number }[]) => [...Map.groupBy(o, (x) => x.c.by)];
   const slip = at === null && to !== null && slips.get(to);
   if (slip)
     return (
@@ -264,7 +266,9 @@ export function Prompt({
             <WithIcons text={`Slipstream to ${place(to, game)}:`} />
           </h2>
         </div>
-        <Move key={`slip-${to}`} options={slip as unknown as { c: Of<"move">; i: number }[]} verb="Slipstream" choose={choose} />
+        {drives(slip).map(([by, options]) => (
+          <Move key={`slip-${to}-${by}`} options={options as unknown as { c: Of<"move">; i: number }[]} verb={by === undefined ? "Slipstream" : `Slipstream with ${who(by)}'s Drive`} choose={choose} />
+        ))}
       </>
     );
   const gate = onward(decision);
@@ -442,9 +446,10 @@ const SHIPS: [string, (c: Of<"move">) => number][] = [
   ["Damaged ships", (c) => c.damaged],
   ["Fresh Imperial ships", (c) => c.imperial?.[0] ?? 0],
   ["Damaged Imperial ships", (c) => c.imperial?.[1] ?? 0],
-  ["Fresh Judge's ships", (c) => c.judged?.[0] ?? 0],
+  ["Fresh Judge's ships", (c) => (c.judged ? c.judged[0] - +!!c.judged[2] : 0)],
   ["Damaged Judge's ships", (c) => c.judged?.[1] ?? 0],
   ["Flagship", (c) => +!!c.flagship],
+  ["Judge's Flagship", (c) => +!!c.judged?.[2]],
 ];
 /** A battle's dice, then whether a campaign's Imperial ships and the Judge's ships join. */
 const DICE: [string, (c: Of<"battle">) => number][] = [

@@ -145,6 +145,12 @@ test("L19 Empath's Vision, then Skirmishers: they reroll the dice as Vision left
   turn(g, 0);
   g.rng = dice(0, 0); // 2 hits
   act(g, { kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
+  // the FAQ on 22.1.2 has the player order "Skirmishers and Empath's Vision"
+  assert.deepEqual(g.decision()!.options, [
+    { kind: "recast", card: "L19" },
+    { kind: "recast", card: "BC13" },
+  ]);
+  g.apply({ kind: "recast", card: "L19" });
   g.decision();
   g.rng = dice(3, 3); // 2 blanks
   g.apply({ kind: "reroll", hits: 2, blanks: 0 });
@@ -167,4 +173,51 @@ test("L10 Nurture taxes only our own cities, even with L20 Empath's Bond", () =>
     [{ kind: "nurture", system: y, slot: 0 }],
   );
   assert.ok(taxes(g, x, 0));
+});
+
+test("L19 Empath's Vision / L14 Seeker Torpedoes order: the attacker picks, and one die can be rerolled by both", () => {
+  // 22.1.2: "the player taking their turn chooses their order"
+  const start = () => {
+    const g = blank(3);
+    learns(g, 0, "L19", "L14");
+    g.markers[0].box = "empath";
+    g.fresh[x] = [2, 3, 0];
+    turn(g, 0);
+    g.rng = dice(5, 5); // 2 blanks
+    act(g, { kind: "battle", system: x, defender: 1, assault: 2, skirmish: 0, raid: 0 });
+    assert.deepEqual(g.decision()!.options, [
+      { kind: "recast", card: "L19" },
+      { kind: "recast", card: "L14" },
+    ]);
+    return g;
+  };
+  const blanks = (n: number): Choice => ({ kind: "torpedo", dice: [0, 0, 0, 0, 0, n] });
+  for (const card of ["L14", "L19"]) {
+    const g = start();
+    g.apply({ kind: "recast", card });
+    g.rng = dice(5, 5);
+    for (let k = 0; k < 2; k++) {
+      assert.deepEqual(g.decision()!.options, [blanks(0), blanks(1), blanks(2)], `${card} first, reroll ${k + 1}`);
+      if (k) g.rng = dice(4, 4);
+      g.apply(blanks(2));
+    }
+    assert.ok(!g.decision()?.options.some((c) => c.kind === "torpedo" || c.kind === "recast"));
+  }
+});
+
+test("L19 Empath's Vision after Skirmishers: it rerolls the dice as they left them", () => {
+  const g = blank(3);
+  learns(g, 0, "L19");
+  give(g, 0, "BC13");
+  g.players[0].slots[0] = "weapon";
+  g.markers[0].box = "empath";
+  g.fresh[x] = [2, 3, 0];
+  turn(g, 0);
+  g.rng = dice(3, 3); // 2 blanks
+  act(g, { kind: "battle", system: x, defender: 1, assault: 0, skirmish: 2, raid: 0 });
+  g.apply({ kind: "recast", card: "BC13" });
+  g.decision();
+  g.rng = dice(0, 0); // 2 hits
+  g.apply({ kind: "reroll", hits: 0, blanks: 2 });
+  assert.ok(g.decision()!.options.some((c) => c.kind === "reroll" && c.hits === 2 && c.blanks === 0));
 });

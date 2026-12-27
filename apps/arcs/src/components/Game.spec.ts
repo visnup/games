@@ -385,7 +385,7 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
 }
 
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
-  await page.goto("/-/test/game?campaign&seed=5&at=395&seat=2");
+  await page.goto("/-/test/game?campaign&seed=4&at=540&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
   await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

@@ -20,6 +20,7 @@ const PLACE: Placement[] = [
   { ships: 2, building: null },
 ];
 /** Tactical and Charismatic: on a Copy or Pivot, the action a leader may take before or after the main one. */
+const ATTUNED: Record<string, Resource> = { LEAD02: "psionic", LEAD03: "fuel", LEAD15: "weapon" };
 const PAIRS: Record<string, [Action, Action]> = { LEAD06: ["move", "battle"], LEAD07: ["influence", "secure"] };
 const copyOrPivot = (mode: Turn["mode"]) => mode === "copy" || mode === "pivot";
 /** Just and Violent: the ambition a leader scores second place for, at best. */
@@ -231,6 +232,7 @@ export type Choice =
   | { kind: "prune"; system: number; slot: number }
   | { kind: "rifles"; system: number; target: number; defender: number }
   | { kind: "torpedo"; dice: number[]; raid?: true }
+  | { kind: "recast"; card: string }
   | { kind: "mythic"; resource: Resource; cartel?: true }
   | { kind: "guide"; from: number; to: number; owner?: number; fresh?: number; damaged?: number; flagship?: true }
   | { kind: "martyr"; system: number; owner?: number; damaged?: true }
@@ -297,6 +299,8 @@ export type Task =
   | { t: "give"; seat: number }
   | { t: "reroll"; seat: number; max: number; hits: number; blanks: number; vision?: true }
   | { t: "rolled" }
+  /** The attacker orders the cards that reroll this roll (22.1.2). `hits` and `blanks` are the skirmish dice. */
+  | { t: "recasts"; seat: number; cards: string[]; hits: number; blanks: number; raid: number }
   | { t: "hits"; on: "attacker" | "ships" | "buildings"; n: number }
   | { t: "intercept"; rolled: boolean }
   | { t: "outrage" }
@@ -389,6 +393,8 @@ export type Turn = {
   doubled?: true;
   /** The last action, if it moved only the player's own ships. */
   went?: Of<"move">;
+  /** Whose Slipstream Drives it used, in order. */
+  drives?: number[];
   /** The resources held at the last Tycoon's Charm, which waits until they change. Bots that declined it played it forever. */
   charmed?: string;
   /** The Machine has had its action before this turn's. */
@@ -1091,6 +1097,15 @@ export class Game {
     this.supply[r]--;
     this.hold(seat, r);
   }
+  /** `seat` gains `k` of each of `rs`, and the log says how many the supply had. */
+  award(seat: number, rs: readonly Resource[], k = 1, from = "") {
+    const got = rs.flatMap((r) => {
+      const n = Math.min(k, this.supply[r]);
+      for (let i = 0; i < Math.max(n, 1); i++) this.gain(seat, r);
+      return n ? [`${n} ${r}`] : [];
+    });
+    if (got.length) this.log?.(`${seat} gains ${new Intl.ListFormat("en").format(got)}${from}`);
+  }
   /** Takes `r`, then lets the player rearrange their slots once any discards are done (rule 9.2.1). */
   hold(seat: number, r: Resource) {
     const p = this.players[seat];
@@ -1327,7 +1342,7 @@ export class Game {
     const r = this.loot(from, slot)!;
     if (slot < CRATES) this.players[from].slots[slot] = null;
     else this.uncrate(from, r);
-    this.log?.(`${seat} steals ${r}`);
+    this.log?.(`${seat} steals ${r} from ${from}`);
     this.hold(seat, r);
   }
   /** Shuffles `cards` into the Court deck. */
@@ -1339,7 +1354,7 @@ export class Game {
   /** Steals Guild card `i`. Stolen Sworn Guardians are buried. */
   pinch(seat: number, from: number, i: number) {
     const [card] = this.players[from].guild.splice(i, 1);
-    this.log?.(`${seat} steals ${card.id}`);
+    this.log?.(`${seat} steals ${card.id} from ${from}`);
     if (this.vaults && this.battle) (this.battle.stolen ??= []).push(card.id);
     if (SLIPPERY.includes(card.id)) this.shuffleIn(card);
     else if (card.id === "BC22") {
@@ -1534,12 +1549,13 @@ export class Game {
     this.courtDiscard.push(...p.guild.filter((c) => !keep(c)));
     p.guild = p.guild.filter(keep);
     if (this.vaults && this.has(p, "KC18")) this.drop(seat, "KC18");
-    if (!p.outrage.includes(r)) {
+    const again = p.outrage.includes(r);
+    if (!again) {
       p.outrage.push(r);
       if (p.agents) p.agents--;
       else (p.owed++, this.owing++);
     }
-    this.log?.(`${seat} provokes ${r} outrage`);
+    this.log?.(`${seat} provokes ${r} outrage${again ? " again" : ""}`);
     if (victim !== null) this.plunder(seat, victim);
   }
   /** Replaces Outrage placeholders with agents that entered their owners' supplies. */
@@ -2048,6 +2064,8 @@ export class Game {
       }
       case "learned":
         return t.cards.map((card): Choice => ({ kind: "draft", card }));
+      case "recasts":
+        return t.cards.length > 1 ? t.cards.map((card) => ({ kind: "recast", card })) : null;
       case "torpedo": {
         const counts = t.raid ? this.battle!.raided! : this.battle!.assault!;
         const out: Choice[] = [];
@@ -2500,6 +2518,7 @@ export class Game {
       case "KA08": {
         a.used = true;
         const m = this.markers[t.marker!];
+        this.log?.(`the ${m.first}/${m.second} marker on ${m.box} moves to KA08`);
         [m.box, m.on] = [null, a.id];
         return;
       }
@@ -2844,6 +2863,8 @@ export class Game {
         if (k) this.log?.(`${t.seat} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(s)}`);
         return;
       }
+      case "recasts":
+        return this.recast(t, t.cards[0]);
       case "vision":
         if (t.assault) this.torpedo({ kind: "torpedo", dice: t.assault });
         if (t.skirmish) this.shake({ kind: "reroll", hits: t.skirmish[0], blanks: t.skirmish[1] });
@@ -3192,6 +3213,11 @@ export class Game {
         this.players[c.to].guild.push(card);
         this.log?.(`${seat} gives ${card.id} to ${c.to}`);
         return;
+      }
+      case "recast": {
+        const task = t as Extract<Task, { t: "recasts" }>;
+        task.cards = task.cards.filter((card) => card !== c.card);
+        return this.recast(task, c.card);
       }
       case "torpedo": {
         this.stack.pop();
@@ -3562,7 +3588,7 @@ export class Game {
       const k = c.count!;
       const gained = Math.min(k, this.supply[r]);
       this.drop(seat, id);
-      for (let i = 0; i < gained; i++) this.gain(seat, r);
+      if (gained) this.award(seat, [r], gained);
       if (k > gained) this.stack.push({ t: "rob", seat, what: r, n: k - gained, optional: false });
     } else if (CARTELS[id]) {
       this.drop(seat, id);
@@ -3598,7 +3624,7 @@ export class Game {
       this.stack.push({ t: "rob", seat, what: "any", n: 1, optional: false });
     } else if (id === "BC23") {
       this.drop(seat, id);
-      for (const r of ["material", "fuel", "weapon"] as const) this.gain(seat, r);
+      this.award(seat, ["material", "fuel", "weapon"]);
     } else if (id === "BC24") {
       const r = p.slots[c.slot!]!;
       p.slots[c.slot!] = null;
@@ -3847,24 +3873,38 @@ export class Game {
     b.assault = counts;
     if (raided) b.raided = raided;
     this.stack.push({ t: "rolled" });
-    // Tricky: one reroll of raid dice, up to the types of resource the Corsair has
-    if (tricky && raid) {
-      const max = Math.min(raid, RESOURCES.filter((r) => this.owned(seat, r) > 0).length);
-      if (max) this.stack.push({ t: "torpedo", seat, max, raid: true });
-    }
-    const max = this.has(p, "BC13") && !b.cadre ? Math.min(skirmish, this.weapons(p)) : 0;
-    if (max) this.stack.push({ t: "reroll", seat, max, hits, blanks });
-    // Seeker Torpedoes
-    const torpedoes = seeker ? Math.min(assault, this.fresh[b.system][seat]) : 0;
-    if (torpedoes) this.stack.push({ t: "torpedo", seat, max: torpedoes });
-    const more = Math.min(assault, this.rerolls(seat));
-    if (more) this.stack.push({ t: "torpedo", seat, max: more });
+    const cards = [
+      vision && "L19",
+      seeker && this.fresh[b.system][seat] && assault && "L14",
+      assault && this.rerolls(seat) && "F107",
+      skirmish && this.has(p, "BC13") && !b.cadre && this.weapons(p) && "BC13",
+      tricky && raid && this.varied(seat) && "LEAD11",
+    ].filter((x) => typeof x === "string");
+    if (!cards.length) return;
+    const t: Extract<Task, { t: "recasts" }> = { t: "recasts", seat, cards, hits, blanks, raid };
+    if (cards.length > 1) this.stack.push(t);
+    else this.recast(t, cards[0]);
+  }
+  /** The types of resource `seat` has. */
+  varied(seat: number) {
+    return RESOURCES.filter((r) => this.owned(seat, r) > 0).length;
+  }
+  /** Asks `t.seat` which dice `card` rerolls. */
+  recast({ seat, hits, blanks, raid }: Extract<Task, { t: "recasts" }>, card: string) {
+    const b = this.battle!;
+    const skirmish = hits + blanks;
+    // Seeker Torpedoes and Hunter Squads
+    if (card === "L14") this.stack.push({ t: "torpedo", seat, max: Math.min(b.assaults, this.fresh[b.system][seat]) });
+    if (card === "F107") this.stack.push({ t: "torpedo", seat, max: Math.min(b.assaults, this.rerolls(seat)) });
+    if (card === "BC13") this.stack.push({ t: "reroll", seat, max: Math.min(skirmish, this.weapons(this.players[seat])), hits, blanks });
+    // Tricky
+    if (card === "LEAD11") this.stack.push({ t: "torpedo", seat, max: Math.min(raid, this.varied(seat)), raid: true });
     // Empath's Vision: any of each kind of die
-    if (!vision) return;
+    if (card !== "L19") return;
     this.stack.push({ t: "vision" });
     if (raid) this.stack.push({ t: "torpedo", seat, max: raid, raid: true, vision: true });
     if (skirmish) this.stack.push({ t: "reroll", seat, max: skirmish, hits, blanks, vision: true });
-    if (assault) this.stack.push({ t: "torpedo", seat, max: assault, vision: true });
+    if (b.assaults) this.stack.push({ t: "torpedo", seat, max: b.assaults, vision: true });
   }
   /** Rerolls the assault or raid dice `c` names. */
   torpedo(c: Of<"torpedo">) {
@@ -3885,9 +3925,9 @@ export class Game {
     let hits = 0;
     for (let i = 0; i < c.hits + c.blanks; i++) hits += DICE.skirmish[this.die("skirmish")].hit;
     roll.hit += hits - c.hits;
-    // Skirmishers still to come, after Empath's Vision
-    const next = this.stack.findLast((t) => t.t === "reroll");
-    if (next?.t !== "reroll") return;
+    // Skirmishers or Empath's Vision still to come
+    const next = this.stack.findLast((t) => t.t === "recasts");
+    if (next?.t !== "recasts") return;
     next.hits += hits - c.hits;
     next.blanks -= hits - c.hits;
   }
@@ -3987,9 +4027,8 @@ export class Game {
   attuned(seat: number, pip: boolean) {
     const p = this.players[seat];
     if (!pip || (this.turn!.mode !== "copy" && this.turn!.mode !== "pivot")) return;
-    if (p.leader === "LEAD02") this.gain(seat, "psionic");
-    if (p.leader === "LEAD03") this.gain(seat, "fuel");
-    if (p.leader === "LEAD15") this.gain(seat, "weapon");
+    const extra = ATTUNED[p.leader ?? ""];
+    if (extra) this.award(seat, [extra], 1, ` from ${p.leader}`);
   }
   /** Tactical and Charismatic: the action the move or influence on top of the stack must leave legal. */
   paired(): Action | null {
@@ -4178,17 +4217,9 @@ export class Game {
     // Lavish
     if (a === "tycoon")
       for (const p of this.players)
-        if (p.leader === "LEAD03")
-          p.slots.forEach((x, i) => {
-            if (x !== "fuel") return;
-            p.slots[i] = null;
-            this.expend("fuel");
-          });
-    if (a === "tycoon" && this.trove?.crates)
-      for (const p of this.players)
         if (p.leader === "LEAD03") {
-          this.supply.fuel += this.crated(p.seat, "fuel");
-          this.uncrate(p.seat, "fuel", true);
+          const k = this.strip(p, "fuel");
+          if (k) this.log?.(`${p.seat} discards ${k} fuel to LEAD03`);
         }
     this.amnesty(a);
   }

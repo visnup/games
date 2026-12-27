@@ -34,16 +34,14 @@ The user's order for the interface (2026-12-26), after fixes to what just went l
 
 Each fix goes out after `pnpm preflight`. Fix them in one batch before the next baseline, so one rerun covers them all. Each gets a test first.
 
-I checked this list against the code on 2026-12-22. The missing rules are narrow campaign cases. The base game has no open question. Leaders & Lore has one (section 3's item 14).
+I checked this list against the code on 2026-12-22. The missing rules are narrow campaign cases. The base game and Leaders & Lore have no open question.
 
 1. **Missing rules,** all in campaigns.
    - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
-   - The Judge's Chosen can't Slipstream the Judge's Flagship: `drive` and Breaking Gates' `smash` assume the mover's own. First rule on whether one turn allows two Slipstreams, the Chosen's own and the Judge's.
    - Once the Green Vault leaves its holder, a steal outside battle (`rob`) and Transfer Asset should reach its resources. A new Guardian who freezes one takes over the old holder's (`keeper`).
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
    - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
-   - Resource slots on cards (9.3.1). Run the `ruling` skill on two cases first: whether a spent Golem may go onto a Rival's Pirate Hoard, and whether the Hoard's spaces count as empty slots for a Cartel's Prelude.
 
 ### Finding bugs
 
@@ -91,7 +89,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - Steal everything a raid takes in one choice. Each steal can bring an arrange decision, so the batch has to cover those too.
 5. **Levels.** Easy is in the lobby since 2026-12-24, for new players who want a gentler first game. Watch how many people pick it, and how many of those finish. Nobody has tested it on new players. People playing alone beat two Medium bots in 22 of 43 finished 3-player games. The lobby still seats two Medium bots by default (`Game.tsx`). Hard wins 2.9× a fair share against Medium in campaigns. On 2026-12-18, people won 7 of 13 finished games against Medium. Count finished online games by who won. If people rarely beat Hard, add a level between. The default of 3 seats stays: on 2026-12-21, solo people finished 9% of 227 games at 3 seats and 10% of 89 at 4. To test a default of 4, deal new tables 3 or 4 seats at random and compare finish rates. At about 30 solo games a day, telling 9% from 12% takes weeks. The same test could randomize the bots' default level. Compare finish rates, and how often a person starts another game at the table. Hard hasn't lost a finished game to a person yet, so the level between them would make a gentler second arm than Hard.
 6. **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium still moves ships out and back in 4.0% of its turns with moves, with another action between (`history/medium.md`). Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
-   - The log still leaves out a few effects: Fuel-Drinker's Lavish discard and Insatiable bonus, what an Elder Broker, Mining Interest or Court Enforcers gave, Power from grand ambitions, an ambition that Emperor's Writ undeclares, and Guild Struggle's steal. It also says a player provokes an Outrage they already have. Add these at the next engine change.
 7. **Summits with people.** People accepted 2 of 19 bots' proposals in production's export of 2026-12-20. Bots now skip pure asks and refused repeats (`history/campaign.md`). Next: in the next export, count proposals people accept. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
 8. **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
    - Progress: the time each game takes to reach each chapter, abandoned games, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
@@ -105,8 +102,6 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 12. **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 
 13. **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
-
-14. **Lore cards that meet.** The engine resolves Empath's Vision before Seeker Torpedoes without asking the attacker (rule 22.1.2). I audited the other pairs on 2026-12-24 (`history/rulings.md`).
 
 ## 4. Bug hunts
 
