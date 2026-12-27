@@ -11,7 +11,7 @@ Others' plays show one at a time. On Fast, a big one waits 400 ms before it show
 - **Ships fly to their new system.** They fly during the pick's wait, and the board updates as they land. The map packs both systems first, so ships and tokens make room during the same flight. Your own ships fly too, for 300 ms. Your next decision waits for them. Slipstream flies like a move. Ships that break a gate fly to the gate, then jump to the Twisted Passage.
 - **A played card goes to its place beside the board.** Yours leaves your hand, and the rest of your hand closes the gap. Another player's fades in as it slides out from under their board, face down if they played it face down.
 - **The map marks what changed.** A ring closes on a built or repaired piece. A white ring opens from a hit one. A copy of a destroyed one swells and fades. Ships and tokens that make room glide to their new places at the same time. More than 8 changes at once get no marks: that's a setup or a cleanup.
-- **Pieces cross the page.** An agent goes to its Court card. A secured or taken card goes to its new owner. A taxed or stolen resource goes to its slot.
+- **Pieces cross the page.** An agent goes to its place under its Court card, and the agents there make room. A secured or taken card goes to its new owner. A taxed or stolen resource goes to its slot.
 
 Ships move before the board updates. The other three move just after, for 350 to 450 ms. On Fast, a small pick waits only 120 ms, so it can cut them short.
 

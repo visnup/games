@@ -25,7 +25,7 @@ import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
-import { courtAt, crossing, guildAt, resourceAt, supplyOf } from "./changes.ts";
+import { agentsOn, courtAt, crossing, guildAt, resourceAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
@@ -696,7 +696,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
       >
         <Ambitions game={game} you={seat} />
         {game instanceof Campaign && <Empire game={game} who={who} />}
-        <Court game={game} decision={mine} choose={choose} />
+        <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} />
         {log}
       </div>
     </div>
@@ -2234,7 +2234,20 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
   );
 }
 
-function Court({ game, decision, choose }: { game: Game; decision: Decision | null; choose: (i: number) => void }) {
+function Court({ game, decision, choose, were }: { game: Game; decision: Decision | null; choose: (i: number) => void; were: Record<string, DOMRect> | null }) {
+  const list = useRef<HTMLUListElement>(null);
+  // a card's agents make room for a new seat's, or close up
+  useLayoutEffect(() => {
+    if (!were) return;
+    for (const e of list.current!.querySelectorAll<HTMLElement>("[data-end^=agents]")) {
+      const card = e.closest("li")!.querySelector<HTMLElement>("[data-end^=court]")!;
+      const [a, from] = [were[endOf(e)], were[endOf(card)]];
+      if (!a || !from) continue;
+      const [b, to] = [spotOf(e).getBoundingClientRect(), card.getBoundingClientRect()];
+      const [dx, dy] = [a.x - from.x - b.x + to.x, a.y - from.bottom - b.y + to.bottom];
+      if (Math.hypot(dx, dy) > 1) e.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration: 350, easing: "ease-in-out" });
+    }
+  }, [were]);
   const picks = (decision?.options ?? []).flatMap((c, i) => (c.kind === "influence" || (c.kind === "secure" && c.instead === undefined) ? [{ card: c.card, kind: c.kind, i }] : []));
   const extras = [POLITICS.find((x) => x.id === game.politics), FEATURES.find((x) => x.id === game.feature?.id)];
   const row = game.feature?.row ?? [];
@@ -2312,7 +2325,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           })}
         </ul>
       )}
-      <ul className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <ul ref={list} className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {game.court.map(({ card, agents }, i) => {
           const face = card.kind === "council" && game instanceof Campaign ? { id: councilFace(game, game.session) } : card;
           const { image, text } = printed(game, { ...card, ...face });
@@ -2369,7 +2382,9 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
                   .filter((a) => a.k)
                   .sort((a, b) => b.k - a.k)
                   .map(({ k, seat }) => (
-                    <Pieces key={seat} color={tint(game, seat)} k={k} kind="agent" leads={agents.every((other, o) => o === seat || other < k)} />
+                    <span key={seat} className="flex" data-end={agentsOn(card.id, seat)}>
+                      <Pieces color={tint(game, seat)} k={k} kind="agent" leads={agents.every((other, o) => o === seat || other < k)} />
+                    </span>
                   ))}
               </div>
             </li>
@@ -2409,12 +2424,14 @@ function onScreen(e: Element | null) {
 }
 
 const endOf = (e: HTMLElement | SVGElement) => e.dataset.end ?? e.dataset.spot!;
+/** What a piece crosses to or from: agents' icon, beside their count. */
+const spotOf = (e: HTMLElement | SVGElement) => (e.dataset.end?.startsWith("agents") && e.querySelector("svg")) || e;
 
 /** Every place on the screen that a piece can cross from. */
 const endsNow = () =>
   Object.fromEntries(
     [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end], [data-spot^=slot]")].flatMap((e) => {
-      const r = onScreen(e);
+      const r = onScreen(spotOf(e));
       return r ? [[endOf(e), r]] : [];
     }),
   );
@@ -2426,14 +2443,17 @@ function Crossing({ before, game, pick, ends }: { before: Game; game: Game; pick
   const fly = useEffectEvent(() => {
     const from = cross && ends[cross.from];
     const place = cross && [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end]")].find((e) => endOf(e) === cross.to);
-    const to = onScreen(place ?? null);
+    const to = onScreen(place ? spotOf(place) : null);
     if (!from || !to || !ref.current) return;
     const own = ref.current.getBoundingClientRect();
     const at = (r: DOMRect, scale: number) => `translate(${r.x + r.width / 2 - own.width / 2}px, ${r.y + r.height / 2 - own.height / 2}px) scale(${scale})`;
     const card = "card" in cross.piece;
     const timing = { duration: 350, easing: "ease-in-out" };
-    const moves = [ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : 1)], opacity: [1, 1] }, timing)];
-    if (!("agent" in cross.piece)) moves.push(place!.animate({ opacity: [0, 0] }, timing));
+    const moves = [
+      ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : "agent" in cross.piece ? to.width / own.width : 1)], opacity: [1, 1] }, timing),
+    ];
+    // agents already there only count one more
+    if (!("agent" in cross.piece) || !ends[cross.to]) moves.push(place!.animate({ opacity: [0, 0] }, timing));
     return () => moves.forEach((m) => m.cancel());
   });
   useLayoutEffect(() => fly(), []);

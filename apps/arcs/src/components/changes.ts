@@ -38,6 +38,7 @@ export function changes(before: Game, after: Game, move: Move | null): Change[] 
 /** The places on the page that a piece crosses between, beside the map's building slots. */
 export const supplyOf = (seat: number) => `agents ${seat}`;
 export const courtAt = (id: string) => `court ${id}`;
+export const agentsOn = (id: string, seat: number) => `agents ${id} ${seat}`;
 export const guildAt = (id: string) => `guild ${id}`;
 export const resourceAt = (seat: number, slot: number) => `resource ${seat} ${slot}`;
 
@@ -47,7 +48,7 @@ type Crossing = { from: string; to: string; piece: { agent: number } | { resourc
 export function crossing(before: Game, after: Game, seat: number, c: Choice): Crossing | null {
   if (c.kind === "influence") {
     const [a, b] = [before.court[c.card], after.court[c.card]];
-    return a && a.card.id === b?.card.id && b.agents[seat] > a.agents[seat] ? { from: supplyOf(seat), to: courtAt(b.card.id), piece: { agent: seat } } : null;
+    return a && a.card.id === b?.card.id && b.agents[seat] > a.agents[seat] ? { from: supplyOf(seat), to: agentsOn(b.card.id, seat), piece: { agent: seat } } : null;
   }
   const [p, q] = [before.players[seat], after.players[seat]];
   if (c.kind === "secure" || c.kind === "take") {
