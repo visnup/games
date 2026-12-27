@@ -67,7 +67,7 @@ export default function TestGame() {
     const seats = setup.bots.map((bot) => ({ bot }));
     const seed = setup.seed;
     const campaign = setup.campaign;
-    const at = Math.min(Number((later && query.then) || query.at) || made.length, made.length);
+    const at = Math.min(Number((later && query.then) || query.at || made.length), made.length);
     const you = query.seat === undefined ? -1 : Number(query.seat);
     const seated = seats.map((s, i) => (i === you ? { player: "test" as Id<"players"> } : s));
     return {
