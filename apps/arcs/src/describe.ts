@@ -219,6 +219,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   uprising: ["Free States Revolt", ""],
   reserve: ["Radical: which Vox card joins the Court deck?", ""],
   source: (t) => [`Growing Discontent: gain ${t.r} from where?`, ""],
+  foremost: ["Cleanup: which resolves first?", ""],
   unrest: (t) => [`Growing Discontent: the ${t.r} supply is empty`, "Free no city"],
   pledge: (t) => [`Reach Congress: resources on the ${t.a} box`, "Place nothing more"],
   unpledge: (t) => [`Freestate Ambitions: return a resource from the ${t.a} box`, ""],
@@ -554,7 +555,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Annex ${g.ownerless(b.owner) ? "the Vault" : `${whom(b.owner)}'s ${b.kind}`} at ${at(c.system)}`;
     }
     case "guide":
-      return c.owner === undefined ? `Guide ships between ${at(c.from)} and ${at(c.to)}` : `Guide ${ships({ fresh: c.fresh!, damaged: c.damaged! }) || "no ships"} of ${whom(c.owner)} from ${at(c.from)} to ${at(c.to)}`;
+      return c.owner === undefined
+        ? `Guide ships between ${at(c.from)} and ${at(c.to)}`
+        : `Guide ${ships({ fresh: c.fresh!, damaged: c.damaged! }) || "no ships"} of ${whom(c.owner)}${c.flagship ? ", the Flagship too," : ""} from ${at(c.from)} to ${at(c.to)}`;
     case "martyr":
       return c.owner === undefined ? `Destroy a ship of mine at ${at(c.system)}` : `Trade a ship of mine for a ${c.damaged ? "damaged" : "fresh"} ship of ${whom(c.owner)} at ${at(c.system)}`;
     case "mythic":
@@ -1083,6 +1086,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Place ${g.players[seat].slots[c.slot]}`;
     case "unpledge":
       return `Return ${c.resource}`;
+    case "foremost":
+      return c.first === "stoke" ? "Stoke Discontent first" : "Growing Discontent first";
     case "canvass":
       return c.box === null ? `Gain ${c.resource}` : `Place ${c.resource} on ${c.box}`;
     case "pardon":

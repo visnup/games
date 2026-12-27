@@ -1560,6 +1560,8 @@ const radical = (c: Campaign, d: Decision): number | undefined => {
     first(d, "rise") ??
     first(d, "tap", (o) => o.discontent !== (c.fate[seat] === "F26")) ??
     first(d, "reserve") ??
+    // a city freed first counts for Stoke Discontent
+    first(d, "foremost", (o) => (o.first === "discontent") === (c.fate[seat] === "F26")) ??
     first(d, "unpledge") ??
     // gain it, or put it where a Rival leads
     best(d, "canvass", (o) => (o.box === null ? 10 : c.places(o.box)[seat] === 1 ? 0 : 1)) ??
@@ -1624,6 +1626,7 @@ FATED.halls = picking(
     "rise",
     "tap",
     "reserve",
+    "foremost",
     "unpledge",
     "canvass",
     "liberate",

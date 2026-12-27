@@ -2196,6 +2196,33 @@ test("RA13 Growing Discontent: in cleanup each empty supply may free a city of i
   assert.equal(g.objective[0], 19, "1 for the First Regent in Chapter 1");
 });
 
+// rule 22.1.2: with no one taking a turn, the player with initiative orders simultaneous effects
+test("RA13 and RA11 in cleanup: the player with initiative picks which comes first, when it matters", () => {
+  const s = PLANET("material");
+  const cleanup = (first: "discontent" | "stoke", imperial = 0) => {
+    const g = radical(2, ["material", s]);
+    g.buildings[s][0] = CITY_AT(1);
+    g.players[1].cities--;
+    g.fresh[s][g.E] = imperial;
+    g.supply.material = 0;
+    g.discontent = Array(5).fill("material");
+    g.initiative = 2;
+    g.stack = [];
+    g.endChapter();
+    const d = g.decision()!;
+    if (imperial) return [d.seat, d.options.some((c) => c.kind === "foremost")];
+    assert.deepEqual([d.seat, kinds(g)], [2, ["foremost", "foremost"]]);
+    pick(g, "foremost", (c) => c.first === first);
+    pick(g, "liberate", (c) => c.system === s);
+    g.decision();
+    assert.deepEqual([g.supply.material, g.discontent], [5, []]);
+    return g.objective[0];
+  };
+  // a Cadre, the Free city beside it, and Chapter 1 as First Regent
+  assert.deepEqual([cleanup("discontent"), cleanup("stoke")], [17, 18]);
+  assert.deepEqual(cleanup("discontent", 1), [0, false], "the Empire's planet doesn't count, so the Radical goes straight on");
+});
+
 test("RA11 Stoke Discontent: each Cadre the Empire doesn't control and each Free building there, and the Chapter as an Outlaw or First Regent", () => {
   const [a, b, c, d] = [PLANET("material"), PLANET("fuel"), PLANET("weapon"), PLANET("relic")];
   const g = radical(2, ["material", a, 2], ["fuel", b], ["weapon", c]);

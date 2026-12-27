@@ -257,6 +257,7 @@ export type CampaignChoice =
   /** The Radical's Rally, Solidarity's attaching, and Free States Revolt's damage to Imperial ships. */
   | { kind: "rally"; system: number }
   | { kind: "rise" }
+  | { kind: "foremost"; first: "discontent" | "stoke" }
   | { kind: "mutiny" }
   | { kind: "reserve"; card: "RA07" | "RA08" }
   /** Whether a Free city's resource comes from Growing Discontent. */
@@ -393,6 +394,7 @@ export type CampaignTask =
   | { t: "unrest"; seat: number; r: Resource }
   | { t: "discontent" }
   | { t: "foment"; chapter: number }
+  | { t: "foremost"; seat: number; radical: number; chapter: number; empty: Resource[] }
   | { t: "pledge"; seat: number; a: Ambition }
   | { t: "unpledge"; seat: number; a: Ambition }
   | { t: "canvass"; seat: number; left: Resource[]; mine: boolean }
@@ -3778,6 +3780,11 @@ export class Campaign extends Game {
           { kind: "tap", discontent: false },
           { kind: "tap", discontent: true },
         ];
+      case "foremost":
+        return [
+          { kind: "foremost", first: "discontent" },
+          { kind: "foremost", first: "stoke" },
+        ];
       case "unrest": {
         if (t.seat < 0) return null;
         const out: Choice[] = [{ kind: "stop" }];
@@ -4254,8 +4261,9 @@ export class Campaign extends Game {
         this.stack.pop();
         return this.foment(t.chapter);
       case "fought":
-        // one hit on a Cadre does nothing
+        // one hit on a Cadre or a Bunker does nothing
         for (const c of this.cadres) c.worn -= c.worn % 2;
+        this.worn = this.worn.map((k) => k - (k % 2));
         break;
       case "volley":
         // Blight is Tough: 2 hits to damage or destroy one
@@ -4684,12 +4692,9 @@ export class Campaign extends Game {
     if (t?.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
     const n = this.n;
     switch (c.kind) {
-      // Force Beams: the Flagship goes last of a player's fresh ships
-      case "guide": {
-        const f = t.t === "guide" && c.owner! < n ? this.aboard(c.from, c.owner!) : null;
-        if (f && c.fresh! > this.loose(c.from, c.owner!)) f.system = c.to;
+      case "guide":
+        if (c.flagship) this.flagship[c.owner!]!.system = c.to;
         break;
-      }
       case "mulligan": {
         if (!c.redraw) break;
         this.stack.pop();
@@ -5153,6 +5158,10 @@ export class Campaign extends Game {
       }
       case "unpledge":
         return this.unpledge((this.stack.pop() as Extract<Task, { t: "unpledge" }>).a, c.resource);
+      case "foremost": {
+        const { radical, chapter, empty } = this.stack.pop() as Extract<Task, { t: "foremost" }>;
+        return this.stir(radical, chapter, empty, c.first);
+      }
       case "canvass": {
         const task = t as Extract<Task, { t: "canvass" }>;
         task.left = task.left.slice(1);
@@ -7825,8 +7834,12 @@ export class Campaign extends Game {
     if (wraith >= 0) this.dead = [];
     if (this.cadres.length) {
       const radical = this.fate.indexOf("F26");
-      this.stack.push({ t: "foment", chapter });
-      if (this.discontent) this.stack.push({ t: "discontent" }, ...RESOURCES.filter((r) => !this.supply[r]).map((r): Task => ({ t: "unrest", seat: radical, r })));
+      const empty = RESOURCES.filter((r) => !this.supply[r]);
+      // freeing a city beside a Cadre moves Stoke Discontent, so the order matters
+      const matters =
+        this.era === 2 && radical >= 0 && this.cadres.some(({ at }, i) => at !== null && !this.fresh[at][this.E] && empty.includes(RESOURCES[i]) && this.buildings[at].some((b) => b?.kind === "city" && b.owner < this.n));
+      if (this.discontent && matters) this.stack.push({ t: "foremost", seat: this.initiative, radical, chapter, empty });
+      else this.stir(radical, chapter, empty);
       // Freestate Ambitions
       if (this.pledges.length)
         for (const a of AMBITIONS) {
@@ -9056,6 +9069,12 @@ export class Campaign extends Game {
   /** The ambitions the Herald's Guild cards `seat` holds list. */
   listed(seat: number): Ambition[] {
     return this.duty ? [...new Set(this.players[seat].guild.flatMap((c) => HERALDS[c.id] ?? []))] : [];
+  }
+  /** Growing Discontent and Stoke Discontent in cleanup, in either order. */
+  stir(radical: number, chapter: number, empty: Resource[], first: "discontent" | "stoke" = "discontent") {
+    const stoke: Task = { t: "foment", chapter };
+    const discontent: Task[] = this.discontent ? [{ t: "discontent" }, ...empty.map((r): Task => ({ t: "unrest", seat: radical, r }))] : [];
+    this.stack.push(...(first === "stoke" ? [...discontent, stoke] : [stoke, ...discontent]));
   }
   /** The Radical's Act II objective, in cleanup. */
   foment(chapter = this.chapter) {

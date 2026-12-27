@@ -231,7 +231,7 @@ export type Choice =
   | { kind: "rifles"; system: number; target: number; defender: number }
   | { kind: "torpedo"; dice: number[]; raid?: true }
   | { kind: "mythic"; resource: Resource; cartel?: true }
-  | { kind: "guide"; from: number; to: number; owner?: number; fresh?: number; damaged?: number }
+  | { kind: "guide"; from: number; to: number; owner?: number; fresh?: number; damaged?: number; flagship?: true }
   | { kind: "martyr"; system: number; owner?: number; damaged?: true }
   | { kind: "annex"; system: number; slot: number }
   | { kind: "charm"; give: Resource; gain: Resource }
@@ -2221,7 +2221,10 @@ export class Game {
         const out: Choice[] = [];
         for (let o = t.owner; o < this.navies() && !out.length; o++) {
           const [f, d] = [this.fresh[t.from][o], this.damaged[t.from][o]];
-          if (f + d) for (let fresh = 0; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ kind: "guide", from: t.from, to: t.to, owner: o, fresh, damaged });
+          const guide = { kind: "guide", from: t.from, to: t.to, owner: o } as const;
+          const loose = this.loose(t.from, o);
+          if (f + d) for (let fresh = 0; fresh <= loose; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ ...guide, fresh, damaged });
+          if (f > loose) for (let fresh = 1; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ ...guide, fresh, damaged, flagship: true });
         }
         return out.length ? out : null;
       }

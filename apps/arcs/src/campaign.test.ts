@@ -908,13 +908,28 @@ test("L16 Force Beams: guiding every fresh ship of a player guides their Flagshi
   for (const row of [g.fresh[0], g.fresh[1]]) row.fill(0);
   g.fresh[1][2] = 2;
   g.flagship[2] = { system: 1, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
-  const guide = (fresh: number) => {
+  const guide = (fresh: number, flagship?: true) => {
     g.stack = [{ t: "guide", seat: 0, from: 1, to: 0, owner: 0 }];
-    g.apply({ kind: "guide", from: 1, to: 0, owner: 2, fresh, damaged: 0 });
+    g.apply({ kind: "guide", from: 1, to: 0, owner: 2, fresh, damaged: 0, ...(flagship && { flagship }) });
     return g.flagship[2]!.system;
   };
   assert.equal(guide(1), 1);
-  assert.equal(guide(1), 0);
+  assert.equal(guide(1, true), 0);
+  // "any number of any ships": with some staying, the Flagship can be one that goes
+  g.fresh[1][2] = 3;
+  g.flagship[2].system = 1;
+  g.stack = [{ t: "guide", seat: 0, from: 1, to: 0, owner: 0 }];
+  const options = g.decision()!.options.flatMap((c) => (c.kind === "guide" ? [[c.fresh, !!c.flagship]] : []));
+  assert.deepEqual(options, [
+    [0, false],
+    [1, false],
+    [2, false],
+    [1, true],
+    [2, true],
+    [3, true],
+  ]);
+  g.apply(g.decision()!.options.find((c) => c.kind === "guide" && c.fresh === 1 && c.flagship)!);
+  assert.deepEqual([g.flagship[2].system, g.fresh[1][2]], [0, 2]);
 });
 
 test("random campaigns play all three Acts, and every piece stays accounted for", () => {
@@ -4276,6 +4291,20 @@ test("Survivalist: a Bunker scraps an agent and captures a Rival's, a win pays s
   assert.deepEqual([g.bunkers, p.captives[1], g.eaten[1], g.wrecks[1], g.count("warlord", g.players[1])], [[], 0, 1, 1, 1]);
   g.battle = null;
   census(g);
+});
+
+test("F1804 Tough: one hit on a Bunker does nothing once the battle ends", () => {
+  // 15.1.2: "it takes 2 hits to damage or destroy. One hit does nothing."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F18";
+  g.thirdSetup(0);
+  g.bunkers = [1, 2];
+  g.worn = [1, 3];
+  g.battle = { attacker: 1, defender: 0, system: 1, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "lead" }, { t: "fought" }];
+  g.decision();
+  assert.deepEqual(g.worn, [0, 2]);
 });
 
 test("F1804 Bunkers", () => {
