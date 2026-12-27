@@ -11,9 +11,9 @@
 import type * as bots from "../bots.js";
 import type * as chats from "../chats.js";
 import type * as engines_e1ccbba6b28f5 from "../engines/e1ccbba6b28f5.js";
-import type * as engines_e3e7b7aba886f from "../engines/e3e7b7aba886f.js";
 import type * as engines_e6b6e20137b0d from "../engines/e6b6e20137b0d.js";
 import type * as engines_e79566c6a8665 from "../engines/e79566c6a8665.js";
+import type * as engines_e7c8a2c0c673d from "../engines/e7c8a2c0c673d.js";
 import type * as engines_e8c5b52d7596d from "../engines/e8c5b52d7596d.js";
 import type * as engines_e96771e4e3cfa from "../engines/e96771e4e3cfa.js";
 import type * as engines_e9fb99a59beab from "../engines/e9fb99a59beab.js";
@@ -41,9 +41,9 @@ declare const fullApi: ApiFromModules<{
   bots: typeof bots;
   chats: typeof chats;
   "engines/e1ccbba6b28f5": typeof engines_e1ccbba6b28f5;
-  "engines/e3e7b7aba886f": typeof engines_e3e7b7aba886f;
   "engines/e6b6e20137b0d": typeof engines_e6b6e20137b0d;
   "engines/e79566c6a8665": typeof engines_e79566c6a8665;
+  "engines/e7c8a2c0c673d": typeof engines_e7c8a2c0c673d;
   "engines/e8c5b52d7596d": typeof engines_e8c5b52d7596d;
   "engines/e96771e4e3cfa": typeof engines_e96771e4e3cfa;
   "engines/e9fb99a59beab": typeof engines_e9fb99a59beab;
