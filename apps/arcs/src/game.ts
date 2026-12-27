@@ -3,6 +3,7 @@ import { type Artifact, ARTIFACTS, type Trove, VAULTS_LEADERS } from "./artifact
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
+import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 import { LEADERS, LORE, type Placement } from "./leaders.ts";
@@ -454,6 +455,8 @@ export class Game {
   fixed = true;
   /** Whether cards of the second Court deck, `VAULTS_COURT`, are in play: it's the deck, or Reach Politics mixed some in. */
   vaults = false;
+  /** The Reach Feature: its card's id in `FEATURES`, the Storm's gate, or which way the Current runs, 1 for clockwise. */
+  feature: { id: string; gate?: number; way?: 1 | -1 } | null = null;
   /** The Reach Politics card's id in `POLITICS`. */
   politics: string | null = null;
   /** Court cards Reach Politics scrapped facedown. */
@@ -493,6 +496,7 @@ export class Game {
     vaults = false,
     artifacts = false,
     politics,
+    feature,
     log,
   }: {
     players: number;
@@ -514,6 +518,8 @@ export class Game {
     artifacts?: boolean;
     /** Play with a Reach Politics card: its id in `POLITICS`, or "random". */
     politics?: string;
+    /** Play with a Reach Feature card: its id in `FEATURES`, or "random". */
+    feature?: string;
     log?: (line: string) => void;
   }) {
     if (copying) return;
@@ -560,6 +566,16 @@ export class Game {
         if (!this.blocked[s] || !r) continue;
         this.supply[r]--;
         this.neutral[r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath"]++;
+      }
+    }
+    if (feature) {
+      const card = feature === "random" ? FEATURES[Math.floor(rng() * FEATURES.length)] : FEATURES.find((x) => x.id === feature);
+      if (!card) throw new Error(`no Feature card ${feature}`);
+      this.feature = { id: card.id };
+      if (card.id === "current") this.feature.way = rng() < 0.5 ? 1 : -1;
+      if (card.id === "storm") {
+        const gate = 4 * Math.floor(rng() * 6);
+        this.feature.gate = this.blocked[gate] ? this.along(gate, 1) : gate;
       }
     }
     const reach = politics === "random" ? POLITICS[Math.floor(rng() * POLITICS.length)] : POLITICS.find((x) => x.id === politics);
@@ -694,6 +710,7 @@ export class Game {
       assault: this.battle.assault && this.battle.assault.slice(),
       raided: this.battle.raided?.slice(),
     };
+    g.feature = this.feature && { ...this.feature };
     g.trove = this.trove && {
       artifacts: this.trove.artifacts.map((a) => ({ ...a, resources: a.resources.slice(), tucked: a.tucked.slice(), scored: a.scored.slice() })),
       offers: this.trove.offers.map((o) => ({ ...o })),
@@ -707,6 +724,46 @@ export class Game {
       return c as Task;
     });
     return g;
+  }
+
+  /** The next gate in play from `gate`, clockwise for 1. */
+  along(gate: number, way: 1 | -1) {
+    let to = gate;
+    do to = (to + 4 * way + SYSTEMS) % SYSTEMS;
+    while (this.blocked[to]);
+    return to;
+  }
+  /** What the Reach Feature does in cleanup. */
+  surge() {
+    const f = this.feature!;
+    if (f.id === "current") {
+      for (let s = 0; s < SYSTEMS; s++)
+        if (!isGate(s))
+          this.damaged[s].forEach((k, o) => {
+            this.damaged[4 * cluster(s)][o] += k;
+            this.damaged[s][o] = 0;
+          });
+      const gates = this.adj.flatMap((_, s) => (isGate(s) && !this.blocked[s] ? [{ to: this.along(s, f.way!), fresh: this.fresh[s], damaged: this.damaged[s] }] : []));
+      for (const { to, fresh, damaged } of gates) [this.fresh[to], this.damaged[to]] = [fresh, damaged];
+      this.log?.("the Current moves the ships");
+      return;
+    }
+    const roll = 1 + Math.floor(this.rng() * 6);
+    const hits = roll > this.supply.psionic;
+    this.log?.(`the Psionic Storm rolls ${roll} against ${this.supply.psionic} psionic and hits ${hits ? "every ship in its cluster" : "nothing"}`);
+    if (hits)
+      for (let s = f.gate!; s < f.gate! + 4; s++)
+        for (const { seat } of this.players) {
+          this.restore(seat, SHIP, this.damaged[s][seat]);
+          [this.damaged[s][seat], this.fresh[s][seat]] = [this.fresh[s][seat], 0];
+        }
+    f.gate = this.along(f.gate!, 1);
+    for (const p of this.players)
+      p.slots.forEach((r, i) => {
+        if (r !== "psionic") return;
+        p.slots[i] = null;
+        this.supply.psionic++;
+      });
   }
 
   /** Building slots uncovered on `p`'s board, which hold the Imperator's starports (Expansionist). */
@@ -1374,6 +1431,8 @@ export class Game {
     for (const a of allowed) {
       if (any && out.length) return out;
       if (a === "tax") {
+        const gate = this.feature?.gate;
+        if (gate !== undefined && this.ships(gate, seat) && !turn.taxed.includes(`${gate}.-1`)) out.push({ kind: "tax", system: gate, slot: -1, as: "psionic" });
         const callow = p.leader === "LEAD04";
         // Inspiring and Principled
         const anarchist = p.leader === "LEAD13";
@@ -3769,6 +3828,7 @@ export class Game {
       for (const m of this.markers) delete m.on;
       this.trove.artifacts = this.trove.artifacts.filter((a) => !a.used);
     }
+    if (this.feature) this.surge();
     const flip = this.markers.filter((m) => !m.flipped).sort((a, b) => a.first - b.first)[0];
     if (flip) {
       const i = this.markers.indexOf(flip);

@@ -10,7 +10,7 @@ const campaignBot = fated();
 // state is the game replayed from the seed through those picks, stopped at the next decision
 // nobody has made.
 
-/** A game to replay, with each seat's kind of bot, or false for a person, whether it plays with Leaders & Lore (and how many lore cards each) or is a Blighted Reach campaign (and with Campaign Kit One), whether it splits the discard piles, whether its starting resources are `fixed`, its setup card's name, or none for a random one, whether it plays with the second Court deck, whether its Leaders & Lore setup deals the new leaders and artifacts, and its Reach Politics card. */
+/** A game to replay, with each seat's kind of bot, or false for a person, whether it plays with Leaders & Lore (and how many lore cards each) or is a Blighted Reach campaign (and with Campaign Kit One), whether it splits the discard piles, whether its starting resources are `fixed`, its setup card's name, or none for a random one, whether it plays with the second Court deck, whether its Leaders & Lore setup deals the new leaders and artifacts, and its Reach Politics and Feature cards. */
 export type Setup = {
   players: number;
   seed: number;
@@ -25,6 +25,7 @@ export type Setup = {
   vaults?: boolean;
   artifacts?: boolean;
   politics?: string;
+  feature?: string;
 };
 
 /** A saved game's setup, from its seats: a player's or a bot's. */
@@ -41,6 +42,7 @@ export const setup = ({
   vaults,
   artifacts,
   politics,
+  feature,
 }: {
   seats: ({ bot: string } | object)[];
   seed: number;
@@ -54,6 +56,7 @@ export const setup = ({
   vaults?: boolean;
   artifacts?: boolean;
   politics?: string;
+  feature?: string;
 }): Setup => ({
   players: seats.length,
   seed,
@@ -68,6 +71,7 @@ export const setup = ({
   vaults,
   artifacts,
   politics,
+  feature,
 });
 
 /**
