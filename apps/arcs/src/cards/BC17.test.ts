@@ -37,7 +37,7 @@ test("BC17 Prelude: you may discard any number of cards, so each card in hand ca
   assert.equal(g.players[0].hand.length, 3);
 });
 
-test("BC17 declare: you may swap 1 card with a Rival, or decline", () => {
+test("BC17 declare: look at one Rival's hand, then swap 1 card with them or decline", () => {
   const g = blank();
   fleet(g);
   give(g, 0, "BC17");
@@ -51,7 +51,14 @@ test("BC17 declare: you may swap 1 card with a Rival, or decline", () => {
   g.stack = [{ t: "lead" }];
   const lead = g.decision()!.options.find((c) => c.kind === "lead" && c.card === led && c.declare !== null)!;
   g.apply(lead);
+  // "look at a Rival's hand": one Rival's, picked before any hand shows
+  assert.deepEqual(g.decision()!.options, [
+    { kind: "look", of: 1 },
+    { kind: "look", of: 2 },
+  ]);
+  g.apply({ kind: "look", of: 1 });
   const options = g.decision()!.options;
+  assert.ok(options.every((c) => c.kind !== "swap" || c.seat === 1));
   // "You may swap 1 card with them": a swap with the Rival is offered ...
   assert.ok(options.some((c) => isDeepStrictEqual(c, { kind: "swap", seat: 1, give: mine, take: theirs })));
   // ... and "may" means declining is possible too

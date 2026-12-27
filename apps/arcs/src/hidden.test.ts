@@ -47,3 +47,9 @@ test("a redeal keeps the cards a seat has seen, and hides a Rival's written prop
   assert.ok(new Set(mine.map((c) => c.artifact("KA10")!.secret)).size > 1);
   assert.ok(Array.from({ length: 9 }, (_, i) => redeal(g, 1, i)).every((c) => c.artifact("KA10")!.secret === "keeper"));
 });
+
+test("a redeal keeps the hand Farseers is looking at", () => {
+  const g = new Game({ players: 3, rng: mulberry32(4) });
+  g.stack.push({ t: "farseers", seat: 0, of: 1 });
+  for (let i = 0; i < 9; i++) assert.deepEqual(new Set(redeal(g, 0, i).players[1].hand), new Set(g.players[1].hand));
+});

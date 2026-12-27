@@ -173,6 +173,7 @@ export type Choice =
   | { kind: "trade"; system: number; slot: number; give: Resource; as?: Resource }
   | { kind: "reroll"; hits: number; blanks: number }
   | { kind: "declare"; ambition: Ambition }
+  | { kind: "look"; of: number }
   | { kind: "swap"; seat: number; give: Card; take: Card }
   | { kind: "toss"; card: Card }
   // Vox cards
@@ -311,7 +312,7 @@ export type Task =
   | { t: "wrap" }
   | { t: "captives"; seat: number; as: "pressgang" | "execute" }
   | { t: "declare"; seat: number; ambitions: readonly Ambition[]; must?: true; /** With the marker from a stolen Emperor's Crown. */ crown?: true }
-  | { t: "farseers"; seat: number }
+  | { t: "farseers"; seat: number; of?: number }
   | { t: "toss"; seat: number; k: number; tossed: number }
   | { t: "uprising"; seat: number }
   | { t: "spreads"; seat: number }
@@ -1802,9 +1803,10 @@ export class Game {
         return this.placeable(t.seat) && this.canDeclare(t.seat) ? [...(t.must ? [] : [{ kind: "stop" } as const]), ...t.ambitions.map((ambition): Choice => ({ kind: "declare", ambition }))] : null;
       case "farseers": {
         const p = this.players[t.seat];
-        const out: Choice[] = [{ kind: "stop" }];
-        for (let seat = 0; seat < this.n; seat++) if (seat !== t.seat) for (const give of p.hand) for (const take of this.players[seat].hand) out.push({ kind: "swap", seat, give, take });
-        return out.length > 1 ? out : null;
+        const { of } = t;
+        if (of !== undefined) return [{ kind: "stop" }, ...p.hand.flatMap((give) => this.players[of].hand.map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
+        const rivals = this.players.filter((q) => q.seat !== t.seat && q.hand.length);
+        return p.hand.length && rivals.length ? rivals.map((q) => ({ kind: "look", of: q.seat })) : null;
       }
       case "toss":
         return [{ kind: "stop" }, ...this.players[t.seat].hand.map((card): Choice => ({ kind: "toss", card }))];
@@ -2786,6 +2788,10 @@ export class Game {
         this.declare(seat, c.ambition);
         return;
       }
+      case "look":
+        this.stack.pop();
+        this.stack.push({ t: "farseers", seat: (t as { seat: number }).seat, of: c.of });
+        return;
       case "swap": {
         const { seat } = t as { seat: number };
         this.stack.pop();
