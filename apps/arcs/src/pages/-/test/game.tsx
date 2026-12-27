@@ -15,11 +15,6 @@ export default function TestGame() {
   // the server renders no game: without a query, the router is ready on the client's first render and not on the server's
   const hydrated = useHydrated();
   const [later, setLater] = useState(false);
-  useEffect(() => {
-    if (query.then === undefined) return;
-    const timeout = setTimeout(() => setLater(true), 1000);
-    return () => clearTimeout(timeout);
-  }, [query.then]);
   const setup = useMemo(() => {
     if (!isReady || !hydrated) return null;
     const on = (k: string) => k in query && query[k] !== "0";
@@ -45,6 +40,12 @@ export default function TestGame() {
   // the bots play in a worker, up to `?at=` or `?then=`, and the page shows how far they've got
   const [played, setPlayed] = useState<{ key: string; made?: number[]; n?: number; chapter?: number; act?: number }>();
   const stop = query.at ? Math.max(Number(query.at), Number(query.then ?? 0)) : undefined;
+  const ready = !!played?.made;
+  useEffect(() => {
+    if (query.then === undefined || !ready) return;
+    const timeout = setTimeout(() => setLater(true), 1000);
+    return () => clearTimeout(timeout);
+  }, [query.then, ready]);
   const take = typeof query.take === "string" ? query.take : "";
   const key = JSON.stringify([setup, stop, take]);
   useEffect(() => {
