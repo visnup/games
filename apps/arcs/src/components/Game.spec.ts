@@ -392,6 +392,36 @@ test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await expect(page.locator("[data-decision]").getByText("Slipstream to")).toBeVisible();
 });
 
+test("on touch, a card's name in a pick shows the card first, and a second tap picks it", async ({ browser }) => {
+  const page = await (await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 411, height: 732 } })).newPage();
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.filter((c) => c.kind === "influence").length > 1);
+  const decision = page.locator("[data-decision]");
+  const picks = decision.locator("button.option:has([data-card])");
+  const preview = page.locator("[data-preview]");
+  await picks.first().waitFor();
+  const before = await decision.getAttribute("data-decision");
+  const name = (k: number) => picks.nth(k).locator("[data-card]");
+  for (const k of [0, 1]) {
+    await name(k).tap();
+    await expect(preview.locator("img")).toHaveAttribute("src", (await name(k).getAttribute("data-card"))!);
+    await expect(decision).toHaveAttribute("data-decision", before!);
+  }
+  await name(1).tap();
+  await expect(preview).toHaveCount(0);
+  await expect(decision).not.toHaveAttribute("data-decision", before!);
+});
+
+test("on touch, a tap beside a card's name picks at once", async ({ browser }) => {
+  const page = await (await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 411, height: 732 } })).newPage();
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.filter((c) => c.kind === "influence").length > 1);
+  const decision = page.locator("[data-decision]");
+  const pick = decision.locator("button.option:has([data-card])").first();
+  await pick.waitFor();
+  const before = await decision.getAttribute("data-decision");
+  await pick.tap({ position: { x: 4, y: 4 } });
+  await expect(decision).not.toHaveAttribute("data-decision", before!);
+});
+
 test("two people at one table each see the game", async ({ browser }) => {
   const table = randomUUID();
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);

@@ -34,8 +34,11 @@ export function Tip({ kit }: { kit?: boolean }) {
     return () => removeEventListener("wheel", wheel, { capture: true });
   }, []);
   useEffect(() => {
+    // the card's name in a button that the last tap showed, while its card is up
+    let shown: Element | null = null;
     const over = (e: PointerEvent) => {
       const el = (e.target as Element).closest?.("[data-tip]");
+      if (el !== shown) shown = null;
       if (!el) return setTip(null);
       const r = el.getBoundingClientRect();
       const card = el.getAttribute("data-card");
@@ -43,8 +46,11 @@ export function Tip({ kit }: { kit?: boolean }) {
       const below = r.top < (card ? CARD * cardScale() * 1.4 + 40 : 120);
       setTip({ text: el.getAttribute("data-tip")!, card, caption: el.getAttribute("data-caption"), nowrap: el.hasAttribute("data-nowrap"), x: r.left + r.width / 2, y: below ? r.bottom + 6 : r.top - 6, below });
     };
-    const hide = () => setTip(null);
-    // a touch has no hover: a tap on a card's name inside a button shows the card, and only a tap elsewhere on the button picks it
+    const hide = () => {
+      shown = null;
+      setTip(null);
+    };
+    // a touch has no hover: the first tap on a card's name inside a button shows the card, and a second goes through to the button
     let touch = false;
     const down = (e: PointerEvent) => (touch = e.pointerType === "touch");
     const click = (e: MouseEvent) => {
@@ -52,7 +58,9 @@ export function Tip({ kit }: { kit?: boolean }) {
       const button = card?.parentElement?.closest("button");
       // a Flagship's lit slot is a button inside its card's hover: its options open where the card would be
       if (touch && (e.target as Element).closest?.("[data-card] [role=button]")) hide();
-      if (!touch || !button) return;
+      if (!touch || !card || !button) return;
+      if (card === shown) return hide();
+      shown = card;
       e.preventDefault();
       e.stopPropagation();
     };

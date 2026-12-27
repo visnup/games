@@ -30,10 +30,6 @@ Ships move before the board updates. The other three move just after, for 350 to
 - `Board.tsx` keeps `stepped`: the last pick that showed by itself, the board before it, and where things were. `Played` moves the card from there, and `Hand` closes its gap. `Crossing` flies a piece over the whole page.
 - `data-spot` names a place on the map. `data-end` names one on the boards or in the Court.
 
-## Not checked
-
-- A real iPhone, and Safari itself. Playwright's WebKit stood in for it.
-
 ## Not built
 
 - Scoring and the chapter's end.
