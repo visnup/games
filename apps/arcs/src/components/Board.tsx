@@ -1300,9 +1300,6 @@ function Rubble({ game }: { game: Campaign }) {
   );
 }
 
-/** A card, in a count of cards. */
-const CardIcon = () => <span className="inline-block h-3.5 w-2.5 rounded-[2px] border border-white/70" />;
-
 /** Marks a card or store with nothing on it. */
 const Empty = ({ className = "ml-1" }: { className?: string }) => <span className={`${className} opacity-50`}>—</span>;
 
@@ -1336,8 +1333,8 @@ function Kept({ game, id }: { game: Game; id: string }) {
   }
   const count = {
     F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token key="icon" cell={12} back />] as const),
-    F215: [game.armistices, "Armistices under the card", <CardIcon key="icon" />] as const,
-    F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CardIcon key="icon" />] as const,
+    F215: [game.armistices, "Armistices under the card", <CourtBack key="icon" />] as const,
+    F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CourtBack key="icon" />] as const,
   }[id];
   if (count)
     return count[0] ? (
@@ -2069,7 +2066,11 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
     <section>
       <div className="mb-2 flex items-start justify-between gap-2">
         <h2 className="label m-0">
-          Court · {game.courtDeck.length} in deck
+          Court ·{" "}
+          <span className="count align-bottom" data-tip={`${game.courtDeck.length} card${game.courtDeck.length === 1 ? "" : "s"} in the Court deck`}>
+            <CourtBack />
+            {game.courtDeck.length}
+          </span>
           {game.courtDiscard.length > 0 && (
             <>
               {" · "}
@@ -2307,6 +2308,21 @@ function CardBack() {
       {[2.2, 9.8].map((x) => (
         <circle key={x} cx={x} cy="8.5" r="1" fill="#e0752d" />
       ))}
+    </svg>
+  );
+}
+
+/** The Court cards' back, simplified the same way: two blue planets over an orange one. */
+function CourtBack() {
+  return (
+    <svg viewBox="0 0 12 17" className="h-3.5 w-auto">
+      <rect width="12" height="17" rx="1.8" fill="#d9d3c4" />
+      <svg x="1" y="1" width="10" height="15" stroke="#d9d3c4" strokeWidth="0.8">
+        <rect width="10" height="15" rx="1" fill="#1b1a22" stroke="none" />
+        <circle cx="1.6" cy="7" r="2.8" fill="#3f6e78" />
+        <circle cx="7.4" cy="3.2" r="3.6" fill="#3f6e78" />
+        <circle cx="5.4" cy="15" r="5.6" fill="#e0752d" />
+      </svg>
     </svg>
   );
 }
