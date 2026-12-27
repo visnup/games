@@ -1081,7 +1081,7 @@ function Seats({
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
-          <div key={p.seat} className="grid min-h-[7.86rem] min-[640px]:min-h-[7.36rem] min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-2">
+          <div key={p.seat} className="grid min-h-[7.86rem] min-[640px]:min-h-[7.36rem] min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-1">
             <section className={`seat pointer-events-auto col-start-1 row-start-1 text-sm max-[640px]:pr-20 ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
               <div className="flex items-baseline gap-2">
                 <b className="flex min-w-0 items-baseline">
