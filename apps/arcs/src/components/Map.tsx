@@ -427,8 +427,11 @@ export const mix = (a: string, b: string, t: number) =>
 
 const washes = new globalThis.Map<string, { href: string; x: number; y: number; w: number; h: number }>();
 
-/** Blurred blots as a watercolor wash, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
-export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, number, number, string, number][] }) {
+/** A wash's filter: torn ragged by noise, softened, then mottled so no blot has a solid middle. */
+const SOFT = `<feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="3" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="70" xChannelSelector="R" yChannelSelector="G" result="torn"/><feGaussianBlur in="torn" stdDeviation="10" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="mottle"/><feComposite in="soft" in2="mottle" operator="in"/>`;
+
+/** Blots as a watercolor wash through `filter`, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
+export function Wash({ id, clip, blots, filter = SOFT }: { id: string; clip: string; blots: [number, number, number, string, number][]; filter?: string }) {
   let wash = washes.get(id);
   if (!wash) {
     const m = 50;
@@ -436,8 +439,7 @@ export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [nu
     const y = Math.min(...blots.map(([, by, r]) => by - r)) - m;
     const w = Math.max(...blots.map(([bx, , r]) => bx + r)) + m - x;
     const h = Math.max(...blots.map(([, by, r]) => by + r)) + m - y;
-    // torn ragged by noise, softened, then mottled so no blot has a solid middle
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="3" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="70" xChannelSelector="R" yChannelSelector="G" result="torn"/><feGaussianBlur in="torn" stdDeviation="10" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="mottle"/><feComposite in="soft" in2="mottle" operator="in"/></filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${filter}</filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
     wash = { href: `data:image/svg+xml,${encodeURIComponent(svg)}`, x, y, w, h };
     washes.set(id, wash);
   }
