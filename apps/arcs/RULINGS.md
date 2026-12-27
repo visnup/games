@@ -559,7 +559,7 @@ The Boss:
 The Spymaster:
 
 - **A card with a Spy** keeps its powers and its raid cost. It counts for no ambition, no suit, and no Outrage. It can't pay for a Prelude or a power that discards it. It can still be buried, scrapped, or stolen.
-- **Infiltrate.** The player spends a resource of the card's suit and places their own agent from their supply. A Rival with a Spy on any card can't be infiltrated ("held by a Rival with no Spy"). The user hasn't ruled on it: the words could also mean a card with no Spy.
+- **Infiltrate.** The player spends a resource of the card's suit and places their own agent from their supply. A Rival with a Spy on any card can't be infiltrated ("held by a Rival with no Spy"). The user ruled on 2026-12-26 that "with no Spy" means the Rival.
 - **Secret War in the Court.** A free Spy may go on a card of any suit. Infiltrate is still once a Prelude.
 - **Expose.** It follows any seize, a card's included. Taking the initiative by Surpassing isn't a seize (rule 5.3.1: "give the initiative"). Each holder rolls for the Spies on their own cards. A Regent may take a Regent's Spy as a Trophy.
 - **The Crisis.** It resolves with the Fate Crises, before the Court's. Each Spy's owner steals, and the Spy goes back to its owner's supply. The player with initiative orders the steals. The engine asks only when a Spy is on Sworn Guardians, since no other order matters.

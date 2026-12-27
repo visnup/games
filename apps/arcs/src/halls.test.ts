@@ -301,6 +301,9 @@ test("SP03 Spies: once a Prelude, any player spends a resource to place a Spy on
   assert.equal(g.players[2].agents, agents - 1);
   assert.equal(g.players[2].slots[0], null);
   assert.ok(!kinds(g).includes("infiltrate"));
+  // "held by a Rival with no Spy": the Rival, on any of their cards (the user, 2026-12-26)
+  g.players[0].slots[0] = "weapon";
+  assert.equal(prelude(g, 0).length, 0);
 });
 
 test("SP03 Spies: a card that leaves a Rival's play area sends its Spy home and gets its suit back", () => {
