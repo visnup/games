@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Game, mulberry32 } from "./game.ts";
 import { hard } from "./hard.ts";
-import { defaultPolicy, heuristic, picking } from "./players.ts";
+import { defaultPolicy, heuristic, idle, picking, sensible } from "./players.ts";
+import { blank, learns, s, turn } from "./test.ts";
 import type { Choice, Decision } from "./game.ts";
 
 test("a step runs only on decisions with a kind it picks, past 64 kinds", () => {
@@ -34,4 +35,40 @@ test("learned players finish every game, at 2 to 4 players", () => {
       const g = new Game({ players, rng: mulberry32(i), policies: hard }).run();
       assert.ok(g.over && g.winner !== null);
     }
+});
+
+test("the site's bots skip a move straight back, but not after another action", () => {
+  const g = blank();
+  const [a, b] = [s("1.0"), s("1.1")];
+  g.fresh[a][0] = 2;
+  turn(g, 0, "mobilization", 4);
+  g.stack = [{ t: "act", seat: 0 }];
+  const back: Choice = { kind: "move", from: b, to: a, fresh: 1, damaged: 0 };
+  g.apply({ kind: "move", from: a, to: b, fresh: 1, damaged: 0 });
+  assert.ok(idle(g, 0, back));
+  const only = sensible({ choose: (_, d) => d.options.findIndex((c) => c.kind === "move" && c.from === b && c.to === a) });
+  const d = g.decision()!;
+  assert.ok(d.options.some((c) => c.kind === "move" && c.to === a));
+  assert.equal(only.choose(g, d), undefined);
+  g.apply({ kind: "move", from: a, to: s("2.0"), fresh: 1, damaged: 0 });
+  assert.ok(!idle(g, 0, back));
+});
+
+test("the site's bots skip taxing their own city for nothing, and clearing Outrage they don't have", () => {
+  const g = blank();
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0, "administration");
+  const tax: Choice = { kind: "tax", system: x, slot: 0 };
+  assert.ok(!idle(g, 0, tax));
+  g.supply.weapon = 0;
+  assert.ok(idle(g, 0, tax));
+  // the Prelude's end puts the spent weapon back first
+  Object.assign(g.turn!, { prelude: true, spent: ["weapon"] });
+  assert.ok(!idle(g, 0, tax));
+  learns(g, 0, "L19");
+  const clear: Choice = { kind: "prelude", card: "L19", clear: true };
+  assert.ok(idle(g, 0, clear));
+  g.players[0].outrage = ["psionic"];
+  assert.ok(!idle(g, 0, clear));
 });

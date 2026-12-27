@@ -36,7 +36,7 @@ test("BC06 After scoring: Rivals discard all Fuel even if Tycoon wasn't scored, 
   g.players[0].slots = ["fuel", null, null, null, null, null];
   g.players[1].slots = ["fuel", "fuel", "material", null, null, null];
   g.players[2].slots = ["fuel", null, null, null, null, null];
-  g.cartel(0, "fuel");
+  g.cartel(0, "fuel", "BC06");
   // "After scoring, Rivals discard all Fuel" / FAQ: even if Tycoon wasn't scored
   assert.deepEqual([fuel(g.players[0]), fuel(g.players[1]), fuel(g.players[2]), g.players[1].slots.includes("material")], [1, 0, 0, true]);
 });

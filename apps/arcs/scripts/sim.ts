@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
-import { defaultPolicy, STEPS, type StepName, without } from "../src/players.ts";
+import { defaultPolicy, sensible, STEPS, type StepName, without } from "../src/players.ts";
 import { easy } from "../src/easy.ts";
 import { flatten } from "kit/trees.ts";
 import { actionForest, forest, hard } from "../src/hard.ts";
@@ -10,11 +10,12 @@ import { learned } from "../src/learned.ts";
 import { expert, search } from "../src/search.ts";
 import { LEAGUE, VARIANTS } from "./variants.ts";
 
-/** `random`, `easy`, `default`, a variant, `-step` for the default without that step, `expert` for the online Hard, `expert@<model.json>` for it with that action model, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard#<model.json>` is `hard` with that model making card decisions. */
+/** `sensible+<name>` is `<name>` with the site's filter for `idle` options. `random`, `easy`, `default`, a variant, `-step` for the default without that step, `expert` for the online Hard, `expert@<model.json>` for it with that action model, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard#<model.json>` is `hard` with that model making card decisions. */
 export function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
   if (name === "easy") return easy;
+  if (name.startsWith("sensible+")) return sensible(policy(name.slice(9)));
   if (name === "hard") return hard;
   if (name.startsWith("hard+")) return learned(forest, policy(name.slice(5)));
   if (name.startsWith("hard#")) return learned(flatten(JSON.parse(readFileSync(name.slice(5), "utf8"))), defaultPolicy, actionForest);

@@ -44,3 +44,26 @@ test("BC26 When Secured: places 1 ship in each of the cluster's 4 systems, gate 
   assert.ok(g.courtDiscard.some((c) => c.id === "BC26"));
   assert.ok(!g.players[0].guild.some((c) => c.id === "BC26"));
 });
+
+test("BC26 When Secured, short of ships: places all they have, in the systems they pick", () => {
+  const g = blank();
+  fleet(g);
+  g.players[0].ships = 2;
+  secure(g, 0, "BC26");
+  g.decision();
+  g.apply({ kind: "cluster", cluster: 2 });
+  // 22.3.4: "do the maximum possible". 22.1.2: "the player taking their turn chooses their order"
+  const land = (x: string): Choice => ({ kind: "land", system: s(x) });
+  assert.deepEqual(g.decision()!.options, ["3.0", "3.1", "3.2", "3.3"].map(land));
+  g.apply(land("3.2"));
+  // 1 ship in each system
+  assert.deepEqual(g.decision()!.options, ["3.0", "3.1", "3.3"].map(land));
+  g.apply(land("3.0"));
+  g.decision();
+  assert.deepEqual(
+    [0, 1, 2, 3].map((i) => g.fresh[s(`3.${i}`)][0]),
+    [1, 0, 1, 0],
+  );
+  assert.equal(g.players[0].ships, 0);
+  assert.ok(g.courtDiscard.some((c) => c.id === "BC26"));
+});

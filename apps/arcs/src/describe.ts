@@ -175,6 +175,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   unearthed: (t) => [t.hit ? "Unearth: the die destroys the Vault" : "Unearth: the die misses the Vault", "Keep the roll"],
   captives: ["Return Captives", "Return no more Captives"],
   declare: ["Declare an ambition?", "Declare nothing"],
+  uprising: ["Mass Uprising: choose a cluster", ""],
+  landing: (t, g) => [`Place a ship in which systems? ${g.players[t.seat].ships} left`, ""],
   farseers: ["Farseers", "Swap nothing"],
   toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
   spreads: ["Outrage Spreads", "Choose no Outrage"],
@@ -216,7 +218,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   regime: ["Institute Policy Regime", "Place no regime"],
   solidarity: ["Solidarity", "Leave Free States Revolt tucked"],
   congress: ["Call the Congress", "Leave Freestate Congress tucked"],
-  uprising: ["Free States Revolt", ""],
+  freeing: ["Free States Revolt", ""],
   reserve: ["Radical: which Vox card joins the Court deck?", ""],
   source: (t) => [`Growing Discontent: gain ${t.r} from where?`, ""],
   foremost: ["Cleanup: which resolves first?", ""],
@@ -351,11 +353,12 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   infiltrate: /^((?:Place|Spend .* to place) a Spy on) (.*)$/,
   clue: /^(Uncover a clue with) (.*)$/,
   cluster: /^(Cluster) (.*)$/,
+  land: /^(Place a ship at) (.*)$/,
   colors: /^(Take the Banner at) (.*)$/,
   compel: /^(Spend a Favor to compel) (.*)$/,
   court: /^(Place my Court token for) (.*)$/,
   declare: /^(Declare) (.*)$/,
-  demand: /^(Pay) (.*)$/,
+  demand: /^(Pay|Take .*?'s) (.*)$/,
   discard: /^(Discard) (.*)$/,
   doctrine: /^(Switch the doctrine to) (.*)$/,
   draft: /^(Take) (.*)$/,
@@ -553,10 +556,12 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
       const r = c.as ?? g.planet(c.system);
-      if (c.slot < 0 && c.system === VOID) return `Tax the Void for ${r}${g.supply[r!] ? "" : " (supply empty)"}`;
-      if (c.slot < 0) return `Tax the Psionic Storm at ${at(c.system)}${g.supply.psionic ? "" : " (supply empty)"}`;
+      // a pip's tax ends the Prelude first, and what was spent in it goes back to the supply
+      const empty = !!r && !g.supply[r] && !(g.stack.at(-1)?.t === "act" && g.turn?.prelude && g.turn.spent.includes(r));
+      if (c.slot < 0 && c.system === VOID) return `Tax the Void for ${r}${empty ? " (supply empty)" : ""}`;
+      if (c.slot < 0) return `Tax the Psionic Storm at ${at(c.system)}${empty ? " (supply empty)" : ""}`;
       const whose = owner === undefined ? "an empty slot" : g.ownerless(owner) ? "the Vault" : `${owner === seat ? "my" : "a Rival's"} city`;
-      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (supply empty)"}`;
+      return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${empty ? " (supply empty)" : ""}`;
     }
     case "build":
       return c.summon
@@ -779,6 +784,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return `Discard ${cardName(c.card)}`;
     case "cluster":
       return `Cluster ${c.cluster + 1}`;
+    case "land":
+      return `Place a ship at ${at(c.system)}`;
     case "outrage":
       return `${g.stack.at(-1)?.t === "seize" ? "Seize the initiative for " : ""}${c.resource} Outrage`;
     case "liberate": {
@@ -932,7 +939,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "policy":
       return `Set the policy to ${c.policy}`;
     case "demand":
-      return `Pay ${c.resource}`;
+      return t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s ${c.resource}` : `Pay ${c.resource}`;
     case "claim":
       return `Claim ${c.what === "captive" ? `a Captive of ${who(c.of)}` : trophy(g, c.k, c.of, who)}`;
     case "exile":
@@ -1392,10 +1399,10 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
       / (reveals|draws|with) (\d)([A-Z][a-z]+)$/,
       (_, verb, number, suit) => ` ${verb} ${number} ${([...SUITS, "zeal", "wisdom", "introspection"] as const).find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`,
     )
-    .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
+    .replace(/(agents?) of (\d)/, (_, agents, seat) => `${agents} of ${who(+seat)}`)
     .replace(/the Vaults's city/, "the Vault")
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
-    .replace(/ repairs (.+) at /, (_, piece) => ` repairs ${REPAIRS[piece] ?? `a ${piece}`} at `)
+    .replace(/ repairs (\D+) at /, (_, piece) => ` repairs ${REPAIRS[piece] ?? `a ${piece}`} at `)
     .replace(/ copy$/, " copies")
     .replace(/^everyone passes$/, "Everyone passes")
     .replace(/^./, (x) => x.toUpperCase());

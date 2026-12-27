@@ -20,7 +20,7 @@ test("BC03 After scoring: Rivals discard all Material even if Tycoon wasn't scor
   g.players[0].slots = ["material", null, null, null, null, null];
   g.players[1].slots = ["material", "material", "fuel", null, null, null];
   g.players[2].slots = ["material", null, null, null, null, null];
-  g.cartel(0, "material");
+  g.cartel(0, "material", "BC03");
   // "After scoring, Rivals discard all Material" / FAQ: even if Tycoon wasn't scored
   assert.deepEqual([material(g.players[0]), material(g.players[1]), material(g.players[2]), g.players[1].slots.includes("fuel")], [1, 0, 0, true]);
 });

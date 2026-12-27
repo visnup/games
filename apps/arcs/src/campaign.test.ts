@@ -3959,12 +3959,18 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
   g.plots = plots;
   g.plots.push({ box: "tycoon", of: 3 }, { box: "keeper", of: 2 });
   // a Rival guesses
+  const lines: string[] = [];
+  g.log = (line) => lines.push(line);
   g.stack = [{ t: "foil", seat: 1 }];
   g.apply({ kind: "foil", plot: 2, of: 0 });
   assert.deepEqual([g.objective[0], g.plots.length], [8, 3]);
   g.stack = [{ t: "foil", seat: 1 }];
   g.apply({ kind: "foil", plot: 2, of: 2 });
   assert.equal(g.plots.length, 2);
+  assert.deepEqual(
+    lines.filter((l) => l.includes("guesses")),
+    ["1 guesses wrong", "1 guesses right"],
+  );
   g.plots.push({ box: "keeper", of: 2 });
   // a Rival securing a Vox card with a Vox card attached guesses twice
   const [vox, other] = g.courtDeck.filter((c) => c.kind === "vox");
@@ -5135,7 +5141,7 @@ test("a steal outside battle and a Cartel's discard reach the Pirate Hoard and t
     steals.map((c) => (c as Of<"steal">).slot),
     [WELL, HOARD, HOARD + 1],
   );
-  g.cartel(0, "psionic");
+  g.cartel(0, "psionic", "BC05");
   assert.deepEqual([g.hoard, g.well], [["fuel"], 0]);
 });
 
@@ -5862,8 +5868,11 @@ test("the end says why the winner won", () => {
   assert.equal(ended(g, who), null);
   [g.fate, g.objective, g.era] = [["F23", "F14", "F4"], [0, 0, 0], 3];
   [24, 64, 71].forEach((power, s) => (g.players[s].power = power));
+  const lines: string[] = [];
+  g.log = (line) => lines.push(line);
   g.verdict();
   assert.equal(g.winner, 0);
+  assert.ok(lines.includes("0 finishes the final objective"));
   assert.deepEqual(ended(g, who), ["Red won as the Conspirator", "Red finished the final objective with Conspiracies. That wins at once, whatever the Power."]);
   g.objective[0] = 1;
   g.finish(g.order());
@@ -5871,4 +5880,26 @@ test("the end says why the winner won", () => {
   g.players[1].power = 71;
   g.finish(g.order());
   assert.match(ended(g, who)!.join(" "), /^Gold won with 71 Power.*An A Fate wins a tie over a B Fate/);
+});
+
+test("Mass Uprising in a campaign offers its clusters, and Free States Revolt its own choices", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
+  assert.ok(g.options({ t: "uprising", seat: 0 })!.every((c) => c.kind === "cluster"));
+  assert.ok(g.options({ t: "freeing", seat: 0 })!.some((c) => c.kind === "mutiny"));
+});
+
+test("a Demand names who pays when the First Regent picks", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  const words = describe(g, 0, { kind: "demand", resource: "fuel" }, who);
+  assert.equal(words, "Take Teal's fuel");
+  assert.deepEqual(row({ kind: "demand", resource: "fuel" }, words), ["Take Teal's", "fuel"]);
+});
+
+test("the log counts ships repaired and agents captured", () => {
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  assert.equal(say("1 repairs 2 ships at 1.1", who), "Teal repairs 2 ships at 1 weapon");
+  assert.equal(say("1 repairs ship at 1.1", who), "Teal repairs a ship at 1 weapon");
+  assert.equal(say("0 captures 2 agents of 1", who), "Red captures 2 agents of Teal");
 });

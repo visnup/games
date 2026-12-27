@@ -63,3 +63,26 @@ test("BC08 battle: in a gate you may collect 2 more dice, but not on a planet, a
   // only "in a gate": a planet battle stays at 1 die per ship
   assert.equal(Math.max(...totals(planet.actions(0, ["battle"]))), 1);
 });
+
+test("BC08 Prelude, short of ships: places all they have, in the gates they pick", () => {
+  const g = blank();
+  g.fresh[s("1.1")] = [1, 1, 1];
+  g.players[0].ships = 2;
+  give(g, 0, "BC08");
+  prelude(g, 0);
+  g.apply(g.decision()!.options.find((c) => c.kind === "prelude" && c.card === "BC08" && !c.empty)!);
+  // 22.3.4: "do the maximum possible". 22.1.2: "the player taking their turn chooses their order"
+  const gates = ["1.0", "2.0", "3.0", "4.0", "5.0", "6.0"];
+  assert.deepEqual(
+    g.decision()!.options,
+    gates.map((x) => ({ kind: "land", system: s(x) })),
+  );
+  g.apply({ kind: "land", system: s("5.0") });
+  g.apply(g.decision()!.options.find((c) => c.kind === "land" && c.system === s("2.0"))!);
+  g.decision();
+  assert.deepEqual(
+    gates.map((x) => g.fresh[s(x)][0]),
+    [0, 1, 0, 0, 1, 0],
+  );
+  assert.equal(g.players[0].ships, 0);
+});

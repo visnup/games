@@ -2,7 +2,7 @@ import type { Campaign } from "./campaign.ts";
 import { fated } from "./fated.ts";
 import { takeOver } from "./frozen.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Policy } from "./game.ts";
-import { defaultPolicy } from "./players.ts";
+import { defaultPolicy, sensible } from "./players.ts";
 import type { Start } from "./stretches.ts";
 
 const campaignBot = fated();
@@ -143,11 +143,11 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
       const copy = () => Object.assign(game.clone(), { rng: mulberry32(setup.seed + n) });
       const fallback = setup.campaign ? campaignBot : defaultPolicy;
       try {
-        i = (setup.campaign ? (bots[`campaign ${kind}`] ?? campaignBot) : (bots[kind] ?? defaultPolicy)).choose(copy(), d);
+        i = sensible(setup.campaign ? (bots[`campaign ${kind}`] ?? campaignBot) : (bots[kind] ?? defaultPolicy)).choose(copy(), d);
       } catch (e) {
         // a bot that throws mustn't stall the table: Medium picks instead
         console.error(`decision ${n}: the ${kind} bot threw`, e);
-        i = fallback.choose(copy(), d);
+        i = sensible(fallback).choose(copy(), d);
       }
       made.push(i);
     }

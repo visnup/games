@@ -400,7 +400,7 @@ export type CampaignTask =
   /** The Councilor picks the first First Regent, Council Inquisitor takes a Favor, and Institute Policy Regime. */
   | { t: "endorse" | "tribute" | "regime"; seat: number }
   /** The Radical: Solidarity, Free States Revolt's Crisis, the Resolution's pick, and Call the Congress. */
-  | { t: "solidarity" | "uprising" | "reserve" | "congress"; seat: number }
+  | { t: "solidarity" | "freeing" | "reserve" | "congress"; seat: number }
   /** Growing Discontent: where a gain comes from, a city for an empty supply in cleanup, and its return. */
   | { t: "source"; seat: number; r: Resource }
   | { t: "unrest"; seat: number; r: Resource }
@@ -3843,7 +3843,7 @@ export class Campaign extends Game {
         return this.tuckedAway("RA05") ? [{ kind: "stop" }, { kind: "rise" }] : null;
       case "congress":
         return this.tuckedAway("RA20") && this.court.some((c) => c.card.kind === "council") ? [{ kind: "stop" }, { kind: "rise" }] : null;
-      case "uprising": {
+      case "freeing": {
         const out: Choice[] = [];
         for (let s = 0; s < this.fresh.length; s++) this.buildings[s].forEach((b, slot) => b?.kind === "city" && this.regent[b.owner] && out.push({ kind: "liberate", system: s, slot }));
         return [...out, { kind: "mutiny" }];
@@ -4614,7 +4614,7 @@ export class Campaign extends Game {
         return;
       case "cartel":
         this.stack.pop();
-        return this.cartel(t.seat, "relic");
+        return this.cartel(t.seat, "relic", "F311");
       case "scatter":
         t.agents.forEach((k, owner) => (this.players[owner].agents += k));
         this.stack.pop();
@@ -4884,7 +4884,7 @@ export class Campaign extends Game {
         this.restore(b.owner, CITY);
         b.owner = this.F;
         this.freeCities--;
-        this.freed(t.t === "uprising" ? null : seat);
+        this.freed(t.t === "freeing" ? null : seat);
         // Campaign Kit One's Free States Revolt: any number of resources of the planet's type
         if (this.kit && t.t === "song") {
           const r = TYPE[c.system];
@@ -5088,7 +5088,7 @@ export class Campaign extends Game {
         const { redeemer } = t as Extract<Task, { t: "precede" }>;
         this.stack.pop();
         const holder = this.players.findIndex((p) => this.has(p, "F311"));
-        if (c.cartel) this.cartel(holder, "relic");
+        if (c.cartel) this.cartel(holder, "relic", "F311");
         else this.stack.push({ t: "cartel", seat: holder });
         if (this.owned(redeemer, "relic")) this.stack.push({ t: "relics", seat: redeemer });
         return;
@@ -6071,12 +6071,19 @@ export class Campaign extends Game {
         this.plots.push({ box, of: c.of, seen: { places: this.places(box), power: this.players.map((p) => p.power) } });
         return;
       }
-      case "foil":
+      case "foil": {
+        const { seat } = t as { seat: number };
         this.stack.pop();
         // Foiling Conspiracies: a right guess returns the token, and a wrong one advances the Conspirator
-        if (this.plots[c.plot].of === c.of) this.plots.splice(c.plot, 1);
-        else this.advance(this.fate.indexOf("F23"), 1, 3);
+        if (this.plots[c.plot].of === c.of) {
+          this.plots.splice(c.plot, 1);
+          this.log?.(`${seat} guesses right`);
+          return;
+        }
+        this.log?.(`${seat} guesses wrong`);
+        this.advance(this.fate.indexOf("F23"), 1, 3);
         return;
+      }
       case "feast": {
         const { seat } = t as Extract<Task, { t: "feast" }>;
         this.stack.pop();
@@ -6347,6 +6354,7 @@ export class Campaign extends Game {
       return;
     }
     this.culled = false;
+    if (this.turn) this.turn.went = undefined;
     // Feudal Courts: influencing an empty card may place a Court token
     if (c.kind === "influence" && this.laws.includes("F1618")) {
       const { card, agents } = this.court[c.card];
@@ -7348,7 +7356,7 @@ export class Campaign extends Game {
       else this.remove(i);
       this.issued--;
       if (card.id === "RA20") this.stack.push({ t: "canvass", seat: this.fate.indexOf("F26"), left: this.congress(), mine: false });
-      else if (this.comrade() >= 0) this.stack.push({ t: "uprising", seat: this.comrade() });
+      else if (this.comrade() >= 0) this.stack.push({ t: "freeing", seat: this.comrade() });
       return;
     }
     if (card.id === "RA07" || card.id === "RA08") {
@@ -7398,7 +7406,9 @@ export class Campaign extends Game {
     switch (card.id) {
       case "CC11": {
         const m = this.markers.filter((m) => m.box).sort((a, b) => b.first - a.first)[0];
-        if (m) m.box = null;
+        if (!m) return;
+        this.log?.(`the ${m.first}/${m.second} marker on ${m.box} returns to the Available Ambitions`);
+        m.box = null;
         return;
       }
       case "CC12": {
@@ -7900,7 +7910,7 @@ export class Campaign extends Game {
     for (const p of this.players)
       for (const c of p.guild) {
         const r = CARTELS[c.id];
-        if (r && !(this.waiting && r === "relic")) this.cartel(p.seat, r);
+        if (r && !(this.waiting && r === "relic")) this.cartel(p.seat, r, c.id);
       }
     if (this.warlord)
       for (const p of this.players)
@@ -7969,24 +7979,17 @@ export class Campaign extends Game {
       (this.first === seat && this.trust.includes(r))
     );
   }
-  /** A Cartel's holder's Rivals discard their resources of its type, from the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
-  cartel(seat: number, r: Resource) {
-    super.cartel(seat, r);
-    for (const q of this.players) {
-      if (q.seat === seat) continue;
-      if (q.lore.includes("F1202")) {
-        this.expend(r, this.hoard.filter((x) => x === r).length);
-        this.hoard = this.hoard.filter((x) => x !== r);
-      }
-      if (r === "psionic" && q.lore.includes("F1403")) {
-        this.expend("psionic", this.well);
-        this.well = 0;
-      }
-      if (r === "psionic" && this.sympathy && this.has(q, "RA12")) {
-        this.expend("psionic", this.sympathy);
-        this.sympathy = 0;
-      }
+  /** From the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
+  strip(p: Player, r: Resource) {
+    let k = 0;
+    if (p.lore.includes("F1202")) {
+      k += this.hoard.filter((x) => x === r).length;
+      this.hoard = this.hoard.filter((x) => x !== r);
     }
+    if (r === "psionic" && p.lore.includes("F1403")) [k, this.well] = [k + this.well, 0];
+    if (r === "psionic" && this.has(p, "RA12")) [k, this.sympathy] = [k + this.sympathy, 0];
+    this.expend(r, k);
+    return super.strip(p, r) + k;
   }
   expend(r: Resource, k = 1) {
     if (!this.discontent) return super.expend(r, k);
@@ -8178,6 +8181,7 @@ export class Campaign extends Game {
     const top = Math.min(...best.map(tier));
     this.over = true;
     this.winner = best.find((s) => tier(s) === top)!;
+    if (tier(this.winner) === 3 && !this.objective[this.winner] && this.players[this.winner].power >= 1) this.log?.(`${this.winner} finishes the final objective`);
     this.log?.(`winner ${this.winner} with ${this.players[this.winner].power}`);
   }
   /** The Pirate Haven at the end of Act III, after each Rival's `guess`. A right guess is 10 Power from the Pirate, and none is 10 Power to the Pirate. */

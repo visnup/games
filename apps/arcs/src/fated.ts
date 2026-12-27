@@ -1565,7 +1565,7 @@ const radical = (c: Campaign, d: Decision): number | undefined => {
     first(d, "unpledge") ??
     // gain it, or put it where a Rival leads
     best(d, "canvass", (o) => (o.box === null ? 10 : c.places(o.box)[seat] === 1 ? 0 : 1)) ??
-    (t.t === "uprising" ? (best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner))) ?? first(d, "mutiny")) : undefined) ??
+    (t.t === "freeing" ? (best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner))) ?? first(d, "mutiny")) : undefined) ??
     (t.t === "unrest" ? best(d, "liberate", (o) => (c.buildings[o.system][o.slot]!.owner === seat ? null : power(c.buildings[o.system][o.slot]!.owner) + 100 * +!!c.cadre(o.system))) : undefined) ??
     (t.t === "song" && mine && c.era === 1 ? best(d, "liberate", (o) => +(c.buildings[o.system][o.slot]!.owner !== seat)) : undefined) ??
     (mine && c.era === 1 ? best(d, "battle", (o) => (o.cadre && o.defender < c.n ? Math.min(o.skirmish / 2, c.damaged[o.system][o.defender]) + (o.skirmish >= 2 ? 1 : 0) || null : null)) : undefined) ??

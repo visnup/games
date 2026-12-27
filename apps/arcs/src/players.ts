@@ -1,5 +1,5 @@
 import { type Ambition, AMBITIONS, type Card, declarable } from "./cards.ts";
-import { type Choice, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
+import { type Choice, CLEARS, type Decision, Game, type Of, type Policy, RAID, randomPolicy, type Target } from "./game.ts";
 import { isGate, type Resource, RESOURCES, SLOTS } from "./map.ts";
 
 /** Picks an option by index, or passes the decision on with undefined. */
@@ -921,6 +921,30 @@ export const ledger: { on: ((g: Game, d: Decision, i: number, by: string) => voi
 export const NAMES = Object.keys(STEPS) as StepName[];
 
 export const defaultPolicy = heuristic(...NAMES);
+
+/** Whether `c` wastes itself: moves ships straight back, clears Outrage `seat` doesn't have, or taxes their own city when the supply is out. */
+export function idle(g: Game, seat: number, c: Choice) {
+  const p = g.players[seat];
+  const { turn } = g;
+  if (c.kind === "move") {
+    const w = turn?.went;
+    return !!w && c.from === w.to && c.to === w.from && c.damaged === w.damaged && !c.imperial && !c.judged && !c.flagship;
+  }
+  if (c.kind === "prelude") return !!c.clear && !CLEARS[c.card].some((r) => p.outrage.includes(r));
+  // a leader, the second Court deck or a Liaison can make an empty tax pay
+  if (c.kind !== "tax" || p.leader || g.vaults || ("fate" in g && turn?.mode === "copy") || g.buildings[c.system][c.slot]?.owner !== seat) return false;
+  const r = c.as ?? g.planet(c.system);
+  return !!r && !g.supply[r] && !(turn?.prelude && turn.spent.includes(r));
+}
+
+/** `policy` without its `idle` options, unless nothing else is left. For the picks people see: the searches' playouts don't pay for it. */
+export const sensible = (policy: Policy): Policy => ({
+  choose(g, d) {
+    const keep = d.options.flatMap((c, i) => (idle(g, d.seat, c) ? [] : [i]));
+    if (!keep.length || keep.length === d.options.length) return policy.choose(g, d);
+    return keep[policy.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
+  },
+});
 
 /** The default without `drop`. */
 export const without = (drop: StepName) => heuristic(...NAMES.filter((s) => s !== drop));

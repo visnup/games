@@ -732,6 +732,10 @@ The user confirmed these on 2026-12-24:
 - A planet with a Broken World token can break again. Prepare asks only for control (F1104: "Place a Hammer token at a planet you control"). Breaking Worlds then resolves in full, and the objective advances 6 again (F1101B). Planet-Eater Loose breaks a broken planet again too (F1111: "place a Broken World token on the rolled planet").
 - Prepare returns only an unflipped Hammer token to the supply. Tokens on their Broken World side stay on the map.
 
+## Readings from the texts, 2026-12-27
+
+- A player short of ships for Mass Uprising or Gatekeepers places all they have, 1 to a system, in the systems they pick (22.3.4: "do the maximum possible"; 22.1.2: "the player taking their turn chooses their order"). BC26 says "place 1 ship in each system of that cluster", and BC08 says "place 1 ship in each gate". Neither says which systems go without.
+
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.

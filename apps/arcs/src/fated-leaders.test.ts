@@ -416,7 +416,7 @@ test("Evergreen Vaults: Outrage spares them, and a card's 'discard all' doesn't"
   const g = eden([], ["material", "fuel"]);
   g.outrage(1, "material", null);
   assert.deepEqual(g.trove!.crates![1], ["material", "fuel"]);
-  g.cartel(0, "material");
+  g.cartel(0, "material", "BC03");
   assert.deepEqual([g.trove!.crates![1], g.supply.material], [["fuel"], 5]);
 });
 

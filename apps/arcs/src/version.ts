@@ -8,7 +8,7 @@ import { campaignExpert } from "./campaign-search.ts";
 import { easy } from "./easy.ts";
 import { fated } from "./fated.ts";
 import { type Decision, Game, mulberry32 } from "./game.ts";
-import { defaultPolicy } from "./players.ts";
+import { defaultPolicy, sensible } from "./players.ts";
 import { expert } from "./search.ts";
 import { ENGINE } from "./stretches.ts";
 
@@ -21,7 +21,7 @@ function bot(policy: { choose(g: Game, d: Decision): number }, campaign: boolean
     const players = 2 + (seed % 3);
     const g = campaign ? new Campaign({ players, rng }) : new Game({ players, rng, leaders: seed % 4 === 0 });
     for (let d = g.decision(); d && n < picks; d = g.decision(), n++) {
-      const i = policy.choose(g.clone(), d);
+      const i = sensible(policy).choose(g.clone(), d);
       hash.update(`${i};`);
       g.apply(d.options[i]);
     }
