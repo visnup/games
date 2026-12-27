@@ -152,6 +152,31 @@ test("moves ships on the map", async ({ page }) => {
   expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
+test("your ships fly with your decision still up", async ({ page }) => {
+  test.setTimeout(10e3);
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
+  await page.evaluate(() => localStorage.setItem("step", "fast"));
+  await page.reload();
+  const decision = page.locator("[data-decision]");
+  await expect(decision).toBeVisible();
+  // the box's number each time the page changes, and how many ships were in the air
+  await page.evaluate(() => {
+    const seen: [string | null, number][] = ((window as unknown as { seen: unknown }).seen = []);
+    const look = () => seen.push([document.querySelector("[data-decision]")?.getAttribute("data-decision") ?? null, document.querySelectorAll("[data-flying]").length]);
+    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  const move = page.getByRole("button", { name: "Move", exact: true });
+  await play(page, move, (k) => [k.lit, k.option, k.confirm, k.end]);
+  const before = await decision.getAttribute("data-decision");
+  await move.click();
+  await expect(decision).not.toHaveAttribute("data-decision", before!);
+  const seen = await page.evaluate(() => (window as unknown as { seen: [string | null, number][] }).seen);
+  const flights = seen.filter(([, k]) => k > 0);
+  expect(flights.length).toBeGreaterThan(0);
+  expect(new Set(flights.map(([n]) => n))).toEqual(new Set([before]));
+  await expect(page.locator("[data-flying]")).toHaveCount(0);
+});
+
 test("seizing waits behind an option", async ({ page }) => {
   test.setTimeout(10e3);
   await page.goto(`/${randomUUID()}`);

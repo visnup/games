@@ -1,9 +1,10 @@
 import { arrange, type Area, reach } from "./arrange.ts";
-import { useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID } from "../map.ts";
 import { outfitted, place } from "../describe.ts";
+import type { Fleet, Move } from "./moving.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
 import { Building, cardImage, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
@@ -466,6 +467,7 @@ export function Map({
   arrows,
   seat = -1,
   who = seatName(game),
+  flight = null,
 }: {
   game: Game;
   lit: Set<number>;
@@ -484,7 +486,12 @@ export function Map({
   seat?: number;
   /** A seat's name, for the map's titles. */
   who?: (s: number) => string;
+  /** Ships to fly to their new system, before the game moves them. */
+  flight?: Flight | null;
 }) {
+  const [flying, setFlying] = useState<Flying | null>(null);
+  const inAir = flight && flying?.flight === flight ? flying : null;
+  const counted = (s: number) => swimmers(game, s, counts, inAir?.flight.from === s ? inAir.flight.fleets : []);
   const covered = game.feature?.covered ?? [];
   /** The system drawn at `s`: the Void at each planet it covers. */
   const drawn = (s: number) => (covered.includes(s) ? VOID : s);
@@ -509,7 +516,9 @@ export function Map({
   /** Where a gate's number sits: halfway along its stretch of the torn edge of the center's hole. */
   const tab = (s: number) => halfway(ring(HOLE, span(s).a0, span(s).a1).map((p) => p.split(",").map(Number)));
   const passage = !covered.length && game.fresh.length > TWISTED;
-  const twisted = passage ? bySeat(swimmers(game, TWISTED, counts)) : [];
+  const twisted = passage ? bySeat(counted(TWISTED)) : [];
+  // where a system's first ships would sit
+  const nearTo = (s: number) => (s === TWISTED ? [0, 10] : isGate(s) ? at(s, 0.5) : printed(s).ships);
   const inHole = twisted.length
     ? rearrange(
         `${seed} ${clusters.join()} ${TWISTED} ${counts}`,
@@ -521,7 +530,7 @@ export function Map({
           fixed: [[-26, -38, 26, -12], ...clusters.map((c) => tab(c * 4)).map(([x, y]) => [x - 12, y - 10, x + 12, y + 10])],
           fleets: twisted.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
           tokens: [],
-          near: [0, 10],
+          near: nearTo(TWISTED),
           seed: TWISTED,
         },
       )
@@ -536,10 +545,25 @@ export function Map({
   const [w, h] = [MAP_SIZE, MAP_SIZE];
   // each system's fleets by seat, filled while the systems draw, for move arrows to start from
   const fleetAt: Record<number, Record<number, { at: number[]; fleet: React.ReactNode; half: number[]; angle: number }>> = {};
+  const launch = useEffectEvent(() => {
+    if (!flight) return;
+    const { from, to, fleets } = flight;
+    const routes = fleets.flatMap((f) => {
+      const a = fleetAt[from]?.[f.seat]?.at;
+      const b = fleetAt[to]?.[f.seat]?.at ?? nearTo(facing(to, from));
+      return a && b ? [{ fleet: f, a, b }] : [];
+    });
+    if (routes.length === fleets.length) setFlying({ flight, routes });
+  });
+  useEffect(() => {
+    if (!flight) return;
+    const timeout = setTimeout(launch, flight.delay);
+    return () => clearTimeout(timeout);
+  }, [flight]);
   const mover = (s: number) => fleetAt[s]?.[game.turn?.seat ?? -1] ?? Object.values(fleetAt[s] ?? {})[0];
   const shown = Array.from({ length: SYSTEMS }, (_, s) => s).filter((s) => all || !out(s));
   // a move's arrows, from the picked system to each it can reach
-  const moves = arrows ?? (picked[0] != null && !(passage && picked[0] === TWISTED) ? [...lit].filter((s) => s !== picked[0] && shown.includes(facing(s, picked[0]!))).map((s) => [picked[0]!, s]) : []);
+  const moves = arrows ?? (!inAir && picked[0] != null && !(passage && picked[0] === TWISTED) ? [...lit].filter((s) => s !== picked[0] && shown.includes(facing(s, picked[0]!))).map((s) => [picked[0]!, s]) : []);
   // touching systems that aren't adjacent: a planet and the next cluster's first planet, and neighboring gates
   const cracks = clusters.flatMap((c, j) => {
     const next = clusters[(j + 1) % clusters.length];
@@ -566,296 +590,340 @@ export function Map({
   const twist = game instanceof Campaign ? game.twist : 0;
   const dead = (game instanceof Campaign ? game.dead : []).flatMap((k, seat) => (k ? [{ seat, k }] : []));
   return (
-    <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
-      <defs>
-        <radialGradient id="gate-vignette" gradientUnits="userSpaceOnUse" cx={0} cy={0} r={GATES}>
-          <stop offset={HOLE / GATES} stopColor="#1d1a27" />
-          <stop offset={0.88} stopColor="#26232f" />
-          <stop offset={1} stopColor="#302c3b" />
-        </radialGradient>
-        <Fading id="rift" r={FAR} color="#cfc8b8" />
-        <Fading id="lit" r={2 * RIM} color="var(--accent)" />
-        <Fading id="picked" r={2 * RIM} color="white" />
-        {Array.from({ length: 36 }, (_, i) => (
-          <clipPath key={i} id={`token${i}`}>
-            <circle cx={(i % 6) * CELL + CELL / 2} cy={Math.floor(i / 6) * CELL + CELL / 2} r={CELL / 2 - 1} />
-          </clipPath>
-        ))}
-      </defs>
-      {shown.map((s) => {
-        const sys = drawn(s);
-        const hole = sys !== s;
-        const control = controller(game, sys);
-        const gate = isGate(s);
-        const planet = gate ? null : printed(s);
-        const [tx, ty] = planet ? planet.icon : tab(s);
-        // Gate Ports, Gate Stations and Cloud Cities build past the slots
-        const slots = !hole ? Math.max(SLOTS[s], game.buildings[s].length) : s === covered[0] ? game.buildings[VOID].length : 0;
-        const buildings = spots(s, slots).slice(0, slots);
-        const [lw, lh] = gate ? [24, 19.2] : [22, 22];
-        const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
-        // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
-        const middle = (span(s).a0 + span(s).a1) / 2;
-        const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
-        const marks = tokens(game, s, seat, who);
-        const near = planet ? planet.ships : at(s, 0.5);
-        // a planet runs on past the rim
-        const area = { ...span(s), r1: gate ? GATES : 2 * RIM, rifts: rifts(s) };
-        // the Void's fleets spread over its planets
-        const ships = bySeat(swimmers(game, sys, counts)).filter((_, i) => !hole || i % covered.length === covered.indexOf(s));
-        // a gate's tokens start in its outer corners, taking turns, and go before its fleet. A planet's go after
-        const corners = (i: number) => [0, 1].map((o) => polarAt(GATES, (i + o) % 2 ? area.a1 : area.a0));
-        const marked = marks.map((t, i) => ({ box: tokenBox(t), near: gate ? corners(i)[0] : at(s, 0.12) }));
-        const alone = ships.map((f) => ({ box: fleetBox(f), turn: heading, near }));
-        const packed = pack(area, fixed, gate ? [...marked, ...alone] : [...alone, ...marked]);
-        const crowd =
-          ships.length > 1 || (ships.length && !packed.clear)
-            ? rearrange(
-                `${seed} ${clusters.join()} ${s} ${counts}`,
-                ships.map(([f]) => f.seat),
-                {
-                  area,
-                  gate,
-                  fixed,
-                  fleets: ships.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
-                  tokens: marks.map((t, i) => ({ wide: !!t.src && !t.small, near: gate ? corners(i) : [at(s, 0.12)] })),
-                  near: planet ? planet.middle : near,
-                  seed: s,
-                },
-              )
-            : null;
-        const spotted = crowd?.tokens ?? (gate ? packed.slice(0, marks.length) : packed.slice(ships.length));
-        return (
-          <g key={s} className="cursor-pointer" data-system={name(sys)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(sys)}>
-            {planet && (
-              // a vignette: the planet's color brightest around it, turning toward its second color and darkening toward the system's edges
-              <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={MURK}>
-                {[...VIGNETTE.map(([at, mix]) => [(at * 300) / MURK, mix, 1]), ...FADE.map(([at, opacity]) => [at, VIGNETTE.at(-1)![1], opacity])].map(([at, mix, opacity]) => (
-                  <stop
-                    key={at}
-                    offset={at}
-                    stopOpacity={opacity}
-                    style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, ((at * MURK) / 300) * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, var(--table))` }}
+    <>
+      <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} width={w} height={h} className="overflow-visible" role="img" aria-label="The map">
+        <defs>
+          <radialGradient id="gate-vignette" gradientUnits="userSpaceOnUse" cx={0} cy={0} r={GATES}>
+            <stop offset={HOLE / GATES} stopColor="#1d1a27" />
+            <stop offset={0.88} stopColor="#26232f" />
+            <stop offset={1} stopColor="#302c3b" />
+          </radialGradient>
+          <Fading id="rift" r={FAR} color="#cfc8b8" />
+          <Fading id="lit" r={2 * RIM} color="var(--accent)" />
+          <Fading id="picked" r={2 * RIM} color="white" />
+          {Array.from({ length: 36 }, (_, i) => (
+            <clipPath key={i} id={`token${i}`}>
+              <circle cx={(i % 6) * CELL + CELL / 2} cy={Math.floor(i / 6) * CELL + CELL / 2} r={CELL / 2 - 1} />
+            </clipPath>
+          ))}
+        </defs>
+        {shown.map((s) => {
+          const sys = drawn(s);
+          const hole = sys !== s;
+          const control = controller(game, sys);
+          const gate = isGate(s);
+          const planet = gate ? null : printed(s);
+          const [tx, ty] = planet ? planet.icon : tab(s);
+          // Gate Ports, Gate Stations and Cloud Cities build past the slots
+          const slots = !hole ? Math.max(SLOTS[s], game.buildings[s].length) : s === covered[0] ? game.buildings[VOID].length : 0;
+          const buildings = spots(s, slots).slice(0, slots);
+          const [lw, lh] = gate ? [24, 19.2] : [22, 22];
+          const fixed = [[tx - lw / 2, ty - lh / 2, tx + lw / 2, ty + lh / 2], ...buildings.map(([bx, by]) => [bx - CITY[0] / 2, by - CITY[1] / 2, bx + CITY[0] / 2, by + CITY[1] / 2])];
+          // across the wedge, but along a planet's near 3 and 9 o'clock, where across would fall straight down or up. In a gate, level, facing left or right by cluster
+          const middle = (span(s).a0 + span(s).a1) / 2;
+          const heading = gate ? (cluster(s) % 2) * 180 : Math.abs(Math.sin((middle * Math.PI) / 180)) < Math.sin((15 * Math.PI) / 180) ? middle : middle + 90;
+          const marks = tokens(game, s, seat, who);
+          const near = nearTo(s);
+          // a planet runs on past the rim
+          const area = { ...span(s), r1: gate ? GATES : 2 * RIM, rifts: rifts(s) };
+          // the Void's fleets spread over its planets
+          const ships = bySeat(counted(sys)).filter((_, i) => !hole || i % covered.length === covered.indexOf(s));
+          // a gate's tokens start in its outer corners, taking turns, and go before its fleet. A planet's go after
+          const corners = (i: number) => [0, 1].map((o) => polarAt(GATES, (i + o) % 2 ? area.a1 : area.a0));
+          const marked = marks.map((t, i) => ({ box: tokenBox(t), near: gate ? corners(i)[0] : at(s, 0.12) }));
+          const alone = ships.map((f) => ({ box: fleetBox(f), turn: heading, near }));
+          const packed = pack(area, fixed, gate ? [...marked, ...alone] : [...alone, ...marked]);
+          const crowd =
+            ships.length > 1 || (ships.length && !packed.clear)
+              ? rearrange(
+                  `${seed} ${clusters.join()} ${s} ${counts}`,
+                  ships.map(([f]) => f.seat),
+                  {
+                    area,
+                    gate,
+                    fixed,
+                    fleets: ships.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
+                    tokens: marks.map((t, i) => ({ wide: !!t.src && !t.small, near: gate ? corners(i) : [at(s, 0.12)] })),
+                    near: planet ? planet.middle : near,
+                    seed: s,
+                  },
+                )
+              : null;
+          const spotted = crowd?.tokens ?? (gate ? packed.slice(0, marks.length) : packed.slice(ships.length));
+          return (
+            <g key={s} className="cursor-pointer" data-system={name(sys)} opacity={out(s) ? 0.35 : 1} onClick={() => onPick(sys)}>
+              {planet && (
+                // a vignette: the planet's color brightest around it, turning toward its second color and darkening toward the system's edges
+                <radialGradient id={`vignette-${s}`} gradientUnits="userSpaceOnUse" cx={planet.middle[0]} cy={planet.middle[1]} r={MURK}>
+                  {[...VIGNETTE.map(([at, mix]) => [(at * 300) / MURK, mix, 1]), ...FADE.map(([at, opacity]) => [at, VIGNETTE.at(-1)![1], opacity])].map(([at, mix, opacity]) => (
+                    <stop
+                      key={at}
+                      offset={at}
+                      stopOpacity={opacity}
+                      style={{ stopColor: `color-mix(in oklab, color-mix(in oklab, ${FIELDS[TYPE[s]!]} ${Math.round(Math.min(1, ((at * MURK) / 300) * 1.6) * 70)}%, ${RESOURCE_COLORS[TYPE[s]!]}) ${mix}%, var(--table))` }}
+                    />
+                  ))}
+                </radialGradient>
+              )}
+              <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
+                {control !== null && <title>{`${who(control)} controls ${place(sys, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
+              </path>
+              {planet && (
+                <>
+                  <clipPath id={`clip-${s}`}>
+                    <path d={wedge(s, FAR)} />
+                  </clipPath>
+                  <Wash
+                    id={`planet ${s} ${clusters.join()}`}
+                    clip={wedge(s, FAR)}
+                    blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55 * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM))])}
                   />
-                ))}
-              </radialGradient>
-            )}
-            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
-              {control !== null && <title>{`${who(control)} controls ${place(sys, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
-            </path>
-            {planet && (
-              <>
-                <clipPath id={`clip-${s}`}>
-                  <path d={wedge(s, FAR)} />
-                </clipPath>
-                <Wash
-                  id={`planet ${s} ${clusters.join()}`}
-                  clip={wedge(s, FAR)}
-                  blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55 * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM))])}
-                />
-              </>
-            )}
-            {planets && planet && (
-              <g clipPath={`url(#clip-${s})`} opacity={0.8}>
-                <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} accent={FIELDS[TYPE[s]!]} />
-              </g>
-            )}
-            {hole && <path d={wedge(s, FAR)} fill="#12140f" fillOpacity={0.88} className="pointer-events-none" />}
-            {gate && (
-              <>
-                <clipPath id={`clip-${s}`}>
-                  <path d={wedge(s)} />
-                </clipPath>
-                <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s).map(([cx, cy, r, pale]) => [cx, cy, r, pale ? "#bdb6cc" : "#0c0a1c", pale ? 0.18 : 0.35])} />
-              </>
-            )}
-            {(gate || hole) &&
-              stars(s).map(([sx, sy, size], i) => {
-                // every third is only an outline
-                const hollow = i % 3 === 0;
-                return (
-                  <path
-                    key={i}
-                    d={STAR}
-                    transform={`translate(${sx} ${sy}) scale(${size / 176}) translate(-112 -144)`}
-                    fill={hollow ? "none" : "white"}
-                    stroke={hollow ? "white" : undefined}
-                    strokeWidth={0.8}
-                    vectorEffect="non-scaling-stroke"
-                    opacity={0.5}
-                    className="pointer-events-none"
-                  />
-                );
-              })}
-            {/* pale borders, tinted by the planet */}
-            {planet && !hole && <Fading id={`border-${s}`} r={FAR} color={`color-mix(in oklab, ${RESOURCE_COLORS[game.planet(s)!]} 55%, #e8e2d4)`} />}
-            <path d={sides(s, FAR)} fill="none" strokeWidth={1.6} strokeLinejoin="round" stroke={planet && !hole ? `url(#border-${s})` : "#bdb8c6"} strokeOpacity={0.6} className="pointer-events-none" />
-            {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
-            {planet && game instanceof Campaign && <IdTab s={s} a={(span(s).a0 + span(s).a1) / 2} />}
-            {(lit.has(sys) || picked.includes(sys)) && (
-              <path
-                d={wedge(s, planet ? 2 * RIM : undefined)}
-                className={`pointer-events-none ${picked.includes(sys) ? "" : "animate-pulse"}`}
-                fill={`url(#${picked.includes(sys) ? "picked" : "lit"})`}
-                fillOpacity={picked.includes(sys) ? 0.25 : 0.15}
-              />
-            )}
-            {game.battle?.system === sys && (
-              <g className="pointer-events-none animate-pulse" fill="none" strokeWidth={5}>
-                <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.attacker)} strokeDasharray="10 18" />
-                <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.defender)} strokeDasharray="10 18" strokeDashoffset={14} />
-              </g>
-            )}
-            {gate ? (
-              <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
-                <rect x={-10} y={-8} width={20} height={16} rx={8} className="fill-(--table) stroke-white/15" />
-                <text y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
-                  {cluster(s) + 1}
-                </text>
-              </g>
-            ) : hole ? null : (
-              <Resource r={game.planet(s)!} x={tx - 11} y={ty - 11} width={22} height={22} />
-            )}
-            {buildings.map(([bx, by], i) => {
-              const b = game.buildings[sys][i];
-              const [x0, y0] = [bx - CITY[0] / 2, by - CITY[1] / 2];
-              if (!b) return <Building key={i} kind="city" x={x0} y={y0} width={CITY[0]} height={CITY[1]} />;
-              return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} damaged={b.damaged} />;
-            })}
-            {boxes && ships.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
-            {ships.map((f, i) => {
-              const block = crowd?.fleets[i];
-              const where = block ? [block.x, block.y] : packed[gate ? marks.length : 0];
-              const fleet = block ? (
-                <g key={`fleet${f[0].seat}`}>{posed(f, block.poses)}</g>
-              ) : (
-                <g key={`fleet${f[0].seat}`} transform={`translate(${where.join(" ")})`}>
-                  <Fleets game={game} ships={f} angle={heading} boxes={boxes} who={who} />
+                </>
+              )}
+              {planets && planet && (
+                <g clipPath={`url(#clip-${s})`} opacity={0.8}>
+                  <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} accent={FIELDS[TYPE[s]!]} />
                 </g>
-              );
-              const half = block?.half ?? blockSize(f).map((v, j) => v / 2 + ART[j]);
-              (fleetAt[sys] ??= {})[f[0].seat] = { at: where, fleet, half: half.map((v) => v + 10), angle: block?.angle ?? heading };
+              )}
+              {hole && <path d={wedge(s, FAR)} fill="#12140f" fillOpacity={0.88} className="pointer-events-none" />}
+              {gate && (
+                <>
+                  <clipPath id={`clip-${s}`}>
+                    <path d={wedge(s)} />
+                  </clipPath>
+                  <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s).map(([cx, cy, r, pale]) => [cx, cy, r, pale ? "#bdb6cc" : "#0c0a1c", pale ? 0.18 : 0.35])} />
+                </>
+              )}
+              {(gate || hole) &&
+                stars(s).map(([sx, sy, size], i) => {
+                  // every third is only an outline
+                  const hollow = i % 3 === 0;
+                  return (
+                    <path
+                      key={i}
+                      d={STAR}
+                      transform={`translate(${sx} ${sy}) scale(${size / 176}) translate(-112 -144)`}
+                      fill={hollow ? "none" : "white"}
+                      stroke={hollow ? "white" : undefined}
+                      strokeWidth={0.8}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={0.5}
+                      className="pointer-events-none"
+                    />
+                  );
+                })}
+              {/* pale borders, tinted by the planet */}
+              {planet && !hole && <Fading id={`border-${s}`} r={FAR} color={`color-mix(in oklab, ${RESOURCE_COLORS[game.planet(s)!]} 55%, #e8e2d4)`} />}
+              <path d={sides(s, FAR)} fill="none" strokeWidth={1.6} strokeLinejoin="round" stroke={planet && !hole ? `url(#border-${s})` : "#bdb8c6"} strokeOpacity={0.6} className="pointer-events-none" />
+              {control !== null && <path d={inner(s)} fill="none" stroke={tint(game, control)} strokeWidth={3} strokeLinecap="round" className="pointer-events-none" />}
+              {planet && game instanceof Campaign && <IdTab s={s} a={(span(s).a0 + span(s).a1) / 2} />}
+              {(lit.has(sys) || picked.includes(sys)) && (
+                <path
+                  d={wedge(s, planet ? 2 * RIM : undefined)}
+                  className={`pointer-events-none ${picked.includes(sys) ? "" : "animate-pulse"}`}
+                  fill={`url(#${picked.includes(sys) ? "picked" : "lit"})`}
+                  fillOpacity={picked.includes(sys) ? 0.25 : 0.15}
+                />
+              )}
+              {game.battle?.system === sys && (
+                <g className="pointer-events-none animate-pulse" fill="none" strokeWidth={5}>
+                  <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.attacker)} strokeDasharray="10 18" />
+                  <path d={inner(s)} strokeLinecap="round" stroke={tint(game, game.battle.defender)} strokeDasharray="10 18" strokeDashoffset={14} />
+                </g>
+              )}
+              {gate ? (
+                <g transform={`translate(${tx} ${ty}) scale(1.2)`}>
+                  <rect x={-10} y={-8} width={20} height={16} rx={8} className="fill-(--table) stroke-white/15" />
+                  <text y={3.5} textAnchor="middle" className="fill-white/60 text-[9.5px]">
+                    {cluster(s) + 1}
+                  </text>
+                </g>
+              ) : hole ? null : (
+                <Resource r={game.planet(s)!} x={tx - 11} y={ty - 11} width={22} height={22} />
+              )}
+              {buildings.map(([bx, by], i) => {
+                const b = game.buildings[sys][i];
+                const [x0, y0] = [bx - CITY[0] / 2, by - CITY[1] / 2];
+                if (!b) return <Building key={i} kind="city" x={x0} y={y0} width={CITY[0]} height={CITY[1]} />;
+                return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} damaged={b.damaged} />;
+              })}
+              {boxes && ships.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
+              {ships.map((f, i) => {
+                const block = crowd?.fleets[i];
+                const where = block ? [block.x, block.y] : packed[gate ? marks.length : 0];
+                const fleet = block ? (
+                  <g key={`fleet${f[0].seat}`}>{posed(f, block.poses)}</g>
+                ) : (
+                  <g key={`fleet${f[0].seat}`} transform={`translate(${where.join(" ")})`}>
+                    <Fleets game={game} ships={f} angle={heading} boxes={boxes} who={who} />
+                  </g>
+                );
+                const half = block?.half ?? blockSize(f).map((v, j) => v / 2 + ART[j]);
+                (fleetAt[sys] ??= {})[f[0].seat] = { at: where, fleet, half: half.map((v) => v + 10), angle: block?.angle ?? heading };
+                return fleet;
+              })}
+              {marks.map((t, i) => (
+                <g key={`token${i}`} {...explain(t.title, t.card)} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
+                  <TokenImage token={t} />
+                  {/* agents on the token, along its bottom edge */}
+                  {t.agents?.map((o, k) => (
+                    <Icon key={o} name="agent" color={tint(game, o)} field={tint(game, o)} x={(k - (t.agents!.length - 1) / 2) * 10 - 5} y={ROUND / 2 - 9} width={10} height={10} />
+                  ))}
+                </g>
+              ))}
+            </g>
+          );
+        })}
+        {game.feature?.way && (
+          <image
+            href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`}
+            x={-24}
+            y={-24}
+            width={48}
+            height={48}
+            style={{ clipPath: "inset(0 round 12%)" }}
+            {...explain(`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`, "current")}
+          />
+        )}
+        {passage && (
+          // the center's hole is the Twisted Passage: its name and the event die's symbol, with its ships below
+          <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
+            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} fill="transparent" />
+            {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
+              <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/15"}`} />
+            )}
+            <text textAnchor="middle" className="fill-white/70 text-[11px]" {...explain("The Twisted Passage", "F2205")}>
+              <tspan x={0} y={-28}>
+                Twisted
+              </tspan>
+              <tspan x={twist ? -8 : 0} y={-16}>
+                Passage
+              </tspan>
+            </text>
+            {twist > 0 && (
+              <g>
+                <title>{`The event die shows ${symbol(twist)}: ships here may move to the ${symbol(twist)} planets`}</title>
+                <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={17} y={-27} width={13} height={13} />
+              </g>
+            )}
+            {twisted.map((f, i) => {
+              const { x, y, poses, half, angle } = inHole!.fleets[i];
+              const fleet = posed(f, poses);
+              (fleetAt[TWISTED] ??= {})[f[0].seat] = { at: [x, y], fleet, half, angle };
               return fleet;
             })}
-            {marks.map((t, i) => (
-              <g key={`token${i}`} {...explain(t.title, t.card)} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
-                <TokenImage token={t} />
-                {/* agents on the token, along its bottom edge */}
-                {t.agents?.map((o, k) => (
-                  <Icon key={o} name="agent" color={tint(game, o)} field={tint(game, o)} x={(k - (t.agents!.length - 1) / 2) * 10 - 5} y={ROUND / 2 - 9} width={10} height={10} />
-                ))}
-              </g>
-            ))}
+            {dead.length > 0 && (
+              // The Dead Live and its ships, as the boards show a card's ships: they come here fresh after scoring
+              <foreignObject x={-HOLE} y={32} width={2 * HOLE} height={18}>
+                <div className="flex justify-center text-[11px] text-white/70">
+                  <CourtName name="The Dead Live" id="F2204" />
+                  <span className="ml-1 inline-flex gap-2" data-tip="Ships on The Dead Live">
+                    {dead.map((d) => (
+                      <Pieces key={d.seat} color={tint(game, d.seat)} k={d.k} kind={shape(game, d.seat, "ship")} />
+                    ))}
+                  </span>
+                </div>
+              </foreignObject>
+            )}
           </g>
-        );
-      })}
-      {game.feature?.way && (
-        <image
-          href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`}
-          x={-24}
-          y={-24}
-          width={48}
-          height={48}
-          style={{ clipPath: "inset(0 round 12%)" }}
-          {...explain(`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`, "current")}
-        />
-      )}
-      {passage && (
-        // the center's hole is the Twisted Passage: its name and the event die's symbol, with its ships below
-        <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
-          <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} fill="transparent" />
-          {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
-            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/15"}`} />
-          )}
-          <text textAnchor="middle" className="fill-white/70 text-[11px]" {...explain("The Twisted Passage", "F2205")}>
-            <tspan x={0} y={-28}>
-              Twisted
-            </tspan>
-            <tspan x={twist ? -8 : 0} y={-16}>
-              Passage
-            </tspan>
-          </text>
-          {twist > 0 && (
-            <g>
-              <title>{`The event die shows ${symbol(twist)}: ships here may move to the ${symbol(twist)} planets`}</title>
-              <Icon name={symbol(twist)} color="rgb(255 255 255 / 0.7)" field="rgb(255 255 255 / 0.7)" x={17} y={-27} width={13} height={13} />
-            </g>
-          )}
-          {twisted.map((f, i) => posed(f, inHole!.fleets[i].poses))}
-          {dead.length > 0 && (
-            // The Dead Live and its ships, as the boards show a card's ships: they come here fresh after scoring
-            <foreignObject x={-HOLE} y={32} width={2 * HOLE} height={18}>
-              <div className="flex justify-center text-[11px] text-white/70">
-                <CourtName name="The Dead Live" id="F2204" />
-                <span className="ml-1 inline-flex gap-2" data-tip="Ships on The Dead Live">
-                  {dead.map((d) => (
-                    <Pieces key={d.seat} color={tint(game, d.seat)} k={d.k} kind={shape(game, d.seat, "ship")} />
-                  ))}
-                </span>
-              </div>
-            </foreignObject>
-          )}
-        </g>
-      )}
-      {cracks.map((c) => (
-        <path key={c.join("-")} d={torn(c)} {...RIFT} />
-      ))}
-      {corners.map((s) => (
-        <path key={s} d={nick(span(s).a1)} {...RIFT} />
-      ))}
-      {moves.length > 0 && (
-        <g className="pointer-events-none" fill="none" stroke="#f2efe8" strokeWidth={3} strokeLinecap="round">
-          <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-              <path d="M0 1 9 5 0 9z" fill="#f2efe8" stroke="none" />
-            </marker>
-          </defs>
-          {moves.map(([source, target]) => {
-            const [from, s] = [facing(source, target), facing(target, source)];
-            const m0 = mover(source);
-            const [x0, y0] = m0?.at ?? at(from, 0.45);
-            const { a0, a1, r0, r1 } = span(s);
-            const [r, a] = [Math.hypot(x0, y0), (Math.atan2(y0, x0) * 180) / Math.PI];
-            const turn = (b: number) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
-            // stop just inside the destination: past a gate's outer edge, a planet's inner edge, or a same-kind neighbor's near side
-            const [x1, y1] =
-              isGate(from) === isGate(s)
-                ? polarAt(Math.min(Math.max(r, r0 + 12), r1 - 12), turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
-                : isGate(s)
-                  ? polarAt(r1 - 14, turn((a0 + a1) / 2) < Math.abs(a1 - a0) / 2 - 6 ? a : turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
-                  : polarAt(r0 + 18, (a0 + a1) / 2);
-            const [dx, dy] = [x1 - x0, y1 - y0];
-            const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
-            // a same-kind neighbor bows away from the map's middle, along their ring. From a gate, head off along its ring, then turn out. From a planet, bow a little into the gate's near edge.
-            const k = my * dx - mx * dy > 0 ? 0.25 : -0.25;
-            const t = Math.atan2(y1, x1);
-            const [bx, by] = isGate(from) === isGate(s) ? [mx - dy * k, my + dx * k] : isGate(from) ? [r * Math.cos(t), r * Math.sin(t)] : [mx - dy * k * 0.4, my + dx * k * 0.4];
-            // how much of each curve's bow to keep
-            const [cx, cy] = [mx + (bx - mx) * 0.6, my + (by - my) * 0.6];
-            // start where the curve leaves the fleet's box
-            const [c, sn] = [Math.cos(((m0?.angle ?? 0) * Math.PI) / 180), Math.sin(((m0?.angle ?? 0) * Math.PI) / 180)];
-            const [hd, hw] = m0?.half ?? [0, 0];
-            const on = (u: number) => [(1 - u) ** 2 * x0 + 2 * u * (1 - u) * cx + u * u * x1, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * cy + u * u * y1];
-            const inside = ([x, y]: number[]) => Math.abs((x - x0) * c + (y - y0) * sn) < hd && Math.abs((y - y0) * c - (x - x0) * sn) < hw;
-            let u = 0;
-            while (u < 0.9 && inside(on(u))) u += 0.005;
-            const [ax, ay] = on(u);
-            const [qx, qy] = [(1 - u) * cx + u * x1, (1 - u) * cy + u * y1];
-            return (
-              <g key={`${source}-${target}`}>
-                {boxes && <path d={`M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`} fill="none" stroke="lime" strokeWidth={2} strokeDasharray="6 4" />}
-                <path d={`M${ax} ${ay}Q${qx} ${qy} ${x1} ${y1}`} markerEnd="url(#arrow)" opacity={picked[1] == null || picked[1] === target ? 0.9 : 0.35} className={picked[1] == null ? "animate-pulse" : ""} />
-              </g>
-            );
-          })}
-        </g>
-      )}
-      <g className="pointer-events-none">
-        {[...new Set(moves.map(([from]) => from))].map((from) => (
-          <g key={from}>{mover(from)?.fleet}</g>
+        )}
+        {cracks.map((c) => (
+          <path key={c.join("-")} d={torn(c)} {...RIFT} />
         ))}
-      </g>
-    </svg>
+        {corners.map((s) => (
+          <path key={s} d={nick(span(s).a1)} {...RIFT} />
+        ))}
+        {moves.length > 0 && (
+          <g className="pointer-events-none" fill="none" stroke="#f2efe8" strokeWidth={3} strokeLinecap="round">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+                <path d="M0 1 9 5 0 9z" fill="#f2efe8" stroke="none" />
+              </marker>
+            </defs>
+            {moves.map(([source, target]) => {
+              const [from, s] = [facing(source, target), facing(target, source)];
+              const m0 = mover(source);
+              const [x0, y0] = m0?.at ?? at(from, 0.45);
+              const { a0, a1, r0, r1 } = span(s);
+              const [r, a] = [Math.hypot(x0, y0), (Math.atan2(y0, x0) * 180) / Math.PI];
+              const turn = (b: number) => Math.abs(((((b - a) % 360) + 540) % 360) - 180);
+              // stop just inside the destination: past a gate's outer edge, a planet's inner edge, or a same-kind neighbor's near side
+              const [x1, y1] =
+                isGate(from) === isGate(s)
+                  ? polarAt(Math.min(Math.max(r, r0 + 12), r1 - 12), turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
+                  : isGate(s)
+                    ? polarAt(r1 - 14, turn((a0 + a1) / 2) < Math.abs(a1 - a0) / 2 - 6 ? a : turn(a0) < turn(a1) ? a0 + Math.sign(a1 - a0) * 6 : a1 - Math.sign(a1 - a0) * 6)
+                    : polarAt(r0 + 18, (a0 + a1) / 2);
+              const [dx, dy] = [x1 - x0, y1 - y0];
+              const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
+              // a same-kind neighbor bows away from the map's middle, along their ring. From a gate, head off along its ring, then turn out. From a planet, bow a little into the gate's near edge.
+              const k = my * dx - mx * dy > 0 ? 0.25 : -0.25;
+              const t = Math.atan2(y1, x1);
+              const [bx, by] = isGate(from) === isGate(s) ? [mx - dy * k, my + dx * k] : isGate(from) ? [r * Math.cos(t), r * Math.sin(t)] : [mx - dy * k * 0.4, my + dx * k * 0.4];
+              // how much of each curve's bow to keep
+              const [cx, cy] = [mx + (bx - mx) * 0.6, my + (by - my) * 0.6];
+              // start where the curve leaves the fleet's box
+              const [c, sn] = [Math.cos(((m0?.angle ?? 0) * Math.PI) / 180), Math.sin(((m0?.angle ?? 0) * Math.PI) / 180)];
+              const [hd, hw] = m0?.half ?? [0, 0];
+              const on = (u: number) => [(1 - u) ** 2 * x0 + 2 * u * (1 - u) * cx + u * u * x1, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * cy + u * u * y1];
+              const inside = ([x, y]: number[]) => Math.abs((x - x0) * c + (y - y0) * sn) < hd && Math.abs((y - y0) * c - (x - x0) * sn) < hw;
+              let u = 0;
+              while (u < 0.9 && inside(on(u))) u += 0.005;
+              const [ax, ay] = on(u);
+              const [qx, qy] = [(1 - u) * cx + u * x1, (1 - u) * cy + u * y1];
+              return (
+                <g key={`${source}-${target}`}>
+                  {boxes && <path d={`M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`} fill="none" stroke="lime" strokeWidth={2} strokeDasharray="6 4" />}
+                  <path d={`M${ax} ${ay}Q${qx} ${qy} ${x1} ${y1}`} markerEnd="url(#arrow)" opacity={picked[1] == null || picked[1] === target ? 0.9 : 0.35} className={picked[1] == null ? "animate-pulse" : ""} />
+                </g>
+              );
+            })}
+          </g>
+        )}
+        <g className="pointer-events-none">
+          {[...new Set(moves.map(([from]) => from))].map((from) => (
+            <g key={from}>{mover(from)?.fleet}</g>
+          ))}
+        </g>
+      </svg>
+      {inAir && (
+        // over the map's SVG, since Safari repaints all of it for each frame of an animation inside
+        <div className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
+          {inAir.routes.map(({ fleet: f, a, b }) => (
+            <Glide key={f.seat} a={a} b={b} duration={inAir.flight.duration}>
+              <Fleets game={game} ships={fleet(game, f, counts)} angle={(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI} who={who} />
+            </Glide>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Ships that fly after `delay` for `duration`, in ms. */
+export type Flight = Move & { delay: number; duration: number };
+type Flying = { flight: Flight; routes: { fleet: Fleet; a: number[]; b: number[] }[] };
+
+/** Its children, gliding from `a` to `b` on a curve that bows away from the map's middle. */
+function Glide({ a, b, duration, children }: { a: number[]; b: number[]; duration: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const bow = (Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.15) / Math.max(1, Math.hypot(mx, my));
+    const [cx, cy] = [mx * (1 + 2 * bow), my * (1 + 2 * bow)];
+    const steps = Array.from({ length: 13 }, (_, i) => {
+      const u = i / 12;
+      const [x, y] = [0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * u * (1 - u) * [cx, cy][k] + u * u * b[k]);
+      return `translate(${x}px, ${y}px)`;
+    });
+    ref.current!.animate({ transform: steps }, { duration, easing: "ease-in-out", fill: "both" });
+  }, [a, b, duration]);
+  return (
+    <div ref={ref} className="absolute" data-flying>
+      <svg viewBox="-80 -80 160 160" width={160} height={160} className="absolute -top-20 -left-20 max-w-none overflow-visible">
+        {children}
+      </svg>
+    </div>
   );
 }
 
@@ -991,16 +1059,19 @@ const UPRIGHT = new Set(["flagship", "blight"]);
 type Swimmer = { seat: number; kind: "ship" | "broken"; icon: string; size: number; k?: number };
 
 /** Each ship in `s`, a seat at a time, fresh then damaged. A campaign's Flagship is its seat's first fresh ship. With `counts`, each seat's fresh and damaged ships are one ship each, with their count. */
-const swimmers = (game: Game, s: number, counts: boolean): Swimmer[] =>
+const swimmers = (game: Game, s: number, counts: boolean, leaving: Fleet[] = []): Swimmer[] =>
   game.fresh[s].flatMap((fresh, seat) => {
-    const damaged = game.damaged[s][seat];
-    return Array.from({ length: fresh + damaged }, (_, i) => {
-      const kind = i < fresh ? ("ship" as const) : ("broken" as const);
-      const flagship = i === 0 && game instanceof Campaign && game.flagship[seat]?.system === s;
-      const icon = flagship ? "flagship" : seat === game.n + 1 ? "blight" : seat === game.n && kind === "ship" ? "imperial" : kind;
-      return { seat, kind, icon, size: SIZES[icon as keyof typeof SIZES] * TTPG, ...(counts && { k: kind === "ship" ? fresh : damaged }) };
-    }).filter((_, i) => !counts || i === 0 || i === fresh);
+    const gone = leaving.find((f) => f.seat === seat);
+    const flagship = game instanceof Campaign && game.flagship[seat]?.system === s && !gone?.flagship;
+    return fleet(game, { seat, fresh: fresh - (gone?.fresh ?? 0), damaged: game.damaged[s][seat] - (gone?.damaged ?? 0), flagship }, counts);
   });
+
+const fleet = (game: Game, { seat, fresh, damaged, flagship }: Fleet, counts: boolean): Swimmer[] =>
+  Array.from({ length: fresh + damaged }, (_, i) => {
+    const kind = i < fresh ? ("ship" as const) : ("broken" as const);
+    const icon = i === 0 && flagship ? "flagship" : seat === game.n + 1 ? "blight" : seat === game.n && kind === "ship" ? "imperial" : kind;
+    return { seat, kind, icon, size: SIZES[icon as keyof typeof SIZES] * TTPG, ...(counts && { k: kind === "ship" ? fresh : damaged }) };
+  }).filter((_, i) => !counts || i === 0 || i === fresh);
 
 /** A seat's fresh or damaged ships in a system. */
 type Group = { seat: number; ships: Swimmer[]; alone?: boolean };

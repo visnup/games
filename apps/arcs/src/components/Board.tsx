@@ -24,7 +24,8 @@ import { type Past, rerun } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
-import { Map, MAP_SIZE, MapMenu } from "./Map";
+import { type Flight, Map, MAP_SIZE, MapMenu } from "./Map";
+import { moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
@@ -264,12 +265,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const thrown = at < end && viewing === null ? dice(picks, at) : [];
   const rolling = thrown.length > 0;
   useEffect(() => void loadDice().catch(() => {}), []);
-  useEffect(() => {
-    if (at === end || rolling) return;
-    const p = picks[at];
-    const timeout = setTimeout(() => setShown(at + 1), p.seat === seat && saved._id !== "test" ? 0 : showFor(p.choice, speed));
-    return () => clearTimeout(timeout);
-  }, [at, end, picks, speed, seat, rolling, saved._id]);
   // what shows while the tab is hidden isn't seen, and shows again on return
   useEffect(() => {
     if (seen && !document.hidden) localStorage.setItem(seen, String(at));
@@ -287,6 +282,22 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     return () => document.removeEventListener("visibilitychange", returned);
   }, []);
   const replayed = useMemo(() => rerun(people, saved.log.slice(0, at), earlier), [people, saved.log, at, earlier]);
+  // a pick's ships fly while it waits to show, and the board follows as they land
+  const calm = useMedia("(prefers-reduced-motion: reduce)");
+  const pending = at < end ? picks[at] : undefined;
+  const own = pending?.seat === seat && saved._id !== "test";
+  const flight = useMemo((): Flight | null => {
+    const move = pending && !calm && moving(replayed.game, pending.seat, pending.choice);
+    if (!move) return null;
+    const wait = own ? 300 : showFor(pending.choice, speed);
+    const duration = Math.min(wait, 600);
+    return { ...move, duration, delay: wait - duration };
+  }, [pending, calm, own, speed]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
+  useEffect(() => {
+    if (!pending || rolling) return;
+    const timeout = setTimeout(() => setShown(at + 1), flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed));
+    return () => clearTimeout(timeout);
+  }, [pending, flight, at, own, speed, rolling]);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
@@ -323,7 +334,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const held = caught ? saved.held : undefined;
   const router = useRouter();
   const confirm = useMutation(api.games.confirm);
-  const mine = caught && held === undefined && decision && decision.seat === seat && !scoring ? (early?.decision ?? decision) : null;
+  // your own move leaves its box up while it flies
+  const mine = ((caught && held === undefined) || (own && flight && viewing === null)) && decision && decision.seat === seat && !scoring ? (early?.decision ?? decision) : null;
   useEffect(() => {
     showing(saved._id);
     return () => showing();
@@ -490,6 +502,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
               lit={lit(mine, picking)}
               picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}
+              flight={viewing === null ? flight : null}
             />
           </Canvas>
         </div>
