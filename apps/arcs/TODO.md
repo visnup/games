@@ -14,7 +14,7 @@ Prune it whenever you touch it:
 
 People play live since the Reddit post on 2026-12-18. These protect the games in progress and the people playing them.
 
-The user's order for the interface (2026-12-26), after fixes to what just went live: the small board fixes (the Flagship totals in section 3's item 4 and the missing campaign labels in its item 3), turn notifications (item 3), then the map's auto-zoom (section 3's item 4).
+The user's order for the interface (2026-12-26), after fixes to what just went live: the small board fixes (the Flagship totals in section 3's item 4), turn notifications (item 3), then the map's auto-zoom (section 3's item 4).
 
 1. **Rules changes that don't break games.** Built on 2026-12-26 (`docs/online.md`, Engines). Known gaps:
    - A push that changes the engine refuses picks from pages opened before it. Such a page reloads. Between Convex's deploy and Vercel's, a reload brings the old page back. Nobody has measured how long that lasts.
@@ -79,7 +79,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
 3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
    - **The order,** from the user on 2026-12-25. The stalls, the Act summary, clearer Fates, and Kit One in the lobby are done. So are Summit proposals of more than one thing. Next, the other missing rules (section 2).
    - **The log.** Let a player maximize the log and search it, maybe as two features. The log is the only record of what left play, like the event rolls and the scrapped Court cards.
-   - **Smaller.** The Golem cards F505 and F506 aren't in the Laws list. Imperial Demand prompts don't name the Regent paying. An Event card that gives no actions this round doesn't say so. The Summit doesn't show proposals left. The board shows no chapter of how many. Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
+   - **Smaller.** Take-backs stop at the last hidden draw or another person's pick. Mind Managers takes a random card: the rule lets you peek at the Rival's hand first, and that needs a second decision in the engine.
 
 4. **The board's rough edges.**
    - Review the Fates' custom components with the user: the Twisted Passage, Golems, the Hoard, Conspiracies and the rest each Fate adds to the board. The user asked on 2026-12-21. The map draws the Twisted Passage in its center hole (`Map.tsx`).

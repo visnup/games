@@ -1,4 +1,4 @@
-import { type Also, ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { type Also, ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
@@ -237,7 +237,10 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   call: ["Call a Summit?", "Don't call a Summit"],
   loot: ["The Imperial Trust", "Take nothing more"],
   order: (_, g) => [(g as Campaign).kit ? "Summit: Return Favors" : "Summit: Call to Order", "Go on to Negotiations"],
-  talks: ["Summit: Negotiations", "Make no more proposals"],
+  talks: (t) => {
+    const left = PROPOSALS - t.made[t.seat];
+    return [`Summit: ${left} proposal${left === 1 ? "" : "s"} left`, "Make no more proposals"];
+  },
   ask: (t, g, who) => {
     const { give, get } = sides(t);
     const side = (from: number, x: Deal[]) => deals(g as Campaign, from, x, anyone(g, who), (s) => place(s, g));
@@ -283,7 +286,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   enlist: ["Join the Empire?", "Stay an Outlaw"],
   hero: ["People’s Hero", "Calm no Outrage"],
   quorum: (t) => (t.step === "action" ? ["Take the Imperial Action?", "Take no Imperial Action"] : ["Change the policy?", "Keep the policy"]),
-  demand: (t, g, who) => ["Imperial Demand", (g as Campaign).kit ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
+  demand: (t, g, who) => [`Imperial Demand: ${who(t.from)} pays`, (g as Campaign).kit ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
   parade: ["Parade Fleets", "Place no ships"],
   defect: ["Leave the Empire?", "Stay in the Empire"],
   league: ["Merchant League", "Gain no more resources"],
@@ -890,7 +893,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "settle":
       return `Place a ${c.piece} at ${at(c.system)}`;
     case "event":
-      return "Play an event card";
+      return `Play an event card${g.events || g.tucked !== null ? ", for no actions" : ""}`;
     case "summit":
       return "Call a Summit";
     case "resolve":

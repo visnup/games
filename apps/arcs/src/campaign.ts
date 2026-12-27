@@ -504,7 +504,7 @@ export type CampaignTask =
   | { t: "consent"; seat: number; rest: number[]; from: number; to: number; give: Deal | null; get: Deal | null; also?: Also; forced?: boolean; spies?: number[] };
 
 /** Proposals a player may make in one Summit's Negotiations. */
-const PROPOSALS = 3;
+export const PROPOSALS = 3;
 /** A Summit proposal, as the talks task records the refused ones. */
 export const proposal = (from: number, to: number, give: Deal | null, get: Deal | null, also?: Also) => `${from}>${to} ${JSON.stringify(give)} ${JSON.stringify(get)}${also ? ` ${JSON.stringify(also)}` : ""}`;
 const AUTHORITY: Court = {

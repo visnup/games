@@ -1884,6 +1884,7 @@ const LINE_BEFORE = "flex items-center gap-1 before:h-px before:min-w-1 before:f
 const LINE_AROUND = `${LINE_AFTER} has-[*]:before:h-px has-[*]:before:w-2 group-hover:has-[*]:before:bg-white/30`;
 
 function Ambitions({ game, you }: { game: Game; you: number }) {
+  const chapters = game instanceof Campaign ? (game.era < 3 ? 3 : 4) : 5;
   return (
     <section>
       <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm" aria-label="Supply">
@@ -1938,6 +1939,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
               </span>
             ))}
         </span>
+        {game.chapter <= chapters && <span className="ml-auto text-xs whitespace-nowrap opacity-75">{`Chapter ${game.chapter} of ${chapters}`}</span>}
       </div>
       <table className="-mx-1 w-[calc(100%+0.5rem)] text-sm">
         {AMBITIONS.map((a) => {
@@ -2166,12 +2168,12 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
           Campaign Kit One
         </div>
       )}
-      {(game.laws.length > 0 || game.doctrine || game.jammed || game.regime) && (
+      {(game.laws.length > 0 || game.golems.length > 0 || game.doctrine || game.jammed || game.regime) && (
         <div className="text-xs">
           {Object.entries(BOOKLET).map(([side, ids]) => {
             const cards =
               side === "Laws"
-                ? game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id)))
+                ? [...game.laws.filter((id) => !Object.values(BOOKLET).some((x) => x.has(id))), ...(game.golems.length ? ["F505", "F506"] : [])]
                 : [...ids].filter((id) => game.laws.includes(id) || (id === "F821" && game.doctrine && !game.laws.includes("F827")));
             // two-sided cards the engine tracks by state: the Economy by the Magnate's standing, the Doctrine by its side
             const states =

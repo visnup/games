@@ -4520,6 +4520,19 @@ const summit = (g: Campaign) => {
   return { take, adds };
 };
 
+test("prompts say how many proposals are left, who pays an Imperial Demand, and that a second Event gives no actions", () => {
+  const g = start();
+  const who = (s: number) => ["me", "Bo", "Cy"][s];
+  g.stack = [{ t: "talks", seat: 0, passes: 0, made: [2, 0, 0] }];
+  assert.equal(asks(g, who), "Summit: 1 proposal left");
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  assert.equal(asks(g, who), "Imperial Demand: Bo pays");
+  const event: Choice = { kind: "event", card: { suit: "administration", number: -1, pips: 0, event: true } };
+  assert.equal(describe(g, 0, event), "Play an event card");
+  g.events = 1;
+  assert.equal(describe(g, 0, event), "Play an event card, for no actions");
+});
+
 test("Summits: a proposal can have several actions from each side, and all of them resolve or none", () => {
   for (const accept of [true, false]) {
     const g = start();
