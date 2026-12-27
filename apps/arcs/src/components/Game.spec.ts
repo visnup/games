@@ -177,6 +177,31 @@ test("your ships fly with your decision still up", async ({ page }) => {
   await expect(page.locator("[data-flying]")).toHaveCount(0);
 });
 
+test("others' cards, builds and secured cards move, and none do with motion reduced", async ({ page }) => {
+  test.setTimeout(30e3);
+  const open = async (at: number) => {
+    await page.goto(`/-/test/game?speed=slow&seat=0&players=3&seed=2&at=${at}&then=${at + 1}`);
+    await expect(page.locator("svg [data-system]").first()).toBeVisible();
+  };
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...a) {
+      if (this.parentElement?.querySelector(":scope > .relative > .card")) document.documentElement.dataset.dealt = "";
+      return animate.apply(this, a);
+    };
+  });
+  await open(90);
+  await expect(page.locator("html[data-dealt]")).toBeAttached();
+  await open(120);
+  await expect(page.locator("[data-mark=gain]")).toBeAttached();
+  await open(81);
+  await expect(page.locator("[data-crossing]")).toBeAttached();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(81);
+  await expect(page.locator("[data-end^=guild]").first()).toBeVisible();
+  await expect(page.locator("[data-crossing]")).toHaveCount(0);
+});
+
 test("seizing waits behind an option", async ({ page }) => {
   test.setTimeout(10e3);
   await page.goto(`/${randomUUID()}`);

@@ -262,6 +262,10 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   // an undo can take back the pick on view
   const viewing = viewed !== null && picks[viewed] ? viewed : null;
   if (viewing !== viewed) setViewing(null);
+  // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
+  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(null);
+  // back from the log, its motion doesn't play again
+  if (viewing !== null && stepped) setStepped(null);
   // the board waits at the pick before a roll until the dice land
   const thrown = at < end && viewing === null ? dice(picks, at) : [];
   const rolling = thrown.length > 0;
@@ -276,6 +280,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     if (k < at) {
       setLeft(k);
       setShown(k);
+      setStepped(null);
     }
   });
   useEffect(() => {
@@ -286,8 +291,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
-  // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
-  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(null);
   const advance = (p: Pick) => {
     setStepped(calm ? null : { n: at + 1, from: onScreen(dealt(p)), before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow(), pick: p, ends: endsNow() });
     setShown(at + 1);
