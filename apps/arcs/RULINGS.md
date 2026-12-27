@@ -511,7 +511,7 @@ A game made with `politics` plays with one of Lost Vaults & Fated Leaders' 6 Pol
 
 ## Reach Features
 
-A game made with `feature` plays with one of Lost Vaults & Fated Leaders' Reach Features (`src/features.ts`): the Current, the Psionic Storm, or Lost Vaults. The judges ruled on 11 questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards against the rulebook. `src/features.test.ts` has the rulings' tests.
+A game made with `feature` plays with one of Lost Vaults & Fated Leaders' Reach Features (`src/features.ts`): the Current, the Psionic Storm, Lost Vaults, or the Void. The judges ruled on 11 questions about the first three on 2026-12-26, and on 30 about the Void. The kit has no FAQ, so these are readings of the cards against the rulebook. `src/features.test.ts` has the rulings' tests.
 
 - **Cleanup.** The Current and the Storm act after scoring and its effects, before the game can end. Their moves aren't the Move action, so no card reacts to them.
 - **The Current.** A damaged ship that just reached its gate moves on with the rest ("then move all ships in gates"). Every gate's ships move at once, one gate each. An out-of-play gate is skipped, since its path marker joins its neighbors.
@@ -529,6 +529,18 @@ Three choices are ours, since the kit doesn't say:
 - "Planets with no players" are the ones the setup card gives nobody.
 - Each of those planets gets a Vault: 6 at 2 and 3 players, 7 at 4, and 8 at 5. The kit prints 6 tokens.
 - With the new Leaders & Lore, players' own artifacts come first. At 5 players that leaves 6 artifacts for 8 Vaults.
+- **The Void is one gate.** All its covered planets are one system. It borders what those planets bordered, and it gains no other gate ("Shares a thin border"). Gate rules reach it: Catapult moves, Gatekeepers, and one starport and one city from Gate Ports and Gate Stations. It has no cluster, so its city has no type, and Mass Uprising places nothing there.
+- **A covered planet is no longer a planet.** It has no type and no building slots. At 2 players it doesn't add to the ambitions, since a Void marker isn't an out-of-play marker.
+- **The Void's setup.** The marker goes on a random planet in play where no player starts.
+- **The Void's tax.** It costs a Tax. Only the controller may take it, once on each of their turns, for any of the 5 resources. They may name one the supply lacks and gain nothing. It isn't a city: it captures nobody, and Warlord's Cruelty doesn't lift its limit.
+- **Ships destroyed in the Void.** They all go to the card, whoever owned them and whatever destroyed them ("Ships destroyed in the Void go here"). That covers self-hits, intercepts, Survival Overrides and Void Key. Buildings are still Trophies. Nobody can build the ships on the card.
+- **The Void's cleanup.** One roll serves everyone. A player with fewer ships on the card than the roll places all of them, and the rest wait for a later chapter. With all five markers down, only the ships move.
+- **Covering a planet.** Its ships join the Void as they are, damaged or fresh. Its buildings go home. Nobody takes Trophies, provokes Outrage, or ransacks, since no player destroyed them. A city built in the Void stays.
+
+Two readings of the Void wait for the user, since the judges found no text that decides them. The engine plays the first of each:
+
+- **The closest planet** is the next one around the ring of planets, past gates, thick borders, and out-of-play clusters. The other reading counts steps of adjacency, so the Void could never cross a thick border.
+- **The number die** is any die numbered 1 to 6. The base box has no number die. The other reading needs The Blighted Reach's.
 
 ## The 2026-12-15 rules audit
 

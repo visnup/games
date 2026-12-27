@@ -80,3 +80,17 @@
 
   - The first row adds two paired results: that rule and never seizing, each against seizing only with a card in hand that declares.
   - What each is worth to Hard, in points, at 5, 4, 3, and 2 players (40,000 games each, ±1 to 1.8): the Lightbringer +1.4, +0.6, +1.7, and +3.2. The Edenlord +1.4, +2.5, +2.6, and -1.6. The Firebrand -1.9, -3.7, -3.6, and +0.4. The Profiteer -3.2, -5.6, -4.8, and -2.4.
+- 2026-12-26, the Void, the last of Kit Three's base-game content. 30 rulings settled how it reads, and two went to the user. The engine plays it as one more system, as a campaign plays the Twisted Passage. 20,786 random and mostly-Medium games at 2 to 5 players kept every ship accounted for and nothing on a covered planet. `bench.ts`'s hashes of games without it didn't change.
+  - Those games found a bug from the Fated Leaders: the log said "5 undefined" when a player revealed a Faithful card. I fixed it.
+  - Medium's rules, one player with the change against Mediums, on paired deals (8,586 to 19,082 games each, ±0.2 to 0.4):
+
+    | Rule                                         | 5    | 4    | 3    | 2    |
+    | -------------------------------------------- | ---- | ---- | ---- | ---- |
+    | Never tax the Void                           | -0.5 | -0.6 | -1.0 | -1.3 |
+    | Move in to control it, as for a free slot    | +0.3 | 0.0  | -0.9 | -1.4 |
+    | The same, as for a Rival's city              | +0.4 | -0.2 | -1.1 | -2.3 |
+    | Build no city where the marker could go next | -0.2 | -0.4 | -0.7 | +0.2 |
+
+    Medium taxes it by its usual rule and does none of the rest.
+
+  - The online Hard won 94 of 96 games against Mediums: 42 of 42, 30 of 30, and 22 of 24 at 2, 3, and 4 players. Its search never changed the live game over 9,293 picks.
