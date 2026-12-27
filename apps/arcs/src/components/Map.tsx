@@ -276,12 +276,12 @@ const layout = remember((clusters: number[]) => {
     const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
     return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r], middle: [0, 1].map((j) => at.slice(0, slots.length).reduce((t, p) => t + p[j], 0) / slots.length) };
   };
-  /** The scattered stars of a gate, or of a planet the Void covers, each `[x, y, size]`, clear of the inner edge. */
+  /** The scattered stars of a gate, or of a planet the Void covers, each `[x, y, size]`, clear of the inner edge. The Void has more of them, past the rim. */
   const stars = (s: number) => {
     const { a0, a1, r0, r1 } = span(s);
-    return Array.from({ length: 10 }, (_, i) => {
+    return Array.from({ length: isGate(s) ? 10 : 18 }, (_, i) => {
       const [u, v, w] = [1, 2, 3].map((k) => noise(s * 37.1 + i * 59.9 + k * 17.3));
-      return [...point(r0 + 22 + v * (r1 - r0 - 32), a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
+      return [...point(i < 10 ? r0 + 22 + v * (r1 - r0 - 32) : r1 + v * 0.6 * RIM, a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
     });
   };
   /** A gate's nebula, as on the printed map: blurred pale and dark blots along its outer edge, each `[x, y, r, pale]`. */
@@ -640,10 +640,10 @@ export function Map({
                 ))}
               </radialGradient>
             )}
-            <path d={wedge(s, planet ? FAR : undefined)} fill={hole ? "#12140f" : planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
+            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
               {control !== null && <title>{`${who(control)} controls ${place(sys, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
             </path>
-            {planet && !hole && (
+            {planet && (
               <>
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s, FAR)} />
@@ -655,11 +655,12 @@ export function Map({
                 />
               </>
             )}
-            {planets && planet && !hole && (
+            {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
                 <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} accent={FIELDS[TYPE[s]!]} />
               </g>
             )}
+            {hole && <path d={wedge(s, FAR)} fill="#12140f" fillOpacity={0.88} className="pointer-events-none" />}
             {gate && (
               <>
                 <clipPath id={`clip-${s}`}>
