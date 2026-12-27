@@ -656,10 +656,11 @@ The Machine:
 - **Expand the Machine Mind** advances the objective 3. The objective card says 3 and Machine Age's italic note says 2. An italic note yields to the rule (rule 22.4.3).
 - **What an Expand costs.** The card just tucked counts, so the first costs 1 item. The Machine can't Expand unless it can pay in full. Resources differ by type and Captives by player. Trophies differ by player and by piece. The judge counted Trophies by player alone and called it a soft spot. We read "each item must be unique" as letting a ship and a city of one Rival both pay. The user hasn't ruled on it.
 - **The tucked cards** stay out of the deck. The drawn card goes to the Machine's hand, and later into the deck, where anyone can draw it.
-- **"?"** declares any ambition. The base game's 7s have the same mark, and the FAQ says a 7 declares any. An 8 also has the 7's initiative icon, so Surpassing with it seizes. The judges didn't have the printed 7s and left both open.
+- **"?"** declares any ambition. The base game's 7s have the same mark, and the FAQ says a 7 declares any. The judges didn't have the printed 7s and left it open.
+- **The initiative icon.** The 8s and the Machine's Event have the 7s' initiative icon, so Surpassing with an 8 seizes, and so does playing the Event (the user, 2026-12-27). The 0 and the other Events don't have the icon and don't seize. An icon is a rule the publisher doesn't repeat in words.
 - **"Before your action."** The Machine acts once for each of its numbered cards a Rival leads, Surpasses, or Pivots with. That's after the Rival's Prelude and before their first pip. A Copy gives it nothing. A Rival who takes no action gives it nothing. The Machine takes one of the card's listed actions if it can, and pays nothing. It takes the plain action. A Guild card's own action needs a pip or a resource (rule 8.2).
 - **Introspection.** Its number is 0 and its suit is its own, so nothing Surpasses it and it Surpasses nothing.
-- **The Machine's Event.** Nobody can play it once an Event is played or the Council is tucked that round. It has the 7's initiative icon, and the other Events don't. So the engine has it seize the initiative when it can. The judge would have the icon do nothing. The user hasn't ruled on it.
+- **The Machine's Event.** Nobody can play it once an Event is played or the Council is tucked that round.
 
 ## The 2026-12-15 rules audit
 

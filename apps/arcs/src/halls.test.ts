@@ -1047,6 +1047,20 @@ test("the Machine's Event: no play while an Event or the Council will resolve", 
   assert.ok(!kinds(g).includes("event"));
 });
 
+// The user: the initiative icon is the rule, so the card needs no words for it.
+test("the Machine's Event seizes the initiative when nobody has, and another Event doesn't", () => {
+  const after = (event: Card, seized: number | null) => {
+    const g = machine();
+    g.players[1].hand = [event, plain("aggression", 2)];
+    answers(g, 1, plain("mobilization", 3), 2);
+    g.seized = seized;
+    pick(g, "event");
+    return g.seized;
+  };
+  const event = MACHINES.find((c) => c.event)!;
+  assert.deepEqual([after(event, null), after(event, 2), after({ suit: "administration", number: -1, pips: 0, event: true }, null)], [1, 2, null]);
+});
+
 const plays = (g: G, ...hands: Card[][]) => hands.forEach((h, seat) => (g.players[seat].hand = h));
 /** Opens a Summit `caller` called, with `seat` to talk. */
 function talk(g: G, caller: number, seat = caller) {
