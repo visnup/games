@@ -269,7 +269,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const viewing = viewed !== null && picks[viewed] ? viewed : null;
   if (viewing !== viewed) setViewing(null);
   // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
-  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(null);
+  const [stepped, setStepped] = useState<{ n: number; from: Dealt; hand: Record<string, number>; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(
+    null,
+  );
   // back from the log, its motion doesn't play again
   if (viewing !== null && stepped) setStepped(null);
   // the board waits at the pick before a roll until the dice land
@@ -298,7 +300,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
   const advance = (p: Pick) => {
-    setStepped(calm ? null : { n: at + 1, from: onScreen(dealt(p)), before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow(), pick: p, ends: endsNow() });
+    setStepped(calm ? null : { n: at + 1, from: dealt(p, seat), hand: handNow(), before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow(), pick: p, ends: endsNow() });
     setShown(at + 1);
   };
   const stepOn = useEffectEvent(advance);
@@ -434,7 +436,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     const y = (Math.max(0, map.top) + Math.min(map.bottom, box.current!.getBoundingClientRect().top)) / 2;
     return [map.left + map.width / 2, Math.min(innerHeight - 160, Math.max(160, y))];
   };
-  const hand = eye >= 0 && <Hand n={n} seat={eye} cards={game.players[eye].hand} decision={mine} choose={choose} />;
+  const arrived = stepped?.n === at && viewing === null ? stepped : null;
+  const hand = eye >= 0 && <Hand n={n} seat={eye} cards={game.players[eye].hand} decision={mine} choose={choose} were={arrived?.hand ?? null} />;
   const log = (
     <Log
       game={game}
@@ -449,7 +452,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     />
   );
   const result = ended(game, who);
-  const arrived = stepped?.n === at && viewing === null ? stepped : null;
   const seats = {
     game,
     who,
@@ -1132,7 +1134,7 @@ function Seats({
   pass: number;
   choose: (i: number) => void;
   /** Where the card just played came from. */
-  dealt: DOMRect | null;
+  dealt: Dealt;
   /** The slot picked on your Flagship board. */
   aboard?: Slot;
   setAboard: (s?: Slot) => void;
@@ -1199,7 +1201,7 @@ function Seats({
               <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
               {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} />}
               <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="count" data-hand={p.seat} data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
+                <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
                   <CardBack />
                   {p.hand.length}
                   {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
@@ -1791,17 +1793,23 @@ const faceup = (cards: CardType[]) => {
 };
 
 /** The card `seat` played this round, beside its board, or inside its right end on a phone. */
-function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: DOMRect | null }) {
+function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: Dealt }) {
   // a seizer's extra face-down card follows its played card
   const [x, ...extra] = game.played.filter((y) => y.seat === seat);
   const face = useRef<HTMLDivElement>(null);
   const arrive = useEffectEvent(() => {
     if (!dealt || !face.current || game.played.at(-1) !== x) return;
+    if (dealt === "board") {
+      // clipped where it starts, so it comes out from under the board
+      face.current.animate({ transform: ["translateX(-50%)", "none"], clipPath: ["inset(0 0 0 50%)", "inset(0)"], opacity: [0, 1] }, { duration: 350, easing: "ease-out" });
+      return;
+    }
     const to = face.current.getBoundingClientRect();
     const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2];
     face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350, easing: "ease-out" });
   });
-  useLayoutEffect(() => arrive(), [dealt]);
+  const here = !!x;
+  useLayoutEffect(() => arrive(), [dealt, here]);
   if (!x) return null;
   const at = game.played.indexOf(x);
   const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
@@ -2445,16 +2453,29 @@ function Crossing({ before, game, pick, ends }: { before: Game; game: Game; pick
   );
 }
 
-/** What a pick's card leaves from: its place in your hand, or the count of its player's hand. */
-const dealt = ({ seat, choice }: Pick) => {
+/** Where a pick's card comes from: its place in your hand, or under another player's board. */
+type Dealt = DOMRect | "board" | null;
+const dealt = ({ seat, choice }: Pick, you: number): Dealt => {
   const card = played(choice);
-  return card && (document.querySelector(`[data-in-hand="${inHand(card)}"]`) ?? document.querySelector(`[data-hand="${seat}"]`));
+  return !card ? null : seat !== you ? "board" : onScreen(document.querySelector(`[data-in-hand="${inHand(card)}"]`));
 };
+
+/** How far left each card in your hand is. */
+const handNow = () => Object.fromEntries([...document.querySelectorAll<HTMLElement>("[data-in-hand]")].map((e) => [e.dataset.inHand!, e.getBoundingClientRect().x]));
 
 /** A card's name in the hand, with its number to tell two Event cards apart. */
 const inHand = (c: CardType) => `${cardName(c)} ${c.number}`;
 
-function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; cards: CardType[]; decision: Decision | null; choose: (i: number) => void }) {
+function Hand({ n, seat, cards, decision, choose, were }: { n: number; seat: number; cards: CardType[]; decision: Decision | null; choose: (i: number) => void; were: Record<string, number> | null }) {
+  const row = useRef<HTMLDivElement>(null);
+  // the cards left close the gap that a played one leaves
+  useLayoutEffect(() => {
+    if (!were) return;
+    for (const e of row.current!.querySelectorAll<HTMLElement>("[data-in-hand]")) {
+      const dx = were[e.dataset.inHand!] - e.getBoundingClientRect().x;
+      if (Math.abs(dx) > 1) e.animate({ transform: [`translateX(${dx}px)`, "none"] }, { duration: 350, easing: "ease-out" });
+    }
+  }, [were]);
   const sorted = cards.toSorted(byHand);
   const plays = Object.groupBy(
     (decision?.options ?? []).flatMap((c, i) => {
@@ -2469,7 +2490,7 @@ function Hand({ n, seat, cards, decision, choose }: { n: number; seat: number; c
   const open = opened?.n === n ? opened.name : null;
   return (
     <section aria-label="Your hand">
-      <div className="flex justify-center">
+      <div ref={row} className="flex justify-center">
         {/* each card takes its width and a gap, or less once the row is full, so the next one overlaps it */}
         {sorted.length ? (
           sorted.map((c) => {
