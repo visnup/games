@@ -886,7 +886,7 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
     choose(g, d) {
       const lists = [any];
       for (const c of d.options) {
-        // no step takes an empty Guild discard yet
+        // only `empty` steps take an empty Guild discard
         if (c.kind === "prelude" && c.empty) {
           for (const f of raw) {
             const i = f(g, d);

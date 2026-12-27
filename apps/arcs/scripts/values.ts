@@ -1,15 +1,14 @@
 /**
  * Rows for the campaign value models: every seat's `features` at every chapter's end, labeled by
  * whether that seat won the campaign, then by whether it won still holding the Fate it held then (a
- * fate-win). Every seat plays `fated` with the Planet Breaker's trial
- * steps, each dealt a random A Fate. In a quarter of the campaigns one seat takes the Planet
+ * fate-win). Every seat plays `fated`,
+ * each dealt a random A Fate. In a quarter of the campaigns one seat takes the Planet
  * Breaker whenever it's offered, and in each campaign one seat picks at random 5% of the time. Half
- * the seats add the Fate-player's steps (`PLAYER`), so the Fates they finish have fate-wins to learn.
+ * the seats leave out the Fate-player's steps (`PLAYER`).
  * `node scripts/values.ts --n 20000` writes `dataset/values.csv`: campaign, the features, won, then fate-won.
  * `--runs <dir>,…` adds the same rows from `campaign.ts` runs, such as the Fate-player's.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { readdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
@@ -17,7 +16,7 @@ import { Campaign, READY } from "../src/campaign.ts";
 import { fated, PLAYER } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { features } from "../src/value.ts";
-import type { Row } from "./campaign.ts";
+import { rowsOf } from "./rows.ts";
 
 export function rows(seed: number, n: number): number[][] {
   const rng = mulberry32(seed);
@@ -59,11 +58,7 @@ export function rows(seed: number, n: number): number[][] {
 function saved(dir: string, n: number): number[][] {
   const out: number[][] = [];
   for (const file of readdirSync(dir).filter((x) => x.endsWith(".jsonl.gz")))
-    for (const line of gunzipSync(readFileSync(`${dir}/${file}`))
-      .toString()
-      .split("\n")
-      .filter(Boolean)) {
-      const r = JSON.parse(line) as Row;
+    for (const r of rowsOf(`${dir}/${file}`)) {
       const end = r.acts.at(-1)!.fate;
       for (const ch of r.chapters) ch.seats.forEach(({ f }, s) => out.push([(r.i * 7919) % n, ...f, +(r.winner === s), +(r.winner === s && end[s] === `F${f[9]}`)]));
     }

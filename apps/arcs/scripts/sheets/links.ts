@@ -10,6 +10,7 @@ export type Trigger = { task: string } | { turn: true } | { offered: Choice["kin
 export type Source = { name: string; at: string; via?: string[]; part?: string; trigger: Trigger; links: Link[]; per: (g: Campaign, seat: number) => number };
 export type Sheets = Record<string, Source[]>;
 
+export const declared: Link = { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) };
 /** First alone in an ambition, declared or not: whether being ahead is the gap, or declaring it. */
 export const leads: Link = { name: "leads an ambition alone, declared or not", holds: (g, seat) => AMBITIONS.some((a) => g.places(a)[seat] === 1) };
 const alone = (g: Campaign, seat: number) => AMBITIONS.filter((a) => g.places(a)[seat] === 1);

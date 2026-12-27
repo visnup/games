@@ -1,7 +1,7 @@
 /** The Blight Speaker. */
 import type { Campaign } from "../../src/campaign.ts";
 import { SYSTEMS } from "../../src/map.ts";
-import { winning, type Sheets, leads } from "./links.ts";
+import { declared, winning, type Sheets, leads } from "./links.ts";
 
 const near = (g: Campaign, seat: number) => {
   let k = 0;
@@ -33,7 +33,7 @@ export default {
               }
           },
         },
-        { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) },
+        declared,
         leads,
         winning,
       ],

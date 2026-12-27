@@ -1,7 +1,7 @@
 /**
  * Summits with `--test` in one seat and `--field` in the rest: how often the test seat calls one,
  * what it proposes, and how often the Rival accepts. Prints each trade proposed and accepted.
- * `node scripts/summits.ts --test fated+summon+propose --n 40`
+ * `node scripts/summits.ts --n 40`
  */
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
@@ -48,7 +48,7 @@ export function summits(test: string, field: string, seed: number, n: number): T
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { test: { type: "string", default: "fated+summon+propose" }, field: { type: "string", default: "fated" }, n: { type: "string", default: "40" } } });
+  const { values } = parseArgs({ options: { test: { type: "string", default: "fated" }, field: { type: "string", default: "fated" }, n: { type: "string", default: "40" } } });
   const t = await parallel<Tally>(import.meta.url, "summits", [values.test, values.field], Number(values.n));
   console.log(`${t.campaigns} campaigns, ${values.test} in one seat and ${values.field} in the rest`);
   console.log(`wins ${(t.share / t.campaigns).toFixed(3)}× a fair share, ${t.errors ?? 0} errors`);

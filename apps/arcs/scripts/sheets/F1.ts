@@ -1,7 +1,7 @@
 /** The Steward. */
 import type { Campaign } from "../../src/campaign.ts";
 import { RESOURCES } from "../../src/map.ts";
-import { winning, type Link, type Sheets, leads } from "./links.ts";
+import { declared, winning, type Link, type Sheets, leads } from "./links.ts";
 
 const boxes = (g: Campaign) => new Set(g.markers.flatMap((m) => (m.box ? [m.box] : [])));
 const first: Link = {
@@ -25,7 +25,7 @@ export default {
       name: "Ambitions won as First Regent: 1 for each Power gained",
       at: "won",
       trigger: { task: "endChapter" },
-      links: [first, { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) }, leads, winning],
+      links: [first, declared, leads, winning],
       per: (g, seat) => g.markers.reduce((x, m) => x + (m.box ? m.first : 0), 0) + boxes(g).size * g.bonus(g.players[seat]),
     },
   ],

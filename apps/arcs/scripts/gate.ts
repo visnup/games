@@ -5,7 +5,7 @@
  * step. With `--keep`, the step's copy keeps taking the step, or the kind, for the rest of the Act. `--p` is the chance to try a fork at each of the seat's decisions. `--kind` instead proposes the first option of that kind, for a step whose own trigger is
  * under test, and `--kind all` the first option of a kind the bot didn't pick, at random. `--kind fate` forks a completed Fate's pick after the Act: keep it or switch. Each fork writes a row to `dataset/gate/<step>-<fate>/`: `value`'s features at the decision,
  * then the seat's win, the Act's completion and spaces left at the Act's end, each way, averaged over `--deals` redeals of what the seat can't see.
- * `node scripts/gate.ts --step claim --fate F2 --n 20000`
+ * `node scripts/gate.ts --step leave --fate F2 --n 20000`
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -114,6 +114,6 @@ if (import.meta.main) {
       n: { type: "string", default: "20000" },
     },
   });
-  const rows = await parallel<number>(import.meta.url, "gate", [args.step!, args.kind, args.fate!, Number(args.act), Number(args.p), args.fast!, Number(args.deals), args.keep!], Number(args.n), (a, b) => a + b);
+  const rows = await parallel<number>(import.meta.url, "gate", [args.step!, args.kind, args.fate!, Number(args.act), Number(args.p), args.fast!, Number(args.deals), args.keep!], Number(args.n));
   console.log(`${rows} forks in dataset/gate/${args.step}${args.keep ? "-keep" : ""}-${args.fate}`);
 }

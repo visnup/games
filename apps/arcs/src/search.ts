@@ -1,4 +1,4 @@
-import { type Forest, scoreFast } from "kit/trees.ts";
+import { scoreFast } from "kit/trees.ts";
 import { type Decision, Game, mulberry32, type Policy, shuffle } from "./game.ts";
 import { actionForest as actions, forest, hard } from "./hard.ts";
 import { ACTION, actionRows, candidates, isAction, isCards, OPTION, rows } from "./learned.ts";
@@ -26,13 +26,13 @@ export function redeal(g: Game, seat: number, seed: number) {
   const c = g.clone();
   c.rng = mulberry32(seed);
   const seen = new Set(c.seen);
-  // sorted first, so a redeal depends on what's hidden, not where
   // a Mandate's back names its owner, so everyone knows who still holds one
   const known = new Set(((c as Partial<Campaign>).glimpsed ?? c.trove?.peeks ?? []).filter((x) => x.by === seat || x.by < 0).flatMap((x) => x.cards));
   const t = c.stack.at(-1);
   if (t?.t === "farseers" && t.seat === seat && t.of !== undefined) for (const x of c.players[t.of].hand) known.add(x);
   const kept = (x: Card) => !!x.mandate || known.has(x);
   const down = c.played.filter((x) => !x.up && x.seat !== seat && !x.card.mandate);
+  // sorted first, so a redeal depends on what's hidden, not where
   const pool = shuffle(
     [...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !kept(x)))), ...c.discard.filter((x) => !seen.has(x)), ...down.map((x) => x.card), ...(c.trove?.creed?.out ?? [])].sort(byCard),
     c.rng,
@@ -92,10 +92,10 @@ export function redeal(g: Game, seat: number, seed: number) {
 /**
  * Online Hard: at each decision it races options on up to `deals` redeals to the end of the
  * chapter, everyone playing the default after, scored by `chance`. At action decisions it races
- * `model`'s top `k`, at card decisions Hard's top `cards`, and at any other of up to `rest` options
+ * the action model's top `k`, at card decisions Hard's top `cards`, and at any other of up to `rest` options
  * every one. It keeps the first, the models' or the default's own pick, unless the race drops it.
  */
-export function search(k: number, deals: number, cards: number, rest: number, model: Forest = actions): Policy {
+export function search(k: number, deals: number, cards: number, rest: number): Policy {
   const options = (g: Game, d: Decision, pick: number) => {
     if (isCards(d)) {
       const xs = rows(g, d, pick);
@@ -107,7 +107,7 @@ export function search(k: number, deals: number, cards: number, rest: number, mo
     if (!isAction(d)) return ["draft", "slip"].includes(d.options[0].kind) || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
     const which = candidates(g, d, pick);
     const xs = actionRows(g, d, pick, which);
-    const s = scoreFast(model, xs, xs[0].length - ACTION);
+    const s = scoreFast(actions, xs, xs[0].length - ACTION);
     return which
       .map((i, j) => [i, s[j]])
       .sort((a, b) => b[1] - a[1])

@@ -8,9 +8,9 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { gunzipSync } from "node:zlib";
 import { ALL_FATES, B_FATES, FATES } from "../src/fates.ts";
 import type { Row } from "./campaign.ts";
+import { rowsOf } from "./rows.ts";
 import { PEOPLE, SEATS } from "./reality.ts";
 
 const ROOT = new URL("../dataset/runs/", import.meta.url).pathname;
@@ -35,14 +35,7 @@ function load(name: string) {
     .filter((f) => f.endsWith(".jsonl.gz"))
     .map((f) => ({ f, at: statSync(`${dir}/${f}`).mtimeMs }))
     .sort((a, b) => a.at - b.at);
-  const chunks = files.map(({ f }) =>
-    gunzipSync(readFileSync(`${dir}/${f}`))
-      .toString()
-      .trim()
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Row),
-  );
+  const chunks = files.map(({ f }) => rowsOf(`${dir}/${f}`));
   const rows = chunks.flat();
   const every = meta.field === meta.test;
   const seats = (r: Row) => (every ? r.power.map((_, s) => s) : [r.me]);

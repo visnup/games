@@ -63,6 +63,6 @@ export function campdata(seed: number, n: number): number {
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "600" } } });
-  const rows = await parallel<number>(import.meta.url, "campdata", [], Number(args.n), (a, b) => a + b);
+  const rows = await parallel<number>(import.meta.url, "campdata", [], Number(args.n));
   console.log(`${rows} decisions in ${DIR}`);
 }

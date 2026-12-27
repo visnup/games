@@ -88,7 +88,7 @@ export function rows(g: Game, d: Decision, pick: number) {
     return x;
   });
 }
-const KINDS: Choice["kind"][] = ["tax", "build", "repair", "move", "battle", "influence", "secure", "spend", "prelude", "done"];
+const KINDS: Choice["kind"][] = [...ACTIONS, "spend", "prelude", "done"];
 const PIECES = ["city", "starport", "ship"];
 
 /** The action decisions: two or more options, one of them an action. */

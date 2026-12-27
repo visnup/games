@@ -1,7 +1,7 @@
 /** The Caretaker. */
 import type { Campaign } from "../../src/campaign.ts";
 import { lores as count } from "../../src/fates.ts";
-import { winning, type Link, type Sheets, leads } from "./links.ts";
+import { declared, winning, type Link, type Sheets, leads } from "./links.ts";
 
 const golems = (g: Campaign, seat: number) => g.golems.filter((x) => x.seat === seat);
 const lores = (g: Campaign) => g.court.filter((c) => c.card.kind === "lore" || g.attachments.some((x) => x.under === c.card && x.card.kind === "lore"));
@@ -19,7 +19,7 @@ export default {
       name: "Find the Golems: 2 a Golem held, each ambition won",
       at: "won",
       trigger: { task: "endChapter" },
-      links: [holding, { name: "an ambition is declared", holds: (g) => g.markers.some((m) => m.box) }, leads, winning],
+      links: [holding, declared, leads, winning],
       per: (g, seat) => 2 * Math.max(1, golems(g, seat).length) * g.markers.filter((m) => m.box).length,
     },
     {

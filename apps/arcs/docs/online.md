@@ -6,7 +6,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `replay.ts`: a game is its seed and the option index picked at every decision, bots' too. Its state is the game replayed through them.
 - A game saved with `campaign` replays as a `Campaign`. [`bots.md`](bots.md) names the player behind each level.
-- A campaign saved with `kit` plays Campaign Kit One. Buried Giant's CDN doesn't have the kit's cards, so `public/kit/` does, by the id of the card each replaces. `scripts/kitcards.sh` cuts them from the kit's Tabletop Simulator sheets, and `scripts/fatecards.sh` the new Fates'. `src/kit.json` has their words. `node scripts/notes.ts` writes it from `rules/kit-one.md`.
+- A campaign saved with `kit` plays Campaign Kit One. Buried Giant's CDN doesn't have the kit's cards, so `public/kit/` does, by the id of the card each replaces. `scripts/kitcards.sh` cuts them from the kit's Tabletop Simulator sheets, and `scripts/fatecards.sh` the new Fates'. `scripts/vaultcards.sh` cuts Lost Vaults & Fated Leaders' cards from its PDF. `src/kit.json` has their words. `node scripts/notes.ts` writes it from `rules/kit-one.md`.
 - A whole campaign replays in about 15 ms.
 - Bots pick on a clone with dice of their own. So a bot's random fallback can't change the game's dice.
 - `convex/games.ts`: `decide` checks that the pick is for the decision the game waits on, and saves it.
@@ -92,7 +92,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - `Share.tsx` writes a page's preview tags. Previews don't run JavaScript, so `getInitialProps` gives `/<table>` and `/<table>/<n>` their names on the server. The CDN keeps those pages until the next deploy.
 - `/api/card?table=` draws a table's card: its board, its name, the kind of game, how far it got, and each seat's name and Power. `&n=` draws its `n`th game. Before a game, it shows who's in the lobby. A card is cached for a minute.
 - `src/components/art.tsx` draws the board. It renders `Map` to an SVG and draws that with `sharp`, without a browser. `sharp` doesn't know `color-mix` or CSS variables, so `art` works those out first. It drops the map's words, since the server has no fonts. A table with no game yet gets the board of a quick bot game, base or campaign. So does one whose board can't be drawn.
-- `node scripts/share.ts http://localhost:3050` redraws `public/share.jpg` for the site, which is the home page's sky, and `public/share-title.png`, the title on the tables' cards. They're saved images, since the server has neither Optima nor Avenir. The other words are in Geist, the font `next/og` comes with.
+- `node scripts/share.ts` redraws `public/share.jpg` for the site, which is the home page's sky, and `public/share-title.png`, the title on the tables' cards. They're saved images, since the server has neither Optima nor Avenir. The other words are in Geist, the font `next/og` comes with.
 
 ## Look
 

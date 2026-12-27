@@ -12,8 +12,13 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
   return i < 0 ? undefined : i;
 }
 
-/** A step that takes the first option of `kind`. */
 const AMBITION: Record<Resource, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
+/** Whether `s` is a planet with no Clue that every Clue on the map still allows. */
+const clueFits = (c: Campaign, s: number) => !!TYPE[s] && s < SYSTEMS && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+/** Whether `seat` could hold a Banner on planet `s`. */
+const bannerable = (c: Campaign, seat: number, s: number) =>
+  !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== seat);
+/** A step that takes the first option of `kind`. */
 const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d, kind));
 
 /**
@@ -51,7 +56,7 @@ const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d,
  * the Founder parading and leaving the Empire (1.436× to 1.717×, though it completed 13.8% instead of
  * 0%), the Magnate exporting in every Summit (1.743× to 1.783×), the Advocate's Recover (1.644× to
  * 1.708×), the Admiral attacking with Imperial ships (1.568× to 1.641×), and the Caretaker hushing
- * (1.672× to 1.777×) or raiding Golems (1.749×, 2026-12-10). The Caretaker smiting with the Warrior tied (1.782×). Bots never call a Summit.
+ * (1.672× to 1.777×) or raiding Golems (1.749×, 2026-12-10). The Caretaker smiting with the Warrior tied (1.782×).
  *
  * Tied or lost on 2026-12-08, 6,000 campaigns each (±0.04) with the Fate forced, chasing the
  * objectives nobody completed: the Magnate calling every Summit and exporting in each (1.775× to
@@ -72,7 +77,7 @@ const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d,
  * spaces left to 12.0 (20,000 campaigns). The Judge's Arbiter giving the piece that adds a tie for
  * first: 0.941× to 0.942×, but the Judge's own wins fell from 24.0% to 22.1% (20,000 campaigns). Giving
  * pieces that also close the gap to first, with `agenda`: 5.1% complete instead of 0.2%, and 21.4% wins.
- * Rivals foil with `unmask`. With every seat guessing only right (`oracle` in `TRY`), the Conspirator
+ * Rivals foil with `unmask`. With every seat guessing only right, the Conspirator
  * wins 45.8% instead of `unmask`'s 60.7% (40,000 campaigns each).
  * Calling every Summit and proposing a trade (`summon` and `propose` in `TRY`), against `fated` in
  * every other seat: 1.015× to 1.003× (6,000 campaigns each, ±0.037). The Magnate ended Act I with 8.3
@@ -121,7 +126,7 @@ export const FATED: Record<string, Step> = {
     const c = g as Campaign;
     const f = c.flagship[d.seat];
     if (c.era !== 2 || !f || c.opened) return;
-    const fits = (s: number) => !!TYPE[s] && s < SYSTEMS && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+    const fits = (s: number) => clueFits(c, s);
     if (fits(f.system)) return;
     return toward(c, d, fits, (o) => !!o.flagship);
   },
@@ -157,7 +162,7 @@ export const FATED: Record<string, Step> = {
     const c = g as Campaign;
     const f = c.flagship[d.seat];
     if (c.era !== 2 || !f) return;
-    const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
+    const open = (s: number) => bannerable(c, d.seat, s);
     if (open(f.system)) return;
     return toward(c, d, open, (o) => !!o.flagship);
   },
@@ -209,8 +214,7 @@ export const FATED: Record<string, Step> = {
   /**
    * Accept a Summit proposal or consent only when it plays out better: on 16 deals to the end of the
    * next chapter, everyone playing `fated`, by Power margin less twice the objective left. On a tie,
-   * accept only a proposal that asks nothing of us. Bots never propose, so only a person's proposal
-   * comes here, and the playouts never do. Against random proposals it accepted 37% of trades, 2 of
+   * accept only a proposal that asks nothing of us. The playouts never propose. Against random proposals it accepted 37% of trades, 2 of
    * 5 gifts and 3 of 19 asks, in 42 ms an answer.
    */
   answer: (g, d) => judge(g as Campaign, d, 1),
@@ -319,10 +323,7 @@ export const FATED: Record<string, Step> = {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     const claims = (k: number) => c.attachments.some((x) => x.card.id === "F1602" && x.under === c.court[k]?.card);
-    const i = d.options.findIndex((o) => o.kind === "secure" && claims(o.card));
-    if (i >= 0) return i;
-    const j = d.options.findIndex((o) => o.kind === "influence" && claims(o.card));
-    return j < 0 ? undefined : j;
+    return first(d, "secure", (o) => claims(o.card)) ?? first(d, "influence", (o) => claims(o.card));
   },
   /**
    * The Blight Speaker: spawn Blight with Spore Ships whenever we can. Without it, 1.724×. With the
@@ -342,12 +343,8 @@ export const FATED: Record<string, Step> = {
     if (h < 0 || h === d.seat || !c.banners.length) return;
     const hit = first(d, "hit", (o) => o.target === "banner");
     if (hit !== undefined) return hit;
-    let best: number | undefined;
-    d.options.forEach((o, i) => {
-      if (o.kind === "battle" && o.defender === h && c.banners.includes(o.system) && (best === undefined || o.assault > (d.options[best] as Of<"battle">).assault)) best = i;
-    });
     return (
-      best ??
+      best(d, "battle", (o) => (o.defender === h && c.banners.includes(o.system) ? o.assault : null)) ??
       toward(
         c,
         d,
@@ -359,7 +356,7 @@ export const FATED: Record<string, Step> = {
   /**
    * The Magnate in Act I calls every Summit it can and exports in each, the 3 resources it wants least.
    * With the Magnate forced (20,000 campaigns): 10.0 spaces left to 8.3, 0% complete to 0.2%, wins
-   * 40.8% to 39.9%. Calling Summits alone changed nothing: no bot proposes in them.
+   * 40.8% to 39.9%. Calling Summits alone changed nothing, since these bots didn't propose in them.
    */
   exports(g, d) {
     const c = g as Campaign;
@@ -397,10 +394,7 @@ export const FATED: Record<string, Step> = {
   lore(g, d) {
     const c = g as Campaign;
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
-    const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "lore");
-    if (i >= 0) return i;
-    const j = d.options.findIndex((o) => o.kind === "influence" && c.court[o.card]?.card.kind === "lore");
-    return j < 0 ? undefined : j;
+    return first(d, "secure", (o) => c.court[o.card]?.card.kind === "lore") ?? first(d, "influence", (o) => c.court[o.card]?.card.kind === "lore");
   },
   /**
    * A kept Advocate in Act II secures a Guild card of a suit it lacks, or influences one. Under Medium,
@@ -412,10 +406,7 @@ export const FATED: Record<string, Step> = {
     if (c.era !== 2 || c.objective[d.seat] <= 0) return;
     const mine = new Set(c.players[d.seat].guild.map((x) => x.suit));
     const fresh = (k: number) => c.court[k]?.card.kind === "guild" && !mine.has(c.court[k].card.suit!);
-    const i = d.options.findIndex((o) => o.kind === "secure" && fresh(o.card));
-    if (i >= 0) return i;
-    const j = d.options.findIndex((o) => o.kind === "influence" && fresh(o.card));
-    return j < 0 ? undefined : j;
+    return first(d, "secure", (o) => fresh(o.card)) ?? first(d, "influence", (o) => fresh(o.card));
   },
   /**
    * Song of Freedom frees the Power leader's city. A Founder in Act II frees any Rival's city, where no
@@ -550,12 +541,11 @@ export const FATED: Record<string, Step> = {
     if (c.era > 2 || c.objective[d.seat] <= 0) return;
     const at = c.court.findIndex((x) => x.card.kind === "council");
     if (at < 0) return;
-    const i = d.options.findIndex((o) => o.kind === "secure" && o.card === at);
-    if (i >= 0) return i;
+    const i = first(d, "secure", (o) => o.card === at);
+    if (i !== undefined) return i;
     const mine = c.court[at].agents[d.seat] ?? 0;
     if (!c.court[at].agents.some((k, s) => s !== d.seat && s < c.n && k >= mine)) return;
-    const j = d.options.findIndex((o) => o.kind === "influence" && o.card === at);
-    return j < 0 ? undefined : j;
+    return first(d, "influence", (o) => o.card === at);
   },
   /**
    * The Advocate in Act I: Recover, discard a Guild card with no effect, secure Guild cards and use their
@@ -572,8 +562,7 @@ export const FATED: Record<string, Step> = {
     (g: Game, d: Decision) => {
       const c = g as Campaign;
       if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
-      const i = d.options.findIndex((o) => o.kind === "prelude" && o.empty);
-      return i < 0 ? undefined : i;
+      return first(d, "prelude", (o) => !!o.empty);
     },
     { empty: true },
   ),
@@ -581,15 +570,13 @@ export const FATED: Record<string, Step> = {
   guilds(g, d) {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0) return;
-    const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "guild");
-    return i < 0 ? undefined : i;
+    return first(d, "secure", (o) => c.court[o.card]?.card.kind === "guild");
   },
   /** The Advocate holding Guild Overseers uses a Guild card's Prelude whenever it can in Act I. */
   use(g, d) {
     const c = g as Campaign;
     if (!advocating(c, d.seat)) return;
-    const i = d.options.findIndex((o) => o.kind === "prelude" && !o.empty);
-    return i < 0 ? undefined : i;
+    return first(d, "prelude", (o) => !o.empty);
   },
   /** Pick the Fate with the most edge in `WORTH`. Without a pick list, 1.056×. */
   fate(g, d) {
@@ -695,25 +682,25 @@ const KINDS: Record<string, Choice["kind"][]> = {
   use: ["prelude"],
   fate: ["fate"],
 };
-/** Steps on trial, which `fated` takes only when named. */
+/** Moves the Pathfinder's Flagship toward the nearest planet the Clues allow where a resource it holds can pay for a Clue. */
+const route: Step = (g, d) => {
+  const c = g as Campaign;
+  const f = c.flagship[d.seat];
+  if (c.era !== 2 || !f || c.opened) return;
+  const held = c.players[d.seat].slots.filter((r) => r !== null);
+  const pays = (s: number) => {
+    const gate = s - (s % 4);
+    return held.some((r) => r !== TYPE[gate + 1] && r !== TYPE[gate + 2] && r !== TYPE[gate + 3]);
+  };
+  const fits = (s: number) => !!TYPE[s] && s < SYSTEMS && pays(s) && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
+  if (fits(f.system)) return;
+  return toward(c, d, fits, (o) => !!o.flagship);
+};
+/** Steps `fated` takes only when named. `PLAYER` names most of them. */
 export const TRY: Record<string, Step> = {
-  /** The Pathfinder moves its Flagship toward the nearest planet the Clues allow where a resource it holds can pay for a Clue. */
-  route(g, d) {
-    const c = g as Campaign;
-    const f = c.flagship[d.seat];
-    if (c.era !== 2 || !f || c.opened) return;
-    const held = c.players[d.seat].slots.filter((r) => r !== null);
-    const pays = (s: number) => {
-      const gate = s - (s % 4);
-      return held.some((r) => r !== TYPE[gate + 1] && r !== TYPE[gate + 2] && r !== TYPE[gate + 3]);
-    };
-    const fits = (s: number) => !!TYPE[s] && s < SYSTEMS && pays(s) && !c.clues.some((x) => x.system === s) && c.clues.every((x) => x.check === (cluster(s) === cluster(x.system) || s % 4 === x.system % 4));
-    if (fits(f.system)) return;
-    return toward(c, d, fits, (o) => !!o.flagship);
-  },
   /** `route`, taking along the fewest fresh ships, so the rest hold what they control. */
   lean(g, d) {
-    const k = TRY.route(g, d);
+    const k = route(g, d);
     if (k === undefined) return;
     const o = d.options[k] as Of<"move">;
     let best = k;
@@ -743,16 +730,10 @@ export const TRY: Record<string, Step> = {
     const c = g as Campaign;
     if (c.hammer !== null) return;
     const edge = (s: number) => 2 * c.fresh[s][d.seat] - c.fresh[s].reduce((x, k) => x + k, 0) - (c.broken.includes(s) ? 1000 : 0);
-    let best: number | undefined;
-    d.options.forEach((o, i) => {
-      if (o.kind === "prepare" && (best === undefined || edge(o.system) > edge((d.options[best] as Of<"prepare">).system))) best = i;
-    });
-    return best;
+    return best(d, "prepare", (o) => edge(o.system));
   },
   /** It breaks the world as soon as it can. */
-  smash(g, d) {
-    return first(d, "breakWorld");
-  },
+  smash: take("breakWorld"),
   /** It battles at a Fragment planet it doesn't control. */
   siege(g, d) {
     const c = g as Campaign;
@@ -810,8 +791,6 @@ export const TRY: Record<string, Step> = {
     if (!c.fragments.some(goal)) return;
     return toward(c, d, goal, (o) => !!o.flagship) ?? toward(c, d, goal, (o) => o.fresh > 0);
   },
-};
-Object.assign(TRY, {
   /** Call a Summit whenever we can. */
   summon: take("summit"),
   /** Propose the trade `plan` finds, then ask for its other half. */
@@ -869,10 +848,7 @@ Object.assign(TRY, {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0) return;
     const held = (k: number) => !!c.court[k] && c.attachments.some((x) => x.under === c.court[k].card && x.card.kind === "guild");
-    const i = d.options.findIndex((o) => o.kind === "secure" && held(o.card));
-    if (i >= 0) return i;
-    const j = d.options.findIndex((o) => o.kind === "influence" && held(o.card) && Math.max(...c.court[o.card].agents.filter((_, s) => s !== d.seat)) >= c.court[o.card].agents[d.seat]);
-    return j < 0 ? undefined : j;
+    return first(d, "secure", (o) => held(o.card)) ?? first(d, "influence", (o) => held(o.card) && Math.max(...c.court[o.card].agents.filter((_, s) => s !== d.seat)) >= c.court[o.card].agents[d.seat]);
   },
   /** A kept Founder in Act II battles Imperial ships in a system with a Free city, at the most assault dice. */
   liberty(g, d) {
@@ -916,7 +892,7 @@ Object.assign(TRY, {
     const c = g as Campaign;
     const f = c.flagship[d.seat];
     if (c.era !== 2 || c.fate[d.seat] !== "F10" || !f) return;
-    const open = (s: number) => !!TYPE[s] && !c.banners.includes(s) && !c.fresh[s].some((k, o) => o !== d.seat && o !== c.B && k + c.damaged[s][o] > 0) && !c.buildings[s].some((b) => b && b.owner !== d.seat);
+    const open = (s: number) => bannerable(c, d.seat, s);
     if (open(f.system)) return;
     const dist = hops(c, open);
     return best(d, "slipstream", (o) => (o.by === undefined && dist[o.to] < dist[f.system] ? 100 - 10 * dist[o.to] + o.fresh : null));
@@ -933,8 +909,8 @@ Object.assign(TRY, {
     if (c.stack.at(-1)?.t === "league") return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? null : c.owned(d.seat, o.resource)));
     const ready = RESOURCES.some((r, i) => c.monopolies[i] !== d.seat && !c.retired.includes(i) && 2 * c.owned(d.seat, r) > 5 - c.boxed.filter((x) => x === r).length);
     if (ready) {
-      const i = d.options.findIndex((o) => o.kind === "secure" && c.court[o.card]?.card.kind === "council");
-      if (i >= 0) return i;
+      const i = first(d, "secure", (o) => c.court[o.card]?.card.kind === "council");
+      if (i !== undefined) return i;
     }
     return best(d, "lead", (o) => (o.declare ? 10 * +(c.places(o.declare)[d.seat] === 1) + o.card.pips : null));
   },
@@ -1051,11 +1027,6 @@ Object.assign(TRY, {
     }
     if (d.options.some((o) => o.kind === "discard")) return best(d, "discard", (o) => (o.resource === "weapon" ? null : 1));
   },
-  /** Foil a Conspiracy only when the guess is right, seeing the facedown token: the bound people can't beat. */
-  oracle(g, d) {
-    const c = g as Campaign;
-    return first(d, "foil", (o) => c.plots[o.plot].of === o.of) ?? first(d, "stop");
-  },
   /**
    * The Founder leaves the Empire in Act I's first chapter at 3 or more players, and in Act II whenever
    * it can. Paired forks (4,437) found leaving completes Act I only from chapter 1,
@@ -1068,8 +1039,6 @@ Object.assign(TRY, {
     const c = g as Campaign;
     if (c.era > 1 || (c.chapter === 1 && c.n >= 3)) return first(d, "leave");
   }),
-} satisfies Record<string, Step>);
-Object.assign(TRY, {
   /** The Admiral in Act I attacks with Imperial ships whenever it can, at the most assault dice. */
   navy(g, d) {
     const c = g as Campaign;
@@ -1236,16 +1205,14 @@ Object.assign(TRY, {
     if (c.era !== 2 || !c.objective[d.seat]) return;
     return c.govern[0] === "escalation" ? first(d, "enforce") : first(d, "policy", (o) => o.policy === "escalation");
   },
-} satisfies Record<string, Step>);
+};
 const TRY_KINDS: Record<string, Choice["kind"][]> = {
   pledge: ["lead"],
   tribute: ["enforce", "policy"],
   rally: ["secure", "influence"],
   relic: ["tax", "gain"],
   psi: ["tax", "gain"],
-  route: ["move"],
   lean: ["move"],
-  oracle: ["foil"],
   arms: ["move"],
   armory: ["tax", "gain", "loot", "endow", "discard"],
   nest: ["move"],
@@ -1580,18 +1547,18 @@ const radical = (c: Campaign, d: Decision): number | undefined => {
   );
 };
 Object.assign(FATED, {
-  /** The Hoard, the Well and Arsenal Keepers take what they can hold, as before the choice existed. */
-  stow: (_g: Game, d: Decision) => first(d, "stow", (o) => o.card),
-  /** Extortion's discard comes off the board first, as before the choice existed. */
-  extort: (_g: Game, d: Decision) => first(d, "extort"),
-  /** The Protector repairs the spender's own ships, as before it repaired any. */
+  /** The Hoard, the Well and Arsenal Keepers take what they can hold. */
+  stow: picking(["stow"], (_g, d) => first(d, "stow", (o) => o.card)),
+  /** Extortion's discard comes off the board first. */
+  extort: take("extort"),
+  /** The Protector repairs the spender's own ships. */
   salve: (_g: Game, d: Decision) => first(d, "salve", (o) => o.owner === d.seat) ?? first(d, "stop"),
-  /** The Caretaker scraps their newest lore card but the Golem Hearth, then a Golem, as before the choice existed. */
-  feed: (_g: Game, d: Decision) => first(d, "feed"),
-  /** The oldest Clue comes off, as before the choice existed. */
-  unclue: (_g: Game, d: Decision) => first(d, "unclue"),
+  /** The Caretaker scraps their newest lore card but the Golem Hearth, then a Golem. */
+  feed: take("feed"),
+  /** The oldest Clue comes off. */
+  unclue: take("unclue"),
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
-  eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
+  eat: picking(["eat"], (g, d) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat")),
 });
 FATED.halls = picking(
   [
@@ -1676,7 +1643,6 @@ const TRY_OWN: Record<string, string> = {
   bargain: "F1",
   parade: "F2",
   psi: "F14",
-  route: "F9",
   lean: "F9",
   leave: "F2",
   arms: "F15",

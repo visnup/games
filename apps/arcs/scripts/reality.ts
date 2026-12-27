@@ -4,9 +4,9 @@
  * `node scripts/reality.ts [run directory]`, the newest run by default.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
 import { ALL_FATES, B_FATES, C_FATES } from "../src/fates.ts";
 import type { Row } from "./campaign.ts";
+import { rowsOf } from "./rows.ts";
 
 /**
  * Haunt Roll Fail's count of about 200 finished HRF campaigns, half at 3 players and half at 4, without
@@ -48,14 +48,7 @@ if (import.meta.main) {
   const dir = process.argv[2] ?? `dataset/runs/${readdirSync("dataset/runs").sort().at(-1)}`;
   const rows: Row[] = readdirSync(dir)
     .filter((f) => f.endsWith(".jsonl.gz"))
-    .flatMap((f) =>
-      gunzipSync(readFileSync(`${dir}/${f}`))
-        .toString()
-        .trim()
-        .split("\n")
-        .filter(Boolean)
-        .map((l) => JSON.parse(l) as Row),
-    )
+    .flatMap((f) => rowsOf(`${dir}/${f}`))
     .filter((r) => r.players > 2);
 
   const name = new Map(ALL_FATES.map((f) => [f.id, f.name]));
@@ -105,6 +98,7 @@ if (import.meta.main) {
     tests = 0;
   for (const [id, fate] of name) {
     const p = PEOPLE[fate];
+    if (!p) continue; // Beyond the Reach's Fates
     const n = Math.round((SEATS * p.pick) / 100);
     const cell = (key: "win" | "done" | "kept", want?: number) => {
       const b = t[`${key}|${id}`];

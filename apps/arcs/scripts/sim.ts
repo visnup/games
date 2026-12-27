@@ -5,12 +5,12 @@ import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
 import { defaultPolicy, sensible, STEPS, type StepName, without } from "../src/players.ts";
 import { easy } from "../src/easy.ts";
 import { flatten } from "kit/trees.ts";
-import { actionForest, forest, hard } from "../src/hard.ts";
+import { forest, hard } from "../src/hard.ts";
 import { learned } from "../src/learned.ts";
-import { expert, search } from "../src/search.ts";
+import { expert } from "../src/search.ts";
 import { LEAGUE, VARIANTS } from "./variants.ts";
 
-/** `sensible+<name>` is `<name>` with the site's filter for `idle` options. `random`, `easy`, `default`, a variant, `-step` for the default without that step, `expert` for the online Hard, `expert@<model.json>` for it with that action model, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, `hard@<model.json>` is `hard` with that model's trees making action decisions, and `hard#<model.json>` is `hard` with that model making card decisions. */
+/** `sensible+<name>` is `<name>` with the site's filter for `idle` options. `random`, `easy`, `default`, a variant, `-step` for the default without that step, `expert` for the online Hard, or a model's `.json` for card play by its trees. `hard+<name>` is `hard` with `<name>` making the rest, and `hard@<model.json>` is `hard` with that model's trees making action decisions. */
 export function policy(name: string): Policy {
   if (name === "random") return randomPolicy;
   if (name === "default") return defaultPolicy;
@@ -18,12 +18,10 @@ export function policy(name: string): Policy {
   if (name.startsWith("sensible+")) return sensible(policy(name.slice(9)));
   if (name === "hard") return hard;
   if (name.startsWith("hard+")) return learned(forest, policy(name.slice(5)));
-  if (name.startsWith("hard#")) return learned(flatten(JSON.parse(readFileSync(name.slice(5), "utf8"))), defaultPolicy, actionForest);
   if (name.startsWith("hard@")) return learned(forest, defaultPolicy, flatten(JSON.parse(readFileSync(name.slice(5), "utf8"))));
   if (name in VARIANTS) return VARIANTS[name];
   if (name.startsWith("-") && name.slice(1) in STEPS) return without(name.slice(1) as StepName);
   if (name === "expert") return expert;
-  if (name.startsWith("expert@")) return search(8, 64, 4, 12, flatten(JSON.parse(readFileSync(name.slice(7), "utf8"))));
   if (name.endsWith(".json")) return learned(flatten(JSON.parse(readFileSync(name, "utf8"))));
   throw new Error(`no player ${name}`);
 }

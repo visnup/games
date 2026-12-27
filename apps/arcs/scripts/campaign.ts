@@ -164,13 +164,7 @@ export function campaigns(test: string, fate: string, field: string, dir: string
   for (let i = seed; i < seed + n; i++) {
     const players = 2 + (i % 3);
     const me = Math.floor(i / 3) % players;
-    const fates = seated
-      ? shuffle(
-          READY.filter((f) => f !== seated),
-          rng,
-        ).slice(0, players)
-      : undefined;
-    if (fates) fates[me] = seated!;
+    const fates = seated ? deal(rng, players, me, seated) : undefined;
     const g = new Campaign({ players, rng, fates, policies: Array.from({ length: players }, (_, s) => (s === me ? a : others)) });
     // each Act's Fates and whether their objectives completed, read at its Intermission
     const acts: Row["acts"] = [];

@@ -6,7 +6,7 @@ import { cardTitle, describe as words } from "../src/describe.ts";
 import { isCards } from "../src/learned.ts";
 import { isGate } from "../src/map.ts";
 import { type Choice, type Decision, Game, mulberry32, randomPolicy } from "../src/game.ts";
-import { redeal } from "../src/search.ts";
+import { mean, redeal, spread } from "../src/search.ts";
 import { hard as hardPolicy } from "../src/hard.ts";
 import { defaultPolicy, NAMES, STEPS, type StepName } from "../src/players.ts";
 
@@ -182,15 +182,8 @@ function measure(g: Game, d: Decision, step: string, pick: number, deals: number
   };
 }
 
-const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
-
 /** The standard error of the mean difference of `a` and `b`, paired by redeal. */
-function paired(a: number[], b: number[]) {
-  const n = Math.min(a.length, b.length);
-  const ds = Array.from({ length: n }, (_, i) => a[i] - b[i]);
-  const m = mean(ds);
-  return Math.sqrt(ds.reduce((x, y) => x + (y - m) ** 2, 0) / (n - 1) / n) || 1e-9;
-}
+const paired = (a: number[], b: number[]) => spread(Array.from({ length: Math.min(a.length, b.length) }, (_, i) => a[i] - b[i])).se || 1e-9;
 
 if (import.meta.main) {
   const { values: args } = parseArgs({
