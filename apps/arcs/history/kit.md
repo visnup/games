@@ -63,3 +63,20 @@
     Medium plays the last one. Without its tax rule, the pair gains 6.2 points at 3 players and 8.8 at 2.
 
   - The online Hard won 81 of 85 games against Mediums: 20 of 21 with the Current and 22 of 22 with the Storm at 3 players, and 17 of 17, 16 of 17 and 6 of 8 with Lost Vaults at 2, 3 and 4. Its search never changed the live game over 3,326 picks.
+- 2026-12-26, the four Fated Leaders. 18 rulings settled how they read, and two wait for the user. 8,000 random and mostly-Medium games at 2 to 5 players, with every mix of Court deck, Politics card, and map feature, kept every resource and action card accounted for. `bench.ts`'s hashes of games without them didn't change.
+  - Medium's rules, on paired deals with that leader in play, at 4, 3, and 2 players (1,500 to 4,900 games each, ±0.6 to 3):
+
+    | Leader       | Rule                                                      | 4    | 3    | 2    |
+    | ------------ | --------------------------------------------------------- | ---- | ---- | ---- |
+    | Firebrand    | Seize for an Outrage that costs nothing, over never       | +2.9 | +4.2 | +3.9 |
+    | Firebrand    | Place the Seizing card that would cost us least           | -0.4 | -0.4 | +0.1 |
+    | Lightbringer | Start the Doctrine on Wisdom, over Zeal                   | -2.5 | -3.2 | -1.4 |
+    | Lightbringer | Copy with Faithful cards last                             | +0.5 | -0.3 | +0.6 |
+    | Lightbringer | Pivot with the lowest Faithful card where Medium Copies   | -0.6 | -0.8 | +0.1 |
+    | Edenlord     | All Material and Fuel into Captives, over only for Tyrant | +1.5 | +0.8 | +1.4 |
+    | Profiteer    | Use Calculating (1,265 games at 4)                        | -0.2 |      |      |
+
+    Medium has the first and the sixth, and starts on Zeal. I dropped the rest.
+
+  - The first row adds two paired results: that rule and never seizing, each against seizing only with a card in hand that declares.
+  - What each is worth to Hard, in points, at 5, 4, 3, and 2 players (40,000 games each, ±1 to 1.8): the Lightbringer +1.4, +0.6, +1.7, and +3.2. The Edenlord +1.4, +2.5, +2.6, and -1.6. The Firebrand -1.9, -3.7, -3.6, and +0.4. The Profiteer -3.2, -5.6, -4.8, and -2.4.

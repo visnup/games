@@ -123,7 +123,7 @@ const top = (g: Game) => g.stack[g.stack.length - 1];
  * Each leader's and lore card's win rate less the average, in points, at 5, 4, 3 and 2 players: Hard in
  * every seat, drafting at random from the base game's and the pack's cards (`scripts/lore.ts`, 100,000
  * games each, 2026-12-24). LEAD17 to LEAD22 are from 12,000 to 35,000 games with artifacts
- * (`--artifacts`, 2026-12-26). With 2 lore cards each the values are about the same.
+ * (`--artifacts`, 2026-12-26), and LEAD23 to LEAD26 from 40,000. With 2 lore cards each the values are about the same.
  */
 export const WORTH: Record<string, [number, number, number, number]> = {
   LEAD01: [2.8, 4.2, 4.8, 3.7],
@@ -148,10 +148,10 @@ export const WORTH: Record<string, [number, number, number, number]> = {
   LEAD20: [-1.1, -1.4, 1.2, 7.4],
   LEAD21: [1.6, 6.0, 5.5, 6.7],
   LEAD22: [-9.8, -9.4, -9.6, -6.8],
-  LEAD23: [0, 0, 0, 0],
-  LEAD24: [0, 0, 0, 0],
-  LEAD25: [0, 0, 0, 0],
-  LEAD26: [0, 0, 0, 0],
+  LEAD23: [1.4, 0.6, 1.7, 3.2],
+  LEAD24: [-1.9, -3.7, -3.6, 0.4],
+  LEAD25: [1.4, 2.5, 2.6, -1.6],
+  LEAD26: [-3.2, -5.6, -4.8, -2.4],
   L01: [2.2, 2.5, 2.1, 1.0],
   L02: [-1.1, -1.7, -1.7, -1.1],
   L03: [-1.4, -1.7, -2.1, -2.9],

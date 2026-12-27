@@ -423,7 +423,7 @@ The engine departs from the judge on one more. The judge said a raid can't take 
 
 **Setup**
 
-- Each player draws from all 22 leaders. The picks and the artifacts stay hidden until everyone has picked.
+- Each player draws from all 26 leaders, the four Fated Leaders included. The picks and the artifacts stay hidden until everyone has picked.
 - A player who gathers support picks any card in the stack. The rest of the stack goes to the action discard pile. The gathered card is on top of the 6 dealt in Chapter 1. A 2-player mulligan redraws as many cards as the player holds.
 - With more than 1 lore card each, the row holds enough for everyone. Each player searches the archives once, then drafts the rest from the row. This is our choice: the kit has no such option.
 - With 5 players the stack has 3 cards, since the hands leave no more. This is our choice too.
@@ -453,6 +453,47 @@ The engine departs from the judge on one more. The judge said a raid can't take 
 - Oracle may name any number from 1 to 7. The Rival picks which matching card to give. The Oracle may give the same card back.
 - Efficient repeats the Copy's first action, with other details if its player likes. It costs no pip.
 - Crafty's card stays in hand.
+
+## The Fated Leaders
+
+The new Leaders & Lore deals Lost Vaults & Fated Leaders' four Fated Leaders too (`ZEALOTS` in `src/artifacts.ts`). Each brings a piece of a campaign Fate. The judges ruled on 18 questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards against the rulebook and the campaign's laws. `src/fated-leaders.test.ts` has the rulings' tests.
+
+Two readings wait for the user. The engine plays the first of each:
+
+- **Faithful cards share a suit.** A higher Faithful card on the same side Surpasses a Faithful lead, and the Oracle can ask for "Faithful". The campaign's law says "Faithful cards are a new suit of action cards". The other reading: they have no suit, so only a Copy or a Pivot answers a Faithful lead.
+- **Material and Fuel in Captives are Captives.** Tyrant's cleanup, Keepers' Jubilee, Glass Diadem, and Pressgang reach them. The Green Vault's FAQ says they're "still Captives". The judges split. The other reading: only captured agents are Captives.
+
+**The Lightbringer**
+
+- The six scrapped cards stay hidden and never come back. The setup stack comes from the deck after the leaders, so it can hold a Faithful card.
+- Each of the five ambition boxes gets its own random side, which never changes. The player sees them before choosing the Doctrine's side.
+- The player holds the Last Testament along with the artifact they were dealt.
+- A Faithful card can Copy, and any card can Copy a Faithful lead. Its pips mix its side's actions freely.
+- The Last Testament flips the Doctrine before the lead declares. Off the lead, the other side is a 1-pip Pivot that flips nothing. Only its holder may play that side.
+- The Doctrine limits only the ambitions a Faithful card itself declares. A declaration covers its number as usual.
+- "Win an ambition" is first place alone. The steal is mandatory, and Sworn Guardians doesn't stop it. A raid steals the Last Testament for the 1 key it prints.
+- A card that names a suit never applies to a Faithful card. Any Faithful card Surpasses a Mandate.
+
+**The Firebrand**
+
+- The player picks the first Seizing card, face up, before starting resources. Every cleanup replaces it until the stack runs out.
+- Anyone may seize by provoking the shown Outrage. It happens when any seizing does and takes no card. It works with none of that resource, and with an empty hand.
+- It's seizing the initiative, so cards that react to that do. Bliss Monger may stop the Outrage, and the seize stands.
+
+**The Edenlord**
+
+- The kit names an "Edenguard marker" and prints none. We take it for the Evergreen Vaults card, the one the leader's icon names.
+- Evergreen Vaults is for every player, on any declaration, in any mix, each time. It takes from resource slots, Ancient Holdings' included. It doesn't take from a Cartel's supply or Jade Box.
+- Material and Fuel in Captives count for Tycoon and Tyrant. Tyrant's cleanup returns them to the supply. Tycoon's doesn't.
+- A raid can't take them. "Steal 1 Material" and "discard all Material" can.
+- Righteous Fury skips the Outrage, in battle or out. The Trophy and the ransack stay. Other ways to provoke that Outrage still work.
+
+**The Profiteer**
+
+- The Weapon Cartel is one of the Court deck's top 5 cards. Nobody looks where.
+- War Profiteering is for every player. Weapon resources, Guild cards, the Monolith's tucked cards, and the Weapon Cartel's supply count. A player with Weapons and no Trophies can win Warlord. Only Trophies go home in cleanup.
+- After scoring, the Weapon Cartel makes Rivals discard Weapon resources only.
+- Calculating works on any seizing, once each. It gains what the supply has, and Outrage doesn't stop it. A discarded Weapon Cartel returns its supply first.
 
 ## Reach Politics
 
