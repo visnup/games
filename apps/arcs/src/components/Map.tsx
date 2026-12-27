@@ -6,7 +6,7 @@ import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID, R
 import { outfitted, place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
-import { Building, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
+import { Building, cardImage, CourtName, FIELDS, Icon, Pieces, Resource, RESOURCE_COLORS, STAR } from "./Resource";
 
 /** Who controls `s`: the Empire wherever it has fresh ships, else the player with the most. */
 const controller = (game: Game, s: number) => (game instanceof Campaign && game.fresh[s][game.E] ? game.E : game.controller(s));
@@ -276,23 +276,24 @@ const layout = remember((clusters: number[]) => {
     const r = tries.find((r) => room(r) >= 30) ?? tries.reduce((a, b) => (room(b) > room(a) ? b : a));
     return { slots: at.slice(0, slots.length), icon: at[slots.length], ships: [ux * r, uy * r], middle: [0, 1].map((j) => at.slice(0, slots.length).reduce((t, p) => t + p[j], 0) / slots.length) };
   };
-  /** The scattered stars of a gate, or of a planet the Void covers, each `[x, y, size]`, clear of the inner edge. */
+  /** The scattered stars of a gate, or of a planet the Void covers, each `[x, y, size]`, clear of the inner edge. The Void has more of them, past the rim. */
   const stars = (s: number) => {
     const { a0, a1, r0, r1 } = span(s);
-    return Array.from({ length: 10 }, (_, i) => {
+    return Array.from({ length: isGate(s) ? 10 : 18 }, (_, i) => {
       const [u, v, w] = [1, 2, 3].map((k) => noise(s * 37.1 + i * 59.9 + k * 17.3));
-      return [...point(r0 + 22 + v * (r1 - r0 - 32), a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
+      return [...point(i < 10 ? r0 + 22 + v * (r1 - r0 - 32) : r1 + v * 0.6 * RIM, a0 + (0.06 + 0.88 * u) * (a1 - a0)), 3 + 4 * w];
     });
   };
-  /** A gate's nebula, as on the printed map: blurred pale and dark blots along its outer edge, each `[x, y, r, pale]`. */
+  /** A gate's nebula, along its outer edge as on the printed map: blots of paint for `Wash`. */
   const clouds = (s: number) => {
     const { a0, a1 } = span(s);
-    return Array.from({ length: 12 }, (_, i) => {
+    return Array.from({ length: 15 }, (_, i): [number, number, number, string, number] => {
       const [u, v, w] = [1, 2, 3].map((k) => noise(s * 23.9 + i * 71.3 + k * 19.7));
-      return [...point(GATES + 4 - v * 6, a0 + ((i + u) / 12) * (a1 - a0)), 10 + w * 10, i % 3 ? 1 : 0];
+      const [x, y] = point(GATES + 4 - v * 24, a0 + ((i + u) / 15) * (a1 - a0));
+      return [x, y, 14 + w * 20, PIGMENTS[i % PIGMENTS.length], 0.22];
     });
   };
-  /** A planet's smudges of shadow, as on the printed map: blurred blots along its sides and at its inner end, each `[x, y, r]`. */
+  /** A planet's smudges, as on the printed map: blots along its sides and at its inner end, each `[x, y, r]`. */
   const smudges = (s: number) => {
     const { a0, a1 } = span(s);
     return Array.from({ length: 9 }, (_, i) => {
@@ -300,7 +301,7 @@ const layout = remember((clusters: number[]) => {
       // the first at the inner end, then along alternate sides
       const r = i ? GATES + 40 + v * (2 * RIM - GATES) : GATES + 10;
       const f = i ? (i % 2 ? 0.08 : 0.92) + (u - 0.5) * 0.1 : u;
-      return [...point(r, a0 + f * (a1 - a0)), 22 + w * 26];
+      return [...point(r, a0 + f * (a1 - a0)), 40 + w * 45];
     });
   };
   /** A rift along the border at `a` degrees from `r0` to `r1`: its two sides tear apart differently, widest in the middle, `ends` as wide at its ends, `grow` wider toward `r1`, and each side's width varying by `tear`. */
@@ -427,8 +428,25 @@ export const mix = (a: string, b: string, t: number) =>
 
 const washes = new globalThis.Map<string, { href: string; x: number; y: number; w: number; h: number }>();
 
-/** Blurred blots as a watercolor wash, clipped to `clip`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
-export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [number, number, number, string, number][] }) {
+/** A nebula's paints. */
+export const PIGMENTS = ["#a99fd0", "#5f78d0", "#c070b0", "#0c0a1c", "#62b0c0"];
+
+/** A wash's filter, as wet paint dries: ragged washes, pigment pooled at each one's edge, some of it rinsed away, and the rest settled into the paper's grain. `k` scales all but the grain. */
+const watercolor = (k: number) => `
+  <feTurbulence type="fractalNoise" baseFrequency="${0.007 / k}" numOctaves="6" seed="3" result="warp"/>
+  <feDisplacementMap in="SourceGraphic" in2="warp" scale="${260 * k}" xChannelSelector="R" yChannelSelector="G"/>
+  <feGaussianBlur stdDeviation="${1.2 * k}" result="torn"/>
+  <feGaussianBlur in="torn" stdDeviation="${22 * k}" result="soft"/>
+  <feComposite in="torn" in2="soft" operator="arithmetic" k2="1.5" k3="-0.8" result="pooled"/>
+  <feTurbulence type="fractalNoise" baseFrequency="${0.006 / k}" numOctaves="3" seed="8"/>
+  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.5 0 0 0 -1.3" result="rinse"/>
+  <feComposite in="pooled" in2="rinse" operator="in" result="rinsed"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" seed="7"/>
+  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.2 0 0 0 0.25" result="grain"/>
+  <feComposite in="rinsed" in2="grain" operator="in"/>`;
+
+/** Blots as a watercolor wash, clipped to `clip` and scaled by `k`: painted once into a cached image, since the filter is too slow to run on every repaint. Each blot is `[x, y, r, fill, opacity]`. */
+export function Wash({ id, clip, blots, k }: { id: string; clip: string; blots: [number, number, number, string, number][]; k: number }) {
   let wash = washes.get(id);
   if (!wash) {
     const m = 50;
@@ -436,8 +454,7 @@ export function Wash({ id, clip, blots }: { id: string; clip: string; blots: [nu
     const y = Math.min(...blots.map(([, by, r]) => by - r)) - m;
     const w = Math.max(...blots.map(([bx, , r]) => bx + r)) + m - x;
     const h = Math.max(...blots.map(([, by, r]) => by + r)) + m - y;
-    // torn ragged by noise, softened, then mottled so no blot has a solid middle
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="3" result="warp"/><feDisplacementMap in="SourceGraphic" in2="warp" scale="70" xChannelSelector="R" yChannelSelector="G" result="torn"/><feGaussianBlur in="torn" stdDeviation="10" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="grain"/><feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="mottle"/><feComposite in="soft" in2="mottle" operator="in"/></filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><defs><clipPath id="c"><path d="${clip}"/></clipPath><filter id="f" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">${watercolor(k)}</filter></defs><g clip-path="url(#c)"><g filter="url(#f)">${blots.map(([bx, by, r, fill, o]) => `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" opacity="${o}"/>`).join("")}</g></g></svg>`;
     wash = { href: `data:image/svg+xml,${encodeURIComponent(svg)}`, x, y, w, h };
     washes.set(id, wash);
   }
@@ -640,10 +657,10 @@ export function Map({
                 ))}
               </radialGradient>
             )}
-            <path d={wedge(s, planet ? FAR : undefined)} fill={hole ? "#12140f" : planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
+            <path d={wedge(s, planet ? FAR : undefined)} fill={planet ? `url(#vignette-${s})` : "url(#gate-vignette)"}>
               {control !== null && <title>{`${who(control)} controls ${place(sys, game)}`.replace(/^./, (x) => x.toUpperCase())}</title>}
             </path>
-            {planet && !hole && (
+            {planet && (
               <>
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s, FAR)} />
@@ -651,21 +668,29 @@ export function Map({
                 <Wash
                   id={`planet ${s} ${clusters.join()}`}
                   clip={wedge(s, FAR)}
-                  blots={smudges(s).map(([cx, cy, r]) => [cx, cy, r, mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35), 0.55 * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM))])}
+                  blots={smudges(s).map(([cx, cy, r], i) => [
+                    cx,
+                    cy,
+                    r,
+                    i % 3 === 2 ? RESOURCE_COLORS[TYPE[s]!] : mix(FIELDS[TYPE[s]!]!, "#0c0a1c", 0.35),
+                    (i % 3 === 2 ? 0.18 : 0.45) * Math.min(1, Math.max(0, 2.4 - Math.hypot(cx, cy) / RIM)),
+                  ])}
+                  k={0.7}
                 />
               </>
             )}
-            {planets && planet && !hole && (
+            {planets && planet && (
               <g clipPath={`url(#clip-${s})`} opacity={0.8}>
                 <PlanetImage seed={look(seed, s)} {...orbit(look(seed, s), planet.middle)} r={26 + ((look(seed, s) * 37) % 11) * 4.4} color={RESOURCE_COLORS[TYPE[s]!]} accent={FIELDS[TYPE[s]!]} />
               </g>
             )}
+            {hole && <path d={wedge(s, FAR)} fill="#12140f" fillOpacity={0.88} className="pointer-events-none" />}
             {gate && (
               <>
                 <clipPath id={`clip-${s}`}>
                   <path d={wedge(s)} />
                 </clipPath>
-                <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s).map(([cx, cy, r, pale]) => [cx, cy, r, pale ? "#bdb6cc" : "#0c0a1c", pale ? 0.18 : 0.35])} />
+                <Wash id={`gate ${s} ${clusters.join()}`} clip={wedge(s)} blots={clouds(s)} k={0.3} />
               </>
             )}
             {(gate || hole) &&
@@ -737,7 +762,7 @@ export function Map({
               return fleet;
             })}
             {marks.map((t, i) => (
-              <g key={`token${i}`} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
+              <g key={`token${i}`} {...explain(t.title, t.card)} transform={`translate(${spotted[i].join(" ")}) rotate(${jitter(`${s}:${i}:${t.title}`)})`}>
                 <TokenImage token={t} />
                 {/* agents on the token, along its bottom edge */}
                 {t.agents?.map((o, k) => (
@@ -749,9 +774,15 @@ export function Map({
         );
       })}
       {game.feature?.way && (
-        <image href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`} x={-24} y={-24} width={48} height={48} style={{ clipPath: "inset(0 round 12%)" }}>
-          <title>{`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`}</title>
-        </image>
+        <image
+          href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`}
+          x={-24}
+          y={-24}
+          width={48}
+          height={48}
+          style={{ clipPath: "inset(0 round 12%)" }}
+          {...explain(`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`, "current")}
+        />
       )}
       {passage && (
         // the center's hole is the Twisted Passage: its name and the event die's symbol, with its ships below
@@ -760,7 +791,7 @@ export function Map({
           {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
             <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/15"}`} />
           )}
-          <text textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
+          <text textAnchor="middle" className="fill-white/70 text-[11px]" {...explain("The Twisted Passage", "F2205")}>
             <tspan x={0} y={-28}>
               Twisted
             </tspan>
@@ -859,8 +890,22 @@ const jitter = (key: string) => {
   return (((h >>> 0) % 2401) / 100 - 12).toFixed(2);
 };
 
+/** Shows `title` on hover, or the image of `card` if it has one. A campaign's card has the title under it, for the token's state. */
+const explain = (title: string, card?: string) => ({ "data-tip": title, ...(card && { "data-card": cardImage({ id: card }), "data-caption": /^(F|RA)/.test(card) ? title : undefined }) });
+
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
-type Token = { title: string; cell?: number; back?: boolean; src?: string; /** Whether its image is as big as a round token. */ small?: boolean; faded?: boolean; agents?: number[]; letter?: string; color?: string };
+type Token = {
+  title: string;
+  /** The card that explains it, by its printed id. */ card?: string;
+  cell?: number;
+  back?: boolean;
+  src?: string;
+  /** Whether its image is as big as a round token. */ small?: boolean;
+  faded?: boolean;
+  agents?: number[];
+  letter?: string;
+  color?: string;
+};
 const SHEET = 822;
 const CELL = SHEET / 6;
 /** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
@@ -879,50 +924,55 @@ const starts = (game: Game, s: number, who: (s: number) => string): Token[] =>
 
 /** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
 function tokens(game: Game, s: number, seat: number, who: (s: number) => string): Token[] {
-  if (game.feature?.covered?.includes(s)) return [{ title: "The Void: its controller may tax it for any resource, once a turn. Ships destroyed here go to its card.", src: "/tokens/void.webp", small: true }];
+  if (game.feature?.covered?.includes(s))
+    return [{ title: "The Void: its controller may tax it for any resource, once a turn. Ships destroyed here go to its card.", card: "void", src: "/tokens/void.webp", small: true }];
   if (!(game instanceof Campaign))
-    return game.feature?.gate === s ? [{ title: "Psionic Storm: anyone with ships here may tax 1 psionic a turn", src: "/tokens/storm.webp", small: true }, ...starts(game, s, who)] : starts(game, s, who);
+    return game.feature?.gate === s ? [{ title: "Psionic Storm: anyone with ships here may tax 1 psionic a turn", card: "storm", src: "/tokens/storm.webp", small: true }, ...starts(game, s, who)] : starts(game, s, who);
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
   return [
-    ...game.golems.filter((g) => g.system === s).map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, cell: 3 + g.kind } : { title: "A sleeping Golem", cell: 3, back: true })),
-    ...(game.passages.includes(s) ? [{ title: "Passage", src: "/tokens/passage.png" }] : []),
-    ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", cell: 8, back: c.check })),
-    ...(game.opened && game.portal === s ? [{ title: "Portal", cell: 10 }] : []),
+    ...game.golems.filter((g) => g.system === s).map((g) => (g.awake ? { title: `The ${GOLEMS[g.kind]} Golem, awake`, card: "F506", cell: 3 + g.kind } : { title: "A sleeping Golem", card: "F505", cell: 3, back: true })),
+    ...(game.passages.includes(s) ? [{ title: "Passage", card: "F2205", src: "/tokens/passage.png" }] : []),
+    ...game.clues.filter((c) => c.system === s).map((c) => ({ title: c.check ? "Clue ✓" : "Clue ✗", card: "F902", cell: 8, back: c.check })),
+    ...(game.opened && game.portal === s ? [{ title: "Portal", card: "F908", cell: 10 }] : []),
     // the player to the Pathfinder's right wrote it down
-    ...(!game.opened && game.portal === s && seat === (game.fate.indexOf("F9") + game.n - 1) % game.n ? [{ title: "The Portal, where you hid it. Only you can see it.", cell: 10, faded: true }] : []),
-    ...each(game.pilgrims, { title: "Pilgrim", cell: 9, back: true }),
-    ...(game.banners.includes(s) ? [game.tattered.includes(s) ? { title: "Banner, damaged", cell: 11, back: true } : { title: "Banner", cell: 11 }] : []),
-    ...each(game.fragments, { title: "Hammer Fragment", cell: 12, back: true }),
-    ...(game.hammer === s ? [{ title: "Hammer token, Prepared", cell: 12, back: true }] : []),
-    ...each(game.broken, { title: "Broken World", cell: 12 }),
+    ...(!game.opened && game.portal === s && seat === (game.fate.indexOf("F9") + game.n - 1) % game.n ? [{ title: "The Portal, where you hid it. Only you can see it.", card: "F903", cell: 10, faded: true }] : []),
+    ...each(game.pilgrims, { title: "Pilgrim", card: "F908", cell: 9, back: true }),
+    ...(game.banners.includes(s) ? [game.tattered.includes(s) ? { title: "Banner, damaged", card: "F1003", cell: 11, back: true } : { title: "Banner", card: "F1003", cell: 11 }] : []),
+    ...each(game.fragments, { title: "Hammer Fragment", card: "F1103A", cell: 12, back: true }),
+    ...(game.hammer === s ? [{ title: "Hammer token, Prepared", card: "F1104", cell: 12, back: true }] : []),
+    ...each(game.broken, { title: "Broken World", card: "F1103B", cell: 12 }),
     ...game.rumors
       .filter((r) => r.system === s)
       .map((r) => {
         const face = r.says === "false" ? "False Rumor" : `True Rumor: the ${r.says}`;
         const agents = r.agents.flatMap((k, o) => (k ? [o] : []));
         const on = agents.length ? `. Agents on it: ${agents.map(who).join(", ")}` : "";
-        if (r.up) return { title: face + on, cell: says[r.says], agents };
+        if (r.up) return { title: face + on, card: "F1211", cell: says[r.says], agents };
         // the Pirate may peek at Rumors, and a Rival at one with their Loyal agent
-        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, cell: says[r.says], faded: true, agents };
-        return { title: `A Rumor${on}`, cell: 13, back: true, agents };
+        if (seat >= 0 && (seat === game.fate.indexOf("F12") || r.agents[seat])) return { title: `A Rumor, face down. You peeked: ${face}${on}`, card: "F1211", cell: says[r.says], faded: true, agents };
+        return { title: `A Rumor${on}`, card: "F1211", cell: 13, back: true, agents };
       }),
     ...game.bunkers.flatMap((b, i) => {
       if (b !== s) return [];
       const hits = game.worn[i];
-      return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, cell: 30, back: hits >= 2 }];
+      return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, card: "F1804", cell: 30, back: hits >= 2 }];
     }),
     ...game.cadres.flatMap((c, i) => {
       if (c.at !== s) return [];
       const hits = c.worn;
-      return [{ title: `Cadre${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, src: `/tokens/cadre-${RESOURCES[i]}${hits >= 2 ? "-back" : ""}.webp`, small: true }];
+      return [{ title: `Cadre${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, card: "RA02", src: `/tokens/cadre-${RESOURCES[i]}${hits >= 2 ? "-back" : ""}.webp`, small: true }];
     }),
-    ...each(game.witnesses, { title: "Witness", cell: 16, back: true }),
+    ...each(game.witnesses, { title: "Witness", card: "F1402", cell: 16, back: true }),
     // a cluster's Ceasefire sits in its gate: Peace on the back
     ...(isGate(s) && game.peace.length
-      ? [game.peace[cluster(s)] ? { title: "Ceasefire: at Peace. Harming anything here but Loyal pieces and Blight costs a Weapon.", cell: 17, back: true } : { title: "Ceasefire: at War", cell: 17 }]
+      ? [
+          game.peace[cluster(s)]
+            ? { title: "Ceasefire: at Peace. Harming anything here but Loyal pieces and Blight costs a Weapon.", card: "F1508", cell: 17, back: true }
+            : { title: "Ceasefire: at War", card: "F1508", cell: 17 },
+        ]
       : []),
-    ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, cell: 18 + k }] : [])),
+    ...game.seats.flatMap((x, k) => (x?.[0] === s ? [{ title: `Seat of cluster ${k + 1}`, card: "F1609", cell: 18 + k }] : [])),
   ];
 }
 
@@ -935,16 +985,10 @@ const tokenBox = (t: Token) => {
 /** A token centered on 0. */
 function TokenImage({ token: t }: { token: Token }) {
   const [x, y, x1, y1] = tokenBox(t);
-  if (t.src)
-    return (
-      <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y} style={t.small ? { clipPath: "circle()" } : undefined}>
-        <title>{t.title}</title>
-      </image>
-    );
+  if (t.src) return <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y} style={t.small ? { clipPath: "circle()" } : undefined} />;
   if (t.letter)
     return (
       <g>
-        <title>{t.title}</title>
         <circle r={ROUND / 2 - 1} fill="var(--table)" stroke={t.color} strokeWidth={2} />
         <text y={6} textAnchor="middle" fill={t.color} className="text-[17px] font-bold">
           {t.letter}
@@ -954,7 +998,6 @@ function TokenImage({ token: t }: { token: Token }) {
   const cell = t.cell!;
   return (
     <svg x={x} y={y} width={ROUND} height={ROUND} opacity={t.faded ? 0.5 : undefined} viewBox={`${(cell % 6) * CELL} ${Math.floor(cell / 6) * CELL} ${CELL} ${CELL}`}>
-      <title>{t.title}</title>
       <image href={`/tokens/${t.back ? "set-back" : "set"}.webp`} width={SHEET} height={SHEET} clipPath={`url(#token${cell})`} />
     </svg>
   );
@@ -1056,7 +1099,15 @@ function Fleets({ game, ships, angle, boxes = false, who }: { game: Game; ships:
           return (
             <g key={`${k}-${i}`}>
               <g
-                data-tip={f.icon === "flagship" && game instanceof Campaign ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase()) : undefined}
+                data-tip={
+                  f.icon === "flagship" && game instanceof Campaign
+                    ? `${who(f.seat)}'s Flagship\n${outfitted(game.flagship[f.seat]!)}`.replace(/^./, (x) => x.toUpperCase())
+                    : f.icon === "blight"
+                      ? f.kind === "ship"
+                        ? "Blight"
+                        : "Damaged Blight"
+                      : undefined
+                }
                 data-nowrap
                 transform={`${at} ${UPRIGHT.has(f.icon) ? `rotate(${-angle})` : `${right ? "scale(1 -1) " : ""}rotate(${-NOSE[f.icon]})`}`}
               >

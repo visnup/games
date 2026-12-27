@@ -30,7 +30,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Each player's played card sits to the right of their board (`Played` in `Board.tsx`). On a phone it sits inside the board's right end. A row above it holds the gray crown of whoever takes the initiative next, and the tops of attached cards. Your hand is always above your own board. The action discard pile is a count at the end of the Supply row.
 - The Court shows each card's image from Buried Giant's card CDN (`cardImage` in `components/Resource.tsx`, by its printed id). The image's alt text is the card's name and text from `court.ts`. The − and + in its header make the cards smaller or bigger by how many a row holds, and the browser remembers that (`courtWrap`). Until then a Court of 5 or more takes two rows.
 - `node scripts/suits.ts` draws the action cards' faces into `public/suits/`: each suit's watercolor stripe, and its faint line drawing off the right edge. A Mandate has no drawing, and its stripe takes its owner's color. `/-/test/cards` shows them all.
-- A Court, leader or lore card's name shows the image on hover. Faithful cards have no image, so they show their text.
+- A Court, leader or lore card's name shows the image on hover. Faithful cards have no image, so they show their text. A token on the map shows the card that explains it. In a campaign, the token's state is the caption (`tokens` in `Map.tsx`).
 - A card's preview shows its errata and FAQ beside it, or under it on a phone. `node scripts/notes.ts` writes them to `src/notes.json` from the cards repo, by the id in the image's name. The page loads that file with the first preview.
 - `describe.ts` says each option in words. Its `STOPS` holds what stopping does in each step, and the step's name for the prompt's header. A new step that offers `stop` needs an entry there. `components/Prompt.tsx` lists your options, except moves and battles. You pick those on the map. Its `ROWS` groups options that differ only in their last words into one row.
 - To move, click a lit system, then a lit neighbor, and step the fresh and damaged ships. A battle steps its dice, starting from the default player's roll.
@@ -95,7 +95,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## Look
 
-- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them.
+- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them. The user tried FM Bolyar on 2026-12-26 and dropped it. It ran wider than Optima: headings needed 13 px and no letter spacing to fit.
 - Optima Bold in caps (`font-display`) and Avenir (`font-sans`) are the nearest that ship with Apple's systems. Marcellus SC, a free web font, is the user's other favorite for titles.
 - Icons are Phosphor's duotone ones, in `components/Resource.tsx`.
 - `globals.css` holds the shared classes. `.panel`, `.seat` and `.glass` are the three glass surfaces. `.label` is a small-caps heading. `.tip` underlines text that has a tooltip. `.count` is an icon beside its count. Buttons are `primary`, `quiet`, `option` or `zoom`.
