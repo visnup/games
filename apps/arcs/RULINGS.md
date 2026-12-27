@@ -532,6 +532,7 @@ Three choices are ours, since the kit doesn't say:
 - With the new Leaders & Lore, players' own artifacts come first. At 5 players that leaves 6 artifacts for 8 Vaults.
 - **The Void is one gate.** All its covered planets are one system. It borders what those planets bordered, and it gains no other gate ("Shares a thin border"). Gate rules reach it: Catapult moves, Gatekeepers, and one starport and one city from Gate Ports and Gate Stations. It has no cluster, so its city has no type, and Mass Uprising places nothing there.
 - **A covered planet is no longer a planet.** It has no type and no building slots. At 2 players it doesn't add to the ambitions, since a Void marker isn't an out-of-play marker.
+- **Mythic under a Void marker.** The Shaper's resource on a covered planet stays under the marker, out of the supply. No text returns it.
 - **The Void's setup.** The marker goes on a random planet in play where no player starts.
 - **The Void's tax.** It costs a Tax. Only the controller may take it, once on each of their turns, for any of the 5 resources. They may name one the supply lacks and gain nothing. It isn't a city: it captures nobody, and Warlord's Cruelty doesn't lift its limit.
 - **Ships destroyed in the Void.** They all go to the card, whoever owned them and whatever destroyed them ("Ships destroyed in the Void go here"). That covers self-hits, intercepts, Survival Overrides and Void Key. Buildings are still Trophies. Nobody can build the ships on the card.
@@ -671,6 +672,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - The Elder's and Warrior's Just and Violent: a tie for first is second place (rules, Ties), so a tied Just leader gains nothing.
 - The Warrior's Violent: first place in Empath gains only second place's Power, with no bonus city Power ("gain Power for second place if you get first place"; the user confirmed 2026-12-16).
 - A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
+- Incite Revolt destroys the damaged ships of Imperial and Rival Regents alike, whoever uses it. The Truce Law protects both (14.3.1), and the card ignores it.
 - Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
 - Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy. So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".
 - Feast Day blocks Break World when the Hammer's planet in a Fief holds a Rival's building. A Rival's ship alone doesn't block it (F1103B: "This action harms all buildings on the planet."). Feast Day blocks Incite Revolt and the Warrior Golem in a Fief system with a Rival's damaged ship. Neither can skip that ship (F227: "destroy all damaged Rival and Imperial ships").
