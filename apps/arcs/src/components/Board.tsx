@@ -176,7 +176,7 @@ const same = (a: Pick, b: Pick) =>
 
 /** The width and place across the map that the decision and feedback boxes share. */
 const MIDDLE =
-  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+11.5rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-24rem)] min-[900px]:left-[calc(50%+2.5rem)]";
+  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+1.25rem)]";
 
 type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
 
@@ -471,7 +471,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   };
   return (
     <div
-      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[22.5rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_17.5rem]"
+      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[20rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_17.5rem]"
       style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
     >
       {me && (
@@ -488,9 +488,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           </button>
         </div>
       )}
-      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[22.5rem_minmax(0,1fr)]">
-        {/* iOS won't scroll a box with pointer-events: none, even from its children */}
-        <div className="relative z-10 flex flex-col gap-2 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto">
+      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[20rem_minmax(0,1fr)]">
+        {/* wider than its grid column: played cards overlap the map. iOS won't scroll a box with pointer-events: none, even from its children */}
+        <div className="relative z-10 flex flex-col gap-2 min-[640px]:w-90 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto">
           <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={seat >= 0 ? "others" : undefined} />
           {hand && <div className="glass pointer-events-auto mt-auto -mb-1 min-[640px]:w-70 min-[640px]:pb-1">{hand}</div>}
           {seat >= 0 && <Seats {...seats} only="you" />}

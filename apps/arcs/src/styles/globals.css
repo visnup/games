@@ -221,11 +221,11 @@ svg .animate-pulse {
   }
 
   @media (min-width: 640px) and (max-width: 899.98px) {
-    left: calc(50% + 11.5rem);
-    max-width: calc(100vw - 23rem);
+    left: calc(50% + 10.25rem);
+    max-width: calc(100vw - 20.5rem);
   }
 
   @media (min-width: 900px) {
-    left: calc(50% + 2.5rem);
+    left: calc(50% + 1.25rem);
   }
 }
