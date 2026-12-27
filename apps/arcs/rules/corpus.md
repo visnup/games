@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at fa052239 2026-12-26, 
+Made by `scripts/corpus.ts` from the rules library at 2c87488a 2026-12-26, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -8273,8 +8273,10 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - **Ancient Prophecy** (KA10): 0 becomes the chapter's number, so the bonus alone can win ("act like you have +3 Captives"). The judge said a player with none of the thing can't qualify (rule 6.2.1.2).
 - **Emperor's Writ** (KA08): its player discards it in the cleanup after they use it. Unused, it stays. The judge discarded it at the end of Chapter 1 either way.
 
-### The Fated Leaders: The user ruled on 2026-12-26 that **Faithful cards share a suit**. A higher Faithful card on the same side Surpasses a Faithful lead, and the Oracle can ask for "Faithful". The campaign's law says "Faithful cards are a new suit of action cards".
+### The Fated Leaders: The user ruled on two on 2026-12-26:
 
+- **Faithful cards share a suit.** A higher Faithful card on the same side Surpasses a Faithful lead, and the Oracle can ask for "Faithful". The campaign's law says "Faithful cards are a new suit of action cards".
+- **Material and Fuel in Captives are Captives.** Tyrant's cleanup, Keepers' Jubilee, Glass Diadem, and Pressgang reach them. The Green Vault's FAQ says "Your resources in your Captives box are still Captives". The judges split.
 
 ### The user's rulings, 2026-12-16
 

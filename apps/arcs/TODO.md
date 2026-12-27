@@ -234,10 +234,9 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - A campaign's "Campaign Kit One (beta)" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates get a "Beyond the Reach & Halls of Power" switch.
 4. **Kit Three's base-game content,** each card with a test, from `rules/kit-three.md`. Fable reviewed this order on 2026-12-26. Each slice is a lobby option, off by default. `scripts/bench.ts` runs before and after each one, and today's games must not change.
    1. The Void (large). A planet becomes a gate mid-game, and `src/map.ts` fixes both as constants.
-5. **One reading of the Fated Leaders** waits for the user: whether Material and Fuel in Captives are Captives. `RULINGS.md` has it.
-6. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
-7. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
-8. **Bots and online for the kits.** `WORTH` values and `fated` steps for the new Fates. `redeal` for Spies and Dance Partners. Refit the models, which have never seen the Fated Leaders. Lobby options, words, map tokens and card images.
+5. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
+6. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
+7. **Bots and online for the kits.** `WORTH` values and `fated` steps for the new Fates. `redeal` for Spies and Dance Partners. Refit the models, which have never seen the Fated Leaders. Lobby options, words, map tokens and card images.
    - The Schemer loses 7 to 10 points in either bot's hands. Nobody has found a rule that helps.
    - Medium never uses Emperor's Writ or Glass Diadem, or the Profiteer's Calculating. The Profiteer loses 2 to 6 points in Hard's hands.
    - Medium never Shifts (Conniving Politics) and never gives a resource to keep its agents (Cordial Politics). Rules for both tied or lost.
