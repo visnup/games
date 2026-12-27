@@ -95,7 +95,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## Look
 
-- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them.
+- The game sets FM Bolyar Pro for titles and Neue Kabel for text (arcs-ttpg's `assets/Fonts`). Those are commercial fonts. The site doesn't serve them. The user tried FM Bolyar on 2026-12-26 and dropped it. It ran wider than Optima: headings needed 13 px and no letter spacing to fit.
 - Optima Bold in caps (`font-display`) and Avenir (`font-sans`) are the nearest that ship with Apple's systems. Marcellus SC, a free web font, is the user's other favorite for titles.
 - Icons are Phosphor's duotone ones, in `components/Resource.tsx`.
 - `globals.css` holds the shared classes. `.panel`, `.seat` and `.glass` are the three glass surfaces. `.label` is a small-caps heading. `.tip` underlines text that has a tooltip. `.count` is an icon beside its count. Buttons are `primary`, `quiet`, `option` or `zoom`.
