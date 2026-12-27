@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { mix, noise, Wash } from "./Map";
+import { mix, noise, PIGMENTS, Wash } from "./Map";
 import { PlanetImage } from "./Planet";
 import { FIELDS, RESOURCE_COLORS, STAR } from "./Resource";
 
@@ -14,23 +14,6 @@ const PLANETS: [string, number, number, number, number][] = [
   ["fuel", 0.13, 0.84, 0.07, 14],
   ["psionic", 0.72, 0.45, 0.04, 21],
 ];
-
-/** The nebula's paints. */
-const PIGMENTS = ["#a99fd0", "#5f78d0", "#c070b0", "#0c0a1c", "#62b0c0"];
-
-/** The nebula's filter, as wet paint dries: ragged washes, pigment pooled at each one's edge, some of it rinsed away, and the rest settled into the paper's grain. */
-const WATERCOLOR = `
-  <feTurbulence type="fractalNoise" baseFrequency="0.007" numOctaves="6" seed="3" result="warp"/>
-  <feDisplacementMap in="SourceGraphic" in2="warp" scale="260" xChannelSelector="R" yChannelSelector="G"/>
-  <feGaussianBlur stdDeviation="1.2" result="torn"/>
-  <feGaussianBlur in="torn" stdDeviation="22" result="soft"/>
-  <feComposite in="torn" in2="soft" operator="arithmetic" k2="1.5" k3="-0.8" result="pooled"/>
-  <feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="3" seed="8"/>
-  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.5 0 0 0 -1.3" result="rinse"/>
-  <feComposite in="pooled" in2="rinse" operator="in" result="rinsed"/>
-  <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" seed="7"/>
-  <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.2 0 0 0 0.25" result="grain"/>
-  <feComposite in="rinsed" in2="grain" operator="in"/>`;
 
 /** The window's size, to the nearest 200 pixels, so a resize redraws the sky only now and then. */
 const size = () => [innerWidth, innerHeight].map((v) => Math.max(400, Math.round(v / 200) * 200)).join(" ");
@@ -91,7 +74,7 @@ export function Sky() {
           </radialGradient>
         ))}
       </defs>
-      <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} filter={WATERCOLOR} />
+      <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} k={1} />
       {stars.map(([x, y, size], i) => {
         const hollow = i % 3 === 0;
         return (
