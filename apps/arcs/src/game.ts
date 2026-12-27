@@ -1827,7 +1827,7 @@ export class Game {
         for (const resource of RESOURCES) {
           const board = p.slots.filter((x) => x === resource).length + p.extra.filter((x) => x === resource).length;
           if (board) out.push({ kind: "mythic", resource });
-          if (this.owned(t.seat, resource) > board) out.push({ kind: "mythic", resource, cartel: true });
+          if (this.supply[resource] && p.guild.some((x) => CARTELS[x.id] === resource)) out.push({ kind: "mythic", resource, cartel: true });
         }
         return out.length > 1 ? out : null;
       }

@@ -745,6 +745,14 @@ test("random games with artifacts keep every piece, resource and card, and a boa
   for (const id of [...ARTIFACTS.map((a) => a.id), "pilfer", "repatriate", "inquire", "slip", "gather"]) assert.ok(seen.has(id), `no game used ${id}`);
 });
 
+test("KA01: the Shaper's Mythic can't place Jade Box's resources, or take one from the supply for them", () => {
+  // "These resources cannot be removed."
+  const g = start(artifact("KA01", 0, { resources: ["relic"] }));
+  g.players[0].slots = ["fuel", null, null, null, null, null];
+  g.stack.push({ t: "mythic", seat: 0, system: 1 });
+  assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "mythic", resource: "fuel" }]);
+});
+
 test("playing on from a clone leaves the game it came from alone", () => {
   for (let seed = 1; seed <= 30; seed++) {
     const rng = mulberry32(seed);
