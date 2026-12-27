@@ -1046,6 +1046,323 @@ test("the Machine's Event: no play while an Event or the Council will resolve", 
   assert.ok(!kinds(g).includes("event"));
 });
 
+const plays = (g: G, ...hands: Card[][]) => hands.forEach((h, seat) => (g.players[seat].hand = h));
+/** Opens a Summit `caller` called, with `seat` to talk. */
+function talk(g: G, caller: number, seat = caller) {
+  g.stack = [{ t: "talks", seat, passes: 0, made: [0, 0, 0], caller, had: [0, 0, 0] }];
+}
+/** The next chapter's deal. */
+function deal(g: G) {
+  g.stack = [{ t: "chapter" }];
+  g.decision();
+}
+
+test("SO01 Socialite Act II setup: Dance Caller, the Grand Ball, one more Event card, and 12 to go", () => {
+  const g = start("F27", 2);
+  assert.deepEqual([g.objective[0], g.has(g.players[0], "SO02"), g.laws.includes("SO03"), g.ball], [12, true, true, []]);
+  assert.equal(g.cards().filter((c) => c.event).length, 3);
+  const two = new Campaign({ players: 2, rng: mulberry32(1), first: 0, halls: true });
+  assert.ok(!two.arrivals(2).includes("F27"), "not for 2 players");
+});
+
+test("SO01 Claim the Limelight and Dance with Your Rivals: 1 for a lead, 2 for any Surpass, and nothing for a seize", () => {
+  const g = start("F27", 2, 1);
+  plays(g, [plain("aggression", 2)], [plain("aggression", 4), plain("mobilization", 3), plain("mobilization", 4)], [plain("aggression", 6), plain("aggression", 5)]);
+  g.initiative = 0;
+  g.stack = [{ t: "lead" }];
+  pick(g, "lead", (c) => c.declare === null);
+  pick(g, "done");
+  pick(g, "play", (c) => c.mode === "surpass");
+  assert.equal(g.objective[1], 10);
+  pick(g, "seize", (c) => c.card?.number === 3);
+  assert.equal(g.objective[1], 10, "the extra card seizes and isn't a play with the initiative");
+  pick(g, "done");
+  // a lower Surpass than a Rival's still Surpasses the lead card
+  g.stack = [{ t: "follow", seat: 1 }];
+  g.players[1].hand = [plain("aggression", 3)];
+  g.surpass = [2, 6];
+  pick(g, "play", (c) => c.mode === "surpass");
+  assert.equal(g.objective[1], 8);
+  g.stack = [{ t: "lead" }];
+  g.initiative = 1;
+  g.players[1].hand = [plain("mobilization", 4)];
+  pick(g, "lead", (c) => c.declare === null);
+  assert.equal(g.objective[1], 7);
+});
+
+test("SO02 Dance Caller: a pass gives any Rival with cards the initiative, and their lead takes the zero marker, declared or not", () => {
+  const set = (hands: Card[][]) => {
+    const g = start("F27", 2);
+    plays(g, ...hands);
+    g.initiative = 0;
+    g.stack = [{ t: "lead" }];
+    pick(g, "pass");
+    return g;
+  };
+  const g = set([[plain("aggression", 2)], [plain("aggression", 5)], [plain("aggression", 6), plain("aggression", 3)]]);
+  assert.deepEqual(
+    g.decision()!.options.map((c) => (c.kind === "dance" ? c.to : c.kind)),
+    ["stop", 1, 2],
+  );
+  pick(g, "dance", (c) => c.to === 2);
+  assert.deepEqual([g.decision()!.seat, g.initiative], [2, 2]);
+  assert.ok(
+    g.decision()!.options.some((c) => c.kind === "lead" && c.card.number === 6 && c.declare === "empath"),
+    "the printed number still declares",
+  );
+  pick(g, "lead", (c) => c.card.number === 6 && c.declare === null);
+  g.decision();
+  assert.deepEqual([g.leadNumber, g.markers.some((m) => m.box)], [0, false]);
+  pick(g, "done");
+  assert.equal(g.decision()!.seat, 0, "play goes on clockwise from the new leader");
+  // a Rival with no cards can't take it
+  const h = set([[plain("aggression", 2)], [], [plain("aggression", 6)]]);
+  assert.deepEqual(
+    h.decision()!.options.map((c) => (c.kind === "dance" ? c.to : c.kind)),
+    ["stop", 2],
+  );
+  // stopping passes it on as usual, with no zero marker
+  pick(h, "stop");
+  pick(h, "lead", (c) => c.declare === null);
+  assert.equal(h.leadNumber, 6);
+});
+
+test("SO02 Dance Caller: the Rival's own pass ends it, and the chapter ends only when everyone with cards has passed in a row", () => {
+  const g = start("F27", 2);
+  plays(g, [plain("aggression", 2)], [plain("aggression", 5)], [plain("aggression", 6)]);
+  g.initiative = 0;
+  g.stack = [{ t: "lead" }];
+  pick(g, "pass");
+  pick(g, "dance", (c) => c.to === 2);
+  pick(g, "pass");
+  assert.equal(g.decision()!.seat, 0, "clockwise from the Rival");
+  pick(g, "pass");
+  g.decision();
+  assert.deepEqual([g.stack.at(-1)!.t, g.chapter], ["dance", 1], "seat 1 hasn't passed");
+  pick(g, "dance", (c) => c.to === 1);
+  const { chapter } = g;
+  pick(g, "pass");
+  assert.ok(g.chapter > chapter || g.stack.at(-1)!.t !== "lead", "now everyone has");
+  // no marker is left over
+  const h = start("F27", 2);
+  plays(h, [plain("aggression", 2)], [plain("aggression", 5)], [plain("aggression", 6)]);
+  h.initiative = 0;
+  h.stack = [{ t: "lead" }];
+  pick(h, "pass");
+  pick(h, "dance", (c) => c.to === 2);
+  pick(h, "pass");
+  pick(h, "lead", (c) => c.declare === null);
+  assert.equal(h.leadNumber, 2);
+});
+
+test("SO03 The Grand Ball: each chapter tucks 2 of the undealt cards faceup, and cleanup returns them", () => {
+  const g = start("F27", 2);
+  deal(g);
+  const [a, b] = g.ball!;
+  assert.equal(g.ball!.length, 2);
+  assert.ok(g.seen.includes(a) && g.seen.includes(b) && !g.discard.includes(a));
+  assert.equal(g.discard.length + 2 + g.players.reduce((x, p) => x + p.hand.length, 0), g.cards().length);
+  g.stack = [{ t: "endChapter" }];
+  g.chapter = 3;
+  g.auto(g.stack.pop()!);
+  assert.deepEqual([g.ball, g.discard.includes(a)], [[], true]);
+});
+
+test("SO03 The Grand Ball: the Socialite swaps on their own, and a Rival swaps one card with the Socialite's consent", () => {
+  const g = start("F27", 2);
+  g.ball = [plain("aggression", 7), plain("mobilization", 2)];
+  plays(g, [plain("construction", 1)], [plain("construction", 3), plain("construction", 4)], [plain("construction", 5)]);
+  talk(g, 1, 0);
+  pick(g, "waltz", (c) => c.take.number === 7);
+  assert.deepEqual([g.ball.map((c) => c.number).toSorted(), g.players[0].hand[0].number], [[1, 2], 7]);
+  assert.equal(g.decision()!.seat, 1, "it takes their turn to talk");
+  assert.ok(!kinds(g).includes("waltz"), "a Rival needs consent, the Summit's caller too");
+  // the deal can pay for the consent, and says nothing about which cards
+  g.players[1].slots[0] = "fuel";
+  pick(g, "offer", (c) => c.to === 0 && c.deal?.a === "resource");
+  pick(g, "ask", (c) => c.deal?.a === "ball");
+  pick(g, "answer", (c) => c.accept);
+  assert.ok(g.players[0].slots.includes("fuel"));
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options.length], [1, 5], "2 cards for 2 cards, or none");
+  pick(g, "waltz", (c) => c.give.number === 3 && c.take.number === 1);
+  assert.deepEqual(
+    [g.ball.map((c) => c.number).toSorted(), g.players[1].hand.map((c) => c.number)],
+    [
+      [2, 3],
+      [4, 1],
+    ],
+  );
+  assert.ok(!kinds(g).includes("waltz"), "one swap for each consent");
+});
+
+test("SO03 The Grand Ball: with no Socialite in play the Summit's caller consents, and swaps on their own", () => {
+  const g = start("F27", 2);
+  g.fate[0] = "F1";
+  g.ball = [plain("aggression", 7)];
+  plays(g, [plain("construction", 1)], [plain("construction", 3)], [plain("construction", 5)]);
+  talk(g, 1);
+  assert.ok(kinds(g).includes("waltz"));
+  talk(g, 1, 2);
+  assert.ok(!kinds(g).includes("waltz"));
+  pick(g, "offer", (c) => c.to === 0 && c.deal === null);
+  assert.ok(!g.decision()?.options.some((c) => c.kind === "ask" && c.deal?.a === "ball"), "not the former Socialite's to give");
+});
+
+test("SO05 the Socialite's Act II Resolution: what it adds, and Dance Caller and the Grand Ball stay", () => {
+  for (const done of [true, false]) {
+    const g = start("F27", 2);
+    g.objective[0] = done ? 0 : 3;
+    g.conclude(0);
+    const ids = ["SO06", "SO07", "KC17", "KC24", "KC25"].filter((id) => g.courtDeck.some((c) => c.id === id));
+    assert.deepEqual(ids, done ? ["SO06", "SO07", "KC24"] : ["SO06", "KC17", "KC25"]);
+    assert.ok(g.has(g.players[0], "SO02") && g.laws.includes("SO03") && g.ball);
+  }
+});
+
+test("SO06 An Invitation: a Rival who holds the named card gives it and draws the bottom discard, or its player draws", () => {
+  const set = () => {
+    const g = start("F27", 2);
+    g.ball = [plain("aggression", 2)];
+    plays(g, [plain("aggression", 3)], [plain("aggression", 4), plain("aggression", 5)], []);
+    g.discard = [plain("construction", 2), plain("construction", 3)];
+    g.stack = [];
+    g.secured(0, card("SO06"), 0);
+    return g;
+  };
+  const g = set();
+  const named = g.decision()!.options.flatMap((c) => (c.kind === "beckon" ? [c.card] : []));
+  assert.equal(g.decision()!.options.length, named.length, "the declaration isn't optional");
+  assert.ok(!named.some((c) => c.suit === "aggression" && (c.number === 2 || c.number === 3)), "not a tucked card, or one they have");
+  assert.equal(named.filter((c) => c.event).length, 1);
+  pick(g, "beckon", (c) => c.card.suit === "aggression" && c.card.number === 4);
+  assert.deepEqual(
+    g.players.slice(0, 2).map((p) => p.hand.map((c) => c.number)),
+    [
+      [3, 4],
+      [5, 2],
+    ],
+  );
+  const h = set();
+  pick(h, "beckon", (c) => c.card.suit === "aggression" && c.card.number === 6);
+  assert.deepEqual([h.players[0].hand.map((c) => c.number), h.discard.length], [[3, 2], 1]);
+  const e = set();
+  e.discard = [];
+  pick(e, "beckon", (c) => c.card.suit === "aggression" && c.card.number === 5);
+  assert.deepEqual(
+    e.players.slice(0, 2).map((p) => p.hand.map((c) => c.number)),
+    [[3, 5], [4]],
+  );
+});
+
+test("SO07 Nectar Dealer: playing Mobilization or Administration, a Copy too, may swap a Fuel for a Rival's resource or the other way", () => {
+  const set = (suit: Suit, mode: "copy" | "pivot") => {
+    const g = start("F27", 2);
+    g.hire(0, card("SO07"));
+    plays(g, [plain(suit, 3)], [], []);
+    g.players[0].slots = ["fuel", "relic", null, null, null, null];
+    g.players[1].slots = ["psionic", "fuel", null, null, null, null];
+    g.players[2].slots = [null, null, null, null, null, null];
+    g.lead = plain("aggression", 4);
+    g.leadNumber = 4;
+    g.initiative = 1;
+    g.played = [{ seat: 1, card: g.lead, up: true }];
+    g.stack = [{ t: "follow", seat: 0 }];
+    pick(g, "play", (c) => c.mode === mode);
+    return g;
+  };
+  const { supply } = start("F27", 2);
+  for (const mode of ["copy", "pivot"] as const) {
+    const g = set("mobilization", mode);
+    assert.deepEqual(
+      g.decision()!.options.map((c) => (c.kind === "barter" ? `${c.give} ${c.take} ${c.from}` : c.kind)),
+      ["stop", "fuel psionic 1", "relic fuel 1"],
+    );
+    pick(g, "barter", (c) => c.take === "psionic");
+    assert.deepEqual([g.players[0].slots.slice(0, 2), g.players[1].slots.slice(0, 2), g.supply], [["psionic", "relic"], ["fuel", "fuel"], supply]);
+    assert.ok(!kinds(g).includes("barter"));
+  }
+  assert.ok(!kinds(set("construction", "pivot")).includes("barter"));
+});
+
+test("SO11 Socialite Act III setup: the Socialite gives one Rival the Current Partner token and another the Future one", () => {
+  const g = start("F27", 3);
+  assert.deepEqual(
+    g.laws.filter((x) => x.startsWith("SO")),
+    ["SO12", "SO13"],
+  );
+  g.stack = [{ t: "couple", seat: 0 }];
+  assert.deepEqual(
+    g.decision()!.options.map((c) => c.kind === "couple" && [c.current, c.future]),
+    [
+      [1, 2],
+      [2, 1],
+    ],
+  );
+  pick(g, "couple", (c) => c.current === 2);
+  assert.deepEqual(g.partners, [2, 1]);
+});
+
+test("SO12 Dance Partners: a Summit moves the Future token with its new holder's consent, the Current Partner's too, and cleanup flips both", () => {
+  const g = start("F27", 3);
+  g.partners = [2, 1];
+  talk(g, 1, 0);
+  assert.ok(!g.decision()!.options.some((c) => c.kind === "offer" && c.to === 1 && c.deal?.a === "partner"), "seat 1 has it");
+  pick(g, "offer", (c) => c.to === 2 && c.deal?.a === "partner");
+  pick(g, "ask", (c) => c.deal === null);
+  pick(g, "answer", (c) => c.accept);
+  assert.deepEqual(g.partners, [2, 2]);
+  g.partners = [2, 1];
+  g.stack = [];
+  g.endChapter();
+  assert.deepEqual(g.partners, [1, 2]);
+});
+
+test("SO12 Dance Partners: after each cleanup's deal the Socialite and the new Current Partner pass each other a card, and only they know it", () => {
+  const g = start("F27", 3);
+  g.partners = [1, 2];
+  g.ball = [];
+  g.chapter = 1;
+  deal(g);
+  assert.equal(g.stack.at(-1)!.t, "lead", "setup's deal passes nothing");
+  g.chapter = 2;
+  deal(g);
+  const [mine, theirs] = [g.players[0].hand[2], g.players[1].hand[4]];
+  assert.deepEqual([g.decision()!.seat, g.decision()!.options.length], [0, 6]);
+  pick(g, "present", (c) => c.card === mine);
+  assert.ok(g.players[0].hand.includes(mine), "both choose first");
+  assert.equal(g.decision()!.seat, 1);
+  pick(g, "present", (c) => c.card === theirs);
+  assert.ok(g.players[0].hand.includes(theirs) && g.players[1].hand.includes(mine));
+  assert.deepEqual(g.players.map((p) => p.hand.length).slice(0, 2), [6, 6]);
+  assert.deepEqual(g.glimpsed, [
+    { by: 0, of: 1, cards: [mine] },
+    { by: 1, of: 0, cards: [theirs] },
+  ]);
+  assert.equal(g.stack.at(-1)!.t, "lead");
+});
+
+test("SO13 Spotlight Tokens: a lead takes one, the partners' count for the grand ambitions, and other Rivals' score 2 Power each", () => {
+  const g = start("F27", 3);
+  g.partners = [1, 2];
+  plays(g, [], [plain("aggression", 4)], []);
+  g.initiative = 1;
+  g.stack = [{ t: "lead" }];
+  pick(g, "lead", (c) => c.declare === null);
+  assert.deepEqual(g.spotlights, [0, 1, 0]);
+  g.spotlights = [1, 2, 3];
+  assert.deepEqual(g.grand(0), [true, false]);
+  g.spotlights = [1, 4, 1];
+  assert.deepEqual(g.grand(0), [true, true]);
+  // no ambition was declared, and it still scores
+  for (const m of g.markers) m.box = null;
+  g.stack = [];
+  const before = g.players.map((p) => p.power);
+  g.endChapter();
+  assert.deepEqual([g.players[1].power - before[1], g.players[2].power - before[2]], [0, 2]);
+  assert.deepEqual(g.spotlights, [0, 0, 0]);
+});
+
 test("the new Fates: playing on from a clone leaves the campaign it came from alone", () => {
   let heralds = 0;
   let spies = 0;

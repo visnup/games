@@ -69,9 +69,13 @@ function census(g: Campaign) {
     16 + n + g.issued,
     "Court cards",
   );
-  const cards = g.discard.length + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0);
+  const cards = g.discard.length + (g.ball?.length ?? 0) + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0);
   if (g.chapter > 1 || g.discard.length)
-    assert.equal(cards, deck(n).length + (n === 4 ? 3 : 2) + (g.laws.includes("F515") ? 1 : 0) + g.joined.length + g.forged.length - (g.mind?.length ?? 0) - g.burned.filter((c) => !c.faithful).length, "action cards");
+    assert.equal(
+      cards,
+      deck(n).length + (n === 4 ? 3 : 2) + (g.laws.includes("F515") ? 1 : 0) + (g.laws.includes("SO03") ? 1 : 0) + g.joined.length + g.forged.length - (g.mind?.length ?? 0) - g.burned.filter((c) => !c.faithful).length,
+      "action cards",
+    );
   const faithful = [...g.court.map((c) => c.card), ...g.attachments.map((x) => x.card), ...g.courtDeck].filter((c) => c.kind === "faithful").length;
   if (g.fate.includes("F8")) assert.equal(g.faith.length + g.joined.length + faithful + g.burned.filter((c) => c.faithful).length, 9, "Faithful cards");
   // a scrapped Golem is nowhere

@@ -10,6 +10,7 @@ const must = (a: string, n: number) => `\n\nWhen you have initiative, you must *
 
 /** Beyond the Reach's new Fates, from Campaign Kit One (`rules/kit-one.md`). `start` holds the objective marker's starting space by Act. */
 export const NEW_FATES: readonly { id: string; name: string; act: 1 | 2 | 3; start: Record<number, [number, number, number]> }[] = [
+  { id: "F27", name: "Socialite", act: 2, start: { 2: [12, 12, 12] } },
   { id: "F28", name: "Boss", act: 2, start: { 2: [20, 20, 20] } },
   { id: "F29", name: "Spymaster", act: 2, start: { 2: [18, 18, 18] } },
   { id: "F30", name: "Machine", act: 3, start: { 3: [30, 30, 30] } },
@@ -19,6 +20,18 @@ export const NEW_FATES: readonly { id: string; name: string; act: 1 | 2 | 3; sta
 /** Their cards. The kit numbers the Boss's `F2`, which is the Founder's, so these ids are ours. The new Court deck prints some of them too, and those keep its ids. */
 export const HALLS_CARDS: Record<string, Court> = Object.fromEntries(
   [
+    guild(
+      "SO02",
+      "Dance Caller",
+      "psionic",
+      "When you **pass the initiative**, you may give the initiative marker to ***any*** Rival with at least one action card.\n\nWhen they play a card, place the zero marker on it. *(They can still choose to declare or not. If they also pass the initiative, ignore this.)*",
+    ),
+    vox(
+      "SO06",
+      "An Invitation",
+      "**When Secured:** Declare an action card you don't have that isn't tucked in the Grand Ball. If a Rival holds it, they must give it to you and draw the bottom action card from the discard pile. Otherwise, you draw the bottom action card from the discard pile.",
+    ),
+    guild("SO07", "Nectar Dealer", "fuel", "When you **play a Mobilization or Administration card**, you may swap 1 Fuel for any resource, or any resource for 1 Fuel.", 3),
     guild("BO02", "Mob Captain", "weapon", "When a Rival wants to **secure** a card with your agents, you may Clash against them first. If they no longer have the most agents on the card, they don't secure the card."),
     vox(
       "BO05",
@@ -45,6 +58,7 @@ HALLS_CARDS.SP06 = { ...HALLS_CARDS.SP05, id: "SP06" };
 const vaults = (...ids: string[]) => ids.map((id) => VAULTS_COURT.find((c) => c.id === id)!);
 /** The cards each Act II Resolution adds to the Court deck. */
 export const HALLS_RESOLUTION2: Record<string, { done: readonly Court[]; failed: readonly Court[] }> = {
+  F27: { done: [HALLS_CARDS.SO06, HALLS_CARDS.SO07, ...vaults("KC24")], failed: [HALLS_CARDS.SO06, ...vaults("KC17", "KC25")] },
   F28: { done: [HALLS_CARDS.BO05, ...vaults("KC11", "KC13", "KC14")], failed: vaults("KC11", "KC13", "KC14") },
   F29: { done: ["SP05", "SP06", "SP07", "SP08"].map((id) => HALLS_CARDS[id]), failed: [HALLS_CARDS.SP07, HALLS_CARDS.SP08] },
 };

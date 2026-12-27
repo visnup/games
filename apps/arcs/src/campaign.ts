@@ -88,6 +88,10 @@ export type Deal =
   | { a: "invite" }
   /** Campaign Kit One: the First Regent's consent to Petition Council. */
   | { a: "petition" }
+  /** The Grand Ball: consent to swap one card with it. */
+  | { a: "ball" }
+  /** Dance Partners: the Socialite's Future Partner token. */
+  | { a: "partner" }
   | { a: "lore"; id: string }
   | { a: "golem"; golem: number }
   | { a: "guild"; card: number }
@@ -230,6 +234,17 @@ export type CampaignChoice =
   | { kind: "fee"; what: Spoil; owner: number; k: number }
   | { kind: "forge"; card: Card }
   | { kind: "ready" }
+  /** Dance Caller gives the initiative to a Rival. */
+  | { kind: "dance"; to: number }
+  /** A card from the hand for one in the Grand Ball. */
+  | { kind: "waltz"; give: Card; take: Card }
+  /** An Invitation names an action card. */
+  | { kind: "beckon"; card: Card }
+  /** Nectar Dealer's swap with a Rival. */
+  | { kind: "barter"; give: Resource; take: Resource; from: number }
+  | { kind: "couple"; current: number; future: number }
+  /** Dance Partners passes a card. */
+  | { kind: "present"; card: Card }
   | { kind: "proclaim"; edict: string }
   | { kind: "heed"; card: "HE10" | "HE11" }
   | { kind: "heist"; from: number; first: boolean }
@@ -343,6 +358,9 @@ export type CampaignTask =
   | { t: "fee"; seat: number; left: number; from: number }
   | { t: "forge"; seat: number }
   | { t: "resume"; turn: Turn }
+  | { t: "dance" | "waltz" | "beckon" | "barter" | "couple"; seat: number }
+  /** `k` is where the first partner's pick is in their hand. */
+  | { t: "present"; seat: number; to: number; k?: number }
   | { t: "proclaim"; seat: number }
   | { t: "heed"; seat: number; card: "HE10" | "HE11"; done: number[] }
   | { t: "heist"; seat: number }
@@ -464,7 +482,7 @@ function highest(hand: readonly Card[]) {
 const BURIED = ["F702", "F106", "F706", "F707"];
 const ROGUES = ["F706", "F707"];
 /** Summit actions that give and replace no piece. */
-const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share"];
+const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
@@ -503,6 +521,8 @@ const GUILD_ACTIONS = ["manufacture", "synthesize", "pressgang", "execute", "abd
 const GUILDMASTERS: Record<string, Resource> = { F417: "material", F418: "fuel", F419: "weapon", F420: "relic", F421: "psionic" };
 /** The resources an ambition counts, for the Partisan. */
 const COUNTS: Record<Ambition, readonly Resource[]> = { tycoon: ["material", "fuel"], tyrant: [], warlord: ["weapon"], keeper: ["relic"], empath: ["psionic"] };
+/** Whether two cards are one: a Faithful card shows either side. */
+const twin = (a: Card, b: Card) => (a.faithful && b.faithful ? a.number === b.number : same(a, b));
 const EVENT = (i: number): Card => ({ suit: "administration", number: -1 - i, pips: 0, event: true });
 const box = (r: Resource): Ambition => (r === "material" || r === "fuel" ? "tycoon" : r === "weapon" ? "warlord" : r === "relic" ? "keeper" : "empath");
 
@@ -737,6 +757,18 @@ export class Campaign extends Game {
   mind: Card[] | null = null;
   forged: Card[] = [];
   marked: Box[] = [];
+  /** The Socialite's Grand Ball, once it's in play: the action cards tucked there, faceup. */
+  ball: Card[] | null = null;
+  /** The Rival Dance Caller gave the initiative, whose lead takes the zero marker. */
+  zeroed: number | null = null;
+  /** With Dance Caller in play, who has passed since the last lead. */
+  passers: number[] = [];
+  /** The Socialite's Current and Future Partners. */
+  partners: [current: number, future: number] | null = null;
+  /** Spotlight tokens by seat. */
+  spotlights: number[] = [];
+  /** Cards `by`, or everyone for -1, knows are in `of`'s hand. */
+  glimpsed: { by: number; of: number; cards: Card[] }[] = [];
   /**
    * Campaign Kit One's titles: Regent Probate, which a failed Demand makes an Outlaw and the next Act makes a
    * Regent again; Senior Regent, which Rivals can't make Probate or Outlaw; and the Outlaw titles placed on a
@@ -885,6 +917,11 @@ export class Campaign extends Game {
     g.mind = this.mind && this.mind.slice();
     g.forged = this.forged.slice();
     g.marked = this.marked.slice();
+    g.ball = this.ball && this.ball.slice();
+    g.passers = this.passers.slice();
+    g.partners = this.partners && [...this.partners];
+    g.spotlights = this.spotlights.slice();
+    g.glimpsed = this.glimpsed.slice();
     g.flagship = this.flagship.map((f) => f && { system: f.system, upgrades: f.upgrades.map((x) => x && { ...x }), armor: f.armor.map((x) => x && { ...x }) });
     return g;
   }
@@ -892,11 +929,11 @@ export class Campaign extends Game {
   cards(): readonly Card[] {
     const all = [
       ...deck(this.n).filter((c) => !this.burned.some((x) => same(x, c))),
-      ...Array.from({ length: (this.n === 4 ? 3 : 2) + (this.laws.includes("F515") ? 1 : 0) }, (_, i) => EVENT(i)),
+      ...Array.from({ length: (this.n === 4 ? 3 : 2) + (this.laws.includes("F515") ? 1 : 0) + (this.laws.includes("SO03") ? 1 : 0) }, (_, i) => EVENT(i)),
       ...this.joined.map((k) => FAITHFUL[k - 1]),
       ...this.forged,
     ];
-    return this.mind?.length ? all.filter((c) => !this.mind!.some((x) => (x.faithful && c.faithful ? x.number === c.number : same(x, c)))) : all;
+    return this.mind?.length ? all.filter((c) => !this.mind!.some((x) => twin(x, c))) : all;
   }
   /** `hand` with each Faithful card on both its sides. */
   sides(hand: Card[]): Card[] {
@@ -2718,6 +2755,8 @@ export class Campaign extends Game {
     // Campaign Kit One: Becoming a Regent needs no Imperial Trophies
     if (this.first === from && !this.regent[to] && !(this.kit && q.trophies[this.E].some(Boolean))) out.push({ a: "invite" });
     if (this.kit && this.first === from && !this.session) out.push({ a: "petition" });
+    if (this.ball?.length && q.hand.length && from === this.host()) out.push({ a: "ball" });
+    if (this.partners && this.fate[from] === "F27" && this.partners[1] !== to) out.push({ a: "partner" });
     // Guild Negotiations
     if (this.laws.includes("F414")) p.guild.forEach((_, card) => out.push({ a: "guild", card }));
     // Reconcile with the Outraged: the Pacifist takes a Rival's Outrage as a Favor
@@ -2788,6 +2827,12 @@ export class Campaign extends Game {
         return;
       case "favor":
         return this.favor(from, to);
+      case "ball":
+        this.stack.push({ t: "waltz", seat: to });
+        return;
+      case "partner":
+        this.partners![1] = to;
+        return;
       case "captive":
         return this.hand(from, to, "captive", d.of, 0);
       case "trophy":
@@ -3271,7 +3316,7 @@ export class Campaign extends Game {
             }
             if (this.kit && deal.a === "delegate" && this.players[t.seat].agents < this.court[deal.card].agents[from]) continue;
             // Campaign Kit One: Promise Favor, a Favor you hold of any Rival included, can't be forced
-            if (this.kit && (deal.a === "favor" || deal.a === "owed")) continue;
+            if (this.kit && (deal.a === "favor" || deal.a === "owed" || deal.a === "partner")) continue;
             // Campaign Kit One: someone else with a Monopoly may consent freely
             const asks = this.consents(from, t.seat, deal, null).length > 0;
             if (asks && (!this.kit || talks?.refused?.includes(proposal(from, t.seat, deal, null)))) continue;
@@ -3316,6 +3361,7 @@ export class Campaign extends Game {
             for (let from = 0; from < n; from++) if (from !== t.seat && this.returnable(t.seat, from)) for (const deal of this.deals(from, t.seat)) if (PIECELESS.includes(deal.a)) out.push({ kind: "force", from, deal });
         }
         if (t.made[t.seat] >= PROPOSALS) return out;
+        if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
         for (let to = 0; to < n; to++) {
           if (to === t.seat) continue;
           out.push({ kind: "offer", to, deal: null });
@@ -3398,6 +3444,30 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, ...this.order().flatMap((of): Choice[] => (this.players[t.seat].guild.some((c) => c.spy === of) ? [{ kind: "expose", of }] : []))];
       case "jam":
         return [{ kind: "stop" }, { kind: "jam" }];
+      case "dance":
+        return [{ kind: "stop" }, ...this.players.flatMap((p): Choice[] => (p.seat !== t.seat && p.hand.length ? [{ kind: "dance", to: p.seat }] : []))];
+      case "waltz": {
+        const out = this.waltzes(t.seat);
+        return out.length ? [{ kind: "stop" }, ...out] : null;
+      }
+      case "beckon": {
+        const out = [...this.players[t.seat].hand, ...(this.ball ?? [])];
+        const event = this.cards().find((c) => c.event)!;
+        return [...this.cards().filter((c) => !c.event && !out.some((x) => twin(x, c))), event].map((card): Choice => ({ kind: "beckon", card }));
+      }
+      case "barter": {
+        const out: Choice[] = [];
+        const held = (seat: number) => new Set(this.players[seat].slots.filter((r) => r !== null));
+        for (let from = 0; from < n; from++)
+          if (from !== t.seat) for (const give of held(t.seat)) for (const take of held(from)) if (give !== take && (give === "fuel" || take === "fuel")) out.push({ kind: "barter", give, take, from });
+        return out.length ? [{ kind: "stop" }, ...out] : null;
+      }
+      case "couple": {
+        const rivals = this.order().filter((s) => s !== t.seat);
+        return rivals.flatMap((current) => rivals.filter((s) => s !== current).map((future): Choice => ({ kind: "couple", current, future })));
+      }
+      case "present":
+        return this.players[t.seat].hand.map((card): Choice => ({ kind: "present", card }));
       case "act": {
         // before a Rival's action from the Machine's card, the Machine's
         const turn = this.turn!;
@@ -3852,6 +3922,17 @@ export class Campaign extends Game {
     const n = this.n;
     const b = this.battle;
     switch (t.t) {
+      case "chapter": {
+        if (!this.halls) break;
+        super.auto(t);
+        this.glimpsed = [];
+        if (this.ball) {
+          this.ball = this.discard.splice(0, 2);
+          this.seen.push(...this.ball);
+        }
+        if (this.partners && this.chapter > 1) this.stack.push({ t: "present", seat: this.fate.indexOf("F27"), to: this.partners[0] });
+        return;
+      }
       case "volley":
         // Blight is Tough: 2 hits to damage or destroy one
         if (b!.defender !== this.B) break;
@@ -4076,7 +4157,14 @@ export class Campaign extends Game {
         this.spied = this.slipped = this.spirited = this.bodied = this.prepared = this.fawned = this.infiltrated = false;
         if (this.walked.length) this.walked = [];
         this.craned = this.judgedCraned = 0;
-        break;
+        if (!this.halls) break;
+        if (t.mode === "lead" && this.zeroed === t.seat) this.leadNumber = 0;
+        this.zeroed = null;
+        super.auto(t);
+        // Nectar Dealer, for a card that seized too
+        if (this.has(this.players[t.seat], "SO07"))
+          for (const x of this.played) if (x.seat === t.seat && !x.card.event && ["mobilization", "administration"].includes(x.card.suit)) this.stack.push({ t: "barter", seat: t.seat });
+        return;
       case "next":
         this.stack.pop();
         return this.next();
@@ -4434,6 +4522,11 @@ export class Campaign extends Game {
       case "play": {
         // the Partisan's Act II: "each time you play an action card while you have the initiative"
         if (c.kind === "lead" && this.fate[this.initiative] === "F6") this.advance(this.initiative, 1, 2);
+        if (this.halls) {
+          const seat = c.kind === "lead" ? this.initiative : (t as { seat: number }).seat;
+          if (this.fate[seat] === "F27") this.advance(seat, c.kind === "lead" ? 1 : c.mode === "surpass" ? 2 : 0, 2);
+          if (c.kind === "lead" && this.partners && this.spotlights.reduce((x, k) => x + k, 0) < 6) this.spotlights[seat]++;
+        }
         if (!c.card.faithful) break;
         // the hand's copy turns to the side played
         const seat = c.kind === "lead" ? this.initiative : (t as { seat: number }).seat;
@@ -4692,6 +4785,72 @@ export class Campaign extends Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         return this.expose(seat, c.of);
+      }
+      case "dance":
+        this.log?.(`${(t as { seat: number }).seat} passes the initiative to ${c.to}`);
+        this.stack.pop();
+        this.initiative = this.zeroed = c.to;
+        return this.handed((t as { seat: number }).seat);
+      case "waltz": {
+        const { seat } = t as { seat: number };
+        if (t.t === "talks") {
+          t.made = t.made.with(seat, t.made[seat] + 1);
+          t.passes = 0;
+          t.seat = (seat + 1) % n;
+        } else this.stack.pop();
+        const p = this.players[seat];
+        this.log?.(`${seat} swaps ${label(c.give)} for ${label(c.take)} in the Grand Ball`);
+        p.hand = [...p.hand.filter((x) => !same(x, c.give)), c.take];
+        this.ball = [...this.ball!.filter((x) => !same(x, c.take)), c.give];
+        this.seen.push(c.give);
+        this.glimpsed.push({ by: -1, of: seat, cards: [c.take] });
+        return;
+      }
+      case "beckon": {
+        const { seat } = t as { seat: number };
+        this.stack.pop();
+        this.log?.(`${seat} names ${c.card.event ? "an Event" : label(c.card)}`);
+        const holder = this.order().find((s) => s !== seat && this.players[s].hand.some((x) => (c.card.event ? x.event : twin(x, c.card))));
+        if (holder !== undefined) {
+          const { hand } = this.players[holder];
+          const [card] = hand.splice(
+            hand.findIndex((x) => (c.card.event ? x.event : twin(x, c.card))),
+            1,
+          );
+          this.players[seat].hand.push(card);
+          this.glimpsed.push({ by: -1, of: seat, cards: [card] });
+          this.log?.(`${holder} gives it to ${seat}`);
+        }
+        this.players[holder ?? seat].hand.push(...this.facedown(1).splice(0, 1));
+        return;
+      }
+      case "barter": {
+        const { seat } = t as { seat: number };
+        this.stack.pop();
+        const [p, q] = [this.players[seat], this.players[c.from]];
+        [p.slots[p.slots.indexOf(c.give)], q.slots[q.slots.indexOf(c.take)]] = [c.take, c.give];
+        this.log?.(`${seat} swaps ${c.give} for ${c.take} with ${c.from}`);
+        return;
+      }
+      case "couple":
+        this.stack.pop();
+        this.partners = [c.current, c.future];
+        this.log?.(`${(t as { seat: number }).seat} takes ${c.current} as Current Partner and ${c.future} as Future Partner`);
+        return;
+      case "present": {
+        const { seat, to, k } = t as Extract<Task, { t: "present" }>;
+        this.stack.pop();
+        const mine = this.players[seat].hand;
+        const i = mine.findIndex((x) => same(x, c.card));
+        if (k === undefined) return void this.stack.push({ t: "present", seat: to, to: seat, k: i });
+        const theirs = this.players[to].hand;
+        const [a] = mine.splice(i, 1);
+        const [b] = theirs.splice(k, 1);
+        mine.push(b);
+        theirs.push(a);
+        this.glimpsed.push({ by: to, of: seat, cards: [b] }, { by: seat, of: to, cards: [a] });
+        this.log?.(`${to} and ${seat} pass each other a card`);
+        return;
       }
       case "jam":
         this.log?.(`${(t as { seat: number }).seat} plays SP02`);
@@ -5547,6 +5706,10 @@ export class Campaign extends Game {
         if (c.now) this.flipTitles();
         return;
       case "stop":
+        if (t.t === "dance") {
+          this.stack.pop();
+          return this.handed(t.seat);
+        }
         if (this.kit && t.t === "demand") {
           this.stack.pop();
           this.players[t.from].agents--;
@@ -6193,9 +6356,28 @@ export class Campaign extends Game {
   }
   passInitiative(chose: boolean) {
     const before = this.initiative;
+    const dances = this.halls && this.has(this.players[before], "SO02");
+    if (dances || this.zeroed !== null || this.passers.length) {
+      // Dance Caller can skip a player, and the chapter waits on their pass too
+      if (!this.passes) this.passers = [];
+      if (chose && !this.passers.includes(before)) this.passers.push(before);
+      const waits = this.players.some((p) => p.hand.length && !this.passers.includes(p.seat));
+      if (chose) this.passes = this.players.filter((p) => p.hand.length).length - (waits ? 2 : 1);
+    }
+    this.zeroed = null;
     super.passInitiative(chose);
-    this.handed(before);
+    if (dances && this.stack.at(-1)?.t === "lead") this.stack.push({ t: "dance", seat: before });
+    else this.handed(before);
     if (!this.jammed && this.knows(before, "SP02") && this.stack.at(-1)?.t === "lead") this.stack.push({ t: "jam", seat: before });
+  }
+  /** Who consents to a swap with the Grand Ball: the Socialite, or the Summit's caller with no Socialite in play. */
+  host() {
+    if (!this.ball) return -1;
+    const seat = this.fate.indexOf("F27");
+    return seat >= 0 ? seat : (this.stack.findLast((x) => x.t === "talks")?.caller ?? -1);
+  }
+  waltzes(seat: number): Choice[] {
+    return this.players[seat].hand.flatMap((give) => this.ball!.map((take): Choice => ({ kind: "waltz", give, take })));
   }
   /** The Partisan advances each time they get the initiative marker. */
   handed(before: number) {
@@ -6411,6 +6593,11 @@ export class Campaign extends Game {
         case "SP06":
           this.courtDeck.push(card);
           return this.seizes(seat);
+        case "SO06":
+          // it says nothing of where it goes, so it stays with its player and does nothing
+          this.scrapped.push(card);
+          this.stack.push({ t: "beckon", seat });
+          return;
         case "BO05":
           this.shuffleIn(card);
           this.stack.push({ t: "propaganda", seat, search: true });
@@ -7121,6 +7308,14 @@ export class Campaign extends Game {
     });
     if (wraith >= 0) this.dead = [];
     this.marked = [];
+    if (this.partners) {
+      const [current, future] = this.partners;
+      const socialite = this.fate.indexOf("F27");
+      this.players.forEach((p, seat) => seat !== socialite && seat !== current && (p.power += 2 * this.spotlights[seat]));
+      this.spotlights = this.spotlights.map(() => 0);
+      this.partners = [future, current];
+    }
+    if (this.ball) this.discard.push(...this.ball.splice(0));
     if (this.duty) {
       // The Herald's Duty, in cleanup
       for (const p of this.players) {
@@ -7218,7 +7413,7 @@ export class Campaign extends Game {
   arrivals(act = 1) {
     if (!this.halls) return [];
     return shuffle(
-      NEW_FATES.filter((f) => f.act === act).map((f) => f.id),
+      NEW_FATES.filter((f) => f.act === act && (f.id !== "F27" || this.n > 2)).map((f) => f.id),
       this.rng,
     );
   }
@@ -7416,6 +7611,10 @@ export class Campaign extends Game {
       case "F29": {
         const suits = (q: Player) => new Set(q.guild.flatMap((c) => c.suit ?? [])).size;
         return [beaten("tyrant"), rivals.every((q) => suits(p) > suits(q))];
+      }
+      case "F27": {
+        const k = this.partners ? this.spotlights[seat] + this.spotlights[this.partners[0]] : 0;
+        return [k >= 3, k >= 5];
       }
       case "F28": {
         const agents = (q: Player) => q.trophies.reduce((x, t) => x + t[AGENT], 0);
@@ -7675,6 +7874,12 @@ export class Campaign extends Game {
   secondSetup(seat: number) {
     const fate = this.fate[seat]!;
     this.objective[seat] = this.start(fate, 2);
+    if (fate === "F27") {
+      this.hire(seat, HALLS_CARDS.SO02);
+      this.laws.push("SO03");
+      this.ball = [];
+      this.discard.push(this.cards().findLast((c) => c.event)!);
+    }
     if (fate === "F29") {
       this.laws.push("SP03");
       this.grant(seat, "SP02");
@@ -7783,6 +7988,10 @@ export class Campaign extends Game {
     // Closed & Open Economy
     if (fate === "F3") this.laws.push("F327");
     // The Mighty Do What they Will
+    if (fate === "F27") {
+      this.laws.push("SO12", "SO13");
+      this.spotlights = Array(this.n).fill(0);
+    }
     if (fate === "F28") this.laws.push("BO10");
     if (fate === "F29") this.hire(seat, HALLS_CARDS.SP11);
     if (fate === "F30") {
@@ -7985,6 +8194,7 @@ export class Campaign extends Game {
       ...order.filter((seat) => this.era === 3 && this.flagship[seat] && dealtIn(this.fate[seat]!) === 3).map((seat): Task => ({ t: "resettle", seat })),
     );
     if (this.duty) this.stack.push({ t: "proclaim", seat: this.fate.indexOf("F31") });
+    if (this.era === 3 && this.fate.includes("F27")) this.stack.push({ t: "couple", seat: this.fate.indexOf("F27") });
     // Govern with Authority: the First Regent chooses the top Policy
     if (this.era === 3 && this.laws.includes("F124") && this.first !== null) this.stack.push({ t: "decree", seat: this.first });
   }

@@ -786,6 +786,10 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
       return "an invitation into the Empire";
     case "petition":
       return "consent to Petition Council";
+    case "ball":
+      return "consent to swap a card in the Grand Ball";
+    case "partner":
+      return "the Future Partner token";
     case "lore":
       return named(g, d.id);
     case "golem":
@@ -995,6 +999,18 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Expose ${who(c.of)}'s Spies`;
     case "jam":
       return "Bar the Imperial Council and event cards this round, then resolve a Crisis";
+    case "dance":
+      return `Pass the initiative to ${who(c.to)}`;
+    case "waltz":
+      return `Swap ${cardName(c.give)} for ${cardName(c.take)}`;
+    case "beckon":
+      return `Name ${cardName(c.card)}`;
+    case "barter":
+      return `Swap ${c.give} for ${c.take} with ${who(c.from)}`;
+    case "couple":
+      return `Take ${who(c.current)} as Current Partner, and ${who(c.future)} as Future Partner`;
+    case "present":
+      return `Pass ${cardName(c.card)}`;
     case "ready":
       return "Let the Machine act, then use my pips";
     case "expand":

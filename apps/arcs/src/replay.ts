@@ -81,7 +81,7 @@ export const setup = ({
 
 /** What `seat` can't see: cards in rivals' hands, in decks, face down or scrapped, and a campaign's secrets. */
 function secrets(g: Game, seat: number) {
-  const known = new Set<object>([...g.seen, ...(g.trove?.peeks ?? []).filter((x) => x.by === seat).flatMap((x) => x.cards)]);
+  const known = new Set<object>([...g.seen, ...((g as Partial<Campaign>).glimpsed ?? g.trove?.peeks ?? []).filter((x) => x.by === seat || x.by < 0).flatMap((x) => x.cards)]);
   const t = g.stack.at(-1);
   if (t?.t === "farseers" && t.seat === seat && t.of !== undefined) for (const x of g.players[t.of].hand) known.add(x);
   const out = new Set<object>();
