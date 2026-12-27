@@ -35,6 +35,7 @@ export const games = query({
           leaders: !!g.leaders,
           lores: g.leaders ? (g.lores ?? 1) : 0,
           kit: !!g.kit,
+          halls: !!g.halls,
           vaults: !!g.vaults,
           artifacts: !!g.artifacts,
           politics: g.politics ?? null,

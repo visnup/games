@@ -380,6 +380,8 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.getByLabel("The Blighted Reach")).toBeChecked();
   await a.getByLabel("Campaign Kit One").check();
   await expect(b.getByLabel("Campaign Kit One")).toBeChecked();
+  await b.getByLabel("Beyond the Reach").check();
+  await expect(a.getByLabel("Beyond the Reach")).toBeChecked();
   await b.getByRole("button", { name: /^Start/ }).click();
   await expect(a.getByRole("heading", { name: /^Court/ })).toBeVisible();
   await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();

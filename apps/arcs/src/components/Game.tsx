@@ -106,7 +106,7 @@ type Settings = FunctionReturnType<typeof api.lobbies.get>;
 
 /** Who's at the table and the game to start, which everyone at the table sees and can change. */
 function Lobby({ table, me, settings }: { table: string; me: Id<"players">; settings: Settings }) {
-  const { leaders, lores = 1, campaign, kit, vaults, artifacts, politics, feature, split } = settings;
+  const { leaders, lores = 1, campaign, kit, halls, vaults, artifacts, politics, feature, split } = settings;
   const save = useMutation(api.lobbies.set).withOptimisticUpdate((store, { table, changes }) => {
     const now = store.getQuery(api.lobbies.get, { table });
     if (now) store.setQuery(api.lobbies.get, { table }, { ...now, ...changes });
@@ -295,6 +295,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
           </label>
         )}
+        {campaign && kit && (
+          <label className="mt-2 flex items-center justify-between gap-2 pl-4 text-sm opacity-75" title="7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
+            Beyond the Reach &amp; Halls of Power (beta)
+            <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
+          </label>
+        )}
         <label className="mt-5 flex items-center justify-between gap-2 text-sm opacity-75">
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
@@ -330,6 +336,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               lores: leaders && lores > 1 ? lores : undefined,
               campaign,
               kit: campaign && kit,
+              halls: campaign && kit && halls,
               vaults: !campaign && vaults,
               artifacts: !campaign && leaders && artifacts,
               politics: campaign ? undefined : politics,
