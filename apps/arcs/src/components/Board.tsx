@@ -36,7 +36,27 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
+import {
+  AmbitionIcon,
+  Building,
+  cardImage,
+  Chevron,
+  Pieces,
+  CourtName,
+  CourtSuit,
+  fateImage,
+  Icon,
+  kitImage,
+  Initiative,
+  NextInitiative,
+  KeyIcon,
+  objectiveImage,
+  Piece,
+  Pip,
+  Resource,
+  Token,
+  WithIcons,
+} from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -149,7 +169,8 @@ const same = (a: Pick, b: Pick) =>
   a.seat === b.seat && a.text === b.text && a.act === b.act && a.chapter === b.chapter && a.hand === b.hand && a.lines.length === b.lines.length && a.lines.every((l, i) => l === b.lines[i]);
 
 /** The width and place across the map that the decision and feedback boxes share. */
-const MIDDLE = "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%-10rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-22rem)]";
+const MIDDLE =
+  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+11.5rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-24rem)] min-[900px]:left-[calc(50%+2.5rem)]";
 
 type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
 
@@ -325,8 +346,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const [counts, setCounts] = useStored("countShips", true);
   const [planets, setPlanets] = useStored("showPlanets", true);
   const [logFolded] = useStored("foldLog");
-  // wide enough for three columns; a phone puts the map in a box under the seats
-  const wide = useMedia("(min-width: 900px)");
+  // a phone puts the map in a box under the seats
   const phone = useMedia("(max-width: 639.98px)");
 
   useEffect(() => {
@@ -389,12 +409,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     const y = (Math.max(0, map.top) + Math.min(map.bottom, box.current!.getBoundingClientRect().top)) / 2;
     return [map.left + map.width / 2, Math.min(innerHeight - 160, Math.max(160, y))];
   };
-  const play = (
-    <>
-      <Round game={game} who={who} pass={seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1)} choose={choose} />
-      {eye >= 0 && <Hand n={n} seat={eye} cards={game.players[eye].hand} decision={mine} choose={choose} />}
-    </>
-  );
+  const hand = eye >= 0 && <Hand n={n} seat={eye} cards={game.players[eye].hand} decision={mine} choose={choose} />;
   const log = (
     <Log
       game={game}
@@ -417,13 +432,14 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     you: seat,
     gone,
     decision: mine,
+    pass: seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1),
     choose,
     aboard: picking.aboard,
     setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
   };
   return (
     <div
-      className="mx-auto grid max-w-[max(56rem,calc(37rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[minmax(0,1fr)_17.5rem] min-[640px]:gap-2"
+      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[22.5rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_17.5rem]"
       style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
     >
       {me && (
@@ -440,17 +456,17 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           </button>
         </div>
       )}
-      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[17.5rem_minmax(0,1fr)]">
-        <div className="relative z-10 flex flex-col gap-2 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-1 min-[900px]:pointer-events-auto min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
-          <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={wide && seat >= 0 ? "others" : undefined} />
-          {wide && <div className="glass pointer-events-auto mt-auto flex flex-col gap-3">{play}</div>}
-          {wide && seat >= 0 && <Seats {...seats} only="you" />}
+      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[22.5rem_minmax(0,1fr)]">
+        <div className="relative z-10 flex flex-col gap-2 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
+          <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={seat >= 0 ? "others" : undefined} />
+          {hand && <div className="glass pointer-events-auto mt-auto -mb-1 min-[640px]:w-70 min-[640px]:pb-1">{hand}</div>}
+          {seat >= 0 && <Seats {...seats} only="you" />}
         </div>
         {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
         <div className="relative -mx-2 h-[min(100vw,75svh)] min-[640px]:contents">
           <div
             ref={frame}
-            className="min-h-0 max-[640px]:h-full min-[640px]:flex-1 min-[640px]:max-[900px]:sticky min-[640px]:max-[900px]:top-2 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-span-2 min-[640px]:max-[900px]:row-start-1 min-[640px]:max-[900px]:h-[calc(100svh-1rem)]"
+            className="min-h-0 max-[640px]:h-full min-[640px]:flex-1 min-[640px]:max-[900px]:sticky min-[640px]:max-[900px]:top-2 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-span-2 min-[640px]:max-[900px]:row-start-1 min-[640px]:max-[900px]:h-[calc(100svh-1rem)]"
           />
           <Canvas
             width={MAP_SIZE}
@@ -645,9 +661,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
         />
       )}
       <div
-        className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-2 min-[640px]:max-[900px]:row-start-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
+        className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-2 min-[640px]:max-[900px]:w-70 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
       >
-        {!wide && play}
         <Ambitions game={game} you={seat} />
         {game instanceof Campaign && <Empire game={game} who={who} />}
         <Court game={game} decision={mine} choose={choose} />
@@ -1055,6 +1070,7 @@ function Seats({
   you,
   gone,
   decision,
+  pass,
   choose,
   aboard,
   setAboard,
@@ -1068,6 +1084,8 @@ function Seats({
   you: number;
   gone: number[];
   decision: Decision | null;
+  /** The option that declines to seize, or -1. */
+  pass: number;
   choose: (i: number) => void;
   /** The slot picked on your Flagship board. */
   aboard?: Slot;
@@ -1083,120 +1101,123 @@ function Seats({
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
-          <section key={p.seat} className={`seat pointer-events-auto text-sm ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
-            <div className="flex items-baseline gap-2">
-              <b className="flex min-w-0 items-baseline">
-                <span className="truncate">
-                  <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
-                  {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
-                </span>
-                {bot(p.seat) && <span className="ml-1 shrink-99999 truncate font-normal opacity-60">{bot(p.seat)}</span>}
-                {take && bot(p.seat) && (
-                  <button className="quiet ml-2 shrink-0 px-1.5 py-0 text-xs font-normal" onClick={() => take(p.seat)}>
-                    Take seat
-                  </button>
-                )}
-                {game.initiative === p.seat && <Initiative className="ml-1 size-4 shrink-0 self-center" />}
-              </b>
-              {p.outrage.length > 0 && (
-                <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
-                  <span className="opacity-75">Outrage</span>
-                  {p.outrage.map((r) => {
-                    // Sower of Division: a Partisan's agent on the slot
-                    const sower = game instanceof Campaign ? game.sown.find((x) => x.on === p.seat && x.r === r) : undefined;
-                    return sower ? (
-                      <span
-                        key={r}
-                        className="ml-1 inline-flex"
-                        style={{ boxShadow: `0 2px ${tint(game, sower.seat)}` }}
-                        data-tip={`${who(sower.seat)}'s agent, from Sower of Division`}
-                        data-card={cardImage({ id: "F625" })}
-                      >
-                        <Resource r={r} className="inline size-3.5" />
-                      </span>
-                    ) : (
-                      <Resource key={r} r={r} className="ml-1 inline size-3.5 align-[-0.25em]" />
-                    );
-                  })}
-                </span>
-              )}
-              <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
-                {p.power}
-              </span>
-            </div>
-            {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
-            <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
-            {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} />}
-            <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
-                <CardBack />
-                {p.hand.length}
-                {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
-              </span>
-              {(["ship", p.leader === "LEAD17" ? "city" : "starport", "agent"] as const).map((kind) => (
-                <span key={kind} className="count" data-tip={`${count(p[SUPPLY[kind]], kind)} left in supply`}>
-                  {kind === "starport" || kind === "city" ? <Building kind={kind} color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
-                  {p[SUPPLY[kind]]}
-                </span>
-              ))}
-              <Spoils game={game} seat={p.seat} who={who} />
-            </div>
-            {(p.leader || p.lore.length > 0 || (game instanceof Campaign && (game.chosen === p.seat || (game.era === 3 && game.fate[p.seat] === "F9")))) && (
-              <div className="mt-1 text-xs">
-                {[
-                  ...(p.leader ? [p.leader] : []),
-                  ...p.lore,
-                  ...(game instanceof Campaign && game.era === 3 && game.fate[p.seat] === "F9" && game.pilgrims.length ? ["F908"] : []),
-                  ...(game instanceof Campaign && game.chosen === p.seat ? ["F2404"] : []),
-                ].map((id, i) => (
-                  <span key={id}>
-                    {i > 0 && ", "}
-                    {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
-                    {id === "F1103" ? (
-                      p.lore.includes("F1104") ? (
-                        <CourtName name="Breaking Worlds" id="F1103B" />
-                      ) : (
-                        <CourtName name="Hammer Fragments" id="F1103A" />
-                      )
-                    ) : (
-                      <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
-                    )}
-                    {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
-                    {id === "F503" && game instanceof Campaign && <Hearth game={game} seat={p.seat} />}
-                    {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && <Rubble game={game} />}
-                    <Kept game={game} id={id} />
+          <div key={p.seat} className="grid min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-2">
+            <section className={`seat pointer-events-auto col-start-1 row-start-1 text-sm max-[640px]:pr-20 ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
+              <div className="flex items-baseline gap-2">
+                <b className="flex min-w-0 items-baseline">
+                  <span className="truncate">
+                    <span style={{ color: SEATS[p.seat] }}>{who(p.seat)}</span>
+                    {p.seat === you ? " (you)" : gone.includes(p.seat) && " (Gone)"}
                   </span>
-                ))}
-              </div>
-            )}
-            {game.trove && <Artifacts game={game} trove={game.trove} seat={p.seat} you={you} />}
-            {p.guild.length > 0 && (
-              <div className="mt-1 text-xs opacity-75">
-                {p.guild.map((c, i) => (
-                  <span key={c.id}>
-                    {i > 0 && ", "}
-                    <CourtName name={c.name} />
-                    <Kept game={game} id={c.id} />
-                    {c.id === "F302" &&
-                      game instanceof Campaign &&
-                      (game.league.length ? (
-                        <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip={`${game.league.length} frozen on Merchant League`}>
-                          <Stock rs={game.league} />
+                  {bot(p.seat) && <span className="ml-1 shrink-99999 truncate font-normal opacity-60">{bot(p.seat)}</span>}
+                  {take && bot(p.seat) && (
+                    <button className="quiet ml-2 shrink-0 px-1.5 py-0 text-xs font-normal" onClick={() => take(p.seat)}>
+                      Take seat
+                    </button>
+                  )}
+                  {game.initiative === p.seat && <Initiative className="ml-1 size-4 shrink-0 self-center" />}
+                </b>
+                {p.outrage.length > 0 && (
+                  <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
+                    <span className="opacity-75">Outrage</span>
+                    {p.outrage.map((r) => {
+                      // Sower of Division: a Partisan's agent on the slot
+                      const sower = game instanceof Campaign ? game.sown.find((x) => x.on === p.seat && x.r === r) : undefined;
+                      return sower ? (
+                        <span
+                          key={r}
+                          className="ml-1 inline-flex"
+                          style={{ boxShadow: `0 2px ${tint(game, sower.seat)}` }}
+                          data-tip={`${who(sower.seat)}'s agent, from Sower of Division`}
+                          data-card={cardImage({ id: "F625" })}
+                        >
+                          <Resource r={r} className="inline size-3.5" />
                         </span>
                       ) : (
-                        <Empty />
-                      ))}
-                    {cartel(c.id) && (
-                      <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip={`The ${cartel(c.id)} supply, kept on ${c.name}: ${game.supply[cartel(c.id)!]}`}>
-                        <Stock rs={Array(game.supply[cartel(c.id)!]).fill(cartel(c.id)!)} />
-                        {!game.supply[cartel(c.id)!] && <span className="opacity-50">—</span>}
-                      </span>
-                    )}
+                        <Resource key={r} r={r} className="ml-1 inline size-3.5 align-[-0.25em]" />
+                      );
+                    })}
+                  </span>
+                )}
+                <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
+                  {p.power}
+                </span>
+              </div>
+              {game instanceof Campaign && <Fate game={game} seat={p.seat} />}
+              <Slots game={game} seat={p.seat} spend={decision?.seat === p.seat ? spends(decision) : []} choose={choose} />
+              {game instanceof Campaign && <FlagshipBoard game={game} seat={p.seat} decision={decision?.seat === p.seat ? decision : null} choose={choose} picked={aboard} setPicked={setAboard} />}
+              <div className="font-numbers mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="count" data-tip={`${p.hand.length} action cards in hand${p.hand.some((c) => c.mandate) ? ", the Mandate among them" : ""}`}>
+                  <CardBack />
+                  {p.hand.length}
+                  {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
+                </span>
+                {(["ship", p.leader === "LEAD17" ? "city" : "starport", "agent"] as const).map((kind) => (
+                  <span key={kind} className="count" data-tip={`${count(p[SUPPLY[kind]], kind)} left in supply`}>
+                    {kind === "starport" || kind === "city" ? <Building kind={kind} color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
+                    {p[SUPPLY[kind]]}
                   </span>
                 ))}
+                <Spoils game={game} seat={p.seat} who={who} />
               </div>
-            )}
-          </section>
+              {(p.leader || p.lore.length > 0 || (game instanceof Campaign && (game.chosen === p.seat || (game.era === 3 && game.fate[p.seat] === "F9")))) && (
+                <div className="mt-1 text-xs">
+                  {[
+                    ...(p.leader ? [p.leader] : []),
+                    ...p.lore,
+                    ...(game instanceof Campaign && game.era === 3 && game.fate[p.seat] === "F9" && game.pilgrims.length ? ["F908"] : []),
+                    ...(game instanceof Campaign && game.chosen === p.seat ? ["F2404"] : []),
+                  ].map((id, i) => (
+                    <span key={id}>
+                      {i > 0 && ", "}
+                      {/* Hammer Fragments flips to Breaking Worlds once its holder takes the Planet Hammer */}
+                      {id === "F1103" ? (
+                        p.lore.includes("F1104") ? (
+                          <CourtName name="Breaking Worlds" id="F1103B" />
+                        ) : (
+                          <CourtName name="Hammer Fragments" id="F1103A" />
+                        )
+                      ) : (
+                        <CourtName name={((game as Partial<Campaign>).kit && kitCard(id)?.name) || cardTitle(id)} id={id} />
+                      )}
+                      {id === "L13" && (p.slots[6] ? <Resource r={p.slots[6]} className="ml-1 inline size-3.5 align-[-0.25em]" /> : <Empty />)}
+                      {id === "F503" && game instanceof Campaign && <Hearth game={game} seat={p.seat} />}
+                      {id === "F1103" && p.lore.includes("F1104") && game instanceof Campaign && <Rubble game={game} />}
+                      <Kept game={game} id={id} />
+                    </span>
+                  ))}
+                </div>
+              )}
+              {game.trove && <Artifacts game={game} trove={game.trove} seat={p.seat} you={you} />}
+              {p.guild.length > 0 && (
+                <div className="mt-1 text-xs opacity-75">
+                  {p.guild.map((c, i) => (
+                    <span key={c.id}>
+                      {i > 0 && ", "}
+                      <CourtName name={c.name} />
+                      <Kept game={game} id={c.id} />
+                      {c.id === "F302" &&
+                        game instanceof Campaign &&
+                        (game.league.length ? (
+                          <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip={`${game.league.length} frozen on Merchant League`}>
+                            <Stock rs={game.league} />
+                          </span>
+                        ) : (
+                          <Empty />
+                        ))}
+                      {cartel(c.id) && (
+                        <span className="ml-1 inline-flex gap-1 align-[-0.3em]" data-tip={`The ${cartel(c.id)} supply, kept on ${c.name}: ${game.supply[cartel(c.id)!]}`}>
+                          <Stock rs={Array(game.supply[cartel(c.id)!]).fill(cartel(c.id)!)} />
+                          {!game.supply[cartel(c.id)!] && <span className="opacity-50">—</span>}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} />
+          </div>
         ))}
     </div>
   );
@@ -1465,7 +1486,7 @@ function FlagshipBoard({ game, seat, decision, choose, picked, setPicked }: { ga
   };
   const holds = (p: { kind: string; damaged: boolean } | null, r: string | null) => (p ? `a ${p.damaged ? "damaged " : ""}${p.kind}` : `builds at ${r ? `a ${r}` : "any"} planet`);
   return (
-    <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full" aria-label="Flagship board">
+    <svg viewBox="0 0 240 67" className="mx-auto mt-1 w-60 max-w-full max-[640px]:ml-0" aria-label="Flagship board">
       {UPGRADE_CARDS.map(({ id, name, text }, i) => (
         <g key={name} data-tip={text} data-card={cardImage({ id })} data-caption={`${name}: ${holds(f.upgrades[i], UPGRADE_AT[i])}.\nIts Armor: ${holds(f.armor[i], ARMOR_AT[i])}.`} data-nowrap>
           <rect x={i * 40} width={40} height={67} fill="transparent" />
@@ -1506,7 +1527,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
   const open = game.open(p);
   const col = (c: number) => c * 28;
   return (
-    <svg viewBox="0 0 221 40" className="font-numbers mx-auto mt-1 w-60 max-w-full">
+    <svg viewBox="0 0 221 40" className="font-numbers mx-auto mt-1 w-60 max-w-full max-[640px]:ml-0">
       {RAID.slice(0, 6).map((k, i) => (
         <g key={i} className="fill-white opacity-50">
           <title>{`A raid takes this slot for ${k} ${k === 1 ? "key" : "keys"}`}</title>
@@ -1659,112 +1680,66 @@ const faceup = (cards: CardType[]) => {
     .join("\n");
 };
 
-/** The round's cards in the board's slots: the lead, the rest, and the discard pile. */
-function Round({ game, who, pass, choose }: { game: Game; who: (s: number) => string; pass: number; choose: (i: number) => void }) {
-  const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
-  const rest = game.lead ? game.played.slice(1) : game.played;
+/** The card `seat` played this round, beside its board, or inside its right end on a phone. */
+function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void }) {
   // a seizer's extra face-down card follows its played card
-  const turns: (typeof rest)[] = [];
-  for (const x of rest) {
-    const last = turns.at(-1);
-    if (last?.[0].seat === x.seat) last.push(x);
-    else turns.push([x]);
-  }
-  const played = ([x, ...extra]: typeof rest, lead = false, passing = false) => (
-    <div key={`${x.seat}-${x.card.suit}${x.card.number}`} className={`flex flex-col gap-1 text-xs ${lead ? "items-center" : "min-w-0 shrink-1 grow-0 basis-[4.35rem] items-start last:shrink-0 last:basis-auto"}`}>
-      <span className="relative z-10 flex h-4 items-center">
-        {x.seat === next && (
-          <span className="flex size-5 items-center justify-center rounded-full bg-(--table)">
-            <Initiative className="size-3.5" />
-          </span>
-        )}
-      </span>
-      <div className="relative w-max">
+  const [x, ...extra] = game.played.filter((y) => y.seat === seat);
+  if (!x) return null;
+  const at = game.played.indexOf(x);
+  const next = game.seized ?? game.surpass?.[0] ?? game.initiative;
+  const under = [
+    ...game.unions.filter((u) => u.target === at).map((u) => ({ card: u.card, seat: u.seat, text: `${u.card.name}. ${u.card.text.replace(/\*/g, "")}`, caption: `${who(u.seat)} waiting to take ${cardName(x.card)}` })),
+    ...(game instanceof Campaign && game.tucked === seat ? [{ card: { id: "AID01B" }, seat, text: "Imperial Council Decided", caption: `Tucked under ${who(seat)}’s card until the round ends` }] : []),
+  ];
+  return (
+    <div className="pointer-events-auto z-10 col-start-1 row-start-1 mt-0.5 w-max self-start justify-self-end max-[640px]:m-2 min-[640px]:col-start-2">
+      <div className="relative mt-5">
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
+        {under.map((u, i) => (
+          <img
+            key={u.card.id}
+            src={cardImage(u.card)}
+            alt={u.text}
+            className="card absolute left-0 object-cover"
+            style={{ top: `${-1.4 * (1 - i / under.length)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
+            data-tip={u.text}
+            data-caption={u.caption}
+            data-card={cardImage(u.card)}
+          />
+        ))}
+        {seat === next && (
+          <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1">
+            <NextInitiative className="size-4" />
+          </span>
+        )}
         <div className="relative">
-          {game.unions
-            .filter((u) => u.target === game.played.indexOf(x))
-            .map((u, i) => (
-              <img
-                key={u.card.id}
-                src={cardImage(u.card)}
-                alt={`${u.card.name}. ${u.card.text.replace(/\*/g, "")}`}
-                className="card absolute left-0 object-cover"
-                style={{ top: `${-1.4 * (i + 1)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
-                data-tip={`${u.card.name}. ${u.card.text.replace(/\*/g, "")}`}
-                data-caption={`${who(u.seat)} waiting to take ${cardName(x.card)}`}
-                data-card={cardImage(u.card)}
-              />
-            ))}
-          {game instanceof Campaign && game.tucked === x.seat && game.played.findIndex((y) => y.seat === x.seat) === game.played.indexOf(x) && (
-            <img
-              src={cardImage({ id: "AID01B" })}
-              alt="Imperial Council Decided"
-              className="card absolute left-0 object-cover"
-              style={{ top: `${-1.4 * (game.unions.filter((u) => u.target === game.played.indexOf(x)).length + 1)}em`, outline: `2px solid ${SEATS[x.seat]}` }}
-              data-tip="Imperial Council Decided"
-              data-caption={`Tucked under ${who(x.seat)}’s card until the round ends`}
-              data-card={cardImage({ id: "AID01B" })}
-            />
+          {x.up ? <Card card={x.card} seat={seat} declared={!!game.lead && at === 0 && game.leadNumber !== x.card.number} /> : <div className="card back" />}
+          {pass >= 0 && game.played.at(-1)!.seat === seat && (
+            <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
+              Don’t seize
+            </button>
           )}
-          <div className="relative rounded-[0.34rem]" style={{ outline: `2px solid ${SEATS[x.seat]}` }} data-tip={who(x.seat)}>
-            {x.up ? <Card card={x.card} seat={x.seat} declared={lead && game.leadNumber !== x.card.number} /> : <div className="card back" />}
-            {passing && (
-              <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
-                Don’t seize
-              </button>
-            )}
-          </div>
         </div>
       </div>
     </div>
   );
-  const slot = (children: ReactNode, className = "", label = "", wide = false) => (
-    <div className={`flex items-end gap-1 ${className}`}>
-      {(Array.isArray(children) ? children.length : children) ? (
-        children
-      ) : (
-        <div className={`card mt-5 flex items-center justify-center border border-dashed border-white/20 ${wide ? "w-full! px-2 text-center" : ""}`}>
-          <span className="text-2xs leading-tight tracking-wide [font-variant-caps:small-caps] opacity-60">{label}</span>
-        </div>
-      )}
-    </div>
-  );
+}
+
+/** The action discard pile's size. Its tip lists the face-up cards, and what a campaign added or scrapped. */
+function Discard({ game }: { game: Game }) {
+  const tip = [
+    `${game.discard.length} action cards in the discard pile`,
+    game.split && game.faceup.length > 0 && `${game.faceup.length} face up:\n${faceup(game.faceup)}`,
+    game instanceof Campaign && game.joined.length > 0 && `Faithful cards added: ${game.joined.toSorted((a, b) => a - b).join(" ")}`,
+    game instanceof Campaign && game.burned.length > 0 && `Scrapped: ${game.burned.map((c) => `${c.suit} ${c.number}`).join(", ")}`,
+  ];
   return (
-    <section className="flex gap-1">
-      {slot(game.lead && played([game.played[0]], true), "", "Lead")}
-      {slot([...turns.map((t, k) => played(t, false, pass >= 0 && k === turns.length - 1))], "mx-1 min-w-0 flex-1", "Surpass, Copy, or Pivot", true)}
-      {slot(
-        <div className="flex flex-col items-center gap-1 text-xs">
-          <span className="h-4" />
-          <div className="card back flex flex-col items-center justify-center gap-1">
-            <span className="rounded-full bg-(--table)/85 px-2 text-lg font-bold">{game.discard.length}</span>
-            {game.split && game.faceup.length > 0 && (
-              <span className="flex flex-col items-center rounded-lg bg-(--table)/85 px-1.5 py-0.5 text-2xs leading-none" data-tip={faceup(game.faceup)} data-nowrap>
-                <span className="font-bold">{game.faceup.length}</span>
-                face up
-              </span>
-            )}
-            {game instanceof Campaign && game.joined.length + game.burned.length > 0 && (
-              <span
-                className="flex flex-col items-center rounded-lg bg-(--table)/85 px-1.5 py-0.5 text-2xs leading-none"
-                data-tip={[
-                  game.joined.length > 0 && `Faithful cards added: ${game.joined.toSorted((a, b) => a - b).join(" ")}`,
-                  game.burned.length > 0 && `Scrapped: ${game.burned.map((c) => `${c.suit} ${c.number}`).join(", ")}`,
-                ]
-                  .filter(Boolean)
-                  .join("\n")}
-                data-nowrap
-              >
-                <span className="font-bold">{[game.joined.length > 0 && `+${game.joined.length}`, game.burned.length > 0 && `−${game.burned.length}`].filter(Boolean).join(" ")}</span>
-              </span>
-            )}
-          </div>
-        </div>,
-      )}
-    </section>
+    <span className="count justify-self-end pr-2" data-tip={tip.filter(Boolean).join("\n")} data-nowrap>
+      <CardBack />
+      {game.discard.length}
+    </span>
   );
 }
 
@@ -1791,6 +1766,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             </span>
           ))}
         </div>
+        <Discard game={game} />
       </div>
       {game instanceof Campaign && (
         <div className="-mt-1 mb-3 flex justify-center gap-2 text-sm">

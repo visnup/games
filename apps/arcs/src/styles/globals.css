@@ -80,13 +80,7 @@
   }
 
   .current {
-    box-shadow: inset 3px 0 0 0 var(--glow);
-  }
-
-  @media (min-width: 900px) {
-    .current {
-      box-shadow: inset -3px 0 0 0 var(--glow);
-    }
+    box-shadow: inset -3px 0 0 0 var(--glow);
   }
 
   .label {
@@ -227,7 +221,11 @@ svg .animate-pulse {
   }
 
   @media (min-width: 640px) and (max-width: 899.98px) {
-    left: calc(50% - 10rem);
-    max-width: calc(100vw - 20rem);
+    left: calc(50% + 11.5rem);
+    max-width: calc(100vw - 23rem);
+  }
+
+  @media (min-width: 900px) {
+    left: calc(50% + 2.5rem);
   }
 }
