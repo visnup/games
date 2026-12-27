@@ -765,7 +765,7 @@ When you **declare or win an ambition**, you may attach Free Cities Revolt to th
 
 ### Free States Revolt (RA Radical Vox 05)
 
-The Radical's version. It replaces the CC Free States Revolt while the Radical is in play.
+The Radical's version, tucked under Solidarity in setup. The card doesn't say what happens to the CC copy. RA Setup 01 does.
 
 **Crisis:** The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece. Tuck this card (>F205).
 

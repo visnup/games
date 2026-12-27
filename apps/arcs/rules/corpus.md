@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 4dfd6a3c 2026-12-27, 
+Made by `scripts/corpus.ts` from the rules library at 20b28ce8 2026-12-27, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -8948,7 +8948,7 @@ When you **declare or win an ambition**, you may attach Free Cities Revolt to th
 
 ### Free States Revolt (RA Radical Vox 05)
 
-The Radical's version. It replaces the CC Free States Revolt while the Radical is in play.
+The Radical's version, tucked under Solidarity in setup. The card doesn't say what happens to the CC copy. RA Setup 01 does.
 
 **Crisis:** The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece. Tuck this card (>F205).
 
