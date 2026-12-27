@@ -7,7 +7,6 @@ Conventions: a printed icon appears as a bracketed name, like [objective] for th
 ## README
 
 To update your Blighted Reach, replace all of the following cads:
-
 - The starting Vox cards in the Court deck
 - The three Govern the Imperial Reach edicts and the Imperial Council
 - The Regent / Outlaw alignment cards
@@ -26,7 +25,6 @@ Event cards cannot be played to Lead or Copy, cannot be discarded, including to 
 When you play an event, you may take actions like you played the lead card. However, the card gives no action pips if an event was already played this round or the Imperial Council was secured this round.
 
 **At the end of the round,** after checking initiative, resolve the event card as follows:
-
 1. Flip the Imperial Council to In Session.
 2. The player with initiative may call a Summit.
 3. Roll an event:
@@ -36,7 +34,6 @@ When you play an event, you may take actions like you played the lead card. Howe
 ### Imperial Council
 
 After you secure the Imperial Council, resolve it at the end of the round as follows:
-
 1. If you are a Regent or there are no Regents, you may take the First Regent title.
 2. If you're an Outlaw, you may steal pieces from the Imperial Trust up to the Chapter number. The First Regent loses 1 Power per resource stolen.
 3. You may call the Summit.
@@ -45,7 +42,6 @@ After you secure the Imperial Council, resolve it at the end of the round as fol
 ### The Summit
 
 Players may take **Summit actions** with the consent of the player it targets:
-
 - **Cede System:** Replace a Loyal ship or building on the map with the same Rival piece. You cannot replace your last ship on the map.
 - **Delegate Authority:** Replace a Loyal agent on a card in the Court with a Rival agent.
 - **Transfer Asset:** Give a Trophy or Captive to a Rival. If it's Loyal to them, return it to their supply.
@@ -56,13 +52,12 @@ Players may take **Summit actions** with the consent of the player it targets:
 ### Returning Favors
 
 At the start of a Summit you called, you may return Favors to Rivals to make them take Summit actions.
-
-- **Cede System** & **Delegate Authority** cost 1 Favor per piece replaced and must replace _all_ of their pieces on the target except Flagships and tokens.
+- **Cede System** & **Delegate Authority** cost 1 Favor per piece replaced and must replace *all* of their pieces on the target except Flagships and tokens.
 - **Transfer Asset** costs 1 Favor.
 - **Transfer Resource** costs 1 Favor per <KEY>.
 - **Promise Favor** cannot be forced.
 
-_**Anytime**_ in a Summit you called, you may return a Rival's Favor to get their consent for a Summit action that doesn't give or replace pieces, such as **Petition Council**.
+***Anytime*** in a Summit you called, you may return a Rival's Favor to get their consent for a Summit action that doesn't give or replace pieces, such as **Petition Council**.
 
 You cannot return Favors gained in this Summit.
 
@@ -98,11 +93,11 @@ Outlaws may attack Imperial ships alone.
 
 ### The Free States
 
-You may take actions with Free buildings _**that you control**_. _(Repair, tax cities, build ships and Catapult move with starports.)_
+You may take actions with Free buildings ***that you control***. *(Repair, tax cities, build ships and Catapult move with starports.)*
 
 You may **battle** them, take them as Trophies, and raid them to gain exactly 1 resource matching their planet type by spending [key].
 
-_**Destroying a Free city provokes Outrage.**_
+***Destroying a Free city provokes Outrage.***
 
 ### Blight
 
@@ -110,11 +105,11 @@ You may **battle** Blight and take them as Trophies.
 
 Blight is **Tough (<SHIELD>)**—it takes 2 hits to damage or destroy them.
 
-In **Crises**, each fresh Blight deals 3 hits, and each damaged Blight deals 1 hit. They hit Imperial ships first. If none remain, they hit Loyal ships of _**every player in its system**_. In each case, hit fresh ships first.
+In **Crises**, each fresh Blight deals 3 hits, and each damaged Blight deals 1 hit. They hit Imperial ships first. If none remain, they hit Loyal ships of ***every player in its system***. In each case, hit fresh ships first.
 
 Blight in a gate ends Catapult **moves**.
 
-Icon captions: _Takes 2 hits to damage or destroy._ _Deals 3 hits in Blight Crisis._ _Blight ends Catapult moves._
+Icon captions: *Takes 2 hits to damage or destroy.* *Deals 3 hits in Blight Crisis.* *Blight ends Catapult moves.*
 
 ## Updated Core Cards
 
@@ -140,7 +135,7 @@ Replaces the starting Vox cards in the Court deck.
 
 **Crisis:** The First Regent must replace a Loyal city with a Free city.
 
-**When Secured:** You may replace _**any**_ city you control with a Free city to gain any number of matching resources. Bury this card.
+**When Secured:** You may replace ***any*** city you control with a Free city to gain any number of matching resources. Bury this card.
 
 ### Guild Conspiracy (CC Vox 04)
 
@@ -160,9 +155,9 @@ Replaces the starting Vox cards in the Court deck.
 
 ### Event! — Mirror Lead (event action card, 3 copies)
 
-_Cannot Lead, Copy, or discard. Gives no action pips if event or Council is resolving this round._
+*Cannot Lead, Copy, or discard. Gives no action pips if event or Council is resolving this round.*
 
-_At end of round, flip Council, check Summit, and roll an Event._
+*At end of round, flip Council, check Summit, and roll an Event.*
 
 ### Imperial Council in Session (Imperial Council)
 
@@ -170,12 +165,11 @@ Replaces the Imperial Council. Its back is Imperial Council Decided.
 
 **When Secured:** Place the Council marker on your played card. Flip this card to Imperial Council Decided.
 
-_**Regents cannot capture Regent agents from this card or secure it with Ransack.**_
+***Regents cannot capture Regent agents from this card or secure it with Ransack.***
 
 ### Imperial Council Decided (Imperial Council, back)
 
 **At the end of the round, return the Council marker, do not resolve played events, and resolve this:**
-
 1. If you're a **Regent** or there are no Regents, you may become First Regent.
 2. If you're an **Outlaw**, you may steal resources from the Imperial Trust up to the Chapter. The First Regent loses 1 Power per resource stolen.
 3. You may call a Summit.
@@ -187,7 +181,7 @@ Players cannot **influence** or **secure** this card.
 
 Replaces the Regent alignment cards. Its back is Regent Probate (Title 09).
 
-_**Becoming an Outlaw**_
+***Becoming an Outlaw***
 
 When you **declare an ambition**, you may place an Outlaw title on your played card. At the end of the round, cover this title with the Outlaw title.
 
@@ -195,9 +189,9 @@ When you **declare an ambition**, you may place an Outlaw title on your played c
 
 Back of Imperial Regent.
 
-_**Flip to Imperial Regent at start of Act.**_
+***Flip to Imperial Regent at start of Act.***
 
-_**Becoming an Outlaw**_
+***Becoming an Outlaw***
 
 When you **declare an ambition**, you may place an Outlaw title on your played card. At the end of the round, cover this title with the Outlaw title.
 
@@ -205,23 +199,22 @@ When you **declare an ambition**, you may place an Outlaw title on your played c
 
 Replaces the Outlaw alignment cards.
 
-_**Becoming a Regent**_
+***Becoming a Regent***
 
 As a **Summit action**, if you have no Imperial Trophies, place the Regent Probate title on top of this with the First Regent's consent.
 
-_You can return a Favor of the First Regent to force their consent._
+*You can return a Favor of the First Regent to force their consent.*
 
 ### Guild Envoys Convene (Edict 03, edict number 00)
 
 Replaces the Guild Envoys Depart edict. Used at every player count.
 
-_**1. Envoys Depart.**_ Roll the event dice if you haven't. Bury Guild cards in the Court with no agents based on the roll.
-
+***1. Envoys Depart.*** Roll the event dice if you haven't. Bury Guild cards in the Court with no agents based on the roll.
 - » [hexagon]: Bury leftmost.
 - » [arrowhead]: Bury rightmost.
 - » [crescent]: Bury all.
 
-_**2. Envoys Protest.**_ In turn order, each player who holds more Guild cards than agents in their supply must discard one.
+***2. Envoys Protest.*** In turn order, each player who holds more Guild cards than agents in their supply must discard one.
 
 ### Govern the Imperial Reach — A Policy of Escalation (Edict 06, edict number 03)
 
@@ -231,11 +224,11 @@ The First Regent must either enforce this Policy or change to a new Policy card.
 
 **A Policy of Escalation** (icons: Weapon, Fuel, Material ▸ + Imperial ship)
 
-**1. Collect Demand:** Take 1 Weapon, Fuel, or Material from each Regent _(even you)_ into the _**Imperial Trust**_.
+**1. Collect Demand:** Take 1 Weapon, Fuel, or Material from each Regent *(even you)* into the ***Imperial Trust***.
 
 If a Rival Regent can't pay, take 1 Favor from their supply, or flip their title to Probate, or make them an Outlaw if they're a Probate.
 
-**2. Imperial Action:** Place a fresh Imperial ship at a starport of each Regent you collected a _**resource**_ _(not Favor)_ from, if able.
+**2. Imperial Action:** Place a fresh Imperial ship at a starport of each Regent you collected a ***resource*** *(not Favor)* from, if able.
 
 ### Govern the Imperial Reach — A Policy of Peace (Edict 04, edict number 03)
 
@@ -245,7 +238,7 @@ The First Regent must either enforce this Policy or change to a new Policy card.
 
 **A Policy of Peace** (icons: Relic, Psionic, Weapon ▸ 2 Power, labeled "Psionic/Relic")
 
-**1. Collect Demand:** Take a Relic, Psionic, or Weapon from each Regent _(even you)_ into the _**Imperial Trust**_.
+**1. Collect Demand:** Take a Relic, Psionic, or Weapon from each Regent *(even you)* into the ***Imperial Trust***.
 
 If a Rival Regent can't pay, take 1 Favor from their supply, or flip their title to Probate, or make them an Outlaw if they're a Probate.
 
@@ -269,9 +262,9 @@ If a Rival Regent can't pay, take 1 Favor from their supply, or flip their title
 
 A note on the sheet says: "SENIOR REGENT cards are used for the Steward, Admiral, and Councilor".
 
-_**Rivals cannot make you a Regent Probate or Outlaw.**_
+***Rivals cannot make you a Regent Probate or Outlaw.***
 
-_**Becoming an Outlaw**_
+***Becoming an Outlaw***
 
 When you **declare an ambition**, you may place an Outlaw title on your played card. At the end of the round, scrap Senior Regent and take the Outlaw title.
 
@@ -287,7 +280,7 @@ Replaces the Steward's Act I setup card. Its back is the Steward objective (F1 O
 2. Replace your Imperial Regent title with a Senior Regent title.
 3. Take the First Regent tile and the initiative marker.
 
-_Flip this card over._
+*Flip this card over.*
 
 ### Steward - Act I objective (F1 Objective 01)
 
@@ -295,13 +288,13 @@ _Flip this card over._
 
 2 players: 20 [objective] / 3 players: 17 [objective] / 4 players: 14 [objective]
 
-_**Consolidate Your Imperial Power**_
+***Consolidate Your Imperial Power***
 
 **Advance [objective] X** equal to the Chapter when you resolve the Govern the Imperial Reach edict as the First Regent.
 
 **Advance [objective] X** equal to the Power you gain from scoring ambitions while you're the First Regent.
 
-» _Remember to count bonus Power from uncovered city slots if you win an ambition._
+» *Remember to count bonus Power from uncovered city slots if you win an ambition.*
 
 ### Imperial Quorum (F1 Edict 13, edict number 02)
 
@@ -309,11 +302,11 @@ Resolve the effects of Edict 03—Govern the Imperial Reach, or Govern with Auth
 
 **First, Collect Demand:** The First Regent collects the Demand.
 
-**Second, Take Action:** The Regent with the most starports built _may_ take the Imperial Action. On a tie, the First Regent decides which tied player does this.
+**Second, Take Action:** The Regent with the most starports built *may* take the Imperial Action. On a tie, the First Regent decides which tied player does this.
 
-**Third, Change Policy:** The Regent with the most cities built _may_ change the Policy of Edict 03. On a tie, the First Regent decides which tied player does this.
+**Third, Change Policy:** The Regent with the most cities built *may* change the Policy of Edict 03. On a tie, the First Regent decides which tied player does this.
 
-_The conditions "most starports built" and "most cities built" do include cities and starports on Flagship boards._
+*The conditions "most starports built" and "most cities built" do include cities and starports on Flagship boards.*
 
 ### Magnate - Act II (F3 Setup 12)
 
@@ -322,22 +315,22 @@ Its back is the Magnate objective (F3 Objective 12).
 1. Place the 5 Monopoly cards (13–17) in the general supply. Place the resource supplies on their respective Monopoly cards.
 2. Add the Gain Monopolies edict (18) to the rules booklet.
 3. Place the War Profiteer marker on the Warlord ambition box.
-4. Place the Monopolies card (19) beside the Monopoly cards in the supply. _**<THIS IS CHANGED!>**_
-5. Place the War Profiteering card (20) to the rules booklet. _**Explain this to everyone.**_
+4. Place the Monopolies card (19) beside the Monopoly cards in the supply. ***<THIS IS CHANGED!>***
+5. Place the War Profiteering card (20) to the rules booklet. ***Explain this to everyone.***
 
-_Flip this card over._
+*Flip this card over.*
 
 ### Magnate - Act II objective (F3 Objective 12)
 
 **[objective] 11**
 
-_**Corner the Market...**_
+***Corner the Market...***
 
 **Advance [objective] 1** each time you gain a Monopoly card from the supply.
 
-» _Players can gain Monopolies as described on the Gain Monopolies edict in the rules booklet._
+» *Players can gain Monopolies as described on the Gain Monopolies edict in the rules booklet.*
 
-_**...And Hold It**_
+***...And Hold It***
 
 At the end of a chapter, **advance [objective] 1** for each Monopoly card you have.
 
@@ -349,7 +342,7 @@ In **Summits**, players may only give a resource with **Transfer Resource** if t
 
 ### Stone-Speakers (F5 Guild 04)
 
-When you **declare an ambition**, you may roll the event die. If you roll Crises, resolve them. If you roll Edicts, steal an Awake Golem. _(Don't resolve Edicts.)_
+When you **declare an ambition**, you may roll the event die. If you roll Crises, resolve them. If you roll Edicts, steal an Awake Golem. *(Don't resolve Edicts.)*
 
 ### Admiral - Act I (F7 Setup 01)
 
@@ -360,55 +353,55 @@ Its back is the Admiral objective (F7 Objective 01).
 3. Gain Imperial Officers (02).
 4. Add the Requisition Ships edict (03) to the rules booklet.
 
-_Flip this card over._
+*Flip this card over.*
 
 ### Admiral - Act I objective (F7 Objective 01)
 
 **[objective] 20**
 
-_**Prove Yourself as a New Admiral**_
+***Prove Yourself as a New Admiral***
 
 Each time you win an ambition as a Regent, **advance [objective] 1** per cluster with an Empire-controlled system.
 
 **Advance [objective] 1** each time you place an Imperial ship.
 
-» _You can do this with Escalation Policy and Requisition Ships._
+» *You can do this with Escalation Policy and Requisition Ships.*
 
-_**Demonstrate the Navy's Might**_
+***Demonstrate the Navy's Might***
 
 **Advance [objective] 1** for each Trophy you take in battle with attacking Imperial ships.
 
-» _To advance, you can battle Blight, Free cities, and Outlaws._
+» *To advance, you can battle Blight, Free cities, and Outlaws.*
 
-» _You can attack with both Loyal and Imperial ships, and the Imperial ship can be destroyed._
+» *You can attack with both Loyal and Imperial ships, and the Imperial ship can be destroyed.*
 
 ### Requisition Ships (F7 Edict 03, edict number 55)
 
-_**The player with Imperial Officers resolves this.**_
+***The player with Imperial Officers resolves this.***
 
 If you're winning a declared ambition, you may replace a ship of each Regent at one of their starports with an Imperial ship.
 
-_If you're the Admiral, advance your objective!_
+*If you're the Admiral, advance your objective!*
 
 ### \*R\* Rogue Admirals (F7 Guild 06 and 07, 2 copies)
 
 **Crisis:** Bury any Guild card you hold.
 
-You ignore the Presence, Movement, and Truce Laws. _(Defending Regents add all Imperial ships that you don't add as attackers.)_
+You ignore the Presence, Movement, and Truce Laws. *(Defending Regents add all Imperial ships that you don't add as attackers.)*
 
 ### Spreading the Faith (F8 Ability 03)
 
 **Teach (Influence):** Attach the top Faithful action card from its stack to a Guild card in the Court whose suit matches a planet with a Loyal city or a city you control. If you do, scrap the bottommost action card from the discard pile that's not an event or Faithful card.
 
-_Once you're familiar with this, you can tuck this card partially under your Faithful action card stack to save space._
+*Once you're familiar with this, you can tuck this card partially under your Faithful action card stack to save space.*
 
 ### Uncovering Clues (F9 Ability 02)
 
 **Uncover (Influence):** If your Flagship is at a planet with no Clue token, you may spend 1 resource that is different from all planets in its cluster to make the player to your right place 1 Clue token at the planet. Gain 1 resource of the planet type for each city there, and place 2 ships there for each starport there.
 
-- » A "Check" Clue means the planet is _**either**_ in the right cluster _**or**_ it has the correct ID symbol ([arrowhead] / [hexagon] / [crescent]).
-- » An "X" Clue means the planet is _**not**_ in the right cluster and does _**not**_ have the correct ID symbol ([arrowhead] / [hexagon] / [crescent]).
-- » A Portal token means that you found the Portal! _(You complete your objective.)_
+- » A "Check" Clue means the planet is ***either*** in the right cluster ***or*** it has the correct ID symbol ([arrowhead] / [hexagon] / [crescent]).
+- » An "X" Clue means the planet is ***not*** in the right cluster and does ***not*** have the correct ID symbol ([arrowhead] / [hexagon] / [crescent]).
+- » A Portal token means that you found the Portal! *(You complete your objective.)*
 
 ### Hegemon - Act II (F10 Setup 01)
 
@@ -416,13 +409,13 @@ Its back is the Hegemon objective (F10 Objective 01).
 
 1. **You gain a Flagship**—take a Flagship board and set it up as described on the board back.
 2. Place 1 fresh starport each on your Defense Array and Slipstream Drive Upgrades.
-3. **Replenish your fleet**—if you have fewer than _**6 Loyal ships**_ on the map other than your Flagship, place ships at your Flagship until you have 6.
+3. **Replenish your fleet**—if you have fewer than ***6 Loyal ships*** on the map other than your Flagship, place ships at your Flagship until you have 6.
 4. Scrap any 4 Loyal ships.
 5. Gain the Planting Banners card (02). Collect the 8 Banner tokens.
-6. Add the Banners of Hegemony card (03) to the rules booklet. _**Explain it to everyone.**_
+6. Add the Banners of Hegemony card (03) to the rules booklet. ***Explain it to everyone.***
 7. Gain Song of the Banner (04).
 
-_Flip this card over._
+*Flip this card over.*
 
 ### Hegemon - Act II objective (F10 Objective 01)
 
@@ -430,15 +423,15 @@ _Flip this card over._
 
 2 players: 18 [objective] / 3 players: 16 [objective] / 4 players: 14 [objective]
 
-_**Plant Banners of the New Order**_
+***Plant Banners of the New Order***
 
 At the end of a chapter, **advance [objective] 1** for each Banner on the map.
 
 If you won any number of ambitions, **advance [objective] 1** for each Banner on the map again.
 
-» _For example, if you win 3 ambitions and 2 Banners are on the map, you advance 4._
+» *For example, if you win 3 ambitions and 2 Banners are on the map, you advance 4.*
 
-» _Your Planting Banners card explains how to place Banners._
+» *Your Planting Banners card explains how to place Banners.*
 
 ### Happy Hosts (F10 Guild 12)
 
@@ -449,29 +442,28 @@ If you won any number of ambitions, **advance [objective] 1** for each Banner on
 Its back is the Pirate objective (F12 Objective 08).
 
 1. Shuffle the 2 Rumors Spread cards (09–10) into the Court deck.
-2. Place the 2 True Rumor and 3 False Rumor tokens each _**face down**_ on a different planet. You may peek at them. _(Read below for details.)_
-3. Add Rumors of the Haven (11) and Sharing Rumors (12) to the rules booklet. _**Explain them to everyone.**_
+2. Place the 2 True Rumor and 3 False Rumor tokens each ***face down*** on a different planet. You may peek at them. *(Read below for details.)*
+3. Add Rumors of the Haven (11) and Sharing Rumors (12) to the rules booklet. ***Explain them to everyone.***
 
-_The True Rumors show the cluster and ID symbol of the Pirate Haven, which you must hide. For example, placing the "Cluster Correct" Rumor on a planet in cluster 5 and the "Symbol Correct" Rumor on a [arrowhead] planet in cluster 2 means the Haven is secretly at the 5[arrowhead] planet._
+*The True Rumors show the cluster and ID symbol of the Pirate Haven, which you must hide. For example, placing the "Cluster Correct" Rumor on a planet in cluster 5 and the "Symbol Correct" Rumor on a [arrowhead] planet in cluster 2 means the Haven is secretly at the 5[arrowhead] planet.*
 
-_Flip this card over._
+*Flip this card over.*
 
 ### Pirate - Act III objective (F12 Objective 08)
 
-_**Laugh at Your Rivals' Folly**_
+***Laugh at Your Rivals' Folly***
 
 Your Pirate Hoard card has at least 2 resources and...
-
 - [condition] You choose to declare truthfully that no Rival pieces are in the Pirate Haven's system.
 - [condition] You choose to declare truthfully that a Loyal piece is in the Pirate Haven's system.
 
-_**At the end of Act III,**_ the Pirate's Rivals in turn order may each choose 1 planet that they control. Reveal the True Rumor tokens to show the Pirate Haven's planet. If any player chose the Pirate Haven's planet, they gain 10 Power and you lose 10 Power. If no one did, you gain 10 Power.
+***At the end of Act III,*** the Pirate's Rivals in turn order may each choose 1 planet that they control. Reveal the True Rumor tokens to show the Pirate Haven's planet. If any player chose the Pirate Haven's planet, they gain 10 Power and you lose 10 Power. If no one did, you gain 10 Power.
 
 ### Rumors of the Haven (F12 Law 11)
 
 There are 5 Rumors on the map, 2 True and 3 False. The True Rumors saying "Cluster Correct" and "Symbol Correct" indicate the cluster and planet ID of the Haven planet.
 
-At the end of the Act, you gain 10 Power and make the Pirate lose 10 Power if you control the Haven's planet and guess it. _(See the Pirate's objective card.)_
+At the end of the Act, you gain 10 Power and make the Pirate lose 10 Power if you control the Haven's planet and guess it. *(See the Pirate's objective card.)*
 
 The Pirate may peek at Rumors. The Pirate's Rivals may peek at Rumors with their Loyal agents.
 
@@ -503,10 +495,9 @@ When **scoring** ambitions, if you tie for first place, you get first place. Riv
 
 ### Councilor (Fate card)
 
-_Bend the Empire's policy to your will and reform its politics in your image._
+*Bend the Empire's policy to your will and reform its politics in your image.*
 
 YOUR PATH TO POWER
-
 - I: Some stuff and things.
 - II: Some stuff and things.
 - III: Some stuff and things.
@@ -528,19 +519,19 @@ Its back is the Councilor Act I objective (CO Objective 01).
 
 **2p:** 16, 3p: 18, 4p: 20
 
-_**You cannot advance your objective as an Outlaw.**_
+***You cannot advance your objective as an Outlaw.***
 
-_**Shape Imperial Policy**_
+***Shape Imperial Policy***
 
 **Advance [objective] 2** each time you change the Imperial Policy using your Council Seat.
 
-_**Balance Power in the Empire**_
+***Balance Power in the Empire***
 
 **Advance [objective] 2** each time a new player becomes First Regent.
 
-**Advance [objective] 2** in scoring for each Regent _(including you)_ who wins any number of ambitions.
+**Advance [objective] 2** in scoring for each Regent *(including you)* who wins any number of ambitions.
 
-**Advance [objective] 2** in scoring for each Outlaw who wins _**no**_ ambitions.
+**Advance [objective] 2** in scoring for each Outlaw who wins ***no*** ambitions.
 
 ### \*R\* Council Seat (CO Councilor Lore 02)
 
@@ -563,10 +554,11 @@ Flip this card when the next **Summit** is called.
 ### Wait to resolve this until the Intermission (CO Resolution 04)
 
 **If you completed your objectives:**
-
 1. Add the Psionic Auditor and Relic Auditor cards to the Court deck.
 
-**If you failed your objective:** 2. Add the Psionic Auditor and Relic Auditor cards to the Court deck. 3. Scrap Council Seat.
+**If you failed your objective:**
+2. Add the Psionic Auditor and Relic Auditor cards to the Court deck.
+3. Scrap Council Seat.
 
 ### Psionic Auditor (CO Guild 05)
 
@@ -592,7 +584,7 @@ Its back is the Councilor Act II objective (CO Objective 07).
 
 **[objective] 20**
 
-_**Guide the Imperial Policy**_
+***Guide the Imperial Policy***
 
 **Advance each time the Imperial action is resolved:**
 
@@ -634,7 +626,7 @@ Tuck the Policy Regime card back here.
 
 ### Imperial Protection (CO Policy Regime 11)
 
-The Truce Law now applies in _**clusters**_ _(not systems)_ with any Imperial ships. _(A single Empire-controlled system protects the entire cluster.)_
+The Truce Law now applies in ***clusters*** *(not systems)* with any Imperial ships. *(A single Empire-controlled system protects the entire cluster.)*
 
 ### Imperial Surveillance (CO Policy Regime 12)
 
@@ -647,20 +639,21 @@ In **scoring**, Regents who get second place in an ambition score their city Pow
 ### Wait to resolve this until the Intermission (CO Resolution 14)
 
 **If you completed your objectives:**
-
 1. Add the Whisperers and Supplicants to the Court deck.
 
-**If you failed your objective:** 2. Add the Whisperers and Supplicants to the Court deck. 3. Scrap Council Privilege.
+**If you failed your objective:**
+2. Add the Whisperers and Supplicants to the Court deck.
+3. Scrap Council Privilege.
 
 ### Whisperers (CO Guild 15)
 
-_**Bury this if you declare Tyrant.**_
+***Bury this if you declare Tyrant.***
 
 **Whisper (Secure):** Choose a Rival who has any of your agents in their Captives. Capture an agent from their supply.
 
 ### Supplicants (CO Guild 16)
 
-When you **declare an ambition** as lead player, you may place this by your action card. Rivals cannot Surpass you _(but can seize)_ this round. At the end of the round, shuffle this into the Court deck.
+When you **declare an ambition** as lead player, you may place this by your action card. Rivals cannot Surpass you *(but can seize)* this round. At the end of the round, shuffle this into the Court deck.
 
 ### Councilor - Act III (CO Setup 17)
 
@@ -671,23 +664,21 @@ Its back is the Councilor Act III objective (CO Objective 17).
 
 ### Councilor - Act III objective (CO Objective 17)
 
-_**Pull the Strings of Imperial Power**_
-
+***Pull the Strings of Imperial Power***
 - [condition] No Rival wins Tyrant.
 - [condition] The First Regent changed players this Chapter, or you are the only Regent
 
-» _Mark this card with your objective marker as a reminder when the First Regent changes to a new player._
+» *Mark this card with your objective marker as a reminder when the First Regent changes to a new player.*
 
 ### Prime Council in Session (Imperial Council)
 
 Its back is Prime Council Decided.
 
-**When Secured:** If you're a Regent _**except the Councilor**_, return Regent agents from here instead of taking them as Captives. Place the Council marker on your played card. Flip this card to Prime Council Decided.
+**When Secured:** If you're a Regent ***except the Councilor***, return Regent agents from here instead of taking them as Captives. Place the Council marker on your played card. Flip this card to Prime Council Decided.
 
 ### Prime Council Decided (Imperial Council, back)
 
 **At the end of the round, return the Council marker, do not resolve played events, and resolve this:**
-
 1. If you're a **Regent** or there are no Regents, you may become First Regent.
 2. If you're an **Outlaw**, you may steal resources from the Imperial Trust up to the Chapter.
 3. You may call a Summit.
@@ -711,10 +702,9 @@ Flip this card when the next **Summit** is called.
 
 ### Radical (Fate card)
 
-_Radicalize the Free States to rise up and shatter the Empire._
+*Radicalize the Free States to rise up and shatter the Empire.*
 
 YOUR PATH TO POWER
-
 - I: Boo!
 - II: OoOooOo!
 - III: Boo!
@@ -737,7 +727,7 @@ Its back is the Radical Act I objective (RA Objective 01).
 
 **2p:** 22, 3p: 20, 4p: 18
 
-_**Form the Militant Vanguard**_
+***Form the Militant Vanguard***
 
 **Advance [objective] 2** each time a Free city is placed on the map, +[objective] 2 if you placed it.
 
@@ -754,7 +744,6 @@ Cadres are harmed like buildings.
 They are **Tough**, taking 2 hits to damage and destroy.
 
 **Cadres are Free pieces, not Loyal:**
-
 - » They attack without Radical ships. They defend with Free buildings.
 - » They don't Provoke Outrage or Ransack the Court if they destroy a city.
 - » Radical battle modifiers don't affect them.
@@ -766,7 +755,7 @@ They are **Tough**, taking 2 hits to damage and destroy.
 
 **Arm (Repair):** Repair a Cadre.
 
-**Strike (Battle):** Battle with a _**fresh**_ Cadre, rolling 1 skirmish die plus 1 per icon you have matching its planet. Take Trophies for this battle. _(Ignore the Truce Law.)_
+**Strike (Battle):** Battle with a ***fresh*** Cadre, rolling 1 skirmish die plus 1 per icon you have matching its planet. Take Trophies for this battle. *(Ignore the Truce Law.)*
 
 ### Solidarity (RA Radical Lore 04)
 
@@ -780,23 +769,25 @@ The Radical's version. It replaces the CC Free States Revolt while the Radical i
 
 **Crisis:** The player with Solidarity chooses a Regent city to replace with a Free city, or damages each Imperial ship at a Free piece. Tuck this card (>F205).
 
-**When Secured:** You may replace _**any**_ city you control with a Free city to gain any number of matching resources. Tuck this card (>F205).
+**When Secured:** You may replace ***any*** city you control with a Free city to gain any number of matching resources. Tuck this card (>F205).
 
 ### Wait to resolve this until the Intermission (RA Resolution 06)
 
 **If you completed your objectives:**
-
 1. Add Material Smugglers and Fuel Smugglers to the Court deck.
 2. Add either Tax Riots or Starport Strikes to the Court deck, and place the other behind the next Resolution card.
 3. Repair all damaged Cadres.
 
-**If you failed your objective:** 4. Add Material Smugglers and Fuel Smugglers to the Court deck. 5. Scrap Tax Riots and Starport Strikes. 6. Destroy all damaged Cadres.
+**If you failed your objective:**
+4. Add Material Smugglers and Fuel Smugglers to the Court deck.
+5. Scrap Tax Riots and Starport Strikes.
+6. Destroy all damaged Cadres.
 
 ### Tax Riots (RA Vox 07)
 
 **Crisis:** Damage each city at a Cadre, except Solidarity's holder.
 
-**When Secured:** Tax all Loyal cities. _(Don't take Captives.)_ Bury this card.
+**When Secured:** Tax all Loyal cities. *(Don't take Captives.)* Bury this card.
 
 **While in the Court:** Tyrant **scores** negative Power for its ambition markers. To **tax** a Loyal city, you must place a Loyal agent in your own Captives.
 
@@ -810,7 +801,7 @@ The Radical's version. It replaces the CC Free States Revolt while the Radical i
 
 ### Material Smuggler (RA Guild 09)
 
-_**When this card is stolen, shuffle it into the Court deck.**_
+***When this card is stolen, shuffle it into the Court deck.***
 
 **Smuggle (Move):** Gain 1 Material.
 
@@ -818,7 +809,7 @@ _**When this card is stolen, shuffle it into the Court deck.**_
 
 ### Fuel Smuggler (RA Guild 10)
 
-_**When this card is stolen, shuffle it into the Court deck.**_
+***When this card is stolen, shuffle it into the Court deck.***
 
 **Siphon (Move):** Gain 1 Fuel.
 
@@ -836,23 +827,23 @@ Its back is the Radical Act II objective (RA Objective 11).
 
 **[objective] 25**
 
-_**Stoke Discontent**_
+***Stoke Discontent***
 
 In cleanup, **advance [objective] 1** for each Cadre on planets not controlled by the Empire.
 
 +[objective] 1 for each Free building there.
 
-_**Openly Defy the Empire...**_
+***Openly Defy the Empire...***
 
 In cleanup, **advance [objective] X** equal to the Chapter if you're an Outlaw.
 
-_**...or Crumble it from Within**_
+***...or Crumble it from Within***
 
 In cleanup, **advance [objective] X** equal to the Chapter if you're First Regent.
 
 ### Council Sympathizer (RA Radical Guild 12)
 
-_**You may spend Psionic on this card.**_
+***You may spend Psionic on this card.***
 
 After War or Escalation Policy is enforced, gain 1 Psionic onto this card.
 
@@ -873,11 +864,12 @@ If a Regent **provokes Outrage** by destroying Free cities on a planet with a Ca
 ### Wait to resolve this until the Intermission (RA Resolution 15)
 
 **If you completed your objectives:**
-
 1. Add Repair Crew and Ace Pilots to the Court deck.
 2. Add the card reserved from Act II—Starport Strikes or Tax Riots—in the Court deck.
 
-**If you failed your objective:** 3. Add Repair Crew and Ace Pilots to the Court deck. 4. Scrap the card reserved from Act II—Starport Strikes or Tax Riots.
+**If you failed your objective:**
+3. Add Repair Crew and Ace Pilots to the Court deck.
+4. Scrap the card reserved from Act II—Starport Strikes or Tax Riots.
 
 ### Ace Pilots (RA Guild 16)
 
@@ -902,7 +894,6 @@ Its back is the Radical Act III objective (RA Setup 18).
 The footer on this back reads SETUP, not OBJECTIVE.
 
 Ensure Freestate Hegemony
-
 - [condition] No Rivals win ambitions.
 - [condition] Resource supplies are empty equal to or greater than the Chapter number.
 
@@ -912,17 +903,17 @@ The Radical may untuck the Freestate Congress card from here and attach it to th
 
 ### Freestate Congress (RA Vox 20)
 
-**Crisis:** For each Free city with a Cadre, the Radical places a matching resource from Growing Discontent on an ambition box. _(See Freestate Ambitions.)_ Tuck this card.
+**Crisis:** For each Free city with a Cadre, the Radical places a matching resource from Growing Discontent on an ambition box. *(See Freestate Ambitions.)* Tuck this card.
 
-**When Secured:** You resolve the Crisis _(not the Radical)_ and may gain any of these resources instead of placing them.
+**When Secured:** You resolve the Crisis *(not the Radical)* and may gain any of these resources instead of placing them.
 
 ### Reach Congress (RA Lore 21)
 
-When you **declare an ambition you're winning**, you may place resources you hold onto that ambition box. _(See Freestate Ambitions.)_
+When you **declare an ambition you're winning**, you may place resources you hold onto that ambition box. *(See Freestate Ambitions.)*
 
 ### Freestate Ambitions (RA Law 22)
 
-Ambition boxes can now hold resources. When **scoring**, players compete against these resources _(like in the two-player game)_.
+Ambition boxes can now hold resources. When **scoring**, players compete against these resources *(like in the two-player game)*.
 
 Tycoon, Keeper, and Empath can only hold the resources that add to them, but Warlord and Tyrant can hold any.
 
@@ -932,10 +923,9 @@ After **scoring**, the Radical must return one resource from each ambition box. 
 
 ### Socialite (Fate card)
 
-_The ship's going down—we might as well have a good time._
+*The ship's going down—we might as well have a good time.*
 
 YOUR PATH TO POWER
-
 - II: Some stuff and things.
 - III: Some stuff and things.
 
@@ -955,25 +945,25 @@ Its back is the Socialite Act II objective (SO Objective 01).
 
 **[objective] 12**
 
-_**Claim the Limelight**_
+***Claim the Limelight***
 
 **Advance [objective] 1** each time you play an action card while you have the initiative.
 
-_**Dance with Your Rivals**_
+***Dance with Your Rivals***
 
 **Advance [objective] 2** when you surpass the lead card.
 
 ### Dance Caller (SO Guild 02)
 
-When you **pass the initiative**, you may give the initiative marker to _**any**_ Rival with at least one action card.
+When you **pass the initiative**, you may give the initiative marker to ***any*** Rival with at least one action card.
 
-When they play a card, place the zero marker on it. _(They can still choose to declare or not. If they also pass the initiative, ignore this.)_
+When they play a card, place the zero marker on it. *(They can still choose to declare or not. If they also pass the initiative, ignore this.)*
 
 ### The Grand Ball (SO Summit 03)
 
 In **setup**, after dealing action cards, tuck 2 action cards behind this card so their numbers and suits are visible.
 
-As a **Summit action**, with your consent, a player may swap a card tucked here with a card from their hand. _(If the Socialite is not in play, the Summit caller gives consent.)_
+As a **Summit action**, with your consent, a player may swap a card tucked here with a card from their hand. *(If the Socialite is not in play, the Summit caller gives consent.)*
 
 Consent lets them swap cards as they choose—you cannot negotiate binding deals of specific card swaps.
 
@@ -981,22 +971,20 @@ In **cleanup**, discard the cards here before dealing, then resolve the setup st
 
 ### Event! — Mirror Lead (SO event action card)
 
-_Cannot Lead, Copy, or discard. Gives no action pips if event or Council is resolving this round._
+*Cannot Lead, Copy, or discard. Gives no action pips if event or Council is resolving this round.*
 
-_At end of round, flip Council, check Summit, and roll an Event._
+*At end of round, flip Council, check Summit, and roll an Event.*
 
 ### Wait to resolve this until the Intermission (SO Resolution 05)
 
 **If you completed your objectives:**
-
 1. Add An Invitation, Nectar Dealer, and Highborn to the Court deck.
 2. Scrap Psionic Auditor and Relic Auditor.
 
 **If you failed your objective:**
-
 1. Add An Invitation, Relic Auditor, and Psionic Auditor to the Court deck.
 2. Scrap Nectar Dealer and Highborn.
-3. Set aside the Grand Ball. _(In future Summits, the caller gives consent for it.)_
+3. Set aside the Grand Ball. *(In future Summits, the caller gives consent for it.)*
 
 ### An Invitation (SO Vox 06)
 
@@ -1008,7 +996,7 @@ When you **play a Mobilization or Administration card**, you may swap 1 Fuel for
 
 ### Highborn (SO Guild 08)
 
-_**Discard this if you declare Empath.**_
+***Discard this if you declare Empath.***
 
 When you **pass the initiative**, you may discard this to gain any number of resources, then declare any ambition.
 
@@ -1035,7 +1023,6 @@ Its back is the Socialite Act III objective (SO Objective 11).
 ### Socialite - Act III objective (SO Objective 11)
 
 Play the Beautiful Game
-
 - [condition] You and your Current Partner have 3 or more Spotlight tokens.
 - [condition] You and your Current Partner have 5 or more Spotlight tokens.
 
@@ -1055,16 +1042,15 @@ There are six Spotlight tokens. They start each in a supply near the Lead card s
 
 When a player plays a card while they have the initiative, they take a Spotlight token.
 
-_In scoring, Spotlight tokens you and your Partner hold add to your grand ambitions. Ones held by other Rivals are worth 2 Power each in scoring. In cleanup, all Spotlight tokens return to their supply._
+*In scoring, Spotlight tokens you and your Partner hold add to your grand ambitions. Ones held by other Rivals are worth 2 Power each in scoring. In cleanup, all Spotlight tokens return to their supply.*
 
 ## Boss
 
 ### Boss (Fate card)
 
-_Listen, there's only strength, only fear. We all know that. Have you forgotten?_
+*Listen, there's only strength, only fear. We all know that. Have you forgotten?*
 
 YOUR PATH TO POWER
-
 - II: Some stuff and things.
 - III: Some stuff and things.
 
@@ -1081,11 +1067,11 @@ Its back is the Boss Act II objective (F2 Objective 01).
 
 **[objective] 20**
 
-_**Destabilize the Court**_
+***Destabilize the Court***
 
 When Warlord is scored, **advance [objective] 1** for each agent in your Trophies. Double this if you won Warlord.
 
-_**Intimidate Your Rivals**_
+***Intimidate Your Rivals***
 
 When Tyrant is scored, **advance [objective] 1** for each Weapon icon you have. Double this if you won Tyrant.
 
@@ -1100,11 +1086,12 @@ Players may now **Clash (Battle):** Choose a card in the Court with Loyal agents
 ### Wait to resolve this until the Intermission (F2 Resolution 04)
 
 If you completed your objectives:
-
 1. Add Violent Rhetoric to the Court deck.
 2. Add Underworld Goons, Mercenary Outfit, and Data Eater to the Court deck.
 
-If you failed your objective: 3. Add Underworld Goons, Mercenary Outfit, and Data Eater to the Court deck. 4. Scrap Violent Rhetoric.
+If you failed your objective:
+3. Add Underworld Goons, Mercenary Outfit, and Data Eater to the Court deck.
+4. Scrap Violent Rhetoric.
 
 ### Violent Rhetoric (F2 Vox 05)
 
@@ -1116,7 +1103,7 @@ If you failed your objective: 3. Add Underworld Goons, Mercenary Outfit, and Dat
 
 ### Underworld Goons (F2 Guild 06)
 
-_**When this card is stolen, shuffle it into the Court deck.**_
+***When this card is stolen, shuffle it into the Court deck.***
 
 **Hijack (Battle):** Gain or steal 1 Weapon.
 
@@ -1124,13 +1111,13 @@ _**When this card is stolen, shuffle it into the Court deck.**_
 
 ### Mercenary Outfit (F2 Guild 07)
 
-When you **Pivot**, you may retuck this to seize the initiative and use all action pips on your played card _(instead of one)_.
+When you **Pivot**, you may retuck this to seize the initiative and use all action pips on your played card *(instead of one)*.
 
 **Prelude:** You may discard this to place 3 ships in a system you control.
 
 ### Data Eater (F2 Guild 08)
 
-When you **Copy**, you may retuck this to seize the initiative and use all action pips on the lead card _(instead of one)_.
+When you **Copy**, you may retuck this to seize the initiative and use all action pips on the lead card *(instead of one)*.
 
 **Prelude:** You may discard this to place 3 ships in a system you control.
 
@@ -1143,7 +1130,6 @@ Its back is the Boss Act III objective (F2 Objective 09).
 ### Boss - Act III objective (F2 Objective 09)
 
 Dominate the Reach through Blood and Fear
-
 - [condition] You have more agents as Trophies than each Rival.
 - [condition] You have more Weapon icons than each Rival.
 
@@ -1155,10 +1141,9 @@ The Tyrant ambition now also counts Weapon icons.
 
 ### Spymaster (Fate card)
 
-_Don't worry, you can trust me. We're all friends here._
+*Don't worry, you can trust me. We're all friends here.*
 
 YOUR PATH TO POWER
-
 - II: Some stuff and things.
 - III: Some stuff and things.
 
@@ -1175,15 +1160,15 @@ Its back is the Spymaster Act II objective (SP Objective 01).
 
 **[objective] 18**
 
-_**Create a Spy Network**_
+***Create a Spy Network***
 
 **Advance [objective] 1** for each Spy you place.
 
 Each time you win an ambition, **advance [objective] 1** for each Loyal Spy.
 
-_**Corner Guild Support**_
+***Corner Guild Support***
 
-At the end of a chapter, **advance [objective] 2** for each different suit of Guild card you have that no Rivals have. _(Cards with a Spy have no suit!)_
+At the end of a chapter, **advance [objective] 2** for each different suit of Guild card you have that no Rivals have. *(Cards with a Spy have no suit!)*
 
 ### Comms Jamming (SP Spymaster Lore 02)
 
@@ -1193,22 +1178,19 @@ When you **pass the initiative**, you may place this near the card play area: Th
 
 Guild cards in play areas can hold a Rival agent called a **spy**. Cards with a spy have no suit and cannot be discarded.
 
-**Crisis:** Players steal Guild cards _(unless Protected)_ with spies, returning them.
+**Crisis:** Players steal Guild cards *(unless Protected)* with spies, returning them.
 
 **Players may infiltrate and expose:**
-
 - » Once in **Prelude**, you may **infiltrate**: spend a resource to place a Spy on a matching Guild card held by a Rival with no Spy.
 - » When you **seize the initiative**, you may **expose** one Rival: Roll a skirmish die for each Spy of theirs on cards that you hold. On a hit, take it as a Trophy. Otherwise, take it as a Captive.
 
 ### Wait to resolve this until the Intermission (SP Resolution 04)
 
 If you completed your objectives:
-
 1. Add the Whisperers, Finder, and 2 Secret Wars cards to the Court deck.
 2. Steal all cards that you have spies on.
 
 If you failed your objective:
-
 1. Add Whisperers and Finder to the Court deck.
 2. Scrap the 2 Secret War.
 
@@ -1222,7 +1204,7 @@ If you failed your objective:
 
 ### Whisperers (SP Guild 07)
 
-_**Bury this if you declare Tyrant.**_
+***Bury this if you declare Tyrant.***
 
 **Whisper (Secure):** Choose a Rival who has any of your agents in their Captives. Capture an agent from their supply.
 
@@ -1239,7 +1221,6 @@ Its back is the Spymaster Act III objective (SP Objective 09).
 ### Spymaster - Act III objective (SP Objective 09 on the back sheet, SP Objective 10 on the front sheet)
 
 The sheets print this objective twice, with the same text.
-
 - [condition] No Rival won the Tyrant ambition.
 - [condition] You have more suits of Guild cards than each Rival.
 
@@ -1251,10 +1232,9 @@ If you call a **Summit**, you may spend Loyal spies on Rival cards like Favors o
 
 ### Machine (Fate card)
 
-_The Lattice speaks through me. And it will speak through you._
+*The Lattice speaks through me. And it will speak through you.*
 
 ANOTHER PATH TO POWER
-
 - III: Some stuff and things.
 
 Complexity: (no dots printed)
@@ -1271,7 +1251,7 @@ Its back is the Machine Act III objective (MA Objective 01).
 
 **[objective] 30**
 
-_**Demonstrate Machine Supremacy**_
+***Demonstrate Machine Supremacy***
 
 **Advance [objective] 1** for each power you score by winning an Ambition you declared (marked with a Machine Ambition token). If a Rival wins a Machine ambition **lower [objective] 1** for each power scored instead.
 
@@ -1283,7 +1263,7 @@ _**Demonstrate Machine Supremacy**_
 
 **Must Declare.** If you have the initiative, you must declare an ambition if you are able. When you do, place the Machine Ambition token in that ambition box.
 
-» _Winning ambitions marked this way will advance your objective._
+» *Winning ambitions marked this way will advance your objective.*
 
 **After scoring,** return all Machine Ambition tokens to this card.
 
@@ -1291,9 +1271,9 @@ _**Demonstrate Machine Supremacy**_
 
 **Expand the Machine Mind (Build):** Tuck a action card from your hand, except an event, into this card, keeping its suit and number visible, then spend a number of different resources, Captives, and Trophies equal to the number of cards tucked here. Draw a Machine action card of your choice.
 
-When paying this cost, each item must be unique (_e.g. two Captives may be spent but must belong to different players_). Any Captives or Trophies spent are returned to their owners.
+When paying this cost, each item must be unique (*e.g. two Captives may be spent but must belong to different players*). Any Captives or Trophies spent are returned to their owners.
 
-» _Each time you do this, advance 2 on towards your objective._
+» *Each time you do this, advance 2 on towards your objective.*
 
 ### Machine action cards (6 printed: 5 numbered cards and 1 event)
 
@@ -1311,18 +1291,17 @@ Before your action, the Machine resolves a single matching action unless they pl
 
 This card has the initiative marker's icon beside the "!", as the "7" cards do beside their number. The campaign's other Event cards don't.
 
-_You can't discard this, Lead or Copy with it, or play it if an event or Council will resolve this round._
+*You can't discard this, Lead or Copy with it, or play it if an event or Council will resolve this round.*
 
-_At end of round, flip Council, check Summit, and roll an Event._
+*At end of round, flip Council, check Summit, and roll an Event.*
 
 ## Herald
 
 ### Herald (Fate card)
 
-_It is the end-time, the final act. I speak clear the prophecy, and it comes to pass._
+*It is the end-time, the final act. I speak clear the prophecy, and it comes to pass.*
 
 YOUR PATH TO POWER
-
 - III: Some stuff and things.
 
 Complexity: (no dots printed)
@@ -1338,13 +1317,13 @@ Its back is the Herald Act III objective (HE Objective 01).
 
 **[objective] 14**
 
-_**Herald the Victor**_
+***Herald the Victor***
 
 **Advance [objective] 1** each time a player wins an ambition while they have any Herald's Guild cards.
 
 +[objective] 1 if the card lists the ambition they won.
 
-» _The Herald's Guild cards are the Builder, Explorer, Monarch, Warrior, Priest, and Ancestor._
+» *The Herald's Guild cards are the Builder, Explorer, Monarch, Warrior, Priest, and Ancestor.*
 
 ### Herald of the Emperor (HE Edict 02, edict number 95)
 
@@ -1376,42 +1355,41 @@ In **cleanup**, return all Herald Guilds to this card, scrap the Herald edict, a
 
 When taken, gain 1 Material.
 
-When you have initiative, you must **declare Tycoon** if able _(or another "2" ambition)_, ignoring your card number.
+When you have initiative, you must **declare Tycoon** if able *(or another "2" ambition)*, ignoring your card number.
 
 ### The Explorer (HE Herald Guild 09)
 
 When taken, gain 1 Fuel.
 
-When you have initiative, you must **declare Tycoon** if able _(or another "2" ambition)_, ignoring your card number.
+When you have initiative, you must **declare Tycoon** if able *(or another "2" ambition)*, ignoring your card number.
 
 ### The Monarch (HE Herald Guild 10)
 
 When taken, you may influence each card in the Court (not fewer).
 
-When you have initiative, you must **declare Tyrant** if able _(or another "3" ambition)_, ignoring your card number.
+When you have initiative, you must **declare Tyrant** if able *(or another "3" ambition)*, ignoring your card number.
 
 ### The Warrior (HE Herald Guild 11)
 
 When taken, you may build a ship at each Loyal starport (not fewer).
 
-When you have initiative, you must **declare Warlord** if able _(or another "4" ambition)_, ignoring your card number.
+When you have initiative, you must **declare Warlord** if able *(or another "4" ambition)*, ignoring your card number.
 
 ### The Priest (HE Herald Guild 12)
 
 When taken, gain 1 Relic.
 
-When you have the initiative, you must **declare Keeper** if able _(or another "5" ambition)_, ignoring your card number.
+When you have the initiative, you must **declare Keeper** if able *(or another "5" ambition)*, ignoring your card number.
 
 ### The Ancestor (HE Herald Guild 13)
 
 When taken, gain 1 Psionic.
 
-When you have the initiative, you must **declare Empath** if able _(or another "6" ambition)_, ignoring your card number.
+When you have the initiative, you must **declare Empath** if able *(or another "6" ambition)*, ignoring your card number.
 
 ## Counters (Special System Tokens)
 
 The counter sheet holds these tokens. They carry only their names:
-
 - Machine Ambition (3)
 - Spotlight (6)
 - Cadre (5)

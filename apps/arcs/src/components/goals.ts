@@ -2,7 +2,19 @@ import OBJECTIVES from "../objectives.json" with { type: "json" };
 import { FATE_NAMES, kitCard } from "../describe.ts";
 
 /** The objective cards Campaign Kit One changes, by Fate and Act. */
-const KIT: Record<string, string> = { "F1|1": "F101B", "F7|1": "F701B", "F3|2": "F312B", "F10|2": "F1001B", "F12|3": "F1208B", "F28|2": "BO01B", "F28|3": "BO09B", "F29|2": "SP01B", "F29|3": "SP09B", "F31|3": "HE01B" };
+const KIT: Record<string, string> = {
+  "F1|1": "F101B",
+  "F7|1": "F701B",
+  "F3|2": "F312B",
+  "F10|2": "F1001B",
+  "F12|3": "F1208B",
+  "F28|2": "BO01B",
+  "F28|3": "BO09B",
+  "F29|2": "SP01B",
+  "F29|3": "SP09B",
+  "F31|3": "HE01B",
+  "F30|3": "MA01B",
+};
 
 /** A Fate's objective in Act `act`, as its card words it, with its title in `***`. */
 export const objective = (fate: string, act: number, kit = false): string | undefined =>

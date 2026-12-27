@@ -16,7 +16,7 @@ import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
-import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
+import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
@@ -83,14 +83,20 @@ function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number 
   const mine = you >= 0 && game.fate[you] === "F23";
   const ideal = game.ideals[AMBITIONS.indexOf(a)];
   return (
-    <div className={`*:opacity-75 ${LINE_AROUND}`}>
+    <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
       {game.commonwealth === a && <Token cell={1} tip="The Commonwealth's ambition marker" />}
       {game.sponsored === a && <Token cell={0} tip="Imperial Sponsor's Sponsored token" />}
       {game.plots.map((x, k) => x.box === a && <Token key={k} cell={mine ? PLOTS[x.of] : 31} back={!mine} tip={`Conspiracy ${k + 1}${mine ? "" : ", facedown"}`} />)}
+      <Marked game={game} box={a} />
     </div>
   );
 }
+/** The Machine Ambition tokens in a box. */
+const Marked = ({ game, box }: { game: Campaign; box: Box }) => {
+  const k = game.marked.filter((x) => x === box).length;
+  return k > 0 && <span style={{ color: SEATS[game.fate.indexOf("F30")] }} data-tip="The Machine declared this. Its Power moves the Machine's objective.">{`Machine${k > 1 ? ` ×${k}` : ""}`}</span>;
+};
 /** The Doctrine's marker on an ambition box. */
 const Doctrine = ({ side }: { side: Side }) => <Token cell={7} back={side === "wisdom"} tip={`The Doctrine's marker: ${side === "zeal" ? "Zeal" : "Wisdom"}`} />;
 
@@ -1375,6 +1381,7 @@ function Kept({ game, id }: { game: Game; id: string }) {
     );
   }
   const count = {
+    MA03: [game.mind?.length ?? 0, `tucked here: ${game.mind?.map(cardName).join(", ")}`, <CourtBack key="icon" />] as const,
     F1103: game.hammers < 6 && ([game.hammers, "Hammer Fragments on the card", <Token key="icon" cell={12} back />] as const),
     F215: [game.armistices, "Armistices under the card", <CourtBack key="icon" />] as const,
     F908: [game.seeks, "Seek the Portal cards still tucked under the card", <CourtBack key="icon" />] as const,
@@ -1997,7 +2004,9 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
         </div>
       </td>
       <td>
-        <div className={LINE_AFTER} />
+        <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
+          <Marked game={game} box={alt.box === "tycoon" ? "edenguard" : "blightkin"} />
+        </div>
       </td>
       {game.neutral && (
         <td>
@@ -2431,7 +2440,11 @@ const SCALLOPS = `M${Array.from({ length: 9 }, (_, i) => [16 + 13 * Math.cos((i 
 export function Card({ card, seat = 0, declared }: { card: CardType; seat?: number; declared?: boolean }) {
   if (card.event)
     return (
-      <div className="card relative flex overflow-hidden" style={face("event")} data-tip="Event card: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.">
+      <div
+        className="card relative flex overflow-hidden"
+        style={face("event")}
+        data-tip={`${card.machine ? "The Machine's Event card" : "Event card"}: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.${card.machine ? " You can't play it if an event or the Council will resolve this round. Playing it seizes the initiative." : ""}`}
+      >
         <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">Event</span>
         <span className="flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black">
           <span>Trigger an event.</span>
@@ -2441,7 +2454,11 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
     );
   return (
     // the card paints the suit stripe itself: a child's color over white leaves a white fringe on the card's edges
-    <div className="card relative flex overflow-hidden" style={face(card.suit, declared, card.mandate && `oklch(from ${SEATS[seat]} min(l, 0.6) c h)`)} data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}`}>
+    <div
+      className="card relative flex overflow-hidden"
+      style={face(card.suit, declared, card.mandate && `oklch(from ${SEATS[seat]} min(l, 0.6) c h)`)}
+      data-tip={`${cardName(card)}: ${ACTIONS[card.suit].join(", ")}${card.machine ? ". Before a Rival's first action from this card, the Machine takes one of these actions." : ""}`}
+    >
       <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">{card.suit}</span>
       <span className={`flex min-w-0 flex-1 flex-col justify-between py-[0.4em] pl-[0.3em] ${declared ? "pr-[0.1em]" : "pr-[0.4em]"}`}>
         <span className="flex flex-col items-center self-start">
@@ -2460,7 +2477,7 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
         </span>
         {card.faithful ? (
           <Seal />
-        ) : card.number === 7 || card.mandate ? (
+        ) : card.number === 7 || card.mandate || card.machine ? (
           <Icon name="question" color="#000" field="none" className="size-[1.1em]" />
         ) : (
           card.number > 1 && <AmbitionIcon a={AMBITIONS[card.number - 2]} className="size-[1.1em] text-black" />

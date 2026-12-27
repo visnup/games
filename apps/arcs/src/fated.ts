@@ -13,6 +13,7 @@ function first<K extends Choice["kind"]>(d: Decision, kind: K, ok: (c: Of<K>) =>
 }
 
 /** A step that takes the first option of `kind`. */
+const AMBITION: Record<Resource, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
 const take = (kind: Choice["kind"]): Step => picking([kind], (_g, d) => first(d, kind));
 
 /**
@@ -861,8 +862,7 @@ Object.assign(TRY, {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0 || c.stack.at(-1)?.t !== "seize") return;
     const p = c.players[d.seat];
-    const ambition: Record<Resource, Ambition> = { material: "tycoon", fuel: "tycoon", weapon: "warlord", relic: "keeper", psionic: "empath" };
-    return first(d, "outrage", (o) => !p.slots.includes(o.resource) && !c.places(ambition[o.resource])[d.seat]);
+    return first(d, "outrage", (o) => !p.slots.includes(o.resource) && !c.places(AMBITION[o.resource])[d.seat]);
   },
   /** The Advocate in Act I secures a Court card with a Guild card attached, or else influences one where a Rival has as many agents. */
   investigate(g, d) {
@@ -1484,7 +1484,7 @@ const kit: Step = (g, d) => {
       return best(d, "drop", (o) => -(c.players[d.seat].guild[o.card].keys ?? 0));
   }
 };
-/** The Boss, the Spymaster, and the Herald, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
+/** The Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
   const threat = (seat: number) => c.players[seat].power;
@@ -1498,6 +1498,18 @@ const halls: Step = (g, d) => {
     best(d, "entrust", (o) => (c.places(HERALDS[o.card])[o.to] === 1 ? 10 : 0) + c.count(HERALDS[o.card], c.players[o.to]) + (o.to === d.seat ? 0.5 : 0)) ??
     best(d, "proclaim", (o) => ["HE02", "HE03", "HE06", "HE04", "HE05"].indexOf(o.edict)) ??
     first(d, "heed") ??
+    first(d, "ready") ??
+    // the Machine tucks its card of fewest pips whenever it can, pays with what no declared ambition counts, and draws Introspection first
+    (c.objective[d.seat] > 0 ? best(d, "expand", (o) => -o.card.pips) : undefined) ??
+    best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.players[d.seat].slots[o.k]!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
+    best(d, "forge", (o) => o.card.pips) ??
+    // every lead declares: the ambition it's furthest ahead in
+    (d.options.every((o) => o.kind === "lead" && o.declare)
+      ? best(d, "lead", (o) => {
+          const [mine, ...theirs] = [d.seat, ...c.players.map((p) => p.seat).filter((s) => s !== d.seat)].map((s) => c.count(o.declare!, c.players[s]));
+          return mine - Math.max(...theirs) + o.card.pips / 10;
+        })
+      : undefined) ??
     (c.stack.at(-1)?.t === "heed" ? (best(d, "influence", () => 0) ?? best(d, "build", () => 0)) : undefined) ??
     best(d, "heist", (o) => +(c.players[o.from].guild.some((x) => x.spy === d.seat) === o.first)) ??
     first(d, "ambush") ??
@@ -1529,7 +1541,7 @@ Object.assign(FATED, {
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
   eat: (g: Game, d: Decision) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat"),
 });
-FATED.halls = picking(["infiltrate", "expose", "entrust", "proclaim", "heed", "heist", "ambush", "mug", "surrender", "clash"], halls);
+FATED.halls = picking(["infiltrate", "expose", "entrust", "proclaim", "heed", "ready", "expand", "fee", "forge", "lead", "heist", "ambush", "mug", "surrender", "clash"], halls);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

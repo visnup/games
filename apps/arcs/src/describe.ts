@@ -13,7 +13,7 @@ import { cluster, id, TYPE, VOID } from "./map.ts";
 export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
 
 /** An action card's name, its pips as ✦, which `WithIcons` draws as the card's pip. */
-export const cardName = (c: Card) => (c.event ? "an Event card" : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
+export const cardName = (c: Card) => (c.event ? (c.machine ? "the Machine's Event card" : "an Event card") : `${c.mandate ? "the Mandate" : `${c.number} ${c.suit}`} ${"✦".repeat(c.pips)}`);
 
 /** Campaign Kit One's version of the card with printed id `id`, if it has one. */
 export const kitCard = (id: string) => (KIT as Record<string, { name: string; text: string } | undefined>)[id];
@@ -293,6 +293,9 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   claim: /^(Claim) (.*)$/,
   clash: /^(Clash at) (.*)$/,
   mug: /^(Take an agent of) (.*)$/,
+  expand: /^(Expand the Machine Mind with) (.*)$/,
+  fee: /^(Spend) (.*)$/,
+  forge: /^(Draw) (.*)$/,
   entrust: /^(Give .*?) (The .*)$/,
   infiltrate: /^((?:Place|Spend .* to place) a Spy on) (.*)$/,
   clue: /^(Uncover a clue with) (.*)$/,
@@ -992,6 +995,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Expose ${who(c.of)}'s Spies`;
     case "jam":
       return "Bar the Imperial Council and event cards this round, then resolve a Crisis";
+    case "ready":
+      return "Let the Machine act, then use my pips";
+    case "expand":
+      return `Expand the Machine Mind with ${cardName(c.card)}`;
+    case "fee":
+      return `Spend ${c.what === "resource" ? g.loot(seat, c.k) : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who)}`;
+    case "forge":
+      return `Draw ${cardName(c.card)}`;
     case "entrust":
       return `Give ${c.to === seat ? "myself" : who(c.to)} ${CAMPAIGN_CARDS.get(c.card)!.name}`;
     case "proclaim":
@@ -1157,6 +1168,8 @@ const SAID: Partial<Record<Choice["kind"], string>> = {
   secure: "secures",
   clash: "clashes",
   entrust: "gives",
+  expand: "expands",
+  forge: "draws",
   proclaim: "proclaims",
   ransack: "secures",
   lead: "declares",
@@ -1206,6 +1219,8 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   }
   const advance = line.match(/^(\d) advances (\d+), to (\d+)$/);
   if (advance) return `${who(+advance[1])}'s objective advances ${advance[2]}: ${+advance[3] ? `${advance[3]} to go` : "done"}`;
+  const back = line.match(/^(\d) falls back (\d+), to (\d+)$/);
+  if (back) return `${who(+back[1])}'s objective falls back ${back[2]}: ${back[3]} to go`;
   const objective = line.match(/^(\d) (completes|fails) their objective(?:: (.*))?$/);
   if (objective) {
     const parts = (objective[3]?.split("; ") ?? []).map((part) => {
@@ -1221,14 +1236,17 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (roll) return `The event dice roll ${roll[2] === "crisis" ? "a Crisis" : "an Edict"}: ${{ arrow: "▲", moon: "☾", hex: "⬡" }[roll[1]]} and cluster ${roll[3]}`;
   return line
     .replace(/\bswitches Fate to (F\d+)\b/, (_, f) => `switches Fate to the ${FATE_NAMES[f]}`)
-    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|SP\d\d|HE\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
+    .replace(/\b([BK]C\d\d|KA\d\d|FL\d\d|BO\d\d|SP\d\d|HE\d\d|MA\d\d|CC\d+|AID\d+|FAITH\d+|LEAD\d+|L\d+|F\d{3,4})\b/g, title)
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
     .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/ (peeks at|asks) (\d)(.*)/, (_, verb, seat, rest) => ` ${verb} ${who(+seat)}${rest.replace(/ (\d)$/, " a $1")}`)
-    .replace(/ reveals (\d)([A-Z][a-z]+)$/, (_, number, suit) => ` reveals ${number} ${([...SUITS, "zeal", "wisdom"] as const).find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`)
+    .replace(
+      / (reveals|draws|with) (\d)([A-Z][a-z]+)$/,
+      (_, verb, number, suit) => ` ${verb} ${number} ${([...SUITS, "zeal", "wisdom", "introspection"] as const).find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`,
+    )
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
     .replace(/the Vaults's city/, "the Vault")
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")

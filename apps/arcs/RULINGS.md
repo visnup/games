@@ -583,6 +583,20 @@ The Herald:
 - **The Galactic Bards.** Seizing the initiative with them forces nothing. The judge thought it would. We read "ignoring your card number" as tying the duty to the card the player leads.
 - **The objective.** It advances for any player's win, the Herald's included, once a win. A win in Edenguard isn't one the Builder or the Explorer lists. A tie for first isn't a win (rule 12.5.2).
 
+The Machine:
+
+- **Must Surpass.** A Machine with a card that can Surpass plays one of them, whichever it likes. It can't Copy, Pivot, or play an Event instead. It may still discard a card to seize.
+- **Must Declare.** A Machine with the initiative leads a card that can declare, and declares with it. It can't pass, and it can't lead a 1. It's unable when no card in its hand can declare or no marker is Available. Then it leads or passes as usual.
+- **The tokens.** Each ambition the Machine declares by any means takes one, up to 3. The token stays in the box when the marker leaves. Edenguard is its own box.
+- **The objective.** It advances for all the Power a win gives the Machine, the bonus Power of its cities included. Second place and a tie count for nothing. A Rival's win of a marked ambition moves the marker back by the Power it gave them. It can go past 30. It can also undo a finished objective, which counts at the chapter's end (rule 12.8.1).
+- **Expand the Machine Mind** advances the objective 3. The objective card says 3 and Machine Age's italic note says 2. An italic note yields to the rule (rule 22.4.3).
+- **What an Expand costs.** The card just tucked counts, so the first costs 1 item. The Machine can't Expand unless it can pay in full. Resources differ by type and Captives by player. Trophies differ by player and by piece. The judge counted Trophies by player alone and called it a soft spot. We read "each item must be unique" as letting a ship and a city of one Rival both pay. The user hasn't ruled on it.
+- **The tucked cards** stay out of the deck. The drawn card goes to the Machine's hand, and later into the deck, where anyone can draw it.
+- **"?"** declares any ambition. The base game's 7s have the same mark, and the FAQ says a 7 declares any. An 8 also has the 7's initiative icon, so Surpassing with it seizes. The judges didn't have the printed 7s and left both open.
+- **"Before your action."** The Machine acts once for each of its numbered cards a Rival leads, Surpasses, or Pivots with. That's after the Rival's Prelude and before their first pip. A Copy gives it nothing. A Rival who takes no action gives it nothing. The Machine takes one of the card's listed actions if it can, and pays nothing. It takes the plain action. A Guild card's own action needs a pip or a resource (rule 8.2).
+- **Introspection.** Its number is 0 and its suit is its own, so nothing Surpasses it and it Surpasses nothing.
+- **The Machine's Event.** Nobody can play it once an Event is played or the Council is tucked that round. It has the 7's initiative icon, and the other Events don't. So the engine has it seize the initiative when it can. The judge would have the icon do nothing. The user hasn't ruled on it.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
