@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mulberry32 } from "kit/rng.ts";
 import { type Choice, Game } from "../game.ts";
-import { changes } from "./changes.ts";
+import { changes, crossing } from "./changes.ts";
 import { moving } from "./moving.ts";
 
 const board = ({ fresh, damaged, buildings }: Game) => structuredClone({ fresh, damaged, buildings }) as Game;
@@ -63,4 +63,33 @@ test("a move marks none of the ships it carries", () => {
     }
   }
   assert.ok(moves > 100);
+});
+
+test("a tax, an influence, a secure and a steal each cross the page", () => {
+  const seen: Record<string, number> = {};
+  for (let seed = 1; seed <= 12; seed++) {
+    const g = new Game({ players: 3, rng: mulberry32(seed) });
+    const rng = mulberry32(seed);
+    for (let d = g.decision(), i = 0; d && i < 2000; d = g.decision(), i++) {
+      const c = d.options[Math.floor(rng() * d.options.length)];
+      const before = structuredClone({ court: g.court, players: g.players }) as Game;
+      g.apply(c);
+      const x = crossing(before, g, d.seat, c);
+      if (!x) continue;
+      seen[c.kind] = (seen[c.kind] ?? 0) + 1;
+      assert.equal("resource" in x.piece, c.kind === "tax" || c.kind === "steal");
+      if ("card" in x.piece) assert.ok(g.players[d.seat].guild.includes(x.piece.card));
+      if (c.kind === "steal" && "resource" in x.piece) assert.equal(x.piece.resource, before.players[c.from].slots[c.slot]);
+    }
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ["influence", "secure", "steal", "tax"]);
+});
+
+test("a taken card crosses to its new owner", () => {
+  const g = new Game({ players: 3, rng: mulberry32(1) });
+  const card = g.court.find((x) => x.card.id.startsWith("BC"))!.card;
+  g.players[1].guild.push(card);
+  const before = structuredClone({ court: g.court, players: g.players }) as Game;
+  g.players[0].guild.push(g.players[1].guild.pop()!);
+  assert.deepEqual(crossing(before, g, 0, { kind: "take", from: 1, card: 0 }), { from: `guild ${card.id}`, to: `guild ${card.id}`, piece: { card } });
 });

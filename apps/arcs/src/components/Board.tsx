@@ -25,6 +25,7 @@ import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
+import { courtAt, crossing, guildAt, resourceAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
@@ -286,9 +287,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
   // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
-  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null; before: Game; move: Move | null; spots: Record<string, number[]> } | null>(null);
+  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(null);
   const advance = (p: Pick) => {
-    setStepped(calm ? null : { n: at + 1, from: dealt(p)?.getBoundingClientRect() ?? null, before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow() });
+    setStepped(calm ? null : { n: at + 1, from: onScreen(dealt(p)), before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow(), pick: p, ends: endsNow() });
     setShown(at + 1);
   };
   const stepOn = useEffectEvent(advance);
@@ -517,6 +518,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           </Canvas>
         </div>
       </div>
+      {arrived && <Crossing key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} />}
       {feedback && place && (
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
@@ -1198,7 +1200,7 @@ function Seats({
                   {p.hand.some((c) => c.mandate) && <span style={{ color: SEATS[p.seat] }}>M</span>}
                 </span>
                 {(["ship", p.leader === "LEAD17" ? "city" : "starport", "agent"] as const).map((kind) => (
-                  <span key={kind} className="count" data-tip={`${count(p[SUPPLY[kind]], kind)} left in supply`}>
+                  <span key={kind} className="count" data-end={kind === "agent" ? supplyOf(p.seat) : undefined} data-tip={`${count(p[SUPPLY[kind]], kind)} left in supply`}>
                     {kind === "starport" || kind === "city" ? <Building kind={kind} color={SEATS[p.seat]} className="size-3.5" /> : <Icon name={kind} color={SEATS[p.seat]} field={SEATS[p.seat]} className="size-3.5" />}
                     {p[SUPPLY[kind]]}
                   </span>
@@ -1237,7 +1239,7 @@ function Seats({
               {p.guild.length > 0 && (
                 <div className="mt-1 text-xs opacity-75">
                   {p.guild.map((c, i) => (
-                    <span key={c.id}>
+                    <span key={c.id} data-end={guildAt(c.id)}>
                       {i > 0 && ", "}
                       <CourtName name={c.name} />
                       <Kept game={game} id={c.id} />
@@ -1586,7 +1588,7 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
       ))}
       {p.slots.slice(0, 6).map((r, i) =>
         r ? (
-          <g key={i}>
+          <g key={i} data-end={resourceAt(seat, i)}>
             <Resource r={r} x={col(i) + 2} y={16} width={20} height={20} />
             {spend
               .filter((o) => o.slot === i)
@@ -2209,7 +2211,7 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           const attached = game instanceof Campaign ? game.attachments.filter((a) => a.under === card) : [];
           return (
             <li key={i} className="flex min-w-0 flex-col gap-1 text-xs" style={peeks ? { paddingTop: `${1.1 * peeks}em` } : undefined}>
-              <div className="relative">
+              <div className="relative" data-end={courtAt(card.id)}>
                 {/* attached cards peek out above the card they're under, the way a union shows on a played card */}
                 {attached.map(({ card: a }, k) => {
                   const { image: src, text } = printed(game, a);
@@ -2283,6 +2285,63 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
         </p>
       )}
     </section>
+  );
+}
+
+/** Where `e` is, or null when it's off the screen or scrolled out of its column. */
+function onScreen(e: Element | null) {
+  if (!e) return null;
+  const r = e.getBoundingClientRect();
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  const holds = (b: { left: number; right: number; top: number; bottom: number }) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+  if (!r.width || !holds({ left: 0, top: 0, right: innerWidth, bottom: innerHeight })) return null;
+  for (let up = e.parentElement; up && up !== document.body; up = up.parentElement) if (getComputedStyle(up).overflowY !== "visible" && !holds(up.getBoundingClientRect())) return null;
+  return r;
+}
+
+const endOf = (e: HTMLElement | SVGElement) => e.dataset.end ?? e.dataset.spot!;
+
+/** Every place on the screen that a piece can cross from. */
+const endsNow = () =>
+  Object.fromEntries(
+    [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end], [data-spot^=slot]")].flatMap((e) => {
+      const r = onScreen(e);
+      return r ? [[endOf(e), r]] : [];
+    }),
+  );
+
+/** The piece a pick carried across the page, over everything else. Its place stays empty until it lands. */
+function Crossing({ before, game, pick, ends }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cross] = useState(() => crossing(before, game, pick.seat, pick.choice));
+  const fly = useEffectEvent(() => {
+    const from = cross && ends[cross.from];
+    const place = cross && [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end]")].find((e) => endOf(e) === cross.to);
+    const to = onScreen(place ?? null);
+    if (!from || !to || !ref.current) return;
+    const own = ref.current.getBoundingClientRect();
+    const at = (r: DOMRect, scale: number) => `translate(${r.x + r.width / 2 - own.width / 2}px, ${r.y + r.height / 2 - own.height / 2}px) scale(${scale})`;
+    const card = "card" in cross.piece;
+    const timing = { duration: 350, easing: "ease-in-out" };
+    const moves = [ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : 1)], opacity: [1, 1] }, timing)];
+    if (!("agent" in cross.piece)) moves.push(place!.animate({ opacity: [0, 0] }, timing));
+    return () => moves.forEach((m) => m.cancel());
+  });
+  useLayoutEffect(() => fly(), []);
+  if (!cross) return null;
+  const { piece } = cross;
+  const image = "card" in piece ? printed(game, piece.card).image : undefined;
+  return createPortal(
+    <div ref={ref} className="pointer-events-none fixed top-0 left-0 z-50 opacity-0" aria-hidden data-crossing>
+      {"agent" in piece ? (
+        <Icon name="agent" color={SEATS[piece.agent]} field={SEATS[piece.agent]} className="size-6" />
+      ) : "resource" in piece ? (
+        <Resource r={piece.resource} width={24} height={24} />
+      ) : (
+        image && <img src={image} alt="" className="w-24 rounded-[6%/4.3%]" />
+      )}
+    </div>,
+    document.body,
   );
 }
 

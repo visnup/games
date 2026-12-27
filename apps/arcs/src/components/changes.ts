@@ -1,4 +1,5 @@
-import type { Game } from "../game.ts";
+import type { Choice, Game, Player } from "../game.ts";
+import type { Resource } from "../map.ts";
 import type { Move } from "./moving.ts";
 
 /** What a pick did to one spot on the map: a building's slot, or a seat's ships in a system. */
@@ -32,4 +33,31 @@ export function changes(before: Game, after: Game, move: Move | null): Change[] 
     }
   }
   return out.length > MOST ? [] : out;
+}
+
+/** The places on the page that a piece crosses between, beside the map's building slots. */
+export const supplyOf = (seat: number) => `agents ${seat}`;
+export const courtAt = (id: string) => `court ${id}`;
+export const guildAt = (id: string) => `guild ${id}`;
+export const resourceAt = (seat: number, slot: number) => `resource ${seat} ${slot}`;
+
+type Crossing = { from: string; to: string; piece: { agent: number } | { resource: Resource } | { card: Player["guild"][number] } };
+
+/** What `seat`'s pick carried across the page: an agent to the Court, a card to its new owner, or a resource to a slot. */
+export function crossing(before: Game, after: Game, seat: number, c: Choice): Crossing | null {
+  if (c.kind === "influence") {
+    const [a, b] = [before.court[c.card], after.court[c.card]];
+    return a && a.card.id === b?.card.id && b.agents[seat] > a.agents[seat] ? { from: supplyOf(seat), to: courtAt(b.card.id), piece: { agent: seat } } : null;
+  }
+  const [p, q] = [before.players[seat], after.players[seat]];
+  if (c.kind === "secure" || c.kind === "take") {
+    const from = c.kind === "take" ? before.players[c.from].guild : before.court.map((x) => x.card);
+    const card = q.guild.find((x) => from.some((y) => y.id === x.id) && !p.guild.some((y) => y.id === x.id));
+    return card ? { from: (c.kind === "take" ? guildAt : courtAt)(card.id), to: guildAt(card.id), piece: { card } } : null;
+  }
+  if (c.kind === "tax" || c.kind === "steal") {
+    const slot = q.slots.findIndex((r, i) => r && !p.slots[i]);
+    return slot < 0 ? null : { from: c.kind === "tax" ? slotAt(c.system, c.slot) : resourceAt(c.from, c.slot), to: resourceAt(seat, slot), piece: { resource: q.slots[slot]! } };
+  }
+  return null;
 }
