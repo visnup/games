@@ -696,7 +696,7 @@ export function Map({
                 d={wedge(s, planet ? 2 * RIM : undefined)}
                 className={`pointer-events-none ${picked.includes(sys) ? "" : "animate-pulse"}`}
                 fill={`url(#${picked.includes(sys) ? "picked" : "lit"})`}
-                fillOpacity={0.25}
+                fillOpacity={picked.includes(sys) ? 0.25 : 0.15}
               />
             )}
             {game.battle?.system === sys && (
@@ -758,7 +758,7 @@ export function Map({
         <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
           <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} fill="transparent" />
           {(lit.has(TWISTED) || picked.includes(TWISTED)) && (
-            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/25"}`} />
+            <path d={`M${ring(HOLE, 0, 360).join("L")}Z`} className={`pointer-events-none ${picked.includes(TWISTED) ? "fill-white/25" : "animate-pulse fill-accent/15"}`} />
           )}
           <text textAnchor="middle" className="pointer-events-none fill-white/70 text-[11px]">
             <tspan x={0} y={-28}>

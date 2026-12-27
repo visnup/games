@@ -36,27 +36,7 @@ import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
-import {
-  AmbitionIcon,
-  Building,
-  cardImage,
-  Chevron,
-  Pieces,
-  CourtName,
-  CourtSuit,
-  fateImage,
-  Icon,
-  kitImage,
-  Initiative,
-  NextInitiative,
-  KeyIcon,
-  objectiveImage,
-  Piece,
-  Pip,
-  Resource,
-  Token,
-  WithIcons,
-} from "./Resource";
+import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
 
 type Saved = Doc<"games"> & { log: number[]; engines: Stretch[] };
 type Told = { out: Pick[]; starts: globalThis.Map<number, number[]>; at: { chapter: number; hand: number }; end: Game };
@@ -1134,7 +1114,7 @@ function Seats({
       {rotated
         .filter((p) => !only || (p.seat === you) === (only === "you"))
         .map((p) => (
-          <div key={p.seat} className="grid min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-2">
+          <div key={p.seat} className="grid min-h-[7.54rem] min-[640px]:min-h-[7.04rem] min-[640px]:grid-cols-[17.5rem_auto] min-[640px]:justify-start min-[640px]:gap-x-1">
             <section className={`seat pointer-events-auto col-start-1 row-start-1 text-sm max-[640px]:pr-20 ${turn === p.seat ? "current" : ""}`} style={{ ["--glow" as string]: SEATS[p.seat] }}>
               <div className="flex items-baseline gap-2">
                 <b className="flex min-w-0 items-baseline">
@@ -1154,7 +1134,6 @@ function Seats({
                       Take seat
                     </button>
                   )}
-                  {game.initiative === p.seat && <Initiative className="ml-1 size-4 shrink-0 self-center" />}
                 </b>
                 {p.outrage.length > 0 && (
                   <span className="ml-2 shrink-0 text-xs whitespace-nowrap">
@@ -1178,7 +1157,8 @@ function Seats({
                     })}
                   </span>
                 )}
-                <span className="font-numbers ml-auto text-lg leading-none" title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
+                {game.initiative === p.seat && <Initiative className="ml-auto size-4 shrink-0 self-center" />}
+                <span className={`font-numbers text-lg leading-none ${game.initiative === p.seat ? "" : "ml-auto"}`} title={game instanceof Campaign ? "Power" : `Power, of ${TARGET[game.n]} to win`}>
                   {p.power}
                 </span>
               </div>
@@ -1733,8 +1713,8 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
     ...(game instanceof Campaign && game.tucked === seat ? [{ card: { id: "AID01B" }, seat, text: "Imperial Council Decided", caption: `Tucked under ${who(seat)}’s card until the round ends` }] : []),
   ];
   return (
-    <div className="pointer-events-auto z-10 col-start-1 row-start-1 mt-0.5 w-max self-start justify-self-end max-[640px]:m-2 min-[640px]:col-start-2">
-      <div className="relative mt-5">
+    <div className="pointer-events-auto z-10 col-start-1 row-start-1 w-max self-start justify-self-end max-[640px]:mx-2 max-[640px]:mb-2 min-[640px]:col-start-2">
+      <div className="relative mt-6.75">
         {extra.map((_, i) => (
           <div key={i} className="card back absolute top-1 left-2" />
         ))}
@@ -1744,15 +1724,15 @@ function Played({ game, seat, who, pass, choose }: { game: Game; seat: number; w
             src={cardImage(u.card)}
             alt={u.text}
             className="card absolute left-0 object-cover"
-            style={{ top: `${-1.4 * (1 - i / under.length)}em`, outline: `2px solid ${SEATS[u.seat]}` }}
+            style={{ top: `${-Math.min(1.4 * (under.length - i), 2 * (1 - i / under.length))}em`, outline: `2px solid ${SEATS[u.seat]}` }}
             data-tip={u.text}
             data-caption={u.caption}
             data-card={cardImage(u.card)}
           />
         ))}
         {seat === next && (
-          <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1">
-            <NextInitiative className="size-4" />
+          <span className="absolute -top-4.25 left-1/2 -translate-x-1/2 rounded-full bg-(--table)/70 px-1" data-tip="Takes the initiative next">
+            <Initiative color="#aaa" className="size-4" />
           </span>
         )}
         <div className="relative">

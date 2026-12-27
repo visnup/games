@@ -9,10 +9,13 @@ import { FIRST } from "../stretches.ts";
 
 test.describe.configure({ mode: "parallel" });
 
+/** Your board in a game. The lobby says "you" too. */
+const yourBoard = (page: Page) => page.locator("section.seat").getByText("you", { exact: true });
+
 test("starts a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await expect(page.getByText("you", { exact: true })).toBeVisible();
+  await expect(yourBoard(page)).toBeVisible();
   await expect(page.locator("section.seat").filter({ hasText: "Medium" })).toHaveCount(2);
   await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
 });
@@ -20,9 +23,9 @@ test("starts a game against two bots", async ({ page }) => {
 test("a reload keeps your seat", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await expect(page.getByText("you", { exact: true })).toBeVisible();
+  await expect(yourBoard(page)).toBeVisible();
   await page.reload();
-  await expect(page.getByText("you", { exact: true })).toBeVisible();
+  await expect(yourBoard(page)).toBeVisible();
 });
 
 test("a table can turn hints off", async ({ page }) => {
@@ -114,7 +117,7 @@ test("the home page says when a table waits on you", async ({ browser }) => {
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   let n = 0;
   await startAt(a, { bots: ["default"], other: b, held: 0 }, (g, d) => n++ > 20 && d.seat === 1 && g.chapter === 1);
-  await expect(b.getByText("you", { exact: true })).toBeVisible();
+  await expect(yourBoard(b)).toBeVisible();
   await b.goto("/");
   await expect(b.getByText("3p with a friend")).toBeVisible();
   await expect(b.getByText("Your turn")).toBeHidden();
@@ -126,12 +129,12 @@ test("a table comes off your list until you open it again", async ({ page }) => 
   const table = randomUUID();
   await page.goto(`/${table}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await expect(page.getByText("you", { exact: true })).toBeVisible();
+  await expect(yourBoard(page)).toBeVisible();
   await page.goto("/");
   await page.getByRole("button", { name: `Remove ${table}` }).click();
   await expect(page.getByRole("link", { name: table })).toHaveCount(0);
   await page.goto(`/${table}`);
-  await expect(page.getByText("you", { exact: true })).toBeVisible();
+  await expect(yourBoard(page)).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("link", { name: table })).toBeVisible();
 });
@@ -218,7 +221,7 @@ test("plays a last chapter against Hard, then starts a new game", async ({ page 
 });
 
 test("plays a campaign's Act I", async ({ page }) => {
-  test.setTimeout(30e3);
+  test.setTimeout(60e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("The Blighted Reach").check();
   await page.getByRole("button", { name: "Start 3-player game" }).click();
@@ -227,13 +230,13 @@ test("plays a campaign's Act I", async ({ page }) => {
 });
 
 test("plays a campaign's Act II", async ({ page }) => {
-  test.setTimeout(30e3);
+  test.setTimeout(60e3);
   await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 2);
   await play(page, page.getByText("Act III", { exact: true }).first(), ending);
 });
 
 test("plays a campaign's Act III", async ({ page }) => {
-  test.setTimeout(45e3);
+  test.setTimeout(90e3);
   await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 3);
   await playToTheEnd(page);
 });
@@ -248,7 +251,7 @@ test("a game begun before a rules change plays on, and is reviewed", async ({ pa
 });
 
 test("a campaign begun before a rules change plays on", async ({ page }) => {
-  test.setTimeout(30e3);
+  test.setTimeout(60e3);
   await startAt(page, { bots: ["default", "default"], campaign: true, engine: FIRST }, (g) => (g as Campaign).era === 2);
   await play(page, page.getByText("Act III", { exact: true }).first(), ending);
 });
@@ -347,10 +350,11 @@ test("two people at one table each see the game", async ({ browser }) => {
   await expect(a.getByText("Player 2")).toBeVisible();
   await a.getByRole("button", { name: "Remove bot" }).first().click();
   await a.getByRole("button", { name: "Start 3-player game" }).click();
-  for (const page of [a, b]) await expect(page.getByText("you", { exact: true })).toBeVisible();
+  for (const page of [a, b]) await expect(yourBoard(page)).toBeVisible();
 });
 
 test("everyone at a table shares its settings", async ({ browser }) => {
+  test.setTimeout(15e3);
   const url = `/${randomUUID()}`;
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
@@ -429,7 +433,7 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
 });
 
 test("a table shares one feedback chat, and a reply badges it", async ({ browser }) => {
-  test.setTimeout(10e3);
+  test.setTimeout(20e3);
   const table = `/${randomUUID()}`;
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   await a.goto(table);

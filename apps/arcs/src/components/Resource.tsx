@@ -269,15 +269,6 @@ export function WithIcons({ text, color }: { text: string; color?: string }) {
 /** The initiative: a crown, like a chess queen's. */
 export const Initiative = (props: SVGProps<SVGSVGElement>) => <Icon name="initiative" color="#f2b134" {...props} />;
 
-/** The crown in dashes: who takes the initiative next. */
-export const NextInitiative = (props: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 256 256" fill="none" stroke="#f2b134" strokeWidth={18} strokeDasharray="30 20" strokeLinejoin="round" role="img" aria-label="Next initiative" {...props}>
-    <title>Takes the initiative next</title>
-    <path d={ICONS.initiative[0]} />
-    <path d="M56,80a20,20,0,1,0-40,0a20,20,0,1,0,40,0ZM148,52a20,20,0,1,0-40,0a20,20,0,1,0,40,0ZM240,80a20,20,0,1,0-40,0a20,20,0,1,0,40,0Z" strokeDasharray="none" />
-  </svg>
-);
-
 /** Past the lines a third of the way along each side from each corner of the triangle (50,10), (92,84), (8,84). */
 const CORNERS = (() => {
   const v = [
