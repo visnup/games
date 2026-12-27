@@ -13,7 +13,7 @@ Checked on 2026-12-26 against the Kickstarter's 14 updates and the PDFs in `buri
 | Lost Vaults & Fated Leaders 2     | 2026-07    | Court deck, artifacts, windfalls, special systems, 12 leaders     | Kit Three replaces it                                                                                                                                                                                                             |
 | Lost Vaults & Fated Leaders 3     | 2026-09    | Court deck, artifacts, leaders, Reach Politics and Reach Features | The Court deck (`src/vaults.ts`), the artifacts and leaders (`src/artifacts.ts`), Reach Politics (`src/politics.ts`), and the Reach Features (`src/features.ts`) are in, as lobby options. The transcript is `rules/kit-three.md` |
 | Campaign Kit One, core and tweaks | 2026-11    | New Vox, Council, titles, policies, aids, and tweaks to 11 Fates  | In the engine, off by default                                                                                                                                                                                                     |
-| Campaign Kit One, 7 new Fates     | 2026-11    | 2 A Fates, 3 B Fates, 2 C Fates                                   | In the engine. The lobby offers it as a beta. The transcript is `rules/kit-one.md`                                                                                                                                                |
+| Campaign Kit One, 7 new Fates     | 2026-11    | 2 A Fates, 3 B Fates, 2 C Fates                                   | In the engine. The lobby offers it, off by default. The transcript is `rules/kit-one.md`                                                                                                                                          |
 | A second campaign kit             | early 2027 | The other 5 new Fates                                             | Not out yet                                                                                                                                                                                                                       |
 
 That the newest kit replaces the older ones is our reading: each reuses the same card names and ids with new words.
@@ -24,12 +24,12 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 
 ## Kit Three, for the base game
 
-- **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup. The lobby's "Leaders & Lore" menu lists Off, Original and New (beta).
-- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby's "Court deck" menu lists Original and New (beta). The kit's sheets title it "New Court Deck".
+- **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup. The lobby's "Leaders & Lore" menu lists Off, Original and New.
+- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby's "Court deck" menu lists Original and New. The kit's sheets title it "New Court Deck".
 - **Artifacts,** 11.
 - **Leaders,** 10: the Imperator, Poet, Scavenger, Oracle, Brainbox, Schemer, Lightbringer, Firebrand, Edenlord and Profiteer. The last four are the Fated Leaders (`ZEALOTS`). Each brings a piece of a Fate: the Lightbringer the Believer's Faithful cards, the Firebrand the Partisan's Seizing, the Edenlord the Naturalist's Edenguard, and the Profiteer the Magnate's Weapon Cartel.
-- **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule. The lobby's "Politics (beta)" menu lists Off, Random and the six.
-- **Reach Features,** 4: the Current, the Psionic Storm, Lost Vaults and the Void. They change the map. The lobby's "Map feature (beta)" menu lists Off, Random and each by name.
+- **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule. The lobby's "Politics" menu lists Off, Random and the six.
+- **Reach Features,** 4: the Current, the Psionic Storm, Lost Vaults and the Void. They change the map. The lobby's "Map feature" menu lists Off, Random and each by name.
 
 ## Campaign Kit One's new Fates
 

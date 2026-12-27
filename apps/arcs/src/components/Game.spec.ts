@@ -359,7 +359,7 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
   await a.getByRole("group", { name: "Bot level" }).first().getByRole("button", { name: "Hard" }).click();
-  await a.getByLabel("Leaders & Lore").selectOption("New (beta)");
+  await a.getByLabel("Leaders & Lore").selectOption("New");
   await expect(a.getByLabel("Hint button")).toBeChecked();
   await b.goto(url);
   await expect(a.getByLabel("Hint button")).not.toBeChecked();
@@ -389,14 +389,14 @@ test("everyone at a table shares its settings", async ({ browser }) => {
 
 test("the new Court deck deals its own cards", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
-  await page.getByLabel("Court deck").selectOption("New (beta)");
+  await page.getByLabel("Court deck").selectOption("New");
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.locator('img[src^="/kit/KC"]')).toHaveCount(4);
 });
 
 test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
-  await page.getByLabel("Leaders & Lore").selectOption("New (beta)");
+  await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.getByText(/Your artifact is/)).toBeVisible();
   const leaders = page.locator(".option");
