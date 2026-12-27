@@ -155,6 +155,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   asking: ["Cordial Politics: who answers first?", ""],
   bribe: (t, _, who) => [`Cordial Politics: ${who(t.by)} takes ${t.n === 1 ? "your agent" : `your ${t.n} agents`}`, "Give nothing"],
   connected: ["Connected", ""],
+  unearthed: (t) => [t.hit ? "Unearth: the die destroys the Vault" : "Unearth: the die misses the Vault", "Keep the roll"],
   captives: ["Return Captives", "Return no more Captives"],
   declare: ["Declare an ambition?", "Declare nothing"],
   farseers: ["Farseers", "Swap nothing"],
@@ -375,6 +376,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   settle: [/^Place a (.*) at (.*)$/, "Place at $2", "$1"],
   shed: /^(Discard) (.*)$/,
   shift: /^(Shift from .* to) (.*)$/,
+  unearth: /^(Unearth .* at) (.*)$/,
   shelf: /^(Put it under) (.*)$/,
   slip: /^(Take|Give .*? my) (.*)$/,
   smite: /^(Destroy the damaged ships at) (.*)$/,
@@ -458,7 +460,7 @@ export const asks = (g: Game, who: (s: number) => string) => words(g, who)?.[0];
 export function describe(g: Game, seat: number, c: Choice, who = (s: number) => `seat ${s + 1}`): string {
   const k = "rolled" in g ? (g as Campaign) : null;
   const at = (s: number) => place(s, g);
-  const whom = (s: number) => (s < g.players.length ? who(s) : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
+  const whom = (s: number) => (s < g.players.length ? who(s) : g.ownerless(s) ? "the Vaults" : ["the Empire", "the Blight", "the Free States"][s - g.players.length]);
   switch (c.kind) {
     case "lead":
       return `Lead ${cardName(c.card)}${c.declare ? `, declaring ${c.declare}` : ""}`;
@@ -473,7 +475,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "tax": {
       const owner = g.buildings[c.system][c.slot]?.owner;
       const r = c.as ?? g.planet(c.system);
-      const whose = owner === undefined ? "an empty slot" : `${owner === seat ? "my" : "a Rival's"} city`;
+      if (c.slot < 0) return `Tax the Psionic Storm at ${at(c.system)}${g.supply.psionic ? "" : " (supply empty)"}`;
+      const whose = owner === undefined ? "an empty slot" : g.ownerless(owner) ? "the Vault" : `${owner === seat ? "my" : "a Rival's"} city`;
       return `Tax ${whose} at ${at(c.system)}${c.loyal ? " like it's Loyal" : ""}${c.as ? ` for ${c.as}` : r ? "" : " for nothing"}${!r || g.supply[r] ? "" : " (supply empty)"}`;
     }
     case "build":
@@ -482,7 +485,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}${c.slot === undefined ? "" : ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
-      return `Annex ${whom(b.owner)}'s ${b.kind} at ${at(c.system)}`;
+      return `Annex ${g.ownerless(b.owner) ? "the Vault" : `${whom(b.owner)}'s ${b.kind}`} at ${at(c.system)}`;
     }
     case "guide":
       return c.owner === undefined ? `Guide ships between ${at(c.from)} and ${at(c.to)}` : `Guide ${ships({ fresh: c.fresh!, damaged: c.damaged! }) || "no ships"} of ${whom(c.owner)} from ${at(c.from)} to ${at(c.to)}`;
@@ -517,6 +520,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "titles":
       return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
     case "hit": {
+      if (c.vault || (g.battle && g.stack.at(-1)?.t === "hits" && (g.stack.at(-1) as { on?: string }).on !== "attacker" && g.ownerless(g.battle.defender))) return `Hit a ${c.target.replace("city", "Vault")}`;
       const up = c.target.match(/^(judged )?flagship (\d)$/);
       return up ? `Hit the ${UPGRADES[+up[2]]} on ${up[1] ? "the Judge's" : "the"} Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
     }
@@ -660,7 +664,10 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "trade":
       return `Trade ${c.give} at ${at(c.system)}`;
     case "reroll":
+      if (g.stack.at(-1)?.t === "unearthed") return "Reroll the die";
       return c.hits || c.blanks ? `Reroll ${c.hits} hits and ${c.blanks} blanks` : "Don't reroll";
+    case "unearth":
+      return `Unearth ${g.feature!.row!.length ? "an artifact" : "nothing"} at ${at(c.system)}`;
     case "manufacture":
       return "Manufacture: gain 1 material";
     case "synthesize":
@@ -699,7 +706,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "prune":
       return `Prune my ${g.buildings[c.system][c.slot]?.kind} at ${at(c.system)}`;
     case "rifles":
-      return `Fire rifles from ${at(c.system)} at ${who(c.defender)} in ${at(c.target)}`;
+      return `Fire rifles from ${at(c.system)} at ${whom(c.defender)} in ${at(c.target)}`;
     case "torpedo": {
       const faces = c.raid ? ["intercept key key", "self key", "self building", "", "building key", "intercept"] : ["intercept hit", "self hit hit", "self hit", "", "hit hit", "blank"];
       const rerolls = c.dice.flatMap((k, f) => (k ? [`${k} ${faces[f]}`] : []));
@@ -1160,6 +1167,7 @@ export function say(line: string, who: (seat: number) => string, kit = false): s
     .replace(/ (peeks at|asks) (\d)(.*)/, (_, verb, seat, rest) => ` ${verb} ${who(+seat)}${rest.replace(/ (\d)$/, " a $1")}`)
     .replace(/ reveals (\d)([A-Z][a-z]+)$/, (_, number, suit) => ` reveals ${number} ${SUITS.find((s) => label({ suit: s, number: 1, pips: 1 }).endsWith(suit))}`)
     .replace(/agent of (\d)/, (_, seat) => `agent of ${who(+seat)}`)
+    .replace(/the Vaults's city/, "the Vault")
     .replace(/the Blight's (fresh|damaged) ship/, "$1 Blight")
     .replace(/ repairs (.+) at /, (_, piece) => ` repairs ${REPAIRS[piece] ?? `a ${piece}`} at `)
     .replace(/ copy$/, " copies")

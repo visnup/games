@@ -468,6 +468,27 @@ A game made with `politics` plays with one of Lost Vaults & Fated Leaders' 6 Pol
 - **Pragmatic and "When Revealed".** Tax Riots happens once, when it's revealed on top of the deck. It doesn't happen again on entering the Court ("draw" isn't "reveal"). "While in the Court" waits until it's there.
 - **Conniving.** Shift costs a Move. Adjacent is side by side, with no wrap. It contains an influence, so the Noble's Influential applies to it.
 
+## Reach Features
+
+A game made with `feature` plays with one of Lost Vaults & Fated Leaders' Reach Features (`src/features.ts`): the Current, the Psionic Storm, or Lost Vaults. The judges ruled on 11 questions about them on 2026-12-26. The kit has no FAQ, so these are readings of the cards against the rulebook. `src/features.test.ts` has the rulings' tests.
+
+- **Cleanup.** The Current and the Storm act after scoring and its effects, before the game can end. Their moves aren't the Move action, so no card reacts to them.
+- **The Current.** A damaged ship that just reached its gate moves on with the rest ("then move all ships in gates"). Every gate's ships move at once, one gate each. An out-of-play gate is skipped, since its path marker joins its neighbors.
+- **The Storm's tax.** It takes any Loyal ship there, damaged ones included ("Players with ships"). It costs a Tax and captures nobody. Each player may do it once on their own turn, even with no Psionic left to gain.
+- **The Storm's cleanup.** The roll is compared with the supply before players discard. It hits each ship in the gate and its three planets once. Destroyed ships go home, and nobody takes Trophies. No player rolls, so Empath's Vision can't reroll it.
+- **The Storm's discard.** It takes Psionic from resource slots, Ancient Holdings' included. It leaves Guild cards and Jade Box, whose resources "cannot be removed".
+- **A Vault is a city that is neither Loyal nor Rival.** It fills its building slot. Taxing it captures nobody. Nobody can repair it.
+- **Which cards reach a Vault.** "Any city", "a city" and "all cities" do: Annex, Summon, Empath's Bond, Ruthless, Mythic, Pillager Gang and Tax Riots. "Rival city" doesn't: Inspiring, Trade and Brainwasher. Song of Freedom doesn't, since a Vault has no player board to return to.
+- **Battle.** The Vaults can defend alone, and Fire Rifles can target them. When a player defends, every Vault in the system joins their defending pieces. The attacker picks what each hit lands on. A Vault is a defending building, so raid dice are allowed. A destroyed Vault is a Trophy and provokes Outrage. It ransacks the defending player, or nobody when the Vaults defend alone.
+- **Outside battle.** A Vault that Unearth or Ruthless destroys provokes Outrage and is no Trophy (4.7.1 needs "a Rival's pieces").
+- **Unearth.** It needs only control of a fresh Vault. The artifact comes before the die, and stays whatever the die shows. With no artifact left it still damages the Vault and rolls. Empath's Vision can reroll the die.
+
+Three choices are ours, since the kit doesn't say:
+
+- "Planets with no players" are the ones the setup card gives nobody.
+- Each of those planets gets a Vault: 6 at 2 and 3 players, 7 at 4, and 8 at 5. The kit prints 6 tokens.
+- With the new Leaders & Lore, players' own artifacts come first. At 5 players that leaves 6 artifacts for 8 Vaults.
+
 ## The 2026-12-15 rules audit
 
 The 2026-12-15 rules audit added these readings. Nobody has confirmed them:

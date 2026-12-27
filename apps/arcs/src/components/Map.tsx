@@ -607,7 +607,7 @@ export function Map({
                   gate,
                   fixed,
                   fleets: ships.map((f) => f.map(({ icon, k }) => ({ icon, k }))),
-                  tokens: marks.map((t, i) => ({ wide: !!t.src, near: gate ? corners(i) : [at(s, 0.12)] })),
+                  tokens: marks.map((t, i) => ({ wide: !!t.src && !t.small, near: gate ? corners(i) : [at(s, 0.12)] })),
                   near: planet ? planet.middle : near,
                   seed: s,
                 },
@@ -732,6 +732,11 @@ export function Map({
           </g>
         );
       })}
+      {game.feature?.way && (
+        <image href={`/tokens/${game.feature.way > 0 ? "current" : "counter"}.webp`} x={-24} y={-24} width={48} height={48} style={{ clipPath: "inset(0 round 12%)" }}>
+          <title>{`The Current: in cleanup, ships in gates move one gate ${game.feature.way > 0 ? "clockwise" : "counterclockwise"}`}</title>
+        </image>
+      )}
       {game.fresh.length > TWISTED && (
         // the center's hole is the Twisted Passage: its name and the event die's symbol, with its ships below
         <g className="cursor-pointer" data-system={name(TWISTED)} onClick={() => onPick(TWISTED)}>
@@ -838,7 +843,7 @@ const jitter = (key: string) => {
 };
 
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
-type Token = { title: string; cell?: number; back?: boolean; src?: string; faded?: boolean; agents?: number[]; letter?: string; color?: string };
+type Token = { title: string; cell?: number; back?: boolean; src?: string; /** Whether its image is as big as a round token. */ small?: boolean; faded?: boolean; agents?: number[]; letter?: string; color?: string };
 const SHEET = 822;
 const CELL = SHEET / 6;
 /** Sizes in arcs-ttpg's units, scaled by its city (2.51 across): round tokens are 2.7 across, and the Passage 4.5 by 2.5. */
@@ -857,7 +862,8 @@ const starts = (game: Game, s: number, who: (s: number) => string): Token[] =>
 
 /** A campaign's tokens in `s`. Face-down Rumors, Sleeping Golems and damaged Banners and Bunkers show their backs. */
 function tokens(game: Game, s: number, seat: number, who: (s: number) => string): Token[] {
-  if (!(game instanceof Campaign)) return starts(game, s, who);
+  if (!(game instanceof Campaign))
+    return game.feature?.gate === s ? [{ title: "Psionic Storm: anyone with ships here may tax 1 psionic a turn", src: "/tokens/storm.webp", small: true }, ...starts(game, s, who)] : starts(game, s, who);
   const each = (list: number[], token: Token) => list.filter((x) => x === s).map(() => token);
   const says = { false: 13, symbol: 14, cluster: 15 };
   return [
@@ -899,7 +905,7 @@ function tokens(game: Game, s: number, seat: number, who: (s: number) => string)
 
 /** A token's box around its center, at its table size. */
 const tokenBox = (t: Token) => {
-  const [w, h] = t.src ? PASSAGE : [ROUND, ROUND];
+  const [w, h] = t.src && !t.small ? PASSAGE : [ROUND, ROUND];
   return [-w / 2, -h / 2, w / 2, h / 2];
 };
 

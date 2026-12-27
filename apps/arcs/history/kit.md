@@ -48,3 +48,18 @@
     Medium has the first and the fourth. It takes Pragmatic's other card when that is worth more. I dropped the last two.
 
   - Online Hard won all 215 games at 3 players against two Mediums, 33 to 40 with each card. The same script gave 33 of 34 in the base game.
+- 2026-12-26, three Reach Features: the Current, the Psionic Storm and Lost Vaults. 11 rulings settled how they read, and none needed the user. About 36,000 random and mostly-Medium games at 2 to 5 players, some with Politics, either Court deck and either Leaders & Lore, kept every ship accounted for. No supply went negative, and no Vault or artifact appeared from nowhere. The first run found two crashes: cleanup ran the Storm's rule in a Lost Vaults game, and an attacker's ship that a Vault's defense destroyed had no Trophies box to go to. `bench.ts`'s hashes of games without a Feature didn't change.
+  - Medium's rules for Lost Vaults, one player with the rule against a table without it, about 28,000 games each at 4 players (±0.3):
+
+    | Rule                                                                  | 4    |
+    | --------------------------------------------------------------------- | ---- |
+    | Never battle the Vaults alone                                         | +3.9 |
+    | Battle them only while Warlord is declared                            | +2.1 |
+    | Unearth before building a city                                        | +2.4 |
+    | Unearth only when Outrage would cost nothing                          | +2.0 |
+    | Never battle them, and Unearth                                        | +7.6 |
+    | Never battle them, Unearth, and expect no Captive from taxing a Vault | +8.2 |
+
+    Medium plays the last one. Without its tax rule, the pair gains 6.2 points at 3 players and 8.8 at 2.
+
+  - The online Hard won 81 of 85 games against Mediums: 20 of 21 with the Current and 22 of 22 with the Storm at 3 players, and 17 of 17, 16 of 17 and 6 of 8 with Lost Vaults at 2, 3 and 4. Its search never changed the live game over 3,326 picks.

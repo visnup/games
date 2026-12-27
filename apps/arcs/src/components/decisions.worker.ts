@@ -4,7 +4,7 @@ import { replay, type Setup } from "../replay.ts";
 /** A decision `log` leads to in `setup`'s game, and the kinds of options it's here for. */
 export type Example = { setup: Setup; log: number[]; kinds: string[] };
 
-// Plays random games for `ms` from `batch`'s seeds, in the base game with either Court deck, campaigns and campaigns with the kit. Posts each decision with a kind of
+// Plays random games for `ms` from `batch`'s seeds, in the base game with either Court deck and a Reach Feature, campaigns and campaigns with the kit. Posts each decision with a kind of
 // option not seen yet, or with `kind`, 24 decisions that have it, at least 30 picks apart in a game.
 self.onmessage = ({ data: [kind, batch, ms] }: MessageEvent<[string | undefined, number, number]>) => {
   const seen = new Set<string>();
@@ -25,6 +25,7 @@ self.onmessage = ({ data: [kind, batch, ms] }: MessageEvent<[string | undefined,
       vaults: seed % 8 === 0,
       artifacts: seed % 8 === 4,
       politics: seed % 8 === 0 ? "random" : undefined,
+      feature: campaign ? undefined : "random",
       lores: 3,
       split: true,
       fixed: true,

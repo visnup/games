@@ -18,13 +18,14 @@ import { dice } from "../dice.ts";
 import { actName, asks, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, say, systems, unsaid } from "../describe.ts";
 import { CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { RESOURCES, type Resource as ResourceType, SYSTEMS } from "../map.ts";
+import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
 import { type Past, rerun } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { Map, MAP_SIZE, MapMenu } from "./Map";
-import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint } from "./seats";
+import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
 import { loadDice } from "./throw.ts";
@@ -165,12 +166,13 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
   // by value, since every update from the server brings new arrays
   const roster = JSON.stringify(saved.seats);
+  const { campaign } = saved;
   const who = useMemo(() => {
     const seats: Saved["seats"] = JSON.parse(roster);
     const people = seats.flatMap((x, i) => ("player" in x ? [i] : []));
     const unnamed = (s: number) => (people.length > 1 ? `Player ${people.indexOf(s) + 1}` : "Player");
-    return (s: number) => (s >= seats.length ? CAMPAIGN_NAMES[s - seats.length] : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : unnamed(s)));
-  }, [roster]);
+    return (s: number) => (s >= seats.length ? (campaign ? CAMPAIGN_NAMES[s - seats.length] : VAULTS_NAME) : ("name" in seats[s] && seats[s].name) || ("bot" in seats[s] ? SEAT_NAMES[s] : unnamed(s)));
+  }, [roster, campaign]);
   const bot = (s: number) => ("bot" in saved.seats[s] ? LEVELS[(saved.seats[s] as { bot: Level }).bot].name : null);
   // what each of `log`'s picks says, after the `before` of an earlier engine's
   const tell = (log: number[], before?: Told): Told => {
@@ -2087,7 +2089,8 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
 
 function Court({ game, decision, choose }: { game: Game; decision: Decision | null; choose: (i: number) => void }) {
   const picks = (decision?.options ?? []).flatMap((c, i) => (c.kind === "influence" || (c.kind === "secure" && c.instead === undefined) ? [{ card: c.card, kind: c.kind, i }] : []));
-  const politics = POLITICS.find((x) => x.id === game.politics);
+  const extras = [POLITICS.find((x) => x.id === game.politics), FEATURES.find((x) => x.id === game.feature?.id)];
+  const row = game.feature?.row ?? [];
   const top = game.shown ? printed(game, game.courtDeck[0]) : null;
   const cards = game.court.length + (top ? 1 : 0);
   const [discards, setDiscards] = useState(false);
@@ -2103,11 +2106,14 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
             </button>
           </>
         )}
-        {politics && (
-          <>
-            {" · "}
-            <CourtName name={politics.name} />
-          </>
+        {extras.map(
+          (x) =>
+            x && (
+              <Fragment key={x.id}>
+                {" · "}
+                <CourtName name={x.name} />
+              </Fragment>
+            ),
         )}
       </h2>
       {discards && (
@@ -2193,6 +2199,17 @@ function Court({ game, decision, choose }: { game: Game; decision: Decision | nu
           </li>
         )}
       </ul>
+      {row.length > 0 && (
+        <p className="m-0 mt-2 text-xs">
+          <span className="opacity-75">To unearth: </span>
+          {row.map((id, i) => (
+            <Fragment key={id}>
+              {i > 0 && ", "}
+              <CourtName name={cardTitle(id)} />
+            </Fragment>
+          ))}
+        </p>
+      )}
     </section>
   );
 }
@@ -2405,7 +2422,8 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
   const up = roll.intercept || roll.self;
   const side = (seat: number) => {
     const color = tint(game, seat);
-    const buildings = p.buildings.filter((b) => b?.owner === seat);
+    // the Vaults defend beside a player
+    const buildings = p.buildings.filter((b) => b && (b.owner === seat || (seat === defender && game.ownerless(b.owner))));
     return (
       <>
         <span className="truncate" style={{ color }}>
@@ -2419,7 +2437,7 @@ function Fight({ game, who, at }: { game: Game; who: (s: number) => string; at?:
             <Piece key={`d${i}`} kind={shape(game, seat, "broken")} color={color} className="size-4" />
           ))}
           {buildings.map((b, i) => (
-            <Building key={i} kind={b!.kind} color={color} damaged={b!.damaged} className="size-4" />
+            <Building key={i} kind={b!.kind} color={tint(game, b!.owner)} damaged={b!.damaged} className="size-4" />
           ))}
           {!p.fresh[seat] && !p.damaged[seat] && !buildings.length && <span className="opacity-50">nothing left</span>}
         </div>

@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import type { Example } from "../../../components/decisions.worker";
 import { type Picking, Prompt } from "../../../components/Prompt";
-import { CAMPAIGN_NAMES, SEAT_NAMES, SEATS } from "../../../components/seats";
+import { SEATS, seatName } from "../../../components/seats";
 import { replay } from "../../../replay.ts";
 
 /** The decision box for every kind of option that random games reach in 10 seconds. `?kind=build` shows 24 decisions with that kind. `?seed=2` plays other games. */
@@ -40,7 +40,7 @@ function Box({ setup, log, kinds, to }: Example & { to: (kind: string) => Compon
   const [picking, setPicking] = useState<Picking>({ at: null, to: null });
   const { game, decision } = useMemo(() => replay({ ...setup, bots: [] }, log), [setup, log]);
   if (!decision) return null;
-  const who = (s: number) => (s < game.n ? SEAT_NAMES[s] : CAMPAIGN_NAMES[s - game.n]);
+  const who = seatName(game);
   return (
     <figure className="m-0 mb-4 break-inside-avoid">
       <figcaption className="mb-1 flex flex-wrap gap-x-2 text-xs opacity-75">

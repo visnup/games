@@ -230,12 +230,11 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **Open conflicts.** [`docs/beyond-the-reach.md`](docs/beyond-the-reach.md) lists them. A ruling settles each before its card goes in.
 3. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
-   - A single game's menus say Original and New (beta), as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. Proposed for the rest, which the user hasn't confirmed: Map feature.
+   - A single game's menus say Original and New (beta), as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
    - A campaign's "Campaign Kit One (beta)" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates get a "Beyond the Reach & Halls of Power" switch.
 4. **Kit Three's base-game content,** each card with a test, from `rules/kit-three.md`. Fable reviewed this order on 2026-12-26. Each slice is a lobby option, off by default. `scripts/bench.ts` runs before and after each one, and today's games must not change.
-   1. The Current, the Psionic Storm and Lost Vaults (medium).
-   2. The four Fated Leaders (large). They use campaign rules the base engine lacks, and name markers the kit doesn't print.
-   3. The Void (large). A planet becomes a gate mid-game, and `src/map.ts` fixes both as constants.
+   1. The four Fated Leaders (large). They use campaign rules the base engine lacks, and name markers the kit doesn't print.
+   2. The Void (large). A planet becomes a gate mid-game, and `src/map.ts` fixes both as constants.
 5. **Hidden information in Kit Three.** The Lightbringer's scrapped cards need a line in `redeal` and a case in `src/hidden.test.ts`.
 6. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
 7. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
@@ -243,7 +242,8 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The Schemer loses 7 to 10 points in either bot's hands. Nobody has found a rule that helps.
    - Medium never uses Emperor's Writ or Glass Diadem.
    - Medium never Shifts (Conniving Politics) and never gives a resource to keep its agents (Cordial Politics). Rules for both tied or lost.
-   - Hard's judge never saw a Politics game. Refit one judge on every option's games.
+   - Medium plays the Current and the Psionic Storm with no rule of its own. It doesn't move out of the Storm, or spend its Psionic before cleanup takes it.
+   - Hard's judge never saw a game with Politics or a map feature. Refit one judge on every option's games.
 
 ## Later
 

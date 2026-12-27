@@ -353,3 +353,14 @@ test("Lost Vaults: cleanup does nothing, and an attacker's ship that a Vault's d
   g.decision();
   assert.deepEqual([g.damaged[s("1.2")][0], g.players[0].ships], [1, 13]);
 });
+
+test("Psionic Storm cleanup discard: Ancient Holdings' slot too, but not a Guild card or Jade Box", () => {
+  const g = start({ id: "storm", gate: s("3.0") });
+  const [p] = g.players;
+  p.lore.push("L13");
+  p.slots[6] = "psionic";
+  give(g, 0, "BC16");
+  g.trove = { artifacts: [{ id: "KA01", seat: 0, resources: ["psionic"], tucked: [], secret: null, shown: false, adding: false, used: false, scored: [] }], offers: [], stack: [], peeks: [] };
+  g.wrap();
+  assert.deepEqual([p.slots[6], ids(p), g.trove.artifacts[0].resources], [null, ["BC16"], ["psionic"]]);
+});

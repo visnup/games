@@ -592,7 +592,9 @@ function batches(game: Game, decision: Decision): { picks: number[]; sides: { se
   }
   const out = [...done.values()];
   return out.map(({ g, picks }) => {
-    const sides = [attacker, defender].map((seat) => ({ seat, text: losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat, seat === game.n + 1) })).filter((x) => x.text);
+    const sides = [...new Set([attacker, defender, ...(game.feature?.row ? [game.n] : [])])]
+      .map((seat) => ({ seat, text: losses(game.battle!.rolled ?? pieces(game, s), pieces(g, s), seat, seat === game.n + 1) }))
+      .filter((x) => x.text);
     return { picks, sides };
   });
 }

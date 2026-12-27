@@ -489,7 +489,7 @@ export const STEPS = {
   },
   /**
    * Lost Vaults' Unearth, for its artifact, even at the risk of Outrage. With this step and no
-   * battles against the Vaults alone, a player gains 8.2, 6.2 and 8.8 points at 4, 3 and 2 players.
+   * battles against the Vaults alone, a player gains 7.6, 6.2 and 8.8 points at 4, 3 and 2 players.
    */
   unearth(g, d) {
     return best(d, "unearth", () => 0);
