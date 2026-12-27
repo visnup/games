@@ -2,7 +2,7 @@ import { arrange, type Area, reach } from "./arrange.ts";
 import { useId, useState } from "react";
 import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
-import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID, RESOURCES } from "../map.ts";
+import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID } from "../map.ts";
 import { outfitted, place } from "../describe.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
@@ -891,7 +891,7 @@ const jitter = (key: string) => {
 };
 
 /** Shows `title` on hover, or the image of `card` if it has one. A campaign's card has the title under it, for the token's state. */
-const explain = (title: string, card?: string) => ({ "data-tip": title, ...(card && { "data-card": cardImage({ id: card }), "data-caption": /^(F|RA)/.test(card) ? title : undefined }) });
+const explain = (title: string, card?: string) => ({ "data-tip": title, ...(card && { "data-card": cardImage({ id: card }), "data-caption": card.startsWith("F") ? title : undefined }) });
 
 /** A token: its cell in arcs-ttpg's `set.jpg`, 6 by 6, in units of its half size, and whether it shows its back (`set-back.jpg`), or an image of its own. */
 type Token = {
@@ -958,11 +958,6 @@ function tokens(game: Game, s: number, seat: number, who: (s: number) => string)
       const hits = game.worn[i];
       return [{ title: `Bunker${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, card: "F1804", cell: 30, back: hits >= 2 }];
     }),
-    ...game.cadres.flatMap((c, i) => {
-      if (c.at !== s) return [];
-      const hits = c.worn;
-      return [{ title: `Cadre${hits >= 2 ? ", damaged" : ""}${hits ? ` (${hits} of 4 hits)` : ""}`, card: "RA02", src: `/tokens/cadre-${RESOURCES[i]}${hits >= 2 ? "-back" : ""}.webp`, small: true }];
-    }),
     ...each(game.witnesses, { title: "Witness", card: "F1402", cell: 16, back: true }),
     // a cluster's Ceasefire sits in its gate: Peace on the back
     ...(isGate(s) && game.peace.length
@@ -985,7 +980,7 @@ const tokenBox = (t: Token) => {
 /** A token centered on 0. */
 function TokenImage({ token: t }: { token: Token }) {
   const [x, y, x1, y1] = tokenBox(t);
-  if (t.src) return <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y} style={t.small ? { clipPath: "circle()" } : undefined} />;
+  if (t.src) return <image href={t.src} x={x} y={y} width={x1 - x} height={y1 - y} />;
   if (t.letter)
     return (
       <g>

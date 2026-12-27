@@ -75,7 +75,7 @@ Two audits found about 85 misreadings, so more are likely. These steps make the 
    - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids. Count games that ran past 12 hours too.
    - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
    - **A shareable replay link,** from item 1. Then post to Reddit and BGG again.
-   - Hold for growth: section 4's bug hunts, and section 5's guide and bot research.
+   - Hold for growth: section 4's bug hunts, section 5's guide and bot research, and section 6's kits.
 
 3. **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Then play a whole campaign online, and fix whatever stops it or leaves a person unsure what to do. The survey ran on 2026-12-20. I checked each gap below in the code. Next: play a whole campaign on the dev server and add what it finds.
    - **The order,** from the user on 2026-12-25. The stalls, the Act summary, clearer Fates, and Kit One in the lobby are done. Next, Summit proposals of more than one thing, with the other missing rules (section 2).
@@ -225,16 +225,16 @@ On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots a
 
 The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the Kickstarter's updates #2 to #13. Every PDF has a text layer that `pdftotext -raw` reads. Campaign Kit One's core cards and Fate tweaks are in, and the lobby offers them on a campaign, off by default (`history/kit.md`). Today's cards stay the default until the next kit that updates the Fates.
 
-1. **Kit One.** In the lobby since 2026-12-25, off by default.
+1. **Kit One.** In the lobby as a beta since 2026-12-25.
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
    - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **Open conflicts.** [`docs/beyond-the-reach.md`](docs/beyond-the-reach.md) lists them. A ruling settles each before its card goes in.
 3. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
-   - A single game's menus say Original and New, as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
-   - A campaign's "Campaign Kit One" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates have a "Beyond the Reach & Halls of Power" switch.
+   - A single game's menus say Original and New (beta), as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
+   - A campaign's "Campaign Kit One (beta)" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates get a "Beyond the Reach & Halls of Power" switch.
 4. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
-5. **Seven new Fates.** All seven are in. The lobby offers them on a campaign with Campaign Kit One, off by default. Medium completes the Councilor's Act I objective in about 3% of its campaigns without proposing deals, and nobody has measured it with them. Medium completes the Boss's Act II objective in 0.4% of its campaigns, and the Spymaster's in 9.0%. It never completed the Herald's in 2,427 campaigns. It completes the Machine's in 36%, and the Radical's in 13% (Act I) and 31% (Act II). The player with initiative should order Growing Discontent and Stoke Discontent in cleanup, and the engine always takes Growing Discontent first. Medium never uses Reach Congress. Every card is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
+5. **Seven new Fates.** Every card of theirs is out but the summary on each Fate card, which is placeholder text. Five more are due in "just a few more weeks" (Kickstarter, 2026-12-21).
 6. **Bots and online for the kits.** `WORTH` values and `fated` steps for the new Fates. `redeal` for Spies and Dance Partners. Refit the models, which have never seen the Fated Leaders. Lobby options, words, map tokens and card images.
    - The Schemer loses 7 to 10 points in either bot's hands. Nobody has found a rule that helps.
    - Medium never uses Emperor's Writ or Glass Diadem, or the Profiteer's Calculating. The Profiteer loses 2 to 6 points in Hard's hands.

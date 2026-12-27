@@ -9,13 +9,14 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
-import { ALL_FATES, dealtIn } from "../src/fates.ts";
+import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32 } from "../src/game.ts";
 
 type Tally = Record<string, number>;
+const ACT = (id: string) => (C_FATES.some((f) => f.id === id) ? 3 : B_FATES.some((f) => f.id === id) ? 2 : 1);
 /** The Act a pick is for: an Act II pick may offer keeping the A Fate. */
-const stage = (fates: string[]) => Math.max(...fates.map(dealtIn));
+const stage = (fates: string[]) => Math.max(...fates.map(ACT));
 
 export function picks(seed: number, n: number): Tally {
   const rng = mulberry32(seed);
@@ -63,7 +64,7 @@ if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" } } });
   const t = await parallel<Tally>(import.meta.url, "picks", [], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
-  const names = Object.fromEntries(ALL_FATES.map((f) => [f.id, f.name]));
+  const names = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
   if (get("errors")) console.log(`${get("errors")} errors`);
   const row = (k: string) => {
     const n = get(`${k}|n`);
@@ -78,7 +79,7 @@ if (import.meta.main) {
       .filter((k) => get(`${k}|n`));
     for (const id of ids.sort((a, b) => row(b).edge - row(a).edge)) {
       const r = row(id);
-      const name = (dealtIn(id.split("|")[1]) < act ? "keep " : "") + names[id.split("|")[1]];
+      const name = (ACT(id.split("|")[1]) < act ? "keep " : "") + names[id.split("|")[1]];
       const by = [2, 3, 4].map((p) => (get(`${id}|p${p}|n`) >= 50 ? `${(100 * row(`${id}|p${p}`).edge).toFixed(1)}`.padStart(6) : "     -")).join(" ");
       const after = Object.keys(t)
         .filter((x) => x.startsWith(`${id}|after|`) && x.endsWith("|n") && get(x) >= 200)

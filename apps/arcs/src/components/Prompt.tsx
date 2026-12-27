@@ -335,8 +335,8 @@ export function Prompt({
   }
   const from = of(options, "move").filter((o) => o.c.from === at);
   const into = of(options, "move").filter((o) => o.c.to === at);
-  const battles = of(options, "battle").filter((o) => o.c.system === at && !o.c.cadre);
-  const rest = options.filter((o) => o.c.kind !== "move" && (o.c.kind !== "battle" || o.c.cadre) && "system" in o.c && o.c.system === at);
+  const battles = of(options, "battle").filter((o) => o.c.system === at);
+  const rest = options.filter((o) => o.c.kind !== "move" && o.c.kind !== "battle" && "system" in o.c && o.c.system === at);
   const sources = [...new Set(into.map((o) => o.c.from))];
   const moves = from.filter((o) => o.c.to === to);
   const here = place(at, game);

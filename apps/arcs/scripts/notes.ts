@@ -73,65 +73,13 @@ const KIT: Record<string, string[]> = {
   "Well of Empathy": ["F1403"],
   "Peace Dividends": ["F1510"],
   "Judge's Chosen": ["F2404"],
-  // the new Fates' objectives and laws, which `HALLS_CARDS` doesn't hold
-  "Councilor - Act I objective": ["CO01B"],
-  "Council Seat": ["CO02"],
-  "Policy Agreement": ["CO02B", "CO08B"],
-  "Council Inquisitor": ["CO03"],
-  "Councilor - Act II objective": ["CO07B"],
-  "High Council Seat": ["CO08"],
-  "Council Privilege": ["CO09"],
-  "Institute Policy Regime": ["CO10"],
-  "Imperial Protection": ["CO11"],
-  "Imperial Surveillance": ["CO12"],
-  "Imperial Celebration": ["CO13"],
-  "Councilor - Act III objective": ["CO17B"],
-  "Prime Council in Session": ["CO18"],
-  "Prime Council Decided": ["CO18B"],
-  "Prime Council Seat": ["CO19"],
-  "Radical - Act I objective": ["RA01B"],
-  "Free Cadres": ["RA02"],
-  Solidarity: ["RA04"],
-  "Radical - Act II objective": ["RA11B"],
-  "Growing Discontent": ["RA13"],
-  "Guild Revanchism": ["RA14"],
-  "Radical - Act III objective": ["RA18B"],
-  "Call the Congress": ["RA19"],
-  "Reach Congress": ["RA21"],
-  "Freestate Ambitions": ["RA22"],
-  "Boss - Act II objective": ["BO01B"],
-  Clashes: ["BO03"],
-  "Boss - Act III objective": ["BO09B"],
-  "The Mighty Do What they Will": ["BO10"],
-  "Spymaster - Act II objective": ["SP01B"],
-  "Comms Jamming": ["SP02"],
-  Spies: ["SP03"],
-  "Spymaster - Act III objective": ["SP09B"],
-  "Socialite - Act II objective": ["SO01B"],
-  "Dance Caller": ["SO02"],
-  "The Grand Ball": ["SO03"],
-  "An Invitation": ["SO06"],
-  "Nectar Dealer": ["SO07"],
-  "Socialite - Act III objective": ["SO11B"],
-  "Dance Partners": ["SO12"],
-  "Spotlight Tokens": ["SO13"],
-  "Machine - Act III objective": ["MA01B"],
-  "Machine Laws": ["MA02"],
-  "Machine Age": ["MA03"],
-  "Herald - Act III objective": ["HE01B"],
-  "Herald of the Emperor": ["HE02"],
-  "Herald of the Lowly": ["HE03"],
-  "Herald of the Mighty": ["HE04"],
-  "Herald of the Chosen": ["HE05"],
-  "Herald of the Founders": ["HE06"],
-  "The Herald's Duty": ["HE07"],
 };
 const kit: Record<string, { name: string; text: string }> = {};
 for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^### /m).slice(1)) {
   const [heading, ...lines] = section.split(/\n(?:##? [^]*)?/);
   const name = heading.replace(/ \([^()]*\)$/, "").replace("\\*R\\* ", "");
   const text = lines
-    .filter((x) => x.trim() && !/^(Replaces |Its back |Back of |A note on |The sheets print |\*\*\[objective\]|2 players: |\(Icons)/.test(x))
+    .filter((x) => x.trim() && !/^(Replaces |Its back |Back of |A note on |\*\*\[objective\]|2 players: |\(Icons)/.test(x))
     .map((x) =>
       x
         .replace(/^- (?:» )?|^» /, "• ")
@@ -139,14 +87,13 @@ for (const section of readFileSync(`${ARCS}rules/kit-one.md`, "utf8").split(/^##
         .replace(/ ?\*\*\*<THIS IS CHANGED!>\*\*\*/, "")
         .replace("[key][key]", "2 keys")
         .replace("[key]", "a key")
-        .replace("<HIT>", "hit")
         .replace("[hexagon]", "⬡")
         .replace("[arrowhead]", "▲")
         .replace("[crescent]", "☾"),
     )
     .map((x) => x.replace(/ \*?\(icons: [^)]*\)|\(icons: .*\)$/i, ""))
     .join("\n");
-  // the new Fates after the kit repeat some names
+  // the unfinished Fates after the kit repeat some names
   for (const id of KIT[name] ?? []) kit[id] ??= { name: name.replace("Govern the Imperial Reach — ", ""), text };
 }
 const missing = Object.values(KIT)

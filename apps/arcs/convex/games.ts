@@ -115,7 +115,6 @@ export const start = mutation({
     lores: v.optional(v.number()),
     campaign: v.optional(v.boolean()),
     kit: v.optional(v.boolean()),
-    halls: v.optional(v.boolean()),
     vaults: v.optional(v.boolean()),
     artifacts: v.optional(v.boolean()),
     politics: v.optional(v.string()),
@@ -125,7 +124,7 @@ export const start = mutation({
     hints: v.optional(v.boolean()),
     versions: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, halls, vaults, artifacts, politics, feature, split, card, hints, versions }) => {
+  handler: async (ctx, { table, players, bots, leaders, lores, campaign, kit, vaults, artifacts, politics, feature, split, card, hints, versions }) => {
     const { db } = ctx;
     const people = await Promise.all(players.map(async (player) => ({ player, name: (await db.get("players", player))?.name })));
     const seats = shuffle([...people, ...bots.map((bot) => ({ bot }))], Math.random);
@@ -144,7 +143,7 @@ export const start = mutation({
       versions,
       idle: true,
       ...(campaign
-        ? { campaign, ...(kit && { kit, ...(halls && { halls }) }) }
+        ? { campaign, ...(kit && { kit }) }
         : { leaders, ...(leaders && { lores, ...(artifacts && { artifacts }) }), ...(vaults && { vaults }), ...(politics && { politics }), ...(feature && { feature }), fixed: true, card }),
     });
     await play(ctx, (await db.get("games", id))!, { picks: [], bots: [], engines: [] }, []);

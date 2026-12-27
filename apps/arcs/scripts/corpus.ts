@@ -1,5 +1,5 @@
 /**
- * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, Campaign Kit One, and the user's rulings, for `rules/prompt.md`.
+ * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, and the user's rulings, for `rules/prompt.md`.
  * `node scripts/corpus.ts`
  * `--without <text>` leaves out every FAQ answer and ruling containing that text, and `--out <path>` writes elsewhere: a held-out corpus for checking the prompt against known answers.
  */
@@ -130,8 +130,6 @@ const lines = [
   "Each card lists its errata and FAQ under it.",
   "",
   ...cards(),
-  readFileSync(`${ARCS}rules/kit-one.md`, "utf8").trim(),
-  "",
   "# The user's rulings",
   "",
   "These settle what the texts above leave open. Where one conflicts with a text, the text wins.",

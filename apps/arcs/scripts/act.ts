@@ -15,7 +15,6 @@ import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
 import { fated } from "../src/fated.ts";
 import { B_FATES, C_FATES } from "../src/fates.ts";
-import { NEW_FATES } from "../src/halls.ts";
 import { mulberry32 } from "../src/game.ts";
 import { redeal } from "../src/search.ts";
 import { chapters, player, runs, save, takes, type Row } from "./campaign.ts";
@@ -35,7 +34,7 @@ export function act(test: string, field: string, fates: string, era: number, rol
   const them = player(field);
   const [first, fate] = fates.includes(",") ? fates.split(",") : [null, fates];
   // the Fates offered beside `fate`, so --force waits for that Fate choice
-  const group = [B_FATES, C_FATES].map((list, i) => [...list, ...NEW_FATES.filter((f) => f.act === i + 2)].map((f) => f.id)).find((ids) => ids.includes(fate!)) ?? [];
+  const group = [B_FATES, C_FATES].map((list) => list.map((f) => f.id)).find((ids) => ids.includes(fate!)) ?? [];
   const t: Tally = {};
   const add = (k: string, x: number) => (t[k] = (t[k] ?? 0) + x);
   const rows: ActRow[] = [];

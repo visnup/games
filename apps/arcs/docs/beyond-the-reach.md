@@ -13,7 +13,7 @@ Checked on 2026-12-26 against the Kickstarter's 14 updates and the PDFs in `buri
 | Lost Vaults & Fated Leaders 2     | 2026-07    | Court deck, artifacts, windfalls, special systems, 12 leaders     | Kit Three replaces it                                                                                                                                                                                                             |
 | Lost Vaults & Fated Leaders 3     | 2026-09    | Court deck, artifacts, leaders, Reach Politics and Reach Features | The Court deck (`src/vaults.ts`), the artifacts and leaders (`src/artifacts.ts`), Reach Politics (`src/politics.ts`), and the Reach Features (`src/features.ts`) are in, as lobby options. The transcript is `rules/kit-three.md` |
 | Campaign Kit One, core and tweaks | 2026-11    | New Vox, Council, titles, policies, aids, and tweaks to 11 Fates  | In the engine, off by default                                                                                                                                                                                                     |
-| Campaign Kit One, 7 new Fates     | 2026-11    | 2 A Fates, 3 B Fates, 2 C Fates                                   | In the engine. The lobby offers it, off by default. The transcript is `rules/kit-one.md`                                                                                                                                          |
+| Campaign Kit One, 7 new Fates     | 2026-11    | 2 A Fates, 3 B Fates, 2 C Fates                                   | Not in the engine. The transcript is `rules/kit-one.md`                                                                                                                                                                           |
 | A second campaign kit             | early 2027 | The other 5 new Fates                                             | Not out yet                                                                                                                                                                                                                       |
 
 That the newest kit replaces the older ones is our reading: each reuses the same card names and ids with new words.
@@ -24,26 +24,26 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 
 ## Kit Three, for the base game
 
-- **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup. The lobby's "Leaders & Lore" menu lists Off, Original and New.
-- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby's "Court deck" menu lists Original and New. The kit's sheets title it "New Court Deck".
+- **Setup.** Each player draws 2 leaders and 1 artifact, and keeps one leader and the artifact. In reverse turn order, each takes a lore card from a row or an extra action card. It replaces the Leaders & Lore setup. The lobby's "Leaders & Lore" menu lists Off, Original and New (beta).
+- **Court deck,** 31 cards: 25 Guild cards and 6 Vox. A table plays with this deck or the original. The lobby's "Court deck" menu lists Original and New (beta). The kit's sheets title it "New Court Deck".
 - **Artifacts,** 11.
 - **Leaders,** 10: the Imperator, Poet, Scavenger, Oracle, Brainbox, Schemer, Lightbringer, Firebrand, Edenlord and Profiteer. The last four are the Fated Leaders (`ZEALOTS`). Each brings a piece of a Fate: the Lightbringer the Believer's Faithful cards, the Firebrand the Partisan's Seizing, the Edenlord the Naturalist's Edenguard, and the Profiteer the Magnate's Weapon Cartel.
-- **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule. The lobby's "Politics" menu lists Off, Random and the six.
-- **Reach Features,** 4: the Current, the Psionic Storm, Lost Vaults and the Void. They change the map. The lobby's "Map feature" menu lists Off, Random and each by name.
+- **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule. The lobby's "Politics (beta)" menu lists Off, Random and the six.
+- **Reach Features,** 4: the Current, the Psionic Storm, Lost Vaults and the Void. They change the map. The lobby's "Map feature (beta)" menu lists Off, Random and each by name.
 
 ## Campaign Kit One's new Fates
 
 Each Fate card's summary ("Some stuff and things") is a placeholder. The setup, objective and other cards have real text.
 
-| Fate      | Acts     | Kit cards | What it needs that the engine lacks |
-| --------- | -------- | --------- | ----------------------------------- |
-| Councilor | I to III | 27        | Nothing. It's in                    |
-| Radical   | I to III | 26        | Nothing. It's in                    |
-| Socialite | II, III  | 16        | Nothing. It's in. Not for 2 players |
-| Boss      | II, III  | 13        | Nothing. It's in                    |
-| Spymaster | II, III  | 12        | Nothing. It's in                    |
-| Machine   | III      | 7         | Nothing. It's in                    |
-| Herald    | III      | 15        | Nothing. It's in                    |
+| Fate      | Acts     | Kit cards | What it needs that the engine lacks                                                                     |
+| --------- | -------- | --------- | ------------------------------------------------------------------------------------------------------- |
+| Councilor | I to III | 27        | Policy changes by Summit deal, policy regimes, its own Imperial Council                                 |
+| Radical   | I to III | 26        | Cadres that fight as Free pieces, resources on ambition boxes, a second pool for spent resources        |
+| Socialite | II, III  | 16        | Swaps through the Grand Ball, Spotlight and Partner tokens, passing cards in cleanup. Not for 2 players |
+| Boss      | II, III  | 13        | Clashes over Court cards, Weapon icons that count for Tyrant                                            |
+| Spymaster | II, III  | 12        | Spies on Rivals' Guild cards, which lose their suit                                                     |
+| Machine   | III      | 7         | Cards tucked for new Machine action cards, an extra action on others' plays                             |
+| Herald    | III      | 15        | Forced declarations, Guild cards handed out by an edict                                                 |
 
 A card with two sides counts once per side.
 
@@ -53,8 +53,10 @@ A ruling settles each before its card goes in. `rules/kit-three.md` notes smalle
 
 - The Radical's setup names "Free Cities Revolt" and "Ambitions of the Free States". The cards are titled "Free States Revolt" and "Freestate Ambitions".
 - The Radical's Act II resolution uses the card "reserved from Act II". Its Act I resolution reserved it.
+- The Machine's objective advances 3 for each Expand. Machine Age says 2.
+- The Socialite's Act III objective asks for 3 or more Spotlights, then for 5 or more. The first follows from the second. The cards don't say which counts at which player count.
 - The Herald's setup carries a designer's note: "Might not be workable in phsyical game".
-- Mercenary Outfit and Data Eater, in the Boss's set, say "retuck this". Nothing defines retuck. Kit Three prints the same two cards with "discard this", and the engine follows it.
+- Mercenary Outfit and Data Eater, in the Boss's set, say "retuck this". Nothing defines retuck.
 - The Boss's cards share the Founder's ids (`F2`), and the Radical's ids differ between the PDF and the Tabletop Simulator sheet.
 - In Kit Three, the Edenlord places an "Edenguard marker". The kit prints no such marker, and the Edenlord's rules card is titled "Evergreen Vaults".
 - The Profiteer names the "Weapons Cartel" and a "War Profiteering marker". The kit prints a "Weapon Cartel", and War Profiteering only as a rules card.

@@ -35,7 +35,6 @@ const CAMPAIGN = [
   "broken",
   "rumors",
   "bunkers",
-  "cadres",
   "worn",
   "witnesses",
   "peace",
@@ -51,7 +50,7 @@ const tokensAt = (g: Game, s: number) => {
   const lists = [g.passages, g.pilgrims, g.banners, g.fragments, g.broken, g.bunkers, g.witnesses];
   return (
     lists.reduce((t, l) => t + l.filter((x) => x === s).length, 0) +
-    [...g.golems, ...g.clues, ...g.rumors, ...g.cadres.map((c) => ({ system: c.at }))].filter((x) => x.system === s).length +
+    [...g.golems, ...g.clues, ...g.rumors].filter((x) => x.system === s).length +
     Number(g.opened && g.portal === s) +
     Number(g.hammer === s) +
     Number(isGate(s) && g.peace.length > 0) +

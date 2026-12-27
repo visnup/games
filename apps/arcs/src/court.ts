@@ -2,8 +2,8 @@ import type { Resource } from "./map.ts";
 import { WEAPON_CARTEL } from "./artifacts.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 
-/** A Court card. Guild cards have a suit and a raid cost in keys; Vox resolve when secured. A Guild card with a Spy is a copy of `bare` without its suit, and `spy` is the Spy's owner. */
-export type Court = { id: string; name: string; kind: "guild" | "vox" | "lore" | "council" | "faithful"; suit?: Resource; keys?: number; text: string; print?: string; spy?: number; bare?: Court };
+/** A Court card. Guild cards have a suit and a raid cost in keys; Vox resolve when secured. */
+export type Court = { id: string; name: string; kind: "guild" | "vox" | "lore" | "council" | "faithful"; suit?: Resource; keys?: number; text: string; print?: string };
 
 /** The base game Court deck: 25 Guild cards and 6 Vox, from the Arcs card library (cards.buriedgiant.com). */
 export const COURT: readonly Court[] = [

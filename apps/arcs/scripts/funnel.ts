@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { parallel } from "kit/parallel.ts";
 import { Campaign } from "../src/campaign.ts";
 import { fated } from "../src/fated.ts";
-import { ALL_FATES } from "../src/fates.ts";
+import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
 import { mulberry32, type Choice } from "../src/game.ts";
 import { deal, player, takes } from "./campaign.ts";
 import { SHEETS } from "./sheets.ts";
@@ -174,7 +174,7 @@ if (import.meta.main) {
   const r = await parallel<Tally>(new URL(import.meta.url).pathname, "run", [fate, act, args.test, grants, args.players.split(",").map(Number)], Number(args.n));
   const runs = r.campaigns ?? 0;
   const per = (k: string) => ((r[k] ?? 0) / runs).toFixed(2).padStart(6);
-  const name = ALL_FATES.find((f) => f.id === fate)?.name ?? fate;
+  const name = [...FATES, ...B_FATES, ...C_FATES].find((f) => f.id === fate)?.name ?? fate;
   console.log(`${runs} campaigns of ${args.test} as ${name} in Act ${act}${grants.length ? `, granting ${grants.join(", ")}` : ""}${r.errors ? `, ${r.errors} errors` : ""}`);
   console.log(`complete ${((100 * (r.complete ?? 0)) / runs).toFixed(1)}%, spaces ${per("start")} to start, ${per("left")} left`);
   for (const s of SHEETS[`${fate}|${act}`] ?? []) {
