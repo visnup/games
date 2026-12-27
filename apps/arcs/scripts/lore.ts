@@ -8,7 +8,7 @@
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { Game, mulberry32, type Policy, randomPolicy } from "../src/game.ts";
-import { ARTIFACTS, VAULTS_LEADERS } from "../src/artifacts.ts";
+import { ARTIFACTS, VAULTS_LEADERS, ZEALOTS } from "../src/artifacts.ts";
 import { LEADERS, LORE } from "../src/leaders.ts";
 import { policy as named } from "./sim.ts";
 
@@ -62,7 +62,7 @@ if (import.meta.main) {
   console.log(`${args.n} games of ${players} with Leaders & Lore, ${args.lores} lore each, ${args.artifacts ? "artifacts, " : ""}${args.test} in every seat, drafting at random`);
   console.log("card                     held   win − all (±2se)   margin − all (±2se)");
   const sign = (x: number, d: number) => `${x >= 0 ? "+" : ""}${x.toFixed(d)}`;
-  const leaders = [...LEADERS, ...(args.artifacts ? VAULTS_LEADERS : [])];
+  const leaders = [...LEADERS, ...(args.artifacts ? [...VAULTS_LEADERS, ...ZEALOTS] : [])];
   const others = [...(args.artifacts ? [...ARTIFACTS, { id: "gather", name: "An action card" }] : []), ...LORE];
   const rows = [...leaders, ...others].map(({ id, name }) => {
     const win = 100 * (mean(id, "win") - mean("all", "win"));

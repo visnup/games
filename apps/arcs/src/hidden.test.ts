@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { CREED } from "./artifacts.ts";
 import { Campaign } from "./campaign.ts";
 import { Game, mulberry32 } from "./game.ts";
 import { redeal } from "./search.ts";
@@ -64,4 +65,23 @@ test("a redeal keeps the hand Farseers is looking at", () => {
   const g = new Game({ players: 3, rng: mulberry32(4) });
   g.stack.push({ t: "farseers", seat: 0, of: 1 });
   for (let i = 0; i < 9; i++) assert.deepEqual(new Set(redeal(g, 0, i).players[1].hand), new Set(g.players[1].hand));
+});
+
+test("a redeal hides which action cards the Lightbringer scrapped", () => {
+  const g = new Game({ players: 3, rng: mulberry32(4) });
+  g.decision();
+  const out = g.players.flatMap((p) => p.hand).slice(0, 6);
+  const faithful = [...CREED];
+  for (const p of g.players) p.hand = p.hand.map((x) => (out.includes(x) ? faithful.pop()! : x));
+  g.trove = { offers: [], artifacts: [], peeks: [], stack: [], creed: { side: "zeal", ideals: ["zeal", "zeal", "wisdom", "wisdom", "zeal"], out } } as unknown as Game["trove"];
+  const own = g.players[0].hand;
+  const dealt = Array.from({ length: 20 }, (_, i) => redeal(g, 0, i));
+  for (const c of dealt) {
+    assert.deepEqual(c.players[0].hand, own);
+    assert.equal(c.trove!.creed!.out.length, 6);
+    assert.ok(c.trove!.creed!.out.every((x) => !x.faithful && !own.includes(x)));
+    const cards = [...c.players.flatMap((p) => p.hand), ...c.discard, ...c.trove!.creed!.out].map((x) => `${x.number} ${x.faithful ?? x.suit}`);
+    assert.equal(new Set(cards).size, cards.length);
+  }
+  assert.ok(dealt.some((c) => c.trove!.creed!.out.some((x) => !out.includes(x))));
 });

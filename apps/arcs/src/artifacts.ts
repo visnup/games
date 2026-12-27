@@ -3,6 +3,9 @@ import type { Court } from "./court.ts";
 import type { Leader } from "./leaders.ts";
 import type { Resource } from "./map.ts";
 
+/** A Faithful card's side. */
+export type Side = "zeal" | "wisdom";
+
 /** An artifact held by `seat`. */
 export type Artifact = {
   id: string;
@@ -29,7 +32,18 @@ export type Trove = {
   stack: Card[];
   /** Cards `by` has seen in `of`'s hand this chapter. */
   peeks: { by: number; of: number; cards: Card[] }[];
+  /** The Lightbringer's: the Doctrine's side, each ambition box's Doctrine marker in `AMBITIONS` order, and the action cards scrapped. */
+  creed?: { side: Side; ideals: Side[]; out: Card[] };
+  /** The Firebrand's: the Seizing card in the card play area, and the stack. */
+  seizing?: { shown: Resource | null; stack: Resource[] };
+  /** The Edenlord's Evergreen Vaults: the Material and Fuel in each seat's Captives. */
+  crates?: Resource[][];
+  /** The Profiteer's War Profiteering: Warlord counts Weapons too. */
+  profit?: true;
 };
+
+/** The Lightbringer's 6 Faithful action cards, Zeal side up. */
+export const CREED: readonly Card[] = [4, 4, 3, 3, 2, 2].map((pips, i) => ({ suit: "zeal", number: i + 1, pips, faithful: true }));
 
 /** The base game's artifacts, from the print-and-play "Lost Vaults & Fated Leaders" (`rules/kit-three.md`). */
 export const ARTIFACTS: readonly { id: string; name: string; text: string }[] = [
@@ -159,3 +173,89 @@ export const VAULTS_LEADERS: readonly Leader[] = [
     resources: ["relic", "material"],
   },
 ];
+
+/** The Fated Leaders, whose support cards bring a piece of a campaign Fate. */
+export const ZEALOTS: readonly Leader[] = [
+  {
+    id: "LEAD23",
+    name: "Lightbringer",
+    text: "*The Faithful*. Scrap 6 random cards from the action deck facedown and add the 6 Faithful action cards to it. Take the Last Testament. Place a Doctrine marker on a random side on each ambition box. Flip the Doctrine card to a side you choose.\n \n*True Believer*. When you **win an ambition**, steal the Last Testament.",
+    place: [
+      { ships: 3, building: "city" },
+      { ships: 3, building: "city" },
+      { ships: 2, building: null },
+    ],
+    resources: ["psionic", "relic"],
+  },
+  {
+    id: "LEAD24",
+    name: "Firebrand",
+    text: "*The Reach Ablaze*. **When chosen**, place one of your Seizing cards near the card play area and stack the other four near you facedown.\n \n*Fostering Outrage*. In **cleanup**, scrap the Seizing card in the card play area and choose one from your stack to replace it.",
+    place: [
+      { ships: 3, building: "city" },
+      { ships: 3, building: "starport" },
+      { ships: 2, building: null },
+    ],
+    resources: ["weapon", "psionic"],
+  },
+  {
+    id: "LEAD25",
+    name: "Edenlord",
+    text: "*Ecological Dominance*. **When chosen**, add the Edenguard marker to the Tyrant ambition box.\n \n*Righteous Fury*. You cannot **provoke Outrage** by destroying Material or Fuel cities.",
+    place: [
+      { ships: 5, building: null },
+      { ships: 3, building: null },
+      { ships: 2, building: null },
+    ],
+    resources: ["weapon", "psionic"],
+  },
+  {
+    id: "LEAD26",
+    name: "Profiteer",
+    text: "*Market for War*. **When chosen**, shuffle the Weapons Cartel card into the top four cards of the Court deck, and place the War Profiteering marker in the Warlord ambition box.\n \n*Calculating*. When you **seize the initiative**, you may discard a Guild card you hold to gain 3 resources of its suit.",
+    place: [
+      { ships: 3, building: "city" },
+      { ships: 3, building: "starport" },
+      { ships: 2, building: null },
+    ],
+    resources: ["weapon", "psionic"],
+  },
+];
+
+const seizing = (r: string) =>
+  `Players may **seize the initiative** if they choose to provoke ${r} Outrage and do not yet have ${r} Outrage.\n\n*This doesn't limit other ways to seize, and, remember, you can't seize the initiative if you have it or it has been seized!*`;
+
+/** The Fated Leaders' support cards. */
+export const SUPPORT: readonly { id: string; name: string; text: string }[] = [
+  {
+    id: "KA12",
+    name: "Last Testament",
+    text: "When you play a Faithful card, you may play it on the side that doesn't match the Doctrine card. If you're the lead player, flip the Doctrine. *(If you're not the lead player, this is a Pivot.)*",
+  },
+  {
+    id: "FL08",
+    name: "Doctrine",
+    text: "**Zeal:** Move, Influence, Battle, or Tax.\n\n**Wisdom:** Build, Repair, or Secure.\n\nFaithful cards must be played on the same side as this Doctrine card.\n\nFaithful cards can declare an ambition with the Doctrine's marker in its box.",
+  },
+  { id: "FL09", name: "Material Seizing", text: seizing("Material") },
+  { id: "FL10", name: "Fuel Seizing", text: seizing("Fuel") },
+  { id: "FL11", name: "Weapon Seizing", text: seizing("Weapon") },
+  { id: "FL12", name: "Relic Seizing", text: seizing("Relic") },
+  { id: "FL13", name: "Psionic Seizing", text: seizing("Psionic") },
+  {
+    id: "FL14",
+    name: "Evergreen Vaults",
+    text: "Players may hold Material or Fuel in their Captives. *They count toward both Tycoon and Tyrant.*\n\nWhen you **declare an ambition**, you may place any number of Material or Fuel from your resource slots into your Captives *(but not the reverse)*.\n\nMaterial and Fuel in Captives cannot be spent and are not discarded when provoking Outrage.",
+  },
+  { id: "FL16", name: "War Profiteering", text: "The Warlord ambition now counts the total of Trophies and Weapon icons from resources and cards." },
+];
+
+/** The Profiteer's Court card. */
+export const WEAPON_CARTEL: Court = {
+  id: "KC32",
+  name: "Weapon Cartel",
+  kind: "guild",
+  suit: "weapon",
+  keys: 2,
+  text: "You keep the Weapon supply on here. *(You can't spend it.)*\n\nAfter **scoring**, Rivals discard all Weapons.\n\n**Prelude:** You may discard this to steal 1 Weapon.",
+};

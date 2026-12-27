@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 8347ac76 2026-12-25, 
+Made by `scripts/corpus.ts` from the rules library at cf3710eb 2026-12-26, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -8205,7 +8205,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
 - A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
-- Farseers' swap is one choice: a Rival, a card to give and a card to take.
+- Farseers looks at one Rival's hand, picked first. Then the swap is one choice: a card to give and a card to take (the user's ruling, 2026-12-26). The engine skips the look when either hand is empty.
 - Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks one resource at a time, from the Rivals the player picks.
 - Outrage Spreads provokes Outrage without ransacking. The player taking the turn picks the order (22.1.2, the user's ruling 2026-12-16). The engine uses turn order as a simplification. The order changes only when Sycophants triggers.
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
@@ -8267,10 +8267,16 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 - An attacking Pacifist keeps their Trophies and gains no Psionic under Well of Empathy. "Unless you were attacking" limits the whole of "return them and gain 1 Psionic for each Trophy returned". Today's card also leaves an attacker's Trophies alone.
 
+### The new leaders and artifacts: The user ruled on three on 2026-12-26:
+
+- **The Monolith** (KA04): a raid can't take one tucked card on its own. It takes the whole artifact for 3 keys. The judge left this open.
+- **Ancient Prophecy** (KA10): 0 becomes the chapter's number, so the bonus alone can win ("act like you have +3 Captives"). The judge said a player with none of the thing can't qualify (rule 6.2.1.2).
+- **Emperor's Writ** (KA08): its player discards it in the cleanup after they use it. Unused, it stays. The judge discarded it at the end of Chapter 1 either way.
+
 ### The user's rulings, 2026-12-16
 
 - The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
-- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, the Trust, Green Vault) stay out.
+- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, Green Vault) stay out. The Trust was on that list until 2026-12-25. Rule 19.2.1 says "cards such as Silver-Tongues can steal them", so a steal outside battle reaches it. A raid doesn't.
 - Fire Rifles isn't a Battle for "Copy or Pivot to battle" triggers: a Copied Fire Rifles triggers neither the Battle Liaison nor Tactical. The rules FAQ on 5.2.2 counts a new action only if it contains the standard action, as Nurture contains a Tax. The same goes for Abduct (Battle), and for Nurture and the Material Liaison. Tactical's move-first must end in a Battle itself. In a campaign Fire Rifles fires at a battle's defenders, the Empire and the Blight included, under the same protections. This replaces the morning's ruling the other way.
 - The Closed Economy exempts the Magnate. [Closed Economy (F326A)](https://buriedgiant.visnup.com/arcs/c/ARCS-F326A) says "Regents other than the Magnate" and wins over [Closed & Open Economy (F327)](https://buriedgiant.visnup.com/arcs/c/ARCS-F327)'s "Regents", because F326A is more specific. F327 also points to the Economy card itself.
 

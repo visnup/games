@@ -33,7 +33,15 @@ export function redeal(g: Game, seat: number, seed: number) {
   if (t?.t === "farseers" && t.seat === seat && t.of !== undefined) for (const x of c.players[t.of].hand) known.add(x);
   const kept = (x: Card) => !!x.mandate || known.has(x);
   const down = c.played.filter((x) => !x.up && x.seat !== seat && !x.card.mandate);
-  const pool = shuffle([...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !kept(x)))), ...c.discard.filter((x) => !seen.has(x)), ...down.map((x) => x.card)].sort(byCard), c.rng);
+  const pool = shuffle(
+    [...c.players.flatMap((p) => (p.seat === seat ? [] : p.hand.filter((x) => !kept(x)))), ...c.discard.filter((x) => !seen.has(x)), ...down.map((x) => x.card), ...(c.trove?.creed?.out ?? [])].sort(byCard),
+    c.rng,
+  );
+  // nobody saw what the Lightbringer scrapped, only that it wasn't Faithful
+  if (c.trove?.creed) {
+    c.trove.creed.out = pool.filter((x) => !x.faithful).slice(0, 6);
+    for (const x of c.trove.creed.out) pool.splice(pool.indexOf(x), 1);
+  }
   for (const p of c.players) if (p.seat !== seat) p.hand = [...pool.splice(0, p.hand.filter((x) => !kept(x)).length), ...p.hand.filter(kept)];
   c.discard = c.discard.map((x) => (seen.has(x) ? x : pool.shift()!));
   for (const x of down) x.card = pool.shift()!;

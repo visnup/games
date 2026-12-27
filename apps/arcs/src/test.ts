@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { DECK, deck, type Suit } from "./cards.ts";
+import { WEAPON_CARTEL } from "./artifacts.ts";
 import { COURT } from "./court.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 import { AGENT, CITY, Game, mulberry32, type Player, SHIP } from "./game.ts";
@@ -36,7 +37,7 @@ export function prelude(g: Game, seat: number, suit: Suit = "aggression", pips =
   g.lead ??= card(suit, 3);
   g.stack = [{ t: "act", seat }];
 }
-export const court = (id: string) => [...COURT, ...VAULTS_COURT].find((c) => c.id === id)!;
+export const court = (id: string) => [...COURT, ...VAULTS_COURT, WEAPON_CARTEL].find((c) => c.id === id)!;
 /** Moves Court card `id` out of the Court and its deck into `seat`'s Guild cards. */
 export function give(g: Game, seat: number, id: string) {
   g.courtDeck = g.courtDeck.filter((c) => c.id !== id);

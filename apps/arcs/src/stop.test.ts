@@ -71,8 +71,7 @@ const SKIP: Record<string, string[]> = {
 const source = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
 const union = (f: string, start: string) => {
   const s = source(f);
-  const i = s.indexOf(start);
-  return s.slice(i, s.indexOf(";\n", i));
+  return s.slice(s.indexOf(start)).split(/;\n(?! )/)[0];
 };
 
 test("every option kind is named by a bot step or skipped with a reason", () => {

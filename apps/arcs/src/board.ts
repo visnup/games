@@ -1,3 +1,4 @@
+import { WEAPON_CARTEL } from "./artifacts.ts";
 import { COURT } from "./court.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
 import type { Game } from "./game.ts";
@@ -8,7 +9,7 @@ import { VAULTS_COURT } from "./vaults.ts";
 
 // the campaign prints some base cards again, under the same id
 const named = (c: { id?: unknown; print?: unknown }) => `${c.id} ${c.print}`;
-const OWN = new Map([...COURT, ...VAULTS_COURT, ...CAMPAIGN_CARDS.values()].map((c) => [named(c), c]));
+const OWN = new Map([...COURT, ...VAULTS_COURT, WEAPON_CARTEL, ...CAMPAIGN_CARDS.values()].map((c) => [named(c), c]));
 /** What a game is made with, which isn't part of its board. */
 const MADE = ["rng", "log", "policies"];
 

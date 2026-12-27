@@ -733,7 +733,7 @@ test("random games with artifacts keep every piece, resource and card, and a boa
         for (const r of RESOURCES) {
           const box = g.artifact("KA01")?.resources.filter((x) => x === r).length ?? 0;
           const loose = (g.turn?.spent.filter((x) => x === r).length ?? 0) + (g.mythic?.filter((x) => x === r).length ?? 0);
-          assert.equal(g.supply[r] + box + loose + scrapped[r] + g.players.reduce((x, p) => x + held(p, r), 0), 5, `seed ${seed}, ${r}`);
+          assert.equal(g.supply[r] + box + loose + scrapped[r] + g.players.reduce((x, p) => x + held(p, r) + g.crated(p.seat, r), 0), 5, `seed ${seed}, ${r}`);
         }
       const hands = [...g.discard, ...g.faceup, ...g.played.map((x) => x.card), ...g.players.flatMap((p) => p.hand)].filter((x) => !x.mandate);
       assert.equal(hands.length, cards, `seed ${seed}, action cards after ${JSON.stringify(c)}`);

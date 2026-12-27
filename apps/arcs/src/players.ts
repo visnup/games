@@ -109,6 +109,17 @@ function ransoms(g: Game, seat: number) {
   return k;
 }
 
+/** What provoking `r` Outrage would cost `seat`: the resources and Guild cards it discards. */
+const provoked = (g: Game, seat: number, r: Resource) => {
+  const p = g.players[seat];
+  return p.slots.filter((x) => x === r).length + p.guild.filter((x) => x.suit === r && !x.name.startsWith("Loyal")).length;
+};
+/** The most `r` Outrage would cost a Rival, less twice what it would cost `seat`. */
+const outrageous = (g: Game, seat: number, r: Resource) => Math.max(...g.players.filter((q) => q.seat !== seat).map((q) => provoked(g, q.seat, r))) - 2 * provoked(g, seat, r);
+/** Whether to seize with the Seizing card: it costs nothing now, and a card left in hand declares an ambition we lead. */
+const seizable = (g: Game, seat: number, r: Resource) =>
+  provoked(g, seat, r) === 0 && g.markers.some((m) => !m.box) && g.players[seat].hand.some((c) => g.declarables(c).some((a) => ahead(g, seat, a) && !inverted(g, seat, a)));
+
 const top = (g: Game) => g.stack[g.stack.length - 1];
 
 /**
@@ -140,6 +151,10 @@ export const WORTH: Record<string, [number, number, number, number]> = {
   LEAD20: [-1.1, -1.4, 1.2, 7.4],
   LEAD21: [1.6, 6.0, 5.5, 6.7],
   LEAD22: [-9.8, -9.4, -9.6, -6.8],
+  LEAD23: [0, 0, 0, 0],
+  LEAD24: [0, 0, 0, 0],
+  LEAD25: [0, 0, 0, 0],
+  LEAD26: [0, 0, 0, 0],
   L01: [2.2, 2.5, 2.1, 1.0],
   L02: [-1.1, -1.7, -1.7, -1.1],
   L03: [-1.4, -1.7, -2.1, -2.9],
@@ -224,9 +239,9 @@ export const STEPS = {
   },
   /** Outrage Spreads, on the type that costs a Rival the most and us little: +0.4, +0.5 and +0.7. */
   spreads(g, d) {
+    if (top(g)?.t === "seize") return undefined;
     return best(d, "outrage", (c) => {
-      const costs = g.players.map((p) => p.slots.filter((r) => r === c.resource).length + p.guild.filter((x) => x.suit === c.resource && !x.name.startsWith("Loyal")).length);
-      const gain = Math.max(...costs.filter((_, s) => s !== d.seat)) - 2 * costs[d.seat];
+      const gain = outrageous(g, d.seat, c.resource);
       return gain > 1 ? gain : null;
     });
   },
@@ -255,6 +270,9 @@ export const STEPS = {
     const low = (c: Card) => -(10 * KEEP.indexOf(c.suit) + c.number);
     return (
       best(d, "gather", () => 0) ??
+      best(d, "creed", (c) => (c.side === "zeal" ? 1 : 0)) ??
+      best(d, "stoke", (c) => outrageous(g, seat, c.resource)) ??
+      (t.t === "seize" ? best(d, "outrage", (c) => (seizable(g, seat, c.resource) ? 1 : null)) : undefined) ??
       best(d, "slip", (c) => (t.t === "gathering" ? 3 * c.card.pips + c.card.number : low(c.card))) ??
       best(d, "prophesy", (c) => (c.ambition === "keeper" ? 1 : 0)) ??
       best(d, "inquire", (c) => (g.players[c.of].hand.length > 1 && c.suit === "aggression" ? g.players[c.of].hand.length : null)) ??
@@ -288,6 +306,10 @@ export const STEPS = {
           case "KA07":
           case "KA10":
             return 1;
+          case "FL14":
+            return declared(g).includes("tyrant") ? c.count! + c.fuel! : null;
+          case "LEAD26":
+            return null;
           default:
             return null; // KA08, KA11
         }
@@ -782,7 +804,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   spies: ["prelude"],
   spreads: ["outrage"],
   freedom: ["liberate", "initiative"],
-  trove: ["gather", "slip", "prophesy", "inquire", "pilfer", "keep", "repatriate", "prelude", "use"],
+  trove: ["gather", "slip", "prophesy", "inquire", "pilfer", "keep", "repatriate", "prelude", "use", "creed", "stoke", "outrage"],
   politics: ["hear", "trophies"],
   draft: ["draft"],
   declare: ["lead"],

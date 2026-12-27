@@ -87,6 +87,7 @@ function secrets(g: Game, seat: number) {
   add(g.discard);
   add(g.courtDeck);
   add(g.dropouts ?? []);
+  add(g.trove?.creed?.out);
   add(g.trove?.artifacts.filter((a) => a.secret && !a.shown && a.seat !== seat));
   const c = g as Partial<Campaign>;
   add(c.loreDeck);
