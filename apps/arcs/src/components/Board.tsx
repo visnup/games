@@ -489,7 +489,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
         </div>
       )}
       <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[22.5rem_minmax(0,1fr)]">
-        <div className="relative z-10 flex flex-col gap-2 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto">
+        {/* iOS won't scroll a box with pointer-events: none, even from its children */}
+        <div className="relative z-10 flex flex-col gap-2 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto">
           <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={seat >= 0 ? "others" : undefined} />
           {hand && <div className="glass pointer-events-auto mt-auto -mb-1 min-[640px]:w-70 min-[640px]:pb-1">{hand}</div>}
           {seat >= 0 && <Seats {...seats} only="you" />}
