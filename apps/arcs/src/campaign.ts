@@ -5742,17 +5742,15 @@ export class Campaign extends Game {
         return;
       }
       case "purge": {
-        const { seat, keep } = t as Extract<Task, { t: "looms" }>;
+        const { seat } = t as Extract<Task, { t: "looms" }>;
         this.stack.pop();
         for (let s = c.cluster * 4; s < c.cluster * 4 + 4; s++) {
-          // Blight Panic takes them as Trophies
-          if (keep && this.wells(seat))
+          if (this.wells(seat))
             for (let k = this.damaged[s][this.B]; k > 0; k--) {
               this.blight++;
               this.gain(seat, "psionic");
             }
-          else if (keep) this.players[seat].trophies[this.B][SHIP] += this.damaged[s][this.B];
-          else this.blight += this.damaged[s][this.B];
+          else this.players[seat].trophies[this.B][SHIP] += this.damaged[s][this.B];
           this.damaged[s][this.B] = 0;
         }
         return;

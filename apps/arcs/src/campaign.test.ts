@@ -5284,6 +5284,22 @@ test("Rumors of the Haven: taking the Pirate's Guild card in a raid places a Rum
   assert.deepEqual(g.stack.at(-1), { t: "rumor", seat: 0, anywhere: true });
 });
 
+test("Blight Looms: its When Secured takes the Blight it destroys as Trophies", () => {
+  const g = start();
+  const s = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
+  for (let x = cluster(s) * 4; x < cluster(s) * 4 + 4; x++) {
+    g.blight += g.ships(x, g.B);
+    g.fresh[x][g.B] = g.damaged[x][g.B] = 0;
+  }
+  g.damaged[s][g.B] = 2;
+  g.blight -= 2;
+  const supply = g.blight;
+  g.stack = [{ t: "looms", seat: 0 }];
+  g.apply({ kind: "purge", cluster: cluster(s) });
+  // 15.1.1: "Take Blight that you destroy as Trophies."
+  assert.deepEqual([g.players[0].trophies[g.B][SHIP], g.damaged[s][g.B], g.blight], [2, 0, supply]);
+});
+
 test("Blight Panic: its When Secured destroy is mandatory, and in its Crisis each player picks the agents they return", () => {
   const g = start();
   for (let s = 0; s < SYSTEMS; s++) {
