@@ -24,8 +24,8 @@ import { type Past, rerun } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
-import { type Flight, Map, MAP_SIZE, MapMenu } from "./Map";
-import { moving } from "./moving.ts";
+import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
+import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
 import { Roll, spread, Tally } from "./Dice";
@@ -285,8 +285,13 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
-  // the last pick that showed by itself, and where the card it played came from
-  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null } | null>(null);
+  // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
+  const [stepped, setStepped] = useState<{ n: number; from: DOMRect | null; before: Game; move: Move | null; spots: Record<string, number[]> } | null>(null);
+  const advance = (p: Pick) => {
+    setStepped(calm ? null : { n: at + 1, from: dealt(p)?.getBoundingClientRect() ?? null, before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow() });
+    setShown(at + 1);
+  };
+  const stepOn = useEffectEvent(advance);
   const own = pending?.seat === seat && saved._id !== "test";
   const flight = useMemo((): Flight | null => {
     const move = pending && !calm && moving(replayed.game, pending.seat, pending.choice);
@@ -297,15 +302,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   }, [pending, calm, own, speed]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
   useEffect(() => {
     if (!pending || rolling) return;
-    const timeout = setTimeout(
-      () => {
-        setStepped({ n: at + 1, from: calm ? null : (dealt(pending)?.getBoundingClientRect() ?? null) });
-        setShown(at + 1);
-      },
-      flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed),
-    );
+    const timeout = setTimeout(() => stepOn(pending), flight ? flight.delay + flight.duration : own ? 0 : showFor(pending.choice, speed));
     return () => clearTimeout(timeout);
-  }, [pending, flight, at, own, speed, rolling, calm]);
+  }, [pending, flight, at, own, speed, rolling]);
   const [feedback, setFeedback] = useState(false);
   const past = useMemo(() => (viewing === null ? null : rerun(people, saved.log.slice(0, viewing + 1), earlier).game), [people, saved.log, viewing, earlier]);
   const { decision, n } = replayed;
@@ -442,6 +441,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     />
   );
   const result = ended(game, who);
+  const arrived = stepped?.n === at && viewing === null ? stepped : null;
   const seats = {
     game,
     who,
@@ -452,7 +452,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     decision: mine,
     pass: seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1),
     choose,
-    dealt: stepped?.n === at && viewing === null ? stepped.from : null,
+    dealt: arrived?.from ?? null,
     aboard: picking.aboard,
     setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
   };
@@ -513,6 +513,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
               onPick={(s) => setPicking(pick(mine, picking, s))}
               flight={viewing === null ? flight : null}
             />
+            {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} />}
           </Canvas>
         </div>
       </div>
@@ -677,7 +678,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
           stays={stays}
           landed={landed}
           pace={speed === "slow" ? 1.5 : 1}
-          onDone={() => setShown(at + 1)}
+          onDone={() => advance(picks[at])}
         />
       )}
       <div

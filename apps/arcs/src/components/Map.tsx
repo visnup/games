@@ -4,6 +4,7 @@ import { Campaign, GOLEMS, TWISTED } from "../campaign.ts";
 import type { Game } from "../game.ts";
 import { adjacency, cluster, isGate, name, SLOTS, symbol, SYSTEMS, TYPE, VOID } from "../map.ts";
 import { outfitted, place } from "../describe.ts";
+import { changes, fleetIn, slotAt } from "./changes.ts";
 import type { Fleet, Move } from "./moving.ts";
 import { PlanetImage } from "./Planet";
 import { seatName, shape, tint } from "./seats";
@@ -745,17 +746,19 @@ export function Map({
               {buildings.map(([bx, by], i) => {
                 const b = game.buildings[sys][i];
                 const [x0, y0] = [bx - CITY[0] / 2, by - CITY[1] / 2];
-                if (!b) return <Building key={i} kind="city" x={x0} y={y0} width={CITY[0]} height={CITY[1]} />;
-                return <Building key={i} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} damaged={b.damaged} />;
+                if (!b) return <Building key={i} data-spot={slotAt(sys, i)} kind="city" x={x0} y={y0} width={CITY[0]} height={CITY[1]} />;
+                return <Building key={i} data-spot={slotAt(sys, i)} kind={b.kind} color={tint(game, b.owner)} x={x0} y={y0} width={CITY[0]} height={CITY[1]} damaged={b.damaged} />;
               })}
               {boxes && ships.length > 0 && <circle cx={near[0]} cy={near[1]} r={3} fill="lime" className="pointer-events-none" />}
               {ships.map((f, i) => {
                 const block = crowd?.fleets[i];
                 const where = block ? [block.x, block.y] : packed[gate ? marks.length : 0];
                 const fleet = block ? (
-                  <g key={`fleet${f[0].seat}`}>{posed(f, block.poses)}</g>
+                  <g key={`fleet${f[0].seat}`} data-spot={fleetIn(sys, f[0].seat)}>
+                    {posed(f, block.poses)}
+                  </g>
                 ) : (
-                  <g key={`fleet${f[0].seat}`} transform={`translate(${where.join(" ")})`}>
+                  <g key={`fleet${f[0].seat}`} data-spot={fleetIn(sys, f[0].seat)} transform={`translate(${where.join(" ")})`}>
                     <Fleets game={game} ships={f} angle={heading} boxes={boxes} who={who} />
                   </g>
                 );
@@ -809,7 +812,11 @@ export function Map({
             )}
             {twisted.map((f, i) => {
               const { x, y, poses, half, angle } = inHole!.fleets[i];
-              const fleet = posed(f, poses);
+              const fleet = (
+                <g key={`fleet${f[0].seat}`} data-spot={fleetIn(TWISTED, f[0].seat)}>
+                  {posed(f, poses)}
+                </g>
+              );
               (fleetAt[TWISTED] ??= {})[f[0].seat] = { at: [x, y], fleet, half, angle };
               return fleet;
             })}
@@ -924,6 +931,60 @@ function Glide({ a, b, duration, children }: { a: number[]; b: number[]; duratio
       <svg viewBox="-80 -80 160 160" width={160} height={160} className="absolute -top-20 -left-20 max-w-none overflow-visible">
         {children}
       </svg>
+    </div>
+  );
+}
+
+/** Where each building slot and fleet is drawn, from the map's middle. */
+export function spotsNow() {
+  const map = document.querySelector("svg[aria-label='The map']")?.getBoundingClientRect();
+  if (!map) return {};
+  const scale = map.width / MAP_SIZE;
+  return Object.fromEntries(
+    [...document.querySelectorAll<SVGElement>("[data-spot]")].map((e) => {
+      const r = e.getBoundingClientRect();
+      return [e.dataset.spot!, [r.x + r.width / 2 - map.x - map.width / 2, r.y + r.height / 2 - map.y - map.height / 2].map((v) => v / scale)];
+    }),
+  );
+}
+
+/** Marks what a pick changed on the map: a ring closes on a new or repaired piece, one opens from a piece that's hit, and a lost piece's copy swells and fades. `spots` are where pieces were before it. */
+export function Marks({ before, game, move, spots }: { before: Game; game: Game; move: Move | null; spots: Record<string, number[]> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [found, setFound] = useState<Record<string, number[]> | null>(null);
+  const [marks] = useState(() => changes(before, game, move));
+  useLayoutEffect(() => {
+    if (marks.length) setFound({ ...spots, ...spotsNow() }); // eslint-disable-line react-hooks/set-state-in-effect -- it measures the map the pick just drew
+  }, [marks, spots]);
+  useLayoutEffect(() => {
+    if (!found) return;
+    for (const e of ref.current!.children) {
+      const what = (e as HTMLElement).dataset.mark;
+      const [from, to] = what === "gain" ? [2, 0.8] : what === "hit" ? [0.6, 1.8] : [1, 1.9];
+      e.animate({ transform: [`scale(${from})`, `scale(${to})`], opacity: what === "gain" ? [0, 1, 0] : [1, 0] }, { duration: 450, easing: "ease-out", fill: "both" });
+    }
+  }, [found]);
+  if (!found) return null;
+  return (
+    <div ref={ref} className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
+      {marks.map((m) => {
+        const at = found[m.at];
+        if (!at) return null;
+        const color = tint(game, m.seat);
+        return (
+          <div key={`${m.at} ${m.what}`} data-mark={m.what} className="absolute flex size-14 items-center justify-center" style={{ left: at[0] - 28, top: at[1] - 28 }}>
+            {m.what !== "loss" ? (
+              <div className="size-full rounded-full border-3" style={{ borderColor: m.what === "hit" ? "white" : color }} />
+            ) : m.piece === "ship" ? (
+              <svg viewBox="-28 -28 56 56" className="size-full overflow-visible">
+                <Fleets game={game} ships={fleet(game, { seat: m.seat, fresh: +!m.damaged, damaged: +m.damaged, flagship: false }, false)} angle={0} who={seatName(game)} />
+              </svg>
+            ) : (
+              <Building kind={m.piece} color={color} damaged={m.damaged} width={CITY[0]} height={CITY[1]} />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
