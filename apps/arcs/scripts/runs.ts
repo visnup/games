@@ -9,12 +9,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { gunzipSync } from "node:zlib";
-import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
+import { ALL_FATES, B_FATES, FATES } from "../src/fates.ts";
 import type { Row } from "./campaign.ts";
 import { PEOPLE, SEATS } from "./reality.ts";
 
 const ROOT = new URL("../dataset/runs/", import.meta.url).pathname;
-const NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+const NAMES: Record<string, string> = Object.fromEntries(ALL_FATES.map((f) => [f.id, f.name]));
 const A = new Set(FATES.map((f) => f.id));
 const B = new Set(B_FATES.map((f) => f.id));
 const ACTS = ["I", "II", "III"];

@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
-import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
+import { ALL_FATES } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { player, takes } from "./campaign.ts";
@@ -88,7 +88,7 @@ if (import.meta.main) {
   });
   const t = await parallel<Tally>(import.meta.url, "worth", [args.test, Number(args.act), args.fate], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
-  const names: Record<string, string> = { ...Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name])), all: "all" };
+  const names: Record<string, string> = { ...Object.fromEntries(ALL_FATES.map((f) => [f.id, f.name])), all: "all" };
   if (get("errors")) console.log(`${get("errors")} errors`);
   for (const era of [1, 2]) {
     console.log(`Act ${era} Fate         held  left  done%  complete  fail   worth (±2se)  next Fate after failing: wins`);

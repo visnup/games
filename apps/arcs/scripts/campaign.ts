@@ -24,7 +24,7 @@ import { gzipSync } from "node:zlib";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
-import { B_FATES, C_FATES, FATES } from "../src/fates.ts";
+import { ALL_FATES } from "../src/fates.ts";
 import { fated, PLAYER, SLOW } from "../src/fated.ts";
 import { mulberry32, type Policy } from "../src/game.ts";
 import { defaultPolicy } from "../src/players.ts";
@@ -248,7 +248,7 @@ if (import.meta.main) {
   const left = (k: string) => (get(`${k}|left`) / Math.max(1, get(`${k}|n`))).toFixed(1).padStart(5);
   for (const act of [1, 2, 3]) {
     console.log(`Act ${act} Fate      test: held  win%  done%  left   field: held  win%  done%  left`);
-    for (const { id, name } of [...FATES, ...B_FATES, ...C_FATES]) {
+    for (const { id, name } of ALL_FATES) {
       const [test, field] = [`test|${act}|${id}`, `field|${act}|${id}`];
       if (get(`${test}|n`) + get(`${field}|n`))
         console.log(
@@ -261,7 +261,7 @@ if (import.meta.main) {
   console.log("Choices the test seat takes more or less often with a Fate than with any: taken when offered");
   const rate = (k: string) => get(`${k}|t`) / Math.max(1, get(`${k}|o`));
   for (const act of [1, 2, 3])
-    for (const { id, name } of [...FATES, ...B_FATES, ...C_FATES]) {
+    for (const { id, name } of ALL_FATES) {
       if (get(`test|${act}|${id}|n`) < 30) continue;
       const kinds = Object.keys(t)
         .filter((k) => k.startsWith(`kind|${act}|${id}|`) && k.endsWith("|o") && t[k] >= 20)

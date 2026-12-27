@@ -20,6 +20,7 @@ export type Setup = {
   lores?: number;
   campaign?: boolean;
   kit?: boolean;
+  halls?: boolean;
   split?: boolean;
   fixed?: boolean;
   card?: string;
@@ -37,6 +38,7 @@ export const setup = ({
   lores,
   campaign,
   kit,
+  halls,
   split,
   fixed,
   card,
@@ -51,6 +53,7 @@ export const setup = ({
   lores?: number;
   campaign?: boolean;
   kit?: boolean;
+  halls?: boolean;
   split?: boolean;
   fixed?: boolean;
   card?: string;
@@ -66,6 +69,7 @@ export const setup = ({
   lores,
   campaign,
   kit,
+  halls,
   split,
   fixed,
   card,

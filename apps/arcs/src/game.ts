@@ -95,7 +95,7 @@ const SLIPPERY = ["KC01", "KC06", "KC11"];
 /** "Discard this if you declare" this ambition. */
 const SHUNS: Record<string, Ambition> = { KC02: "tycoon", KC07: "tycoon", KC16: "tyrant", KC19: "warlord", KC22: "empath", KC24: "empath" };
 /** The Vox that let any card number declare an ambition while they're in the Court. */
-const PERMITS: Record<string, Ambition> = { KC26: "warlord", KC27: "empath", KC31: "keeper" };
+const PERMITS: Record<string, readonly Ambition[]> = { KC26: ["warlord"], KC27: ["empath"], KC31: ["keeper"], BO05: ["warlord", "tyrant"] };
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
 
@@ -312,7 +312,7 @@ export type Task =
   | { t: "spare"; seat: number; resource: Resource; victim: number | null }
   | { t: "muster"; seat: number; from: number }
   | { t: "hoard"; seat: number }
-  | { t: "propaganda"; seat: number }
+  | { t: "propaganda"; seat: number; /** Violent Rhetoric searches the Court deck by choice. */ search?: true }
   | { t: "riots"; seat: number; left: [system: number, slot: number][] | null }
   | { t: "strikes"; seat: number; done: number[] }
   | { t: "tally"; a: Ambition; asked?: true }
@@ -2239,7 +2239,7 @@ export class Game {
         const steals = this.options({ t: "rob", seat: t.seat, what: "guild", n: 1, optional: false })?.filter((c) => c.kind === "take" && this.players[c.from].guild[c.card].suit === "weapon") ?? [];
         const pile = (cards: Court[]) => cards.filter((c) => c.suit === "weapon").map((c): Choice => ({ kind: "fetch", card: c.id }));
         const out = [...steals, ...pile(this.courtDiscard)];
-        const all = out.length ? out : pile(this.courtDeck);
+        const all = t.search ? [...out, ...pile(this.courtDeck)] : out.length ? out : pile(this.courtDeck);
         return all.length ? all : null;
       }
       case "riots": {
@@ -4036,7 +4036,8 @@ export class Game {
 
   endChapter() {
     for (const p of this.players) this.discard.push(...p.hand.splice(0).filter((c) => !c.mandate));
-    if (this.vaults || this.trove)
+    // Parade-Masters and artifacts have choices to make in scoring
+    if ((this.vaults && this.players.some((p) => this.has(p, "KC22"))) || this.trove)
       this.stack.push(
         { t: "wrap" },
         ...AMBITIONS.filter((a) => this.live(a) || this.writ())

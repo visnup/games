@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { shuffle } from "kit/rng.ts";
 import { Campaign, READY } from "../src/campaign.ts";
-import { B_FATES, C_FATES, dealtIn, FATES } from "../src/fates.ts";
+import { ALL_FATES, dealtIn } from "../src/fates.ts";
 import { fated } from "../src/fated.ts";
 import { mulberry32 } from "../src/game.ts";
 
@@ -63,7 +63,7 @@ if (import.meta.main) {
   const { values: args } = parseArgs({ options: { n: { type: "string", default: "20000" } } });
   const t = await parallel<Tally>(import.meta.url, "picks", [], Number(args.n));
   const get = (k: string) => t[k] ?? 0;
-  const names = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+  const names = Object.fromEntries(ALL_FATES.map((f) => [f.id, f.name]));
   if (get("errors")) console.log(`${get("errors")} errors`);
   const row = (k: string) => {
     const n = get(`${k}|n`);

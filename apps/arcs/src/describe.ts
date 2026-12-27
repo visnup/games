@@ -1,7 +1,7 @@
 import { ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
-import { B_FATES, C_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, FATES, LIAISONS } from "./fates.ts";
+import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Game, keysOf, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
@@ -734,7 +734,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
   }
 }
 
-export const FATE_NAMES: Record<string, string> = Object.fromEntries([...FATES, ...B_FATES, ...C_FATES].map((f) => [f.id, f.name]));
+export const FATE_NAMES: Record<string, string> = Object.fromEntries(ALL_FATES.map((f) => [f.id, f.name]));
 const ordinal = (k: number) => `cluster ${k + 1}`;
 
 /** A Golem by its kind, or by where it is while its kind is hidden. */
