@@ -1733,14 +1733,14 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
     assert.ok(kinds(d.options).every((k) => k === "gift"));
     f.apply(d.options[0]);
   }
-  // seat 0 gives Guild Investigators, 1 gives Parade Fleets and keeps what it was given, and 2 gives Merchant League
+  // 13.1.1: "Protected Guild cards cannot be removed from the holder's play area". So seat 0 keeps Guild Investigators, 1 keeps Parade Fleets and 2 keeps Merchant League
   assert.deepEqual(
     f.players.map((q) => q.guild.map((c) => c.id)),
-    [["F302"], ["F402"], ["F408", "F202"]],
+    [["F402", "F408"], ["F202"], ["F302"]],
   );
   assert.ok(f.courtDeck.includes(struggle));
   // Liaisons
-  p.guild.push(psionic, relic);
+  p.guild.push(psionic);
   f.stack = [{ t: "act", seat: 0 }];
   f.turn!.mode = "copy";
   const i = f.court.findIndex((c) => c.card.kind !== "council");
@@ -5534,6 +5534,33 @@ test("Blight Panic: its When Secured destroy is mandatory, and in its Crisis eac
   g.apply({ kind: "recall", card: 2 });
   assert.deepEqual([g.court[1].agents[0], g.court[2].agents[0], g.court.some((c) => c.card === card), g.courtDeck.at(-1), g.stack], [1, 0, false, card, []]);
   census(g);
+});
+
+// 13.1.1: "Protected Guild cards cannot be removed from the holder's play area unless the holder Provokes Outrage of its suit or if the Guild card is referenced explicitly by name."
+test("13.1.1 Cannot Remove: Guild Struggle, Guilds Withdraw, Call to Pilgrimage and Transfer Guild Support leave protected cards", () => {
+  const g = start();
+  // Parade Fleets and Merchant League are protected
+  const [fleets, league, open] = [FATE_CARDS.F202, FATE_CARDS.F302, COURT.find((c) => c.id === "BC13")!];
+  assert.deepEqual([fleets.keys, league.keys], [0, 0]);
+  g.players[1].guild = [fleets, open];
+  g.players[2].guild = [league];
+  for (const t of [{ t: "pass" }, { t: "withdraw" }, { t: "withdraw", discard: true }] as const) {
+    assert.deepEqual(
+      g.options({ ...t, seat: 1 })!.map((c) => "card" in c && c.card),
+      [1],
+      t.t,
+    );
+    assert.equal(g.options({ ...t, seat: 2 }), null, t.t);
+  }
+  g.laws.push("F414");
+  assert.deepEqual(
+    g.deals(1, 0).filter((d) => d.a === "guild"),
+    [{ a: "guild", card: 1 }],
+  );
+  g.players[0].guild = [COURT.find((c) => c.suit === fleets.suit && c.id !== "BC13")!];
+  g.stack = [{ t: "pilgrimage", seat: 0, card: FATE_CARDS.F905 }];
+  g.apply({ kind: "pilgrimage", suit: fleets.suit! });
+  assert.ok(g.has(g.players[1], "F202"));
 });
 
 test("Call to Pilgrimage: a player with a Guild card must choose a suit", () => {

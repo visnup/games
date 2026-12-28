@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 0850f3af 2026-12-27, 
+Made by `scripts/corpus.ts` from the rules library at 7dcc8486 2026-12-28, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -9695,3 +9695,6 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 - A planet with a Broken World token can break again. Prepare asks only for control (F1104: "Place a Hammer token at a planet you control"). Breaking Worlds then resolves in full, and the objective advances 6 again (F1101B). Planet-Eater Loose breaks a broken planet again too (F1111: "place a Broken World token on the rolled planet").
 - Prepare returns only an unflipped Hammer token to the supply. Tokens on their Broken World side stay on the map.
+
+### Readings from the audit of verbs, 2026-12-27: The user ruled on Empire Falls, 2026-12-27: all Regents leave at once, and the First Regent when it triggers pays. They lose 1 Power for each resource on the Trust, and the Trust and the tile go to the supply (17.1.3). Josh Yearsley ruled that Leave the Empire applies outside Summits: "Let's apply the **Leave the Empire** rule" ([LederCards/cards#34](https://github.com/LederCards/cards/issues/34), 2024-08-26). The published errata don't have it yet.
+

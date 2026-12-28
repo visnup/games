@@ -151,7 +151,7 @@ In the engine:
 - Ancient Holdings transfers like other lore, with its resource or Golem (card FAQ, Knowledge Set Free).
 - The Magnate's exception tracks pieces (`lent`): a Rival giving back a piece the Magnate gave them this Summit advances nothing.
 - Stone-Speakers rolls the event die. Its Court Crises reroll both dice, since that roll wasn't for an Event card (rules, Court Crises).
-- A protected Guild card has `keys: 0`, and no raid or steal takes it (rules, Protected Guild Cards).
+- A protected Guild card has `keys: 0`, and no raid or steal takes it (rules, Protected Guild Cards). Guild Struggle's Crisis, Guilds Withdraw, Call to Pilgrimage and Transfer Guild Support can't move one either. A player with no other Guild card gives or buries nothing. Rule 13.1.1: "Protected Guild cards cannot be removed from the holder's play area". The rules FAQ on 17.2.1.4 says you can't give one away, even by agreement.
 - An attached Vox card resolves its When Secured when its card is secured (rules, Attaching Cards). A Crisis that buries or discards a card with an attached card slides the attached card down with the card's agents, and no card is drawn (13.2.4: "If a card is removed from the Court in any way and it has an attached card, refill the Court by sliding down the attached card. Place all agents from the removed card onto the previously attached card."). Breaking Worlds returns its agents, and Sate and Feast Day scrap theirs, because their own text says so. The attached card still slides down for them, with no agents.
 - Players choose Fates secretly and reveal them together (`picked`).
 - Act II setup tucks Partisan Seizing (03) under the map, so a later switch of Fate keeps the Outrage (card FAQ, Partisan Seizing).

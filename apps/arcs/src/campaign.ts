@@ -3134,7 +3134,7 @@ export class Campaign extends Game {
       }
     }
     // Guild Negotiations
-    if (this.laws.includes("F414")) p.guild.forEach((_, card) => out.push({ a: "guild", card }));
+    if (this.laws.includes("F414")) p.guild.forEach((c, card) => c.keys !== 0 && out.push({ a: "guild", card }));
     // Reconcile with the Outraged: the Pacifist takes a Rival's Outrage as a Favor
     if (this.laws.includes("F1411") && this.fate[to] === "F14") for (const r of p.outrage) out.push({ a: "forgive", r });
     // Sharing Rumors: a Rival of the Pirate lets another place an agent on a Rumor with their agent
@@ -4057,7 +4057,7 @@ export class Campaign extends Game {
       }
       case "pass": {
         const out: Choice[] = [];
-        this.players[t.seat].guild.forEach((x, card) => !this.gifts.includes(x) && out.push({ kind: "gift", card }));
+        this.players[t.seat].guild.forEach((x, card) => x.keys !== 0 && !this.gifts.includes(x) && out.push({ kind: "gift", card }));
         return out.length ? out : null;
       }
       case "summon": {
@@ -4122,7 +4122,7 @@ export class Campaign extends Game {
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "withdraw": {
-        const cards = this.players[t.seat].guild.flatMap((c, card): Choice[] => (t.discard && c.spy !== undefined ? [] : [{ kind: "withdraw", card }]));
+        const cards = this.players[t.seat].guild.flatMap((c, card): Choice[] => (c.keys === 0 || (t.discard && c.spy !== undefined) ? [] : [{ kind: "withdraw", card }]));
         return cards.length ? cards : null;
       }
       case "pilgrimage": {
@@ -5950,7 +5950,7 @@ export class Campaign extends Game {
         const { seat, card } = t as Extract<Task, { t: "pilgrimage" }>;
         this.stack.pop();
         this.shuffleIn(card);
-        for (const q of this.players) if (q.seat !== seat) for (const x of q.guild.filter((x) => x.suit === c.suit)) this.drop(q.seat, x.id);
+        for (const q of this.players) if (q.seat !== seat) for (const x of q.guild.filter((x) => x.suit === c.suit && x.keys !== 0)) this.drop(q.seat, x.id);
         return;
       }
       case "balk":
