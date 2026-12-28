@@ -36,7 +36,7 @@ const extras = ({ kit, halls, vaults, artifacts, politics, feature, card }: Tabl
   ...(politics ? [POLITICS.find((x) => x.id === politics)?.name ?? "Random Politics"] : []),
   ...(feature ? [FEATURES.find((x) => x.id === feature)?.name ?? "Random map feature"] : []),
   ...(kit ? ["Kit One"] : []),
-  ...(halls ? ["New Fates"] : []),
+  ...(halls ? ["Beyond the Reach & Halls of Power"] : []),
 ];
 
 /** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */

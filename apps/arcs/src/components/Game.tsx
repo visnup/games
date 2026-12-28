@@ -233,8 +233,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
             </label>
             {kit && (
-              <label className={`mt-2 ${SETTING}`} title="Beyond the Reach &amp; Halls of Power: 7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
-                New Fates
+              <label className={`mt-2 ${SETTING}`}>
+                Beyond the Reach &amp; Halls of Power
                 <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
               </label>
             )}
