@@ -38,6 +38,12 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 
 ## Engine fixes
 
+- 2026-12-28, an audit of the base game, Leaders & Lore, Act I and Campaign Kit One (source: rules audits). Nine agents each read one area for two things: each choice the words give, and two effects that meet on one action. Judges ruled on 34 questions. 125 recent online games replayed clean, so reading the logs found nothing.
+  - The base game and Leaders & Lore had 16 bugs fixed: returning cities' rearranging, turn order after a seize, two Mandates in hand, Irregular's Weapon, Fire Rifles' dice, two like buildings, Ruthless on the wrong city, an untyped gate city's ransack, Relic Fence, Outrage on a resource waiting for a slot, Tactical through empty systems, Farseers' order, Annex, Mythic, Empath's Bond with Ruthless, and Cloud Cities' cost.
+  - Act I and the kit had 14 fixed: starting placements, Imperial Officers' Catapult and builds, raids by Imperial ships, Railgun Arrays on the last Imperial ship, spent Golems, the Magnate's trades, Merchant League's resources, Faithful Disciples, the Event card after a returned Council, its pips with the kit, the order of an Outlaw title and an Event card, Council Intrigue's refill, and Empath's Vision on the kit's Edicts.
+  - The returning city mattered most: it left a real choice in about half of 17,891 bot games.
+  - The tests are in `src/meets.test.ts` and `src/reach.test.ts`.
+
 - 2026-12-26, an audit of Campaign Kit One (source: rules audits). Four agents read the kit's changed cards and its aid sheet against the engine. A judge ruled on 18 files of questions, and one question stayed open. About 25 fixes, about half of them wrong without the kit too, each with a test in `src/kit.test.ts`. The biggest:
   - Edicts ran in the wrong order, and all their conditions were read before the first resolved. Use Imperial Foundries (55) ran before Imperial Sponsor (5) and Judge Sets Agenda (15). A Regent the Demand made an Outlaw could still take Imperial Quorum's Action.
   - A Rival's log showed where the Pirate hid the Haven, which Rumors were True, and where the Portal was.

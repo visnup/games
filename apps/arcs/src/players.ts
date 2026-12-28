@@ -507,7 +507,7 @@ export const STEPS = {
    * city is offered. -1.1, -1.2 and -1.2 points to -1.6, -1.9 and +0.6.
    */
   annex(g, d) {
-    return best(d, "annex", (c) => (g.buildings[c.system][c.slot]!.kind === "city" ? 2 : 1));
+    return best(d, "annex", (c) => (g.buildings[c.system][c.slot]!.owner === d.seat ? null : g.buildings[c.system][c.slot]!.kind === "city" ? 2 : 1));
   },
   /**
    * Lost Vaults' Unearth, for its artifact, even at the risk of Outrage. With this step and no

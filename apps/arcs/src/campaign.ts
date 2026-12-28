@@ -4978,7 +4978,10 @@ export class Campaign extends Game {
       case "edicts": {
         const { at = 0, rolled } = t;
         this.stack.pop();
-        if (!at && this.kit && !rolled) this.dice();
+        if (!at && this.kit && !rolled) {
+          this.stack.push({ t: "edicts", rolled: true });
+          return this.cast();
+        }
         if (at + 1 < EDICTS.length) this.stack.push({ t: "edicts", at: at + 1 });
         this.stack.push(...this.edict(EDICTS[at]).reverse());
         return;
@@ -5182,7 +5185,8 @@ export class Campaign extends Game {
         p.hand = p.hand.filter((x) => !same(x, c.card));
         this.played.push({ seat, card: c.card, up: true });
         const lead = this.lead!;
-        const live = !this.events && this.tucked === null;
+        // Campaign Kit One: "or the Imperial Council was secured this round", so even one that flipped back
+        const live = !this.events && this.tucked === null && !(this.kit && this.returned);
         this.events++;
         this.log?.(`${seat} plays an Event`);
         this.stack.push({ t: "turn", seat, card: c.card, suit: lead.suit, pips: live ? lead.pips : 0, mode: "event" });

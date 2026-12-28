@@ -186,3 +186,29 @@ test("LEAD14 Mythic: the player picks which copy to place when their raid costs 
   g.apply({ kind: "mythic", resource: "relic", slot: 2 });
   assert.deepEqual(g.players[0].slots, ["relic", null, null, null, null, null]);
 });
+
+test("L19 Empath's Vision: with Campaign Kit One, the player with initiative may reroll the dice for the Edicts", () => {
+  // "if you roll any dice (even outside battle), you may reroll any number of them once"
+  const { g } = begin(["F2", "F3", "F6"], true);
+  g.markers[0].box = "empath";
+  learns(g, 0, "L19");
+  g.initiative = 0;
+  g.stack = [{ t: "choose", seat: 0 }];
+  g.apply({ kind: "resolve", what: "edicts" });
+  assert.deepEqual([g.decision()!.seat, g.stack.at(-1)!.t], [0, "omen"]);
+});
+
+test("Campaign Kit One: an Event card gives no pips after the Council was secured that round, even if it flipped back", () => {
+  // "the card gives no action pips if an event was already played this round or the Imperial Council was secured this round"
+  for (const kit of [true, false]) {
+    const { g } = begin(["F2", "F3", "F6"], kit);
+    const event = g.cards().find((c) => c.event)!;
+    g.lead = { suit: "mobilization", number: 2, pips: 4 };
+    g.players[1].hand = [event, card("aggression", 2)];
+    g.returned = true;
+    g.stack = [{ t: "follow", seat: 1 }];
+    g.apply(g.decision()!.options.find((c) => c.kind === "event")!);
+    const task = g.stack.find((t) => t.t === "turn")!;
+    assert.equal(task.t === "turn" && task.pips, kit ? 0 : 4);
+  }
+});

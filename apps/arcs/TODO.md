@@ -112,13 +112,20 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 
 Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one batch, so one rerun of the baselines covers them all. The base game and Leaders & Lore have no open question, but audits still find bugs there.
 
-### Missing rules, all in campaigns
+### Missing rules
+
+- A battle with 0 dice, which 7.7.1.3 allows. A button for it is easy to press by mistake.
+- Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
+- Campaign Kit One's Escalation with too few Imperial ships for every Regent. The player with initiative should pick who gets them (22.1.2). The engine goes in turn order.
+- Campaign Kit One's Recover can't use the Council in the round it was secured. The audit found this and nobody has fixed it.
+- The order of two When Secured actions, like Guild Overseers' and Council Insiders'. The engine fixes it (`hired`).
+
+The rest are in campaigns:
 
 - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
 - Once the Green Vault changes hands, a new Guardian who freezes a resource takes over the old holder's (`keeper`).
 - Rogue Admirals: a Regent adds all or none of the Imperial ships against another Regent. The FAQ allows any number.
 - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
-- The attacker can't say which of two equal buildings a hit lands on. It matters when they taxed one of them this turn.
 - Mind Managers takes a random card. The rule lets you look at the Rival's hand first. That needs a second decision in the engine.
 
 ### Finding bugs

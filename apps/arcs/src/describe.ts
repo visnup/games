@@ -277,6 +277,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   unmonopoly: ["Which Monopoly returns to the supply?", ""],
   titles: ["Which resolves first?", ""],
   rogue: ["Rogue Admirals: bury a Guild card", ""],
+  forfeit: ["Diplomatic Fiasco: return a Favor", ""],
+  anthem: ["Song of Freedom: free which city?", ""],
   garrison: (t, _, who) => [`Policy of Escalation: a starport of ${who(t.regents[0])}`, ""],
   speak: ["Steal an Awake Golem", ""],
   summon: ["Advocate’s Demand", "Demand nothing"],
@@ -329,7 +331,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   agenda: /^(Declare .* with marker) (.*)$/,
   angered: /^(Unleash the Blight on) (.*)$/,
   annex: /^(Annex .* at) (.*)$/,
-  anoint: [/^(?:(Take their agent from) (.*)|(Name) (.*)( the Judge's Chosen))$/, "$1$3$5", "$2$4"],
+  anoint: [/^(?:(Take their agent from|Return a Favor of) (.*)|(Name) (.*)( the Judge's Chosen))$/, "$1$3$5", "$2$4"],
   apostasy: /^(Remove) (.*)$/,
   armistice: /^(Sign the Armistice on) (.*)$/,
   add: /^(First, also give|First, also ask for) (.*)$/,
@@ -428,7 +430,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   offer: /^(Propose to .*, giving) (.*)$/,
   outfit: [/^Place a (.*) as (.*)$/, "Place as $2", "$1"],
   outrage: [/^(?!Seize)(.*) Outrage$/, "Outrage", "$1"],
-  parade: /^(Parade ships to) (.*)$/,
+  parade: /^(Parade ships to|Place ships at) (.*)$/,
   passage: /^(Open the Twisted Passage at) (.*)$/,
   pilfer: [/^Steal (.*) from (.*?)( ⚷+)$/, "Steal from $2", "$1$3"],
   pilgrim: /^(Move a Pilgrim from .* to) (.*)$/,
@@ -1004,6 +1006,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Purge the Blight from ${ordinal(c.cluster)}`;
     case "parade":
       if (g.stack.at(-1)?.t === "dividends") return `Place a ship at ${at(c.system)}`;
+      if (g.stack.at(-1)?.t === "looms") return `Place ships at ${at(c.system)}`;
       return `Parade ships to ${at(c.system)}`;
     case "export":
       return `Export ${c.slots.map((i) => g.players[seat].slots[i]).join(", ")}`;
@@ -1068,6 +1071,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "anoint":
       if (g.stack.at(-1)?.t === "poach") return "Take their agent from their supply";
       if (g.stack.at(-1)?.t === "tiebreak" || g.stack.at(-1)?.t === "arms") return who(c.seat);
+      if (g.stack.at(-1)?.t === "forfeit") return `Return a Favor of ${who(c.seat)}`;
       return `Name ${who(c.seat)} the Judge's Chosen`;
     case "stash":
       return `Take ${c.r} from the Hoard`;

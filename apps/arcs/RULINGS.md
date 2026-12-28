@@ -851,6 +851,45 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 - **"Your" card in a Resolution** means one its player has. The Steward's Dealmakers, the Advocate's Guild Overseers, the Caretaker's Stone-Speakers, the Pirate's Pirate Fleet and the Peacekeeper's Arsenal Keepers stay with a Rival who took them. Josh Yearsley ruled on the Steward (LederCards/cards#144). The user took his answer on 2026-12-28, in place of a ruling of 2026-12-07. Both judges carry it over to the other four.
 - **Voice of Triumph and Cartels.** Each Cartel makes Rivals discard after it scores any ambition, before the cleanup.
 
+## Readings from the audits of the base game and Act I, 2026-12-28
+
+Judges ruled on these from the texts.
+
+The base game:
+
+- A returning city that covers a resource slot lets its owner rearrange (9.2.1.1).
+- Turn order counts from the player with initiative, so from a player who seized it this round (22.1.1, 23.1.32: "Starting with the player with initiative and going clockwise").
+- Destroying a gate city with no type still ransacks the Court (7.7.4). The card FAQ takes away only its Outrage.
+- A battle with 0 dice is legal: 7.7.1.3 says "you may collect". The engine doesn't offer one yet.
+- [Fire Rifles](https://buriedgiant.visnup.com/arcs/c/ARCS-L02) may roll fewer dice than it could.
+- Committed's 2 dice and Gatekeepers' are collected even when Railgun Arrays destroyed the last attacking ship. Their hits still count, and no raid is possible.
+- [Relic Fence](https://buriedgiant.visnup.com/arcs/c/ARCS-BC24) may discard a Relic: "1 resource" names no type. It may also discard with no Relic in supply, and gains nothing.
+- An Outrage provoked in a battle never discards a Guild card ransacked in that battle, Outrage Spreads' included (card FAQ).
+- The player may build a ship with none in supply (FAQ on 7.2.1). Nothing is placed and the starport isn't used up. The engine doesn't offer it.
+
+Leaders & Lore:
+
+- The player orders two effects of one declaration (22.1.2): [Farseers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC17) with Bold, Ambitious or Connected.
+- [Tyrant's Authority](https://buriedgiant.visnup.com/arcs/c/ARCS-L26) may annex the player's own building: "any city or starport you control". It still needs one of that kind in supply (card FAQ).
+- Mythic places whichever copy of a resource the player picks: "1 resource you have".
+- Ruthless may hit the Rival's starport that Empath's Bond built at: "a starport".
+- Cloud Cities' cost is spending (card FAQ). Paid in the Prelude, it returns to the supply at the Prelude's end (8.1.2).
+
+Act I and Campaign Kit One:
+
+- With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7.
+- An Event card doesn't resolve once the Council was secured that round, even if the Council flipped back (16.2.2).
+- A Vox card drawn during the Court Crises waits for the next Crises. Its space has already been passed (18.3, 18.3.3).
+- When an Outlaw title and an Event card both resolve at the end of a round, the player with initiative orders them (22.1.2).
+- Fire Rifles hits only the chosen defender's pieces. Imperial ships beside a Regent take none (14.3.3 is about battles).
+- Imperial Officers build at a planet with only Imperial ships: "build at them" (14.1.2). Their Imperial ships Catapult on alone, and may leave Loyal ships at a gate (7.3.2).
+- A Regent raids when only Imperial ships survive the attack (14.3.2, 7.7.5).
+- Golem Beacon takes every Golem the Caretaker controls. The card gives no "may".
+- Tycoon counts two resources. The Partisan with Outrage in either doesn't advance for it. The judge called this close.
+- A spent Golem leaves its slot before its action (LederCards/cards#54).
+- The Magnate advances for a like-for-like trade. They don't for a resource they gave in the same Summit's Call to Order.
+- Faithful Disciples counts any Faithful card its player played, whatever they discarded to seize.
+
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.
