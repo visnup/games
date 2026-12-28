@@ -253,7 +253,7 @@ function Lines({
           .map((s) => (
             <g key={s} fill="none" stroke={SEATS[s]} strokeOpacity={s === seat ? 1 : 0.6} strokeWidth={s === seat ? 2 : 1.25} strokeLinejoin="round">
               <path d={path(s, true)} />
-              <path d={path(s, false)} strokeDasharray="1 1" />
+              <path d={path(s, false)} strokeDasharray="2 1" />
             </g>
           ))}
         {plays.length > 0 && <line x1={left} x2={w} y1={dy(0)} y2={dy(0)} stroke="white" strokeOpacity={0.4} />}
