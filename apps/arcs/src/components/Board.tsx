@@ -20,7 +20,7 @@ import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Fac
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
 import { POLITICS } from "../politics.ts";
-import { type Past, rerun } from "../past.ts";
+import { knows, type Past, rerun } from "../past.ts";
 import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
@@ -183,11 +183,44 @@ type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: num
 /** A game's table, once any earlier engines it was played on load. */
 export function Board(props: Props) {
   const earlier = usePast(props.game);
-  if (earlier === null) return <p className="m-0 grid min-h-dvh animate-pulse place-items-center text-xl font-semibold tracking-wide opacity-80">Loading…</p>;
-  return <Table {...props} earlier={earlier} />;
+  const [refused, setRefused] = useState(false);
+  // someone picked on an engine this page doesn't have
+  const lost = !knows(props.game.engines);
+  const updated = useUpdate(props.game.log.length, refused || lost);
+  useEffect(() => {
+    if (lost && updated) location.reload();
+  }, [lost, updated]);
+  if (earlier === null) return <p className="m-0 grid min-h-dvh animate-pulse place-items-center text-xl font-semibold tracking-wide opacity-80">{lost ? "Updating…" : "Loading…"}</p>;
+  return (
+    <>
+      <Table {...props} earlier={earlier} onRefused={() => setRefused(true)} />
+      {(refused || (updated && props.game.winner === undefined)) && <Updated ready={updated} refused={refused} />}
+    </>
+  );
 }
 
-function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props & { earlier?: Past }) {
+/** Stops the game until the player reloads for a new engine, once its page is `ready`. */
+function Updated({ ready, refused }: { ready: boolean; refused: boolean }) {
+  return (
+    <dialog
+      aria-labelledby="updated"
+      ref={(d) => void (d?.open || d?.showModal())}
+      onCancel={(e) => e.preventDefault()}
+      onClose={(e) => e.currentTarget.showModal()}
+      className="panel m-auto w-80 max-w-[calc(100vw-2rem)] p-5 text-center text-white backdrop:bg-black/60"
+    >
+      <h2 id="updated" className="m-0 text-lg">
+        Engine updated
+      </h2>
+      <p className="mt-2 mb-4 text-sm">{refused ? "Your last pick didn’t go through. Reload, then pick again." : "Reload to keep playing. Your game is saved."}</p>
+      <button className="primary w-full px-4 py-2" disabled={!ready} onClick={() => location.reload()}>
+        {ready ? "Reload" : "Updating…"}
+      </button>
+    </dialog>
+  );
+}
+
+function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefused }: Props & { earlier?: Past; onRefused: () => void }) {
   const seat = saved.seats.findIndex((s) => "player" in s && s.player === me);
   useDevice(saved._id, seat >= 0 ? me : undefined);
   const people = useMemo(() => ({ ...setup(saved), bots: saved.seats.map(() => false as const) }), [saved]);
@@ -340,7 +373,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
   });
   // a double click, or a pick sent just after a bot's
   const late = (e: unknown) => {
-    if (e instanceof ConvexError && e.data === UPDATED) return location.reload();
+    if (e instanceof ConvexError && e.data === UPDATED) return onRefused();
     if (!(e instanceof ConvexError && ["that decision has been made", "that pick can't be taken back"].includes(e.data))) throw e;
   };
   const undoBack = (to: number) => (setSeizing(-1), undo({ game: saved._id, player: me!, n, to, engine: ENGINE }).catch(late));
@@ -360,7 +393,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
     showing(saved._id);
     return () => showing();
   }, [saved._id]);
-  const stale = useUpdate(seat >= 0 && caught && (held === undefined ? decision?.seat === seat : held === seat), saved.log.length);
   const chooseAll = (picks: number[]) => {
     const [choice, ...then] = early ? [early.pass, ...picks] : picks;
     return decide({ game: saved._id, player: me!, n, choice, then, engine: ENGINE }).catch(late);
@@ -480,14 +512,6 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier }: Props 
         </Head>
       )}
       <Tip kit={game instanceof Campaign && game.kit} />
-      {stale && (
-        <div className="glass fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 p-2 text-sm">
-          The game updated. Reload before you pick.
-          <button className="primary px-3 py-1" onClick={() => location.reload()}>
-            Reload
-          </button>
-        </div>
-      )}
       <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[20rem_minmax(0,1fr)]">
         {/* wider than its grid column: played cards overlap the map. iOS won't scroll a box with pointer-events: none, even from its children */}
         <div className="relative z-10 flex flex-col gap-2 min-[640px]:w-90 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto">

@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { Campaign } from "../campaign.ts";
 import type { Decision, Game } from "../game.ts";
 import { replay } from "../replay.ts";
-import { FIRST } from "../stretches.ts";
+import { ENGINE, FIRST } from "../stretches.ts";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -63,7 +63,7 @@ test("a reopened game resumes where you left it, once", async ({ page }) => {
   await expect(page.getByText("You left here")).toBeHidden();
 });
 
-test("a deploy reloads the page, but not during your turn", async ({ page, browser }) => {
+test("a deploy reloads a hidden tab, and a new engine asks first", async ({ page, browser }) => {
   test.setTimeout(15e3);
   await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0);
   await expect(page.locator("[data-decision]")).toBeVisible();
@@ -90,26 +90,51 @@ test("a deploy reloads the page, but not during your turn", async ({ page, brows
       document.dispatchEvent(new Event("visibilitychange"));
     });
 
-  let reloaded = watcher.waitForEvent("load");
-  await deploy(watcher, { engine: "new" });
-  await reloaded;
+  for (const p of [watcher, page]) {
+    let loads = 0;
+    p.on("load", () => loads++);
+    const dialog = p.getByRole("dialog", { name: "Engine updated" });
+    await deploy(p, { git: "new" });
+    await p.waitForTimeout(300);
+    expect(loads).toBe(0);
+    await expect(dialog).toHaveCount(0);
+    let reloaded = p.waitForEvent("load");
+    await hide(p);
+    await reloaded;
 
-  let loads = 0;
-  watcher.on("load", () => loads++);
-  await deploy(watcher, { git: "new" });
-  await watcher.waitForTimeout(300);
-  expect(loads).toBe(0);
-  reloaded = watcher.waitForEvent("load");
-  await hide(watcher);
-  await reloaded;
+    await deploy(p, { engine: "new", git: "new" });
+    await expect(dialog).toBeVisible();
+    await p.keyboard.press("Escape");
+    await p.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    expect(loads).toBe(1);
+    reloaded = p.waitForEvent("load");
+    await dialog.getByRole("button", { name: "Reload" }).click();
+    await reloaded;
+    await expect(dialog).toHaveCount(0);
+  }
+});
 
-  loads = 0;
-  page.on("load", () => loads++);
-  await deploy(page, { engine: "new", git: "new" });
-  await expect(page.getByText("The game updated. Reload before you pick.")).toBeVisible();
-  await hide(page);
-  await page.waitForTimeout(300);
-  expect(loads).toBe(0);
+test("a pick the new engine's server refuses waits for its page", async ({ page }) => {
+  test.setTimeout(15e3);
+  let old = true;
+  await page.routeWebSocket(/\/sync/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(old && typeof m === "string" ? m.replaceAll(ENGINE, "old") : m));
+    server.onMessage((m) => ws.send(m));
+  });
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "influence"));
+  await page.locator("[data-decision] button.option").first().click();
+  const dialog = page.getByRole("dialog", { name: "Engine updated" });
+  await expect(dialog).toContainText("didn’t go through");
+  await expect(dialog.getByRole("button", { name: "Updating…" })).toBeDisabled();
+  const live = await (await page.request.get("/api/version")).json();
+  await page.route("**/api/version", (r) => r.fulfill({ json: { ...live, engine: "new" } }));
+  old = false;
+  const reloaded = page.waitForEvent("load");
+  await dialog.getByRole("button", { name: "Reload" }).click();
+  await reloaded;
+  await expect(page.locator("[data-decision]")).toBeVisible();
 });
 
 test("the home page says when a table waits on you", async ({ browser }) => {

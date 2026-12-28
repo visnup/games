@@ -22,7 +22,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - Convex can't `import()` in a mutation. So each earlier engine is an internal query in its own file, and a call loads only those its game needs. On the local backend, a 529-pick campaign took 31 ms a call with an earlier engine and 23 without.
 - The page loads earlier engines the same way (`src/past.ts`), and draws their boards as the live engine's games. A long campaign's log takes about a second to build, once.
 - A review skips a decision whose options the live engine would offer differently.
-- `decide` and `undo` refuse a page built with another engine, and the page reloads. Bots caught mid-turn by a deploy pick again.
+- `decide` and `undo` refuse a page built with another engine, and the page asks for a reload. Bots caught mid-turn by a deploy pick again.
 
 ## The board
 
@@ -58,7 +58,8 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `src/version.ts` names the engine, by its id in `engines/`. It also hashes each online bot's picks along seeded games. The dev server skips Hard's hashes, which take seconds.
 - `next.config.ts` bakes those and the git commit into both bundles. `/api/version` serves the live ones. Each new game saves them in `versions`.
-- `useUpdate` checks on focus and after each pick. When the engine changed, the page reloads at once. During your turn it shows a banner and waits. When only the site changed, the page reloads the next time the tab hides between turns.
+- `useUpdate` checks on focus and after each pick. A hidden tab reloads on any change, unless a feedback message is half written. When the engine changed under a visible game, a dialog stops the game until the player reloads. A finished game shows no dialog. A game that opens on an old page, like one left in the lobby, reloads at once.
+- Convex goes live before the site: 6 seconds before, in one engine deploy on 2026-12-27. A page whose pick was refused in that gap checks every 2 seconds, and its Reload button waits for the new site. A page that gets a pick from an engine it doesn't have says "Updating…" and reloads by itself.
 
 ## The dashboard
 

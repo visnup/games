@@ -17,7 +17,7 @@ People play live since the Reddit post on 2026-12-18. These protect the games in
 The user's order for the interface (2026-12-26), after fixes to what just went live: the small board fixes (the Flagship totals in section 3's item 4), turn notifications (item 3), then the map's auto-zoom (section 3's item 4).
 
 1. **Rules changes that don't break games.** Built on 2026-12-26 (`docs/online.md`, Engines). Known gaps:
-   - A push that changes the engine refuses picks from pages opened before it. Such a page reloads. Between Convex's deploy and Vercel's, a reload brings the old page back. Nobody has measured how long that lasts.
+   - A push that changes the engine refuses picks from pages opened before it. Such a page asks for a reload once the new site is up. That took 6 seconds in the one deploy we timed.
    - A field of `Game` that keeps its name and changes its meaning would carry over wrong, and nothing catches it.
    - The `fixed` flag on Leaders & Lore games can go: the first frozen engine plays the games without it. Check that none of them is unfinished with its starting resources still to place.
 2. **A smoke test of the live site.** `pnpm smoke` deals a bot game on arcs.place, makes 5 picks, reloads, then deletes the game. It passed there on 2026-12-25, in 7 s, and left nothing behind. The user asked on 2026-12-25 to use it sparingly for now. So run it by hand, only after a push that changes how a game starts, saves, or plays online. Next: decide later whether anything should run it on its own.
