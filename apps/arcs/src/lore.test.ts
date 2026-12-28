@@ -439,5 +439,6 @@ test("L09 Cloud Cities: Loyal Pilots pays for a Fuel planet's with any resource"
   assert.deepEqual(clouds(), [{ kind: "build", system: s, piece: "city", cloud: true, slot: 0 }]);
   const relics = g.supply.relic;
   g.act(0, clouds()[0], false);
-  assert.deepEqual([g.supply.relic, g.players[0].slots[0]], [relics + 1, null]);
+  // the FAQ calls the cost spending. 8.1.2: a resource spent in the Prelude returns at its end (ruling, 2026-12-28)
+  assert.deepEqual([g.supply.relic, g.turn!.spent, g.players[0].slots[0]], [relics, ["relic"], null]);
 });

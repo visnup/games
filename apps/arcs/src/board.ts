@@ -47,6 +47,7 @@ const ADDED = [
   "spies",
   "infiltrated",
   "jammed",
+  "returned",
   "duty",
   "callings",
   "crier",

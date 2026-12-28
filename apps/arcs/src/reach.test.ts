@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Campaign } from "./campaign.ts";
+import { CAMPAIGN_COURT, COUNCIL } from "./fates.ts";
+
+import { type Choice, face, type Game, mulberry32 } from "./game.ts";
+import { TYPE } from "./map.ts";
+import { blank, card, fleet, give, learns, leads, turn } from "./test.ts";
+
+/** Rules of the campaign's Act I that the audit of 2026-12-28 found, by their words. */
+const kindsOf = (g: Game) => [...new Set(g.decision()!.options.map((c) => c.kind))];
+
+function begin(fates: string[], kit = false) {
+  const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates, kit });
+  const settles: number[] = [];
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) {
+    if (g.stack.at(-1)!.t === "settle") settles.push(d.seat);
+    g.apply(d.options[0]);
+  }
+  turn(g, 0, "aggression", 3);
+  g.stack = [{ t: "act", seat: 0 }];
+  return { g, settles };
+}
+function clear(g: Campaign, s: number) {
+  g.fresh[s].fill(0);
+  g.damaged[s].fill(0);
+}
+const planet = (g: Campaign) => 4 * g.clusters[0] + 1;
+
+test("Campaign Kit One: placements follow the initiative the Steward or the Admiral took in setup", () => {
+  // 3.2.2.7: "In turn order, each player places", after the Fates' setup
+  for (const fate of ["F1", "F7"]) assert.deepEqual(begin(["F2", "F3", fate], true).settles, [2, 0, 1, 1, 0, 2], fate);
+  assert.deepEqual(begin(["F2", "F3", "F7"]).settles, [0, 1, 2, 2, 1, 0]);
+});
+
+test("14.3.2: a Regent raids when only Imperial ships survive the attack", () => {
+  // 7.7.5: "If any attacking ships remain after taking hits"
+  const { g } = begin(["F2", "F3", "F6"]);
+  const s = planet(g);
+  clear(g, s);
+  g.fresh[s][g.E] = 2;
+  g.players[1].slots = ["fuel", null, null, null, null, null];
+  g.battle = { attacker: 0, defender: 1, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: true };
+  assert.ok(g.options({ t: "raid", keys: 3 })?.some((c) => c.kind === "steal"));
+  g.battle.imperial = undefined;
+  assert.equal(g.options({ t: "raid", keys: 3 }), null);
+});
+
+test("L12 Railgun Arrays: a hit that destroys the only Imperial ship leaves the Loyal ships their battle", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  const s = planet(g);
+  g.regent = [true, false, true];
+  clear(g, s);
+  g.fresh[s][0] = 3;
+  g.damaged[s][g.E] = 1;
+  g.fresh[s][1] = 2;
+  learns(g, 1, "L12");
+  const c = g.actions(0, ["battle"]).find((c) => c.kind === "battle" && c.defender === 1 && c.system === s && c.imperial && c.assault === 3)!;
+  g.stack = [];
+  g.act(0, c);
+  g.apply(g.decision()!.options.find((c) => c.kind === "hit" && c.target === "damaged imperial")!);
+  const d = g.decision()!;
+  assert.ok(d.options.some((c) => c.kind === "battle" && c.assault === 3));
+});
+
+test("7.6.1.3: Council Intrigue's new card takes its space when the Council comes back", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  const guild = [...g.court.map((c) => c.card), ...g.courtDeck].filter((c) => c.kind === "guild");
+  g.court = [guild[0], CAMPAIGN_COURT.find((c) => c.id === "CC12")!, guild[1], guild[2]].map((c) => g.seated(c));
+  g.court[1].agents = [1, 0, 0];
+  g.players[0].agents--;
+  g.courtDeck = guild.slice(3);
+  [g.session, g.tucked] = [false, 1];
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "secure", card: 1 });
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "act"; d = g.decision()!) g.apply(d.options[0]);
+  assert.deepEqual(
+    g.court.map((c) => c.card.id),
+    [COUNCIL.id, guild[0].id, guild[3].id, guild[1].id, guild[2].id],
+  );
+});
+
+test("16.2.2: an Event card doesn't resolve once the Council was secured that round, even if it flipped back", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  const ends = (secured: boolean) => {
+    g.stack = [];
+    g.events = 1;
+    g.tucked = secured ? 1 : null;
+    g.court = g.court.filter((c) => c.card !== COUNCIL);
+    if (secured) g.convene();
+    g.endRound();
+    return g.stack.some((t) => t.t === "event");
+  };
+  assert.deepEqual([ends(true), ends(false)], [false, true]);
+});
+
+test("22.1.2: with Campaign Kit One, the player with initiative orders an Outlaw title and an Event card", () => {
+  const { g } = begin(["F2", "F3", "F6"], true);
+  g.rebels[0] = true;
+  [g.events, g.tucked, g.stack] = [1, null, []];
+  g.endRound();
+  assert.equal(g.stack.at(-1)!.t, "titles");
+  assert.equal(g.stack.at(-2)!.t, "event");
+});
+
+test("Magnate: a resource given in the Call to Order doesn't advance them when it comes back, and a like-for-like trade does", () => {
+  // F301B: "each time a Rival gives you a Favor or resource, except one that you gave them during this Summit"
+  const forced = begin(["F2", "F3", "F6"]).g;
+  forced.lent = [[], [], []];
+  forced.players[0].slots = forced.players[1].slots = [null, null, null, null, null, null];
+  forced.players[1].slots = ["fuel", null, null, null, null, null];
+  const start = forced.objective[1];
+  forced.deal(1, 0, { a: "resource", slot: 0 });
+  const back = forced.players[0].slots.indexOf("fuel");
+  assert.ok(back >= 0);
+  forced.exchange(0, 1, { give: { a: "resource", slot: back }, get: null });
+  assert.equal(forced.objective[1], start);
+
+  for (const from of [0, 1]) {
+    const { g } = begin(["F2", "F3", "F6"]);
+    g.lent = [[], [], []];
+    for (const seat of [0, 1]) g.players[seat].slots = ["fuel", null, null, null, null, null];
+    const before = g.objective[1];
+    g.exchange(from, 1 - from, { give: { a: "resource", slot: 0 }, get: { a: "resource", slot: 0 } });
+    assert.equal(g.objective[1], before - 2, `proposed by ${from}`);
+  }
+});
+
+test("9.3.2: Merchant League's resources return to the supply when Outrage discards it", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  g.supply.fuel--;
+  g.league = ["fuel"];
+  const fuel = g.supply.fuel;
+  g.drop(1, "F302");
+  assert.deepEqual([g.league, g.supply.fuel], [[], fuel + 1]);
+});
+
+test("F702 Imperial Officers: Imperial ships keep moving alone by Catapult, and build with no Loyal piece", () => {
+  // 7.3.2: "dropping them off as you want". 14.1.2: "build at them"
+  const { g } = begin(["F7", "F3", "F6"]);
+  const s = planet(g);
+  const gate = s - 1;
+  for (const x of [s, gate]) clear(g, x);
+  g.buildings[s] = g.buildings[s].map(() => null);
+  g.fresh[s][g.E] = 2;
+  assert.deepEqual([...new Set(g.actions(0, ["build"]).flatMap((c) => (c.kind === "build" && c.system === s ? [c.piece] : [])))], ["city", "starport"]);
+  g.buildings[s][0] = { owner: 0, kind: "starport", damaged: false };
+  g.fresh[s][0] = 1;
+  g.apply({ kind: "move", from: s, to: gate, fresh: 1, damaged: 0, imperial: [2, 0] });
+  assert.equal(g.stack.at(-1)!.t, "catapult");
+  const on = g.decision()!.options.find((c): c is Extract<Choice, { kind: "move" }> => c.kind === "move" && !c.fresh && c.imperial?.[0] === 2)!;
+  g.apply(on);
+  assert.deepEqual([g.fresh[gate][0], g.fresh[on.to][g.E] >= 2], [1, true]);
+});
+
+test("LEAD08 Bold with BC17 Farseers: the player picks which comes first", () => {
+  // 22.1.2
+  const g = blank(3);
+  fleet(g);
+  leads(g, 0, "LEAD08");
+  give(g, 0, "BC17");
+  const look = (first: boolean) => {
+    const h = g.clone();
+    h.stack = [{ t: "act", seat: 0 }];
+    turn(h, 0);
+    h.players.forEach((p, i) => (p.hand = [card("mobilization", i + 2)]));
+    h.declare(0, "tycoon");
+    assert.deepEqual(kindsOf(h), ["stop", "look"]);
+    h.apply(h.decision()!.options.find((c) => c.kind === (first ? "look" : "stop"))!);
+    if (first) {
+      h.apply({ kind: "stop" });
+      assert.ok(!h.stack.some((t) => t.t === "farseers"), "it looks once");
+    }
+    return h.stack.map((t) => t.t).slice(1);
+  };
+  assert.deepEqual([look(true), look(false)], [["bold"], ["farseers", "bold"]]);
+});
+
+test("LEAD14 Mythic: the player picks which copy to place when their raid costs differ", () => {
+  // "you may place 1 resource you have"
+  const g = blank(3);
+  leads(g, 0, "LEAD14");
+  g.players[0].slots = ["relic", null, "relic", null, null, null];
+  const system = TYPE.findIndex((r) => r === "fuel");
+  g.stack = [{ t: "mythic", seat: 0, system }];
+  g.apply({ kind: "mythic", resource: "relic", slot: 2 });
+  assert.deepEqual(g.players[0].slots, ["relic", null, null, null, null, null]);
+});

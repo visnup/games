@@ -187,7 +187,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   uprising: ["Mass Uprising: choose a cluster", ""],
   landing: (t, g) => [`Place a ship in which systems? ${g.players[t.seat].ships} left`, ""],
   recasts: ["Which card rerolls dice first?", ""],
-  farseers: ["Farseers", "Swap nothing"],
+  farseers: (t, g) => ["Farseers", t.early ? `Use ${{ LEAD04: "Ambitious", LEAD08: "Bold" }[g.players[t.seat].leader!] ?? "Connected"} first` : "Swap nothing"],
   toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
   spreads: ["Outrage Spreads", "Choose no Outrage"],
   song: (_, g) => ((g as Partial<Campaign>).kit ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
@@ -589,7 +589,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "build":
       return c.summon
         ? `Summon a ship at ${at(c.system)}`
-        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with the ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}`;
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with ${g.buildings[c.system][c.yard]?.owner === seat ? "my" : "a Rival's"} ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}`;
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
       return `Annex ${g.ownerless(b.owner) ? "the Vault" : `${whom(b.owner)}'s ${b.kind}`} at ${at(c.system)}`;
@@ -601,7 +601,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "martyr":
       return c.owner === undefined ? `Destroy a ship of mine at ${at(c.system)}` : `Trade a ship of mine for a ${c.damaged ? "damaged" : "fresh"} ship of ${whom(c.owner)} at ${at(c.system)}`;
     case "mythic":
-      return `Make the planet ${c.resource}${c.cartel ? " from the Cartel" : ""}`;
+      return `Make the planet ${c.resource}${c.cartel ? " from the Cartel" : c.slot === undefined ? "" : ` ${"⚷".repeat(RAID[c.slot])}`}`;
     case "charm":
       return `Discard ${c.give}${onCard(c.slot)} to gain ${c.gain}`;
     case "repair":
@@ -627,8 +627,10 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return "End my turn";
     case "stop":
       return words(g, who)?.[1] ?? "Stop";
-    case "titles":
-      return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
+    case "titles": {
+      const next = g.stack.at(-2)?.t === "event" ? "Event card" : "Council";
+      return c.now ? `Flip the Outlaw titles, then resolve the ${next}` : `Resolve the ${next}, then flip the Outlaw titles`;
+    }
     case "hit": {
       if (c.vault || (g.battle && g.stack.at(-1)?.t === "hits" && (g.stack.at(-1) as { on?: string }).on !== "attacker" && g.ownerless(g.battle.defender))) return `Hit a ${c.target.replace("city", "Vault")}`;
       const twins = g.battle && c.target.match(/city|starport/) ? g.stack.at(-1) && g.aims(g.battle.system, g.battle.defender).filter((x) => x.target === c.target) : undefined;

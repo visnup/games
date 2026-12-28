@@ -2197,7 +2197,11 @@ test("L26 Tyrant's Authority: while Tyrant is declared, Annex replaces a buildin
   assert.deepEqual([g.buildings[x][0], g.players[0].cities, g.players[1].cities], [{ owner: 0, kind: "city", damaged: true }, 4, 5]);
   census(g);
   g.players[0].starports = 0;
-  assert.ok(!kinds(g, 0, "build").some((c) => c.kind === "annex"), "no Loyal starport left");
+  // "any city or starport you control": their own city too (ruling, 2026-12-28), but no starport with none in supply (card FAQ)
+  assert.deepEqual(
+    kinds(g, 0, "build").filter((c) => c.kind === "annex"),
+    [{ kind: "annex", system: x, slot: 0 }],
+  );
 });
 
 test("L27 Tycoon's Ambition: while Tycoon is declared, before other Prelude actions, discard all Material and Fuel to declare an undeclared ambition", () => {

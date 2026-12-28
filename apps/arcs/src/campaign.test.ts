@@ -1103,14 +1103,15 @@ test("Caretaker: Golem Beacon takes Golems from controlled systems; a spent Gole
   g.damaged[s][1] = 2;
   g.apply({ kind: "golem", golem: 0 });
   assert.equal(g.objective[0], 12);
-  g.apply({ kind: "smite", system: s });
-  assert.deepEqual([g.damaged[s][1], g.players[0].trophies[1][SHIP]], [0, 2]);
+  // LederCards/cards#54: a spent Golem doesn't wait, so it leaves before its action (ruling, 2026-12-28)
   const q = g.players[1];
   const empty = g.empty(q);
   const slot = g.rooms(q)[0];
   assert.ok(g.options(g.stack.at(-1)!)!.some((c) => c.kind === "lodge" && c.to === 1 && c.slot === slot));
   g.apply({ kind: "lodge", to: 1, slot });
   assert.deepEqual([g.golems[0], g.empty(q)], [{ kind: 0, awake: false, system: null, seat: 1, slot }, empty - 1]);
+  g.apply({ kind: "smite", system: s });
+  assert.deepEqual([g.damaged[s][1], g.players[0].trophies[1][SHIP]], [0, 2]);
 
   g.battle = { attacker: 0, defender: 1, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
   g.fresh[s][0] = 1;

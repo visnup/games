@@ -74,6 +74,7 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
         "spies",
         "infiltrated",
         "jammed",
+        "returned",
         "duty",
         "callings",
         "crier",
