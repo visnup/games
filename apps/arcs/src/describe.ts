@@ -180,7 +180,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   trophies: (t, _, who) => [`Bloody Politics: ${t.n === 1 ? "an agent" : `${t.n} agents`} of ${who(t.owner)}`, ""],
   asking: ["Cordial Politics: who answers first?", ""],
   bribe: (t, _, who) => [`Cordial Politics: ${who(t.by)} takes ${t.n === 1 ? "your agent" : `your ${t.n} agents`}`, "Give nothing"],
-  connected: ["Connected", "Secure nothing"],
+  connected: ["Connected", ""],
   unearthed: (t) => [t.hit ? "Unearth: the die destroys the Vault" : "Unearth: the die misses the Vault", "Keep the roll"],
   captives: ["Return Captives", "Return no more Captives"],
   declare: ["Declare an ambition?", "Declare nothing"],
@@ -208,7 +208,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   exposed: (t, _, who) => [`Empath’s Vision: reroll the dice for ${who(t.of)}’s Spies? (${t.hits} hit${t.hits === 1 ? "" : "s"})`, "Don’t reroll"],
   omen: (_, g) => {
     const { symbol, edict, cluster } = (g as Campaign).rolled;
-    return [`Empath’s Vision: reroll the event dice? (${edict ? "Edict" : "Crisis"} ${["▲", "☾", "⬡"][symbol - 1]}, cluster ${cluster + 1})`, "Don’t reroll"];
+    const alone = (g.stack as { t: string }[]).at(-2)?.t === "hushed";
+    return [`Empath’s Vision: reroll the event ${alone ? "die" : "dice"}? (${edict ? "Edict" : "Crisis"} ${["▲", "☾", "⬡"][symbol - 1]}${alone ? "" : `, cluster ${cluster + 1}`})`, "Don’t reroll"];
   },
   feed: (t) => ["The Caretaker", t.lore ? "Keep my lore cards" : "Keep my Golems"],
   arbiter: ["The Arbiter", "Give nothing more"],

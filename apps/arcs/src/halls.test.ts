@@ -1595,6 +1595,18 @@ test("CO01 Balance Power: 2 for each new First Regent, each Regent who wins, and
   assert.equal(tie.objective[0], 16);
 });
 
+test("CO03 Council Inquisitor can't steal from the Trust what the First Regent's Keeper's Trust keeps", () => {
+  // L21: "Rivals cannot steal resources from you that are the same as resources they have already"
+  const g = seated();
+  g.trust = ["fuel", "relic"];
+  g.players[0].slots = ["relic", null, null, null, null, null];
+  g.players[g.first!].lore.push("L21");
+  g.markers[0].box = "keeper";
+  talk(g, 0);
+  const audits = g.deals(2, 0).flatMap((d) => (d.a === "audit" ? [d.resource] : []));
+  assert.deepEqual(audits, ["fuel"]);
+});
+
 test("CO03 Council Inquisitor: once a Summit it steals from the Trust with any Rival Regent's consent, and its Crisis takes a Favor", () => {
   const g = seated();
   g.trust = ["fuel", "relic"];

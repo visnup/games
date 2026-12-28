@@ -417,14 +417,11 @@ test("BC24 Relic Fence: with no Relic to gain, the player picks which copy goes"
   assert.deepEqual(slots, [0, 2, 3]);
 });
 
-test("LEAD12 Connected: with Pragmatic Politics and an empty Court deck, the Noble may secure nothing", () => {
+test("LEAD12 Connected: with an empty Court deck there is no card for Pragmatic Politics to replace", () => {
+  // Pragmatic Politics: "When a player would secure a card, they may instead secure"
   const g = blank(3);
   leads(g, 0, "LEAD12");
   g.politics = "pragmatic";
   g.courtDeck = [];
-  g.stack = [{ t: "connected", seat: 0 }];
-  assert.ok(!offered(g).some((c) => c.kind === "secure" && c.instead === undefined));
-  assert.equal(describe(g, 0, offered(g)[0]), "Secure nothing");
-  pick(g, "stop");
-  assert.equal(g.stack.length, 0);
+  assert.equal(g.options({ t: "connected", seat: 0 }), null);
 });

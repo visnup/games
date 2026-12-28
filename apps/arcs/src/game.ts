@@ -2482,7 +2482,8 @@ export class Game {
         return [{ kind: "stop" }, ...from.map((slot): Choice => ({ kind: "bribe", slot }))];
       }
       case "connected":
-        return [this.courtDeck.length ? { kind: "secure", card: -1 } : { kind: "stop" }, ...this.instead(-1).map((instead): Choice => ({ kind: "secure", card: -1, instead }))];
+        if (!this.courtDeck.length) return null;
+        return [{ kind: "secure", card: -1 }, ...this.instead(-1).map((instead): Choice => ({ kind: "secure", card: -1, instead }))];
       case "eliminated": {
         const p = this.players[t.seat];
         const alive = this.fresh.some((f, s) => f[t.seat] || this.damaged[s][t.seat]) || this.buildings.some((bs) => bs.some((b) => b?.owner === t.seat && b.kind === "starport"));

@@ -858,6 +858,8 @@ Judges ruled on these from the texts.
 
 The base game:
 
+- Keeper's Trust on the First Regent covers the Imperial Trust. An Outlaw's steal with the Council is one steal, so it's checked once, as the steal begins (by analogy with the designer's answer in LederCards/cards#186). It covers Council Inquisitor's steal too.
+- Connected with an empty Court deck secures nothing, even with Pragmatic Politics. No card "would" be secured, so there's none to replace.
 - A second Outrage in a battle discards what a leader's ability brought after the first ransack, like Ambitious's resource or Connected's Guild card. The FAQ on 7.7.4 spares only what you "take from Ransacking the Court or raiding in the same battle".
 - When a supply runs out during setup, the last player in turn order goes without the resource (11.1.5, 22.1.1).
 - A returning city that covers a resource slot lets its owner rearrange (9.2.1.1).

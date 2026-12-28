@@ -331,7 +331,8 @@ export type CampaignTask =
   | { t: "event"; seat: number }
   | { t: "call"; seat: number }
   | { t: "crown"; seat: number }
-  | { t: "loot"; seat: number; n?: number }
+  /** `spared`: what the First Regent's Keeper's Trust kept as the steal began. */
+  | { t: "loot"; seat: number; n?: number; spared?: Resource[] }
   | { t: "choose"; seat: number }
   | { t: "anoint"; seat: number }
   | { t: "stash"; seat: number }
@@ -1748,6 +1749,10 @@ export class Campaign extends Game {
   /** The Admiral's Act II: a Regent Admiral advances 2 for each Regent agent they capture. */
   dominate(by: number, owner: number, k: number) {
     if (this.fate[by] === "F7" && this.regent[by] && this.regent[owner]) this.advance(by, 2 * k, 2);
+  }
+  /** The Imperial Trust's resources that the First Regent's Keeper's Trust keeps from `thief`. */
+  trusted(thief: number) {
+    return RESOURCES.filter((r) => this.entrusted(thief, this.first!, r));
   }
   /** Honor Guard: whether `c` takes a Weapon Guild card from its holder while they have any Weapons. */
   honored(thief: number, c: Choice) {
@@ -3405,7 +3410,7 @@ export class Campaign extends Game {
         !this.agreed && (this.knows(to, "CO02") ? this.first === from : this.knows(to, "CO08") ? this.first === from || (this.regent[from] && talks?.caller === to) : this.knows(to, "CO19") && this.regent[from]);
       if (shapes) for (const policy of this.permits(to)) out.push({ a: "shape", policy });
       if (this.has(q, "CO03") && this.regent[from] && !talks?.audited && this.first !== null && this.first !== to && !this.guarded(this.first))
-        for (const resource of new Set(this.trust)) out.push({ a: "audit", resource });
+        for (const resource of new Set(this.trust)) if (!this.entrusted(to, this.first, resource)) out.push({ a: "audit", resource });
       if (this.knows(to, "CO09") && this.regent[from]) {
         if (this.probate[from]) out.push({ a: "pardon" });
         else if (!this.senior[from] && !talks?.pardoned?.includes(from)) out.push({ a: "honor" });
@@ -4048,7 +4053,8 @@ export class Campaign extends Game {
       case "loot": {
         if ((t.n === undefined ? !this.empty(this.players[t.seat]) && !this.knows(t.seat, "F1202") : !t.n) || !this.trust.length || this.guarded(this.first!)) return null;
         // the Trust is the First Regent's, so their Keeper's Trust covers it
-        const loot = [...new Set(this.trust)].filter((resource) => !this.entrusted(t.seat, this.first!, resource));
+        const spared = t.spared ?? this.trusted(t.seat);
+        const loot = [...new Set(this.trust)].filter((resource) => !spared.includes(resource));
         return loot.length ? [{ kind: "stop" }, ...loot.map((resource): Choice => ({ kind: "loot", resource }))] : null;
       }
       case "choose":
@@ -4944,11 +4950,11 @@ export class Campaign extends Game {
         this.stack.pop();
         if (this.kit) {
           if (this.regent[t.seat] || !this.regent.includes(true)) this.stack.push({ t: "throne", seat: t.seat });
-          else if (this.first !== null) this.stack.push({ t: "loot", seat: t.seat, n: this.chapter });
+          else if (this.first !== null) this.stack.push({ t: "loot", seat: t.seat, n: this.chapter, spared: this.trusted(t.seat) });
           return;
         }
         if (this.regent[t.seat]) this.first = t.seat;
-        else if (this.first !== null) this.stack.push({ t: "loot", seat: t.seat });
+        else if (this.first !== null) this.stack.push({ t: "loot", seat: t.seat, spared: this.trusted(t.seat) });
         return;
       case "dice":
         if (!t.rolled) {

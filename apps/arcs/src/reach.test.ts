@@ -296,6 +296,16 @@ test("L21 Keeper's Trust covers the Imperial Trust, which is the First Regent's"
   g.players[1].slots = ["relic", null, null, null, null, null];
   const loot = g.options({ t: "loot", seat: 1, n: 2 })!.flatMap((c) => (c.kind === "loot" ? [c.resource] : []));
   assert.deepEqual(loot, ["fuel"]);
+  // the Outlaw's steal is one steal (designer, LederCards/cards#186)
+  g.trust = ["relic", "fuel", "fuel", "fuel"];
+  g.chapter = 3;
+  g.stack = [{ t: "crown", seat: 1 }];
+  g.players[1].cities = 0;
+  for (let k = 0; k < 3; k++) {
+    while (g.decision() && g.stack.at(-1)!.t === "arrange") g.apply(g.decision()!.options[0]);
+    g.apply(g.decision()!.options.find((c) => c.kind === "loot" && c.resource === "fuel")!);
+  }
+  assert.deepEqual(g.trust, ["relic"]);
 });
 
 test("L19 Empath's Vision: the Caretaker may reroll Stone-Speakers' event die, whoever has the initiative", () => {
