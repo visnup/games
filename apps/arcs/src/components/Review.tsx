@@ -166,7 +166,7 @@ function interval(p: number): [number, number] {
 
 /**
  * Each player's chance of winning, or with `of` "power" their Power at the game's end, as each
- * play left it, and where they really ended. A band around `seat`'s line shows how sure it is. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
+ * play left it, and where they really ended. A line is solid through its player's own plays and dotted through the others'. A band around `seat`'s line shows how sure it is. Under it, `seat`'s plays from 0: red down by what another play gained over it, blue up by
  * what it gained over Hard's first choice. A click shows the board: before `seat`'s play, or after anyone else's.
  * On a touch screen the first tap shows the play in words.
  */
@@ -211,6 +211,13 @@ function Lines({
   const whole = lines.length === all.length;
   const band = lines.map((p) => [x(p.n), ...(of === "win" ? interval(p.win[seat]) : [p.low[seat], p.high[seat]])]);
   if (whole) band.push([px(all.length), end[seat], end[seat]]);
+  /** The parts of `s`'s line that their own plays drew, or everyone else's. The last play's player draws the end. */
+  const path = (s: number, own: boolean) => {
+    const points = lines.map((p) => ({ by: p.seat, to: `${x(p.n)},${y(p[of][s])}` }));
+    if (whole) points.push({ by: all.at(-1)!.seat, to: `${px(all.length)},${y(end[s])}` });
+    const drawn = (i: number) => i > 0 && (points[i].by === s) === own;
+    return points.map(({ to }, i) => (drawn(i) ? `${drawn(i - 1) ? "" : `M${points[i - 1].to}`}L${to}` : "")).join("");
+  };
   return (
     <div
       className="mt-1"
@@ -244,15 +251,10 @@ function Lines({
         {[...names.keys()]
           .sort((a, b) => +(a === seat) - +(b === seat))
           .map((s) => (
-            <polyline
-              key={s}
-              points={[...lines.map((p) => `${x(p.n)},${y(p[of][s])}`), ...(whole ? [`${px(all.length)},${y(end[s])}`] : [])].join(" ")}
-              fill="none"
-              stroke={SEATS[s]}
-              strokeOpacity={s === seat ? 1 : 0.6}
-              strokeWidth={s === seat ? 2 : 1.25}
-              strokeLinejoin="round"
-            />
+            <g key={s} fill="none" stroke={SEATS[s]} strokeOpacity={s === seat ? 1 : 0.6} strokeWidth={s === seat ? 2 : 1.25} strokeLinejoin="round" strokeLinecap="round">
+              <path d={path(s, true)} />
+              <path d={path(s, false)} strokeDasharray="0 4" />
+            </g>
           ))}
         {plays.length > 0 && <line x1={left} x2={w} y1={dy(0)} y2={dy(0)} stroke="white" strokeOpacity={0.4} />}
         {[up, -down].map(
@@ -399,10 +401,11 @@ export function Review({
       </div>
       {open && explained && (
         <p className="mt-2 mb-0 text-xs opacity-75">
-          Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. The band is how
-          far off the win chance could be from so few games, 19 times in 20, or where Power ended in 8 games of 10. The lines move with luck as well as with plays, and early in a game they&apos;re little better than a
-          guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS} deals of the rest. Each deal stops at the end of the chapter, where a model
-          trained on 200,000 bot games judges the chance of winning from the board. A mark shows only when {DEALS} fresh deals agree. Hard&apos;s first choice is what its models like before it searches.
+          Medium plays the rest of the game {DEALS} times after each card and action decision, with everyone&apos;s real hands. The lines are how often each player won, or their average Power at the end. A line is solid
+          when its player is playing and dotted when others are. The band is how far off the win chance could be from so few games, 19 times in 20, or where Power ended in 8 games of 10. The lines move with luck as well
+          as with plays, and early in a game they&apos;re little better than a guess. The marks come from what {own ? "you" : names[seat]} could see then: the most promising options play out on up to {DEALS} deals of the
+          rest. Each deal stops at the end of the chapter, where a model trained on 200,000 bot games judges the chance of winning from the board. A mark shows only when {DEALS} fresh deals agree. Hard&apos;s first
+          choice is what its models like before it searches.
           {done && ` ${name} made it ${rows.filter((r) => r.hard).length} times out of ${rows.length}, and Medium's choice ${rows.filter((r) => r.medium).length} times.`}
         </p>
       )}
