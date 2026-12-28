@@ -12,13 +12,12 @@ Prune it whenever you touch it:
 
 ## Next
 
-The user put the bots first on 2026-12-28.
+The user set this order on 2026-12-28.
 
-1. **Hard's baseline,** then the rest of "Before the next bot experiment".
-2. **Each Fate's plays** (Each Fate).
-3. **Turn notifications** (Coming back to a game).
+1. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day.
+2. **The bots,** from Hard's baseline on. It waits for the bug work, since each batch of rules fixes makes it stale.
 
-Flagship totals and the map's auto-zoom are low priority (the user, 2026-12-28).
+Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
 
 One thing has a date:
 
