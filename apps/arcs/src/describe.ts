@@ -288,7 +288,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   freeze: ["Green Vault", "Don't freeze it"],
   colors: ["Banners", "Take no more Banners"],
   agenda: ["Judge Sets Agenda", "Declare nothing"],
-  alt: (t, g) => ["Which ambition?", `Keep ${g.markers[t.marker].box === "tycoon" ? "Tycoon" : "Empath"}`],
+  alt: (t, g) => ["Which ambition?", `Keep ${(t.plot ?? g.markers[t.marker].box) === "tycoon" ? "Tycoon" : "Empath"}`],
   storm: ["Passage Storms", "Move no more ships"],
   fealty: ["Lord of the Fief", "Leave the card"],
   release: ["Captive Release", "Choose no Bunker"],
@@ -1075,8 +1075,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "guess":
       return `Guess the Haven is at ${at(c.system)}`;
     case "alt": {
-      const t = g.stack.at(-1) as { marker: number };
-      const eden = g.markers[t.marker].box === "tycoon";
+      const t = g.stack.at(-1) as { marker: number; plot?: string };
+      const eden = (t.plot ?? g.markers[t.marker].box) === "tycoon";
       const count = (s: number) => (eden ? g.edenguard(s) : g.blightkin(s));
       const seats = g.players.map((p) => p.seat).sort((a, b) => count(b) - count(a));
       return `Declare ${eden ? "Edenguard" : "Blightkin"} instead (${seats.map((s) => `${who(s)} ${count(s)}`).join(", ")})`;

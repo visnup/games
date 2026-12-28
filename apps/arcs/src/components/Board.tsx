@@ -2022,7 +2022,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
                     </td>
                   ))}
               </tr>
-              {alt && game instanceof Campaign && <AltRow game={game} alt={alt} />}
+              {alt && game instanceof Campaign && <AltRow game={game} you={you} alt={alt} />}
             </tbody>
           );
         })}
@@ -2102,7 +2102,7 @@ const Payouts = ({ markers, n }: { markers: Game["markers"]; n: number }) =>
   );
 
 /** An alternate ambition's row, under the ambition it's declared in place of: its markers and each player's count. */
-function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
+function AltRow({ game, alt, you }: { game: Campaign; alt: (typeof ALTS)[number]; you: number }) {
   const markers = game.markers.filter((m) => m.box === alt.as);
   const counts = game.players.map((p) => alt.count(game, p.seat));
   // places as the alternate ambition scores them: the most is first, the next most second
@@ -2126,7 +2126,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
         </div>
       </td>
       <td>
-        <BoxTokens game={game} a={alt.as} you={-1} />
+        <BoxTokens game={game} a={alt.as} you={you} />
       </td>
       {game.neutral && (
         <td>

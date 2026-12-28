@@ -304,7 +304,7 @@ export type CampaignChoice =
   | { kind: "drift"; from: number; to: number; fresh: number; damaged: number }
   | { kind: "society"; slot: number }
   | { kind: "dread"; resource: Resource; system: number }
-  | { kind: "scheme"; card: number; box: Ambition }
+  | { kind: "scheme"; card: number; box: Box }
   | { kind: "sow"; rival: number; resource: Resource }
   | { kind: "court"; fief: number }
   | { kind: "uproot" }
@@ -368,7 +368,7 @@ export type CampaignTask =
   | { t: "balk"; seat: number }
   | { t: "feast"; seat: number }
   | { t: "agenda"; seat: number }
-  | { t: "alt"; seat: number; marker: number; lead?: true }
+  | { t: "alt"; seat: number; marker: number; lead?: true; plot?: Ambition }
   | { t: "seed"; seat: number; rolled: number; again?: true }
   | { t: "spores"; seat: number; k: number; system: number }
   | { t: "panic"; seat: number; k: number; card?: Court }
@@ -378,7 +378,7 @@ export type CampaignTask =
   | { t: "storm"; seat: number }
   | { t: "release"; seat: number }
   | { t: "ransom"; seat: number; rival: number; system: number }
-  | { t: "plot"; seat: number; box: Ambition }
+  | { t: "plot"; seat: number; box: Box }
   | { t: "foil"; seat: number }
   | { t: "edicts"; rolled?: boolean; at?: number }
   | { t: "tops"; step: "action" | "policy" }
@@ -780,7 +780,7 @@ export class Campaign extends Game {
   /** Hits each Bunker has taken: 2 damage it, and 4 destroy it. */
   worn: number[] = [];
   /** The Conspirator's facedown Conspiracy tokens: the ambition box each is in and the player color it shows. */
-  plots: { box: Ambition; of: number; seen?: { places: number[]; power: number[] } }[] = [];
+  plots: { box: Box; of: number; seen?: { places: number[]; power: number[] } }[] = [];
   /** This chapter's scoring, by ambition: whether it was declared, and who won it outright. */
   called: boolean[] = [];
   champions: (number | null)[] = [];
@@ -1059,7 +1059,7 @@ export class Campaign extends Game {
     if (a === "warlord" && this.knows(seat, "F1502")) return true;
     // Ire of the Keepers, Ire of the Tycoons and Vow of Survival
     if ((a === "keeper" && this.knows(seat, "F1902")) || (a === "tycoon" && this.knows(seat, "F2003") && !this.laws.includes("F2004")) || (a === "tyrant" && this.knows(seat, "F1802"))) return true;
-    return this.faithless(seat, a, leads) && !(this.undecided(seat, a) && !this.faithless(seat, TILES[a]!, leads));
+    return this.faithless(seat, a, leads) && !(this.undecided(a) && !this.faithless(seat, TILES[a]!, leads));
   }
   /** The Ideal in box `a`. */
   ideal(a: Box) {
@@ -4469,7 +4469,7 @@ export class Campaign extends Game {
       }
       case "alt": {
         // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
-        const a = this.markers[t.marker].box as Ambition;
+        const a = t.plot ?? (this.markers[t.marker].box as Ambition);
         const leads = t.lead && this.played.some((x) => x.seat === t.seat && !!x.card.faithful);
         const keeps = !(this.knows(t.seat, "F2003") && a === "tycoon") && !this.faithless(t.seat, a, leads);
         return [...(keeps ? [{ kind: "stop" } as const] : []), ...(!keeps || !this.faithless(t.seat, TILES[a]!, leads) ? [{ kind: "alt" } as const] : [])];
@@ -6386,14 +6386,13 @@ export class Campaign extends Game {
         this.hoard.splice(this.hoard.indexOf(c.r), 1);
         return this.hold((t as Extract<Task, { t: "stash" }>).seat, c.r);
       case "alt": {
-        const { seat, marker, lead } = t as Extract<Task, { t: "alt" }>;
+        const { seat, marker, lead, plot } = t as Extract<Task, { t: "alt" }>;
         this.stack.pop();
-        const m = this.markers[marker];
-        const a = m.box as Ambition;
+        const a = plot ?? (this.markers[marker].box as Ambition);
         // Galactic Bards spares the zero marker only for Keeper and Empath
         if (a === "empath" && lead && this.has(this.players[seat], "BC18")) this.leadNumber = 0;
-        m.box = a === "tycoon" ? "edenguard" : "blightkin";
-        return this.follow(seat, m.box, false);
+        if (!plot) this.markers[marker].box = TILES[a]!;
+        return this.follow(seat, TILES[a]!, !!plot);
       }
       case "reroll": {
         if (t.t === "seed" || t.t === "anger") {
@@ -6629,8 +6628,9 @@ export class Campaign extends Game {
         }
         if (t.t === "alt") {
           this.stack.pop();
-          if (this.vaults) super.shuns(t.seat, this.markers[t.marker].box as Ambition);
-          return this.follow(t.seat, this.markers[t.marker].box!, false);
+          const a = t.plot ?? (this.markers[t.marker].box as Ambition);
+          if (this.vaults) super.shuns(t.seat, a);
+          return this.follow(t.seat, a, !!t.plot);
         }
         if (t.t === "seek" || t.t === "pilgrimage") {
           this.stack.pop();
@@ -7193,17 +7193,16 @@ export class Campaign extends Game {
     return super.canDeclare(seat) && !(this.era === 3 && this.fate[seat] === "F23" && this.plots.length >= 8);
   }
   /** Conspiracies: the ambition boxes with no marker, where a secure may place a Conspiracy, while the Conspirator has one left. */
-  boxes(seat: number): Ambition[] {
+  boxes(seat: number): Box[] {
     if (this.fate[seat] !== "F23" || this.plots.length >= 8) return [];
-    return AMBITIONS.filter((a) => !this.markers.some((m) => m.box === a));
+    return BOXES.filter((a) => (a !== "edenguard" || this.laws.includes("F2004")) && (a !== "blightkin" || this.laws.includes("F2104")) && !this.markers.some((m) => m.box === a));
   }
-  /** Edenguard for Tycoon, and Blightkin for Empath: whether `seat` declaring `a` may still declare the other instead. */
-  undecided(seat: number, a: Ambition) {
-    if (this.era === 3 && this.fate[seat] === "F23") return false;
+  /** Edenguard for Tycoon, and Blightkin for Empath: whether a player declaring `a` may still declare the other instead. */
+  undecided(a: Ambition) {
     return (a === "tycoon" && this.laws.includes("F2004")) || (a === "empath" && this.laws.includes("F2104"));
   }
   shuns(seat: number, a: Ambition) {
-    if (!this.undecided(seat, a)) super.shuns(seat, a);
+    if (!this.undecided(a)) super.shuns(seat, a);
   }
   /** `marker`: Judge Sets Agenda places that marker instead of the highest. */
   declare(seat: number, a: Ambition, marker?: number) {
@@ -7220,8 +7219,14 @@ export class Campaign extends Game {
     // Campaign Kit One: Becoming an Outlaw
     if (this.kit && this.regent[seat] && !this.rebels[seat]) this.stack.push({ t: "rebel", seat });
     // what the declaration sets off waits on which it is
-    if (this.undecided(seat, a)) {
-      this.stack.push({ t: "alt", seat, ...(this.stack.some((t) => t.t === "turn" && t.seat === seat && t.mode === "lead") && { lead: true }), marker: this.markers.findIndex((m, i) => open[i] && m.box) });
+    if (this.undecided(a)) {
+      this.stack.push({
+        t: "alt",
+        seat,
+        ...(this.stack.some((t) => t.t === "turn" && t.seat === seat && t.mode === "lead") && { lead: true }),
+        marker: this.markers.findIndex((m, i) => open[i] && m.box),
+        ...(plot && { plot: a }),
+      });
       return;
     }
     this.follow(seat, a, plot);
@@ -7256,7 +7261,7 @@ export class Campaign extends Game {
       if (turn) turn.pips++;
       else if (this.turn?.seat === seat) this.turn.pips++;
     }
-    if (plot) this.stack.push({ t: "plot", seat, box: a as Ambition });
+    if (plot) this.stack.push({ t: "plot", seat, box: a });
   }
   passInitiative(chose: boolean) {
     const before = this.initiative;
@@ -8200,10 +8205,10 @@ export class Campaign extends Game {
     if (conspirator >= 0 && this.era === 3) {
       let k = 0;
       this.plots = this.plots.filter((x) => {
-        const scored = this.called[AMBITIONS.indexOf(x.box)];
+        const scored = x.box === "edenguard" ? this.eden[0] : x.box === "blightkin" ? this.kin[0] : this.called[AMBITIONS.indexOf(x.box)];
         // Guild Supremacy counts, and Judge's Chosen breaks no tie here (`RULINGS.md`)
         this.scoring = true;
-        const counts = [...this.players.map((p) => this.count(x.box, p)), this.neutral?.[x.box] ?? 0];
+        const counts = [...this.players.map((p) => this.count(x.box, p)), this.neutral?.[x.box as Ambition] ?? 0];
         this.scoring = false;
         const right = scored && x.of < this.n && counts[x.of] > 0 && counts[x.of] === Math.max(...counts);
         k += !scored || right ? 1 : -1;

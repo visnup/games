@@ -839,6 +839,7 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 
 - **Break World and a Bunker.** The Bunker is destroyed, so a Rival who breaks the world scraps one of the Survivalist's Captives. Nobody scraps one when Planet-Eater Loose breaks it.
 - **Ideals on Edenguard and Blightkin.** A Faithful card's declaration puts an Ideal on the tile when it has none and one of the 5 markers is left. The tile's Ideal bars it like any box's.
+- **Conspiracies on Edenguard and Blightkin.** Each tile is a box of its own (the user ruled 2026-12-28: "they come with pieces that are clearly boxes"). The Conspirator may declare either ambition in place of Tycoon or Empath, and may pick either tile after securing. A Conspiracy there concerns only that ambition.
 - **Self-hits** harm nobody. The defender still takes the ships as Trophies. Intercepts are the defender's harm. The judges split on intercepts.
 - **Tool-Priests** summon at a system their player controls when a Flagship there has a city, whoever owns the Flagship (LederCards/cards#162).
 - **Taking a resource** lets the taker rearrange their slots, wherever the resource goes (LederCards/cards#176).
@@ -849,10 +850,6 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 - **The Young Light, The Prodigal One and The Prophet** (F816, F818, F825) go beside any face-up Faithful card, or their player's own facedown one. The text also covers a Rival's facedown card ("Even one that's face down!"). It doesn't say how anyone learns that the card is Faithful. So the engine never offers one, and it stays secret (the user ruled 2026-12-28). A viable alternative, the user says: offer a Rival's facedown Faithful card too, with no undo once that reveals it.
 - **"Your" card in a Resolution** means one its player has. The Steward's Dealmakers, the Advocate's Guild Overseers, the Caretaker's Stone-Speakers, the Pirate's Pirate Fleet and the Peacekeeper's Arsenal Keepers stay with a Rival who took them. Josh Yearsley ruled on the Steward (LederCards/cards#144). The user took his answer on 2026-12-28, in place of a ruling of 2026-12-07. Both judges carry it over to the other four.
 - **Voice of Triumph and Cartels.** Each Cartel makes Rivals discard after it scores any ambition, before the cleanup.
-
-The judges left these open, and the user hasn't ruled on them:
-
-- **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
 
 ## Not in the engine yet
 

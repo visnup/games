@@ -3944,6 +3944,66 @@ test("F2303 Conspiracies", () => {
   assert.deepEqual([...cards], [1]);
 });
 
+test("F2303 Conspiracies: Edenguard and Blightkin are boxes of their own", () => {
+  // the user ruled 2026-12-28: "they come with pieces that are clearly boxes"
+  const third = () => {
+    const g = start();
+    g.era = 3;
+    g.fate[0] = "F23";
+    g.thirdSetup(0);
+    g.laws.push("F2004", "F2104");
+    g.markers.forEach((m) => (m.box = null));
+    g.stack = [];
+    return g;
+  };
+  // declaring
+  for (const [a, tile] of [
+    ["tycoon", "edenguard"],
+    ["empath", "blightkin"],
+  ] as const)
+    for (const instead of [true, false]) {
+      const g = third();
+      g.declare(0, a);
+      const task = g.stack.find((t) => t.t === "alt")!;
+      assert.ok(!g.stack.some((t) => t.t === "plot"));
+      g.stack = [task];
+      assert.deepEqual(g.options(task), [{ kind: "stop" }, { kind: "alt" }]);
+      assert.match(describe(g, 0, { kind: "alt" }), a === "tycoon" ? /Edenguard/ : /Blightkin/);
+      assert.equal(asks(g, String), "Which ambition?");
+      assert.equal(describe(g, 0, { kind: "stop" }), a === "tycoon" ? "Keep Tycoon" : "Keep Empath");
+      g.apply({ kind: instead ? "alt" : "stop" });
+      while (g.stack.at(-1)!.t !== "plot") g.stack.pop();
+      g.apply({ kind: "plot", of: 1 });
+      assert.deepEqual([g.plots.map((x) => x.box), g.markers.some((m) => m.box)], [[instead ? tile : a], false]);
+    }
+  // securing: a marker on Tycoon leaves Edenguard open
+  const g = third();
+  g.markers[0].box = "tycoon";
+  assert.deepEqual(g.boxes(0), ["tyrant", "warlord", "keeper", "empath", "edenguard", "blightkin"]);
+  g.laws = g.laws.filter((x) => x !== "F2104");
+  assert.ok(!g.boxes(0).includes("blightkin"));
+  // scoring: Tycoon scores, and Edenguard's Conspiracy stays facedown
+  const scored = (box: "tycoon" | "edenguard", of: number) => {
+    const g = third();
+    for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) lift(g, s, o);
+    g.buildings = g.buildings.map((bs) => bs.map(() => null));
+    g.fresh[TYPE.indexOf("fuel")][1] = 1;
+    g.markers[0].box = box;
+    g.plots = [{ box: "edenguard", of }];
+    const before = g.objective[0];
+    g.endChapter();
+    return [g.objective[0] - before, g.plots.length];
+  };
+  assert.deepEqual(
+    [scored("edenguard", 1), scored("edenguard", 2), scored("tycoon", 2)],
+    [
+      [-1, 0],
+      [1, 0],
+      [-1, 1],
+    ],
+  );
+});
+
 test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marker, scoring counts right, wrong and facedown ones, a Rival's wrong guess advances; Judge Sets Agenda costs second place's Power", () => {
   const third = (fate: string) => {
     const g = start();
