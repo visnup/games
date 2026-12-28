@@ -287,7 +287,7 @@ function Progress({ games }: { games: Row[] }) {
         <span className="label font-semibold">How far games got</span>
         <label className="opacity-75">
           Group by{" "}
-          <select className="rounded-lg bg-black/30 px-2" value={group} onChange={(e) => void router.replace({ query: { ...router.query, group: e.target.value } }, undefined, { shallow: true })}>
+          <select className="rounded-lg bg-black/30 pr-8 pl-3" value={group} onChange={(e) => void router.replace({ query: { ...router.query, group: e.target.value } }, undefined, { shallow: true })}>
             {Object.entries(GROUPS).map(([g, name]) => (
               <option key={g} value={g}>
                 {name}

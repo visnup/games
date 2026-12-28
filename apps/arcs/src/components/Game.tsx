@@ -19,7 +19,7 @@ const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold trac
 
 /** A lobby setting's row, and its menu. */
 const SETTING = "flex items-center justify-between gap-2 text-sm opacity-75";
-const SELECT = "rounded-lg bg-white/10 px-2 py-1 text-white";
+const SELECT = "rounded-lg bg-white/10 py-1 pr-8 pl-3 text-white";
 const FIELD = "grid gap-1 text-xs text-white/75";
 
 /** The most people at a table, as in `convex/players.ts`. */
