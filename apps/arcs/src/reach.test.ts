@@ -403,4 +403,12 @@ test("the log names who Fire Rifles hits, and a chapter's Power below 0", () => 
   const who = (s: number) => ["Red", "Teal", "Gold"][s];
   assert.match(say("0 fires rifles from 2.0 at 1 in 2.3: 2 hits", who)!, /^Red fires rifles from .* at Teal in .*: 2 hits$/);
   assert.equal(say("tycoon: 0 2 (2) → -3 3 +0 3", who), "Tycoon scores: Teal +3");
+  assert.equal(say("tyrant: 1 0 (0) → -3 0 +-3 0", who), "Tyrant scores: Red −3");
+});
+
+test("a Summit names the raid cost of a resource when copies of it cost different keys", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  g.players[0].slots = ["fuel", "fuel", null, null, null, null];
+  const labels = [0, 1].map((slot) => describe(g, 0, { kind: "offer", to: 1, deal: { a: "resource", slot } }));
+  assert.notEqual(labels[0], labels[1]);
 });

@@ -1844,7 +1844,7 @@ export class Game {
     if (p.leader === "LEAD08") this.stack.push({ t: "bold", seat, done: [] });
     if (p.leader === "LEAD07") this.stack.push({ t: "give", seat });
     // Connected, after Farseers' window (card FAQ)
-    if (p.leader === "LEAD12" && this.markers.filter((m) => m.box === a).length === 1) {
+    if (p.leader === "LEAD12" && this.courtDeck.length && this.markers.filter((m) => m.box === a).length === 1) {
       if (this.instead(-1).length || this.has(p, "BC17")) this.stack.push({ t: "connected", seat });
       else this.connect(seat);
     }
@@ -4015,7 +4015,7 @@ export class Game {
         const dice = c.dice ?? Math.min(6, this.shots(seat, c.system));
         let hits = 0;
         for (let i = dice; i > 0; i--) hits += DICE.skirmish[this.die("skirmish")].hit;
-        this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hits`);
+        this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hit${hits === 1 ? "" : "s"}`);
         this.battle = { attacker: seat, defender: c.defender, system: c.target, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
         this.battle.roll.hit = hits;
         this.stack.push({ t: "fought" }, { t: "outrage" }, { t: "volley" });

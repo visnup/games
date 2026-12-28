@@ -896,7 +896,7 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
     case "owed":
       return `a Favor of ${who(d.of)}`;
     case "resource":
-      return `${g.loot(from, d.slot) ?? "a resource"}${onCard(d.slot)}`;
+      return `${g.loot(from, d.slot) ?? "a resource"}${onCard(d.slot)}${copy(g, from, g.loot(from, d.slot)!, d.slot)}`;
     case "league":
       return `${g.league[d.k]} from the League`;
     case "invite":
@@ -990,7 +990,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "policy":
       return `Set the policy to ${c.policy}`;
     case "demand":
-      return `${t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s` : "Pay"} ${c.resource}${onCard(c.slot).replace("on", "from")}${copy(g, t?.from ?? seat, c.resource, c.slot)}`;
+      return `${t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s` : "Pay"} ${c.resource}${onCard(c.slot).replace("on", "from")}${t?.from === undefined ? "" : copy(g, t.from, c.resource, c.slot)}`;
     case "claim":
       return `Claim ${c.what === "captive" ? captive(c.of, c.k === SHIP, who) : trophy(g, c.k, c.of, who)}`;
     case "exile":
@@ -1416,13 +1416,13 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   }
   const intercept = line.match(/^(\d) intercepts for (\d+)$/);
   if (intercept) return `${who(+intercept[1])}'s intercept lands ${intercept[2]} hit${+intercept[2] > 1 ? "s" : ""}`;
-  const winner = line.match(/^winner (\d) with (\d+)/);
+  const winner = line.match(/^winner (\d) with (-?\d+)/);
   if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
   const chapter = line.match(/^chapter (\d+)/);
   if (chapter) return `Chapter ${chapter[1]} begins`;
   const scored = line.match(/^(\w+): ([-\d ]+?)(?: \((\d+)\))? → ([-\d ]+?)(?: \+([-\d ]+))?$/);
   if (scored) {
-    const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} +${k}`] : []));
+    const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} ${+k > 0 ? "+" : "−"}${Math.abs(+k)}`] : []));
     return `${capitalize(scored[1])} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
   }
   const advance = line.match(/^(\d) advances (\d+), to (\d+)$/);
@@ -1452,7 +1452,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
-    .replace(/ at (\d) in (?=.*: \d+ hits$)/, (_, seat) => ` at ${who(+seat)} in `)
+    .replace(/ at (\d) in (?=.*: \d+ hits?$)/, (_, seat) => ` at ${who(+seat)} in `)
     .replace(/(?<!: )\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/ (peeks at|asks) (\d)(.*)/, (_, verb, seat, rest) => ` ${verb} ${who(+seat)}${rest.replace(/ (\d)$/, " a $1")}`)
