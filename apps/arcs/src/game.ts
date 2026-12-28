@@ -2284,15 +2284,17 @@ export class Game {
         const then = this.paired();
         const out: Choice[] = [{ kind: "stop" }];
         if (t.hops < 30) this.moves(t.seat, t.at, t.fresh, t.damaged, out);
-        return then ? out.filter((c) => c.kind === "stop" || this.leaves(t.seat, c, then)) : out;
+        return then ? out.filter((c) => this.leaves(t.seat, c, then)) : out;
       }
       case "sprint": {
         const then = this.paired();
         const out: Choice[] = [];
         for (const [from, fresh] of t.moved) this.moves(t.seat, from, fresh, 0, out);
         // only the Loyal ships that just moved (card FAQ)
-        const legal = out.filter((c) => c.kind === "move" && !c.imperial && !c.judged && (!then || this.leaves(t.seat, c, then)));
-        return legal.length ? [{ kind: "stop" }, ...legal] : null;
+        const legal = out.filter((c) => c.kind === "move" && !c.imperial && !c.judged);
+        if (!legal.length) return null;
+        legal.unshift({ kind: "stop" });
+        return then ? legal.filter((c) => this.leaves(t.seat, c, then)) : legal;
       }
       case "draft": {
         const p = this.players[t.seat];
@@ -4021,8 +4023,7 @@ export class Game {
         return;
       }
       case "move": {
-        // Sprinter Drives
-        this.hop(seat, c, this.catapults(seat, c.from), 0, c.fresh > 0 && p.lore.includes("L03") ? [] : null);
+        this.embark(seat, c);
         return;
       }
       case "battle": {
@@ -4238,6 +4239,11 @@ export class Game {
   sails(seat: number, c: Of<"move">) {
     return c.fresh || c.damaged ? [seat] : [];
   }
+  /** A move's first hop. */
+  embark(seat: number, c: Of<"move">) {
+    // Sprinter Drives
+    this.hop(seat, c, this.catapults(seat, c.from), 0, c.fresh > 0 && this.players[seat].lore.includes("L03") ? [] : null);
+  }
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {
     const ctl = this.controller(c.to);
@@ -4313,11 +4319,19 @@ export class Game {
     }
     return out.length ? out : null;
   }
-  /** Whether `then` is still legal after `c`. */
+  /** Whether `then` is still legal after `c`, or after some way to go on with its move. */
   leaves(seat: number, c: Choice, then: Action): boolean {
     const g = this.clone();
     g.log = undefined;
-    if (c.kind === "move") g.hop(seat, c, false, 0);
+    const top = g.stack.at(-1)!.t;
+    if (top === "catapult" || top === "sprint") {
+      g.apply(c);
+      return g.reaches(seat, then);
+    }
+    if (c.kind === "move") {
+      g.embark(seat, c);
+      return g.reaches(seat, then);
+    }
     else if (c.kind === "guide" && c.owner !== undefined) g.apply(c);
     else g.act(seat, c, false);
     const t = g.stack.at(-1);
@@ -4327,6 +4341,26 @@ export class Game {
       if (next) return next.some((x) => g.leaves(seat, x, then));
     }
     return g.actions(seat, [then], true).some((x) => x.kind === then);
+  }
+  /** Whether `then` is legal now, or somewhere the moving ships can still go together. */
+  reaches(seat: number, then: Action, seen = new Set<string>()): boolean {
+    if (this.actions(seat, [then], true).some((x) => x.kind === then)) return true;
+    const t = this.stack.at(-1);
+    if (t?.t !== "catapult" && t?.t !== "sprint") return false;
+    const out: Choice[] = t.t === "catapult" && t.sprint ? [{ kind: "stop" }] : [];
+    if (t.t === "catapult") this.moves(seat, t.at, t.fresh, t.damaged, out);
+    else for (const [from, fresh] of t.moved) this.moves(seat, from, fresh, 0, out);
+    const all = (from: number) => (t.t === "catapult" ? t.fresh + t.damaged : t.moved.find(([s]) => s === from)![1]);
+    return out.some((c) => {
+      if (c.kind === "move" && (c.imperial || c.judged || c.fresh + c.damaged < all(c.from))) return false;
+      const key = c.kind === "move" ? `${t.t} ${t.t === "catapult" && !!t.sprint} ${c.to}` : `stop ${t.t === "catapult" && t.at}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const g = this.clone();
+      g.log = undefined;
+      g.apply(c);
+      return g.reaches(seat, then, seen);
+    });
   }
 
   endPrelude() {

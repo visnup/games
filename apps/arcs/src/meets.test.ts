@@ -9,7 +9,7 @@ import { blank, card, city, court, dice, fleet, give, has, ids, kinds, leads, le
 
 const x = s("1.1");
 const offered = (g: Game) => g.decision()!.options;
-const pick = (g: Game, kind: Choice["kind"]) => g.apply(offered(g).find((c) => c.kind === kind)!);
+const pick = (g: Game, kind: Choice["kind"], is = (_: Choice) => true) => g.apply(offered(g).find((c) => c.kind === kind && is(c))!);
 
 test("5 players: a player holding two Mandates plays one at a time", () => {
   const g = blank(5);
@@ -172,4 +172,39 @@ test("LEAD10 Ruthless: Outrage takes the resource still waiting for a slot", () 
   p.extra = ["fuel"];
   g.outrage(0, "fuel", null);
   assert.deepEqual([p.extra, p.outrage], [[], ["fuel"]]);
+});
+
+test("LEAD06 Tactical: a Catapult or Sprinter Drives may pass through empty systems on the way to its battle", () => {
+  // FAQ: "You must perform a legal Battle action after moving". 7.3.2: "keep moving the ships as much as you want"
+  const at = (rival: string, lore: string[], port: boolean) => {
+    const g = blank(3);
+    leads(g, 0, "LEAD06");
+    learns(g, 0, ...lore);
+    if (port) g.buildings[s("2.1")][0] = { owner: 0, kind: "starport", damaged: false };
+    g.fresh[s("2.1")] = [3, 0, 0];
+    g.fresh[s(rival)] = [0, 1, 0];
+    turn(g, 0, "aggression", 1);
+    g.turn!.mode = "copy";
+    g.stack = [{ t: "act", seat: 0 }];
+    return g;
+  };
+  const moves = (g: Game) => offered(g).filter((c) => c.kind === "move");
+  const go = (g: Game, to: string) => pick(g, "move", (c) => c.kind === "move" && c.to === s(to) && c.fresh === 3);
+  const g = at("4.2", [], true);
+  pick(g, "first");
+  go(g, "2.0");
+  assert.ok(!offered(g).some((c) => c.kind === "stop"), "stopping at gate 2 leaves no battle");
+  go(g, "3.0");
+  go(g, "4.0");
+  go(g, "4.2");
+  assert.ok(offered(g).every((c) => c.kind === "battle"));
+
+  const h = at("2.3", ["L03"], false);
+  pick(h, "first");
+  go(h, "2.2");
+  assert.deepEqual([...new Set(moves(h).map((c) => c.kind === "move" && c.to))], [s("2.3")]);
+  assert.ok(!offered(h).some((c) => c.kind === "stop"));
+
+  // one hop short, with neither
+  assert.ok(!offered(at("2.3", [], false)).some((c) => c.kind === "first"));
 });
