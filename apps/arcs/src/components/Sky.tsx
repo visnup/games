@@ -76,6 +76,7 @@ export function Sky() {
       </defs>
       <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} k={1} />
       {stars.map(([x, y, size], i) => {
+        if (planets.some(([, px, py, r]) => Math.hypot(x - px, y - py) < r + size)) return null; // the planets are see-through
         const hollow = i % 3 === 0;
         return (
           <path

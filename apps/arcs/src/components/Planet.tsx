@@ -126,9 +126,15 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = co
         <rect x={-3 * r} y={-3 * r} width={6 * r} height={6 * r} fill="white" />
         {bitePath && <path d={bitePath} fill="black" />}
       </mask>
+      <mask id={`${id}-moons`} maskUnits="userSpaceOnUse" x={-3 * r} y={-3 * r} width={6 * r} height={6 * r}>
+        <rect x={-3 * r} y={-3 * r} width={6 * r} height={6 * r} fill="white" />
+        {moons.map(({ t, R, d }, i) => (
+          <circle key={i} cx={(r + R * d) * Math.cos(t)} cy={(r + R * d) * Math.sin(t)} r={R} fill="black" />
+        ))}
+      </mask>
       {ring &&
         Array.from({ length: ring.n }, (_, i) => (
-          <g key={`rb${i}`} strokeWidth={1}>
+          <g key={`rb${i}`} strokeWidth={1} mask={`url(#${id}-moons)`}>
             {back(ring.tilt, ring.rx * (1 + i * 0.08), ring.ry * (1 + i * 0.08))}
           </g>
         ))}
@@ -157,7 +163,7 @@ export const Planet = memo(function Planet({ seed, cx, cy, r, color, accent = co
       ))}
       {ring &&
         Array.from({ length: ring.n }, (_, i) => (
-          <g key={`rf${i}`} strokeWidth={1}>
+          <g key={`rf${i}`} strokeWidth={1} mask={`url(#${id}-moons)`}>
             {front(ring.tilt, ring.rx * (1 + i * 0.08), ring.ry * (1 + i * 0.08))}
           </g>
         ))}
