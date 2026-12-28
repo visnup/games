@@ -823,7 +823,7 @@ Two judges agree on these too:
 
 From the audits of the base game, leaders, lore and the second Court deck, 2026-12-28. Both judges agree unless a line says otherwise:
 
-- **The last pass** still hands the initiative on, and then the chapter ends. "When you pass the initiative, give the initiative marker to the next clockwise player who has any cards in their hand" (5.1.2). So that player leads the next chapter and wins ties. HRF leaves the marker with the last player to pass.
+- **The last pass** still hands the initiative on, and then the chapter ends. "When you pass the initiative, give the initiative marker to the next clockwise player who has any cards in their hand" (5.1.2). So that player leads the next chapter and wins ties (the user agreed, 2026-12-28). HRF leaves the marker with the last player to pass.
 - **Spending a resource with no effect** is allowed in the Prelude, an Outraged one included (FAQ on 9.1). A spent resource's action is optional: 9.1 says "to optionally use their actions".
 - **A steal outside battle** takes any copy of the resource. The thief picks between slots that cost a raid different keys.
 - **Guild Struggle in a Ransack.** The card it steals survives the battle's later Outrage. The FAQ on 7.7.4 covers "anything I take from Ransacking the Court".
