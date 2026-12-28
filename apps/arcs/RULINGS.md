@@ -771,6 +771,10 @@ The `ruling` skill gave each of these:
 - Highborn and Galactic Bards wait for a player to pick Empath or Blightkin.
 - A player who loses slots in the Intermission discards before anyone picks a Fate (9.2.1.1).
 
+## Readings from the fuzz, 2026-12-28
+
+- A player's Power can go below 0, from any loss. The second Power marker is "used in expansions to track negative Power" (2.2.6). Nothing sets a floor. The Intermission halves only Power above 1, so negative Power stays as it is.
+
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.

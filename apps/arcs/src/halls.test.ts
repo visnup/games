@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { save } from "./board.ts";
+import { load, save } from "./board.ts";
 import { type Card, MACHINES, type Suit } from "./cards.ts";
 import { RESOURCES, type Resource, SLOTS, TYPE } from "./map.ts";
 
@@ -2421,4 +2421,27 @@ test("RA18 Ensure Freestate Hegemony: no Rival wins an ambition, and as many sup
   assert.deepEqual(g.grand(0), [false, true]);
   g.neutral = { tycoon: 3, tyrant: 0, warlord: 0, keeper: 0, empath: 0 };
   assert.deepEqual(g.grand(0), [true, true], "the box isn't a Rival");
+});
+
+/** `g` as the next engine takes it over. */
+const handed = (g: G) => load(new Campaign({ players: g.n, rng: mulberry32(1) }), save(g));
+
+test("a board handed to another engine keeps a Spy on a Guild card, and the card under it", () => {
+  const g = start("F29", 3);
+  g.players[1].guild = [card("BC22")];
+  g.infiltrate(0, 1, 0);
+  const h = handed(g);
+  assert.deepEqual([h.moles(0), h.players[1].guild[0].suit], [1, undefined]);
+  h.unmole(h.players[1].guild, 0);
+  assert.equal(h.players[1].guild[0], card("BC22"));
+});
+
+test("a board handed to another engine offers no Machine card it has forged", () => {
+  const g = machine();
+  g.forged = MACHINES.slice(0, 4);
+  g.stack = [{ t: "forge", seat: 0 }];
+  assert.deepEqual(
+    handed(g).decision()!.options,
+    MACHINES.slice(4).map((card) => ({ kind: "forge", card })),
+  );
 });

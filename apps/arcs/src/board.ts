@@ -89,7 +89,8 @@ export function load<G extends Game>(game: G, board: string): G {
     const out: Record<string, unknown> = {};
     seen.push(out);
     for (const [k, v] of Object.entries(x.o)) out[k] = open(v);
-    const own = "text" in out && OWN.get(named(out));
+    // a card with a Spy on it is its own object, with the card under it in `bare`
+    const own = "text" in out && !("spy" in out) && OWN.get(named(out));
     return own ? (seen[at] = own) : out;
   };
   const fields = open(JSON.parse(board) as Saved) as object;

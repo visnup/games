@@ -3357,7 +3357,7 @@ export class Game {
       case "steal":
       case "take": {
         const thief = t.t === "rob" || t.t === "propaganda" ? t.seat : this.battle!.attacker;
-        if (t.t === "raid") t.keys -= c.kind === "steal" ? RAID[c.slot] : (this.players[c.from].guild[c.card].keys ?? 0);
+        if (t.t === "raid") t.keys -= c.kind === "steal" ? (RAID[c.slot] ?? 2) : (this.players[c.from].guild[c.card].keys ?? 0);
         else if (t.t === "rob" && --t.n <= 0) this.stack.pop();
         else if (t.t === "propaganda") this.stack.pop();
         if (c.kind === "steal") this.steal(thief, c.from, c.slot);

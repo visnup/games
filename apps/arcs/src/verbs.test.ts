@@ -680,3 +680,23 @@ test("Uncover, Endow and the Machine's Expand spend resources held on cards", ()
   g.apply({ kind: "endow", resource: "fuel", slot: HOARD });
   assert.deepEqual([g.trust, g.hoard], [["fuel"], []]);
 });
+
+test("a raid's steal from a card leaves the rest of its keys to spend", () => {
+  for (const card of ["F1403", "F1202", "F1503"]) {
+    const g = start();
+    if (card === "F1503") g.players[1].guild = [CAMPAIGN_CARDS.get(card)!];
+    else g.players[1].lore = [card];
+    [g.well, g.hoard, g.arsenal] = [2, ["relic", "relic"], 2];
+    const s = planet(g, "fuel");
+    g.fresh[s][0] = 1;
+    battle(g, 0, 1, s);
+    g.stack = [{ t: "raid", keys: 4 }];
+    const steal = () => run(g)?.options.find((c) => c.kind === "steal");
+    g.apply(steal()!);
+    assert.deepEqual(
+      g.stack.find((t) => t.t === "raid"),
+      { t: "raid", keys: 2 },
+      card,
+    );
+  }
+});

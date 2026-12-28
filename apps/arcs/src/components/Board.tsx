@@ -791,11 +791,11 @@ function dodge(ys: number[], gap: number, lo: number, hi: number) {
 
 /** An Act as a chart: everyone's Power at its start, at each chapter's end, once their objective is paid, then halved for the next Act. Under it, what each objective changed. */
 function Powers({ last, end, chapters, game, who }: { last: Pick; end: ReturnType<typeof act>; chapters: number[][]; game: Campaign; who: (s: number) => string }) {
-  const of = end ? [...chapters, end.power.map((p, s) => Math.max(0, p - end.left[s])), end.then] : chapters;
+  const of = end ? [...chapters, end.power.map((p, s) => p - end.left[s]), end.then] : chapters;
   const [left, right, top, base] = [12, 256, 14, 92];
-  const hi = Math.max(5, ...of.flat());
+  const [lo, hi] = [Math.min(0, ...of.flat()), Math.max(5, ...of.flat())];
   const x = (k: number) => left + (k * (right - left)) / (of.length - 1);
-  const y = (v: number) => base - (v * (base - top)) / hi;
+  const y = (v: number) => base - ((v - lo) * (base - top)) / (hi - lo);
   const names = dodge(
     of.at(-1)!.map((v) => y(v)),
     15,
@@ -806,7 +806,7 @@ function Powers({ last, end, chapters, game, who }: { last: Pick; end: ReturnTyp
   return (
     <>
       <svg viewBox={`0 0 352 ${base + 18}`} className="w-full" role="img" aria-label="Everyone's Power through the Act">
-        <line x1={left} x2={right} y1={base} y2={base} stroke="white" strokeOpacity={0.3} />
+        <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="white" strokeOpacity={0.3} />
         {of.map((_, k) => (
           <text key={k} x={x(k)} y={base + 14} textAnchor={k ? "middle" : "start"} dx={k ? 0 : -left} className="fill-white/60 text-[10px]">
             {!k ? actName(last.act) : k < chapters.length ? `Ch ${k}` : k === chapters.length ? "Obj" : actName(last.act + 1)}

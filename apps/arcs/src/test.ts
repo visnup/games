@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { type Action, DECK, deck, type Suit } from "./cards.ts";
+import type { Campaign } from "./campaign.ts";
 import { WEAPON_CARTEL } from "./artifacts.ts";
 import { COURT } from "./court.ts";
 import { VAULTS_COURT } from "./vaults.ts";
-import { AGENT, CITY, Game, mulberry32, type Player, SHIP } from "./game.ts";
+import { AGENT, CITY, Game, mulberry32, type Player, SHIP, STARPORT } from "./game.ts";
 import { adjacency, id, RESOURCES, SETUPS, SLOTS, TYPE } from "./map.ts";
 
 /** A game with nothing on the map, nothing held and no task pending, for setting up a position by hand. */
@@ -87,10 +88,95 @@ export function census(g: Game) {
   // Power Struggle waits on its task to reach the discard
   const struggle = g.stack.filter((t) => t.t === "struggle").length;
   assert.equal(g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.players.reduce((x, p) => x + p.guild.length, 0) + struggle, COURT.length);
-  const cards = [...g.discard, ...g.played.map((x) => x.card), ...g.players.flatMap((p) => p.hand)];
-  assert.equal(cards.filter((c) => !c.mandate).length, g.chapter > 1 || g.discard.length ? deck(g.n).length : 0, "action cards");
+  const cards = [...g.discard, ...g.faceup, ...g.played.map((x) => x.card), ...g.players.flatMap((p) => p.hand)];
+  assert.equal(cards.filter((c) => !c.mandate).length, g.chapter > 1 || g.discard.length || g.faceup.length ? deck(g.n).length : 0, "action cards");
   assert.ok(cards.filter((c) => c.mandate).length <= (g.n === 5 ? 5 : 0), "Mandates");
   assert.ok(!g.discard.some((c) => c.mandate), "no Mandate in the discard");
+}
+/** Every piece is somewhere: a supply, the map, a trophies or captives box, the Court, a Fate card or the Imperial Trust. */
+export function campaignCensus(g: Campaign) {
+  const n = g.n;
+  const held = (owner: number, k: number) => g.players.reduce((x, p) => x + p.trophies[owner][k], 0) + (g.hunger[owner]?.[k] ?? 0);
+  const map = (owner: number) => g.fresh.reduce((x, r) => x + r[owner], 0) + g.damaged.reduce((x, r) => x + r[owner], 0);
+  const built = (owner: number, kind: string) => [...g.buildings.flat(), ...g.rubble].filter((b) => b?.owner === owner && b.kind === kind).length;
+  g.players.forEach((p, seat) => {
+    const f = g.flagship[seat];
+    const board = (kind: string) => (f ? [...f.upgrades, ...f.armor].filter((x) => x?.kind === kind).length : 0);
+    if (f) assert.ok(g.fresh[f.system][seat] > 0 && f.armor.every((x, i) => !x || f.upgrades[i]), `Flagship of ${seat}`);
+    assert.equal(p.ships + map(seat) + held(seat, SHIP) + (g.scuttled[seat] ?? 0) + (g.hosts[seat] ?? 0) + (g.levy[seat] ?? 0) + (g.dead[seat] ?? 0), f ? 16 : 15, `ships of ${seat}`);
+    assert.equal(p.cities + built(seat, "city") + board("city") + held(seat, CITY), 5, `cities of ${seat}`);
+    assert.equal(p.starports + built(seat, "starport") + board("starport") + held(seat, STARPORT), 5, `starports of ${seat}`);
+    const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
+    const captive = g.players.reduce((x, q) => x + q.captives[seat], 0);
+    const favors = g.favors.reduce((x, f) => x + f[seat], 0);
+    const moving = g.stack.reduce((x, t) => x + (t.t === "scatter" ? t.agents[seat] : 0), 0);
+    const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat) + g.unions.filter((u) => u.card.spy === seat).length + moving;
+    const sown = g.sown.filter((x) => x.seat === seat).length;
+    assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
+  });
+  assert.equal(g.imperial + map(g.E) + held(g.E, SHIP) + (g.hosts[g.E] ?? 0) + (g.dead[g.E] ?? 0), 15, "Imperial ships");
+  assert.equal(g.blight + map(g.B) + held(g.B, SHIP), 24, "Blight");
+  assert.equal(g.freeCities + built(g.F, "city") + held(g.F, CITY), 28, "Free cities");
+  assert.equal(g.freeStarports + built(g.F, "starport") + held(g.F, STARPORT), 14, "Free starports");
+  for (const r of RESOURCES) {
+    const spent = (g.turn?.spent.filter((x) => x === r).length ?? 0) + g.stack.filter((t) => t.t === "stow" && t.r === r).length;
+    const players = g.players.reduce((x, p) => x + [...p.slots, ...p.extra].filter((x) => x === r).length, 0);
+    assert.equal(
+      spent +
+        g.supply[r] +
+        players +
+        [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault].filter((x) => x === r).length +
+        (g.discontent?.filter((x) => x === r).length ?? 0) +
+        g.pledges.flat().filter((x) => x === r).length +
+        (r === "psionic" ? g.well + g.sympathy - g.minted : r === "weapon" ? g.arsenal : 0) +
+        g.removed[RESOURCES.indexOf(r)],
+      5,
+      r,
+    );
+  }
+  const lore = g.players.reduce((x, p) => x + p.lore.length, 0);
+  const guild = g.players.reduce((x, p) => x + p.guild.length, 0);
+  for (const r of RESOURCES) assert.ok(g.supply[r] >= 0, r);
+  assert.equal(
+    g.court.length +
+      g.courtDeck.length +
+      g.courtDiscard.length +
+      g.unions.length +
+      g.scrapped.length +
+      g.attachments.length +
+      (g.duty?.length ?? 0) +
+      guild +
+      lore +
+      (g.tucked === null ? 0 : 1) +
+      g.stack.filter((t) => ["mend", "defectors", "inter"].includes(t.t)).length,
+    16 + n + g.issued,
+    "Court cards",
+  );
+  const cards = g.discard.length + g.faceup.length + (g.ball?.length ?? 0) + g.played.length + g.players.reduce((x, p) => x + p.hand.length, 0);
+  // an Intermission enacts laws before it deals their cards
+  if ((g.chapter > 1 || g.discard.length || g.faceup.length) && !g.stack.some((t) => t.t === "chapter"))
+    assert.equal(
+      cards,
+      deck(n).length + (n === 4 ? 3 : 2) + (g.laws.includes("F515") ? 1 : 0) + (g.laws.includes("SO03") ? 1 : 0) + g.joined.length + g.forged.length - (g.mind?.length ?? 0) - g.burned.filter((c) => !c.faithful).length,
+      "action cards",
+    );
+  const faithful = [...g.court.map((c) => c.card), ...g.attachments.map((x) => x.card), ...g.courtDeck].filter((c) => c.kind === "faithful").length;
+  const all = g.faith.length + g.joined.length + faithful + g.burned.filter((c) => c.faithful).length;
+  // none until the Believer sets up
+  if (g.fate.includes("F8")) assert.ok(!all || all === 9, `Faithful cards: ${all}`);
+  // a scrapped Golem is nowhere
+  for (const x of g.golems) assert.ok(x.system === null || x.seat === null, "Golems");
+  g.players.forEach((p) => {
+    if (g.stack.some((t) => t.t === "shed")) return;
+    const filled = g.filled(p);
+    assert.ok(new Set(filled).size === filled.length && filled.every((i) => !p.slots[i] && (i < g.open(p) || i === 6)), `Golem slots of ${p.seat}`);
+  });
+  g.players.forEach((p) =>
+    assert.ok(
+      p.slots.slice(g.open(p), 6).every((r) => !r),
+      `slots of ${p.seat}`,
+    ),
+  );
 }
 export const leads = (g: Game, seat: number, leader: string) => (g.players[seat].leader = leader);
 export const learns = (g: Game, seat: number, ...lore: string[]) => (g.players[seat].lore = lore);

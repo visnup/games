@@ -2423,7 +2423,7 @@ export class Campaign extends Game {
       this.reign(this.ahead(regents)[0]);
       return;
     }
-    p.power = Math.max(0, p.power - this.trust.length);
+    p.power -= this.trust.length;
     for (const r of this.trust) this.restock(r);
     this.trust = [];
     this.first = null;
@@ -3958,7 +3958,7 @@ export class Campaign extends Game {
         return items.slice(t.from, items.length - t.left + 1);
       }
       case "forge":
-        return MACHINES.filter((c) => !this.forged.includes(c)).map((card): Choice => ({ kind: "forge", card }));
+        return MACHINES.filter((c) => !this.forged.some((x) => same(x, c))).map((card): Choice => ({ kind: "forge", card }));
       case "entrust":
         return t.to.length && this.duty!.length ? this.duty!.flatMap(({ id }) => t.to.map((to): Choice => ({ kind: "entrust", card: id, to }))) : null;
       case "endorse":
@@ -4967,7 +4967,7 @@ export class Campaign extends Game {
         if (t.t === "loot" && t.n) t.n--;
         this.trust.splice(this.trust.indexOf(c.resource), 1);
         const first = this.players[this.first!];
-        first.power = Math.max(0, first.power - 1);
+        first.power--;
         return this.stolen(seat, c.resource);
       }
       case "petition":
@@ -5957,7 +5957,7 @@ export class Campaign extends Game {
         const { seat } = t as Extract<Task, { t: "agenda" }>;
         this.stack.pop();
         const declared = this.declared;
-        this.players[seat].power = Math.max(0, this.players[seat].power - this.markers[c.marker].second);
+        this.players[seat].power -= this.markers[c.marker].second;
         this.declare(seat, c.ambition, c.marker);
         this.declared = declared;
         return;
@@ -8062,7 +8062,7 @@ export class Campaign extends Game {
       if (before) this.recount(seat, before);
     }
     const power = this.players.map((p) => p.power);
-    this.players.forEach((p, seat) => (p.power = Math.max(0, p.power - this.objective[seat])));
+    this.players.forEach((p, seat) => (p.power -= this.objective[seat]));
     // B. Clear Court
     for (const { card, agents } of this.court) {
       this.disperse(agents);
@@ -8174,7 +8174,7 @@ export class Campaign extends Game {
       this.log?.(`${seat} finds the Pirate Haven at ${name(haven)}`);
     }
     const p = this.players[pirate];
-    p.power = Math.max(0, p.power + (this.finders.length ? -10 : 10));
+    p.power += this.finders.length ? -10 : 10;
     this.finders = [];
   }
   /** Whether `seat` fulfills each of their A or B Fate's two grand ambitions. The Caretaker's scrap what they cost here. */
@@ -9033,7 +9033,7 @@ export class Campaign extends Game {
       case 65: {
         // Reach Rejects Overlord
         const overlord = laws.includes("F1703") ? this.players[fate("F17")] : null;
-        if (overlord) overlord.power = Math.max(0, overlord.power - [0, 1, 3, 6, 8, 10][overlord.outrage.length]);
+        if (overlord) overlord.power -= [0, 1, 3, 6, 8, 10][overlord.outrage.length];
         return [];
       }
       case 70: {
@@ -9042,7 +9042,7 @@ export class Campaign extends Game {
         if (redeemer < 0) return [];
         if (this.places("keeper")[redeemer] !== 1) {
           const p = this.players[redeemer];
-          p.power = Math.max(0, p.power - this.markers.filter((m) => m.box === "keeper").reduce((x, m) => x + m.first, 0));
+          p.power -= this.markers.filter((m) => m.box === "keeper").reduce((x, m) => x + m.first, 0);
         }
         // and with Keeper undeclared, the player with the most Relics may declare it, the Redeemer aside
         if (this.markers.some((m) => m.box === "keeper")) return [];
