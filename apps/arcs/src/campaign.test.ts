@@ -1783,7 +1783,8 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
   g.apply({ kind: "comply", give: true });
   assert.deepEqual([q.guild.includes(card), g.favors[1][0], q.agents], [true, 1, agents - 1]);
   // Guild Negotiations
-  assert.equal(g.deals(0, 1).filter((x) => x.a === "guild").length, q.guild.length);
+  // the rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."
+  assert.equal(g.deals(0, 1).filter((x) => x.a === "guild").length, q.guild.filter((c) => c.keys !== 0).length);
   assert.deepEqual(g.consents(1, 2, { a: "guild", card: 0 }, null), [0]);
   // the objective
   const before = g.objective[0];
