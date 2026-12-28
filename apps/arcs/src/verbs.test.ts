@@ -389,3 +389,28 @@ test("Warden's Levy returns the ships past its limit", () => {
   run(g);
   assert.deepEqual([g.levy[1], g.scarred[1], g.players[1].ships], [0, 0, ships + 1]);
 });
+
+test("Forgive takes a Partisan's agent off a Sower of Division slot, as their Favor", () => {
+  const g = start();
+  g.sown = [{ seat: 2, on: 1, r: "fuel" }];
+  g.players[1].outrage = ["fuel"];
+  g.deal(1, 0, { a: "forgive", r: "fuel" });
+  assert.deepEqual([g.players[1].outrage, g.sown, g.favors[0]], [[], [], [0, 0, 1]]);
+});
+
+test("a city that turns Free as its owner gains a Flagship returns its Seat", () => {
+  const g = start();
+  const s = planet(g, "relic");
+  g.buildings[s][0] = { owner: 0, kind: "city", damaged: false };
+  g.players[0].cities--;
+  g.seats[cluster(s)] = [s, 0];
+  g.convert(s, 0, g.F);
+  assert.deepEqual([g.buildings[s][0]!.owner, g.seats[cluster(s)]], [g.F, null]);
+});
+
+test("discarding every Material reaches a thawed Green Vault", () => {
+  const g = start();
+  [g.keeper, g.vault] = [0, ["material", "fuel"]];
+  assert.equal(g.strip(g.players[0], "material"), 1);
+  assert.deepEqual(g.vault, ["fuel"]);
+});

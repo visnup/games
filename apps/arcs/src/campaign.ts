@@ -1469,19 +1469,6 @@ export class Campaign extends Game {
     const revanchism = this.regent[seat] && this.laws.includes("RA14") && this.battle?.attacker === seat && this.battle.defender === this.F && !!this.cadre(this.battle.system);
     const loyal = revanchism || this.knows(seat, "F424") ? p.guild.slice() : null;
     super.outrage(seat, r, victim, spared);
-    // the resources on cards too (7.7.4.1), and the Green Vault's once thawed
-    if (r === "psionic" && this.knows(seat, "F1403")) {
-      this.expend(r, this.well);
-      this.well = 0;
-    }
-    if (r === "psionic" && this.has(p, "RA12")) {
-      this.expend(r, this.sympathy);
-      this.sympathy = 0;
-    }
-    if (this.keeper === seat && !this.knows(seat, "F2002")) {
-      this.expend(r, this.vault.filter((x) => x === r).length);
-      this.vault = this.vault.filter((x) => x !== r);
-    }
     if (loyal) {
       this.courtDiscard = this.courtDiscard.filter((c) => !loyal.includes(c) || p.guild.includes(c));
       p.guild = loyal;
@@ -2133,7 +2120,7 @@ export class Campaign extends Game {
     const i = pile.indexOf(r);
     if (i >= 0) pile.splice(i, 1);
     else this.boxed.splice(this.boxed.indexOf(r), 1);
-    this.supply[r]++;
+    this.restock(r);
     this.neutral![a]--;
   }
   sits(id: string) {
@@ -2165,12 +2152,22 @@ export class Campaign extends Game {
     this.blocked[gate] = true;
     this.adj = this.adj.map((a, s) => (s === gate ? [] : a.includes(gate) ? [...a.filter((x) => x !== gate && x !== TWISTED), TWISTED] : a));
   }
+  /** `seat` keeps `n` of `owner`'s agents as Captives when the rest return, which captures no one. */
+  retain(seat: number, owner: number, n = 1) {
+    this.players[owner].agents -= n;
+    this.players[seat].captives[owner] += n;
+  }
+  /** Scraps one of `of`'s agents from `seat`'s Captives. */
+  devour(seat: number, of: number) {
+    this.players[seat].captives[of]--;
+    this.eaten[of] = (this.eaten[of] ?? 0) + 1;
+  }
   /** Vow of Fairness and The Arbiter: moves a Trophy or Captive from `from` to `to`. One Loyal to `to` returns to their supply. */
   hand(from: number, to: number, what: "trophy" | "captive", owner: number, k: number) {
     const [p, q] = [this.players[from], this.players[to]];
     if (what === "captive") {
       p.captives[owner]--;
-      if (owner === to) q.agents++;
+      if (owner === to) this.restore(to, AGENT);
       else q.captives[owner]++;
       return;
     }
@@ -2318,8 +2315,7 @@ export class Campaign extends Game {
       this.prize(by, owner, this.wrecks);
       const held = this.players[owner].captives.flatMap((k, of) => (k ? [of] : []));
       if (held.length === 1) {
-        this.players[owner].captives[held[0]]--;
-        this.eaten[held[0]] = (this.eaten[held[0]] ?? 0) + 1;
+        this.devour(owner, held[0]);
       } else if (held.length) this.stack.push({ t: "eat", seat: by, owner });
       return;
     }
@@ -2410,7 +2406,7 @@ export class Campaign extends Game {
       return;
     }
     p.power = Math.max(0, p.power - this.trust.length);
-    for (const r of this.trust) this.supply[r]++;
+    for (const r of this.trust) this.restock(r);
     this.trust = [];
     this.first = null;
   }
@@ -2435,7 +2431,7 @@ export class Campaign extends Game {
     // a Partisan's agent goes back to the Partisan
     this.sown = this.sown.filter((x) => {
       if (x.on !== seat || (r && x.r !== r)) return true;
-      this.players[x.seat].agents++;
+      this.restore(x.seat, AGENT);
       cleared--;
       return false;
     });
@@ -3065,7 +3061,7 @@ export class Campaign extends Game {
     for (const i of spies) this.unmole(this.players[from].guild, i);
     k -= spies.length;
     this.favors[caller][from] -= k;
-    this.players[from].agents += k;
+    this.restore(from, AGENT, k);
     const talks = this.stack.findLast((x) => x.t === "talks");
     if (talks?.had) talks.had = talks.had.with(from, talks.had[from] - k);
   }
@@ -3231,7 +3227,7 @@ export class Campaign extends Game {
           const row = d.piece === "fresh" ? this.fresh[s] : this.damaged[s];
           row[from]--;
           row[to]++;
-          p.ships++;
+          this.restore(from, SHIP);
           q.ships--;
           return;
         }
@@ -3242,7 +3238,7 @@ export class Campaign extends Game {
       case "delegate":
         this.court[d.card].agents[from]--;
         this.court[d.card].agents[to]++;
-        p.agents++;
+        this.restore(from, AGENT);
         q.agents--;
         return;
       case "favor":
@@ -3272,7 +3268,7 @@ export class Campaign extends Game {
         return this.hand(from, to, "trophy", d.of, d.k);
       case "owed":
         this.favors[from][d.of]--;
-        if (d.of === to) q.agents++;
+        if (d.of === to) this.restore(to, AGENT);
         else this.favors[to][d.of]++;
         return;
       case "lore":
@@ -3315,7 +3311,7 @@ export class Campaign extends Game {
         const sown = this.sown.find((x) => x.on === from && x.r === d.r);
         this.sown = this.sown.filter((x) => x !== sown);
         const owner = sown?.seat ?? from;
-        if (owner === to) q.agents++;
+        if (owner === to) this.restore(to, AGENT);
         else this.favors[to][owner]++;
         return;
       }
@@ -4455,7 +4451,7 @@ export class Campaign extends Game {
       }
       case "discontent":
         this.stack.pop();
-        for (const r of this.discontent?.splice(0) ?? []) this.supply[r]++;
+        for (const r of this.discontent?.splice(0) ?? []) this.restock(r);
         return;
       case "foment":
         this.stack.pop();
@@ -4750,7 +4746,7 @@ export class Campaign extends Game {
         if (t.id === "F1412") {
           // Rebuke of the Empaths
           if (!this.markers.some((m) => m.box === "empath")) return;
-          for (const p of this.players) for (const r of new Set(p.outrage)) this.strip(p, r, true);
+          for (const p of this.players) for (const r of new Set(p.outrage)) this.strip(p, r, false);
           for (const seat of this.order()) if (!this.players[seat].outrage.includes("psionic") && this.supply.psionic) this.gain(seat, "psionic");
           return;
         }
@@ -5198,8 +5194,7 @@ export class Campaign extends Game {
           this.release(p.seat, c.owner);
           gone = !p.captives[c.owner];
         } else {
-          p.trophies[c.owner][c.k]--;
-          this.discharge(c.owner, c.k);
+          this.relinquish(p.seat, c.owner, c.k);
           gone = !p.trophies[c.owner][c.k];
         }
         if (task.left > 1) this.stack.push({ ...task, left: task.left - 1, from: gone ? at : at + 1 });
@@ -5682,14 +5677,11 @@ export class Campaign extends Game {
         return;
       case "eat": {
         const { owner } = this.stack.pop() as Extract<Task, { t: "eat" }>;
-        this.players[owner].captives[c.of]--;
-        this.eaten[c.of] = (this.eaten[c.of] ?? 0) + 1;
-        return;
+        return this.devour(owner, c.of);
       }
       case "extort": {
         const { seat, r } = this.stack.pop() as Extract<Task, { t: "extort" }>;
-        const { extra } = this.players[seat];
-        if (c.slot === -1) extra.splice(extra.indexOf(r), 1);
+        if (c.slot === -1) this.part(seat, r);
         else this.vacate(seat, c.slot === HOARD ? HOARD + this.hoard.indexOf(r) : c.slot);
         return this.expend(r);
       }
@@ -5714,7 +5706,7 @@ export class Campaign extends Game {
           const row = c.piece === "fresh" ? this.fresh[c.system] : this.damaged[c.system];
           row[r]--;
           row[this.E]++;
-          this.players[r].ships++;
+          this.restore(r, SHIP);
           this.imperial--;
           if (!t.regents.length) this.stack.pop();
           return this.placed(1, t.seat);
@@ -5723,7 +5715,7 @@ export class Campaign extends Game {
         const row = c.piece === "fresh" ? this.fresh[c.system] : this.damaged[c.system];
         row[f.seat]--;
         row[this.E]++;
-        this.players[f.seat].ships++;
+        this.restore(f.seat, SHIP);
         this.imperial--;
         f.used.push(c.system);
         return this.placed(1, f.seat);
@@ -5913,7 +5905,7 @@ export class Campaign extends Game {
         this.issued--;
         // Ancient Holdings' resource returns to the supply, and a Golem in its slot leaves play
         if (c.lore === "L13") {
-          if (p.slots[6]) this.supply[p.slots[6]]++;
+          if (p.slots[6]) this.restock(p.slots[6]);
           p.slots = p.slots.slice(0, 6);
           for (const x of this.golems) if (x.seat === task.seat && x.slot === 6) [x.seat, x.slot] = [null, null];
         }
@@ -5967,7 +5959,7 @@ export class Campaign extends Game {
         if (t.t === "forfeit") {
           this.stack.pop();
           this.favors[t.seat][c.seat]--;
-          this.players[c.seat].agents++;
+          this.restore(c.seat, AGENT);
           return;
         }
         if (t.t === "poach") {
@@ -5996,7 +5988,7 @@ export class Campaign extends Game {
           const pile = piles.find((x) => x.includes("relic"));
           if (pile) pile.splice(pile.lastIndexOf("relic"), 1);
           else if (held && this.supply.relic) this.supply.relic--;
-          else p.slots[p.slots.lastIndexOf("relic")] = null;
+          else this.vacate(seat, p.slots.lastIndexOf("relic"));
         }
         this.removed[RESOURCES.indexOf("relic")] += c.k;
         return this.advance(seat, 2 * c.k, 3);
@@ -6010,11 +6002,8 @@ export class Campaign extends Game {
       case "freeze": {
         const { seat, r, trust } = t as Extract<Task, { t: "freeze" }>;
         this.stack.pop();
-        const p = this.players[seat];
-        const i = p.extra.lastIndexOf(r);
         if (trust) this.trust.splice(this.trust.lastIndexOf(r), 1);
-        else if (i >= 0) p.extra.splice(i, 1);
-        else p.slots[p.slots.lastIndexOf(r)] = null;
+        else this.part(seat, r);
         this.vault.push(r);
         this.keeper = seat;
         return;
@@ -6057,7 +6046,7 @@ export class Campaign extends Game {
       case "recall": {
         const t = this.stack.at(-1) as Extract<Task, { t: "spores" | "panic" }>;
         this.court[c.card].agents[t.seat]--;
-        this.players[t.seat].agents++;
+        this.restore(t.seat, AGENT);
         if (--t.k) return;
         this.stack.pop();
         if (t.t === "spores") this.infest(t.system, 1, true);
@@ -6170,8 +6159,7 @@ export class Campaign extends Game {
         if (t.t === "vow") {
           t.left--;
           t.safe = t.safe.map((k, o) => (o === c.of ? k - 1 : k));
-          this.players[c.of].agents--;
-          this.players[t.seat].captives[c.of]++;
+          this.retain(t.seat, c.of);
           return;
         }
         if (t.t === "hosts") {
@@ -6183,22 +6171,15 @@ export class Campaign extends Game {
             this.hosts[c.of] = (this.hosts[c.of] ?? 0) + 1;
           } else {
             t.agents[c.of]--;
-            this.players[c.of].agents--;
-            this.players[t.seat].captives[c.of]++;
+            this.retain(t.seat, c.of);
           }
           return;
         }
         const d = t as Extract<Task, { t: "demand" }>;
         this.stack.pop();
-        const [p, q] = [this.players[d.from], this.players[d.seat]];
-        if (c.what === "captive") {
-          p.captives[c.of]--;
-          q.captives[c.of]++;
-        } else {
-          p.trophies[c.of][c.k]--;
-          this.trophy(d.seat, c.of, c.k);
-        }
-        return;
+        if (c.what === "captive") return this.hand(d.from, d.seat, "captive", c.of, 0);
+        this.players[d.from].trophies[c.of][c.k]--;
+        return this.trophy(d.seat, c.of, c.k);
       }
       case "exile": {
         this.stack.pop();
@@ -6259,8 +6240,8 @@ export class Campaign extends Game {
         }
         if (t.t === "stash") {
           this.stack.pop();
-          for (const r of this.hoard.splice(0)) this.supply[r]++;
-          for (const r of this.turn?.spent ?? []) this.supply[r]++;
+          for (const r of this.hoard.splice(0)) this.restock(r);
+          for (const r of this.turn?.spent ?? []) this.restock(r);
           this.turn = null;
           return;
         }
@@ -6432,9 +6413,7 @@ export class Campaign extends Game {
       this.bunkers.push(c.system);
       this.worn.push(this.hostile(c.system, seat) ? 2 : 0);
       if (c.rival === null) return;
-      this.players[c.rival].agents--;
-      p.captives[c.rival]++;
-      return;
+      return this.capture(seat, c.rival);
     }
     if (c.kind === "levy") {
       this.players[c.vassal].ships--;
@@ -7001,7 +6980,7 @@ export class Campaign extends Game {
     agents.forEach((k, owner) => {
       if (owner === seat) p.agents += k;
       // Campaign Kit One: Regents can't capture Regent agents from the Council
-      else if (safe[owner]) this.players[owner].agents += k;
+      else if (safe[owner]) this.restore(owner, AGENT, k);
       else if (as === "trophies") this.mount(seat, owner, AGENT, k);
       else {
         this.imprison(seat, owner, k);
@@ -7858,13 +7837,9 @@ export class Campaign extends Game {
     }
     // Green Vault empties when Tyrant scores
     this.vaulted = this.vault.length;
-    if (this.called[AMBITIONS.indexOf("tyrant")]) for (const r of this.vault.splice(0)) this.supply[r]++;
+    if (this.called[AMBITIONS.indexOf("tyrant")]) for (const r of this.vault.splice(0)) this.restock(r);
     // Vow of Survival keeps a Captive for each Bunker on the map, which the Survivalist chooses
-    if (safe.reduce((x, k) => x + k, 0) <= this.bunkers.length)
-      safe.forEach((k, o) => {
-        this.players[o].agents -= k;
-        this.players[survivalist].captives[o] = k;
-      });
+    if (safe.reduce((x, k) => x + k, 0) <= this.bunkers.length) safe.forEach((k, o) => this.retain(survivalist, o, k));
     else this.stack.push({ t: "vow", seat: survivalist, left: this.bunkers.length, safe });
     // Blight Hunger returns its pieces after scoring
     this.hunger.forEach((t, owner) => t?.forEach((count, k) => this.restore(owner, k, count)));
@@ -7874,11 +7849,7 @@ export class Campaign extends Game {
       // Campaign Kit One's Happy Hosts keeps no Captives
       const keep = this.kit ? 0 : this.banners.filter((s) => this.holds(s, host) || (this.controller(s) === null && !this.fresh[s][this.E])).length;
       const ships = Array.from({ length: this.E + 1 }, (_, o) => this.hosts[o] ?? 0);
-      if (ships.reduce((x, k) => x + k, 0) + captives.reduce((x, k) => x + k, 0) <= keep)
-        captives.forEach((k, o) => {
-          this.players[o].agents -= k;
-          this.players[host].captives[o] = k;
-        });
+      if (ships.reduce((x, k) => x + k, 0) + captives.reduce((x, k) => x + k, 0) <= keep) captives.forEach((k, o) => this.retain(host, o, k));
       else {
         ships.forEach((k, o) => this.restore(o, SHIP, k));
         this.hosts = [];
@@ -7972,16 +7943,21 @@ export class Campaign extends Game {
     );
   }
   /** From the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
-  strip(p: Player, r: Resource, spareHoard = false) {
+  strip(p: Player, r: Resource, stored = true) {
     let k = 0;
-    if (p.lore.includes("F1202") && !spareHoard) {
+    if (p.lore.includes("F1202") && stored) {
       k += this.hoard.filter((x) => x === r).length;
       this.hoard = this.hoard.filter((x) => x !== r);
     }
     if (r === "psionic" && p.lore.includes("F1403")) [k, this.well] = [k + this.well, 0];
     if (r === "psionic" && this.has(p, "RA12")) [k, this.sympathy] = [k + this.sympathy, 0];
+    // the Green Vault's, once thawed
+    if (this.keeper === p.seat && !this.knows(p.seat, "F2002")) {
+      k += this.vault.filter((x) => x === r).length;
+      this.vault = this.vault.filter((x) => x !== r);
+    }
     this.expend(r, k);
-    return super.strip(p, r) + k;
+    return super.strip(p, r, stored) + k;
   }
   expend(r: Resource, k = 1) {
     if (!this.discontent) return super.expend(r, k);
@@ -8102,12 +8078,12 @@ export class Campaign extends Game {
         }),
       );
     }
-    for (const r of [...this.trust.splice(0), ...this.league.splice(0)]) this.supply[r]++;
+    for (const r of [...this.trust.splice(0), ...this.league.splice(0)]) this.restock(r);
     // Arsenal Keepers' frozen Weapons
-    this.supply.weapon += this.arsenal;
+    this.restock("weapon", this.arsenal);
     this.arsenal = 0;
     for (const r of this.boxed.splice(0)) {
-      this.supply[r]++;
+      this.restock(r);
       this.neutral![box(r)]--;
     }
     // D. Repair & Destroy Pieces
@@ -8384,7 +8360,7 @@ export class Campaign extends Game {
           this.hire(seat, FATE_CARDS.F1205);
         } else cards.push(FATE_CARDS.F1205);
         if (done) this.stack.push({ t: "stash", seat });
-        else for (const r of this.hoard.splice(0)) this.supply[r]++;
+        else for (const r of this.hoard.splice(0)) this.restock(r);
         if (!done) this.reclaim("F1203");
         break;
       }
@@ -8392,7 +8368,7 @@ export class Campaign extends Game {
         this.forget("F1402");
         // a completed objective flips the Witnesses on the map to Psionic in the supply
         if (done) {
-          this.supply.psionic += this.witnesses.length;
+          this.restock("psionic", this.witnesses.length);
           this.minted += this.witnesses.length;
         }
         this.witnesses = [];
@@ -8404,7 +8380,7 @@ export class Campaign extends Game {
         }
         this.forget("F1502");
         this.reclaim("F1503");
-        this.supply.weapon += this.arsenal;
+        this.restock("weapon", this.arsenal);
         this.arsenal = 0;
         break;
       }

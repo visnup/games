@@ -871,7 +871,7 @@ export class Game {
       p.slots.forEach((r, i) => {
         if (r !== "psionic") return;
         p.slots[i] = null;
-        this.supply.psionic++;
+        this.restock(r);
       });
   }
 
@@ -989,6 +989,10 @@ export class Game {
   }
   /** `k` resources of type `r` are spent or discarded. */
   expend(r: Resource, k = 1) {
+    this.restock(r, k);
+  }
+  /** `k` resources of type `r` return to the supply, which isn't a discard. */
+  restock(r: Resource, k = 1) {
     this.supply[r] += k;
   }
   /** Whether `seat` has an `r` a Rival could steal outside battle. */
@@ -1003,10 +1007,10 @@ export class Game {
       if (k) this.log?.(`${q.seat} discards ${k} ${r} to ${id}`);
     }
   }
-  /** `p` discards every `r`. Returns how many. */
-  strip(p: Player, r: Resource) {
-    let k = this.crated(p.seat, r);
-    this.uncrate(p.seat, r, true);
+  /** `p` discards every `r`, those in crates too if `stored`. Returns how many. */
+  strip(p: Player, r: Resource, stored = true) {
+    let k = stored ? this.crated(p.seat, r) : 0;
+    if (stored) this.uncrate(p.seat, r, true);
     for (let i = 0; i < p.slots.length; i++)
       if (p.slots[i] === r) {
         p.slots[i] = null;
@@ -1362,6 +1366,13 @@ export class Game {
   stolen(seat: number, r: Resource) {
     this.hold(seat, r);
   }
+  /** Takes an `r` off `seat`'s board, one waiting for a slot first. */
+  part(seat: number, r: Resource) {
+    const { extra, slots } = this.players[seat];
+    const i = extra.indexOf(r);
+    if (i >= 0) extra.splice(i, 1);
+    else this.vacate(seat, slots.indexOf(r));
+  }
   /** Takes the resource out of `seat`'s `slot`, numbered as `loot` does. */
   vacate(seat: number, slot: number) {
     const r = this.loot(seat, slot)!;
@@ -1527,7 +1538,12 @@ export class Game {
   trophy(by: number, owner: number, k: number) {
     this.mount(by, owner, k);
   }
-  /** Returns `n` of `owner`'s pieces from Trophies. */
+  /** `seat` returns one of `owner`'s pieces from their Trophies. */
+  relinquish(seat: number, owner: number, k: number) {
+    this.players[seat].trophies[owner][k]--;
+    this.discharge(owner, k);
+  }
+  /** Returns `n` of `owner`'s pieces that were, or would be, Trophies. */
   discharge(owner: number, k: number, n = 1) {
     this.restore(owner, k, n);
   }
@@ -1583,11 +1599,7 @@ export class Game {
       this.stack.push({ t: "spare", seat, resource: r, victim });
       return;
     }
-    for (let i = 0; i < 7; i++)
-      if (p.slots[i] === r) {
-        p.slots[i] = null;
-        this.expend(r);
-      }
+    this.strip(p, r, false);
     // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
     const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id] || !!this.battle?.kept?.includes(c.id);
     this.courtDiscard.push(...p.guild.filter((c) => !keep(c)));
@@ -1944,8 +1956,7 @@ export class Game {
     }
     switch (c.card) {
       case "L24":
-        p.trophies[c.target!][c.slot!]--;
-        this.discharge(c.target!, c.slot!);
+        this.relinquish(seat, c.target!, c.slot!);
         this.stack.push({ t: "free", seat, allowed: ["influence"] });
         return;
       case "L25":
@@ -2647,7 +2658,7 @@ export class Game {
       ] as const)
         // prettier-ignore
         for (let i = 0; i < k; i++) {
-          p.slots[p.slots.indexOf(r)] = null;
+          this.part(seat, r);
           this.trove!.crates![seat].push(r);
         }
       return;
@@ -3261,12 +3272,8 @@ export class Game {
       case "mythic": {
         const { seat, system } = t as Extract<Task, { t: "mythic" }>;
         this.stack.pop();
-        const p = this.players[seat];
-        const i = p.slots.indexOf(c.resource);
-        const j = p.extra.indexOf(c.resource);
         if (c.cartel) this.supply[c.resource]--;
-        else if (i >= 0) p.slots[i] = null;
-        else p.extra.splice(j, 1);
+        else this.part(seat, c.resource);
         this.mythic = this.mythic?.slice() ?? Array(SYSTEMS).fill(null);
         this.mythic[system] = c.resource;
         this.log?.(`${seat} makes ${name(system)} ${c.resource}`);
@@ -3303,9 +3310,7 @@ export class Game {
       case "discard": {
         const { seat } = t as { seat: number };
         const p = this.players[seat];
-        const i = p.extra.indexOf(c.resource);
-        if (i >= 0) p.extra.splice(i, 1);
-        else p.slots[p.slots.indexOf(c.resource)] = null;
+        this.part(seat, c.resource);
         this.expend(c.resource);
         this.fit(seat);
         if (!p.extra.length) this.stack.splice(this.stack.lastIndexOf(t), 1);
@@ -3551,17 +3556,13 @@ export class Game {
       this.players[t.seat].extra.push(t.r);
     } else if (c.kind === "repatriate") {
       (t as Extract<Task, { t: "repatriate" }>).n--;
-      const p = this.players[c.from];
       if (c.crate) {
         this.uncrate(c.from, c.crate);
         this.expend(c.crate);
         return true;
       }
       if (c.piece === undefined) this.release(c.from, c.owner);
-      else {
-        p.trophies[c.owner][c.piece]--;
-        this.discharge(c.owner, c.piece);
-      }
+      else this.relinquish(c.from, c.owner, c.piece);
     } else if (c.kind === "pilfer") {
       (t as Extract<Task, { t: "raid" }>).keys -= keysOf(c.artifact);
       this.pilfer(this.battle!.attacker, this.artifact(c.artifact)!);
@@ -4210,15 +4211,8 @@ export class Game {
     if (a === "warlord")
       for (const p of this.players)
         p.trophies.forEach((t, owner) => {
-          const o = this.players[owner];
-          if (this.ownerless(owner)) p.trophies[owner] = [0, 0, 0, 0];
-          if (!o) return;
-          o.ships += t[SHIP];
-          o.cities += t[CITY];
-          o.starports += t[STARPORT];
-          o.agents += t[AGENT];
           p.trophies[owner] = [0, 0, 0, 0];
-          if (t[CITY] || t[STARPORT]) this.fit(owner);
+          t.forEach((count, k) => count && this.restore(owner, k, count));
         });
   }
   /** What a scored ambition's cleanup returns or discards. */
