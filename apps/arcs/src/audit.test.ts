@@ -880,7 +880,7 @@ test("LederCards/cards#111: the Pirate Hoard has no limit on what the Pirate ste
   assert.ok(g.options({ t: "loot", seat: 0 })!.some((c) => c.kind === "loot"));
   g.supply.fuel = 0;
   g.players[1].slots = ["fuel", "fuel", null, null, null, null];
-  assert.equal(g.capacity(0, "fuel"), 2);
+  assert.equal(g.capacity(0, "fuel"), 4, "2 on the board and 2 in the Trust");
   g.supply.fuel = 5;
   assert.equal(g.capacity(0, "fuel"), 0, "the supply doesn't run out");
 });
@@ -1040,4 +1040,59 @@ test("L19 Empath's Vision with SP03 Spies: a player who exposes a Rival may rero
   g.die = () => HIT;
   pick(g, "reroll", (c) => c.blanks === 1);
   assert.deepEqual([g.players[0].trophies[1][AGENT], g.players[0].captives[1], g.spies], [1, 1, 0]);
+});
+
+test("rule 18.2: the Blight acts once when a Crisis closes a Flagship's resource slots", () => {
+  const g = start("F9", 2);
+  const s = PLANET("fuel");
+  g.flagship[0] = { system: s, upgrades: [CITY(0, true), null, null, null, null, null], armor: Array(6).fill(null) } as never;
+  SHIP(g, s, 0, 1);
+  g.fresh[s][g.B] = 1;
+  g.players[0].cities = 2;
+  g.players[0].slots = ["fuel", "fuel", "relic", "relic", "weapon", "psionic"];
+  let acts = 0;
+  const { blights } = g;
+  g.blights = (...a) => (acts++, blights.apply(g, a));
+  g.stack = [{ t: "crises", seat: 0, rolled: true }];
+  g.decision();
+  assert.deepEqual([acts, g.stack.some((t) => t.t === "overflow")], [1, true]);
+});
+
+test("LederCards/cards#186: an Interest steals past Keeper's Trust in a campaign too", () => {
+  // "The intention is you can mass-steal before Keeper's Trust kicks in."
+  const g = start("F2", 2);
+  g.markers[0].box = "keeper";
+  g.players[1].lore = ["L21"];
+  g.players[1].slots = ["fuel", "fuel", "fuel", null, null, null];
+  g.supply.fuel = 1;
+  g.interest(0, "fuel", 3);
+  for (let d = g.decision(); d?.options[0].kind === "steal"; d = g.decision()) g.apply(d.options[0]);
+  assert.equal(g.players[1].slots.filter(Boolean).length, 1);
+});
+
+test("F830 Dominant Faith: a lead with a non-Faithful card can't declare the box with an Ideal, tile or not", () => {
+  // "When you play a non-Faithful card, you cannot declare an ambition with an Ideal this turn."
+  const offered = (ideals: G["ideals"]) => {
+    const g = start("F8", 3);
+    g.laws.push("F2004");
+    [g.ideals, g.doctrine, g.initiative, g.played] = [ideals, "zeal", 0, []];
+    g.players[0].hand = [{ suit: "administration", number: 2, pips: 3 }];
+    g.players[1].hand = [{ suit: "mobilization", number: 2, pips: 3 }];
+    g.stack = [{ t: "lead" }];
+    pick(g, "lead", (c) => c.declare === "tycoon");
+    assert.equal(g.stack.at(-1)!.t, "alt");
+    return g.options(g.stack.at(-1)!)!.map((c) => c.kind);
+  };
+  const open = Array(7).fill(null) as G["ideals"];
+  assert.deepEqual([offered(open), offered(open.with(0, "zeal")), offered(open.with(5, "zeal"))], [["stop", "alt"], ["alt"], ["stop"]]);
+});
+
+test("LederCards/cards#111: the Pirate's Interest reaches the Imperial Trust and every resource on a card", () => {
+  // "it has unlimited slots for the purpose of stealing, so you could clean out the Trust"
+  const g = start("F12", 2);
+  g.players[0].slots.fill("relic");
+  g.first = 1;
+  g.trust = ["fuel", "fuel", "fuel"];
+  g.supply.fuel = 0;
+  assert.equal(g.capacity(0, "fuel"), 3);
 });

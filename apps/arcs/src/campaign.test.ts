@@ -490,7 +490,7 @@ test("Passage Storms attached to a Court card resolves its Crisis before its hos
   g.thirdSetup(0);
   g.court = [{ card: FATE_CARDS.F905, agents: [0, 0, 0] }, ...g.court];
   g.attachments.push({ under: FATE_CARDS.F905, card: FATE_CARDS.F2206 });
-  g.stack = [{ t: "crises", seat: 0, rolled: true, asked: true }];
+  g.stack = [{ t: "crises", seat: 0, rolled: true, asked: true, cast: true }];
   g.auto(g.stack[0]);
   const vox = g.stack.toReversed().flatMap((t) => (t.t === "vox" ? [t.card.id] : []));
   assert.deepEqual(vox.slice(0, 2), ["F2206", "F905"]);

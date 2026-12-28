@@ -347,7 +347,7 @@ export type CampaignTask =
   | { t: "talks"; seat: number; passes: number; made: number[]; refused?: string[]; caller?: number; had?: number[]; audited?: true; pardoned?: number[] }
   | { t: "ask"; seat: number; to: number; give: Deal | null; also?: Also }
   | { t: "answer"; seat: number; from: number; give: Deal | null; get: Deal | null; also?: Also }
-  | { t: "crises"; seat: number; rolled: boolean; asked?: true; /** The Blight has acted, and the dice were just rolled. */ cast?: true }
+  | { t: "crises"; seat: number; rolled: boolean; asked?: true; /** The Blight has acted. */ cast?: true }
   | { t: "society"; seat: number }
   | { t: "fury"; cluster: number; asked?: true }
   | { t: "dread"; seat: number }
@@ -1807,7 +1807,7 @@ export class Campaign extends Game {
   capacity(seat: number, r: Resource) {
     const room = super.capacity(seat, r);
     if (!this.knows(seat, "F1202") || this.supply[r] > room) return room;
-    const theirs = this.players.reduce((k, q) => k + (q.seat === seat || this.guarded(q.seat) ? 0 : [...q.slots, ...this.stores(q.seat).map((slot) => this.loot(q.seat, slot))].filter((x) => x === r).length), 0);
+    const theirs = this.players.reduce((k, q) => k + (q.seat === seat || this.guarded(q.seat) ? 0 : this.purse(q.seat, r) + (this.first === q.seat ? this.trust.filter((x) => x === r).length : 0)), 0);
     return Math.max(room, this.supply[r] + theirs);
   }
   /** Whether a card of `seat`'s holds any number of `r` (card FAQ, The Arbiter). */
@@ -4155,14 +4155,15 @@ export class Campaign extends Game {
         return out.length > (t.keep ? 0 : 1) ? out : null;
       }
       case "rob": {
-        const out = (super.options(t) ?? []).filter((c) => !this.honored(t.seat, c) && c.kind !== "stop");
+        const honored = (c: Choice) => (t.spared ? c.kind === "steal" && t.spared.includes(c.from) : this.honored(t.seat, c));
+        const out = (super.options(t) ?? []).filter((c) => !honored(c) && c.kind !== "stop");
         // a Rival's play area includes the Pirate Hoard, the Well of Empathy and the Imperial Trust (19.2.1)
         if (t.what !== "guild")
           for (let from = 0; from < this.n; from++) {
             if (from === t.seat || this.guarded(from)) continue;
             const steal = (slot: number) => {
               const c: Choice = { kind: "steal", from, slot };
-              if (!this.honored(t.seat, c)) out.push(c);
+              if (!honored(c)) out.push(c);
             };
             if (this.knows(from, "F1403") && this.well && (t.what === "any" || t.what === "psionic")) steal(WELL);
             if (this.sympathy && this.has(this.players[from], "RA12") && (t.what === "any" || t.what === "psionic")) steal(SYMPATHY);
@@ -4459,8 +4460,9 @@ export class Campaign extends Game {
       case "alt": {
         // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
         const a = this.markers[t.marker].box as Ambition;
-        const keeps = !(this.knows(t.seat, "F2003") && a === "tycoon") && !this.faithless(t.seat, a);
-        return [...(keeps ? [{ kind: "stop" } as const] : []), ...(!keeps || !this.faithless(t.seat, TILES[a]!) ? [{ kind: "alt" } as const] : [])];
+        const leads = t.lead && this.played.some((x) => x.seat === t.seat && !!x.card.faithful);
+        const keeps = !(this.knows(t.seat, "F2003") && a === "tycoon") && !this.faithless(t.seat, a, leads);
+        return [...(keeps ? [{ kind: "stop" } as const] : []), ...(!keeps || !this.faithless(t.seat, TILES[a]!, leads) ? [{ kind: "alt" } as const] : [])];
       }
       case "passage": {
         const out: Choice[] = [];
@@ -4932,10 +4934,9 @@ export class Campaign extends Game {
         if (!t.cast) {
           this.blights();
           this.spared = null;
-          if (!t.rolled) {
-            t.asked = t.cast = true;
-            return this.cast();
-          }
+          t.asked = t.cast = true;
+          if (!t.rolled) this.cast();
+          return;
         }
         this.stack.pop();
         // left to right, each card's attached Vox cards before it (rule 18.3.1)
