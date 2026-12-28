@@ -689,7 +689,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
     }
     case "fetch":
-      return `Take ${courtName(c.card)} from the Court ${g.courtDiscard.some((x) => x.id === c.card) ? "discard pile" : "deck"}`;
+      return `Take ${named(g, c.card)} from the Court ${g.courtDiscard.some((x) => x.id === c.card) ? "discard pile" : "deck"}`;
     case "use": {
       const card = courtName(c.card);
       switch (c.card) {
