@@ -5818,6 +5818,20 @@ test("F323 Extortion's Crisis reaches a thawed Green Vault, and an Imperial dema
   assert.equal(describe(g, 1, demand[0]), "Pay psionic from Council Sympathizer");
 });
 
+test("The Arbiter gives a thawed Green Vault's resources and Council Sympathizer's Psionic, and Content with Your Riches scraps that Psionic", () => {
+  // RULINGS.md: The Arbiter doesn't give frozen resources. These aren't frozen
+  const g = start();
+  const p = g.players[0];
+  p.slots = p.slots.map(() => null);
+  p.guild.push(HALLS_CARDS.RA12);
+  [g.sympathy, g.keeper, g.vault] = [1, 0, ["fuel"]];
+  const gifts = (g.options({ t: "arbiter", seat: 0, room: [0, 1, 0] }) ?? []).flatMap((c) => (c.kind === "bestow" && c.what === "resource" ? [c.k] : []));
+  assert.deepEqual(gifts, [SYMPATHY, VAULT]);
+  // "After scoring, you must scrap 1 Monopoly you have and all of your resources of that Monopoly type."
+  g.riches(0, RESOURCES.indexOf("psionic"));
+  assert.equal(g.sympathy, 0);
+});
+
 // RULINGS.md: "A steal outside battle can take them. A raid can't"
 test("F2002 Green Vault: once the card leaves, a steal outside battle reaches its resources", () => {
   const g = start();

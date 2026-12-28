@@ -1675,9 +1675,7 @@ export class Campaign extends Game {
     const p = this.players[seat];
     const out: [number, Resource][] = [];
     p.slots.forEach((r, k) => r && p.slots.indexOf(r) === k && out.push([k, r]));
-    if (this.knows(seat, "F1403") && this.well) out.push([WELL, "psionic"]);
-    if (this.knows(seat, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && out.push([HOARD + i, r]));
-    return out;
+    return [...out, ...this.stores(seat).map((k): [number, Resource] => [k, this.loot(seat, k)!])];
   }
   /** The Well of Empathy, Council Sympathizer, the Pirate Hoard and a thawed Green Vault. Frozen resources stay out. */
   stores(seat: number) {
@@ -8006,6 +8004,7 @@ export class Campaign extends Game {
     }
     if (r === "weapon" && this.has(p, "F1503")) [k, this.arsenal] = [k + this.arsenal, 0];
     if (r === "psionic" && p.lore.includes("F1403")) [k, this.well] = [k + this.well, 0];
+    if (r === "psionic" && this.has(p, "RA12")) [k, this.sympathy] = [k + this.sympathy, 0];
     this.removed[i] += k;
     this.monopolies[i] = null;
     this.retired.push(i);
