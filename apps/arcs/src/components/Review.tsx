@@ -372,7 +372,7 @@ export function Review({
   const waiting = lines.running ? lines : plays;
   return (
     <section
-      className="panel fixed top-2 left-1/2 z-20 max-h-[45svh] w-[calc(100vw-1rem)] max-w-3xl -translate-x-1/2 overflow-y-auto p-4 pb-2 text-sm shadow-2xl min-[640px]:max-h-[60svh] min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+1.25rem)] min-[900px]:w-[calc(100vw-51rem)] min-[900px]:min-w-72"
+      className="panel fixed top-2 left-1/2 z-20 max-h-[45svh] w-[calc(100vw-1rem)] max-w-3xl -translate-x-1/2 overflow-y-auto p-4 pb-2 text-sm shadow-2xl min-[640px]:max-h-[60svh] min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:w-[calc(100vw-21.5rem)] min-[900px]:right-[max(21.25rem,calc(50vw-25.25rem))] min-[900px]:left-auto min-[900px]:w-[max(calc(100vw-45rem),min(calc(24rem-10px),calc(100vw-40.25rem)))] min-[900px]:translate-x-0"
       aria-label="Review"
     >
       <div className="relative flex flex-wrap items-center gap-1 pr-6">
