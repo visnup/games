@@ -203,7 +203,12 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   scheme: ["Conspiracies", "Refill the Court from its deck"],
   dread: ["Provoke Outrage?", "Provoke no Outrage"],
   boon: (t, _, who) => [t.seat === t.from ? `Give ${who(t.to)} a Favor` : `Take a Favor from ${who(t.from)}`, ""],
-  omen: ["Empath’s Vision: reroll the event dice?", "Don’t reroll"],
+  clashed: (t) => [`Empath’s Vision: reroll your Clash dice? (${t.hits} hit${t.hits === 1 ? "" : "s"})`, "Don’t reroll"],
+  exposed: (t, _, who) => [`Empath’s Vision: reroll the dice for ${who(t.of)}’s Spies? (${t.hits} hit${t.hits === 1 ? "" : "s"})`, "Don’t reroll"],
+  omen: (_, g) => {
+    const { symbol, edict, cluster } = (g as Campaign).rolled;
+    return [`Empath’s Vision: reroll the event dice? (${edict ? "Edict" : "Crisis"} ${["▲", "☾", "⬡"][symbol - 1]}, cluster ${cluster + 1})`, "Don’t reroll"];
+  },
   feed: (t) => ["The Caretaker", t.lore ? "Keep my lore cards" : "Keep my Golems"],
   arbiter: ["The Arbiter", "Give nothing more"],
   commonwealth: ["Commonwealth Ambition", "Don't add the marker"],

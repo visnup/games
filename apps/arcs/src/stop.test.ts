@@ -16,7 +16,6 @@ const SKIP: Record<string, string[]> = {
     "gate",
     "manufacture",
     "synthesize",
-    "reroll",
     "rifles",
     "event",
     "spy",

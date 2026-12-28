@@ -1602,6 +1602,8 @@ Object.assign(FATED, {
   feed: take("feed"),
   /** A Favor of the giver's own agent keeps the Favors they hold. */
   boon: picking(["boon"], (g, d) => first(d, "boon", (o) => o.of === (g.stack.at(-1) as { from: number }).from) ?? first(d, "boon")),
+  /** Empath's Vision rerolls every blank in a Clash or an expose, and no hit. */
+  reroll: (g: Game, d: Decision) => (["clashed", "exposed"].includes(g.stack.at(-1)!.t) ? best(d, "reroll", (o) => (o.hits ? null : o.blanks)) : undefined),
   /** The oldest Clue comes off. */
   unclue: take("unclue"),
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */

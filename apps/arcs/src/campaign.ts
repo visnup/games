@@ -405,6 +405,7 @@ export type CampaignTask =
   | { t: "surrender"; seat: number; card: number; hits: number[] }
   /** Empath's Vision: `seat` may reroll their Clash dice. */
   | { t: "clashed"; seat: number; hits: number; blanks: number }
+  | { t: "exposed"; seat: number; of: number; hits: number; blanks: number }
   | { t: "expose"; seat: number }
   | { t: "jam"; seat: number }
   | { t: "entrust"; seat: number; to: number[] }
@@ -2116,15 +2117,21 @@ export class Campaign extends Game {
   }
   /** `seat` rolls for each Spy on their cards, or each of `of`'s. */
   expose(seat: number, of?: number) {
+    for (const o of of === undefined ? this.order() : [of]) {
+      const n = this.players[seat].guild.filter((c) => c.spy === o).length;
+      const hits = this.volley(n);
+      if (n && this.visionary(seat)) this.stack.push({ t: "exposed", seat, of: o, hits, blanks: n - hits });
+      else this.arrest(seat, o, hits);
+    }
+  }
+  /** `seat` takes `of`'s Spies on their cards, `hits` of them as Trophies and the rest as Captives. */
+  arrest(seat: number, of: number, hits: number) {
     const { guild } = this.players[seat];
     guild.forEach((c, i) => {
-      if (c.spy === undefined || (of ?? c.spy) !== c.spy) return;
-      const { hit } = DICE.skirmish[this.die("skirmish")];
-      this.log?.(`${seat} exposes a Spy of ${c.spy} on ${c.id}: a ${hit ? "Trophy" : "Captive"}`);
-      this.unmole(guild, i, (owner) => {
-        if (hit) return this.trophy(seat, owner, AGENT);
-        this.imprison(seat, owner);
-      });
+      if (c.spy !== of) return;
+      const hit = hits-- > 0;
+      this.log?.(`${seat} exposes a Spy of ${of} on ${c.id}: a ${hit ? "Trophy" : "Captive"}`);
+      this.unmole(guild, i, () => (hit ? this.trophy(seat, of, AGENT) : this.imprison(seat, of)));
     });
   }
   /** The Spies' owners, or only `by`, steal the cards they're on, but Protected ones and those Sworn Guardians cover. */
@@ -2747,11 +2754,16 @@ export class Campaign extends Game {
     this.dice();
     if (this.visionary(this.initiative)) this.stack.push({ t: "omen", seat: this.initiative });
   }
-  /** Rolls the event and number dice. */
-  dice() {
-    const f = Math.floor(this.rng() * 6);
-    this.rolled = { symbol: 1 + (f % 3), edict: f >= 3, cluster: Math.floor(this.rng() * 6) };
-    this.log?.(`rolls ${["arrow", "moon", "hex"][f % 3]}${f >= 3 ? " edict" : " crisis"} and ${this.rolled.cluster + 1}`);
+  /** Rolls the event and number dice, or one of them. */
+  dice(event = true, number = true) {
+    let { symbol, edict, cluster: k } = this.rolled;
+    if (event) {
+      const f = Math.floor(this.rng() * 6);
+      [symbol, edict] = [1 + (f % 3), f >= 3];
+    }
+    if (number) k = Math.floor(this.rng() * 6);
+    this.rolled = { symbol, edict, cluster: k };
+    this.log?.(`rolls ${["arrow", "moon", "hex"][symbol - 1]}${edict ? " edict" : " crisis"} and ${k + 1}`);
   }
 
   actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
@@ -4444,7 +4456,8 @@ export class Campaign extends Game {
         });
         return out.length > 1 ? out : null;
       }
-      case "alt": { // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
+      case "alt": {
+        // Ire of the Tycoons: the Guardian declares Tycoon only as Edenguard (card FAQ)
         const a = this.markers[t.marker].box as Ambition;
         const keeps = !(this.knows(t.seat, "F2003") && a === "tycoon") && !this.faithless(t.seat, a);
         return [...(keeps ? [{ kind: "stop" } as const] : []), ...(!keeps || !this.faithless(t.seat, TILES[a]!) ? [{ kind: "alt" } as const] : [])];
@@ -4533,6 +4546,7 @@ export class Campaign extends Game {
       }
       case "omen":
         return [{ kind: "stop" }, { kind: "omen", event: true, number: true }, { kind: "omen", event: true }, { kind: "omen", number: true }];
+      case "exposed":
       case "clashed": {
         const out: Choice[] = [];
         for (let hits = 0; hits <= t.hits; hits++) for (let blanks = 0; blanks <= t.blanks; blanks++) out.push({ kind: "reroll", hits, blanks });
@@ -6375,9 +6389,10 @@ export class Campaign extends Game {
           [t.rolled, t.again] = [Math.floor(this.rng() * 6), true];
           return;
         }
-        if (t.t !== "clashed") break;
+        if (t.t !== "clashed" && t.t !== "exposed") break;
         this.stack.pop();
         const gain = this.volley(c.hits + c.blanks) - c.hits;
+        if (t.t === "exposed") return this.arrest(t.seat, t.of, t.hits + gain);
         const mug = this.stack.findLast((x) => x.t === "mug")!;
         if (mug.seat === t.seat) mug.hits += gain;
         else {
@@ -6386,14 +6401,9 @@ export class Campaign extends Game {
         }
         return;
       }
-      case "omen": {
+      case "omen":
         this.stack.pop();
-        const { symbol, edict, cluster: number } = this.rolled;
-        this.dice();
-        if (!c.event) Object.assign(this.rolled, { symbol, edict });
-        if (!c.number) this.rolled.cluster = number;
-        return;
-      }
+        return this.dice(!!c.event, !!c.number);
       case "seeded": {
         const { seat, rolled } = t as Extract<Task, { t: "seed" }>;
         this.stack.pop();

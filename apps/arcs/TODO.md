@@ -41,7 +41,6 @@ I checked this list against the code on 2026-12-22. The missing rules are narrow
    - Once the Green Vault changes hands, a new Guardian who freezes a resource takes over the old holder's (`keeper`).
    - Rogue Admirals: a Regent adds all or none of the Imperial ships against another Regent. The FAQ allows any number.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
-   - Empath's Vision doesn't reroll Expose.
    - The attacker can't say which of two equal buildings a hit lands on. It matters when they taxed one of them this turn.
    - The bots never spend a resource with no effect. The Pacifist may want to: each Psionic spent while Empath is declared advances them.
 

@@ -1023,3 +1023,21 @@ test("F1511 Peace Accords: a Favor returned to Broker Peace never leaves the cal
   g.apply({ kind: "broker", cluster: 2, favors: [2] });
   assert.equal(g.returnable(0, 2), 1);
 });
+
+test("L19 Empath's Vision with SP03 Spies: a player who exposes a Rival may reroll the dice", () => {
+  // "if you roll any dice (even outside battle), you may reroll any number of them once"
+  const g = start("F25", 3);
+  g.players[0].lore = ["L19"];
+  g.markers[0].box = "empath";
+  const spied = (id: string) => ({ ...card(id), spy: 1, bare: card(id) });
+  g.players[0].guild = [spied("BC13"), spied("BC09")];
+  g.spies = 2;
+  g.stack = [{ t: "expose", seat: 0 }];
+  const MISS = DICE.skirmish.findIndex((f) => !f.hit);
+  g.die = () => MISS;
+  pick(g, "expose");
+  assert.equal(kinds(g).length, 3, "0, 1 or 2 blanks");
+  g.die = () => HIT;
+  pick(g, "reroll", (c) => c.blanks === 1);
+  assert.deepEqual([g.players[0].trophies[1][AGENT], g.players[0].captives[1], g.spies], [1, 1, 0]);
+});
