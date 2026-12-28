@@ -222,7 +222,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 disabled={k && !campaign && players.length > 4}
                 onChange={() => set({ campaign: k, ...(k && { bots: settings.bots.map((b) => (b === "easy" ? "default" : b)) }) })}
               />
-              {k ? "The Blighted Reach" : "Base game"}
+              {k ? "The Blighted Reach" : "Base"}
             </label>
           ))}
         </div>
@@ -241,6 +241,27 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           </>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            <label
+              className={`${FIELD} ${leaders ? "" : "col-span-full"}`}
+              title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+            >
+              Leaders &amp; Lore
+              <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
+                <option value="off">Off</option>
+                <option value="original">Original</option>
+                <option value="new">New</option>
+              </select>
+            </label>
+            {leaders && (
+              <label className={FIELD}>
+                Lore cards each
+                <select className={`text-sm ${SELECT}`} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
+                  {[1, 2, 3, 4, 5].map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className={FIELD}>
               Setup card
               <select className={`text-sm ${SELECT}`} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
@@ -283,27 +304,6 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 ))}
               </select>
             </label>
-            <label
-              className={FIELD}
-              title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-            >
-              Leaders &amp; Lore
-              <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
-                <option value="off">Off</option>
-                <option value="original">Original</option>
-                <option value="new">New</option>
-              </select>
-            </label>
-            {leaders && (
-              <label className={FIELD}>
-                Lore cards each
-                <select className={`text-sm ${SELECT}`} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
-                  {[1, 2, 3, 4, 5].map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-            )}
           </div>
         )}
         <h2 className="label mt-4 mb-2">Table</h2>

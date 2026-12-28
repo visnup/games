@@ -56,7 +56,7 @@ function summary(table: Table, me: string | null) {
   // a game against only bots always waits on you
   const yours = people.length > 0 && winner === undefined && !!you && turn !== undefined && seats[turn] === you;
   return {
-    kind: campaign ? "Campaign" : leaders ? (lores > 1 ? `Leaders & ${lores} Lore` : "Leaders & Lore") : "Base game",
+    kind: campaign ? "Campaign" : leaders ? (lores > 1 ? `Leaders & ${lores} Lore` : "Leaders & Lore") : "Base",
     options: extras(table),
     company: `${seats.length}p ${company}`,
     standing: yours ? "Your turn" : standing,
