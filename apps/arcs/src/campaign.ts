@@ -3868,6 +3868,8 @@ export class Campaign extends Game {
         return this.supply[t.resource] ? [{ kind: "gain", resource: t.resource }, { kind: "stop" }] : null;
       case "speakers": {
         if (this.kit) return [{ kind: "stop" }, { kind: "hush" }];
+        // a declaration on another player's turn, as after a Bargain, leaves no turn to end
+        if (this.turn?.seat !== t.seat && !this.stack.some((x) => x.t === "turn" && x.seat === t.seat)) return null;
         const theirs = this.golems.flatMap((g, k) => (g.seat !== null && g.seat !== t.seat ? [k] : []));
         const out: Choice[] = [{ kind: "stop" }];
         for (let m = (1 << theirs.length) - 1; m >= 0; m--) out.push({ kind: "hush", golems: theirs.filter((_, j) => m & (1 << j)) });

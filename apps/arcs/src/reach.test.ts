@@ -276,3 +276,11 @@ test("Railgun Arrays: in a campaign too, Gatekeepers' dice roll with no attackin
   const dice = g.decision()!.options.map((c) => (c.kind === "battle" ? c.assault + c.skirmish + c.raid : 0));
   assert.equal(Math.max(...dice), 2);
 });
+
+test("F504 Stone-Speakers: a Caretaker who declares on another player's turn has no turn to end", () => {
+  // "you may end your turn immediately. If you do, take any Golems from Rivals"
+  const { g } = begin(["F1", "F5", "F3"]);
+  turn(g, 0, "administration", 3);
+  assert.equal(g.options({ t: "speakers", seat: 1 }), null);
+  assert.ok(g.options({ t: "speakers", seat: 0 }));
+});
