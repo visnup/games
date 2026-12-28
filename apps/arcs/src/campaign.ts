@@ -2855,14 +2855,14 @@ export class Campaign extends Game {
         defenders.push([def, (!harbor && raids) || this.boards(seat, s, def) ? 6 : exo && !built && !f ? 1 : 0]);
       }
       // the Raid Dice Limit: the Empire and the Blight have no Loyal buildings on the map
-      if (!reg && fleet) defenders.push([this.E, 6]);
+      if (!truce && fleet) defenders.push([this.E, 6]);
       if (this.ships(s, this.B)) defenders.push([this.B, 6]);
       // Book of Liberation and the Armistice
       if (!armistice && !this.knows(seat, "F204") && this.freestate(s)) defenders.push([this.F, this.buildings[s].some((b) => b?.owner === this.F) ? 6 : 0]);
       for (const [defender, raids] of defenders) {
         // Judge's Chosen: the Judge's ships defend against an attack on the Judge
         const ally = defender !== judge ? judged : 0;
-        for (const withFleet of imperial ? [false, true] : [false])
+        for (const withFleet of imperial && defender !== this.E ? [false, true] : [false])
           for (const withJudge of ally ? [false, true] : [false]) {
             const dice = loyal + (withFleet ? imperial : 0) + (withJudge ? ally : 0) + extra;
             if (!withFleet && !withJudge && !loyal) continue;

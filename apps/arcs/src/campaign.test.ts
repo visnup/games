@@ -5998,3 +5998,17 @@ test("17.1.3 Leave the Empire: the last First Regent can go below 0 Power", () =
   g.outlaw(0);
   assert.deepEqual([g.players[0].power, g.trust, g.first], [-2, [], null]);
 });
+
+// F706's FAQ: "Can a Regent with Rogue Admiral attack the Empire alone? Yes. In this case, the Empire defends with all Imperial ships in the battle system."
+test("F706 Rogue Admirals: a Regent attacks the Empire with Loyal ships alone", () => {
+  const g = start();
+  g.regent = [true, true, true];
+  const s = g.fresh.findIndex((row) => row[0] > 0);
+  g.imperial -= 2 - g.fresh[s][g.E];
+  g.fresh[s][g.E] = 2;
+  const attacks = () => g.actions(0, ["battle"]).filter((c) => c.kind === "battle" && c.system === s && c.defender === g.E);
+  assert.deepEqual(attacks(), []);
+  g.players[0].guild.push(CAMPAIGN_CARDS.get("F706")!);
+  assert.ok(attacks().length);
+  assert.ok(attacks().every((c) => c.kind === "battle" && !c.imperial && c.assault + c.skirmish + c.raid <= g.ships(s, 0) + g.extraDice(0, s)));
+});
