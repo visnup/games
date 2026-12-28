@@ -1119,3 +1119,77 @@ test("Rebuke of the Empaths: a Psionic discarded back to the supply after everyo
   assert.ok(!kinds(g).includes("rebuke"));
   assert.ok(kinds(g).length);
 });
+
+test("L16 Force Beams: the Movement Law limits the Imperial ships a Regent guides", () => {
+  // Josh Yearsley, LederCards/cards#123: "the Movement Law restricts the movement of Imperial ships via Force Beams."
+  const setup = () => {
+    const g = start("F1", 3);
+    g.regent = [true, true, true];
+    for (const s of [0, 1]) (g.fresh[s].fill(0), g.damaged[s].fill(0));
+    g.fresh[1][g.E] = 4;
+    g.fresh[1][0] = 1;
+    g.damaged[1][0] = 1;
+    g.fresh[1][1] = 1;
+    turn(g, 0);
+    return g;
+  };
+  // the most Imperial ships offered after guiding `fresh` and `damaged` Loyal ships and the Rival's
+  const most = (g: ReturnType<typeof setup>, fresh: number, damaged: number) => {
+    g.stack = [{ t: "guide", seat: 0, from: 1, to: 0, owner: 0 }];
+    g.apply({ kind: "guide", from: 1, to: 0, owner: 0, fresh, damaged });
+    g.apply({ kind: "guide", from: 1, to: 0, owner: 1, fresh: 1, damaged: 0 });
+    const t = g.stack.at(-1)!;
+    const out = t.t === "guide" ? (g.guides(t) ?? []) : [];
+    return Math.max(0, ...out.map((c) => (c.kind === "guide" ? c.fresh! + c.damaged! : 0)));
+  };
+  assert.equal(most(setup(), 1, 1), 2);
+  assert.equal(most(setup(), 0, 1), 1);
+  assert.equal(most(setup(), 0, 0), 0);
+  // "Regents follow the Movement Law"
+  const outlaw = setup();
+  outlaw.regent[0] = false;
+  assert.equal(most(outlaw, 0, 0), 4);
+  // F702: "You ignore the Empire's Presence and Movement Laws."
+  const officers = setup();
+  officers.players[0].guild.push(card("F702"));
+  assert.equal(most(officers, 0, 0), 4);
+  // F720: "You cannot Command the Imperial Fleet."
+  const martial = setup();
+  martial.laws.push("F720");
+  assert.equal(most(martial, 1, 1), 0);
+});
+
+test("L16 Force Beams: a Regent with only Imperial ships to guide isn't offered a Guide", () => {
+  const g = start("F1", 3);
+  g.regent = [true, true, true];
+  g.players[0].lore.push("L16");
+  g.buildings[1][0] = PORT(0);
+  for (const s of [1, ...g.adj[1]]) (g.fresh[s].fill(0), g.damaged[s].fill(0));
+  g.fresh[1][g.E] = 2;
+  const guides = () => options(g, 0, "move").filter((c) => c.kind === "guide" && c.from === 1);
+  assert.equal(guides().length, 0);
+  g.regent[0] = false;
+  assert.ok(guides().length);
+});
+
+for (const [fate, id, era] of [
+  ["F1", "F103", 1],
+  ["F4", "F403", 1],
+  ["F5", "F504", 1],
+  ["F12", "F1203", 2],
+  ["F15", "F1503", 2],
+] as const)
+  test(`${id}: a failed Resolution takes "your" card only from its own player`, () => {
+    // Josh Yearsley, LederCards/cards#144: "Yes, I will errata this to add "your"."
+    for (const holder of [0, 1]) {
+      const g = start(fate, 3);
+      g.objective[0] = 5;
+      for (const p of g.players) p.guild = p.guild.filter((c) => c.id !== id);
+      g.players[holder].guild.push(card(id));
+      if (id === "F1503") [g.arsenal, g.supply.weapon] = [1, g.supply.weapon - 1];
+      if (era === 1) g.resolve(0);
+      else g.conclude(0);
+      assert.deepEqual([g.has(g.players[holder], id), g.courtDeck.some((c) => c.id === id)], holder ? [true, false] : [false, true]);
+      if (id === "F1503") assert.equal(g.arsenal, holder);
+    }
+  });

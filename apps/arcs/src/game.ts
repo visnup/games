@@ -291,7 +291,7 @@ export type Task =
   | { t: "resilient"; seat: number }
   | { t: "sensors"; seat: number; system: number; done: number[] }
   | { t: "volley" }
-  | { t: "guide"; seat: number; from: number; to: number; owner: number }
+  | { t: "guide"; seat: number; from: number; to: number; owner: number; loyal?: number }
   | { t: "charm"; seat: number; n: number }
   | { t: "drones" }
   | { t: "beloved"; seat: number; trophies: number }
@@ -2047,7 +2047,7 @@ export class Game {
   maneuvers(seat: number, out: Choice[]) {
     const p = this.players[seat];
     const crewed = (s: number) => {
-      for (let o = 0; o < this.navies(); o++) if (this.ships(s, o)) return true;
+      for (let o = 0; o < this.navies(); o++) if (this.ships(s, o) && this.guidable(seat, o, this.ships(s, seat))) return true;
       return false;
     };
     // the Twisted Passage: into it, not out of it (card FAQ)
@@ -3274,6 +3274,7 @@ export class Game {
     if (t.t === "guide" && c.kind === "guide") {
       const o = c.owner!;
       t.owner = o + 1;
+      if (o === t.seat) t.loyal = c.fresh! + c.damaged!;
       this.fresh[c.from][o] -= c.fresh!;
       this.damaged[c.from][o] -= c.damaged!;
       this.fresh[c.to][o] += c.fresh!;
@@ -4255,6 +4256,11 @@ export class Game {
     const t = this.stack.at(-2);
     return t?.t === "free" && t.paired ? t.allowed[0] : null;
   }
+  /** How many of `owner`'s ships `seat` may guide along with `loyal` Loyal ships. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  guidable(seat: number, owner: number, loyal: number) {
+    return Infinity;
+  }
   /** The ships Force Beams may guide, one owner at a time. */
   guides(t: Extract<Task, { t: "guide" }>): Choice[] | null {
     const out: Choice[] = [];
@@ -4262,7 +4268,8 @@ export class Game {
       const [f, d] = [this.fresh[t.from][o], this.damaged[t.from][o]];
       const guide = { kind: "guide", from: t.from, to: t.to, owner: o } as const;
       const loose = this.loose(t.from, o);
-      if (f + d) for (let fresh = 0; fresh <= loose; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ ...guide, fresh, damaged });
+      const most = this.guidable(t.seat, o, t.loyal ?? 0);
+      if (f + d && most) for (let fresh = 0; fresh <= Math.min(loose, most); fresh++) for (let damaged = 0; damaged <= Math.min(d, most - fresh); damaged++) out.push({ ...guide, fresh, damaged });
       if (f > loose) for (let fresh = 1; fresh <= f; fresh++) for (let damaged = 0; damaged <= d; damaged++) out.push({ ...guide, fresh, damaged, flagship: true });
     }
     return out.length ? out : null;

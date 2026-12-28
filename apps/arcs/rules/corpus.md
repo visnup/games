@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at a03fde21 2026-12-28, 
+Made by `scripts/corpus.ts` from the rules library at ccf26445 2026-12-28, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10110,6 +10110,20 @@ Answer, 2025-09-04:
 
 > On further consideration, I don't think this even needs an FAQ.
 
+### Fate of Dealmakers in Rival hands upon Act I failure (ruling)
+
+Source: https://github.com/LederCards/cards/issues/144
+
+Summary: The Steward's failed Act I Resolution adds Dealmakers only if the Steward has it. A Rival who secured it keeps it. The correction adds "your".
+
+Question:
+
+> Nearly all Resolution cards that divest a player of their cards refer to “your” copy. (Advocate act I re: Guild Overseers; Pirate act II re Pirate Fleet, etc.). However, Steward failure in Act I simply says to “add Dealmakers” to the Court deck without limitation.  It is possible, via Steward provoking Psionic Outrage and losing Dealmakers, followed by Guild Investigators’ Recover action targeting Dealmakers, for a player other than Steward to secure Dealmakers in Act I. As written, it would appear Dealmakers must be added no matter who has it, a la Plot to Kidnap. However, this could easily run counter to intent. [Community has been unsure how to rule here in the past.](https://discord.com/channels/476234833572397056/963112189802201108/1354484295267258418) Thanks!
+
+Answer, 2025-09-02:
+
+> Yes, I will errata this to add "your".
+
 ### FAQ: Giving a Favor - from supply? (ruling)
 
 Source: https://github.com/LederCards/cards/issues/147
@@ -10313,7 +10327,6 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides.
 - Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
-- The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
 - Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
 - The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder. The next agent to enter that player's supply replaces it. On 2026-12-28 one judge read it the same way. The other said nobody can Forgive a player who has only placeholders, since a Favor is an agent (17.2.1.3).
 - A Resettle with no ship in supply removes the Flagship without a ship in its place.

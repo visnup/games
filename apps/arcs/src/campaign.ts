@@ -1770,6 +1770,11 @@ export class Campaign extends Game {
   navies() {
     return this.E + 1;
   }
+  /** Force Beams follows the Movement Law and Martial Law (LederCards/cards#123). */
+  guidable(seat: number, owner: number, loyal: number) {
+    if (owner !== this.E || !this.regent[seat] || this.ignores(seat, "movement")) return Infinity;
+    return this.martial(seat) ? 0 : loyal;
+  }
   /** The Arbiter: where `seat` has each unfrozen resource to give, one per type a place, as a `steal` slot. */
   givable(seat: number): [number, Resource][] {
     const p = this.players[seat];
@@ -7401,12 +7406,12 @@ export class Campaign extends Game {
     if (card.id === "L13") p.slots = [...p.slots, null];
     if (this.fate[seat] === "F5") this.advance(seat, 2, 2);
   }
-  /** Buries a card from the Court discard pile or from whoever has it. */
-  reclaim(id: string) {
-    for (const pile of [this.courtDiscard, ...this.players.map((p) => p.guild)]) {
-      const i = pile.findIndex((c) => c.id === id);
-      if (i >= 0) return void this.bury(...pile.splice(i, 1));
-    }
+  /** A Resolution's "your" card: `seat` buries it if they have it. */
+  reclaim(seat: number, id: string) {
+    const { guild } = this.players[seat];
+    const i = guild.findIndex((c) => c.id === id);
+    if (i >= 0) this.bury(...guild.splice(i, 1));
+    return i >= 0;
   }
   /** Advocate's Demand: `seat` gives `card` to the Advocate for a Favor of theirs, or gives the Advocate a Favor. */
   comply(seat: number, to: number, card: Court, give: boolean) {
@@ -8750,7 +8755,7 @@ export class Campaign extends Game {
         } else cards.push(FATE_CARDS.F1205);
         if (done) this.stack.push({ t: "stash", seat });
         else for (const r of this.hoard.splice(0)) this.restock(r);
-        if (!done) this.reclaim("F1203");
+        if (!done) this.reclaim(seat, "F1203");
         break;
       }
       case "F14":
@@ -8768,9 +8773,10 @@ export class Campaign extends Game {
           break;
         }
         this.forget("F1502");
-        this.reclaim("F1503");
-        this.restock("weapon", this.arsenal);
-        this.arsenal = 0;
+        if (this.reclaim(seat, "F1503")) {
+          this.restock("weapon", this.arsenal);
+          this.arsenal = 0;
+        }
         break;
       }
       case "F16":
@@ -8809,10 +8815,10 @@ export class Campaign extends Game {
         return;
       case "F1":
         if (done) this.laws.push("F108");
-        else this.reclaim("F103");
+        else this.reclaim(seat, "F103");
         return;
       case "F4": {
-        this.reclaim("F403");
+        this.reclaim(seat, "F403");
         if (done) return;
         const suits = (p: Player, r?: Resource) => p.guild.filter((c) => c.suit === r).length;
         const mine = LIAISONS.filter((c) => this.players.every((q, s) => s === seat || suits(this.players[seat], c.suit) > suits(q, c.suit)));
@@ -8831,7 +8837,7 @@ export class Campaign extends Game {
         // a scrapped Golem is nowhere
         for (const g of map) g.system = null;
         const cards = UNSTABLE.filter((_, k) => this.golems.some((g) => g.kind === k && g.seat !== null));
-        this.reclaim("F504");
+        this.reclaim(seat, "F504");
         this.issue(...cards);
         return;
       }

@@ -1575,7 +1575,8 @@
 - url: https://github.com/LederCards/cards/issues/144
   title: Fate of Dealmakers in Rival hands upon Act I failure
   date: 2025-03-26
-  mark: published
+  mark: ruling
+  note: The Steward's failed Act I Resolution adds Dealmakers only if the Steward has it. A Rival who secured it keeps it. The correction adds "your".
   question: "Nearly all Resolution cards that divest a player of their cards refer to “your” copy. (Advocate act I re: Guild Overseers; Pirate act II re Pirate Fleet, etc.). However, Steward failure in Act I simply says to “add Dealmakers” to the Court deck without limitation.  It is possible, via Steward provoking Psionic Outrage and losing Dealmakers, followed by Guild Investigators’ Recover action targeting Dealmakers, for a player other than Steward to secure Dealmakers in Act I. As written, it would appear Dealmakers must be added no matter who has it, a la Plot to Kidnap. However, this could easily run counter to intent. [Community has been unsure how to rule here in the past.](https://discord.com/channels/476234833572397056/963112189802201108/1354484295267258418) Thanks!"
   answers:
     - date: 2025-09-02

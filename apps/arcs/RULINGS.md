@@ -110,7 +110,7 @@ Readings of the pack. A judge that saw only the published texts ruled on each on
 - Shaper: Mythic's resource comes from the board or from a Cartel, and the player picks which. No text orders them (card FAQ: "Yes, you can use resources from a Cartel card for Mythic."). The engine offers the Cartel's as a separate option. The placed resource leaves play and stays over the icon. Mythic doesn't trigger on Inspiring's empty-slot tax, since that taxes no city ("After you tax a city").
 - Quartermaster: Resilient counts every starport in a system it controls, damaged ones too, whoever owns it. It ignores a Flagship's starports ("on the map").
 - Predictive Sensors: one move from each adjacent system. Railgun Arrays' hit comes first. The attacker orders the two (rule 22.1.2), and the hit first never costs the attacker more. Its moves trigger Sprinter Drives (the Rebel's FAQ treats them as moves). The Sprinter move comes right after Sensors' move, before the attacker collects dice: Sensors says "move", and Sprinter triggers "When you **move** fresh Loyal ships" (the user ruled 2026-12-17).
-- Force Beams: any number of any owner's ships, none included. The player who guides picks whether a Flagship is one of them. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight (Blight isn't a ship). Force Beams moves Imperial ships without the Presence Law or the Movement Law: "any ships" covers every owner, and card text supersedes the rulebook (rule 22.4.2, the user ruled 2026-12-17).
+- Force Beams: any number of any owner's ships, none included. The player who guides picks whether a Flagship is one of them. Survival Overrides and Force Beams act on players' and Imperial ships, not Blight (Blight isn't a ship). The Movement Law limits the Imperial ships a Regent guides (Josh Yearsley, LederCards/cards#123; the user took his answer 2026-12-28, in place of a ruling of 2026-12-17). Each Loyal ship in the Guide brings one, damaged ships and the Flagship included. Rivals' ships bring none. An Outlaw guides any number, since the law binds Regents. So does a Regent who ignores the law. One under Martial Law guides none.
 - Raider Exosuits: "no defending buildings" means none of the defender's in the battle system (rule 7.7.1.2: "defending pieces").
 - Empath's Vision: one reroll of any subset of the battle's dice, assault, skirmish and raid together (rule 7.7.1.4: a battle rolls once). The player picks each kind's dice, then the engine rerolls them all. It rerolls Galactic Rifles too.
 - Empath's Bond taxes like a Loyal city only a Rival city the player doesn't control. A Rival city the player controls taxes as usual, with a Captive. The judge ruled that Empath's Bond removes the Captive there too. The engine disagrees: "like they are Loyal" only widens what's legal (rule 23.1.15 FAQ), and rule 7.1.1 already lets the player tax a Rival city they control. The engine offers one tax per city (rule 7.1.2).
@@ -257,7 +257,6 @@ The user confirmed these campaign readings on 2026-12-07:
 - A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides.
 - Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
-- The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
 - Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
 - The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder. The next agent to enter that player's supply replaces it. On 2026-12-28 one judge read it the same way. The other said nobody can Forgive a player who has only placeholders, since a Favor is an agent (17.2.1.3).
 - A Resettle with no ship in supply removes the Flagship without a ship in its place.
@@ -844,12 +843,8 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 - **Several cards attached to one Court card.** When it leaves, the first attached card slides in. The rest stay attached to that one (LederCards/cards#61).
 - **The event dice.** Empath's Vision lets the player with initiative reroll the event die, the number die or both, once, for Event cards and Court Crises. It doesn't touch Planet-Eater Loose's Crisis.
 - **Cloud Cities** takes any resource a Loyal card lets its player spend as the planet's.
+- **"Your" card in a Resolution** means one its player has. The Steward's Dealmakers, the Advocate's Guild Overseers, the Caretaker's Stone-Speakers, the Pirate's Pirate Fleet and the Peacekeeper's Arsenal Keepers stay with a Rival who took them. Josh Yearsley ruled on the Steward (LederCards/cards#144). The user took his answer on 2026-12-28, in place of a ruling of 2026-12-07. Both judges carry it over to the other four.
 - **Voice of Triumph and Cartels.** Each Cartel makes Rivals discard after it scores any ambition, before the cleanup.
-
-The designer contradicts two of the user's rulings. The engine still follows the user:
-
-- **Force Beams and the Movement Law.** LederCards/cards#123 says the Movement Law limits the Imperial ships it moves. The user ruled otherwise on 2026-12-17.
-- **The Steward's Dealmakers** join "from wherever it is". LederCards/cards#144 says from "your" cards. The user confirmed the wider reading on 2026-12-07.
 
 The judges left these open, and the user hasn't ruled on them:
 
