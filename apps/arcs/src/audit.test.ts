@@ -1193,3 +1193,19 @@ for (const [fate, id, era] of [
       if (id === "F1503") assert.equal(g.arsenal, holder);
     }
   });
+
+test("F816 The Young Light: beside any face-up Faithful card, and only its player's own facedown one", () => {
+  // "Even one that's face down!" The user ruled 2026-12-28 that a Rival's facedown card stays secret
+  const g = start("F8", 3);
+  g.players[0].guild.push(card("F816"));
+  g.players[0].hand = [{ suit: "aggression", number: 2, pips: 3 }];
+  const faithful = (number: number) => ({ suit: "zeal", number, pips: 2, faithful: true }) as unknown as (typeof g.played)[number]["card"];
+  g.played = [
+    { seat: 1, card: faithful(1), up: true },
+    { seat: 2, card: faithful(2), up: false },
+    { seat: 0, card: faithful(3), up: false },
+  ];
+  g.turn = { seat: 0, suit: "aggression", pips: 2, mode: "surpass", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  const targets = g.preludes(0).flatMap((c) => (c.kind === "prelude" && c.card === "F816" ? [c.target] : []));
+  assert.deepEqual(targets, [0, 2]);
+});

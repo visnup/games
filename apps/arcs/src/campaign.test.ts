@@ -1828,7 +1828,7 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
   // The Young Light
   const [spare, event] = [p.hand[0], { ...p.hand[0], event: true as const }];
   p.hand = [event, spare];
-  f.played = [{ seat: 1, card: FAITHFUL[8], up: false }];
+  f.played = [{ seat: 1, card: FAITHFUL[8], up: true }];
   f.turn!.prelude = true;
   const light = f.preludes(0).filter((c) => c.kind === "prelude" && c.card === "F816");
   assert.deepEqual(light, [{ kind: "prelude", card: "F816", target: 0, slot: 1 }]);

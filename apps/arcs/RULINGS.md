@@ -843,6 +843,7 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 - **Several cards attached to one Court card.** When it leaves, the first attached card slides in. The rest stay attached to that one (LederCards/cards#61).
 - **The event dice.** Empath's Vision lets the player with initiative reroll the event die, the number die or both, once, for Event cards and Court Crises. It doesn't touch Planet-Eater Loose's Crisis.
 - **Cloud Cities** takes any resource a Loyal card lets its player spend as the planet's.
+- **The Young Light, The Prodigal One and The Prophet** (F816, F818, F825) go beside any face-up Faithful card, or their player's own facedown one. The text also covers a Rival's facedown card ("Even one that's face down!"). It doesn't say how anyone learns that the card is Faithful. So the engine never offers one, and it stays secret (the user ruled 2026-12-28). A viable alternative, the user says: offer a Rival's facedown Faithful card too, with no undo once that reveals it.
 - **"Your" card in a Resolution** means one its player has. The Steward's Dealmakers, the Advocate's Guild Overseers, the Caretaker's Stone-Speakers, the Pirate's Pirate Fleet and the Peacekeeper's Arsenal Keepers stay with a Rival who took them. Josh Yearsley ruled on the Steward (LederCards/cards#144). The user took his answer on 2026-12-28, in place of a ruling of 2026-12-07. Both judges carry it over to the other four.
 - **Voice of Triumph and Cartels.** Each Cartel makes Rivals discard after it scores any ambition, before the cleanup.
 
@@ -850,7 +851,6 @@ The judges left these open, and the user hasn't ruled on them:
 
 - **Trade under the Truce Law.** One judge says Trade stands in for a tax, so the Truce Law blocks it. The other says Trade is neither harm nor a tax. The engine blocks it.
 - **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
-- **The Young Light** (F816, F818, F825) beside a Rival's facedown card. The text allows a facedown Faithful card. It doesn't say how anyone learns that the card is Faithful. The engine offers only facedown cards that are Faithful, which gives that away.
 - **The Spymaster's Resolution against Sworn Guardians.** "Steal all cards that you have spies on." One judge says Sworn Guardians protects the holder's other cards. The other says the Spymaster steals Sworn Guardians first and then the rest. The engine steals only Sworn Guardians.
 - **Ace Pilots and Repair Crew after a Strike.** One judge says a Strike contains a battle, so they work. The other says the Cadre attacks and the player doesn't. The engine doesn't offer them.
 - **An Invitation and Event cards.** A player may name "an action card you don't have that isn't tucked in the Grand Ball". The text doesn't say whether holding one Event rules out naming another. The engine always lets them name one.

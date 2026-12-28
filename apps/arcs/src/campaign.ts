@@ -7113,7 +7113,8 @@ export class Campaign extends Game {
       if ((id === "F110" || id === "F111") && this.markers.some((m) => !m.box)) out.push({ kind: "prelude", card: id });
       if (LIGHTS.includes(id))
         this.played.forEach((x, target) => {
-          if (x.card.faithful && !this.unions.some((u) => u.target === target && LIGHTS.includes(u.card.id))) p.hand.forEach((h, slot) => !h.event && out.push({ kind: "prelude", card: id, target, slot }));
+          if (x.card.faithful && (x.up || x.seat === seat) && !this.unions.some((u) => u.target === target && LIGHTS.includes(u.card.id)))
+            p.hand.forEach((h, slot) => !h.event && out.push({ kind: "prelude", card: id, target, slot }));
         });
       if (LIAISON[id] && !this.barred(seat, LIAISON[id][2]) && this.markers.some((m) => !m.box))
         this.court.forEach((x, target) => !x.agents.some(Boolean) && !this.attachments.some((a) => a.under === x.card) && out.push({ kind: "prelude", card: id, target }));
