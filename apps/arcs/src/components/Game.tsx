@@ -259,7 +259,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 <option value="new">New</option>
               </select>
             </label>
-            <label className={FIELD} title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+            <label className={FIELD} title="A Reach Politics card shuffles in 5 or 6 cards from the other Court deck and gives the Court its own twist, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
               Politics
               <select className={`text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
                 <option value="">Off</option>
