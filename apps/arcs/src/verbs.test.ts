@@ -5,6 +5,7 @@ import { Campaign, TWISTED } from "./campaign.ts";
 import { COURT, type Court } from "./court.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
 import { face, Game, mulberry32 } from "./game.ts";
+import { HALLS_CARDS } from "./halls.ts";
 import { type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 
@@ -441,4 +442,109 @@ test("a city built as a Flagship Upgrade opens its slots at once", () => {
   g.flagship[0] = { system: 1, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
   g.act(0, { kind: "upgrade", slot: 0, armor: false, piece: "city" });
   assert.deepEqual([p.cities, p.slots[2], p.extra], [4, "relic", []]);
+});
+
+test("AID04 Collect Demand: Psionic on the Well and resources on the Hoard pay, from any slot", () => {
+  const g = start();
+  g.first = 0;
+  g.govern = ["peace", "war", "escalation"] as typeof g.govern;
+  g.players[1].lore = ["F1403"];
+  g.well = 1;
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  let d = g.options(g.stack[0])!;
+  assert.deepEqual(d, [{ kind: "demand", resource: "psionic", slot: 7 }]);
+  g.apply(d[0]);
+  assert.deepEqual([g.well, g.trust], [0, ["psionic"]]);
+  g.players[2].lore = ["F1202"];
+  g.players[2].slots[0] = "psionic";
+  g.hoard = ["fuel", "relic"];
+  g.stack = [{ t: "demand", seat: 0, from: 2 }];
+  d = g.options(g.stack[0])!;
+  assert.equal(d.length, 2);
+  g.apply(d.find((c) => c.kind === "demand" && c.resource === "relic")!);
+  assert.deepEqual([g.hoard, g.trust], [["fuel"], ["psionic", "relic"]]);
+});
+
+test("F1204 Pirate Act II Resolution: spent resources go to Growing Discontent, and the rest return to the supply", () => {
+  const g = start({ kit: true, halls: true });
+  g.players[0].lore = ["F1202"];
+  g.discontent = [];
+  g.hoard = ["fuel", "relic"];
+  const { fuel, relic } = g.supply;
+  g.stack = [{ t: "stash", seat: 0 }];
+  g.apply(g.options(g.stack[0])!.find((c) => c.kind === "spend")!);
+  while (g.stack.at(-1)!.t !== "stash") g.apply(run(g)!.options.find((c) => c.kind === "stop") ?? run(g)!.options[0]);
+  g.apply({ kind: "stop" });
+  assert.deepEqual([g.discontent, g.supply.fuel, g.supply.relic], [["fuel"], fuel, relic + 1]);
+});
+
+test("F1502 Oath of Peace: its First Regent can't put War on top at the Steward's Act III setup, unless it's there", () => {
+  const g = start();
+  g.first = 0;
+  g.players[0].lore = ["F1502"];
+  const policies = () => g.options({ t: "decree", seat: 0 })!.flatMap((c) => (c.kind === "policy" ? [c.policy] : []));
+  g.govern = ["peace", "war", "escalation"] as typeof g.govern;
+  assert.deepEqual(policies(), ["peace", "escalation"]);
+  g.govern = ["war", "peace", "escalation"] as typeof g.govern;
+  assert.equal(policies().length, 3);
+});
+
+test("F405 and F408 Liaisons: a Copied Resettle is a build, and a Copied Bargain one secure", () => {
+  const g = start();
+  g.turn!.mode = "copy";
+  g.turn!.suit = "construction";
+  g.players[0].guild = [card("F405"), card("F408"), card("F103"), card("F1105")];
+  const s = planet(g, "material");
+  g.fresh[s][0] = 2;
+  g.apply(run(g)!.options.find((c) => c.kind === "resettle")!);
+  assert.equal(g.stack.filter((t) => t.t === "liaison").length, 1);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.turn = { ...g.turn!, suit: "aggression", pips: 3 };
+  g.court.forEach((c) => c.agents.fill(0));
+  const i = g.court.findIndex((c) => c.card.kind === "guild");
+  g.court[i].agents[1] = 1;
+  g.apply(run(g)!.options.find((c) => c.kind === "bargain")!);
+  assert.deepEqual(
+    g.stack.flatMap((t) => (t.t === "liaison" ? [t.resource] : [])),
+    ["relic"],
+  );
+});
+
+test("SP08 Finder: a card it secures in the Prelude waits for a later Prelude", () => {
+  const g = start({ kit: true, halls: true });
+  g.turn!.prelude = true;
+  g.players[0].guild = [card("SP08") ?? HALLS_CARDS.SP08];
+  g.power({ t: "when", seat: 0, on: "declare", done: [] } as never, { kind: "use", card: "SP08" });
+  assert.deepEqual(g.turn!.secured, [g.players[0].guild.at(-1)!.id]);
+});
+
+test("F508 Unstable Harvester leaves the Court as soon as the Harvester is out of play", () => {
+  const g = start();
+  g.golems = [{ kind: 3, system: 4, seat: null, slot: null, awake: true }] as typeof g.golems;
+  const i = g.court.findIndex((c) => c.card.kind === "guild");
+  g.court[i] = { card: card("F508"), agents: [0, 1, 0] };
+  g.players[1].agents--;
+  const { agents } = g.players[1];
+  g.shun();
+  assert.equal(g.court[i].card.id, "F508");
+  g.golems[0].system = null;
+  g.shun();
+  assert.equal(g.court[i].agents[1], 0);
+  assert.notEqual(g.court[i].card.id, "F508");
+  assert.deepEqual([g.scrapped.at(-1)!.id, g.players[1].agents], ["F508", agents + 1]);
+});
+
+test("F2204 The Dead Live: ships on Blight Hunger go fresh to the Twisted Passage after scoring", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  g.hunger = [];
+  g.hunger[2] = [0, 0, 0, 0];
+  g.hunger[2][0] = 3;
+  const [ships, there] = [g.players[2].ships, g.fresh[TWISTED][2]];
+  g.players.forEach((p) => p.trophies.forEach((t) => t.fill(0)));
+  g.dead = [];
+  g.endChapter();
+  assert.deepEqual([g.players[2].ships, g.fresh[TWISTED][2] - there, g.hunger], [ships, 3, []]);
 });

@@ -943,7 +943,9 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "policy":
       return `Set the policy to ${c.policy}`;
     case "demand":
-      return t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s ${c.resource}` : `Pay ${c.resource}`;
+      return t?.from !== undefined && t.from !== seat
+        ? `Take ${who(t.from)}'s ${c.resource}${c.slot === undefined ? "" : c.slot === WELL ? " from the Well of Empathy" : " from the Pirate Hoard"}`
+        : `Pay ${c.resource}${c.slot === undefined ? "" : c.slot === WELL ? " from the Well of Empathy" : " from the Pirate Hoard"}`;
     case "claim":
       return `Claim ${c.what === "captive" ? `a Captive of ${who(c.of)}` : trophy(g, c.k, c.of, who)}`;
     case "exile":

@@ -135,7 +135,7 @@ export type CampaignChoice =
   | { kind: "answer"; accept: boolean }
   | { kind: "enforce" }
   | { kind: "policy"; policy: Govern }
-  | { kind: "demand"; resource: Resource }
+  | { kind: "demand"; resource: Resource; slot?: number }
   | { kind: "claim"; what: "captive" | "trophy"; of: number; k: number }
   | { kind: "exile" }
   | { kind: "requisition"; system: number }
@@ -568,7 +568,7 @@ const LIAISON: Record<string, [kind: string, gains: Resource, declares: Ambition
   F409: ["influence", "psionic", "empath"],
 };
 /** The options that are a standard action under another name: building Upgrades, Free buildings and Bunkers, and moving Blight. */
-const STANDARD: Partial<Record<Choice["kind"], string>> = { upgrade: "build", raise: "build", bunker: "build", drift: "move" };
+const STANDARD: Partial<Record<Choice["kind"], string>> = { upgrade: "build", raise: "build", bunker: "build", resettle: "build", drift: "move", bargain: "secure" };
 export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 /** Whether a Golem token hides its kind: Sleeping, on the map. */
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
@@ -1855,8 +1855,17 @@ export class Campaign extends Game {
     if (this.duty) this.tuck();
     this.shun();
   }
+  /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
+  moot(c: Court) {
+    if (c.kind !== "vox") return false;
+    if (c.id === "F1009" || c.id === "F1010") return !this.banners.length;
+    const kind = UNSTABLE.findIndex((x) => x.id === c.id);
+    return kind >= 0 && !this.golems.some((g) => g.kind === kind && (g.seat !== null || g.system !== null));
+  }
   /** Buries and scraps the cards whose text sends them away from the player who has them, however they came. */
   shun() {
+    for (let i = this.court.findIndex((c) => this.moot(c.card)); i >= 0; i = this.court.findIndex((c) => this.moot(c.card))) this.scrapped.push(this.remove(i));
+    for (let i = this.attachments.findIndex((x) => this.moot(x.card)); i >= 0; i = this.attachments.findIndex((x) => this.moot(x.card))) this.scrapped.push(this.attachments.splice(i, 1)[0].card);
     for (const p of this.players) {
       const { seat, guild, lore } = p;
       if (!this.regent[seat] && (guild.length || lore.length)) this.repent(seat);
@@ -1974,6 +1983,7 @@ export class Campaign extends Game {
     if (p.guild.some((x) => x.suit === card.suit)) this.inter(t.seat, "SP08");
     const insiders = this.has(p, "F116");
     p.guild.push(card);
+    if (this.turn?.prelude && this.turn.seat === t.seat) this.turn.secured.push(card.id);
     this.log?.(`${t.seat} secures ${card.id}`);
     this.hired(t.seat, card, insiders);
   }
@@ -4270,7 +4280,8 @@ export class Campaign extends Game {
         return open.length ? [{ kind: "stop" }, ...open.map((ambition): Choice => ({ kind: "apostasy", ambition }))] : null;
       }
       case "decree":
-        return this.govern.map((policy): Choice => ({ kind: "policy", policy }));
+        // Oath of Peace: "You cannot change Imperial Policy to War"
+        return this.govern.filter((x) => x !== "war" || this.govern[0] === "war" || !this.knows(t.seat, "F1502")).map((policy): Choice => ({ kind: "policy", policy }));
       case "sponsor": {
         const open = AMBITIONS.filter((a) => !this.markers.some((m) => m.box === a));
         return open.length ? open.map((ambition): Choice => ({ kind: "sponsor", ambition })) : null;
@@ -4328,7 +4339,14 @@ export class Campaign extends Game {
         if (this.govern[0] === "war") {
           p.captives.forEach((k, of) => k && !this.regent[of] && out.push({ kind: "claim", what: "captive", of, k: AGENT }));
           p.trophies.forEach((x, of) => of !== this.E && !this.regent[of] && x.forEach((count, k) => count && out.push({ kind: "claim", what: "trophy", of, k })));
-        } else for (const resource of kit && this.govern[0] === "peace" ? [...DEMAND.peace, "weapon" as const] : DEMAND[this.govern[0]]) if (p.slots.includes(resource)) out.push({ kind: "demand", resource });
+        } else
+          for (const resource of kit && this.govern[0] === "peace" ? [...DEMAND.peace, "weapon" as const] : DEMAND[this.govern[0]]) {
+            if (p.slots.includes(resource)) out.push({ kind: "demand", resource });
+            // "from any slot" (rules FAQ on 19.2), and a card that holds resources has slots for them (9.3.1)
+            if (resource === "psionic" && this.knows(t.from, "F1403") && this.well) out.push({ kind: "demand", resource, slot: WELL });
+            const i = this.knows(t.from, "F1202") ? this.hoard.indexOf(resource) : -1;
+            if (i >= 0) out.push({ kind: "demand", resource, slot: HOARD + i });
+          }
         if (out.length) return out;
         // Campaign Kit One: a Favor, or Probate, or an Outlaw if already Probate. Never for a Senior Regent
         if (this.senior[t.from]) return null;
@@ -6128,7 +6146,7 @@ export class Campaign extends Game {
         }
         const d = t as Extract<Task, { t: "demand" }>;
         this.stack.pop();
-        this.vacate(d.from, this.players[d.from].slots.indexOf(c.resource));
+        this.vacate(d.from, c.slot ?? this.players[d.from].slots.indexOf(c.resource));
         this.tithes[d.from] = c.resource;
         // Arsenal Keepers and Green Vault, "Even if you're taking for the Imperial Trust!"
         if (c.resource === "weapon" && this.has(this.players[d.seat], "F1503")) return void this.arsenal++;
@@ -6222,7 +6240,7 @@ export class Campaign extends Game {
         if (t.t === "stash") {
           this.stack.pop();
           for (const r of this.hoard.splice(0)) this.restock(r);
-          for (const r of this.turn?.spent ?? []) this.restock(r);
+          for (const r of this.turn?.spent ?? []) this.expend(r);
           this.turn = null;
           return;
         }
@@ -6301,7 +6319,7 @@ export class Campaign extends Game {
       const { card, agents } = this.court[c.card];
       if (card.kind !== "council" && !agents.some(Boolean) && this.tokens(seat).length) this.stack.push({ t: "court", seat, card });
     }
-    // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so not Nurture or Fire Rifles
+    // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so Bargain and Resettle do, and Nurture and Fire Rifles don't
     if (pip && this.turn?.mode === "copy") for (const x of this.players[seat].guild) if (LIAISON[x.id]?.[0] === (STANDARD[c.kind] ?? c.kind)) this.stack.push({ t: "liaison", seat, resource: LIAISON[x.id][1] });
     if (c.kind === "rifles") this.ceasefire(seat, c.target, [c.defender]);
     if (c.kind === "martyr" && c.owner !== undefined) {
@@ -7824,7 +7842,7 @@ export class Campaign extends Game {
     if (safe.reduce((x, k) => x + k, 0) <= this.bunkers.length) safe.forEach((k, o) => this.retain(survivalist, o, k));
     else this.stack.push({ t: "vow", seat: survivalist, left: this.bunkers.length, safe });
     // Blight Hunger returns its pieces after scoring
-    this.hunger.forEach((t, owner) => t?.forEach((count, k) => this.restore(owner, k, count)));
+    this.hunger.forEach((t, owner) => t?.forEach((count, k) => (k === SHIP ? this.perish(owner, count) : this.restore(owner, k, count))));
     this.hunger = [];
     if (host >= 0) {
       // Happy Hosts keeps a Captive for each Banner its holder controls or nobody does, which its holder chooses

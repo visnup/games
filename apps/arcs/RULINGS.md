@@ -741,17 +741,27 @@ The user confirmed these on 2026-12-24:
 
 ## Readings from the audit of verbs, 2026-12-27
 
-Nobody has confirmed these:
+The `ruling` skill gave each of these:
 
+- The Peace and Escalation Demands take resources from the Well of Empathy and the Pirate Hoard too. The First Regent picks the resource (FAQ on 19.2: "The First Regent alone decides which resource to take from any slot"). A card that holds resources has slots for them (9.3.1).
+- The Pirate's Resolution spends go to Growing Discontent: "Resources spent and discarded go here, not the supply." What the Pirate returns goes to the supply.
+- Arsenal Keepers' Weapons go to the supply when the card leaves, Growing Discontent or not: they "return to the supply" (9.3.1).
+- Ships on Blight Hunger go to the Twisted Passage after scoring. The Dead Live takes "all ships that were destroyed this chapter". Its FAQ settles only where they wait.
+- Oath of Peace bars the First Regent from putting War on top at the Steward's Act III setup, unless War is on top already ("You cannot change Imperial Policy to War").
+- Resettle contains a build, and Bargain contains a secure. So a Copy to either sets off its Liaisons, once (FAQ on 5.2.2). Building an Upgrade, a Bunker or a Free city with a build counts too. So does moving only Blight with a move.
+- Council Insiders triggers for each Guild card secured, attached ones included (13.2.2: "also secure").
+- A card Finder secures in a Prelude waits for a later Prelude (8.1.2). Noble's "draw and secure" says the same.
+- "Scrap this if" applies as soon as it's true. An Unstable card leaves the Court when its Golem leaves play, and Against Hegemony when no Banners are on the map. Agents go home and the Court refills, as in 18.3.3. No text says so outside a Crisis.
+- The kit's Rogue Admirals stays with an Outlaw: the kit's card drops that line.
+- Execute doesn't "take" a Trophy, so the kit's Well of Empathy ignores it. The Captive is in the play area already (23.1.30).
 - Forgive takes the agent on the Outrage slot as the Favor. On a slot Sower of Division filled, that's the Partisan's agent.
 - Terror Strike's "all damaged pieces" covers Bunkers, Banners and Cadres.
-- Martyr harms its target. So the Truce Law, Feast Day, the Armistice and Ceasefires limit it as they do a battle.
-- Empathy for All triggers once a battle, hits or not. A player with that Outrage already discards the resource again.
+- Martyr harms its target (13.4). The Truce Law, Feast Day and the Armistice can bar it, and a Ceasefire charges a Weapon.
+- Empathy for All triggers once a battle, hits or not (its FAQ). A player with that Outrage already discards the resource again.
 - Closed Economy bars Nurture and Tax Riots wherever it bars a Tax. Open Economy lets both tax a city again.
-- Building an Upgrade, a Bunker or a Free city is a build for Material Liaisons. Moving Blight is a move for Fuel Liaisons.
 - Dominant Faith limits only the turn a player plays a card ("this turn").
 - Highborn and Galactic Bards wait for a player to pick Empath or Blightkin.
-- A player who loses slots in the Intermission discards before anyone picks a Fate.
+- A player who loses slots in the Intermission discards before anyone picks a Fate (9.2.1.1).
 
 ## Not in the engine yet
 
