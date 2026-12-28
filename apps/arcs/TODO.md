@@ -121,6 +121,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 - War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
 - Requisition Ships with too few Imperial ships for every Regent. The player should pick whose go first (22.1.2). The engine goes in turn order (`ships`).
+- Which copy of a resource a player gives up, when the copies cost a raid different keys. Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor and Reconcile with the Outraged take the leftmost (`usable`).
 - The order of two When Secured actions, like Guild Overseers' and Council Insiders'. The engine fixes it (`hired`).
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 
