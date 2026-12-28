@@ -567,6 +567,14 @@ test("Shatter the Relics and a Rival's Relic Cartel are simultaneous, so the ini
   g.decision();
   assert.ok(!p.slots.includes("relic"));
   census(g);
+  // the Cartel reaches the Pirate Hoard too (RULINGS.md)
+  g.grant(0, "F1202");
+  g.hoard = ["relic"];
+  g.supply.relic--;
+  g.victors = [true];
+  g.stack = [];
+  g.endChapter();
+  assert.deepEqual(kinds(g.decision()!.options), ["precede"]);
 });
 
 test("Shatter the Relics scraps Relics from the Trust too", () => {

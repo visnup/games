@@ -7892,7 +7892,7 @@ export class Campaign extends Game {
     this.commonwealth = null;
     // Shatter the Relics and a Rival's Relic Cartel happen together, in the order the initiative holder picks (card FAQ)
     const redeemer = this.era === 3 ? this.fate.indexOf("F19") : -1;
-    this.waiting = redeemer >= 0 && !!this.victors[redeemer] && this.players[redeemer].slots.includes("relic") && this.players.some((p, o) => o !== redeemer && this.has(p, "F311"));
+    this.waiting = redeemer >= 0 && !!this.victors[redeemer] && this.purse(redeemer, "relic") > 0 && this.players.some((p, o) => o !== redeemer && this.has(p, "F311"));
     for (const p of this.players)
       for (const c of p.guild) {
         const r = CARTELS[c.id];
