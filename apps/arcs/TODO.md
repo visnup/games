@@ -12,15 +12,16 @@ Prune it whenever you touch it:
 
 ## Next
 
-The user set the interface's order on 2026-12-26.
+The user put the bots first on 2026-12-28.
 
-1. **Flagship totals** (The board).
-2. **Turn notifications** (Coming back to a game).
-3. **The map's auto-zoom** (The board).
+1. **Hard's baseline,** then the rest of "Before the next bot experiment".
+2. **Each Fate's plays** (Each Fate).
+3. **Turn notifications** (Coming back to a game).
 
-Two things don't wait for those:
+Flagship totals and the map's auto-zoom are low priority (the user, 2026-12-28).
 
-- **Hard's baseline** (Before the next bot experiment). The engine it waited for is live since 2026-12-28.
+One thing has a date:
+
 - **Convex I/O.** On 2026-12-30, check the daily database I/O by function again. It averaged 117 MB a day from 2026-12-21 to 12-25, about $0.55 a month (`history/online.md`). Two of those days were holidays.
 
 ## Online play
