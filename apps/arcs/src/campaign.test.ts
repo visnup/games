@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
@@ -5733,6 +5733,34 @@ test("Green Vault: once the card leaves, its resources stay in the old holder's 
   assert.deepEqual(spend(), []);
   p.lore = p.lore.filter((x) => x !== "F2002");
   assert.deepEqual([g.count("tyrant", p), g.count("tycoon", p) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
+});
+
+// RULINGS.md: "A steal outside battle can take them. A raid can't"
+test("F2002 Green Vault: once the card leaves, a steal outside battle reaches its resources", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F20";
+  g.thirdSetup(0);
+  const p = g.players[0];
+  [p.outrage, p.slots] = [[], p.slots.map(() => null)];
+  g.gain(0, "fuel");
+  g.apply({ kind: "freeze" });
+  const rob = { t: "rob", seat: 1, what: "fuel", n: 1, optional: false } as const;
+  const steals = () => (g.options({ ...rob }) ?? []).filter((c) => c.kind === "steal" && c.from === 0);
+  assert.deepEqual([steals(), g.stealable(0, "fuel")], [[], false]);
+  p.lore = p.lore.filter((x) => x !== "F2002");
+  assert.deepEqual([steals(), g.stealable(0, "fuel")], [[{ kind: "steal", from: 0, slot: VAULT }], true]);
+  assert.equal(describe(g, 1, steals()[0]), "Steal fuel from seat 1's Green Vault");
+  const had = g.owned(1, "fuel");
+  g.stack = [{ ...rob }];
+  g.apply(steals()[0]);
+  assert.deepEqual([g.vault, g.owned(1, "fuel")], [[], had + 1]);
+  // a raid has no keys for them
+  g.vault = ["fuel"];
+  g.keeper = 0;
+  const s = g.fresh.findIndex((row) => row[1]);
+  g.battle = { attacker: 1, defender: 0, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
+  assert.ok(!(g.options({ t: "raid", keys: 4 }) ?? []).some((c) => c.kind === "steal" && c.slot === VAULT));
 });
 
 test("F2404 Judge's Chosen: the Judge's Flagship attacks for the Chosen with its starports' dice, and takes their hits on its Armor and Upgrades", () => {

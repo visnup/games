@@ -1642,6 +1642,10 @@ export class Campaign extends Game {
     if (super.honored(thief, c)) return true;
     return c.kind === "take" && this.players[c.from].guild[c.card].suit === "weapon" && this.has(this.players[c.from], "F705") && this.owned(c.from, "weapon") > 0;
   }
+  /** The Green Vault's resources, once the card has left whoever froze them. */
+  thawed(seat: number) {
+    return this.keeper === seat && !this.players[seat].lore.includes("F2002") ? this.vault : [];
+  }
   loot(from: number, slot: number): Resource | null {
     return slot < WELL
       ? super.loot(from, slot)
@@ -1682,7 +1686,7 @@ export class Campaign extends Game {
     if (this.well && this.knows(seat, "F1403")) out.push(WELL);
     if (this.sympathy && this.has(p, "RA12")) out.push(SYMPATHY);
     if (this.hoard.length && this.knows(seat, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && out.push(HOARD + i));
-    if (this.keeper === seat && !p.lore.includes("F2002")) this.vault.forEach((r, i) => this.vault.indexOf(r) === i && out.push(VAULT + i));
+    this.thawed(seat).forEach((r, i, all) => all.indexOf(r) === i && out.push(VAULT + i));
     return out;
   }
   purse(seat: number, r: Resource) {
@@ -1690,7 +1694,7 @@ export class Campaign extends Game {
     if (r === "psionic" && this.knows(seat, "F1403")) k += this.well;
     if (r === "psionic" && this.has(this.players[seat], "RA12")) k += this.sympathy;
     if (this.knows(seat, "F1202")) for (const x of this.hoard) if (x === r) k++;
-    if (this.keeper === seat && !this.players[seat].lore.includes("F2002")) for (const x of this.vault) if (x === r) k++;
+    for (const x of this.thawed(seat)) if (x === r) k++;
     return k;
   }
   /** Where `seat` could spend a Psionic from, as `spend` slots: one per board slot raid cost, then their cards. */
@@ -3892,6 +3896,7 @@ export class Campaign extends Game {
             if (this.knows(from, "F1403") && this.well && (t.what === "any" || t.what === "psionic")) steal(WELL);
             if (this.sympathy && this.has(this.players[from], "RA12") && (t.what === "any" || t.what === "psionic")) steal(SYMPATHY);
             if (this.knows(from, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(HOARD + i));
+            this.thawed(from).forEach((r, i, all) => all.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(VAULT + i));
             if (this.first === from) this.trust.forEach((r, i) => this.trust.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(TRUST + i));
           }
         return out.length ? (t.optional ? [{ kind: "stop" }, ...out] : out) : null;
@@ -6722,8 +6727,7 @@ export class Campaign extends Game {
       });
     }
     // the Green Vault's resources thaw once the card leaves its keeper (RULINGS.md)
-    if (this.keeper === seat && !this.players[seat].lore.includes("F2002"))
-      this.vault.forEach((r, i) => this.vault.indexOf(r) === i && !this.players[seat].outrage.includes(r) && this.actions(seat, this.grants(r), true).length && out.push({ kind: "spend", slot: VAULT + i, as: r }));
+    this.thawed(seat).forEach((r, i, all) => all.indexOf(r) === i && !this.players[seat].outrage.includes(r) && this.actions(seat, this.grants(r), true).length && out.push({ kind: "spend", slot: VAULT + i, as: r }));
     // Planting Banners
     if (f && this.knows(seat, "F1002") && TYPE[f.system] && this.banners.length + this.spoils.reduce((x, k) => x + (k ?? 0), 0) < this.flags && !this.banners.includes(f.system)) {
       const s = f.system;
@@ -7949,6 +7953,7 @@ export class Campaign extends Game {
       (r === "psionic" && this.knows(seat, "F1403") && this.well > 0) ||
       (r === "psionic" && this.sympathy > 0 && this.has(this.players[seat], "RA12")) ||
       (this.knows(seat, "F1202") && this.hoard.includes(r)) ||
+      this.thawed(seat).includes(r) ||
       (this.first === seat && this.trust.includes(r))
     );
   }

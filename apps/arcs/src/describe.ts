@@ -621,6 +621,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (k && c.slot === SYMPATHY) return `Steal a psionic from ${who(c.from)}'s Council Sympathizer`;
       if (k && c.slot === WELL) return `Steal a psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
       if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
+      if (k && c.slot >= VAULT) return `Steal ${k.vault[c.slot - VAULT]} from ${who(c.from)}'s Green Vault`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
       if (c.slot >= CRATES) return `Steal ${g.loot(c.from, c.slot)} from ${who(c.from)}'s Captives`;
       return `Steal ${g.players[c.from].slots[c.slot]} from ${who(c.from)}${keys(g, RAID[c.slot])}`;

@@ -782,6 +782,5 @@ The `ruling` skill gave each of these:
 These are campaign rules:
 
 - A Summit deal among three or more players (rule 17.2.2: "with any players").
-- Once the Green Vault leaves its holder, steals outside battle reach its resources, from the 2026-12-21 reading above.
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
