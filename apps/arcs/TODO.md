@@ -40,7 +40,7 @@ I checked this list against the code on 2026-12-22. The missing rules are narrow
    - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
    - Once the Green Vault leaves its holder, a steal outside battle (`rob`) and Transfer Asset should reach its resources. A new Guardian who freezes one takes over the old holder's (`keeper`).
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
-   - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
+   - Rebuke of the Empaths: when Psionic runs short, "The player with initiative chooses who gains Psionic" (F1412's FAQ). The engine goes in initiative order.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
 
 ### Finding bugs

@@ -37,6 +37,11 @@ These come from the print-and-play, whose transcript is `rules/kit-three.md`. Ea
 - Court cards act by id. `game.ts` groups the Guild cards that share a rule (`LOYAL`, `UNIONS`, `CARTELS`, `INTERESTS`, `MUSTER`). `preludes()`, `actions()` and `take()` hold the rest.
 - A random game takes about 0.6 ms.
 - `Campaign` extends `Game` and overrides about 70 of its methods, like `controls`, `hostile`, `cards` and `ends`. Base sims run the same code either way.
+- Each change of hands has one method, and `Campaign` adds its triggers there. `src/writes.test.ts` names the methods that may write directly.
+  - Resources: `gain` from the supply, `stolen` from a Rival, `hold` for any arrival. `vacate` empties a slot, a card's included. `expend` discards. `restock` returns a resource without discarding it.
+  - Trophies: `mount` and `relinquish`. Captives: `capture`, `imprison` and `release`. `retain` keeps a Captive at cleanup without capturing anyone.
+  - Pieces: `restore` to a supply, `disperse` for a card's agents, `perish` for destroyed ships, `convert` for a building that changes owner.
+  - `shun` sends off a card whose text says to bury or scrap it, before every task. An arrival needn't check.
 
 ## Tests
 

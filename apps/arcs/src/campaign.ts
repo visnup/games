@@ -6019,9 +6019,7 @@ export class Campaign extends Game {
         this.stack.pop();
         const f = this.flagship[seat]!;
         (c.armor ? f.armor : f.upgrades)[c.slot] = { kind: c.piece, damaged: false };
-        if (c.piece === "city") this.players[seat].cities--;
-        else this.players[seat].starports--;
-        return;
+        return this.restore(seat, PIECE[c.piece], -1);
       }
       case "stash":
         this.hoard.splice(this.hoard.indexOf(c.r), 1);
@@ -6388,9 +6386,7 @@ export class Campaign extends Game {
       const damaged = this.hostile(f!.system, seat);
       (c.armor ? f!.armor : f!.upgrades)[c.slot] = { kind: c.piece, damaged };
       this.log?.(`${seat} builds a ${c.piece} as ${UPGRADES[c.slot]}${c.armor ? " Armor" : ""}`);
-      if (c.piece === "starport") p.starports--;
-      else p.cities--;
-      return;
+      return this.restore(seat, PIECE[c.piece], -1);
     }
     if (c.kind === "refit") {
       (c.armor ? f!.armor : f!.upgrades)[c.slot]!.damaged = false;
@@ -8126,7 +8122,9 @@ export class Campaign extends Game {
     ];
     const order = this.order();
     for (const seat of order) this.offered[seat] = this.objective[seat] ? fates.splice(0, 2) : [this.fate[seat]!, ...fates.splice(0, 1)];
-    this.stack.push({ t: "next" }, ...order.reverse().map((seat): Task => ({ t: "fate", seat })));
+    // slots that closed in step D discard before anyone picks a Fate
+    const discards: Task[] = this.stack.filter((t) => t.t === "overflow" || t.t === "shed");
+    this.stack = [...this.stack.filter((t) => !discards.includes(t)), { t: "next" }, ...order.reverse().map((seat): Task => ({ t: "fate", seat })), ...discards];
     // the Radical picks before anyone chooses a Fate
     const radical = this.era === 1 ? this.fate.indexOf("F26") : -1;
     if (radical >= 0 && !this.objective[radical]) this.stack.push({ t: "reserve", seat: radical });

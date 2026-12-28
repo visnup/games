@@ -414,3 +414,31 @@ test("discarding every Material reaches a thawed Green Vault", () => {
   assert.equal(g.strip(g.players[0], "material"), 1);
   assert.deepEqual(g.vault, ["fuel"]);
 });
+
+test("a player who loses slots in the Intermission discards before anyone picks a Fate", () => {
+  const g = start();
+  const p = g.players[0];
+  p.slots = ["fuel", "fuel", "relic", "relic", "weapon", "weapon"];
+  g.buildings.forEach((bs, s) => bs.forEach((b, i) => b?.owner === 0 && g.raze(s, i)));
+  p.cities = 0;
+  const s = planet(g, "relic");
+  g.fresh[s][0] = 1;
+  g.buildings[s][0] = { owner: 0, kind: "city", damaged: true };
+  p.cities = 4;
+  p.slots = ["fuel", "fuel", "relic", null, null, null];
+  g.stack = [];
+  g.intermission();
+  const d = run(g)!;
+  assert.deepEqual([d.seat, g.stack.at(-1)!.t], [0, "overflow"]);
+});
+
+test("a city built as a Flagship Upgrade opens its slots at once", () => {
+  const g = start();
+  const p = g.players[0];
+  p.cities = 5;
+  p.slots = ["fuel", "fuel", null, null, null, null];
+  p.extra = ["relic"];
+  g.flagship[0] = { system: 1, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
+  g.act(0, { kind: "upgrade", slot: 0, armor: false, piece: "city" });
+  assert.deepEqual([p.cities, p.slots[2], p.extra], [4, "relic", []]);
+});

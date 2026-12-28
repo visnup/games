@@ -739,6 +739,20 @@ The user confirmed these on 2026-12-24:
 - A spent Golem can't go on a Rival's Pirate Hoard. The FAQ on 9.3.1 says a card's slots are "reserved only for those resources". The Golems FAQ says "Are Golems resources? Nope!" With no empty slot or Golem Hearth among the Rivals, the spender keeps it.
 - A Cartel's Prelude steals 1 resource even when the player's board is full. The resource may go on the player's Pirate Hoard.
 
+## Readings from the audit of verbs, 2026-12-27
+
+Nobody has confirmed these:
+
+- Forgive takes the agent on the Outrage slot as the Favor. On a slot Sower of Division filled, that's the Partisan's agent.
+- Terror Strike's "all damaged pieces" covers Bunkers, Banners and Cadres.
+- Martyr harms its target. So the Truce Law, Feast Day, the Armistice and Ceasefires limit it as they do a battle.
+- Empathy for All triggers once a battle, hits or not. A player with that Outrage already discards the resource again.
+- Closed Economy bars Nurture and Tax Riots wherever it bars a Tax. Open Economy lets both tax a city again.
+- Building an Upgrade, a Bunker or a Free city is a build for Material Liaisons. Moving Blight is a move for Fuel Liaisons.
+- Dominant Faith limits only the turn a player plays a card ("this turn").
+- Highborn and Galactic Bards wait for a player to pick Empath or Blightkin.
+- A player who loses slots in the Intermission discards before anyone picks a Fate.
+
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.
@@ -749,5 +763,4 @@ These are campaign rules:
 - Once the Green Vault leaves its holder, steals outside battle and Transfer Asset reach its resources, from the 2026-12-21 reading above.
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
 - Cards that hold resources have slots for them (rule 9.3.1).
-- In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
