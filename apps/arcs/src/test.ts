@@ -150,9 +150,20 @@ export function campaignCensus(g: Campaign) {
       ...g.players.flatMap((p) => p.guild),
     ].map((c) => (typeof c === "string" ? c : c.id)),
   );
-  const waiting = g.stack.filter((t) => "card" in t && typeof t.card === "object" && t.card && "id" in t.card && !placed.has(t.card.id as string));
+  const waiting = g.stack.filter((t) => "card" in t && typeof t.card === "object" && t.card && "id" in t.card && (["mend", "defectors", "inter"].includes(t.t) || !placed.has(t.card.id as string)));
   assert.equal(
-    g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + (g.duty?.length ?? 0) + guild + lore + (g.tucked === null ? 0 : 1) + waiting.length,
+    g.court.length +
+      g.courtDeck.length +
+      g.courtDiscard.length +
+      g.unions.length +
+      g.scrapped.length +
+      g.attachments.length +
+      (g.duty?.length ?? 0) +
+      guild +
+      lore +
+      (g.tucked === null ? 0 : 1) +
+      waiting.length +
+      (g.truce ? 1 : 0),
     16 + n + g.issued,
     "Court cards",
   );
