@@ -858,6 +858,8 @@ Judges ruled on these from the texts.
 
 The base game:
 
+- A second Outrage in a battle discards what a leader's ability brought after the first ransack, like Ambitious's resource or Connected's Guild card. The FAQ on 7.7.4 spares only what you "take from Ransacking the Court or raiding in the same battle".
+- When a supply runs out during setup, the last player in turn order goes without the resource (11.1.5, 22.1.1).
 - A returning city that covers a resource slot lets its owner rearrange (9.2.1.1).
 - Turn order counts from the player with initiative, so from a player who seized it this round (22.1.1, 23.1.32: "Starting with the player with initiative and going clockwise").
 - Destroying a gate city with no type still ransacks the Court (7.7.4). The card FAQ takes away only its Outrage.
