@@ -2621,11 +2621,13 @@ export class Campaign extends Game {
             if (this.damaged[s][this.B] && this.controls(s, seat)) for (const as of TYPE[s] ? [TYPE[s]!] : RESOURCES) if (this.supply[as]) out.push({ kind: "harvest", system: s, as });
         // Pirate Smugglers
         if (this.has(p, "F1205"))
-          for (let s = 0; s < SYSTEMS; s++)
+          for (let s = 0; s < this.fresh.length; s++)
             if (this.ships(s, seat))
               this.buildings[s].forEach((b, slot) => {
                 if (b?.kind !== "city" || b.owner === seat || b.owner >= this.n || turn.taxed.includes(`${s}.${slot}`)) return;
-                if (!out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) out.push({ kind: "tax", system: s, slot });
+                if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
+                if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
+                else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
               });
         // Song of the Banner's Call Spirits
         if (this.knows(seat, "F1004") && !this.spirited) for (const s of this.banners) if (this.supply[TYPE[s]!]) out.push({ kind: "spirits", system: s });
@@ -2699,7 +2701,7 @@ export class Campaign extends Game {
           [this.judge(seat), "judged"],
         ] as const)
           if (o >= 0)
-            for (let from = 0; from < SYSTEMS; from++) {
+            for (let from = 0; from < this.fresh.length; from++) {
               const [f, d] = [this.fresh[from][o], this.damaged[from][o]];
               if (!(f + d)) continue;
               const fleets = key === "judged" ? this.judgedFleets(from, o, f, d) : null;
@@ -3594,7 +3596,7 @@ export class Campaign extends Game {
         const r = t.regents[0];
         const out: Choice[] = [{ kind: "stop" }];
         if (this.imperial)
-          for (let s = 0; s < SYSTEMS; s++) {
+          for (let s = 0; s < this.fresh.length; s++) {
             if (!this.starports(s, r)) continue;
             if (this.loose(s, r) > 0) out.push({ kind: "foundry", system: s, piece: "fresh" });
             if (this.damaged[s][r]) out.push({ kind: "foundry", system: s, piece: "damaged" });
@@ -3617,7 +3619,7 @@ export class Campaign extends Game {
         return this.first === t.seat || this.bound(t.seat) ? null : [{ kind: "stop" }, { kind: "enlist" }];
       case "garrison": {
         const out: Choice[] = [];
-        if (this.imperial) for (let s = 0; s < SYSTEMS; s++) if (this.starports(s, t.regents[0])) out.push({ kind: "requisition", system: s });
+        if (this.imperial) for (let s = 0; s < this.fresh.length; s++) if (this.starports(s, t.regents[0])) out.push({ kind: "requisition", system: s });
         return out.length ? out : null;
       }
       case "tiebreak":
@@ -4694,7 +4696,7 @@ export class Campaign extends Game {
         const paid = (r: (typeof this.tithes)[number]) => regents.filter((s) => this.tithes[s] === r);
         if (kit && policy === "peace") for (const s of [...paid("psionic"), ...paid("relic")]) this.players[s].power += 2;
         else if (kit && policy === "escalation") {
-          const regents = this.order().filter((s) => this.tithes[s] && this.tithes[s] !== "favor" && this.regent[s] && Array.from({ length: SYSTEMS }, (_, x) => x).some((x) => this.starports(x, s)));
+          const regents = this.order().filter((s) => this.tithes[s] && this.tithes[s] !== "favor" && this.regent[s] && this.fresh.some((_, x) => this.starports(x, s)));
           if (regents.length) this.stack.push({ t: "garrison", seat: t.seat, regents });
         } else if (policy === "peace") for (const s of regents) this.players[s].power += (authority ? 2 : 1) * this.bonus(this.players[s]);
         else if (policy === "escalation") this.stack.push({ t: "requisition", seat: t.seat });
@@ -6746,7 +6748,7 @@ export class Campaign extends Game {
     const p = this.players[seat];
     for (const { id } of p.guild) {
       if (this.turn!.secured.includes(id)) continue;
-      if (id === "F107" && p.ships) for (let s = 0; s < SYSTEMS; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
+      if (id === "F107" && p.ships) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
       if ((id === "F110" || id === "F111") && this.markers.some((m) => !m.box)) out.push({ kind: "prelude", card: id });
       if (LIGHTS.includes(id))
         this.played.forEach((x, target) => {

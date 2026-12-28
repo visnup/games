@@ -5849,6 +5849,37 @@ test("F323 Extortion's Crisis reaches a thawed Green Vault, and an Imperial dema
   assert.equal(describe(g, 1, demand[0]), "Pay psionic from Council Sympathizer");
 });
 
+// F2205: "The map center is now a gate called the Twisted Passage."
+test("The Twisted Passage is a system: Hunter Squads places there, a fleet moves out alone, and Pirate Smugglers taxes there and at gates with Gate Stations", () => {
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  for (const s of [TWISTED, ...Array(SYSTEMS).keys()]) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+  g.fresh[TWISTED][0] = 2;
+  turn(g, 0);
+  const p = g.players[0];
+  p.guild = [CAMPAIGN_CARDS.get("F107")!, FATE_CARDS.F702];
+  assert.ok(g.preludes(0).some((c) => c.kind === "prelude" && c.card === "F107" && c.system === TWISTED));
+
+  g.regent[0] = true;
+  g.fresh[TWISTED][g.E] = 1;
+  assert.ok(g.actions(0, ["move"]).some((c) => c.kind === "move" && c.from === TWISTED && !c.fresh && !c.damaged && c.imperial?.[0] === 1));
+
+  g.fresh[TWISTED][g.E] = 0;
+  p.guild = [FATE_CARDS.F1205];
+  g.buildings[TWISTED] = [{ owner: 1, kind: "city", damaged: false }];
+  g.fresh[TWISTED][1] = 5;
+  const taxes = (s: number) => g.actions(0, ["tax"]).flatMap((c) => (c.kind === "tax" && c.system === s ? [c.as] : []));
+  assert.deepEqual(taxes(TWISTED), ["psionic"]);
+  const gate = 4 * [0, 1, 2, 3, 4, 5].findIndex((c) => !g.blocked[4 * c] && !g.passages.includes(4 * c));
+  g.players[1].lore.push("L11");
+  g.buildings[gate] = [{ owner: 1, kind: "city", damaged: false }];
+  g.buildings[gate + 1][0] = { owner: 1, kind: "city", damaged: false };
+  [g.fresh[gate][0], g.fresh[gate][1]] = [1, 3];
+  assert.ok(taxes(gate).length && taxes(gate).every(Boolean));
+});
+
 test("The Arbiter gives a thawed Green Vault's resources and Council Sympathizer's Psionic, and Content with Your Riches scraps that Psionic", () => {
   // RULINGS.md: The Arbiter doesn't give frozen resources. These aren't frozen
   const g = start();
