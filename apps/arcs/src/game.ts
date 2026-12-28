@@ -1842,15 +1842,15 @@ export class Game {
           const bs = this.buildings[s];
           for (let slot = 0; slot < bs.length; slot++) {
             const b = bs[slot];
-            if (!cruel && turn.taxed.length && turn.taxed.includes(`${s}.${slot}`)) continue;
+            const spent = !cruel && turn.taxed.length > 0 && turn.taxed.includes(`${s}.${slot}`);
             if (b?.kind !== "city") {
-              if (!b && anarchist && slot < SLOTS[s] && this.ships(s, seat)) out.push({ kind: "tax", system: s, slot });
+              if (!b && !spent && anarchist && slot < SLOTS[s] && this.ships(s, seat)) out.push({ kind: "tax", system: s, slot });
               continue;
             }
             const own = b.owner === seat;
             const ruled = own ? !anarchist && (!callow || this.controls(s, seat)) : this.controls(s, seat) || (anarchist && !this.ownerless(b.owner) && this.ships(s, seat) > 0);
             const loyal = !ruled && !own && bond;
-            if ((ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
+            if (!spent && (ruled || loyal) && (!(own || loyal) || this.taxable(seat))) {
               const types = TYPE[s] ? [] : this.gateTypes(s);
               const tax: Of<"tax"> = loyal ? { kind: "tax", system: s, slot, loyal } : { kind: "tax", system: s, slot };
               if (!types.length) out.push(tax);
@@ -3931,7 +3931,6 @@ export class Game {
       case "trade": {
         const o = this.buildings[c.system][c.slot]!.owner;
         const r = c.as ?? this.planet(c.system)!;
-        turn.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} trades ${c.give} for ${o}'s ${r}`);
         this.withdraw(o, r, c.from);
         this.withdraw(seat, c.give, c.pay);

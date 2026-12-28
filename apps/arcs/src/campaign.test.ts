@@ -76,6 +76,25 @@ test("Steward: the First Regent advances by the Power an ambition wins, and Impe
   assert.equal(g.objective[0], 12);
 });
 
+test("CC10 Trade: a Regent may Trade with a Rival Regent at Imperial ships, where the Truce Law stops a tax", () => {
+  // the user ruled 2026-12-28: "you're not taxing nor stealing"
+  const g = start("F1");
+  const s = TYPE.indexOf("weapon");
+  g.regent.fill(true);
+  for (const x of [g.fresh, g.damaged]) x[s].fill(0);
+  g.buildings[s] = [{ owner: 1, kind: "city", damaged: false }];
+  [g.fresh[s][0], g.fresh[s][g.E]] = [1, 1];
+  g.players[0].lore = [];
+  g.players[0].guild = [court("BC23")];
+  g.players[0].slots = ["relic", null, null, null, null, null];
+  g.players[1].slots = ["weapon", null, null, null, null, null];
+  turn(g, 0);
+  const there = () => g.actions(0, ["tax"]).flatMap((c) => ((c.kind === "tax" || c.kind === "trade") && c.system === s ? [c.kind] : []));
+  assert.deepEqual(there(), ["trade"]);
+  g.regent[1] = false;
+  assert.deepEqual(there(), ["tax", "trade"]);
+});
+
 test("F102 Imperial Authority", () => {
   // Rules FAQ on 23.1.15: "like they are Loyal" means "you do not need to control the buildings' and in the case of taxing 'you don't take a Captive.'"
   const g = start("F1");

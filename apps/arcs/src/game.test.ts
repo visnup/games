@@ -896,6 +896,26 @@ test("Elder Broker: Trade swaps with a Rival city you control, and its Prelude g
   assert.equal(g.players[0].extra.length, 1, "the Weapon doesn't fit");
 });
 
+test("BC23 Trade isn't a tax: it and a tax of the same city can come in either order, and it can repeat", () => {
+  // the user ruled 2026-12-28, in place of a ruling of 2026-12-04. Rule 7.1.2: "You cannot tax a city more than once per turn."
+  const g = blank();
+  fleet(g);
+  give(g, 0, "BC23");
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 1, kind: "city", damaged: false };
+  g.fresh[x][0] = 1;
+  g.players[0].slots = ["fuel", "relic", "psionic", null, null, null];
+  g.players[1].slots = ["weapon", "weapon", "weapon", null, null, null];
+  turn(g, 0, "administration");
+  const kinds = () => [...new Set(g.actions(0, ["tax"]).map((c) => c.kind))];
+  g.act(0, { kind: "trade", system: x, slot: 0, give: "relic" });
+  assert.deepEqual(kinds(), ["tax", "trade"]);
+  g.act(0, { kind: "tax", system: x, slot: 0 });
+  assert.deepEqual(kinds(), ["trade"]);
+  g.act(0, { kind: "trade", system: x, slot: 0, give: "fuel" });
+  assert.deepEqual(kinds(), ["trade"]);
+});
+
 test("Relic Fence: once a turn, discard a resource for a Relic", () => {
   const g = blank();
   fleet(g);

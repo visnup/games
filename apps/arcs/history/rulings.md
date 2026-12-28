@@ -179,3 +179,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-28, the user ruled on The Young Light, The Prodigal One and The Prophet. The engine had offered a Rival's facedown Faithful card, which told the holder what it was. It now offers only face-up ones and the player's own facedown card.
 - 2026-12-28, the user ruled that the Spymaster's Resolution steals Sworn Guardians first and then the holder's other spied cards. The engine had let Sworn Guardians cover them.
 - 2026-12-28, the user ruled that An Invitation can't name an Event while its player holds one or the Grand Ball has one. The engine had always offered it.
+- 2026-12-28, the user ruled that Elder Broker's Trade isn't a tax. The engine had used up the city's tax for the turn, and had blocked a Trade between Regents under the Truce Law. The user's ruling of 2026-12-04 had asked for the first.

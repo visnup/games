@@ -2819,11 +2819,11 @@ export class Campaign extends Game {
       if (a === "move" && p.lore.includes("L18")) keep(out, start, (c) => c.kind !== "martyr" || c.owner === undefined || this.targets(seat, c.system).includes(c.owner));
       if (a === "tax") {
         const lawful = (c: Choice) => {
-          if (c.kind !== "tax" && c.kind !== "trade") return true;
+          if (c.kind !== "tax") return true;
           const o = this.buildings[c.system][c.slot]!.owner;
-          if (o === seat && c.kind === "tax" && this.ire(seat, c.system)) return false;
+          if (o === seat && this.ire(seat, c.system)) return false;
           // the Truce Law, which Imperial Authority ignores
-          if (c.kind === "tax" && this.knows(seat, "F102") && this.fresh[c.system][this.E]) return true;
+          if (this.knows(seat, "F102") && this.fresh[c.system][this.E]) return true;
           return !(reg && o !== seat && o < this.n && this.regent[o] && this.truced(c.system) && !this.ignores(seat, "truce"));
         };
         keep(out, start, lawful);

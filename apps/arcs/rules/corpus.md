@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at c277dd11 2026-12-28, 
+Made by `scripts/corpus.ts` from the rules library at 1cd21ba1 2026-12-28, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10304,7 +10304,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 
 - Populist Demands declares without the zero marker.
 - Skirmishers may reroll any skirmish dice, hits too.
-- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade replaces a tax, so it uses up that city's tax for the turn.
+- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade is neither a tax nor a steal (the user ruled 2026-12-28, in place of a ruling of 2026-12-04). So a player can tax the city too, in either order, and Trade there again. The Truce Law doesn't stop a Trade between Regents at Imperial ships. The FAQ on rule 5.2.2 counts a new action as the standard one only when it contains it.
 - A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
 - A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.

@@ -20,7 +20,7 @@ The user confirmed all the Court card readings on 2026-12-04:
 
 - Populist Demands declares without the zero marker.
 - Skirmishers may reroll any skirmish dice, hits too.
-- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade replaces a tax, so it uses up that city's tax for the turn.
+- Elder Broker's Trade needs both halves: a resource of the city's type to take, and one of yours the Rival lacks to give. Trade is neither a tax nor a steal (the user ruled 2026-12-28, in place of a ruling of 2026-12-04). So a player can tax the city too, in either order, and Trade there again. The Truce Law doesn't stop a Trade between Regents at Imperial ships. The FAQ on rule 5.2.2 counts a new action as the standard one only when it contains it.
 - A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
 - A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
@@ -852,7 +852,6 @@ These come from the designer's answers on GitHub (`rules/github.yml`), with two 
 
 The judges left these open, and the user hasn't ruled on them:
 
-- **Trade under the Truce Law.** One judge says Trade stands in for a tax, so the Truce Law blocks it. The other says Trade is neither harm nor a tax. The engine blocks it.
 - **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
 
 ## Not in the engine yet
