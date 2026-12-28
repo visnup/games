@@ -112,7 +112,8 @@ export function campaignCensus(g: Campaign) {
     const moving = g.stack.reduce((x, t) => x + (t.t === "scatter" ? t.agents[seat] : 0), 0);
     const agents = p.agents + court + captive + favors + held(seat, AGENT) + g.rumors.reduce((x, r) => x + r.agents[seat], 0) + g.moles(seat) + g.unions.filter((u) => u.card.spy === seat).length + moving;
     const sown = g.sown.filter((x) => x.seat === seat).length;
-    assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
+    // a placeholder someone Forgave is a Favor until its agent comes home
+    assert.ok(agents + sown <= 10 + p.owed && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
   });
   assert.equal(g.imperial + map(g.E) + held(g.E, SHIP) + (g.scuttled[g.E] ?? 0) + g.hosts.reduce((x, row) => x + (row?.[g.E] ?? 0), 0) + (g.dead[g.E] ?? 0), 15, "Imperial ships");
   assert.equal(g.blight + map(g.B) + held(g.B, SHIP), 24, "Blight");

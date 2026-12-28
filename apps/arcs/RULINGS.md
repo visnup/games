@@ -259,7 +259,7 @@ The user confirmed these campaign readings on 2026-12-07:
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
 - The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
 - Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
-- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder.
+- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder. The next agent to enter that player's supply replaces it. On 2026-12-28 one judge read it the same way. The other said nobody can Forgive a player who has only placeholders, since a Favor is an agent (17.2.1.3).
 - A Resettle with no ship in supply removes the Flagship without a ship in its place.
 
 The user confirmed these campaign readings on 2026-12-09:

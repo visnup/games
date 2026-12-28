@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 8efcbb7a 2026-12-28, 
+Made by `scripts/corpus.ts` from the rules library at a03fde21 2026-12-28, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10315,7 +10315,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
 - The Steward's failed Resolution adds the Dealmakers from their Fate set, from wherever it is.
 - Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
-- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder.
+- The Pacifist's Forgive takes an Outrage slot's agent as the Favor even when the slot holds a placeholder. The next agent to enter that player's supply replaces it. On 2026-12-28 one judge read it the same way. The other said nobody can Forgive a player who has only placeholders, since a Favor is an agent (17.2.1.3).
 - A Resettle with no ship in supply removes the Flagship without a ship in its place.
 
 ### The campaign: The user confirmed these campaign readings on 2026-12-09:
