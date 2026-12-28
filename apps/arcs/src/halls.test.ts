@@ -2512,3 +2512,22 @@ test("SO02 Dance Caller: the last player to pass may give the initiative away to
   pick(g, "dance", (c) => c.to === 2);
   assert.deepEqual([g.initiative, g.zeroed, g.stack.at(-1)!.t], [2, null, "endChapter"]);
 });
+
+test("KC04 and KC10: a Strike isn't the player attacking, so neither works after one", () => {
+  // the user ruled 2026-12-28. RA02: "They attack without Radical ships."
+  const s = PLANET("weapon");
+  const g = radical(1, ["weapon", s]);
+  g.players[0].guild.push(card("KC04"), card("KC10"));
+  if (!g.has(g.players[0], "RA03")) g.players[0].guild.push(card("RA03"));
+  [g.fresh[s][0], g.damaged[s][0], g.fresh[s][1]] = [2, 1, 3];
+  turn(g, 0);
+  const uses: string[] = [];
+  g.apply(strikes(g).find((c) => c.defender === 1)!);
+  for (let d = g.decision(); d && !["act", "turn"].includes(g.stack.at(-1)!.t); d = g.decision()) {
+    for (const c of d.options) if (c.kind === "use") uses.push(c.card);
+    g.apply(d.options[0]);
+  }
+  assert.ok(!g.battle);
+  assert.deepEqual(uses, []);
+  assert.equal(g.damaged[s][0], 1);
+});

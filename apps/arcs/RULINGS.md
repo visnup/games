@@ -618,6 +618,7 @@ The Radical:
 - **Attacking a Cadre.** The Free States can be the defender where only a Cadre stands, since "harmed like buildings" makes it something to harm. The attacker can't roll raid dice there without a Free building. Destroying one Provokes no Outrage and ransacks nothing. It's a Trophy, worth 1 for Warlord, until Warlord scores. Then it goes back to the Radical. Rally can't place one that's a Trophy.
 - **Strike** rolls 1 die plus 1 for each matching resource and Guild card, up to 6. No ships join. Self-hits and intercepts land on nothing. Battle powers the player holds don't change the roll. The Trophies go to the player who Strikes.
 - **Who a Strike can attack.** Rivals, with the Truce Law ignored, the Blight, and the Imperial ships there. So a Regent's Strike can attack the Empire alone, as the FAQ on Rogue Admirals lets a Regent who ignores the Truce Law. Imperial ships can't join a Strike, because the Cadre attacks. The user thinks both are right but isn't sure (2026-12-27).
+- **Ace Pilots and Repair Crew** (the engine has them as Elite Pilots, KC10, and Fixer Crew, KC04) don't work after a Strike. The Cadre attacks, and the player doesn't (the user ruled 2026-12-28). "They attack without Radical ships." The judges split. Nobody on Discord asks about it.
 - **Freedom Fighters in a Rival's hands** still Arms and Strikes. That player's icons count, and they take the Trophies.
 - **Act I's objective.** "A Cadre destroys a Rival ship" counts whoever Strikes, and any player's ship but the Radical's. An Imperial ship isn't a Rival's. "Attacking without a Cadre" means a battle, and it counts ships only.
 - **"If you placed it"** covers every effect that has the Radical replace or place a Free city, When Secured included. The Crisis of Free States Revolt says "chooses", so its city counts 2 for whoever picks it. The Free cities setup places count too.
@@ -852,7 +853,6 @@ The judges left these open, and the user hasn't ruled on them:
 
 - **Trade under the Truce Law.** One judge says Trade stands in for a tax, so the Truce Law blocks it. The other says Trade is neither harm nor a tax. The engine blocks it.
 - **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
-- **Ace Pilots and Repair Crew after a Strike.** One judge says a Strike contains a battle, so they work. The other says the Cadre attacks and the player doesn't. The engine doesn't offer them.
 - **An Invitation and Event cards.** A player may name "an action card you don't have that isn't tucked in the Grand Ball". The text doesn't say whether holding one Event rules out naming another. The engine always lets them name one.
 
 ## Not in the engine yet
