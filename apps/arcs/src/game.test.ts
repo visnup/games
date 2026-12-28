@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { DECK, deck, MANDATE } from "./cards.ts";
 import { AGENT, CITY, type Choice, Game, mulberry32, RAID, randomPolicy, SHIP } from "./game.ts";
 import { adjacency, SETUPS, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { blank, card, census, court, dice, finish, fleet, give, ids, kinds, leads, learns, prelude, s, secure, turn } from "./test.ts";
+import { blank, card, census, court, dice, finish, fleet, give, ids, kinds, leads, learns, prelude, s, secure, turn, settle } from "./test.ts";
 
 test("Outrage with no agent in supply holds a placeholder, and the next agent to enter the supply takes its place", () => {
   const g = blank();
@@ -1816,6 +1816,8 @@ test("LEAD14 Shaper: Mythic sets a taxed planet's type once; Ancient catapults f
   turn(g, 0, "administration");
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: x, slot: 0 });
+  // 9.2.1: "At this time, you may rearrange", before "After you tax a city"
+  settle(g);
   assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "mythic", resource: "weapon" }, { kind: "mythic", resource: "relic" }]);
   g.apply({ kind: "mythic", resource: "relic" });
   assert.deepEqual([g.mythic![x], g.players[0].slots.slice(0, 2), g.planet(x)], ["relic", [null, "weapon"], "relic"]);
@@ -1837,6 +1839,7 @@ test("LEAD14 Shaper: Mythic sets a taxed planet's type once; Ancient catapults f
   turn(h, 0, "administration");
   h.stack = [{ t: "act", seat: 0 }];
   h.apply({ kind: "tax", system: x, slot: 0 });
+  settle(h);
   assert.deepEqual(h.decision()!.options, [{ kind: "stop" }, { kind: "mythic", resource: "fuel" }, { kind: "mythic", resource: "fuel", cartel: true }, { kind: "mythic", resource: "weapon" }]);
   h.apply({ kind: "mythic", resource: "fuel", cartel: true });
   assert.deepEqual([h.players[0].slots[0], h.supply.fuel, h.planet(x)], ["fuel", 2, "fuel"]);

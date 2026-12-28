@@ -2173,7 +2173,7 @@ export class Campaign extends Game {
   }
   /** Rule 9.3.2: the resources on a buried, discarded or scrapped Merchant League return to the supply. */
   unload() {
-    for (const r of this.league.splice(0)) this.expend(r);
+    for (const r of this.league.splice(0)) this.restock(r);
   }
   jobs(seat: number, a: Action, out: Choice[]) {
     super.jobs(seat, a, out);
@@ -3101,7 +3101,8 @@ export class Campaign extends Game {
       const fleet = this.fleet(s);
       const imperial = fleet && this.commands(seat, s) ? fleet : 0;
       const judged = judge >= 0 ? this.fleet(s, judge) + this.rig(judge, s) : 0;
-      if (!loyal && !imperial && !judged) continue;
+      const on = s === this.braced();
+      if (!loyal && !imperial && !judged && !on) continue;
       const extra = super.extraDice(seat, s);
       const defenders: [number, number][] = [];
       const exo = this.knows(seat, "L17");
@@ -3128,7 +3129,7 @@ export class Campaign extends Game {
         for (const withFleet of imperial && defender !== this.E ? [false, true] : [false])
           for (const withJudge of ally ? [false, true] : [false]) {
             const dice = loyal + (withFleet ? imperial : 0) + (withJudge ? ally : 0) + extra;
-            if (!withFleet && !withJudge && !loyal) continue;
+            if (!withFleet && !withJudge && !loyal && !on) continue;
             for (let x = 0; x <= Math.min(6, dice); x++)
               for (let y = 0; x + y <= dice && y <= 6; y++)
                 for (let z = 0; x + y + z <= dice && z <= raids; z++) {
@@ -7116,7 +7117,7 @@ export class Campaign extends Game {
     const taboo = new Set(this.players[seat].outrage);
     const spend = (slot: number, as: Resource) => {
       const turn = this.turn!;
-      const works = !taboo.has(as) && (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length);
+      const works = !taboo.has(as) && (as === "weapon" ? !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle") : this.actions(seat, this.grants(as), true).length);
       out.push({ kind: "spend", slot, as, ...(!works && { empty: true }) });
     };
     if (this.knows(seat, "F1403") && this.well) spend(WELL, "psionic");
@@ -8390,6 +8391,10 @@ export class Campaign extends Game {
   expend(r: Resource, k = 1) {
     if (!this.discontent) return super.expend(r, k);
     for (; k > 0; k--) this.discontent.push(r);
+  }
+  /** Growing Discontent takes what a Prelude spent. */
+  stocked(r: Resource) {
+    return this.discontent ? this.supply[r] > 0 : super.stocked(r);
   }
   /** A Free city's tax or raid may gain from Growing Discontent. */
   gain(seat: number, r: Resource) {

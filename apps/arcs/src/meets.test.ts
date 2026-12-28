@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MANDATE } from "./cards.ts";
 import { describe } from "./describe.ts";
-import { AGENT, type Choice, type Game } from "./game.ts";
-import { blank, card, city, dice, fleet, give, ids, leads, learns, prelude, s, turn } from "./test.ts";
+import { AGENT, type Choice, Game, mulberry32 } from "./game.ts";
+import { blank, card, city, dice, fleet, give, ids, leads, learns, prelude, s, turn, settle } from "./test.ts";
 
 // Base game and Leaders & Lore positions from the audit of 2026-12-28.
 
@@ -305,20 +305,6 @@ test("L13 Ancient Holdings: an arrangement names the resource in the 4-key slot"
   assert.equal(describe(g, 0, { kind: "arrange", slots: ["relic", null, null, null, null, null, "fuel"] }), "Arrange fuel ⚷⚷⚷⚷; relic ⚷⚷⚷");
 });
 
-test("LEAD06 Tactical: a Catapult that bounces between gates never runs out of options", () => {
-  const g = blank(3);
-  leads(g, 0, "LEAD06");
-  g.buildings[s("2.1")][0] = { owner: 0, kind: "starport", damaged: false };
-  g.fresh[s("2.1")] = [3, 0, 0];
-  g.fresh[s("4.2")] = [0, 1, 0];
-  turn(g, 0, "aggression", 1);
-  g.turn!.mode = "copy";
-  g.stack = [{ t: "act", seat: 0 }];
-  pick(g, "first");
-  for (let k = 0; k < 40; k++) pick(g, "move", (c) => c.kind === "move" && c.fresh === 3 && c.to === s(k % 2 ? "3.0" : "2.0"));
-  assert.ok(offered(g).length);
-});
-
 test("8.2: an action a card grants can't become a new action", () => {
   // "When you would take the standard action by spending an action pip or resource, you may instead take the new action."
   const paired = (leader: string, suit: "aggression" | "mobilization") => {
@@ -356,4 +342,77 @@ test("8.2: an action a card grants can't become a new action", () => {
   terror.turn!.prelude = true;
   pick(terror, "prelude", (c) => c.kind === "prelude" && c.card === "L24");
   assert.deepEqual([...kinds(terror)], ["influence"]);
+});
+
+test("LEAD09 Learned: with 2 players, the Archivist picks lore after the hands are dealt and the mulligan", () => {
+  // "After setup, gain 2 extra lore cards", and 3.1.2.5 deals the hands in setup
+  const g = new Game({ players: 2, rng: mulberry32(3), leaders: true });
+  g.leaders![0] = "LEAD09";
+  const asked: string[] = [];
+  for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) {
+    const { t } = g.stack.at(-1)!;
+    if (t === "mulligan" || t === "learned") {
+      asked.push(t);
+      assert.deepEqual(
+        g.players.map((p) => p.hand.length),
+        [6, 6],
+      );
+    }
+    g.apply(d.options.find((c) => c.kind === "draft" && c.card === "LEAD09") ?? d.options[0]);
+  }
+  assert.deepEqual(asked, ["mulligan", "learned", "learned"]);
+});
+
+test("LEAD14 Mythic: with full slots, the tax's gain forces a discard first", () => {
+  // 9.2.1: "At this time, … you must discard resources you cannot hold"
+  const g = blank(3);
+  fleet(g);
+  leads(g, 0, "LEAD14");
+  g.buildings[x][0] = city(0);
+  const p = g.players[0];
+  p.cities = 4;
+  p.slots = ["relic", "psionic", "fuel", null, null, null];
+  turn(g, 0, "administration");
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "tax", system: x, slot: 0 });
+  for (const c of offered(g)) assert.equal(c.kind, "discard");
+  pick(g, "discard", (c) => c.kind === "discard" && c.resource === "fuel");
+  settle(g);
+  assert.deepEqual(new Set(offered(g).flatMap((c) => (c.kind === "mythic" ? [c.resource] : []))), new Set(["relic", "psionic", "weapon"]));
+});
+
+test("LEAD06 Tactical: after 30 hops, a Catapult takes the shortest way to a battle", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD06");
+  g.buildings[s("2.1")][0] = { owner: 0, kind: "starport", damaged: false };
+  g.fresh[s("2.1")] = [3, 0, 0];
+  g.fresh[s("4.2")] = [0, 1, 0];
+  turn(g, 0, "aggression", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  pick(g, "first");
+  let hops = 0;
+  for (; g.decision() && !["free", "act"].includes(g.stack.at(-1)!.t) && hops < 60; hops++) g.apply(offered(g).find((c) => c.kind === "move" && [s("2.0"), s("3.0")].includes(c.to) && c.fresh === 3) ?? offered(g)[0]);
+  assert.ok(hops < 40, `${hops} hops`);
+});
+
+test("at 5 players, a Weapon spent under a Mandate lead has no effect", () => {
+  const g = blank(5);
+  fleet(g);
+  g.fresh[x][0] = g.fresh[x][1] = 1;
+  g.players[0].slots[0] = "weapon";
+  prelude(g, 0, "mandate", 1);
+  const spend = offered(g).find((c) => c.kind === "spend");
+  assert.ok(spend?.kind === "spend" && spend.empty);
+});
+
+test("BC24 Relic Fence: with no Relic to gain, the player picks which copy goes", () => {
+  // 9.2.1's FAQ: "Can I rearrange resources when I lose a resource? No, only when gaining."
+  const g = blank(3);
+  give(g, 0, "BC24");
+  g.players[0].slots = ["fuel", null, "fuel", "fuel", null, null];
+  g.supply.relic = 0;
+  prelude(g, 0);
+  const slots = offered(g).flatMap((c) => (c.kind === "prelude" && c.card === "BC24" ? [c.slot] : []));
+  assert.deepEqual(slots, [0, 2, 3]);
 });

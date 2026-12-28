@@ -1869,6 +1869,11 @@ export class Game {
     return p.leader !== "LEAD07" || p.guild.length > 0;
   }
 
+  /** The system of a battle that's on, before its dice, or -1. */
+  braced() {
+    const top = this.stack.at(-1);
+    return top?.t === "railgun" ? top.c.system : -1;
+  }
   /** Whether an action now would find an `r` in the supply. A pip ends the Prelude first, which returns what it spent (8.1). */
   stocked(r: Resource) {
     return this.supply[r] > 0 || (this.stack.at(-1)?.t === "act" && this.turn!.spent.includes(r));
@@ -1979,8 +1984,7 @@ export class Game {
         const sides = this.n + +!!this.feature?.row;
         const exo = p.lore.length > 0 && p.lore.includes("L17");
         // Railgun Arrays may have destroyed the last ship, and Committed's and Gatekeepers' dice need none
-        const top = this.stack.at(-1);
-        const braced = top?.t === "railgun" ? top.c.system : -1;
+        const braced = this.braced();
         for (let s = 0; s < this.systems; s++) {
           const ships = this.ships(s, seat);
           if (!ships && s !== braced) continue;
@@ -2056,7 +2060,7 @@ export class Game {
 
   /** The standard actions `turn`'s pips allow. */
   allowed(turn: Turn): readonly Action[] {
-    const allowed = turn.weapon && turn.suit !== "aggression" ? [...ACTIONS[turn.suit], "battle" as const] : ACTIONS[turn.suit];
+    const allowed = turn.weapon && !ACTIONS[turn.suit].includes("battle") ? [...ACTIONS[turn.suit], "battle" as const] : ACTIONS[turn.suit];
     return this.clerk(turn) ? [...allowed, "tax"] : allowed;
   }
 
@@ -2189,7 +2193,7 @@ export class Game {
         // a Relic that isn't Outraged secures any card anyway
         if (this.politics === "corrupt" && (barred || as !== "relic")) this.court.forEach((x, card) => x.card.suit === as && this.securable(seat, card) && out.push({ kind: "spend", slot, as, card }));
         if (barred) continue;
-        if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
+        if (as === "weapon" ? !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle") : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
       }
       // "Can I spend resources in my Prelude without effect? Yes" (FAQ on 9.1)
       if (!out.slice(from).some((c) => c.kind === "spend" && c.card === undefined)) out.push({ kind: "spend", slot, as: r, empty: true });
@@ -2212,7 +2216,12 @@ export class Game {
       if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r))))) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
-      if (id === "BC24" && !turn.fenced) for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
+      if (id === "BC24" && !turn.fenced) {
+        for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
+        // with no Relic to gain, the player can't rearrange, so which copy goes matters (FAQ on 9.2.1)
+        if (!this.supply.relic)
+          p.slots.forEach((r, slot) => r && r !== "relic" && p.slots.indexOf(r) < slot && !p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "prelude", card, slot }));
+      }
     }
     // a card that says you may discard it to do something can simply be discarded (card FAQ)
     for (const c of p.guild) if (!turn.secured.includes(c.id) && discards(c)) out.push({ kind: "prelude", card: c.id, empty: true });
@@ -2305,9 +2314,15 @@ export class Game {
       case "catapult": {
         const then = this.paired();
         const out: Choice[] = [{ kind: "stop" }];
-        // a Tactical move can't stop short of its battle, so it never runs out of hops
         if (t.hops < 30 || then) this.moves(t.seat, t.at, t.fresh, t.damaged, out);
-        return then ? out.filter((c) => this.leaves(t.seat, c, then)) : out;
+        if (!then) return out;
+        // a Tactical move can't stop short of its battle, so after 30 hops it takes the shortest way there
+        if (t.hops >= 30)
+          for (let left = 0; left < this.fresh.length; left++) {
+            const near = out.filter((c) => this.leaves(t.seat, c, then, left));
+            if (near.length) return near[0].kind === "stop" ? [near[0]] : near;
+          }
+        return out.filter((c) => this.leaves(t.seat, c, then));
       }
       case "sprint": {
         const then = this.paired();
@@ -2534,10 +2549,9 @@ export class Game {
         const out: Choice[] = [{ kind: "stop" }];
         const p = this.players[t.seat];
         for (const resource of RESOURCES) {
-          const board = p.slots.filter((x) => x === resource).length + p.extra.filter((x) => x === resource).length;
           const slots = p.slots.flatMap((x, i) => (x === resource && !p.slots.some((y, j) => j < i && y === x && RAID[j] === RAID[i]) ? [i] : []));
-          if (slots.length > 1 && !p.extra.includes(resource)) for (const slot of slots) out.push({ kind: "mythic", resource, slot });
-          else if (board) out.push({ kind: "mythic", resource });
+          if (slots.length > 1) for (const slot of slots) out.push({ kind: "mythic", resource, slot });
+          else if (slots.length) out.push({ kind: "mythic", resource });
           if (this.supply[resource] && p.guild.some((x) => CARTELS[x.id] === resource)) out.push({ kind: "mythic", resource, cartel: true });
         }
         return out.length > 1 ? out : null;
@@ -3049,7 +3063,8 @@ export class Game {
         this.round = 0;
         this.passes = 0;
         this.log?.(`chapter ${this.chapter}, initiative ${this.initiative}`);
-        this.stack.push({ t: "lead" });
+        const learned = this.stack.at(-1)?.t === "learned" ? [this.stack.pop()!] : [];
+        this.stack.push({ t: "lead" }, ...learned);
         if (this.n === 2) this.stack.push({ t: "mulligan", seat: (this.initiative + 1) % 2 });
         if (gathered) for (const p of this.players) p.hand.unshift(...gathered[p.seat]);
         this.discard = spare.length ? shuffle([...cards, ...spare], this.rng) : cards;
@@ -3081,7 +3096,12 @@ export class Game {
         )
           .slice(0, 5)
           .map((l) => l.id);
-        this.stack.push({ t: "learned", seat: archivist.seat, cards, keep: 2 });
+        // "After setup": the hands are dealt first (rule 3.1.2.5)
+        this.stack.splice(
+          this.stack.findIndex((x) => x.t === "chapter"),
+          0,
+          { t: "learned", seat: archivist.seat, cards, keep: 2 },
+        );
         return;
       }
       case "railgun":
@@ -4235,10 +4255,13 @@ export class Game {
       this.stack.push({ t: "hits", on: "attacker", n: 1 });
     }
   }
-  /** After a tax or Nurture: Mythic, and Ruthless's offer. */
+  /** After a tax or Nurture: Mythic, once the player has arranged what they gained (rule 9.2.1), and Ruthless's offer. */
   taxed(seat: number, c: Of<"tax"> | Of<"nurture">) {
     const p = this.players[seat];
-    if (p.leader === "LEAD14" && TYPE[c.system] && !this.mythic?.[c.system]) this.stack.push({ t: "mythic", seat, system: c.system });
+    if (p.leader === "LEAD14" && TYPE[c.system] && !this.mythic?.[c.system]) {
+      const i = this.stack.findLastIndex((x) => x.t === "arrange" && x.seat === seat);
+      this.stack.splice(i < 0 ? this.stack.length : i, 0, { t: "mythic", seat, system: c.system });
+    }
     if (p.leader === "LEAD10" && this.turn && !this.turn.ruthless && c.slot >= 0) this.stack.push({ t: "ruthless", seat, c });
   }
   /** Tax Riots: taxing a Loyal city puts an agent in the taxer's own Captives. */
@@ -4361,13 +4384,13 @@ export class Game {
     return out.length ? out : null;
   }
   /** Whether `then` is still legal after `c`, or after some way to go on with its move. */
-  leaves(seat: number, c: Choice, then: Action): boolean {
+  leaves(seat: number, c: Choice, then: Action, left = Infinity): boolean {
     const g = this.clone();
     g.log = undefined;
     const top = g.stack.at(-1)!.t;
     if (top === "catapult" || top === "sprint") {
       g.apply(c);
-      return g.reaches(seat, then);
+      return g.reaches(seat, then, left);
     }
     if (c.kind === "move") {
       g.embark(seat, c);
@@ -4376,24 +4399,24 @@ export class Game {
     g.act(seat, c, false);
     return g.actions(seat, [then], true).some((x) => x.kind === then);
   }
-  /** Whether `then` is legal now, or somewhere the moving ships can still go together. */
-  reaches(seat: number, then: Action, seen = new Set<string>()): boolean {
+  /** Whether `then` is legal now, or somewhere the moving ships can still go together in `left` hops. */
+  reaches(seat: number, then: Action, left = Infinity, seen = new Set<string>()): boolean {
     if (this.actions(seat, [then], true).some((x) => x.kind === then)) return true;
     const t = this.stack.at(-1);
-    if (t?.t !== "catapult" && t?.t !== "sprint") return false;
+    if (!left || (t?.t !== "catapult" && t?.t !== "sprint")) return false;
     const out: Choice[] = t.t === "catapult" && t.sprint ? [{ kind: "stop" }] : [];
     if (t.t === "catapult") this.moves(seat, t.at, t.fresh, t.damaged, out);
     else for (const [from, fresh] of t.moved) this.moves(seat, from, fresh, 0, out);
     const all = (from: number) => (t.t === "catapult" ? t.fresh + t.damaged : t.moved.find(([s]) => s === from)![1]);
     return out.some((c) => {
       if (c.kind === "move" && (c.imperial || c.judged || c.fresh + c.damaged < all(c.from))) return false;
-      const key = c.kind === "move" ? `${t.t} ${t.t === "catapult" && !!t.sprint} ${c.to}` : `stop ${t.t === "catapult" && t.at}`;
+      const key = `${left} ` + (c.kind === "move" ? `${t.t} ${t.t === "catapult" && !!t.sprint} ${c.to}` : `stop ${t.t === "catapult" && t.at}`);
       if (seen.has(key)) return false;
       seen.add(key);
       const g = this.clone();
       g.log = undefined;
       g.apply(c);
-      return g.reaches(seat, then, seen);
+      return g.reaches(seat, then, left - 1, seen);
     });
   }
 

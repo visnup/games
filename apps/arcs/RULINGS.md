@@ -860,6 +860,8 @@ The base game:
 - A returning city that covers a resource slot lets its owner rearrange (9.2.1.1).
 - Turn order counts from the player with initiative, so from a player who seized it this round (22.1.1, 23.1.32: "Starting with the player with initiative and going clockwise").
 - Destroying a gate city with no type still ransacks the Court (7.7.4). The card FAQ takes away only its Outrage.
+- An attacker who destroys a city must secure a card with the defender's agents, even a lone Vox they don't want. 7.7.4.2 says "Secure", with no "may".
+- After the hits, each destroyed city provokes Outrage and then ransacks. The raid comes last (7.7.1.4, and the FAQs on 7.7.1 and 7.7.4).
 - A battle with 0 dice is legal: 7.7.1.3 says "you may collect". The engine doesn't offer one yet.
 - [Fire Rifles](https://buriedgiant.visnup.com/arcs/c/ARCS-L02) may roll fewer dice than it could.
 - Committed's 2 dice and Gatekeepers' are collected even when Railgun Arrays destroyed the last attacking ship. Their hits still count, and no raid is possible.
@@ -874,6 +876,8 @@ Leaders & Lore:
 - The player orders two effects of one declaration (22.1.2): [Farseers](https://buriedgiant.visnup.com/arcs/c/ARCS-BC17) with Bold, Ambitious or Connected.
 - [Tyrant's Authority](https://buriedgiant.visnup.com/arcs/c/ARCS-L26) may annex the player's own building: "any city or starport you control". It still needs one of that kind in supply (card FAQ).
 - Mythic places whichever copy of a resource the player picks: "1 resource you have".
+- The Shaper discards what doesn't fit before Mythic. 9.2.1 makes the discard part of the gain, and Mythic comes "after you tax".
+- The Archivist picks Learned's lore after the hands are dealt and the 2-player mulligan. The card says "After setup", and 3.1.2.5 deals the hands in setup. 11.1.6 covers only "In setup" steps.
 - Ruthless may hit the Rival's starport that Empath's Bond built at: "a starport".
 - An action that a card grants can't become a new action, like Execute or Guide. 8.2 allows one only "by spending an action pip or resource". That covers Influential, Bold, Tactical, Charismatic, Beloved, Warlord's Terror and Tyrant's Ego. Two judges agreed. Moving Blight or Witnesses is still a Move (F2102, F1304 and F1402 bold **move**).
 - The Anarchist with [Warlord's Cruelty](https://buriedgiant.visnup.com/arcs/c/ARCS-L23) may tax the same empty slot twice. Whether or not the slot counts as a city, nothing limits the second tax.

@@ -558,8 +558,9 @@ export const STEPS = {
         raids = new Set();
         if (rich.includes(true)) for (const o of d.options) if (o.kind === "battle" && o.raid) raids.add(100 * o.system + 10 * o.defender + o.raid);
       }
-      const dice = Math.min(6, g.ships(c.system, d.seat) + (rebel ? 2 : 0));
-      const r = !theirs || (rich[c.defender] && raids!.has(100 * c.system + 10 * c.defender + dice)) ? dice : 0;
+      const ships = g.ships(c.system, d.seat);
+      const dice = Math.min(6, on && !ships ? g.extraDice(d.seat, c.system) : ships + (rebel ? 2 : 0));
+      const r = !ships ? 0 : !theirs || (rich[c.defender] && raids!.has(100 * c.system + 10 * c.defender + dice)) ? dice : 0;
       return c.assault === 0 && c.skirmish === dice - r && c.raid === r ? (g.players[c.defender]?.power ?? 0) + (rich[c.defender] ? 5 : 0) : null;
     });
   },

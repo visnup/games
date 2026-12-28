@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { place } from "../describe.ts";
 import type { Choice } from "../game.ts";
 import { RESOURCES, TYPE } from "../map.ts";
-import { blank, fleet, leads, s, turn } from "../test.ts";
+import { blank, fleet, leads, s, settle, turn } from "../test.ts";
 
 function taxed() {
   const g = blank(3);
@@ -19,6 +19,8 @@ function taxed() {
   turn(g, 0, "administration", 1);
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: sys, slot: 0 });
+  // 9.2.1: "At this time, you may rearrange", before "After you tax a city"
+  settle(g);
   return { g, sys, type, other };
 }
 
@@ -49,6 +51,7 @@ test("LEAD14 Mythic: a planet's type cannot be changed again with Mythic", () =>
   turn(g, 0, "administration", 1);
   g.stack = [{ t: "act", seat: 0 }];
   g.apply({ kind: "tax", system: sys, slot: 0 });
+  settle(g);
   // "its planet type cannot be changed again with Mythic"
   const options = g.decision()?.options ?? [];
   assert.ok(!options.some((c) => c.kind === "mythic"));

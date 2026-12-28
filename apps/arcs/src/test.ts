@@ -202,3 +202,11 @@ export const has = (options: readonly object[], want: object) => options.some((o
 /** How many resources `p` holds, or how many `r`. */
 export const held = (p: Pick<Player, "slots" | "extra">, r?: string) => [...p.slots, ...p.extra].filter((x) => (r ? x === r : x)).length;
 export const city = (owner: number, damaged = false) => ({ owner, kind: "city" as const, damaged });
+
+/** Leaves the resources where they are when `g` asks to arrange them, as after a gain (rule 9.2.1). */
+export function settle(g: Game) {
+  for (let d = g.decision(); d?.options[0].kind === "arrange"; d = g.decision()) {
+    const { slots } = g.players[d.seat];
+    g.apply(d.options.find((c) => c.kind === "arrange" && c.slots.every((r, i) => r === (slots[i] ?? null))) ?? d.options[0]);
+  }
+}

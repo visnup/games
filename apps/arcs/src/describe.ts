@@ -718,7 +718,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       const cost = LIGHTS.includes(c.card)
         ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}`
         : c.card === "BC24" && c.slot !== undefined
-          ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}${g.supply.relic || g.loot(seat, c.slot) === "relic" ? "" : " to gain nothing"}`
+          ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}${g.supply.relic || g.loot(seat, c.slot) === "relic" ? "" : `${c.slot < CRATES ? ` ${"⚷".repeat(RAID[c.slot])}` : ""} to gain nothing`}`
           : "";
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
     }

@@ -261,3 +261,18 @@ test("16.2.2: a Council secured after the round ended doesn't stop the next roun
   g.endRound();
   assert.ok(g.stack.some((t) => t.t === "event"));
 });
+
+test("Railgun Arrays: in a campaign too, Gatekeepers' dice roll with no attacking ship left", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  const gate = 4 * g.clusters[0];
+  g.fresh[gate].fill(0);
+  g.damaged[gate].fill(0);
+  [g.damaged[gate][0], g.fresh[gate][1]] = [1, 2];
+  give(g, 0, "BC08");
+  learns(g, 1, "L12");
+  turn(g, 0, "aggression", 3);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply(g.actions(0, ["battle"]).find((c) => c.kind === "battle" && c.system === gate && c.defender === 1 && c.assault === 2 && !c.imperial)!);
+  const dice = g.decision()!.options.map((c) => (c.kind === "battle" ? c.assault + c.skirmish + c.raid : 0));
+  assert.equal(Math.max(...dice), 2);
+});
