@@ -1421,6 +1421,10 @@ export class Game {
       if (turn?.taxed.length) for (let k = i + 1; k <= this.buildings[s].length; k++) turn.taxed = turn.taxed.map((x) => (x === `${s}.${k}` ? `${s}.${k - 1}` : x));
     }
   }
+  /** Another building is about to replace building `i` in `s`. */
+  replaced(s: number, i: number) {
+    this.renew(s, i);
+  }
   /** Building `i` in `s` leaves, so the next one there hasn't been taxed or built a ship this turn (rules 7.1.2, 7.2.1 and 22.3.5). */
   renew(s: number, i: number) {
     const turn = this.turn;
@@ -1487,6 +1491,10 @@ export class Game {
   /** `by` takes a destroyed piece of `owner`'s as a Trophy. */
   trophy(by: number, owner: number, k: number) {
     this.mount(by, owner, k);
+  }
+  /** Returns `n` of `owner`'s pieces from Trophies. */
+  discharge(owner: number, k: number, n = 1) {
+    this.restore(owner, k, n);
   }
   /** Adds `n` of `owner`'s pieces to `seat`'s Trophies. Every Trophy a player gets goes through here. */
   mount(seat: number, owner: number, k: number, n = 1) {
@@ -1596,14 +1604,16 @@ export class Game {
   placeable(seat: number) {
     return this.markers.some((m) => this.canPlace(m, seat));
   }
+  /** Discards `seat`'s cards that say to when they declare `a`. */
+  shuns(seat: number, a: Ambition) {
+    for (const c of this.players[seat].guild.slice()) if (SHUNS[c.id] === a) this.drop(seat, c.id);
+  }
   /** What declaring `a` sets off, past placing its marker. */
   declares(seat: number, a: Ambition, marker?: number) {
     this.declared = true;
     this.log?.(`${seat} declares ${a}`);
     const p = this.players[seat];
-    if (this.vaults) {
-      for (const c of p.guild.slice()) if (SHUNS[c.id] === a) this.drop(seat, c.id);
-    }
+    if (this.vaults) this.shuns(seat, a);
     if (this.vaults || this.trove) this.when(seat, "declare", { marker, ...(this.lead && this.initiative === seat && this.played.length === 1 && { lead: true }) });
     if (p.leader === "LEAD20") this.stack.push({ t: "inquire", seat });
     if (this.has(p, "BC17")) this.stack.push({ t: "farseers", seat });
@@ -1900,7 +1910,7 @@ export class Game {
     switch (c.card) {
       case "L24":
         p.trophies[c.target!][c.slot!]--;
-        this.restore(c.target!, c.slot!);
+        this.discharge(c.target!, c.slot!);
         this.stack.push({ t: "free", seat, allowed: ["influence"] });
         return;
       case "L25":
@@ -1909,12 +1919,7 @@ export class Game {
         this.stack.push({ t: "free", seat, allowed: ["secure"] });
         return;
       case "L27":
-        for (let i = 0; i < p.slots.length; i++) {
-          const r = p.slots[i];
-          if (r !== "material" && r !== "fuel") continue;
-          p.slots[i] = null;
-          this.expend(r);
-        }
+        for (const r of ["material", "fuel"] as const) this.strip(p, r);
         return this.declare(seat, c.ambition!);
       case "L28":
         this.turn!.charmed = p.slots.toSorted().join();
@@ -3250,7 +3255,7 @@ export class Game {
         else charm.n--;
         const p = this.players[charm.seat];
         p.slots[p.slots.indexOf(c.give)] = null;
-        this.supply[c.give]++;
+        this.expend(c.give);
         return this.gain(charm.seat, c.gain);
       }
       case "hit": {
@@ -3404,7 +3409,7 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const b = this.buildings[c.system][c.slot]!;
-        this.buildings[c.system][c.slot] = null;
+        this.raze(c.system, c.slot);
         this.players[b.owner].cities++;
         this.fit(b.owner);
         this.stack.push({ t: "initiative", seat });
@@ -3671,7 +3676,7 @@ export class Game {
         const b = this.buildings[c.system][c.slot]!;
         this.log?.(`${seat} annexes ${b.owner}'s ${b.kind} at ${name(c.system)}`);
         this.restore(b.owner, PIECE[b.kind]);
-        this.renew(c.system, c.slot);
+        this.replaced(c.system, c.slot);
         this.buildings[c.system][c.slot] = { owner: seat, kind: b.kind, damaged: b.damaged };
         if (b.kind === "starport") p.starports--;
         else {
@@ -3693,7 +3698,7 @@ export class Game {
       case "prune": {
         const b = this.buildings[c.system][c.slot]!;
         const city = b.kind === "starport";
-        this.renew(c.system, c.slot);
+        this.replaced(c.system, c.slot);
         p.cities += city ? -1 : 1;
         p.starports += city ? 1 : -1;
         b.kind = city ? "city" : "starport";

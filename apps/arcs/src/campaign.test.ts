@@ -899,7 +899,13 @@ test("F830 Dominant Faith: a declaration no ambition is open to is skipped", () 
   const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
   g.laws.push("F830");
   g.ideals = Array(5).fill("zeal");
-  g.stack = [{ t: "lead", seat: 0 } as never, { t: "declare", seat: 0, ambitions: ["tycoon", "tyrant"], must: true } as never];
+  const task = () => (g.stack = [{ t: "lead", seat: 0 } as never, { t: "declare", seat: 0, ambitions: ["tycoon", "tyrant"], must: true } as never]);
+  // "When you play a non-Faithful card, you cannot declare an ambition with an Ideal this turn": with none played, nothing bars it
+  task();
+  assert.equal((g.decision(), g.stack.at(-1)!.t), "declare");
+  g.turn = { ...start().turn!, seat: 0 };
+  g.played = [{ seat: 0, card: { suit: "aggression", number: 2, pips: 3 }, up: true }];
+  task();
   assert.ok(g.decision()!.options.length);
   assert.notEqual(g.stack.at(-1)!.t, "declare");
 });
