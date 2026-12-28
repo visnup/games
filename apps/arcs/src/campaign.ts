@@ -7431,6 +7431,20 @@ export class Campaign extends Game {
               this.restore(b.owner, PIECE[kind]);
             }
           }
+      // Armor stops only a hit or destruction of its Upgrade (rule 20.3)
+      for (const { seat } of this.players) {
+        const f = seat === spared ? null : this.flagship[seat];
+        if (!f || !this.cadre(f.system)) continue;
+        for (const row of [f.upgrades, f.armor])
+          row.forEach((x, i) => {
+            if (x?.kind !== kind) return;
+            if (!x.damaged) x.damaged = true;
+            else if (row === f.armor || !f.armor[i]) {
+              row[i] = null;
+              this.restore(seat, PIECE[kind]);
+            }
+          });
+      }
       return;
     }
     if (this.kit)

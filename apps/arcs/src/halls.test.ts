@@ -2145,6 +2145,29 @@ test("RA07 and RA08 Crises: every city or starport at a Cadre is damaged, and a 
   }
 });
 
+test("RA07 and RA08 Crises reach a Flagship at a Cadre, under Armor too, and destroy a damaged Upgrade only with no Armor", () => {
+  const s = PLANET("material", 0);
+  const g = radical(1, ["material", s]);
+  const slots = (...xs: ("city" | "starport" | null)[]) => Array.from({ length: 6 }, (_, i) => (xs[i] ? { kind: xs[i], damaged: false } : null));
+  g.flagship[1] = { system: s, upgrades: slots("city", "starport"), armor: slots("starport") } as (typeof g.flagship)[number];
+  const crisis = (id: string) => {
+    g.court[1].card = card(id);
+    g.crisis(g.court[1].card);
+  };
+  const f = g.flagship[1]!;
+  const state = () => [f.upgrades[0], f.upgrades[1], f.armor[0]].map((x) => x && x.damaged);
+  crisis("RA07");
+  assert.deepEqual(state(), [true, false, false]);
+  crisis("RA07");
+  assert.deepEqual(state(), [true, false, false]);
+  crisis("RA08");
+  assert.deepEqual(state(), [true, true, true]);
+  crisis("RA08");
+  assert.deepEqual(state(), [true, null, null]);
+  crisis("RA07");
+  assert.deepEqual(state(), [null, null, null]);
+});
+
 test("RA08 When Secured: Loyal ships at Loyal starports are repaired, Rivals' at theirs damaged, and Imperial ships are left", () => {
   const [a, b] = [PLANET("fuel"), PLANET("weapon")];
   const g = radical();
