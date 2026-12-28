@@ -266,6 +266,7 @@ export type CampaignChoice =
   | { kind: "honor" }
   | { kind: "endorse"; to: number }
   | { kind: "tribute"; from: number }
+  | { kind: "rebuke"; to: number }
   | { kind: "regime"; policy: Govern }
   /** The Radical's Rally, Solidarity's attaching, and Free States Revolt's damage to Imperial ships. */
   | { kind: "rally"; system: number }
@@ -421,6 +422,8 @@ export type CampaignTask =
   | { t: "speak"; seat: number }
   /** Campaign Kit One's Monopolies Crisis: the player with initiative picks which of the tied Monopolies returns. */
   | { t: "unmonopoly"; seat: number; tied: number[] }
+  /** Rebuke of the Empaths without a Psionic for everyone: the player with initiative chooses who of `to` gains one. */
+  | { t: "rebuke"; seat: number; to: number[] }
   /** Campaign Kit One's Requisition Ships: the Regents whose ship at a starport the holder of Imperial Officers may still replace. */
   | { t: "ships"; seat: number; regents: number[] }
   /** Campaign Kit One's Rogue Admirals Crisis: its holder buries a Guild card. */
@@ -3640,6 +3643,8 @@ export class Campaign extends Game {
           { kind: "titles", now: true },
           { kind: "titles", now: false },
         ];
+      case "rebuke":
+        return this.supply.psionic ? t.to.map((to): Choice => ({ kind: "rebuke", to })) : null;
       case "unmonopoly":
         return t.tied.map((i): Choice => ({ kind: "gain", resource: RESOURCES[i] }));
       case "speak": {
@@ -4769,7 +4774,9 @@ export class Campaign extends Game {
           // Rebuke of the Empaths
           if (!this.markers.some((m) => m.box === "empath")) return;
           for (const p of this.players) for (const r of new Set(p.outrage)) this.strip(p, r, false);
-          for (const seat of this.order()) if (!this.players[seat].outrage.includes("psionic") && this.supply.psionic) this.gain(seat, "psionic");
+          const to = this.order().filter((seat) => !this.players[seat].outrage.includes("psionic"));
+          if (to.length > this.supply.psionic) this.stack.push({ t: "rebuke", seat: this.initiative, to });
+          else for (const seat of to) this.gain(seat, "psionic");
           return;
         }
         // Peace Dividends: the First Regent's Empire-controlled systems count under a Policy of Peace
@@ -6012,6 +6019,11 @@ export class Campaign extends Game {
         this.vault.push(r);
         this.keeper = seat;
         return;
+      }
+      case "rebuke": {
+        const task = t as Extract<Task, { t: "rebuke" }>;
+        task.to = task.to.filter((seat) => seat !== c.to);
+        return this.gain(c.to, "psionic");
       }
       case "colors": {
         const { seat } = t as Extract<Task, { t: "colors" }>;

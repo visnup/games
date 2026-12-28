@@ -1558,6 +1558,7 @@ Object.assign(FATED, {
   /** The oldest Clue comes off. */
   unclue: take("unclue"),
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */
+  rebuke: picking(["rebuke"], (g, d) => first(d, "rebuke", (o) => o.to === d.seat) ?? best(d, "rebuke", (o) => -g.players[o.to].power)),
   eat: picking(["eat"], (g, d) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat")),
 });
 FATED.halls = picking(

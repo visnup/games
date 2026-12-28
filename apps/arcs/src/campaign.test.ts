@@ -4632,6 +4632,37 @@ test("Rebuke of the Empaths discards Psionic Outrage from the Well of Empathy to
   census(g);
 });
 
+test("F1412 Rebuke of the Empaths: with too few Psionic, the player with initiative chooses who gains one", () => {
+  const g = start();
+  g.laws.push("F1412");
+  g.markers[0].box = "empath";
+  for (const p of g.players) p.slots = p.slots.map(() => null);
+  g.supply.psionic = 2;
+  g.initiative = 1;
+  g.stack = [{ t: "edict", id: "F1412" }];
+  // the card's FAQ: "The player with initiative chooses who gains Psionic."
+  let d = g.decision()!;
+  assert.equal(d.seat, 1);
+  assert.deepEqual(
+    d.options,
+    [1, 2, 0].map((to) => ({ kind: "rebuke", to })),
+  );
+  assert.equal(describe(g, 1, d.options[1]), "Give a Psionic to seat 3");
+  g.apply({ kind: "rebuke", to: 2 });
+  d = g.decision()!;
+  assert.deepEqual(
+    d.options,
+    [1, 0].map((to) => ({ kind: "rebuke", to })),
+  );
+  g.apply({ kind: "rebuke", to: 0 });
+  g.decision();
+  assert.deepEqual(
+    g.players.map((p) => p.slots.includes("psionic")),
+    [true, false, true],
+  );
+  assert.equal(g.supply.psionic, 0);
+});
+
 test("Blight Society: destroying Blight with Blight Looms or Harvest scraps an agent, and so does damaging it with Spawn", () => {
   // "Once per action, if you damage or destroy Blight, scrap 1 Loyal agent from your supply."
   const scraps = (does: (g: Campaign) => void) => {

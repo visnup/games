@@ -262,6 +262,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   arms: ["Policy of War: who gains a Weapon next?", ""],
   dividends: ["Peace Dividends: place a ship at a gate", ""],
   laugh: ["Laugh at Your Rivals’ Folly", ""],
+  rebuke: ["Who gains a Psionic from Rebuke of the Empaths?", ""],
   unmonopoly: ["Which Monopoly returns to the supply?", ""],
   titles: ["Which resolves first?", ""],
   rogue: ["Rogue Admirals: bury a Guild card", ""],
@@ -1107,6 +1108,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Take ${who(c.current)} as Current Partner, and ${who(c.future)} as Future Partner`;
     case "endorse":
       return `Give First Regent and the initiative to ${who(c.to)}`;
+    case "rebuke":
+      return c.to === seat ? "Gain a Psionic" : `Give a Psionic to ${who(c.to)}`;
     case "tribute":
       return `Take a Favor from ${who(c.from)}`;
     case "regime":
