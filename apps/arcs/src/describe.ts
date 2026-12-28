@@ -767,8 +767,10 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         }
         case "KC24":
           return `Discard ${card} to gain resources and declare`;
+        case "KC28":
+          return "Tax all my cities";
         default:
-          return "Tax all my cities"; // Tax Riots
+          return `Use ${named(g, c.card)}`;
       }
     }
     case "captive":
