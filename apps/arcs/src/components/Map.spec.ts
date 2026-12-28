@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ launchOptions: {} });
+
 // after a change to how the map draws, look over what `pnpm exec playwright test Map.spec --update-snapshots` changes
 
 test("fleets that fit keep their blocks", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test as base } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
@@ -8,7 +8,23 @@ import { type Decision, type Game, mulberry32 } from "../game.ts";
 import { replay } from "../replay.ts";
 import { ENGINE, FIRST } from "../stretches.ts";
 
-test.describe.configure({ mode: "parallel" });
+const test = base.extend<object, { chapters: Map<string, Start> }>({
+  /** Where each chapter of a campaign among Medium bots starts, by its Act and number. */
+  chapters: [
+    async ({}, provide) => {
+      const seed = 1;
+      const made: number[] = [];
+      const at = new Map<string, number>();
+      replay({ players: 3, seed, bots: ["default", "default", "default"], campaign: true }, [], {}, (g, d, choice) => {
+        const key = `${(g as Campaign).era} ${g.chapter}`;
+        if (!at.has(key)) at.set(key, made.length);
+        made.push(d.options.indexOf(choice));
+      });
+      await provide(new Map([...at].map(([key, n]) => [key, { seed, picks: made.slice(0, n) }])));
+    },
+    { scope: "worker", timeout: 10e3 },
+  ],
+});
 
 /** Your board in a game. The lobby says "you" too. */
 const yourBoard = (page: Page) => page.locator("section.seat").getByText("you", { exact: true });
@@ -71,18 +87,17 @@ test("a deploy reloads a hidden tab, and a new engine asks first", async ({ page
   const watcher = await (await browser.newContext()).newPage();
   await watcher.goto(page.url());
   const live = await (await page.request.get("/api/version")).json();
-  const deploy = async (p: Page, change: object) => {
+  // waits for the page's own first check too, whose late answer would undo a deploy's
+  const loads = async (p: Page, act: () => Promise<unknown>) => {
+    await Promise.all([p.waitForEvent("load"), p.waitForResponse("**/api/version"), act()]);
     await expect(p.getByRole("img", { name: "The map", exact: true })).toBeVisible();
-    // the page's own first check, whose late answer would undo the one below
-    await p.waitForFunction(() => performance.getEntriesByType("resource").some((e) => e.name.endsWith("/api/version")));
+  };
+  const deploy = async (p: Page, change: object) => {
     await p.route("**/api/version", (r) => r.fulfill({ json: { ...live, ...change } }), { times: 1 });
     const checked = p.waitForResponse("**/api/version");
     // a page checks at most every 30 seconds
-    await p.evaluate(() => {
-      const now = Date.now;
-      Date.now = () => now() + 60e3;
-      dispatchEvent(new Event("focus"));
-    });
+    await p.clock.fastForward(60e3);
+    await p.evaluate(() => dispatchEvent(new Event("focus")));
     await checked;
   };
   const hide = (p: Page) =>
@@ -92,26 +107,23 @@ test("a deploy reloads a hidden tab, and a new engine asks first", async ({ page
     });
 
   for (const p of [watcher, page]) {
-    let loads = 0;
-    p.on("load", () => loads++);
+    await p.clock.install();
+    await loads(p, () => p.reload());
+    let loaded = 0;
+    p.on("load", () => loaded++);
     const dialog = p.getByRole("dialog", { name: "Engine updated" });
     await deploy(p, { git: "new" });
-    await p.waitForTimeout(300);
-    expect(loads).toBe(0);
     await expect(dialog).toHaveCount(0);
-    let reloaded = p.waitForEvent("load");
-    await hide(p);
-    await reloaded;
+    await loads(p, () => hide(p));
 
     await deploy(p, { engine: "new", git: "new" });
     await expect(dialog).toBeVisible();
     await p.keyboard.press("Escape");
     await p.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
-    expect(loads).toBe(1);
-    reloaded = p.waitForEvent("load");
-    await dialog.getByRole("button", { name: "Reload" }).click();
-    await reloaded;
+    // the visible tab didn't load for the first deploy, nor for this one
+    expect(loaded).toBe(1);
+    await loads(p, () => dialog.getByRole("button", { name: "Reload" }).click());
     await expect(dialog).toHaveCount(0);
   }
 });
@@ -175,7 +187,7 @@ test("moves ships on the map", async ({ page }) => {
   const before = await log.count();
   await move.click();
   await expect(log.filter({ hasText: /Move \d+ ship/ }).first()).toBeVisible();
-  expect(await log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
+  await expect.poll(() => log.count()).toBeGreaterThanOrEqual(Math.min(before, 9));
 });
 
 test("your ships fly with your decision still up", async ({ page }) => {
@@ -204,11 +216,18 @@ test("your ships fly with your decision still up", async ({ page }) => {
 });
 
 test("others' cards, builds and secured cards move, and none do with motion reduced", async ({ page }) => {
-  test.setTimeout(30e3);
+  test.setTimeout(10e3);
+  await page.clock.install();
   const open = async (at: number) => {
     await page.goto(`/-/test/game?speed=slow&seat=0&players=3&seed=2&at=${at}&then=${at + 1}`);
     await expect(page.locator("svg [data-system]").first()).toBeVisible();
   };
+  // the pick shows a few seconds after the board
+  const shows = (what: Locator) =>
+    expect(async () => {
+      await page.clock.runFor(500);
+      await expect(what.first()).toBeAttached({ timeout: 100 });
+    }).toPass({ timeout: 2e3, intervals: [0] });
   await page.addInitScript(() => {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (...a) {
@@ -217,14 +236,14 @@ test("others' cards, builds and secured cards move, and none do with motion redu
     };
   });
   await open(90);
-  await expect(page.locator("html[data-dealt]")).toBeAttached();
+  await shows(page.locator("html[data-dealt]"));
   await open(121);
-  await expect(page.locator("[data-mark=gain]")).toBeAttached();
+  await shows(page.locator("[data-mark=gain]"));
   await open(81);
-  await expect(page.locator("[data-crossing]")).toBeAttached();
+  await shows(page.locator("[data-crossing]"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(81);
-  await expect(page.locator("[data-end^=guild]").first()).toBeVisible();
+  await shows(page.locator("ol li", { hasText: /Secure .*Loyal Keepers/ }));
   await expect(page.locator("[data-crossing]")).toHaveCount(0);
 });
 
@@ -247,13 +266,19 @@ test("a double-clicked undo shows no error", async ({ page }) => {
   test.setTimeout(10e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await play(page, page.locator("[data-decision]").getByRole("button", { name: "Seize the initiative…" }), ending);
+  const decision = page.locator("[data-decision]");
+  const seize = decision.getByRole("button", { name: "Seize the initiative…" });
+  await play(page, seize, ending);
   const errors: Error[] = [];
   page.on("pageerror", (e) => errors.push(e));
   await page.getByTitle("Take back your last pick").click();
   // the second click sends a late undo
   await page.getByRole("button", { name: "Undo", exact: true }).evaluate((b: HTMLElement) => (b.click(), b.click()));
-  await page.waitForTimeout(500);
+  await expect(seize).toBeHidden();
+  // the server answers in order, so once it has this pick, it has answered the late undo
+  const before = await decision.getAttribute("data-decision");
+  await decision.locator("button.option").first().click();
+  await expect(decision).not.toHaveAttribute("data-decision", before!);
   expect(errors).toEqual([]);
 });
 
@@ -296,26 +321,28 @@ test("plays a last chapter against Hard, then starts a new game", async ({ page 
   await expect(page.getByRole("heading", { name: "How you played" })).toBeVisible();
 });
 
-test("plays a campaign's Act I", async ({ page }) => {
-  test.setTimeout(60e3);
+test("plays a campaign's first chapter", async ({ page }) => {
+  test.setTimeout(15e3);
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("The Blighted Reach").check();
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(page.getByText("Act I", { exact: true }).first()).toBeVisible();
-  await play(page, page.getByText("Act II", { exact: true }).first(), ending);
+  await play(page, begins(page, "Act I", 2), ending);
 });
 
-test("plays a campaign's Act II", async ({ page }) => {
-  test.setTimeout(60e3);
-  await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 2);
-  await play(page, page.getByText("Act III", { exact: true }).first(), ending);
-});
-
-test("plays a campaign's Act III", async ({ page }) => {
-  test.setTimeout(90e3);
-  await startAt(page, { bots: ["default", "default"], campaign: true }, (g) => (g as Campaign).era === 3);
-  await playToTheEnd(page);
-});
+for (const [era, act, chapters] of [
+  [1, "Act I", [2, 3]],
+  [2, "Act II", [1, 2, 3]],
+  [3, "Act III", [1, 2, 3, 4]],
+] as const)
+  for (const chapter of chapters)
+    test(`plays a campaign's ${act}, chapter ${chapter}`, async ({ page, chapters: starts }) => {
+      test.setTimeout(20e3);
+      await startAt(page, { bots: ["default", "default"], campaign: true }, starts.get(`${era} ${chapter}`)!);
+      if (chapter < chapters.at(-1)!) await play(page, begins(page, act, chapter + 1), ending);
+      else if (era < 3) await play(page, begins(page, `${act}I`, 1), ending);
+      else await playToTheEnd(page);
+    });
 
 test("a game begun before a rules change plays on, and is reviewed", async ({ page }) => {
   test.setTimeout(20e3);
@@ -326,11 +353,12 @@ test("a game begun before a rules change plays on, and is reviewed", async ({ pa
   await expect(page.getByText(/^After .*’s pick$/)).toBeVisible();
 });
 
-test("a campaign begun before a rules change plays on", async ({ page }) => {
-  test.setTimeout(60e3);
-  await startAt(page, { bots: ["default", "default"], campaign: true, engine: FIRST }, (g) => (g as Campaign).era === 2);
-  await play(page, page.getByText("Act III", { exact: true }).first(), ending);
-});
+for (const chapter of [1, 2, 3])
+  test(`a campaign begun before a rules change plays on from Act II, chapter ${chapter}`, async ({ page }) => {
+    test.setTimeout(20e3);
+    await startAt(page, { bots: ["default", "default"], campaign: true, engine: FIRST }, (g) => (g as Campaign).era === 2 && g.chapter === chapter);
+    await play(page, chapter < 3 ? begins(page, "Act II", chapter + 1) : begins(page, "Act III", 1), ending);
+  });
 
 test("a bot for someone who left mid-turn moves the game on", async ({ browser }) => {
   test.setTimeout(15e3);
@@ -343,38 +371,51 @@ test("a bot for someone who left mid-turn moves the game on", async ({ browser }
   await expect(b.locator("[data-decision]")).toBeVisible();
 });
 
-/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`. On an old `engine`, the picks are random. */
-async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: (g: Game, d: Decision) => boolean) {
-  let seed = 0;
-  let picks = -1;
-  let made: number[] = [];
+type Start = { seed: number; picks: number[] };
+type There = (g: Game, d: Decision) => boolean;
+
+/** The first game among Medium bots to reach `there`, up to that decision. On an old `engine`, the picks are random. */
+async function search(there: There, players: number, campaign?: boolean, engine?: string): Promise<Start> {
   // a base game can end before its last chapter
-  while (picks < 0) {
-    const setup = { players: bots.length + (other ? 2 : 1), seed: ++seed, bots: ["default", ...(other ? ["default" as const] : []), ...bots.map(() => "default" as const)] as "default"[], campaign };
+  for (let seed = 1; ; seed++) {
+    const setup = { players, seed, bots: Array<"default">(players).fill("default"), campaign };
+    const picks: number[] = [];
     if (engine) {
       const { game } = ((await import(`../../engines/${engine}.js`)) as { takeOver: typeof takeOver }).takeOver(setup);
       const rng = mulberry32(seed);
-      made = [];
-      for (let d = game.decision(); d && picks < 0; d = game.decision()) {
-        if (there(game, d)) picks = made.length;
-        else game.apply(d.options[made[made.push(Math.floor(rng() * d.options.length)) - 1]]);
+      for (let d = game.decision(); d; d = game.decision()) {
+        if (there(game, d)) return { seed, picks };
+        game.apply(d.options[picks[picks.push(Math.floor(rng() * d.options.length)) - 1]]);
       }
       continue;
     }
-    let n = 0;
-    ({ made } = replay(setup, [], {}, (g, d) => {
-      if (picks < 0 && there(g, d)) picks = n;
-      n++;
-    }));
+    const found = new Error("found");
+    try {
+      replay(setup, [], {}, (g, d, choice) => {
+        if (there(g, d)) throw found;
+        picks.push(d.options.indexOf(choice));
+      });
+    } catch (e) {
+      if (e !== found) throw e;
+      return { seed, picks };
+    }
   }
+}
+
+/** Seats `page`, and then `other`, at a game played for everyone until `there`. */
+async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: Start | There) {
+  const { seed, picks } = typeof there === "function" ? await search(there, bots.length + (other ? 2 : 1), campaign, engine) : there;
   const table = randomUUID();
   // the last to arrive takes the first seat
   for (const p of other ? [other, page] : [page]) {
     await p.goto(`/${table}`);
     await expect(p.getByRole("button", { name: /^Start \d-player game$/ })).toBeVisible();
   }
-  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks: made.slice(0, picks), bots, campaign, people: other ? 2 : 1, held, engine })]);
+  await promisify(execFile)("pnpm", ["exec", "convex", "run", "test:start", JSON.stringify({ table, seed, picks, bots, campaign, people: other ? 2 : 1, held, engine })]);
 }
+
+/** The log's header for `chapter` of `act`. */
+const begins = (page: Page, act: string, chapter: number) => page.locator("h3.label", { hasText: new RegExp(`^${act} · Chapter ${chapter}`) }).first();
 
 /** Picks that end your turns soonest. */
 const ending: Order = (k) => [k.end, k.option, k.confirm, k.lit];

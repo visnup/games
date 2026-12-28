@@ -1,4 +1,6 @@
 import { config } from "kit/playwright.ts";
 
-// each page draws the map in software, and more at once slow each other past their time limits
-export default { ...config(3050), workers: 5 };
+const { use, ...rest } = config(3050);
+
+// the GPU draws the maps, except in Map.spec.ts, whose screenshots are from software. More pages at once slow each other past their time limits
+export default { ...rest, fullyParallel: true, use: { ...use, launchOptions: { args: ["--enable-gpu"] } }, workers: 5 };
