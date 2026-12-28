@@ -105,7 +105,7 @@ Readings of the pack. A judge that saw only the published texts ruled on each on
 - Nurture is a tax of a Loyal city (rules FAQ 5.2.2: "the Nurture action on Living Structures contains the Tax action"). So Ruthless and Mythic trigger on it, and Principled forbids it.
 - Corsair: Tricky counts each type among the resources the Corsair has. A Cartel's supply counts (L21 FAQ: "A player has the resources on Cartel cards."). An empty Cartel adds no type.
 - Agitator: Irregular replaces any rolled intercept, even with no fresh defending ship (rule 7.7.1.4.2: "If you rolled any number of intercept, the defender intercepts you"). It discards an unfrozen Weapon resource when there is one. A frozen Weapon counts for the hits and stays (rule 13.3.1).
-- Noble: Influential's second influence may be any influence action, Execute included (rules FAQ 8.2: a modifier applies to the standard action inside a new action). Proud holds for every ambition. Hegemon's Valuable still gives its Banner Power to a Noble who places nowhere: "Gain this Power even if you didn't gain Power from placing" (the user ruled 2026-12-16).
+- Noble: Influential's second influence can't be Execute or another new action (8.2, below). Proud holds for every ambition. Hegemon's Valuable still gives its Banner Power to a Noble who places nowhere: "Gain this Power even if you didn't gain Power from placing" (the user ruled 2026-12-16).
 - Anarchist: Inspiring needs a Loyal ship there, fresh or damaged (Force Beams writes "fresh Loyal starport" where it means fresh). It taxes empty slots in a planet's printed slots only. A Rival city taxed under Inspiring takes a Captive. Taxing an empty slot gains the planet's resource (the user ruled 2026-12-16).
 - Shaper: Mythic's resource comes from the board or from a Cartel, and the player picks which. No text orders them (card FAQ: "Yes, you can use resources from a Cartel card for Mythic."). The engine offers the Cartel's as a separate option. The placed resource leaves play and stays over the icon. Mythic doesn't trigger on Inspiring's empty-slot tax, since that taxes no city ("After you tax a city").
 - Quartermaster: Resilient counts every starport in a system it controls, damaged ones too, whoever owns it. It ignores a Flagship's starports ("on the map").
@@ -875,6 +875,7 @@ Leaders & Lore:
 - [Tyrant's Authority](https://buriedgiant.visnup.com/arcs/c/ARCS-L26) may annex the player's own building: "any city or starport you control". It still needs one of that kind in supply (card FAQ).
 - Mythic places whichever copy of a resource the player picks: "1 resource you have".
 - Ruthless may hit the Rival's starport that Empath's Bond built at: "a starport".
+- An action that a card grants can't become a new action, like Execute or Guide. 8.2 allows one only "by spending an action pip or resource". That covers Influential, Bold, Tactical, Charismatic, Beloved, Warlord's Terror and Tyrant's Ego. Two judges agreed. Moving Blight or Witnesses is still a Move (F2102, F1304 and F1402 bold **move**).
 - The Anarchist with [Warlord's Cruelty](https://buriedgiant.visnup.com/arcs/c/ARCS-L23) may tax the same empty slot twice. Whether or not the slot counts as a city, nothing limits the second tax.
 - The Anarchist may tax a Rival city through [Empath's Bond](https://buriedgiant.visnup.com/arcs/c/ARCS-L20). A Rival city taxed "like it is Loyal" is still a Rival city (FAQ on 23.1.15).
 - Cloud Cities' cost is spending (card FAQ). Paid in the Prelude, it returns to the supply at the Prelude's end (8.1.2).
@@ -894,6 +895,7 @@ Act I and Campaign Kit One:
 - A spent Golem leaves its slot before its action (LederCards/cards#54).
 - The Magnate advances for a like-for-like trade. They don't for a resource they gave in the same Summit's Call to Order.
 - Faithful Disciples counts any Faithful card its player played, whatever they discarded to seize.
+- The Magnate advances when a Rival gives back one of the Magnate's own agents from an earlier Summit. The exception covers only what they gave in this one.
 
 ## Not in the engine yet
 

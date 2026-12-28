@@ -318,3 +318,42 @@ test("LEAD06 Tactical: a Catapult that bounces between gates never runs out of o
   for (let k = 0; k < 40; k++) pick(g, "move", (c) => c.kind === "move" && c.fresh === 3 && c.to === s(k % 2 ? "3.0" : "2.0"));
   assert.ok(offered(g).length);
 });
+
+test("8.2: an action a card grants can't become a new action", () => {
+  // "When you would take the standard action by spending an action pip or resource, you may instead take the new action."
+  const paired = (leader: string, suit: "aggression" | "mobilization") => {
+    const g = blank(3);
+    fleet(g);
+    leads(g, 0, leader);
+    learns(g, 0, "L16", "L18", "L24");
+    give(g, 0, "BC12");
+    g.players[0].captives[1] = 1;
+    g.players[1].agents--;
+    g.fresh[x][0] = 2;
+    g.fresh[x][1] = 1;
+    g.buildings[x][0] = { owner: 0, kind: "starport", damaged: false };
+    g.court[0].agents[0] = 1;
+    turn(g, 0, suit, 1);
+    g.turn!.mode = "copy";
+    g.stack = [{ t: "act", seat: 0 }];
+    return g;
+  };
+  const kinds = (g: Game) => new Set(offered(g).map((c) => c.kind));
+
+  const warrior = paired("LEAD06", "aggression");
+  assert.ok(kinds(warrior).has("guide"), "a pip still pays for Guide");
+  pick(warrior, "first");
+  assert.deepEqual([...kinds(warrior)], ["move"]);
+
+  const noble = paired("LEAD12", "mobilization");
+  assert.ok(kinds(noble).has("execute"), "a pip still pays for Execute");
+  pick(noble, "influence");
+  assert.deepEqual([...kinds(noble)].sort(), ["influence", "stop"]);
+
+  const terror = paired("LEAD01", "aggression");
+  terror.markers[0].box = "warlord";
+  terror.players[0].trophies[2][0] = 1;
+  terror.turn!.prelude = true;
+  pick(terror, "prelude", (c) => c.kind === "prelude" && c.card === "L24");
+  assert.deepEqual([...kinds(terror)], ["influence"]);
+});

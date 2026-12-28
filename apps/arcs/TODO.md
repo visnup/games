@@ -117,6 +117,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 - A battle with 0 dice, which 7.7.1.3 allows. A button for it is easy to press by mistake.
 - Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
 - Campaign Kit One's Recover can't use the Council in the round it was secured. The audit found this and nobody has fixed it.
+- Two Outlaw titles in one round with Campaign Kit One. The player with initiative orders them (22.1.2), and the last Regent to leave pays for the Trust. The engine goes in turn order (`flipTitles`).
 - The order of two When Secured actions, like Guild Overseers' and Council Insiders'. The engine fixes it (`hired`).
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 

@@ -332,30 +332,6 @@ test("LEAD07 Feastbringer: Generous's card is gone before it can do anything for
   assert.equal(h.leadNumber, 0);
 });
 
-test("LEAD06 Warrior with L16 Force Beams: a Guide before a Copy's battle must leave one", () => {
-  // the Warrior's FAQ: "You must perform a legal Battle action after moving"
-  const g = blank(3);
-  leads(g, 0, "LEAD06");
-  learns(g, 0, "L16");
-  g.buildings[x][0] = { owner: 0, kind: "starport", damaged: false };
-  g.fresh[x] = [1, 1, 0];
-  turn(g, 0, "aggression", 1);
-  g.turn!.mode = "copy";
-  g.stack = [{ t: "act", seat: 0 }];
-  g.apply({ kind: "first", action: "move" });
-  const guide = g.decision()!.options.find((c) => c.kind === "guide")!;
-  g.apply(guide);
-  for (;;) {
-    const d = g.decision()!;
-    if (g.stack.at(-1)!.t !== "guide") {
-      assert.ok(d.options.every((c) => c.kind === "battle"));
-      break;
-    }
-    // the most ships it offers
-    g.apply(d.options.at(-1)!);
-  }
-});
-
 test("Hard's search never weighs a spend with no effect", () => {
   const g = blank(3);
   g.players[0].slots = ["fuel", "relic", null, null, null, null];

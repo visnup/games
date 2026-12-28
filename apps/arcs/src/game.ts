@@ -22,6 +22,8 @@ const PLACE: Placement[] = [
 /** Tactical and Charismatic: on a Copy or Pivot, the action a leader may take before or after the main one. */
 const ATTUNED: Record<string, Resource> = { LEAD02: "psionic", LEAD03: "fuel", LEAD15: "weapon" };
 const PAIRS: Record<string, [Action, Action]> = { LEAD06: ["move", "battle"], LEAD07: ["influence", "secure"] };
+/** The seven actions of the rulebook, the Flagship's Build, and moving Blight or Witnesses. Only a pip or a resource also pays for the new actions (rule 8.2). */
+export const standard = (c: Choice) => ["tax", "build", "repair", "move", "battle", "influence", "secure", "upgrade", "drift", "witness"].includes(c.kind);
 const copyOrPivot = (mode: Turn["mode"]) => mode === "copy" || mode === "pivot";
 /** Just and Violent: the ambition a leader scores second place for, at best. */
 const JUST: Partial<Record<Ambition, string>> = { tyrant: "LEAD01", empath: "LEAD06", tycoon: "LEAD09" };
@@ -265,7 +267,14 @@ export type Task =
   | { t: "seize"; seat: number }
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"]; secured?: string[] }
   | { t: "act"; seat: number }
-  | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean; /** A spent resource's action, which is optional (9.1). */ may?: true; /** Only the standard actions, for the Machine. */ bare?: true }
+  | {
+      t: "free";
+      seat: number;
+      allowed: readonly Action[];
+      paired?: boolean;
+      /** A spent resource's action, which is optional (9.1). */ may?: true;
+      /** Only the standard actions, when no pip or resource pays (rule 8.2). */ bare?: true;
+    }
   | {
       t: "catapult";
       seat: number;
@@ -279,7 +288,7 @@ export type Task =
       flagship?: boolean;
     }
   | { t: "sprint"; seat: number; moved: Moved }
-  | { t: "extra"; seat: number; allowed: readonly Action[]; /** Efficient: the action to repeat. */ like?: Choice }
+  | { t: "extra"; seat: number; allowed: readonly Action[]; bare?: true; /** Efficient: the action to repeat. */ like?: Choice }
   | { t: "draft"; seat: number }
   | { t: "setup" }
   | { t: "railgun"; c: Of<"battle"> }
@@ -2120,9 +2129,9 @@ export class Game {
     const p = this.players[seat];
     const turn = this.turn!;
     for (const card of p.lore) if (CLEARS[card]) out.push({ kind: "prelude", card, clear: true });
-    if (p.lore.includes("L24") && this.live("warlord") && this.actions(seat, ["influence"], true).length)
+    if (p.lore.includes("L24") && this.live("warlord") && this.actions(seat, ["influence"], true).some(standard))
       for (const { owner: target, k: slot } of this.taken(seat)) out.push({ kind: "prelude", card: "L24", target, slot });
-    if (p.lore.includes("L25") && this.live("tyrant") && this.actions(seat, ["secure"], true).length)
+    if (p.lore.includes("L25") && this.live("tyrant") && this.actions(seat, ["secure"], true).some(standard))
       for (const { owner: target, k } of this.jailed(seat)) out.push({ kind: "prelude", card: "L25", target, ...(k === SHIP && { slot: SHIP }) });
     if (p.lore.includes("L27") && this.live("tycoon") && !turn.preludes && this.placeable(seat) && this.canDeclare(seat))
       for (const ambition of AMBITIONS) if (!this.live(ambition) && !this.barred(seat, ambition)) out.push({ kind: "prelude", card: "L27", ambition });
@@ -2149,12 +2158,12 @@ export class Game {
     switch (c.card) {
       case "L24":
         this.relinquish(seat, c.target!, c.slot!);
-        this.stack.push({ t: "free", seat, allowed: ["influence"] });
+        this.stack.push({ t: "free", seat, allowed: ["influence"], bare: true });
         return;
       case "L25":
         this.parole(seat, c.target!, c.slot ?? AGENT);
         this.restore(c.target!, c.slot ?? AGENT);
-        this.stack.push({ t: "free", seat, allowed: ["secure"] });
+        this.stack.push({ t: "free", seat, allowed: ["secure"], bare: true });
         return;
       case "L27":
         for (const r of ["material", "fuel"] as const) this.strip(p, r);
@@ -2279,18 +2288,18 @@ export class Game {
           else this.actions(t.seat, allowed, false, out);
           // Tactical and Charismatic, first
           const pair = PAIRS[this.players[t.seat].leader!];
-          if (pair && copyOrPivot(turn.mode) && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => this.leaves(t.seat, c, pair[1]))) out.push({ kind: "first", action: pair[0] });
+          if (pair && copyOrPivot(turn.mode) && allowed.includes(pair[1]) && this.actions(t.seat, [pair[0]]).some((c) => standard(c) && this.leaves(t.seat, c, pair[1]))) out.push({ kind: "first", action: pair[0] });
         }
         out.push({ kind: "done" });
         return out;
       }
       case "free": {
         const then = this.paired();
-        const out = this.actions(t.seat, t.allowed).filter((c) => (t.paired ? c.kind === t.allowed[0] : !then || this.leaves(t.seat, c, then)));
+        const out = this.actions(t.seat, t.allowed).filter((c) => (!t.bare || standard(c)) && (t.paired ? c.kind === t.allowed[0] : !then || this.leaves(t.seat, c, then)));
         return out.length ? (t.may ? [{ kind: "stop" }, ...out] : out) : null;
       }
       case "extra": {
-        const out = this.actions(t.seat, t.allowed).filter((c) => !t.like || alike(c, t.like));
+        const out = this.actions(t.seat, t.allowed).filter((c) => (!t.bare || standard(c)) && (!t.like || alike(c, t.like)));
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "catapult": {
@@ -3428,7 +3437,6 @@ export class Game {
       }
       case "spend": {
         const turn = this.turn!;
-        const p = this.players[turn.seat];
         turn.spent.push(this.vacate(turn.seat, c.slot));
         turn.preludes++;
         if (c.empty) return;
@@ -3494,7 +3502,7 @@ export class Game {
         this.endPrelude();
         turn.pips--;
         const [first, then] = PAIRS[this.players[turn.seat].leader!];
-        this.stack.push({ t: "free", seat: turn.seat, allowed: [then], paired: true }, { t: "free", seat: turn.seat, allowed: [first] });
+        this.stack.push({ t: "free", seat: turn.seat, allowed: [then], paired: true }, { t: "free", seat: turn.seat, allowed: [first], bare: true });
         return;
       }
       case "gain":
@@ -3758,14 +3766,14 @@ export class Game {
       turn.pips--;
       // Tactical and Charismatic, after
       const pair = PAIRS[this.players[turn.seat].leader!];
-      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]] });
+      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]], bare: true });
       // Efficient
       if (turn.mode === "copy" && !turn.doubled && this.players[turn.seat].leader === "LEAD21") {
         turn.doubled = true;
         this.stack.push({ t: "extra", seat: turn.seat, allowed: this.allowed(turn), like: c });
       }
       // Influential
-      if ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) && this.players[turn.seat].leader === "LEAD12") this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"] });
+      if ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) && this.players[turn.seat].leader === "LEAD12") this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"], bare: true });
     }
     this.act(turn.seat, c, pip);
   }
@@ -4364,14 +4372,8 @@ export class Game {
     if (c.kind === "move") {
       g.embark(seat, c);
       return g.reaches(seat, then);
-    } else if (c.kind === "guide" && c.owner !== undefined) g.apply(c);
-    else g.act(seat, c, false);
-    const t = g.stack.at(-1);
-    // each owner's guided ships move in turn
-    if (t?.t === "guide") {
-      const next = g.guides(t);
-      if (next) return next.some((x) => g.leaves(seat, x, then));
     }
+    g.act(seat, c, false);
     return g.actions(seat, [then], true).some((x) => x.kind === then);
   }
   /** Whether `then` is legal now, or somewhere the moving ships can still go together. */

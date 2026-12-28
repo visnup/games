@@ -47,6 +47,7 @@ import {
   STARPORT,
   type Target,
   type Task,
+  standard,
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -562,8 +563,6 @@ const UNFORCED: Deal["a"][] = ["favor", "owed", "partner", "honor"];
 export const SEATS = ["CO02", "CO08", "CO19"];
 /** The printed numbers on the Edict cards, which resolve "from lowest number to highest" (rule 19). */
 export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70, 75, 80, 85, 90, 95];
-/** The seven actions of the rulebook, and the Flagship's Build. */
-const standard = (c: Choice) => ["tax", "build", "repair", "move", "battle", "influence", "secure", "upgrade"].includes(c.kind);
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
@@ -4257,11 +4256,6 @@ export class Campaign extends Game {
         const out = super.options(t)!;
         turn.pips = pips;
         return [{ kind: "ready" }, ...out];
-      }
-      case "free": {
-        const out = super.options(t);
-        const bare = out && t.bare ? out.filter(standard) : out;
-        return bare?.length ? bare : null;
       }
       case "captives": {
         const out = super.options(t) ?? [{ kind: "stop" }];
