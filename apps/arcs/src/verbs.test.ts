@@ -548,3 +548,20 @@ test("F2204 The Dead Live: ships on Blight Hunger go fresh to the Twisted Passag
   g.endChapter();
   assert.deepEqual([g.players[2].ships, g.fresh[TWISTED][2] - there, g.hunger], [ships, 3, []]);
 });
+
+test("F109 Empire Falls: every Regent leaves at once, and only the First Regent pays for the Trust", () => {
+  const g = start();
+  g.first = 0;
+  g.players.forEach((p) => (p.power = 10));
+  g.trust = ["fuel", "relic"];
+  const { fuel, relic } = g.supply;
+  g.court[0].card = card("F109");
+  g.rolled = { ...g.rolled, symbol: 1 };
+  g.crisis(g.court[0].card);
+  assert.deepEqual([g.regent, g.first, g.trust], [[false, false, false], null, []]);
+  assert.deepEqual(
+    g.players.map((p) => p.power),
+    [8, 10, 10],
+  );
+  assert.deepEqual([g.supply.fuel, g.supply.relic], [fuel + 1, relic + 1]);
+});

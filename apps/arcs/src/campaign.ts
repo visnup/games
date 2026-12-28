@@ -1937,7 +1937,7 @@ export class Campaign extends Game {
   }
   /** `seat` rolls for each Spy on their cards, or each of `of`'s. */
   expose(seat: number, of?: number) {
-    const { guild, captives } = this.players[seat];
+    const { guild } = this.players[seat];
     guild.forEach((c, i) => {
       if (c.spy === undefined || (of ?? c.spy) !== c.spy) return;
       const { hit } = DICE.skirmish[this.die("skirmish")];
@@ -7622,7 +7622,10 @@ export class Campaign extends Game {
       }
       case "F109":
         if (this.rolled.symbol !== 1) return;
-        for (const seat of this.order()) if (this.regent[seat]) this.outlaw(seat);
+        // all at once, so the title passes to nobody
+        const regents = this.order().filter((seat) => this.regent[seat]);
+        for (const seat of regents) this.regent[seat] = false;
+        for (const seat of regents) this.outlaw(seat);
         for (let s = 0; s < this.fresh.length; s++) {
           this.perish(this.E, this.damaged[s][this.E]);
           [this.fresh[s][this.E], this.damaged[s][this.E]] = [0, this.fresh[s][this.E]];

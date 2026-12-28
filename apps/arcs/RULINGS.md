@@ -741,6 +741,8 @@ The user confirmed these on 2026-12-24:
 
 ## Readings from the audit of verbs, 2026-12-27
 
+The user ruled on Empire Falls, 2026-12-27: all Regents leave at once, and the First Regent when it triggers pays. They lose 1 Power for each resource on the Trust, and the Trust and the tile go to the supply (17.1.3). Josh Yearsley ruled that Leave the Empire applies outside Summits: "Let's apply the **Leave the Empire** rule" ([LederCards/cards#34](https://github.com/LederCards/cards/issues/34), 2024-08-26). The published errata don't have it yet.
+
 The `ruling` skill gave each of these:
 
 - The Peace and Escalation Demands take resources from the Well of Empathy and the Pirate Hoard too. The First Regent picks the resource (FAQ on 19.2: "The First Regent alone decides which resource to take from any slot"). A card that holds resources has slots for them (9.3.1).
