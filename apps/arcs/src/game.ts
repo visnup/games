@@ -162,7 +162,7 @@ export type Choice =
   | { kind: "spend"; slot: number; as: Resource; /** With no effect. */ empty?: true; /** Corrupt Politics: the Court card it secures. */ card?: number }
   | { kind: "done" }
   | { kind: "stop" }
-  | { kind: "hit"; target: Target; /** A Vault, beside the defender's own pieces. */ vault?: true }
+  | { kind: "hit"; target: Target; /** A Vault, beside the defender's own pieces. */ vault?: true; /** Which building, when an earlier one like it was offered. */ slot?: number }
   | { kind: "steal"; from: number; slot: number }
   | { kind: "take"; from: number; card: number }
   | { kind: "discard"; resource: Resource; slot?: number }
@@ -231,7 +231,7 @@ export type Choice =
   | { kind: "give"; card: number; to: number }
   | { kind: "nurture"; system: number; slot: number; as?: Resource }
   | { kind: "prune"; system: number; slot: number }
-  | { kind: "rifles"; system: number; target: number; defender: number }
+  | { kind: "rifles"; system: number; target: number; defender: number; /** Fewer dice than its ships allow. */ dice?: number }
   | { kind: "torpedo"; dice: number[]; raid?: true }
   | { kind: "recast"; card: string }
   | { kind: "mythic"; resource: Resource; cartel?: true }
@@ -367,6 +367,7 @@ export type Task =
   | { t: "herald"; seat: number }
   | { t: "heralded"; seat: number; scored: Ambition[] }
   | { t: "tithe"; seat: number }
+  | { t: "disarm"; seat: number }
   | { t: "inquire"; seat: number }
   | { t: "yield"; seat: number; to: number; suit?: Suit; number?: number }
   | { t: "return"; seat: number; to: number }
@@ -968,6 +969,10 @@ export class Game {
     const creed = this.trove?.creed;
     return creed ? [...deck(this.n).filter((x) => !creed.out.some((y) => same(x, y))), ...CREED] : deck(this.n);
   }
+  /** `hand` with one Mandate at most, since they're all alike. */
+  distinct(hand: Card[]) {
+    return this.n < 5 ? hand : hand.filter((x, i) => !x.mandate || hand.findIndex((y) => y.mandate) === i);
+  }
   /** `hand` with its Faithful cards on the Doctrine's side, then on the other too with `both`. */
   sided(hand: Card[], both = false): Card[] {
     const creed = this.trove?.creed;
@@ -1073,6 +1078,8 @@ export class Game {
         p.slots[i] = null;
         k++;
       }
+    // one waiting for a slot
+    for (let i = p.extra.indexOf(r); i >= 0; i = p.extra.indexOf(r), k++) p.extra.splice(i, 1);
     this.expend(r, k);
     return k;
   }
@@ -1106,8 +1113,9 @@ export class Game {
   trophied(p: Player) {
     return this.count("warlord", p) - (this.trove?.profit ? this.weapons(p) : 0);
   }
+  /** The players in turn order, from the one with the initiative marker. A player who seizes takes it at once (5.2.3.1). */
   order(): number[] {
-    return Array.from({ length: this.n }, (_, i) => (this.initiative + i) % this.n);
+    return Array.from({ length: this.n }, (_, i) => ((this.seized ?? this.initiative) + i) % this.n);
   }
   /** The ambitions Galactic Bards lets `turn`'s player declare. */
   bards(turn: Extract<Task, { t: "turn" }>) {
@@ -1515,7 +1523,7 @@ export class Game {
     } else this.players[seat].guild.push(card);
   }
   /** Hits a piece: a fresh one is damaged, a damaged one destroyed and taken as a trophy by `by`. */
-  hit(s: number, owner: number, target: Target, by: number, _self?: true) {
+  hit(s: number, owner: number, target: Target, by: number, _self?: true, slot?: number) {
     this.log?.(`${by} ${target.startsWith("damaged") ? "destroys" : "damages"} ${owner}'s ${target.endsWith("city") ? "city" : target.endsWith("starport") ? "starport" : "ship"} at ${name(s)}`);
     if (target === "fresh") {
       this.fresh[s][owner]--;
@@ -1531,7 +1539,7 @@ export class Game {
     }
     const kind = target.endsWith("city") ? "city" : "starport";
     const damaged = target.startsWith("damaged");
-    const i = this.buildings[s].findIndex((b) => b?.owner === owner && b.kind === kind && b.damaged === damaged);
+    const i = slot ?? this.buildings[s].findIndex((b) => b?.owner === owner && b.kind === kind && b.damaged === damaged);
     if (!damaged) {
       this.buildings[s][i]!.damaged = true;
       return;
@@ -1543,7 +1551,26 @@ export class Game {
     if (kind !== "city") return;
     const types = TYPE[s] ? [this.planet(s)!] : this.gateTypes(s);
     if (this.battle) this.battle.razed.push(types);
-    else types.forEach((r, j) => this.incense(by, r, j || vault ? null : owner));
+    else this.fall(by, types, vault ? null : owner);
+  }
+  /** `seat` destroyed `victim`'s city of `types`: Outrage for each, then one ransack, which a gate city with no type has too (7.7.4). */
+  fall(seat: number, types: Resource[], victim: number | null) {
+    if (!types.length && victim !== null) this.plunder(seat, victim);
+    types.forEach((r, j) => this.incense(seat, r, j ? null : victim));
+  }
+  /** What hits on `owner`'s buildings in `s` can land on: one of each kind and damage, and a second one that was taxed when the first wasn't, or that's a Cloud City. */
+  aims(s: number, owner: number): Of<"hit">[] {
+    const out: Of<"hit">[] = [];
+    const seen: string[] = [];
+    this.buildings[s].forEach((b, slot) => {
+      if (b?.owner !== owner) return;
+      const target: Target = b.damaged ? `damaged ${b.kind}` : b.kind;
+      const key = `${target} ${this.turn?.taxed.includes(`${s}.${slot}`)} ${slot >= SLOTS[s]}`;
+      if (seen.includes(key)) return;
+      seen.push(key);
+      out.push(out.some((c) => c.target === target) ? { kind: "hit", target, slot } : { kind: "hit", target });
+    });
+    return out;
   }
   /** `seat` destroyed a city of type `r`: Provokes Outrage, but for Righteous Fury, then ransacks `victim`. */
   incense(seat: number, r: Resource, victim: number | null) {
@@ -1642,10 +1669,15 @@ export class Game {
     else if (k === STARPORT) {
       p.starports += count;
       this.fit(owner);
-    } else {
-      p.cities += count;
-      this.fit(owner);
-    }
+    } else this.rehome(owner, count);
+  }
+  /** Returns `count` cities to `seat`'s board. One that covers a slot lets them rearrange, after any discards (9.2.1.1). */
+  rehome(seat: number, count: number) {
+    const p = this.players[seat];
+    const open = this.open(p);
+    p.cities += count;
+    if (this.open(p) < open) this.tidy(seat);
+    this.fit(seat);
   }
   /** `owner` lost `count` ships, outside a battle's hits. */
   perish(owner: number, count: number) {
@@ -1950,7 +1982,7 @@ export class Game {
         if (p.lore.includes("L02"))
           for (let s = 0; s < this.systems; s++) {
             if (!this.fresh[s][seat]) continue;
-            for (const target of this.adj[s]) for (let def = 0; def < sides; def++) if (def !== seat && this.present(target, def)) out.push({ kind: "rifles", system: s, target, defender: def });
+            for (const target of this.adj[s]) for (let def = 0; def < sides; def++) if (def !== seat && this.present(target, def)) this.fires(seat, s, target, def, out);
           }
         if (this.has(p, "BC14")) {
           const weapons = this.weapons(p);
@@ -2158,7 +2190,7 @@ export class Game {
       if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r))))) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
-      if (id === "BC24" && !turn.fenced && this.supply.relic) for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) if (r !== "relic") out.push({ kind: "prelude", card, slot });
+      if (id === "BC24" && !turn.fenced) for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
     }
     // a card that says you may discard it to do something can simply be discarded (card FAQ)
     for (const c of p.guild) if (!turn.secured.includes(c.id) && discards(c)) out.push({ kind: "prelude", card: c.id, empty: true });
@@ -2186,7 +2218,7 @@ export class Game {
         const side = (card: Card) => (card.faithful ? card.suit : undefined);
         const choices = (card: Card) => (permits.length ? [...new Set([...this.declarables(card, side(card)), ...permits])] : this.declarables(card, side(card)));
         return [
-          ...this.sided(p.hand, this.artifact("KA12")?.seat === p.seat).flatMap((card): Choice[] => [
+          ...this.sided(this.distinct(p.hand), this.artifact("KA12")?.seat === p.seat).flatMap((card): Choice[] => [
             { kind: "lead", card, declare: null },
             ...(free ? choices(card).map((declare): Choice => ({ kind: "lead", card, declare })) : []),
           ]),
@@ -2197,7 +2229,7 @@ export class Game {
         const p = this.players[t.seat];
         if (!p.hand.length) return null;
         const lead = this.lead!;
-        const hand = this.sided(p.hand);
+        const hand = this.sided(this.distinct(p.hand));
         // Last Testament: the side away from the Doctrine's is a Pivot
         const other = this.artifact("KA12")?.seat === t.seat ? this.sided(p.hand, true).slice(hand.length) : [];
         const out = hand.flatMap((card): Choice[] => [
@@ -2223,7 +2255,7 @@ export class Game {
                 .filter((x) => x.suit === this.lead!.suit && x.number > this.leadNumber)
                 .map((card): Choice => ({ kind: "seize", card, reveal: true }))
             : [];
-        return [{ kind: "seize", card: null }, ...p.hand.map((card): Choice => ({ kind: "seize", card })), ...provoke, ...crafty, ...bards.map((ambition): Choice => ({ kind: "declare", ambition }))];
+        return [{ kind: "seize", card: null }, ...this.distinct(p.hand).map((card): Choice => ({ kind: "seize", card })), ...provoke, ...crafty, ...bards.map((ambition): Choice => ({ kind: "declare", ambition }))];
       }
       case "act": {
         const turn = this.turn!;
@@ -2301,6 +2333,13 @@ export class Game {
       case "gain":
         if (t.of) return t.of.some((r) => this.supply[r]) ? t.of.filter((r) => this.supply[r]).map((resource) => ({ kind: "gain", resource })) : null;
         return [{ kind: "stop" }, ...RESOURCES.filter((r) => this.supply[r]).map((resource): Choice => ({ kind: "gain", resource }))];
+      case "disarm": {
+        const { slots } = this.players[t.seat];
+        const cost = (slot: number) => slots[slot] && RAID[slot];
+        const out = slots.flatMap((r, slot) => (r === "weapon" && slots.findIndex((x, i) => x === r && cost(i) === cost(slot)) === slot ? [slot] : []));
+        for (const slot of this.stores(t.seat)) if (this.loot(t.seat, slot) === "weapon") out.push(slot);
+        return out.length ? out.map((slot) => ({ kind: "discard", resource: "weapon", slot })) : null;
+      }
       case "give": {
         const p = this.players[t.seat];
         const rivals = this.players.filter((q) => q.seat !== t.seat);
@@ -2330,11 +2369,9 @@ export class Game {
         if (!targets.length)
           for (const b of this.buildings[s]) {
             if (b && b.owner !== defender && this.ownerless(b.owner)) vaults.push({ kind: "hit", target: b.damaged ? "damaged city" : "city", vault: true });
-            if (b?.owner !== defender) continue;
-            const target: Target = b.damaged ? `damaged ${b.kind}` : b.kind;
-            if (!targets.includes(target)) targets.push(target);
           }
-        return targets.length || vaults.length ? [...vaults, ...targets.map((target): Choice => ({ kind: "hit", target }))] : null;
+        const out = [...vaults, ...(targets.length ? targets.map((target): Choice => ({ kind: "hit", target })) : this.aims(s, defender))];
+        return out.length ? out : null;
       }
       case "raid": {
         const from = this.battle!.defender;
@@ -2431,12 +2468,12 @@ export class Game {
         const { of } = t;
         // the Feastbringer gave it away to declare
         if (!this.has(p, "BC17")) return null;
-        if (of !== undefined) return [{ kind: "stop" }, ...p.hand.flatMap((give) => this.players[of].hand.map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
+        if (of !== undefined) return [{ kind: "stop" }, ...this.distinct(p.hand).flatMap((give) => this.distinct(this.players[of].hand).map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
         const rivals = this.players.filter((q) => q.seat !== t.seat && q.hand.length);
         return p.hand.length && rivals.length ? rivals.map((q) => ({ kind: "look", of: q.seat })) : null;
       }
       case "toss":
-        return [{ kind: "stop" }, ...this.players[t.seat].hand.map((card): Choice => ({ kind: "toss", card }))];
+        return [{ kind: "stop" }, ...this.distinct(this.players[t.seat].hand).map((card): Choice => ({ kind: "toss", card }))];
       case "uprising":
         return [0, 1, 2, 3, 4, 5].filter((c) => this.spot(c * 4) !== null).map((cluster) => ({ kind: "cluster", cluster }));
       case "landing":
@@ -3050,8 +3087,7 @@ export class Game {
         // Irregular: a Weapon discarded
         if (t.rolled && defender < this.n && this.players[defender].leader === "LEAD15") {
           const k = this.interception();
-          const weapon = this.usable(defender).find((x) => x.r === "weapon");
-          if (weapon) this.expend(this.withdraw(defender, "weapon", weapon.slot));
+          this.stack.push({ t: "disarm", seat: defender });
           if (k) this.stack.push({ t: "hits", on: "attacker", n: k });
           return;
         }
@@ -3067,7 +3103,7 @@ export class Game {
         const types = b.razed.pop();
         if (!types) return;
         this.stack.push({ t: "outrage" });
-        types.forEach((r, j) => this.incense(b.attacker, r, j || this.ownerless(b.defender) ? null : b.defender));
+        this.fall(b.attacker, types, this.ownerless(b.defender) ? null : b.defender);
         return;
       }
       case "fought": {
@@ -3299,7 +3335,7 @@ export class Game {
         const seat = this.initiative;
         const p = this.players[seat];
         this.turnOver(p, c.card);
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         const creed = this.trove?.creed;
         if (creed && c.card.faithful && c.card.suit !== creed.side) {
           creed.side = c.card.suit as Side;
@@ -3329,7 +3365,7 @@ export class Game {
         this.stack.pop();
         const p = this.players[seat];
         this.turnOver(p, c.card);
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         const lead = this.lead!;
         this.played.push({ seat, card: c.card, up: c.mode !== "copy" });
         if (c.mode !== "copy") this.seen.push(c.card);
@@ -3363,7 +3399,7 @@ export class Game {
           this.log?.(`${seat} reveals ${label(c.card)}`);
           return this.seizes(seat);
         }
-        this.players[seat].hand = this.players[seat].hand.filter((x) => !same(x, c.card!));
+        this.players[seat].hand = without(this.players[seat].hand, c.card);
         this.played.push({ seat, card: c.card, up: false });
         return this.seizes(seat);
       }
@@ -3489,7 +3525,7 @@ export class Game {
         h.n--;
         if (h.n <= 0) this.stack.pop();
         if (h.on === "attacker") this.hit(system, attacker, c.target, defender, h.self);
-        else this.hit(system, c.vault ? this.n : defender, c.target, attacker);
+        else this.hit(system, c.vault ? this.n : defender, c.target, attacker, undefined, c.slot);
         return;
       }
       case "steal":
@@ -3597,14 +3633,14 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const [p, o] = [this.players[seat], this.players[c.seat]];
-        p.hand = [...p.hand.filter((x) => !same(x, c.give)), c.take];
-        o.hand = [...o.hand.filter((x) => !same(x, c.take)), c.give];
+        p.hand = [...without(p.hand, c.give), c.take];
+        o.hand = [...without(o.hand, c.take), c.give];
         return;
       }
       case "toss": {
         const toss = t as Extract<Task, { t: "toss" }>;
         const p = this.players[toss.seat];
-        p.hand = p.hand.filter((x) => !same(x, c.card));
+        p.hand = without(p.hand, c.card);
         if (!c.card.mandate) (this.discard.push(c.card), toss.tossed++);
         toss.k++;
         return;
@@ -3911,14 +3947,13 @@ export class Game {
         const b = this.buildings[c.system][c.slot]!;
         const city = b.kind === "starport";
         this.replaced(c.system, c.slot);
-        p.cities += city ? -1 : 1;
         p.starports += city ? 1 : -1;
         b.kind = city ? "city" : "starport";
         this.log?.(`${seat} prunes ${name(c.system)} into a ${b.kind}`);
-        return this.fit(seat);
+        return this.rehome(seat, city ? -1 : 1);
       }
       case "rifles": {
-        const dice = Math.min(6, this.shots(seat, c.system));
+        const dice = c.dice ?? Math.min(6, this.shots(seat, c.system));
         let hits = 0;
         for (let i = dice; i > 0; i--) hits += DICE.skirmish[this.die("skirmish")].hit;
         this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hits`);
@@ -4189,7 +4224,7 @@ export class Game {
       return;
     }
     if (b.owner !== seat) {
-      this.hit(s, b.owner, `damaged ${b.kind}`, seat);
+      this.hit(s, b.owner, `damaged ${b.kind}`, seat, undefined, i);
       return b;
     }
     this.log?.(`${seat} destroys ${seat}'s ${b.kind} at ${name(s)}`);
@@ -4223,6 +4258,11 @@ export class Game {
   moves(seat: number, from: number, fresh: number, damaged: number, out: Choice[]) {
     const most = this.is(seat, "LEAD05") ? 2 : Infinity;
     for (const to of this.adj[from]) for (let i = 0; i <= fresh; i++) for (let j = 0; j <= damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from, to, fresh: i, damaged: j });
+  }
+  /** Fire Rifles from `s`, with every die, then with fewer. */
+  fires(seat: number, s: number, target: number, defender: number, out: Choice[]) {
+    out.push({ kind: "rifles", system: s, target, defender });
+    for (let dice = 1; dice < Math.min(6, this.shots(seat, s)); dice++) out.push({ kind: "rifles", system: s, target, defender, dice });
   }
   /** Galactic Rifles' dice from `s`. */
   shots(seat: number, s: number) {
@@ -4507,6 +4547,11 @@ const alike = (a: Choice, b: Choice) =>
 const asked = (c: Card, by: { suit?: Suit; number?: number }) => (by.suit === "zeal" ? !!c.faithful : c.suit === by.suit) || c.number === by.number;
 
 export const same = (a: Card, b: Card) => a.suit === b.suit && a.number === b.number;
+/** `hand` less one `card`. Farseers can give a player a second Mandate. */
+const without = (hand: Card[], card: Card) => {
+  const i = hand.findIndex((x) => same(x, card));
+  return i < 0 ? hand : hand.toSpliced(i, 1);
+};
 
 function seatOf(t: Task, g: Game): number {
   if ("seat" in t) return t.seat;

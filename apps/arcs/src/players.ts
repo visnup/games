@@ -455,7 +455,7 @@ export const STEPS = {
    */
   fence(g, d) {
     return best(d, "prelude", (c) => {
-      if (c.card !== "BC24" || c.empty) return null;
+      if (c.card !== "BC24" || wasted(g, c)) return null;
       const a = AMBITION[g.loot(d.seat, c.slot!)!];
       return a && declared(g).includes(a) ? null : 1;
     });
@@ -923,7 +923,11 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
 export const ledger: { on: ((g: Game, d: Decision, i: number, by: string) => void) | null } = { on: null };
 
 /** Whether `c` discards a Guild card or spends a resource with no effect, or turns down the action a resource was spent for. */
-export const wasted = (g: Game, c: Choice) => ((c.kind === "prelude" || c.kind === "spend") && !!c.empty) || (c.kind === "stop" && g.stack.at(-1)?.t === "free");
+export const wasted = (g: Game, c: Choice) =>
+  ((c.kind === "prelude" || c.kind === "spend") && !!c.empty) ||
+  (c.kind === "stop" && g.stack.at(-1)?.t === "free") ||
+  // Relic Fence for a Relic, or with none to gain
+  (c.kind === "prelude" && c.card === "BC24" && (!g.supply.relic || g.loot(g.turn!.seat, c.slot!) === "relic"));
 
 /** The steps in the order the default tries them. */
 export const NAMES = Object.keys(STEPS) as StepName[];

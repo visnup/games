@@ -397,7 +397,7 @@ test("SP03 Spies: seizing the initiative may expose one Rival's Spies on your ca
   g.seized = null;
   turn(g, 1);
   g.seizes(1);
-  assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "expose", of: 0 }, { kind: "expose", of: 2 }]);
+  assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "expose", of: 2 }, { kind: "expose", of: 0 }]);
   rigged(g, HIT, MISS);
   pick(g, "expose", (c) => c.of === 0);
   g.decision();

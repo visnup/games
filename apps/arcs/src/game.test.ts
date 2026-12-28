@@ -923,7 +923,11 @@ test("Relic Fence: once a turn, discard a resource for a Relic", () => {
   g.players[0].slots = ["fuel", "relic", null, null, null, null];
   prelude(g, 0);
   const fence = g.decision()!.options.filter((c) => c.kind === "prelude");
-  assert.deepEqual(fence, [{ kind: "prelude", card: "BC24", slot: 0 }]);
+  // "you may discard 1 resource": a Relic too, by the ruling of 2026-12-28
+  assert.deepEqual(fence, [
+    { kind: "prelude", card: "BC24", slot: 0 },
+    { kind: "prelude", card: "BC24", slot: 1 },
+  ]);
   g.apply(fence[0]);
   assert.deepEqual(g.players[0].slots.slice(0, 2), ["relic", "relic"]);
   assert.ok(!g.decision()!.options.some((c) => c.kind === "prelude"));

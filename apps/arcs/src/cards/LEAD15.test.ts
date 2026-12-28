@@ -53,5 +53,6 @@ test("Agitator Irregular: hits follow the Weapon count and only 1 Weapon is disc
   // "1 hit per Weapon icon you have ... then you discard 1 Weapon resource you have"
   const { g, x } = intercepted(2, 1, 1);
   assert.equal(g.ships(x, 0), 0, "2 Weapons deal 2 hits and destroy the lone ship, though 1 fresh defender would deal 1");
+  g.apply(g.decision()!.options[0]);
   assert.equal(g.weapons(g.players[1]), 1);
 });

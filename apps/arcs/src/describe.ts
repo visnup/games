@@ -7,7 +7,7 @@ import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
-import { cluster, id, RESOURCES, TYPE, VOID } from "./map.ts";
+import { SLOTS, cluster, id, RESOURCES, TYPE, VOID } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". */
 export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
@@ -156,6 +156,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   creed: ["Flip the Doctrine to a side", ""],
   stoke: ["Place a Seizing card", ""],
   tithe: ["Discard a resource", ""],
+  disarm: ["Irregular: discard a Weapon", ""],
   inquire: ["Prescient: ask for a card?", "Ask for nothing"],
   yield: (t, _, who) => [`Give ${who(t.to)} a card`, ""],
   return: (t, _, who) => [`Give ${who(t.to)} any card`, ""],
@@ -630,6 +631,13 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       return c.now ? "Flip the Outlaw titles, then resolve the Council" : "Resolve the Council, then flip the Outlaw titles";
     case "hit": {
       if (c.vault || (g.battle && g.stack.at(-1)?.t === "hits" && (g.stack.at(-1) as { on?: string }).on !== "attacker" && g.ownerless(g.battle.defender))) return `Hit a ${c.target.replace("city", "Vault")}`;
+      const twins = g.battle && c.target.match(/city|starport/) ? g.stack.at(-1) && g.aims(g.battle.system, g.battle.defender).filter((x) => x.target === c.target) : undefined;
+      if (twins && twins.length > 1) {
+        const { system } = g.battle!;
+        const slot = c.slot ?? g.buildings[system].findIndex((b) => b?.owner === g.battle!.defender && c.target === `${b.damaged ? "damaged " : ""}${b.kind}`);
+        const mine = slot >= SLOTS[system] ? "the Cloud City" : `the ${c.target} ${g.turn?.taxed.includes(`${system}.${slot}`) ? "taxed" : "not taxed"} this turn`;
+        return `Hit ${mine}${slot >= SLOTS[system] && c.target.startsWith("damaged") ? ", damaged" : ""}`;
+      }
       const up = c.target.match(/^(judged )?flagship (\d)$/);
       return up ? `Hit the ${UPGRADES[+up[2]]} on ${up[1] ? "the Judge's" : "the"} Flagship` : TARGETS[c.target] ? `Hit a ${TARGETS[c.target]}` : `Hit a ${c.target} piece`;
     }
@@ -703,7 +711,11 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       ]
         .filter(Boolean)
         .join(" ");
-      const cost = LIGHTS.includes(c.card) ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}` : c.card === "BC24" && c.slot !== undefined ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}` : "";
+      const cost = LIGHTS.includes(c.card)
+        ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}`
+        : c.card === "BC24" && c.slot !== undefined
+          ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}${g.supply.relic ? "" : " to gain nothing"}`
+          : "";
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
     }
     case "fetch":
@@ -839,7 +851,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "prune":
       return `Prune my ${g.buildings[c.system][c.slot]?.kind} at ${at(c.system)}`;
     case "rifles":
-      return `Fire rifles from ${at(c.system)} at ${whom(c.defender)} in ${at(c.target)}`;
+      return `Fire rifles from ${at(c.system)} at ${whom(c.defender)} in ${at(c.target)}${c.dice ? ` with ${c.dice} ${c.dice === 1 ? "die" : "dice"}` : ""}`;
     case "torpedo": {
       const faces = c.raid ? ["intercept key key", "self key", "self building", "", "building key", "intercept"] : ["intercept hit", "self hit hit", "self hit", "", "hit hit", "blank"];
       const rerolls = c.dice.flatMap((k, f) => (k ? [`${k} ${faces[f]}`] : []));

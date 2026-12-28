@@ -2437,10 +2437,7 @@ export class Campaign extends Game {
     } else if (k === SHIP) p.ships += count;
     else if (k === AGENT) p.agents += count;
     else if (k === STARPORT) p.starports += count;
-    else {
-      p.cities += count;
-      this.fit(owner);
-    }
+    else this.rehome(owner, count);
   }
   /** War's Imperial Action: a Weapon from the supply, or from the Trust once it's empty. */
   arm(seat: number) {
@@ -2523,7 +2520,7 @@ export class Campaign extends Game {
     if (held.length === 1) this.devour(owner, held[0].owner, held[0].k);
     else if (held.length) this.stack.push({ t: "eat", seat: by, owner });
   }
-  hit(s: number, owner: number, target: Target, by: number, self?: true) {
+  hit(s: number, owner: number, target: Target, by: number, self?: true, slot?: number) {
     // Warden's Levy: its ships take an attacking Warden's hits first, fresh ones first, and destroyed ones return to their Vassal
     if (this.battle?.attacker === owner && owner < this.n && this.knows(owner, "F1612")) {
       const fresh = this.levy.findIndex((k, o) => (k ?? 0) > (this.scarred[o] ?? 0));
@@ -2596,7 +2593,7 @@ export class Campaign extends Game {
     }
     const kind = target.endsWith("city") ? "city" : "starport";
     const damaged = target.startsWith("damaged");
-    const i = this.buildings[s].findIndex((b) => b?.owner === owner && b.kind === kind && b.damaged === damaged);
+    const i = slot ?? this.buildings[s].findIndex((b) => b?.owner === owner && b.kind === kind && b.damaged === damaged);
     if (!damaged) {
       this.buildings[s][i]!.damaged = true;
       return;
@@ -2612,7 +2609,7 @@ export class Campaign extends Game {
     if (this.battle) {
       if (this.cadre(s)) (this.battle.beside ??= [])[this.battle.razed.length] = true;
       this.battle.razed.push(types);
-    } else types.forEach((r, j) => this.outrage(by, r, j ? null : owner));
+    } else this.fall(by, types, owner);
   }
   /** Places up to `k` Blight in `s`. An empty supply takes it from the player with the most Blight Trophies. */
   infest(s: number, k: number, damaged: boolean) {
@@ -2801,8 +2798,7 @@ export class Campaign extends Game {
         // Galactic Rifles: a battle's defenders, under the Truce Law, the Twisted Passage, the Armistice, Feast Day and Ceasefires
         if (p.lore.includes("L02")) {
           for (let s = 0; s < this.fresh.length; s++)
-            if (this.fresh[s][seat] && s !== TWISTED)
-              for (const target of this.adj[s]) if (target !== TWISTED) for (const defender of this.targets(seat, target)) out.push({ kind: "rifles", system: s, target, defender });
+            if (this.fresh[s][seat] && s !== TWISTED) for (const target of this.adj[s]) if (target !== TWISTED) for (const defender of this.targets(seat, target)) this.fires(seat, s, target, defender, out);
         }
         // Court Enforcers' Abduct counts every Weapon the player has
         if (this.has(p, "BC14")) {
@@ -3930,6 +3926,7 @@ export class Campaign extends Game {
         const b = this.battle!;
         const s = b.system;
         const targets: Target[] = [];
+        let aims: Of<"hit">[] = [];
         const ships = (seat: number, fleet: boolean | undefined, judged?: boolean) => {
           if (this.loose(s, seat) > 0) targets.push("fresh");
           if (this.damaged[s][seat]) targets.push("damaged");
@@ -3950,18 +3947,15 @@ export class Campaign extends Game {
         } else {
           if (t.on === "ships") ships(b.defender, b.guard);
           if (!targets.length) {
-            for (const x of this.buildings[s]) {
-              if (x?.owner !== b.defender) continue;
-              const target: Target = x.damaged ? `damaged ${x.kind}` : x.kind;
-              if (!targets.includes(target)) targets.push(target);
-            }
+            aims = this.aims(s, b.defender);
             board(b.defender);
             if (this.bunkers.includes(s) && this.fate[b.defender] === "F18") targets.push("bunker");
             if (this.banners.includes(s) && b.defender === this.herald) targets.push("banner");
             if (b.defender === this.F && this.cadre(s)) targets.push("cadre");
           }
         }
-        return targets.length ? targets.map((target) => ({ kind: "hit", target })) : null;
+        const out = [...aims, ...targets.map((target): Of<"hit"> => ({ kind: "hit", target }))];
+        return out.length ? out : null;
       }
       case "raid": {
         const b = this.battle!;
