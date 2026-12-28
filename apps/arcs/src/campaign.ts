@@ -8535,7 +8535,8 @@ export class Campaign extends Game {
     this.flagship.forEach((f, seat) => {
       for (const row of f ? [f.armor, f.upgrades] : [])
         row.forEach((x, i) => {
-          if (!x?.damaged) return;
+          // an Upgrade with Armor cannot be destroyed (rule 20.3)
+          if (!x?.damaged || (row === f!.upgrades && f!.armor[i])) return;
           row[i] = null;
           this.restore(seat, PIECE[x.kind]);
         });

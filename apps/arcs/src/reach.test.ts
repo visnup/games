@@ -332,3 +332,13 @@ test("Railgun Arrays: a Regent's Imperial ships still collect dice when its hit 
   const dice = g.decision()!.options.map((c) => (c.kind === "battle" ? c.assault + c.skirmish + c.raid : 0));
   assert.equal(Math.max(...dice), 2);
 });
+
+test("20.3 Armor protects its Upgrade at the Intermission", () => {
+  // "While an Upgrade has Armor, the Upgrade cannot be hit or destroyed."
+  const { g } = begin(["F2", "F3", "F6"]);
+  const piece = (damaged: boolean) => ({ kind: "city" as const, damaged });
+  const system = g.fresh.findIndex((r) => r[0] > 0);
+  g.flagship[0] = { system, upgrades: [piece(true), piece(true), null, null, null, null], armor: [piece(false), null, null, null, null, null] };
+  g.intermission();
+  assert.deepEqual([g.flagship[0]!.upgrades.slice(0, 2), g.flagship[0]!.armor[0]], [[piece(true), null], piece(false)]);
+});
