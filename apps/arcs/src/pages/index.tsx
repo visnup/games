@@ -75,20 +75,21 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
         const last = here.at(-1);
         return (
           <li key={table} className="-mx-2 grid grid-cols-[1fr_auto] gap-x-3 px-2 hover:bg-white/10">
-            <Link href={`/${table}`} className={`${remove ? "" : "col-span-full"} grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2.5`}>
-              <span className="truncate text-sm font-semibold">{table}</span>
+            <Link href={`/${table}`} className={`${remove ? "" : "col-span-full"} grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2`}>
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <span className="max-w-full truncate text-sm font-semibold">{table}</span>
+                <span className="opacity-75">{company}</span>
+              </span>
               <span className={`text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
-              <span className="opacity-75">{[kind, company].filter(Boolean).join(" · ")}</span>
+              <span className="-mx-1.5 flex flex-wrap items-baseline gap-1">
+                <span className="px-1.5 opacity-75">{kind}</span>
+                {options?.map((o) => (
+                  <span key={o} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-2xs text-white/75">
+                    {o}
+                  </span>
+                ))}
+              </span>
               <span className="text-right whitespace-nowrap opacity-50">{[time, new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })].filter(Boolean).join(" · ")}</span>
-              {!!options?.length && (
-                <span className="col-span-full -mx-1.5 mt-1 flex flex-wrap gap-1">
-                  {options.map((o) => (
-                    <span key={o} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-2xs text-white/75">
-                      {o}
-                    </span>
-                  ))}
-                </span>
-              )}
             </Link>
             {remove && (
               <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">
