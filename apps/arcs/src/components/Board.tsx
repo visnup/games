@@ -1636,7 +1636,7 @@ const CITIES = [2, 3, 4.5, 6, 7];
 /** A decision's spend options by board slot, where a slot has exactly one. */
 function spends(d: Decision) {
   const by = Object.groupBy(
-    d.options.flatMap((c, i) => (c.kind === "spend" && c.slot < 6 ? [{ slot: c.slot, i }] : [])),
+    d.options.flatMap((c, i) => (c.kind === "spend" && c.slot < 6 && !c.empty ? [{ slot: c.slot, i }] : [])),
     (o) => o.slot,
   );
   return Object.values(by).flatMap((os) => (os!.length === 1 ? os! : []));

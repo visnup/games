@@ -86,7 +86,7 @@ The Leaders & Lore pack's cards follow these FAQ answers:
 
 - Overseer: Ruthless works once a turn, on a tax or a build. The hit and its Outrage come before the action again. The action again needs no pip, and it may yield nothing.
 - Corsair: Tricky rerolls once.
-- Noble: Connected triggers again on Populist Demands' declaration. Farseers drawn by Connected doesn't trigger on that declaration.
+- Noble: Connected triggers again on Populist Demands' declaration. No card drawn by Connected triggers on that declaration.
 - Shaper: Mythic may place a Cartel's resource. The Shaper catapults from any gate, a gate with a Gate Ports starport too.
 - Quartermaster: Resilient counts starports after the battle.
 - Raider Exosuits sets no limit against a defender with no buildings anywhere. Against Pirate Fleet's boarding, the attacker uses one or the other.
@@ -402,7 +402,7 @@ The engine departs from the judge on two:
 - Bliss Monger skips one Outrage. Its player still ransacks (rule 7.7.4). A second city destroyed in the same battle provokes Outrage.
 - Brainwasher replaces any Rival city on the map. A damaged one stays damaged (rule 22.3.5: "Replacing a piece does not destroy it"). It gives no Trophy and no Outrage.
 - Tax Riots and Starport Strikes, revealed, damage every city or starport. A damaged one goes home. The Court dealt at setup reveals nothing.
-- Tax Riots, secured, taxes every Loyal city or none, and skips the ones already taxed this turn. Starport Strikes' builds share the limit of 1 ship a starport each turn.
+- Tax Riots, secured, taxes every Loyal city or none, and skips the ones already taxed this turn without Warlord's Cruelty. Starport Strikes' builds share the limit of 1 ship a starport each turn.
 
 **Ambitions**
 
@@ -817,6 +817,20 @@ Two judges agree on these too:
 - **Admin Union** can't take an Event card.
 - **Rogue Admirals.** A Regent's ships lost to the Empire return to their supply. 14.4.1.1 gives the First Regent only "pieces of the Outlaw".
 - **Annex** works for a player with a Flagship. 20.2.2 bars only building.
+
+From the audits of the base game, leaders, lore and the second Court deck, 2026-12-28. Both judges agree unless a line says otherwise:
+
+- **The last pass** still hands the initiative on, and then the chapter ends. "When you pass the initiative, give the initiative marker to the next clockwise player who has any cards in their hand" (5.1.2). So that player leads the next chapter and wins ties. HRF leaves the marker with the last player to pass.
+- **Spending a resource with no effect** is allowed in the Prelude, an Outraged one included (FAQ on 9.1). A spent resource's action is optional: 9.1 says "to optionally use their actions".
+- **A steal outside battle** takes any copy of the resource. The thief picks between slots that cost a raid different keys.
+- **Guild Struggle in a Ransack.** The card it steals survives the battle's later Outrage. The FAQ on 7.7.4 covers "anything I take from Ransacking the Court".
+- **Generous** is a cost the Feastbringer pays before the declaration. So a card they give does nothing for it: no Farseers, and no Secret Order.
+- **Connected.** No card it draws works on the declaration that drew it. The same goes for a card Seeker draws.
+- **Noble with Parade-Masters** scores second place's Power too. _Proud_ asks only for first place with no tie.
+- **Gate Ports** captures from the player whose color the ships are. Imperial ships are nobody's, so moving them alone gives up no agent.
+- **Tax Riots in the Court.** A player short of agents taxes as many Loyal cities as they have agents, and picks which. That matters for the Imperator's Empire Builder.
+- **Warlord's Cruelty and Tax Riots, secured.** It taxes a city again. The judges split. The one who said no found that Warlord's Cruelty would then never do anything.
+- **Seeker declared with the lead card.** The card it secures works in that turn's Prelude. The judges split. The FAQ on turn order puts declaring before the Prelude. The engine follows that.
 
 The judges left these open, and the user hasn't ruled on them:
 

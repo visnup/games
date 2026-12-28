@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Choice, Game, Of } from "./game.ts";
+import { RAID } from "./game.ts";
+import { VAULTS_COURT } from "./vaults.ts";
 import { describe } from "./describe.ts";
-import { blank, dice, give, kinds, learns, s, turn } from "./test.ts";
+import { blank, card, court, dice, give, kinds, leads, learns, prelude, s, turn } from "./test.ts";
 
 // Two lore cards, or a lore card and a Guild card, that touch the same action.
 
@@ -222,4 +224,162 @@ test("L19 Empath's Vision after Skirmishers: it rerolls the dice as they left th
   g.rng = dice(0, 0); // 2 hits
   g.apply({ kind: "reroll", hits: 0, blanks: 2 });
   assert.ok(g.decision()!.options.some((c) => c.kind === "reroll" && c.hits === 2 && c.blanks === 0));
+});
+
+test("5.1.2 the last player to pass hands the initiative on, and then the chapter ends", () => {
+  // "When you pass the initiative, give the initiative marker to the next clockwise player who has any cards in their hand"
+  const g = blank(3);
+  g.players.forEach((p) => (p.hand = [card("aggression", 2)]));
+  g.stack = [{ t: "lead" }];
+  for (let k = 0; k < 3; k++) {
+    g.decision();
+    g.apply({ kind: "pass" });
+  }
+  assert.deepEqual([g.initiative, g.stack.at(-1)!.t], [0, "endChapter"]);
+});
+
+test("BC20 Silver-Tongues: the thief picks which of two Relics, by the keys they cost to raid", () => {
+  const g = blank(3);
+  g.players[1].slots = ["relic", "relic", "relic", null, null, null];
+  const steals = g.options({ t: "rob", seat: 0, what: "relic", n: 1, optional: false })!;
+  assert.deepEqual(
+    steals.map((c) => c.kind === "steal" && c.slot),
+    [0, 1].concat(RAID[1] === RAID[2] ? [] : [2]),
+  );
+});
+
+test("BC30 Guild Struggle: a card stolen by ransacking it survives the battle's next Outrage", () => {
+  // FAQ on 7.7.4: nothing "I take from Ransacking the Court" is discarded
+  const g = blank(3);
+  give(g, 1, "BC23");
+  g.battle = { attacker: 0, defender: 1, system: x, kept: ["BC30"], razed: [] } as never;
+  g.stack = [{ t: "rob", seat: 0, what: "guild", n: 1, optional: true }];
+  g.apply({ kind: "take", from: 1, card: 0 });
+  g.outrage(0, court("BC23").suit!, null);
+  assert.deepEqual(
+    g.players[0].guild.map((c) => c.id),
+    ["BC23"],
+  );
+});
+
+test("LEAD10 Overseer: Ruthless repeats with the same starport, and picks between a fresh and a damaged one", () => {
+  // "you may hit the building to take that action again with it"
+  const g = blank(3);
+  leads(g, 0, "LEAD10");
+  g.buildings[y] = [
+    { owner: 0, kind: "starport", damaged: true },
+    { owner: 0, kind: "starport", damaged: false },
+  ];
+  turn(g, 0, "construction");
+  act(g, { kind: "build", system: y, piece: "ship" });
+  const yards = g.decision()!.options.flatMap((c) => (c.kind === "build" ? [c.yard] : []));
+  assert.deepEqual(yards, [0, 1]);
+  g.apply(g.decision()!.options[2]);
+  assert.deepEqual([g.buildings[y].map((b) => b?.damaged), g.fresh[y][0] + g.damaged[y][0], ships(g, y)], [[true, true], 2, true]);
+});
+
+test("LEAD10 Overseer with L11 Gate Stations: Ruthless may take another of the gate city's types", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD10");
+  learns(g, 0, "L11");
+  const gate = s("1.0");
+  g.buildings[gate] = [{ owner: 0, kind: "city", damaged: false }];
+  g.gateTypes = () => ["weapon", "fuel"];
+  turn(g, 0);
+  act(g, { kind: "tax", system: gate, slot: 0, as: "weapon" });
+  assert.deepEqual(
+    g.decision()!.options.map((c) => c.kind === "tax" && c.as),
+    [false, "weapon", "fuel"],
+  );
+});
+
+test("LEAD12 Noble: a card Connected draws misses the declaration that drew it", () => {
+  // the Noble's FAQ on Farseers: it "does not see the timing window to then trigger"
+  const g = blank(3);
+  g.vaults = true;
+  leads(g, 0, "LEAD12");
+  give(g, 0, "BC01");
+  g.courtDeck = [VAULTS_COURT.find((c) => c.id === "KC21")!, ...g.courtDeck];
+  turn(g, 0);
+  g.stack = [];
+  g.declare(0, "tycoon");
+  assert.ok(g.players[0].guild.some((c) => c.id === "KC21"));
+  const when = g.stack.find((t) => t.t === "when")!;
+  assert.equal(g.options(when), null);
+});
+
+test("LEAD07 Feastbringer: Generous's card is gone before it can do anything for the declaration", () => {
+  // the Feastbringer's FAQ calls the gift "a mandatory cost"
+  const g = blank(3);
+  leads(g, 0, "LEAD07");
+  give(g, 0, "BC17");
+  g.players.forEach((p) => (p.hand = [card("aggression", 2)]));
+  g.stack = [];
+  g.declare(0, "tycoon");
+  g.decision();
+  if (g.stack.at(-1)?.t === "give") g.apply(g.decision()!.options[0]);
+  assert.equal(g.options({ t: "farseers", seat: 0 }), null);
+
+  const h = blank(3);
+  leads(h, 0, "LEAD07");
+  give(h, 0, "BC18");
+  h.leadNumber = 4;
+  h.stack = [{ t: "give", seat: 0, spared: true }];
+  h.apply({ kind: "give", card: 0, to: 1 });
+  assert.equal(h.leadNumber, 0);
+});
+
+test("LEAD06 Warrior with L16 Force Beams: a Guide before a Copy's battle must leave one", () => {
+  // the Warrior's FAQ: "You must perform a legal Battle action after moving"
+  const g = blank(3);
+  leads(g, 0, "LEAD06");
+  learns(g, 0, "L16");
+  g.buildings[x][0] = { owner: 0, kind: "starport", damaged: false };
+  g.fresh[x] = [1, 1, 0];
+  turn(g, 0, "aggression", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "first", action: "move" });
+  const guide = g.decision()!.options.find((c) => c.kind === "guide")!;
+  g.apply(guide);
+  for (;;) {
+    const d = g.decision()!;
+    if (g.stack.at(-1)!.t !== "guide") {
+      assert.ok(d.options.every((c) => c.kind === "battle"));
+      break;
+    }
+    // the most ships it offers
+    g.apply(d.options.at(-1)!);
+  }
+});
+
+test("L23 Warlord's Cruelty: KC28 Tax Riots may tax a city again", () => {
+  // "you may tax cities that you already taxed this turn"
+  const g = blank(3);
+  learns(g, 0, "L23");
+  g.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0);
+  g.turn!.taxed = [`${x}.0`];
+  assert.equal(g.dues(0).length, 0);
+  g.markers[0].box = "warlord";
+  assert.equal(g.dues(0).length, 1);
+});
+
+test("9.1 a resource can be spent with no effect, and its action is optional", () => {
+  // FAQ on 9.1: "Can I spend resources in my Prelude without effect? Yes, even if you have Outrage of the resource types."
+  const g = blank(3);
+  g.fresh[x] = [1, 0, 0];
+  g.players[0].slots = ["psionic", "fuel", null, null, null, null];
+  g.players[0].outrage = ["psionic"];
+  prelude(g, 0);
+  const spends = g.decision()!.options.filter((c) => c.kind === "spend");
+  assert.deepEqual(spends, [
+    { kind: "spend", slot: 0, as: "psionic", empty: true },
+    { kind: "spend", slot: 1, as: "fuel" },
+  ]);
+  g.apply(spends[0]);
+  assert.deepEqual([g.players[0].slots[0], g.turn!.spent], [null, ["psionic"]]);
+  g.decision();
+  g.apply(spends[1]);
+  assert.equal(g.decision()!.options[0].kind, "stop");
 });

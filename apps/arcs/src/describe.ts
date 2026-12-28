@@ -159,6 +159,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   inquire: ["Prescient: ask for a card?", "Ask for nothing"],
   yield: (t, _, who) => [`Give ${who(t.to)} a card`, ""],
   return: (t, _, who) => [`Give ${who(t.to)} any card`, ""],
+  free: ["Take the action?", "Take no action"],
   extra: ["Another action?", "Take no more actions"],
   catapult: (t, g) => ["Keep moving?", `Stop at ${place(t.at, g)}`],
   sprint: ["Sprinter Drives", "Move no more ships"],
@@ -608,6 +609,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "spend": {
       const r = k && c.slot >= WELL ? (c.slot === WELL || c.slot === SYMPATHY ? "psionic" : c.slot >= VAULT ? k.vault[c.slot - VAULT] : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
       const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : onCard(c.slot);
+      if (c.empty) return `Spend ${r}${from} with no effect`;
       return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
     case "done":
@@ -681,7 +683,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (c.clear) return `Discard ${cardTitle(c.card)} to clear my Outrage`;
       if (c.ambition) return `Use ${cardTitle(c.card)} to declare ${c.ambition}`;
       if (c.card === "L24") return `Spend ${trophy(g, c.slot!, c.target!, whom)} to influence`;
-      if (c.card === "L25") return `Spend a Captive of ${whom(c.target!)} to secure`;
+      if (c.card === "L25") return `Spend ${captive(c.target!, c.slot === SHIP, whom)} to secure`;
       const by = (x: Game["played"][number]) => (x.up || x.seat === seat ? cardName(x.card) : `${who(x.seat)}'s face-down card`);
       const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${courtTitle(g, g.court[c.target].card)}` : `by ${by(g.played[c.target])}`;
       const what = [
@@ -780,7 +782,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "trade":
       return `Trade ${c.give}${onCard(c.pay)} at ${at(c.system)}${c.from === undefined ? "" : ` for the ${c.as ?? g.planet(c.system)}${onCard(c.from)}`}`;
     case "reroll":
-      if (g.stack.at(-1)?.t === "unearthed") return "Reroll the die";
+      if (["unearthed", "seed", "anger"].includes(g.stack.at(-1)?.t ?? "")) return "Reroll the die";
       return c.hits || c.blanks ? `Reroll ${c.hits} hits and ${c.blanks} blanks` : "Don't reroll";
     case "unearth":
       return `Unearth ${g.feature!.row!.length ? "an artifact" : "nothing"} at ${at(c.system)}`;
@@ -1259,8 +1261,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "eat":
       return `Scrap ${who(c.of)}'s Captive`;
     case "stow": {
-      const t = g.stack.at(-1) as { r?: string; to?: string };
-      return c.card ? `Place the ${t.r} on the ${t.to === "hoard" ? "Pirate Hoard" : t.to === "well" ? "Well of Empathy" : "Arsenal Keepers"}` : `Keep the ${t.r} in my slots`;
+      const t = g.stack.at(-1) as { r?: string; to?: string; trust?: true };
+      return c.card ? `Place the ${t.r} on the ${t.to === "hoard" ? "Pirate Hoard" : t.to === "well" ? "Well of Empathy" : "Arsenal Keepers"}` : `Keep the ${t.r} in ${t.trust ? "the Imperial Trust" : "my slots"}`;
     }
     case "extort": {
       const r = (g.stack.at(-1) as { r?: string }).r;

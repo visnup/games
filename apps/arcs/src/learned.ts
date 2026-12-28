@@ -3,7 +3,7 @@ import { AMBITIONS, type Card, declarable, DECK, SUITS } from "./cards.ts";
 import { type Choice, type Decision, type Game, type Policy } from "./game.ts";
 import { COURT } from "./court.ts";
 import { isGate, RESOURCES, SLOTS } from "./map.ts";
-import { creative, defaultPolicy, expansionist, inverted, prize, rigid, want } from "./players.ts";
+import { creative, defaultPolicy, expansionist, inverted, prize, rigid, want, wasted } from "./players.ts";
 
 /** The card decisions: leading, following and seizing. The learned player makes only these. */
 const CARDS = new Set<Choice["kind"]>(["lead", "pass", "play", "seize"]);
@@ -102,7 +102,7 @@ export function candidates(g: Game, d: Decision, pick: number, assault = false):
   const out: number[] = [];
   d.options.forEach((c, i) => {
     if (i !== pick) {
-      if (c.kind === "prelude" && c.empty) return;
+      if (wasted(g, c)) return;
       if (c.kind === "move") {
         const f = g.fresh[c.from][d.seat];
         const everything = c.fresh === f && c.damaged === g.ships(c.from, d.seat) - f;

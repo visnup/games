@@ -2823,8 +2823,8 @@ test("Act II Resolutions: the cards a completed or failed objective adds, and wh
     assert.deepEqual(g.options(g.stack[0]), [{ kind: "stop" }, { kind: "stash", r: "fuel" }, { kind: "stash", r: "relic" }, { kind: "spend", slot: HOARD, as: "fuel" }, { kind: "spend", slot: HOARD + 2, as: "relic" }]);
     g.apply({ kind: "spend", slot: HOARD, as: "fuel" });
     assert.equal(g.stack.at(-1)!.t, "free");
-    assert.ok(g.decision()!.options.every((o) => o.kind === "move"));
-    g.apply(g.decision()!.options[0]);
+    assert.ok(g.decision()!.options.every((o) => o.kind === "move" || o.kind === "stop"));
+    g.apply(g.decision()!.options[1]);
     while (g.stack.at(-1)!.t !== "stash") g.apply(g.decision()!.options[0]);
     assert.deepEqual(g.hoard, ["fuel", "relic"]);
     g.apply({ kind: "stash", r: "relic" });

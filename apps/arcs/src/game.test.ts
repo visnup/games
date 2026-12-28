@@ -935,6 +935,8 @@ test("no Prelude actions on a card secured in the same Prelude", () => {
   g.players[0].slots = ["relic", null, null, null, null, null];
   prelude(g, 0, "construction", 1);
   g.apply({ kind: "spend", slot: 0, as: "relic" });
+  // taking the action is optional (9.1: "to optionally use their actions")
+  g.apply(g.decision()!.options.find((c) => c.kind === "secure")!);
   const d = g.decision()!;
   assert.deepEqual(ids(g.players[0]), ["BC23"]);
   assert.ok(!d.options.some((c) => c.kind === "prelude"));

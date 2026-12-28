@@ -152,14 +152,14 @@ export type Choice =
   | { kind: "seize"; card: Card | null; /** Crafty: the card stays in hand. */ reveal?: true }
   | { kind: "mulligan"; redraw: boolean }
   | { kind: "tax"; system: number; slot: number; as?: Resource; loyal?: true }
-  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; slot?: number; flagship?: true; judged?: true }
+  | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; slot?: number; flagship?: true; judged?: true; /** Ruthless: the slot of the starport that built. */ yard?: number }
   | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" | "cadre" }
   | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true; cadre?: true }
   | { kind: "influence"; card: number }
   // `instead`: Pragmatic Politics' other card, by index, or -1 for the top of the Court deck, which `card` can be too
   | { kind: "secure"; card: number; instead?: number }
-  | { kind: "spend"; slot: number; as: Resource; /** Corrupt Politics: the Court card it secures. */ card?: number }
+  | { kind: "spend"; slot: number; as: Resource; /** With no effect. */ empty?: true; /** Corrupt Politics: the Court card it secures. */ card?: number }
   | { kind: "done" }
   | { kind: "stop" }
   | { kind: "hit"; target: Target; /** A Vault, beside the defender's own pieces. */ vault?: true }
@@ -265,7 +265,7 @@ export type Task =
   | { t: "seize"; seat: number }
   | { t: "turn"; seat: number; card: Card; suit: Suit; pips: number; mode: Turn["mode"]; secured?: string[] }
   | { t: "act"; seat: number }
-  | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean; /** Only the standard actions, for the Machine. */ bare?: true }
+  | { t: "free"; seat: number; allowed: readonly Action[]; paired?: boolean; /** A spent resource's action, which is optional (9.1). */ may?: true; /** Only the standard actions, for the Machine. */ bare?: true }
   | {
       t: "catapult";
       seat: number;
@@ -297,7 +297,8 @@ export type Task =
   | { t: "beloved"; seat: number; trophies: number }
   | { t: "gain"; seat: number; /** Must gain one of these. */ of?: Resource[] }
   | { t: "bold"; seat: number; done: number[] }
-  | { t: "give"; seat: number }
+  /** `spared`: Secret Order kept the zero marker off, unless it's the card given. */
+  | { t: "give"; seat: number; spared?: true }
   | { t: "reroll"; seat: number; max: number; hits: number; blanks: number; vision?: true }
   | { t: "rolled" }
   /** The attacker orders the cards that reroll this roll (22.1.2). `hits` and `blanks` are the skirmish dice. */
@@ -314,7 +315,17 @@ export type Task =
   | { t: "eliminated"; seat: number }
   | { t: "rob"; seat: number; what: Resource | "any" | "guild"; n: number; optional: boolean; /** Guild cards of `what`'s suit too. */ cards?: true }
   // The second Court deck
-  | { t: "when"; seat: number; on: "seize" | "pass" | "play" | "declare" | "battle" | "tax"; done: string[]; system?: number; slot?: number; lead?: true; /** The marker placed, by index. */ marker?: number }
+  | {
+      t: "when";
+      seat: number;
+      on: "seize" | "pass" | "play" | "declare" | "battle" | "tax";
+      done: string[];
+      system?: number;
+      slot?: number;
+      lead?: true;
+      /** The marker placed, by index. */ marker?: number;
+      /** Declaring: the Guild cards held then. */ held?: string[];
+    }
   | { t: "again"; seat: number; system: number; slot: number; types: Resource[] }
   | { t: "spare"; seat: number; resource: Resource; victim: number | null }
   | { t: "muster"; seat: number; from: number }
@@ -1238,6 +1249,18 @@ export class Game {
     return this.players[seat].captives.some(Boolean);
   }
   /** `by` returns `n` of `owner`'s agents from their Captives. */
+  /** `seat`'s Trophies, by owner and piece. */
+  taken(seat: number) {
+    return this.players[seat].trophies.flatMap((row, owner) => row.map((n, k) => ({ owner, k, n }))).filter((x) => x.n);
+  }
+  /** `seat`'s Captives, by owner and piece. */
+  jailed(seat: number) {
+    return this.players[seat].captives.map((n, owner) => ({ owner, k: AGENT, n })).filter((x) => x.n);
+  }
+  /** `seat` loses a Captive, which goes nowhere yet. */
+  parole(seat: number, owner: number, _k: number) {
+    this.players[seat].captives[owner]--;
+  }
   release(by: number, owner: number, n = 1) {
     this.players[by].captives[owner] -= n;
     this.restore(owner, AGENT, n);
@@ -1317,7 +1340,7 @@ export class Game {
     this.when(seat, "seize");
   }
   /** Asks `seat` about the second Court deck's cards that work when `on` happens. */
-  when(seat: number, on: Extract<Task, { t: "when" }>["on"], more: { system?: number; slot?: number; lead?: true; marker?: number; done?: string[] } = {}) {
+  when(seat: number, on: Extract<Task, { t: "when" }>["on"], more: { system?: number; slot?: number; lead?: true; marker?: number; done?: string[]; held?: string[] } = {}) {
     const guild = this.players[seat].guild.length > 0;
     const { trove } = this;
     if ((this.vaults && guild) || trove?.artifacts.some((a) => a.seat === seat) || (on === "declare" ? trove?.crates : on === "seize" && guild && this.is(seat, "LEAD26")))
@@ -1733,7 +1756,7 @@ export class Game {
     this.log?.(`${seat} declares ${a}`);
     const p = this.players[seat];
     if (this.vaults) this.shuns(seat, a);
-    if (this.vaults || this.trove) this.when(seat, "declare", { marker, ...(this.lead && this.initiative === seat && this.played.length === 1 && { lead: true }) });
+    if (this.vaults || this.trove) this.when(seat, "declare", { marker, held: p.guild.map((x) => x.id), ...(this.lead && this.initiative === seat && this.played.length === 1 && { lead: true }) });
     if (p.leader === "LEAD20") this.stack.push({ t: "inquire", seat });
     if (this.has(p, "BC17")) this.stack.push({ t: "farseers", seat });
     if (p.leader === "LEAD04") this.stack.push({ t: "gain", seat });
@@ -1991,10 +2014,10 @@ export class Game {
     };
     // the Twisted Passage: into it, not out of it (card FAQ)
     if (p.lore.includes("L16"))
-      for (let s = 0; s < this.systems; s++) {
+      for (let s = 0; s < this.buildings.length; s++) {
         if (!this.port(seat, s)) continue;
         for (const x of this.adj[s]) {
-          if (crewed(s)) out.push({ kind: "guide", from: s, to: x });
+          if (crewed(s) && s < this.systems) out.push({ kind: "guide", from: s, to: x });
           if (x < this.systems && crewed(x) && !this.port(seat, x)) out.push({ kind: "guide", from: x, to: s });
         }
       }
@@ -2015,8 +2038,9 @@ export class Game {
     const turn = this.turn!;
     for (const card of p.lore) if (CLEARS[card]) out.push({ kind: "prelude", card, clear: true });
     if (p.lore.includes("L24") && this.live("warlord") && this.actions(seat, ["influence"], true).length)
-      p.trophies.forEach((row, target) => row.forEach((k, slot) => k && out.push({ kind: "prelude", card: "L24", target, slot })));
-    if (p.lore.includes("L25") && this.live("tyrant") && this.actions(seat, ["secure"], true).length) p.captives.forEach((k, target) => k && out.push({ kind: "prelude", card: "L25", target }));
+      for (const { owner: target, k: slot } of this.taken(seat)) out.push({ kind: "prelude", card: "L24", target, slot });
+    if (p.lore.includes("L25") && this.live("tyrant") && this.actions(seat, ["secure"], true).length)
+      for (const { owner: target, k } of this.jailed(seat)) out.push({ kind: "prelude", card: "L25", target, ...(k === SHIP && { slot: SHIP }) });
     if (p.lore.includes("L27") && this.live("tycoon") && !turn.preludes && this.placeable(seat) && this.canDeclare(seat))
       for (const ambition of AMBITIONS) if (!this.live(ambition) && !this.barred(seat, ambition)) out.push({ kind: "prelude", card: "L27", ambition });
     if (p.lore.includes("L28") && this.live("tycoon") && this.purse(seat, "material") + this.purse(seat, "fuel") && turn.charmed !== this.means(seat)) out.push({ kind: "prelude", card: "L28" });
@@ -2045,7 +2069,8 @@ export class Game {
         this.stack.push({ t: "free", seat, allowed: ["influence"] });
         return;
       case "L25":
-        this.release(seat, c.target!);
+        this.parole(seat, c.target!, c.slot ?? AGENT);
+        this.restore(c.target!, c.slot ?? AGENT);
         this.stack.push({ t: "free", seat, allowed: ["secure"] });
         return;
       case "L27":
@@ -2066,6 +2091,7 @@ export class Game {
     const loyal = p.guild.flatMap((c) => (LOYAL[c.id] ? [LOYAL[c.id]] : []));
     p.slots.forEach((r, slot) => {
       if (!r || p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot])) return;
+      const from = out.length;
       for (const as of new Set([r, ...loyal])) {
         const barred = as === r && p.outrage.includes(r) && !loyal.includes(r);
         // a Relic that isn't Outraged secures any card anyway
@@ -2073,6 +2099,8 @@ export class Game {
         if (barred) continue;
         if (as === "weapon" ? !turn.weapon && turn.pips > 0 && turn.suit !== "aggression" : this.actions(seat, this.grants(as), true).length) out.push({ kind: "spend", slot, as });
       }
+      // "Can I spend resources in my Prelude without effect? Yes" (FAQ on 9.1)
+      if (out.length === from) out.push({ kind: "spend", slot, as: r, empty: true });
     });
     const rivals = p.guild.length ? Array.from({ length: this.n }, (_, i) => i).filter((i) => i !== seat) : [];
     for (const { id } of p.guild) {
@@ -2176,7 +2204,7 @@ export class Game {
       case "free": {
         const then = this.paired();
         const out = this.actions(t.seat, t.allowed).filter((c) => (t.paired ? c.kind === t.allowed[0] : !then || this.leaves(t.seat, c, then)));
-        return out.length ? out : null;
+        return out.length ? (t.may ? [{ kind: "stop" }, ...out] : out) : null;
       }
       case "extra": {
         const out = this.actions(t.seat, t.allowed).filter((c) => !t.like || alike(c, t.like));
@@ -2192,7 +2220,8 @@ export class Game {
         const then = this.paired();
         const out: Choice[] = [];
         for (const [from, fresh] of t.moved) this.moves(t.seat, from, fresh, 0, out);
-        const legal = then ? out.filter((c) => this.leaves(t.seat, c, then)) : out;
+        // only the Loyal ships that just moved (card FAQ)
+        const legal = out.filter((c) => c.kind === "move" && !c.imperial && !c.judged && (!then || this.leaves(t.seat, c, then)));
         return legal.length ? [{ kind: "stop" }, ...legal] : null;
       }
       case "draft": {
@@ -2287,13 +2316,21 @@ export class Game {
           if (from === t.seat) continue;
           const d = this.players[from];
           const guarded = this.guarded(from);
-          if (t.what !== "guild" && !guarded) d.slots.forEach((r, slot) => r && (t.what === "any" || r === t.what) && d.slots.indexOf(r) === slot && out.push({ kind: "steal", from, slot }));
+          if (t.what !== "guild" && !guarded)
+            d.slots.forEach((r, slot) => r && (t.what === "any" || r === t.what) && !d.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "steal", from, slot }));
           const box = this.trove?.crates?.[from] ?? [];
           if (t.what !== "guild" && !guarded) box.forEach((r, i) => (t.what === "any" || r === t.what) && box.indexOf(r) === i && out.push({ kind: "steal", from, slot: CRATES + i }));
           if (t.what === "any" || t.what === "guild" || t.cards) d.guild.forEach((c, card) => c.keys !== 0 && (!t.cards || c.suit === t.what) && (!guarded || c.id === "BC22") && out.push({ kind: "take", from, card }));
         }
         const legal = this.players.some((q) => q.lore.length) ? out.filter((c) => !this.honored(t.seat, c)) : out;
-        return legal.length ? (t.optional ? [{ kind: "stop" }, ...legal] : legal) : null;
+        // the last ones go whichever comes first
+        const all =
+          !t.optional &&
+          !t.cards &&
+          legal.length <= t.n &&
+          legal.every((c) => c.kind === "steal") &&
+          legal.length === this.players.reduce((k, q) => k + (q.seat === t.seat || this.guarded(q.seat) ? 0 : q.slots.filter((r) => r && (t.what === "any" || r === t.what)).length), 0);
+        return legal.length ? (t.optional ? [{ kind: "stop" }, ...legal] : all ? legal.slice(0, 1) : legal) : null;
       }
       case "overflow": {
         const p = this.players[t.seat];
@@ -2354,6 +2391,8 @@ export class Game {
       case "farseers": {
         const p = this.players[t.seat];
         const { of } = t;
+        // the Feastbringer gave it away to declare
+        if (!this.has(p, "BC17")) return null;
         if (of !== undefined) return [{ kind: "stop" }, ...p.hand.flatMap((give) => this.players[of].hand.map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
         const rivals = this.players.filter((q) => q.seat !== t.seat && q.hand.length);
         return p.hand.length && rivals.length ? rivals.map((q) => ({ kind: "look", of: q.seat })) : null;
@@ -2375,8 +2414,19 @@ export class Game {
         return this.visionary(t.seat) ? [{ kind: "stop" }, { kind: "reroll", hits: +t.hit, blanks: +!t.hit }] : null;
       case "initiative":
         return this.canSeize(t.seat) ? [{ kind: "stop" }, { kind: "initiative" }] : null;
-      case "ruthless":
-        return [{ kind: "stop" }, t.c];
+      case "ruthless": {
+        const { c } = t;
+        const out: Choice[] = [{ kind: "stop" }];
+        // the repeat may take another of a Gate Stations city's types, and the player says which starport built
+        if (c.kind !== "build") for (const as of c.as && !TYPE[c.system] ? this.gateTypes(c.system) : [c.as]) out.push(as ? { ...c, as } : c);
+        else {
+          const yards = this.buildings[c.system].flatMap((b, i) => (b?.kind === "starport" && b.owner === t.seat ? [i] : []));
+          const mixed = yards.some((i) => this.buildings[c.system][i]!.damaged !== this.buildings[c.system][yards[0]]!.damaged);
+          if (mixed) for (const yard of yards) out.push({ ...c, yard });
+          else out.push(c);
+        }
+        return out;
+      }
       case "mythic": {
         const out: Choice[] = [{ kind: "stop" }];
         const p = this.players[t.seat];
@@ -2682,13 +2732,17 @@ export class Game {
   idle(seat: number, s: number, built: number[]) {
     return this.buildings[s].filter((b) => b?.owner === seat && b.kind === "starport").length - built.filter((x) => x === s).length;
   }
+  /** Whether `seat` taxed `slot` in `s` this turn, and can't again. Warlord's Cruelty lets them. */
+  tapped(seat: number, s: number, slot: number) {
+    return !!this.turn?.taxed.includes(`${s}.${slot}`) && !(this.players[seat].lore.includes("L23") && this.live("warlord"));
+  }
   /** Tax Riots, secured: the Loyal cities `seat` may still tax this turn. */
   dues(seat: number): [system: number, slot: number][] {
     const p = this.players[seat];
     // Principled, and Callow
     if (p.leader === "LEAD13") return [];
     return this.buildings.flatMap((bs, s) =>
-      bs.flatMap((b, slot): [number, number][] => (b?.owner === seat && b.kind === "city" && !this.turn?.taxed.includes(`${s}.${slot}`) && (p.leader !== "LEAD04" || this.controls(s, seat)) ? [[s, slot]] : [])),
+      bs.flatMap((b, slot): [number, number][] => (b?.owner === seat && b.kind === "city" && !this.tapped(seat, s, slot) && (p.leader !== "LEAD04" || this.controls(s, seat)) ? [[s, slot]] : [])),
     );
   }
   /** The second Court deck's cards `t`'s player may use now, each once. */
@@ -2698,6 +2752,8 @@ export class Game {
     const out: Choice[] = [{ kind: "stop" }];
     const ids = p.guild.map((c) => c.id);
     for (const [i, card] of ids.entries()) {
+      // a card drawn by the declaration missed it (Noble's FAQ)
+      if (t.held && !t.held.includes(card)) continue;
       // two Fates each add the Auditors, and each copy works
       if (ids.indexOf(card) < i || t.done.filter((x) => x === card).length >= ids.filter((x) => x === card).length) continue;
       const offer = (more: Partial<Of<"use">> = {}) => out.push({ kind: "use", card, ...more });
@@ -3113,11 +3169,14 @@ export class Game {
     if (t.t === "ruthless" && c.kind !== "stop") {
       this.stack.pop();
       this.turn!.ruthless = true;
-      const gone = this.wreck(t.seat, t.c);
+      const gone = this.wreck(t.seat, c as typeof t.c);
       if (gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
       // a build needs the starport, which the hit destroyed (the user's ruling)
       if (gone && c.kind === "build") return;
-      return this.act(t.seat, c, false);
+      this.act(t.seat, c, false);
+      // the same starport built again
+      if (c.kind === "build") this.turn!.built.splice(this.turn!.built.lastIndexOf(c.system), 1);
+      return;
     }
     if (t.t === "when" && c.kind !== "stop") return this.power(t, c);
     if (t.t === "unearthed") {
@@ -3223,8 +3282,11 @@ export class Game {
         const others = this.order().slice(1);
         this.stack.push({ t: "endRound" }, ...others.reverse().map((seat): Task => ({ t: "follow", seat })), { t: "turn", seat, card: c.card, suit: c.card.suit, pips: c.card.pips, mode: "lead" });
         if (c.declare) {
-          if (!((c.declare === "keeper" || c.declare === "empath") && this.has(p, "BC18"))) this.leadNumber = 0;
+          const spared = (c.declare === "keeper" || c.declare === "empath") && this.has(p, "BC18");
+          if (!spared) this.leadNumber = 0;
           this.declare(seat, c.declare);
+          const give = spared && this.stack.findLast((x) => x.t === "give");
+          if (give) give.spared = true;
         }
         return;
       }
@@ -3276,9 +3338,10 @@ export class Game {
         const p = this.players[turn.seat];
         turn.spent.push(this.vacate(turn.seat, c.slot));
         turn.preludes++;
+        if (c.empty) return;
         if (c.card !== undefined) this.take(turn.seat, c.card, "captives");
         else if (c.as === "weapon") turn.weapon = true;
-        else this.stack.push({ t: "free", seat: turn.seat, allowed: this.grants(c.as) });
+        else this.stack.push({ t: "free", seat: turn.seat, allowed: this.grants(c.as), may: true });
         return;
       }
       case "prelude":
@@ -3349,6 +3412,7 @@ export class Game {
         this.stack.pop();
         const [card] = this.players[seat].guild.splice(c.card, 1);
         this.players[c.to].guild.push(card);
+        if (t.t === "give" && t.spared && !this.has(this.players[seat], "BC18")) this.leadNumber = 0;
         this.log?.(`${seat} gives ${card.id} to ${c.to}`);
         return;
       }
@@ -3401,7 +3465,11 @@ export class Game {
         else if (t.t === "rob" && --t.n <= 0) this.stack.pop();
         else if (t.t === "propaganda") this.stack.pop();
         if (c.kind === "steal") this.steal(thief, c.from, c.slot);
-        else this.pinch(thief, c.from, c.card);
+        else {
+          // a card stolen by a ransacked Guild Struggle survives this battle's Outrage too (FAQ on 7.7.4)
+          if (t.t === "rob") this.battle?.kept?.push(this.players[c.from].guild[c.card].id);
+          this.pinch(thief, c.from, c.card);
+        }
         return;
       }
       case "discard": {
@@ -3820,7 +3888,7 @@ export class Game {
         return this.fit(seat);
       }
       case "rifles": {
-        const dice = Math.min(6, this.fresh[c.system][seat]);
+        const dice = Math.min(6, this.shots(seat, c.system));
         let hits = 0;
         for (let i = dice; i > 0; i--) hits += DICE.skirmish[this.die("skirmish")].hit;
         this.log?.(`${seat} fires rifles from ${name(c.system)} at ${c.defender} in ${name(c.target)}: ${hits} hits`);
@@ -4081,7 +4149,7 @@ export class Game {
   wreck(seat: number, c: Of<"tax"> | Of<"nurture"> | Of<"build">): Building | undefined {
     const s = c.system;
     const bs = this.buildings[s];
-    let i = c.kind === "build" ? bs.findIndex((b) => b?.kind === "starport" && b.owner === seat) : c.slot;
+    let i = c.kind === "build" ? (c.yard ?? bs.findIndex((b) => b?.kind === "starport" && b.owner === seat)) : c.slot;
     // Empath's Bond builds at a Rival's
     if (i < 0) i = bs.findIndex((b) => b?.kind === "starport");
     const b = bs[i];
@@ -4102,16 +4170,20 @@ export class Game {
     return b;
   }
 
+  /** The players whose ships `c` moves. */
+  sails(seat: number, c: Of<"move">) {
+    return c.fresh || c.damaged ? [seat] : [];
+  }
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {
     const ctl = this.controller(c.to);
-    const guards = ctl !== null && ctl !== seat && !this.hostile(c.to, ctl);
+    const guards = ctl !== null && !this.hostile(c.to, ctl);
     this.fresh[c.from][seat] -= c.fresh;
     this.damaged[c.from][seat] -= c.damaged;
     this.fresh[c.to][seat] += c.fresh;
     this.damaged[c.to][seat] += c.damaged;
     // Gate Ports
-    if (isGate(c.to) && guards && this.knows(ctl, "L08") && this.port(ctl, c.to)) this.capture(ctl, seat);
+    if (isGate(c.to) && guards && this.knows(ctl, "L08") && this.port(ctl, c.to)) for (const o of this.sails(seat, c)) if (o !== ctl) this.capture(ctl, o);
     if (catapult && isGate(c.to) && !this.halts(seat, c.to, ctl)) this.stack.push({ t: "catapult", seat, at: c.to, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint });
     else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
   }
@@ -4122,6 +4194,10 @@ export class Game {
   moves(seat: number, from: number, fresh: number, damaged: number, out: Choice[]) {
     const most = this.is(seat, "LEAD05") ? 2 : Infinity;
     for (const to of this.adj[from]) for (let i = 0; i <= fresh; i++) for (let j = 0; j <= damaged && i + j <= most; j++) if (i || j) out.push({ kind: "move", from, to, fresh: i, damaged: j });
+  }
+  /** Galactic Rifles' dice from `s`. */
+  shots(seat: number, s: number) {
+    return this.fresh[s][seat];
   }
   /** Battle dice beyond one a ship: Gatekeepers' at a gate, and Committed's. */
   extraDice(seat: number, s: number) {
@@ -4151,11 +4227,18 @@ export class Game {
     return t?.t === "free" && t.paired ? t.allowed[0] : null;
   }
   /** Whether `then` is still legal after `c`. */
-  leaves(seat: number, c: Choice, then: Action) {
+  leaves(seat: number, c: Choice, then: Action): boolean {
     const g = this.clone();
     g.log = undefined;
     if (c.kind === "move") g.hop(seat, c, false, 0);
+    else if (c.kind === "guide" && c.owner !== undefined) g.apply(c);
     else g.act(seat, c, false);
+    const t = g.stack.at(-1);
+    // each owner's guided ships move in turn
+    if (t?.t === "guide") {
+      const next = g.options(t);
+      if (next) return next.some((x) => g.leaves(seat, x, then));
+    }
     return g.actions(seat, [then], true).some((x) => x.kind === then);
   }
 
@@ -4177,17 +4260,18 @@ export class Game {
   passInitiative(chose: boolean) {
     const withCards = this.players.filter((p) => p.hand.length).length;
     if (chose) this.passes++;
-    if (!withCards || this.passes >= withCards) {
-      this.log?.(`everyone passes`);
-      this.stack.push({ t: "endChapter" });
-      return;
-    }
     for (let i = 1; i <= this.n; i++) {
       const seat = (this.initiative + i) % this.n;
       if (this.players[seat].hand.length) {
         this.initiative = seat;
         break;
       }
+    }
+    // the last pass hands the marker on too (5.1.2), and then the chapter ends
+    if (!withCards || this.passes >= withCards) {
+      this.log?.(`everyone passes`);
+      this.stack.push({ t: "endChapter" });
+      return;
     }
     this.stack.push({ t: "lead" });
   }
@@ -4293,7 +4377,7 @@ export class Game {
       if (place[i] === 1) p.power += just ? second : first + (undeclared ? 0 : this.bonus(p));
       else if (place[i] === 2 && !just && !proud && parade === null) p.power += second;
       else if (place[i] === 3 && !proud) p.power += third;
-      if (i === parade && !just && !proud) p.power += second;
+      if (i === parade && !just) p.power += second;
     });
     // True Believer
     const testament = this.artifact("KA12");

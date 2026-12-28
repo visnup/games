@@ -887,12 +887,12 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
       const lists = [any];
       for (const c of d.options) {
         // only `empty` steps take an empty Guild discard
-        if (c.kind === "prelude" && c.empty) {
+        if (wasted(g, c)) {
           for (const f of raw) {
             const i = f(g, d);
             if (i !== undefined) return i;
           }
-          const keep = d.options.flatMap((c, i) => (c.kind === "prelude" && c.empty ? [] : [i]));
+          const keep = d.options.flatMap((c, i) => (wasted(g, c) ? [] : [i]));
           if (keep.length === 1) return keep[0];
           return keep[this.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
         }
@@ -921,6 +921,9 @@ export function heuristic(...steps: (StepName | Step)[]): Policy {
 
 /** Set `on` to hear each decision a catch-all answers: `stop`, `rest` or the random fallback. `scripts/ledger.ts` tallies them. */
 export const ledger: { on: ((g: Game, d: Decision, i: number, by: string) => void) | null } = { on: null };
+
+/** Whether `c` discards a Guild card or spends a resource with no effect, or turns down the action a resource was spent for. */
+export const wasted = (g: Game, c: Choice) => ((c.kind === "prelude" || c.kind === "spend") && !!c.empty) || (c.kind === "stop" && g.stack.at(-1)?.t === "free");
 
 /** The steps in the order the default tries them. */
 export const NAMES = Object.keys(STEPS) as StepName[];

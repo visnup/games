@@ -25,6 +25,8 @@ test("BC06 Prelude: discarding steals 1 Fuel from a Rival and the card leaves yo
   // "You may discard this to steal 1 Fuel": a steal option exists besides the empty discard
   assert.ok(steals.length > 0);
   g.apply(steals[0]);
+  // the thief picks between slots that cost a raid different keys (judges, 2026-12-28)
+  g.apply(g.decision()!.options.find((c) => c.kind === "steal")!);
   g.decision();
   // steal exactly 1 Fuel, and discard the card
   assert.deepEqual([fuel(g.players[0]), fuel(g.players[1]), ids(g.players[0]).includes("BC06")], [1, 1, false]);

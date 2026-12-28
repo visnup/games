@@ -49,7 +49,7 @@ Summits are propose and accept. A `talks` task goes round the table. Each propos
 - The Flagship piece is one of the seat's fresh ships in that system. So control, presence and moves count it.
 - `loose(s, seat)` is the fresh ships something can hit, cede or replace. A move with `flagship: true` counts the Flagship in `fresh`.
 - A hit on `flagship N` hits column N's Armor, or its Upgrade once the Armor is gone.
-- Lore cards don't count a Flagship's buildings, except Hidden Harbors. Galactic Rifles rolls a die for the Flagship like any fresh ship.
+- Lore cards don't count a Flagship's buildings, except Hidden Harbors. Galactic Rifles rolls a die for each fresh starport on it (20.6.4).
 
 ## Fates' state
 

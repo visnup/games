@@ -660,3 +660,167 @@ test("KC10 Elite Pilots: a Flagship moves with any of the fresh ships, and damag
   assert.ok(moves.every((c) => !c.imperial?.[1]));
   assert.ok(moves.some((c) => c.fresh === 2));
 });
+
+const PORT = (owner: number, damaged = false) => ({ owner, kind: "starport" as const, damaged });
+
+test("L08 Gate Ports: moving the Judge's ships captures the Judge's agent, and Imperial ships capture nobody's", () => {
+  // F2404 FAQ: "The Judge's agent is captured, since it is their ship."
+  const g = start("F24", 3);
+  g.players[1].lore.push("L08");
+  g.buildings[0] = [PORT(1)];
+  g.judge = (seat) => (seat === 2 ? 0 : -1);
+  SHIP(g, 0, 1);
+  SHIP(g, 1, 2, 2);
+  SHIP(g, 1, 0, 2);
+  SHIP(g, 1, g.E, 2);
+  const jailed = () => g.players[1].captives.slice(0, 3);
+  g.hop(2, { kind: "move", from: 1, to: 0, fresh: 0, damaged: 0, judged: [1, 0] } as never, false, 0);
+  assert.deepEqual(jailed(), [1, 0, 0]);
+  g.hop(2, { kind: "move", from: 1, to: 0, fresh: 0, damaged: 0, imperial: [1, 0] } as never, false, 0);
+  assert.deepEqual(jailed(), [1, 0, 0]);
+  g.fresh[0].fill(0);
+  SHIP(g, 0, 1);
+  g.hop(2, { kind: "move", from: 1, to: 0, fresh: 1, damaged: 0, judged: [1, 0] } as never, false, 0);
+  assert.deepEqual(jailed(), [2, 0, 1]);
+});
+
+test("L03 Sprinter Drives: the second move leaves Imperial ships", () => {
+  // FAQ: "only ships that are both fresh and Loyal, and that just moved"
+  const g = start("F2", 3);
+  g.regent = [true, true, true];
+  g.players[0].lore.push("L03");
+  SHIP(g, 1, 0);
+  SHIP(g, 1, g.E);
+  const moves = g.options({ t: "sprint", seat: 0, moved: [[1, 1]] })!;
+  assert.ok(moves.length > 1 && moves.every((c) => c.kind !== "move" || !c.imperial));
+});
+
+test("L02 Galactic Rifles: a Flagship rolls a die per fresh starport", () => {
+  // 20.6.4: "let your Flagship collect 1 die per fresh starport on your Flagship board"
+  const g = start("F9", 3);
+  const f = (g.flagship[0] = { system: 1, upgrades: Array(5).fill(null), armor: Array(5).fill(null) });
+  g.fresh[1][0] = 1;
+  assert.equal(g.shots(0, 1), 0);
+  f.upgrades[0] = PORT(0) as never;
+  f.upgrades[1] = PORT(0) as never;
+  g.fresh[1][0] = 3;
+  assert.equal(g.shots(0, 1), 4);
+});
+
+test("L19 Empath's Vision rerolls a Clash, Blight Fury's Anger and Spore Guides' Seed", () => {
+  // "if you roll any dice (even outside battle), you may reroll any number of them once"
+  const g = start("F28", 2);
+  g.players[0].lore.push("L19");
+  g.markers[0].box = "empath";
+  g.court[0].agents = [1, 1, 0];
+  g.clash(0, 0);
+  const t = g.stack.at(-1) as { t: string; hits: number; blanks: number };
+  assert.deepEqual([t.t, t.hits + t.blanks], ["clashed", 2]);
+  g.die = () => HIT;
+  pick(g, "reroll", (c) => c.hits === t.hits && c.blanks === t.blanks);
+  assert.equal((g.stack.at(-1) as { hits: number }).hits, 2);
+  for (const kind of ["seed", "anger"] as const) {
+    g.stack = [{ t: kind, seat: 0, rolled: 3 }];
+    pick(g, "reroll");
+    assert.ok(!g.options(g.stack[0])!.some((c) => c.kind === "reroll"), "once");
+  }
+});
+
+test("L24 Warlord's Terror and L25 Tyrant's Ego spend Banners and captive ships too", () => {
+  const g = start("F10", 3);
+  g.players[1].lore.push("L24", "L25");
+  g.markers[0].box = "warlord";
+  g.markers[1].box = "tyrant";
+  g.spoils[1] = 1;
+  g.hosts[1] = [1, 0, 0];
+  g.court[0].agents = [0, 2, 0];
+  turn(g, 1);
+  g.turn!.prelude = true;
+  const spends = (id: string) => g.preludes(1).filter((c) => c.kind === "prelude" && c.card === id && !c.clear) as Kind<"prelude">[];
+  assert.deepEqual([spends("L24").length, spends("L25").length], [1, 1]);
+  const ships = g.players[0].ships;
+  g.stack = [{ t: "act", seat: 1 }];
+  g.apply(spends("L25")[0]);
+  assert.deepEqual([g.hosts[1][0], g.players[0].ships], [0, ships + 1]);
+});
+
+test("F2203 Breaking Gates with L20 Empath's Bond: the Rival starport it used returns", () => {
+  // "Return the building you used to Catapult"
+  const g = start("F22", 3);
+  g.players[0].lore.push("L20");
+  g.buildings[1][0] = PORT(1);
+  assert.deepEqual(g.launchers(0, 1), []);
+  g.markers[0].box = "empath";
+  assert.deepEqual(g.launchers(0, 1), [0]);
+});
+
+test("L23 Warlord's Cruelty: Imperial Authority may tax a Free city again", () => {
+  const g = start("F1", 3);
+  g.regent[0] = true;
+  if (!g.knows(0, "F102")) g.players[0].lore.push("F102");
+  g.players[0].lore.push("L23");
+  const s = PLANET("fuel");
+  g.buildings[s][0] = CITY(g.F);
+  SHIP(g, s, g.E);
+  const again = () => {
+    turn(g, 0);
+    g.turn!.taxed = [`${s}.0`];
+    return g.actions(0, ["tax"]).filter((c) => c.kind === "tax" && c.system === s).length;
+  };
+  assert.equal(again(), 0);
+  g.markers[0].box = "warlord";
+  assert.equal(again(), 1);
+});
+
+test("L16 Force Beams: a starport in the Twisted Passage guides ships in, and none out", () => {
+  // FAQ: "You can use Force Beams to Guide ships into the Twisted Passage, but not out of it."
+  const g = start("F22", 3);
+  g.breach(0);
+  g.players[0].lore.push("L16");
+  g.buildings[TWISTED][0] = PORT(0);
+  const from = g.adj[TWISTED][0];
+  SHIP(g, from, 1);
+  SHIP(g, TWISTED, 1);
+  const guides = options(g, 0, "move").filter((c) => c.kind === "guide");
+  assert.deepEqual(guides, [{ kind: "guide", from, to: TWISTED }]);
+});
+
+test("F1610 Feudal Law: Galactic Rifles at a Vassal in the Fief provoke Outrage", () => {
+  const g = start("F16", 3);
+  g.feud = () => ["weapon", "fuel"];
+  SHIP(g, 1, 0, 2);
+  SHIP(g, 2, 1);
+  turn(g, 0);
+  g.stack = [];
+  g.act(0, { kind: "rifles", system: 1, target: 2, defender: 1 });
+  assert.deepEqual(g.battle!.feud, ["weapon", "fuel"]);
+});
+
+test("F2206 Passage Storms attached to the Council stays in the Court when the Council is secured", () => {
+  // "This card remains in the Court."
+  const g = start("F22", 3);
+  const storms = card("F2206");
+  g.courtDeck = g.courtDeck.filter((c) => c !== storms);
+  g.court = g.court.filter((c) => c.card !== storms);
+  g.attachments = [{ under: g.court[council(g)].card, card: storms }];
+  g.court[council(g)].agents = [2, 0, 0];
+  turn(g, 0);
+  g.stack = [];
+  g.take(0, council(g), "captives");
+  while (g.stack.length) {
+    const d = g.decision();
+    if (!d) break;
+    g.apply(d.options[0]);
+  }
+  assert.ok(g.court.some((c) => c.card === storms));
+});
+
+test("F2103 Spore Guides: Seed skips a Twisted Passage that already has Blight", () => {
+  // "in a system with no Blight"
+  const g = start("F22", 3);
+  g.breach(0);
+  const seeds = () => g.options({ t: "seed", seat: 0, rolled: 0 })?.some((c) => c.kind === "seeded" && c.system === 0);
+  assert.ok(seeds());
+  g.fresh[TWISTED][g.B] = 1;
+  assert.ok(!seeds());
+});

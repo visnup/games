@@ -455,7 +455,7 @@ export const FATED: Record<string, Step> = {
    */
   harvest(g, d) {
     if (d.options.some((o) => o.kind === "tax")) return;
-    return best(d, "harvest", (o) => want(g, o.as));
+    return best(d, "harvest", (o) => (g.supply[o.as] ? want(g, o.as) : null));
   },
   society(g, d) {
     const c = g as Campaign;
@@ -1455,6 +1455,7 @@ const kit: Step = (g, d) => {
 const value = (x: Card) => (x.event ? 0 : x.pips + 2 * +(x.number === 7));
 /** What only the new Fates' cards offer. */
 const RARE: Choice["kind"][] = [
+  "broker",
   "infiltrate",
   "expose",
   "entrust",
@@ -1605,7 +1606,7 @@ Object.assign(FATED, {
   rebuke: picking(["rebuke"], (g, d) => first(d, "rebuke", (o) => o.to === d.seat) ?? best(d, "rebuke", (o) => -g.players[o.to].power)),
   eat: picking(["eat"], (g, d) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat")),
 });
-FATED.halls = picking([...RARE, "force", "broker", "lead", "battle", "repair"], halls);
+FATED.halls = picking([...RARE, "force", "lead", "battle", "repair"], halls);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

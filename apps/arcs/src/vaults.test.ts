@@ -652,3 +652,16 @@ test("LEAD17 Imperator with KC28 Tax Riots: short of agents, the player picks wh
   g.decision();
   assert.deepEqual([g.turn?.taxed ?? [], g.players[1].captives[1], g.stack.some((t) => t.t === "riots")], [[`${fuel}.0`], 1, false]);
 });
+
+test("KC22 Parade-Masters with LEAD12 Noble: alone in first, they score second place too", () => {
+  // Proud: "you only gain Power if you get first place (not tied)"
+  const g = start(1, "KC22");
+  g.players[1].leader = "LEAD12";
+  g.players[1].cities = 5;
+  g.players[1].slots[0] = "fuel";
+  g.players[2].slots[0] = null;
+  g.markers[0].box = "tycoon";
+  const { first, second } = g.markers[0];
+  g.score("tycoon", 1);
+  assert.deepEqual([g.players[1].power, g.players[2].power], [first + second, 0]);
+});

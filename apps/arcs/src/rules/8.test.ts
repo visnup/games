@@ -13,6 +13,8 @@ test("8.1.2 limits: a Guild card secured in this Prelude gives no Prelude action
   g.players[0].slots = ["relic", null, null, null, null, null];
   prelude(g, 0, "construction", 1);
   g.apply({ kind: "spend", slot: 0, as: "relic" });
+  // taking the action is optional (9.1: "to optionally use their actions")
+  g.apply(g.decision()!.options.find((c) => c.kind === "secure")!);
   const d = g.decision()!;
   assert.deepEqual(ids(g.players[0]), ["BC02"]);
   // "You cannot use Prelude actions on cards that you secured from the Court in the same Prelude"
