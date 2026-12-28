@@ -1871,7 +1871,7 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
           </span>
         )}
         <div ref={face} className="relative">
-          {x.up ? <Card card={x.card} seat={seat} declared={!!game.lead && at === 0 && game.leadNumber !== x.card.number} /> : <div className="card back" />}
+          {x.up ? <Card card={x.card} seat={seat} declared={!!game.lead && at === 0 && game.leadNumber !== x.card.number} second={game.played.slice(0, at).some((y) => y.card.event)} /> : <div className="card back" />}
           {pass >= 0 && game.played.at(-1)!.seat === seat && (
             <button className="primary absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs whitespace-nowrap shadow-lg" onClick={() => choose(pass)}>
               Don’t seize
@@ -2652,8 +2652,8 @@ const Seal = () => (
 );
 const SCALLOPS = `M${Array.from({ length: 9 }, (_, i) => [16 + 13 * Math.cos((i * Math.PI) / 4), 16 + 13 * Math.sin((i * Math.PI) / 4)].map((v) => v.toFixed(2)).join(" ")).join("A5.6 5.6 0 0 1 ")}Z`;
 
-/** An action card, under the "0 Ambition Declared" tile when `declared`. A Mandate takes the color of its owner's `seat`. */
-export function Card({ card, seat = 0, declared }: { card: CardType; seat?: number; declared?: boolean }) {
+/** An action card, under the "0 Ambition Declared" tile when `declared`. A `second` Event's text is struck out. A Mandate takes the color of its owner's `seat`. */
+export function Card({ card, seat = 0, declared, second }: { card: CardType; seat?: number; declared?: boolean; second?: boolean }) {
   if (card.event)
     return (
       <div
@@ -2662,7 +2662,7 @@ export function Card({ card, seat = 0, declared }: { card: CardType; seat?: numb
         data-tip={`${card.machine ? "The Machine's Event card" : "Event card"}: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.${card.machine ? " You can't play it if an event or the Council will resolve this round. Playing it seizes the initiative." : ""}`}
       >
         <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">Event</span>
-        <span className="flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black">
+        <span className={`flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black ${second ? "line-through" : ""}`}>
           <span>Trigger an event.</span>
           <span>Take actions like the lead card.</span>
         </span>
