@@ -182,7 +182,11 @@ export default function Home() {
           </>
         )}
         <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">
-          A fan-made game, not affiliated with or endorsed by Buried Giant Studios. Arcs was designed by Cole Wehrle and illustrated by Kyle Ferrin.
+          A{" "}
+          <a className="underline" href="https://github.com/visnup/games/tree/main/apps/arcs">
+            fan-made game
+          </a>
+          , not affiliated with or endorsed by Buried Giant Studios. Arcs was designed by Cole Wehrle and illustrated by Kyle Ferrin.
         </p>
       </section>
     </main>
