@@ -1320,8 +1320,9 @@ function plan(c0: Campaign, d: Decision): number | undefined {
         const c = c0.clone() as Campaign;
         c.talking = true;
         try {
-          if (give) c.deal(me, to, give);
-          if (get) c.deal(to, me, get);
+          c.credits([{ by: me, on: to, d: give }, ...(get ? [{ by: to, on: me, d: get }] : [])]);
+          c.deal(me, to, give, true);
+          if (get) c.deal(to, me, get, true);
         } catch {
           continue;
         }

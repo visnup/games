@@ -84,6 +84,7 @@ test("16.2.2: an Event card doesn't resolve once the Council was secured that ro
   const { g } = begin(["F2", "F3", "F6"]);
   const ends = (secured: boolean) => {
     g.stack = [];
+    g.lead = g.players[0].hand[0];
     g.events = 1;
     g.tucked = secured ? 1 : null;
     g.court = g.court.filter((c) => c.card !== COUNCIL);
@@ -211,4 +212,36 @@ test("Campaign Kit One: an Event card gives no pips after the Council was secure
     const task = g.stack.find((t) => t.t === "turn")!;
     assert.equal(task.t === "turn" && task.pips, kit ? 0 : 4);
   }
+});
+
+test("Campaign Kit One: a Founder who became an Outlaw by Parade Fleets isn't asked to place an Outlaw title", () => {
+  // only the Regent titles say "you may place an Outlaw title on your played card"
+  const { g } = begin(["F2", "F3", "F6"], true);
+  assert.ok(g.options({ t: "rebel", seat: 0 }));
+  g.outlaw(0);
+  assert.equal(g.options({ t: "rebel", seat: 0 }), null);
+});
+
+test("Campaign Kit One: with too few Imperial ships, the player with initiative picks which Regent's starport gets one", () => {
+  // 22.1.2, as when War's Weapons run short
+  const { g } = begin(["F2", "F3", "F6"], true);
+  const [a, b] = [planet(g), planet(g) + 1];
+  g.buildings[a][0] = { owner: 1, kind: "starport", damaged: false };
+  g.buildings[b][0] = { owner: 2, kind: "starport", damaged: false };
+  g.imperial = 1;
+  const before = g.fresh[b][g.E];
+  g.stack = [{ t: "garrison", seat: 0, regents: [1, 2] }];
+  g.apply(g.options(g.stack[0])!.find((c) => c.kind === "requisition" && c.system === b)!);
+  assert.deepEqual([g.fresh[b][g.E], g.imperial, g.stack], [before + 1, 0, [{ t: "garrison", seat: 0, regents: [1] }]]);
+});
+
+test("16.2.2: a Council secured after the round ended doesn't stop the next round's Event card", () => {
+  const { g } = begin(["F2", "F3", "F6"]);
+  g.lead = null;
+  g.court = g.court.filter((c) => c.card !== COUNCIL);
+  g.convene();
+  [g.events, g.tucked, g.stack] = [1, null, []];
+  g.lead = g.players[0].hand[0];
+  g.endRound();
+  assert.ok(g.stack.some((t) => t.t === "event"));
 });

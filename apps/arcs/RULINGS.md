@@ -865,6 +865,8 @@ The base game:
 - Committed's 2 dice and Gatekeepers' are collected even when Railgun Arrays destroyed the last attacking ship. Their hits still count, and no raid is possible.
 - [Relic Fence](https://buriedgiant.visnup.com/arcs/c/ARCS-BC24) may discard a Relic: "1 resource" names no type. It may also discard with no Relic in supply, and gains nothing.
 - An Outrage provoked in a battle never discards a Guild card ransacked in that battle, Outrage Spreads' included (card FAQ).
+- A pip ends the Prelude and returns what it spent (8.1.2). So a pip's Manufacture or Synthesize can gain that token.
+- At 5 players, a Mandate that Pivots isn't of the lead card's suit (5.2.2.3). So a Union can't go beside it.
 - The player may build a ship with none in supply (FAQ on 7.2.1). Nothing is placed and the starport isn't used up. The engine doesn't offer it.
 
 Leaders & Lore:
@@ -873,11 +875,14 @@ Leaders & Lore:
 - [Tyrant's Authority](https://buriedgiant.visnup.com/arcs/c/ARCS-L26) may annex the player's own building: "any city or starport you control". It still needs one of that kind in supply (card FAQ).
 - Mythic places whichever copy of a resource the player picks: "1 resource you have".
 - Ruthless may hit the Rival's starport that Empath's Bond built at: "a starport".
+- The Anarchist with [Warlord's Cruelty](https://buriedgiant.visnup.com/arcs/c/ARCS-L23) may tax the same empty slot twice. Whether or not the slot counts as a city, nothing limits the second tax.
+- The Anarchist may tax a Rival city through [Empath's Bond](https://buriedgiant.visnup.com/arcs/c/ARCS-L20). A Rival city taxed "like it is Loyal" is still a Rival city (FAQ on 23.1.15).
 - Cloud Cities' cost is spending (card FAQ). Paid in the Prelude, it returns to the supply at the Prelude's end (8.1.2).
 
 Act I and Campaign Kit One:
 
 - With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7.
+- When Imperial ships run short for the kit's Escalation, the player with initiative picks which Regents' starports get them (22.1.2).
 - An Event card doesn't resolve once the Council was secured that round, even if the Council flipped back (16.2.2).
 - A Vox card drawn during the Court Crises waits for the next Crises. Its space has already been passed (18.3, 18.3.3).
 - When an Outlaw title and an Event card both resolve at the end of a round, the player with initiative orders them (22.1.2).

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { MANDATE } from "./cards.ts";
 import { describe } from "./describe.ts";
 import { AGENT, type Choice, type Game } from "./game.ts";
-import { blank, card, city, court, dice, fleet, give, has, ids, kinds, leads, learns, prelude, s, turn } from "./test.ts";
+import { blank, card, city, dice, fleet, give, ids, leads, learns, prelude, s, turn } from "./test.ts";
 
 // Base game and Leaders & Lore positions from the audit of 2026-12-28.
 
@@ -54,6 +54,10 @@ test("LEAD15 Irregular: the defender picks which Weapon to discard when their ra
   g.apply({ kind: "hit", target: "fresh" });
   assert.equal(g.damaged[x][0], 2);
   const d = g.decision()!;
+  assert.deepEqual(
+    d.options.map((c) => describe(g, 1, c)),
+    ["Discard weapon ⚷⚷⚷", "Discard weapon ⚷"],
+  );
   assert.deepEqual([d.seat, d.options.map((c) => c.kind === "discard" && c.slot)], [1, [0, 1]]);
   g.apply(d.options[1]);
   assert.deepEqual([g.players[1].slots[0], g.players[1].slots[1], g.supply.weapon], ["weapon", null, 4]);
@@ -207,4 +211,110 @@ test("LEAD06 Tactical: a Catapult or Sprinter Drives may pass through empty syst
 
   // one hop short, with neither
   assert.ok(!offered(at("2.3", [], false)).some((c) => c.kind === "first"));
+});
+
+test("BC02 and BC09: Manufacture and Synthesize count the resource spent this Prelude, which a pip returns first", () => {
+  // 8.1.2: "Resources spent in Prelude return to the supply at the end of your Prelude"
+  for (const [id, r, kind] of [
+    ["BC02", "material", "manufacture"],
+    ["BC09", "fuel", "synthesize"],
+  ] as const) {
+    const g = blank(3);
+    give(g, 0, id);
+    prelude(g, 0, "construction", 1);
+    g.supply[r] = 0;
+    assert.ok(!g.decision()?.options.some((c) => c.kind === kind));
+    g.turn!.spent = [r];
+    pick(g, kind);
+    assert.deepEqual([g.players[0].slots.filter((x) => x === r).length, g.supply[r]], [1, 0]);
+    // the spent resource's own action comes before the Prelude's end
+    const h = blank(3);
+    give(h, 0, id);
+    prelude(h, 0, "construction", 1);
+    h.supply[r] = 0;
+    h.turn!.spent = [r];
+    h.stack.push({ t: "free", seat: 0, allowed: ["build"], may: true });
+    assert.ok(!h.actions(0, ["build"]).some((c) => c.kind === kind));
+  }
+});
+
+test("LEAD05 Committed and BC08 Gatekeepers against L12: the extra dice roll with no attacking ship left", () => {
+  // "you collect 2 extra dice", which no text ties to a ship (ruling, 2026-12-28)
+  for (const gate of [false, true]) {
+    const g = blank(3);
+    fleet(g);
+    const at = gate ? s("1.0") : x;
+    if (gate) give(g, 0, "BC08");
+    else leads(g, 0, "LEAD05");
+    learns(g, 1, "L12");
+    g.damaged[at][0] = 1;
+    g.fresh[at][1] = 2;
+    turn(g, 0);
+    g.stack = [{ t: "act", seat: 0 }];
+    g.rng = dice(4, 4);
+    g.apply({ kind: "battle", system: at, defender: 1, assault: 2, skirmish: 0, raid: 0 });
+    pick(g, "battle", (c) => c.kind === "battle" && c.assault === 2);
+    // two "hit hit" faces destroy both ships
+    while (g.decision() && g.stack.at(-1)!.t === "hits") g.apply(offered(g)[0]);
+    assert.deepEqual([g.damaged[at][0], g.ships(at, 1)], [0, 0], at === x ? "Committed" : "Gatekeepers");
+  }
+});
+
+test("L03 Sprinter Drives: ships dropped at one gate on two passes move on together", () => {
+  // FAQ: "if you dropped off two ships in the same gate, you could move those two ships again"
+  const g = blank(3);
+  fleet(g);
+  learns(g, 0, "L03");
+  const [p, a, b] = [s("3.1"), s("3.0"), s("4.0")];
+  g.buildings[p][0] = { owner: 0, kind: "starport", damaged: false };
+  g.fresh[p][0] = 4;
+  turn(g, 0, "mobilization");
+  g.stack = [{ t: "act", seat: 0 }];
+  for (const [from, to, fresh] of [
+    [p, a, 4],
+    [a, b, 3],
+    [b, a, 2],
+    [a, p, 1],
+  ])
+    pick(g, "move", (c) => c.kind === "move" && c.from === from && c.to === to && c.fresh === fresh);
+  const out = offered(g);
+  assert.equal(Math.max(...out.map((c) => (c.kind === "move" && c.from === a ? c.fresh : 0))), 2);
+  assert.equal(new Set(out.map((c) => JSON.stringify(c))).size, out.length);
+});
+
+test("LEAD10 Ruthless: taxing a destroyed gate city again captures nobody through the starport beside it", () => {
+  // 7.1.1.3: "If you tax a Rival city, you also capture 1 agent of that Rival"
+  const g = blank(3);
+  fleet(g);
+  const gate = s("1.0");
+  leads(g, 0, "LEAD10");
+  learns(g, 0, "L11");
+  g.fresh[gate][0] = 3;
+  g.buildings[gate] = [city(0, true), { owner: 1, kind: "starport", damaged: false }];
+  g.buildings[x][0] = city(2);
+  turn(g, 0, "administration");
+  g.stack = [{ t: "act", seat: 0 }];
+  pick(g, "tax", (c) => c.kind === "tax" && c.system === gate);
+  while (g.decision() && g.stack.at(-1)!.t !== "ruthless") g.apply(offered(g)[0]);
+  pick(g, "tax");
+  assert.deepEqual([g.players[0].captives, g.buildings[gate].length], [[0, 0, 0], 1]);
+});
+
+test("L13 Ancient Holdings: an arrangement names the resource in the 4-key slot", () => {
+  const g = blank(3);
+  assert.equal(describe(g, 0, { kind: "arrange", slots: ["relic", null, null, null, null, null, "fuel"] }), "Arrange fuel ⚷⚷⚷⚷; relic ⚷⚷⚷");
+});
+
+test("LEAD06 Tactical: a Catapult that bounces between gates never runs out of options", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD06");
+  g.buildings[s("2.1")][0] = { owner: 0, kind: "starport", damaged: false };
+  g.fresh[s("2.1")] = [3, 0, 0];
+  g.fresh[s("4.2")] = [0, 1, 0];
+  turn(g, 0, "aggression", 1);
+  g.turn!.mode = "copy";
+  g.stack = [{ t: "act", seat: 0 }];
+  pick(g, "first");
+  for (let k = 0; k < 40; k++) pick(g, "move", (c) => c.kind === "move" && c.fresh === 3 && c.to === s(k % 2 ? "3.0" : "2.0"));
+  assert.ok(offered(g).length);
 });

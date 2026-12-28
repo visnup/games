@@ -43,6 +43,12 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
   - Act I and the kit had 14 fixed: starting placements, Imperial Officers' Catapult and builds, raids by Imperial ships, Railgun Arrays on the last Imperial ship, spent Golems, the Magnate's trades, Merchant League's resources, Faithful Disciples, the Event card after a returned Council, its pips with the kit, the order of an Outlaw title and an Event card, Council Intrigue's refill, and Empath's Vision on the kit's Edicts.
   - The returning city mattered most: it left a real choice in about half of 17,891 bot games.
   - The tests are in `src/meets.test.ts` and `src/reach.test.ts`.
+- 2026-12-28, a second pass over the same four areas (source: rules audits). Four agents each read one area again.
+  - The base game had 1 bug: a pip's Manufacture or Synthesize couldn't gain a resource spent in that Prelude.
+  - Leaders & Lore had 4: Committed's and Gatekeepers' dice after Railgun Arrays, Sprinter Drives at a gate passed twice, Ruthless on a gate city beside a starport, and Ancient Holdings' arrange labels.
+  - Act I had 1, which nobody has fixed: the order of two cards that work on a declaration.
+  - Campaign Kit One had 4: a Founder asked for an Outlaw title after Parade Fleets, Escalation with too few ships, a wrong heading, and a seizure missing from the log.
+- 2026-12-28, a review of the first pass's fixes found five bugs in them (source: review). A Tactical Catapult ran out of options after 30 hops. Last Testament offered an illegal Pivot with two Mandates. The Magnate's bot undervalued like-for-like trades. Irregular's choices read alike. Relic Fence's label said a discarded Relic gains nothing. The review also led to two fixes nobody saw in a game: the Council's flag no longer carries into the next round, and a scrapped Merchant League returns its resources.
 
 - 2026-12-26, an audit of Campaign Kit One (source: rules audits). Four agents read the kit's changed cards and its aid sheet against the engine. A judge ruled on 18 files of questions, and one question stayed open. About 25 fixes, about half of them wrong without the kit too, each with a test in `src/kit.test.ts`. The biggest:
   - Edicts ran in the wrong order, and all their conditions were read before the first resolved. Use Imperial Foundries (55) ran before Imperial Sponsor (5) and Judge Sets Agenda (15). A Regent the Demand made an Outlaw could still take Imperial Quorum's Action.

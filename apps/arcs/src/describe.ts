@@ -278,8 +278,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   titles: ["Which resolves first?", ""],
   rogue: ["Rogue Admirals: bury a Guild card", ""],
   forfeit: ["Diplomatic Fiasco: return a Favor", ""],
-  anthem: ["Song of Freedom: free which city?", ""],
-  garrison: (t, _, who) => [`Policy of Escalation: a starport of ${who(t.regents[0])}`, ""],
+  anthem: (_, g) => [`${(g as Partial<Campaign>).kit ? "Free States Revolt" : "Song of Freedom"}: free which city?`, ""],
+  garrison: (t, g, who) => [`Policy of Escalation: a starport of ${(g as Campaign).imperial < t.regents.length ? "a Regent who paid" : who(t.regents[0])}`, ""],
   speak: ["Steal an Awake Golem", ""],
   summon: ["Advocate’s Demand", "Demand nothing"],
   librarians: ["Librarians", "Draw no lore card"],
@@ -309,7 +309,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   quorum: (t) => (t.step === "action" ? ["Take the Imperial Action?", "Take no Imperial Action"] : ["Change the policy?", "Keep the policy"]),
   demand: (t, g, who) => [`Imperial Demand: ${who(t.from)} pays`, g.players[t.from].agents ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
   parade: ["Parade Fleets", "Place no ships"],
-  defect: ["Leave the Empire?", "Stay in the Empire"],
+  defect: ["Become an Outlaw?", "Stay a Regent"],
   league: ["Merchant League", "Gain no more resources"],
   foundries: ["Use Imperial Foundries", "Trade no more ships"],
 };
@@ -677,9 +677,9 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "take":
       return `Take ${g.players[c.from].guild[c.card].name} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
     case "discard":
-      return `Discard ${c.resource}${onCard(c.slot)}`;
+      return `Discard ${c.resource}${g.stack.at(-1)?.t === "disarm" && c.slot! < CRATES ? ` ${"⚷".repeat(RAID[c.slot!])}` : onCard(c.slot)}`;
     case "arrange":
-      return `Arrange ${[3, 2, 1]
+      return `Arrange ${[4, 3, 2, 1]
         .map((k) => [k, c.slots.filter((r, i) => r && RAID[i] === k)] as const)
         .filter(([, rs]) => rs.length)
         .map(([k, rs]) => `${rs.join(", ")} ${"⚷".repeat(k)}`)
@@ -718,7 +718,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       const cost = LIGHTS.includes(c.card)
         ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}`
         : c.card === "BC24" && c.slot !== undefined
-          ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}${g.supply.relic ? "" : " to gain nothing"}`
+          ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}${g.supply.relic || g.loot(seat, c.slot) === "relic" ? "" : " to gain nothing"}`
           : "";
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
     }

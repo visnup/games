@@ -1860,6 +1860,10 @@ export class Game {
     return p.leader !== "LEAD07" || p.guild.length > 0;
   }
 
+  /** Whether an action now would find an `r` in the supply. A pip ends the Prelude first, which returns what it spent (8.1). */
+  stocked(r: Resource) {
+    return this.supply[r] > 0 || (this.stack.at(-1)?.t === "act" && this.turn!.spent.includes(r));
+  }
   /** The concrete actions `seat` could take now, of the `allowed` kinds, including Guild cards' new actions. With `any`, it can stop at the first system that offers one. */
   actions(seat: number, allowed: readonly Action[], any = false, out: Choice[] = []): Choice[] {
     const p = this.players[seat];
@@ -1921,8 +1925,8 @@ export class Game {
         }
         if (p.lore.length) out.push(...this.builds(seat));
         if (this.feature?.row) this.buildings.forEach((bs, s) => bs.forEach((b, slot) => b && !b.damaged && this.ownerless(b.owner) && this.controls(s, seat) && out.push({ kind: "unearth", system: s, slot })));
-        if (this.has(p, "BC02") && this.supply.material) out.push({ kind: "manufacture" });
-        if (this.has(p, "BC09") && this.supply.fuel) out.push({ kind: "synthesize" });
+        if (this.has(p, "BC02") && this.stocked("material")) out.push({ kind: "manufacture" });
+        if (this.has(p, "BC09") && this.stocked("fuel")) out.push({ kind: "synthesize" });
         if (this.has(p, "BC12") && (this.jails(seat) || this.trove?.crates?.[seat].length)) out.push({ kind: "pressgang" });
       }
       if (this.vaults && p.guild.length) this.jobs(seat, a, out);
@@ -1965,9 +1969,12 @@ export class Game {
         const wary = p.leader === "LEAD11";
         const sides = this.n + +!!this.feature?.row;
         const exo = p.lore.length > 0 && p.lore.includes("L17");
+        // Railgun Arrays may have destroyed the last ship, and Committed's and Gatekeepers' dice need none
+        const top = this.stack.at(-1);
+        const braced = top?.t === "railgun" ? top.c.system : -1;
         for (let s = 0; s < this.systems; s++) {
           const ships = this.ships(s, seat);
-          if (!ships) continue;
+          if (!ships && s !== braced) continue;
           const dice = ships + this.extraDice(seat, s);
           // Committed
           const least = p.leader === "LEAD05" ? 2 : 1;
@@ -2237,7 +2244,7 @@ export class Game {
         const lead = this.lead!;
         const hand = this.sided(this.distinct(p.hand));
         // Last Testament: the side away from the Doctrine's is a Pivot
-        const other = this.artifact("KA12")?.seat === t.seat ? this.sided(p.hand, true).slice(hand.length) : [];
+        const other = this.artifact("KA12")?.seat === t.seat ? this.sided(this.distinct(p.hand), true).slice(hand.length) : [];
         const out = hand.flatMap((card): Choice[] => [
           ...(!this.truce && (card.suit === lead.suit || lead.mandate) && !card.mandate && card.number > this.leadNumber ? [{ kind: "play", card, mode: "surpass" } as const] : []),
           { kind: "play", card, mode: "copy" },
@@ -2289,7 +2296,8 @@ export class Game {
       case "catapult": {
         const then = this.paired();
         const out: Choice[] = [{ kind: "stop" }];
-        if (t.hops < 30) this.moves(t.seat, t.at, t.fresh, t.damaged, out);
+        // a Tactical move can't stop short of its battle, so it never runs out of hops
+        if (t.hops < 30 || then) this.moves(t.seat, t.at, t.fresh, t.damaged, out);
         return then ? out.filter((c) => this.leaves(t.seat, c, then)) : out;
       }
       case "sprint": {
@@ -3255,6 +3263,8 @@ export class Game {
       if (gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
       // a build needs the starport, which the hit destroyed (the user's ruling)
       if (gone && c.kind === "build") return;
+      // a destroyed gate city leaves its place to the next building there
+      if (gone && (c.kind === "tax" || c.kind === "nurture") && c.slot >= SLOTS[c.system]) c = { ...c, slot: this.buildings[c.system].length };
       this.act(t.seat, c, false);
       // the same starport built again
       if (c.kind === "build") this.turn!.built.splice(this.turn!.built.lastIndexOf(c.system), 1);
@@ -4278,7 +4288,10 @@ export class Game {
     else if (sprint) this.sprint(seat, c.fresh ? [...sprint, [c.to, c.fresh]] : sprint);
   }
   sprint(seat: number, moved: Moved) {
-    if (moved.length) this.stack.push({ t: "sprint", seat, moved });
+    // a Catapult can drop ships at the same gate twice
+    const at = new Map<number, number>();
+    for (const [s, k] of moved) at.set(s, (at.get(s) ?? 0) + k);
+    if (at.size) this.stack.push({ t: "sprint", seat, moved: [...at] });
   }
   /** Moves of up to `fresh` and `damaged` ships from `from` to each neighbor, 2 at most for the Rebel (Disorganized). */
   moves(seat: number, from: number, fresh: number, damaged: number, out: Choice[]) {
