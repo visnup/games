@@ -15,6 +15,7 @@ Prune it whenever you touch it:
 The user set this order on 2026-12-28.
 
 1. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. These are shares of people's picks in production's export of 2026-12-28. A game in the default setup counts half, and a game nobody started counts as 5 picks.
+   - The order: first the base game and Leaders & Lore. Next, tied, Campaign Kit One and the Act I Fates (the user, 2026-12-28). Acts II and III come after those.
    - The base game has 35% and Leaders & Lore 28%.
    - Campaigns have 37%: about 23% in Act I, 8% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
    - Outside the default setup, 98% of started games had one person at the table. So a bug a bot sets off matters as much as one a person does.
@@ -109,7 +110,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 
 ## Rules
 
-Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one batch, so one rerun of the baselines covers them all. The base game and Leaders & Lore have no open question.
+Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one batch, so one rerun of the baselines covers them all. The base game and Leaders & Lore have no open question, but audits still find bugs there.
 
 ### Missing rules, all in campaigns
 
