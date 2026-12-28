@@ -123,7 +123,13 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 
 ### Finding bugs
 
-The audits have found about 200 misreadings, so more are likely. These steps make the search systematic, in this order.
+A Fable review on 2026-12-28 counted about 250 engine fixes since 2026-12-17. Agents reading code found about 70% of them. Only 30 to 35 were reachable in the base game or Leaders & Lore. So audits come first, in the order under Next.
+
+- **Audit passes, in two lenses.** One lens is each choice the words give: "may", "up to", "any", "choose". The other is two effects that meet on one action. A test of one card alone misses both.
+- **The number to watch** is how many bugs a pass finds, at about the same size each time. An area is quiet after two passes in a row under 3.
+- **A second agent reviews each engine change** before a freeze.
+
+The steps below come after those passes. The review found that steps 2, 4 and 5 pay off mostly in Acts II and III.
 
 1. **Rulings from the texts.** Run the `ruling` skill on each new reading, and before a fix changes a test's expected value. Each new fix in `history/rulings.md` names its source and adds to the table there.
    - Discord answers from the designers can go in `rules/github.yml` by hand, with their links. Rerun `scripts/github.ts` before each batch of rulings: it lists what's new.
