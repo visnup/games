@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Choice, Game, Of } from "./game.ts";
+import { describe } from "./describe.ts";
 import { blank, dice, give, kinds, learns, s, turn } from "./test.ts";
 
 // Two lore cards, or a lore card and a Guild card, that touch the same action.
@@ -189,6 +190,7 @@ test("L19 Empath's Vision / L14 Seeker Torpedoes order: the attacker picks, and 
       { kind: "recast", card: "L19" },
       { kind: "recast", card: "L14" },
     ]);
+    for (const c of g.decision()!.options) assert.match(describe(g, 0, c), /^Reroll with /);
     return g;
   };
   const blanks = (n: number): Choice => ({ kind: "torpedo", dice: [0, 0, 0, 0, 0, n] });

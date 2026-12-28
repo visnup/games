@@ -57,7 +57,10 @@ export function setupOf(seed: number, base: boolean): Setup {
   }
   const players = 2 + Math.floor(r() * 4);
   const leaders = chance(0.7);
-  return { players, seed, bots: Array(players).fill("default"), leaders, lores: 1 + Math.floor(r() * 3), split: chance(0.3) };
+  const plain = { players, seed, bots: Array(players).fill("default"), leaders, lores: 1 + Math.floor(r() * 3), split: chance(0.3) };
+  // half with the expansions people can turn on, whose pieces the census doesn't count
+  if (chance(0.5)) return plain;
+  return { ...plain, vaults: chance(0.6), artifacts: leaders && chance(0.6), ...(chance(0.6) && { politics: "random" }), ...(chance(0.5) && { feature: "random" }) };
 }
 
 export function fuzz(base: boolean, only: number, from: number, chunk: number, n: number): Result {
@@ -71,7 +74,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
     const dice = mulberry32(seed);
     let tape: number[] = [];
     const g = begin(setup, () => (tape.push(dice()), tape.at(-1)!));
-    const count: (g: Game) => void = base ? census : (g) => campaignCensus(g as Campaign);
+    const extra = setup.vaults || setup.artifacts || setup.politics || setup.feature;
+    const count: (g: Game) => void = extra ? () => {} : base ? census : (g) => campaignCensus(g as Campaign);
     let [step, stage, last] = [0, "", ""];
     let before: string[] = [];
     // by kind, in this game alone, so that `--seed` replays it
@@ -158,9 +162,9 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             const c = redeal(g, d.seat, seed + step);
             count(c);
             const e: Decision | null = c.decision();
-            // a Court deck's cards come in the deck's order
+            // a pick from the Court deck shows what a redeal hides
             const sorted = (d: Decision | null) => JSON.stringify(d?.options.map((c) => JSON.stringify(c)).sort());
-            if (task === "search" || sorted(e) === sorted(d)) return;
+            if (task === "search" || task === "propaganda" || sorted(e) === sorted(d)) return;
             const [mine, theirs] = [d, e].map((x) => new Set(x?.options.map((c) => JSON.stringify(c))));
             // RULINGS.md, The Young Light: the offer tells whether a facedown card is Faithful
             const odd = [...mine.symmetricDifference(theirs)].map((c) => JSON.parse(c)).filter((c) => !LIGHTS.includes(c.card));

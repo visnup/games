@@ -821,6 +821,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       const rerolls = c.dice.flatMap((k, f) => (k ? [`${k} ${faces[f]}`] : []));
       return rerolls.length ? `Reroll ${rerolls.join(", ")}` : "Don't reroll";
     }
+    case "recast":
+      return `Reroll with ${courtName(c.card) ?? CAMPAIGN_CARDS.get(c.card)?.name ?? cardTitle(c.card)}`;
     default:
       return k ? campaign(k, seat, c, whom, at) : (c as Choice).kind;
   }
@@ -909,8 +911,6 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Play an event card${g.events || g.tucked !== null ? ", for no actions" : ""}`;
     case "summit":
       return "Call a Summit";
-    case "recast":
-      return `Reroll with ${courtName(c.card) ?? CAMPAIGN_CARDS.get(c.card)?.name ?? cardTitle(c.card)}`;
     case "resolve":
       return `Resolve the ${c.what === "crises" ? "Crises" : "Edicts"}`;
     case "loot":
