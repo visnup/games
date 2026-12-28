@@ -179,7 +179,7 @@ export type CampaignChoice =
   | { kind: "outfit"; slot: number; armor: boolean; piece: "city" | "starport" }
   | { kind: "colors"; system: number }
   | { kind: "freeze" }
-  | { kind: "relics"; k: number }
+  | { kind: "relics"; k: number; /** How many from each of `reliquaries`, when more than one holds any. */ from?: number[] }
   | { kind: "guess"; system: number }
   | { kind: "alt" }
   | { kind: "seed" }
@@ -221,6 +221,7 @@ export type CampaignChoice =
   | { kind: "calm"; resource: Resource }
   | { kind: "enlist" }
   | { kind: "compel"; holder: number; spies?: number[] }
+  | { kind: "broker"; cluster: number; favors: number[] }
   | { kind: "absolve"; from: number; r: Resource; slot: number }
   | { kind: "shelve" }
   | { kind: "shelf"; card: number }
@@ -288,7 +289,7 @@ export type CampaignChoice =
   | { kind: "heist"; from: number; first: boolean }
   | { kind: "spirits"; system: number }
   | { kind: "bodies"; system: number }
-  | { kind: "witness"; from: number; to: number }
+  | { kind: "witness"; from: number; to: number; k: number }
   | { kind: "drift"; from: number; to: number; fresh: number; damaged: number }
   | { kind: "society"; slot: number }
   | { kind: "dread"; resource: Resource; system: number }
@@ -453,7 +454,7 @@ export type CampaignTask =
   | { t: "flagship"; seat: number }
   | { t: "hide"; seat: number }
   | { t: "unclue"; seat: number }
-  | { t: "stow"; seat: number; r: Resource; to: "hoard" | "well" | "arsenal" }
+  | { t: "stow"; seat: number; r: Resource; to: "hoard" | "well" | "arsenal"; /** The resource is in the Imperial Trust. */ trust?: true }
   | { t: "extort"; seat: number; r: Resource }
   | { t: "eat"; seat: number; owner: number }
   | { t: "rumors"; seat: number }
@@ -1125,15 +1126,18 @@ export class Campaign extends Game {
     const { slot } = this.golems[golem];
     return slot === null ? 2 : RAID[slot];
   }
-  /** The damaged ships the Warrior Golem destroys for `seat` in `s`, by owner. The Truce Law still binds a Regent. */
+  /** The damaged ships the Warrior Golem destroys for `seat` in `s`, by owner. The Truce Law still binds a Regent without Rogue Admirals. */
   smites(seat: number, s: number) {
-    const safe = this.regent[seat] && this.truced(s);
+    const bound = this.regent[seat] && !this.ignores(seat, "truce");
+    const safe = bound && this.truced(s);
     const out: number[] = [];
     for (let owner = 0; owner <= this.n; owner++) {
       // Feast Day: the Warrior can't skip a Rival's ships, so it can't go there at all
       if (owner < this.n && owner !== seat && this.damaged[s][owner] && this.feasting(s)) return [];
       if (!this.damaged[s][owner] || this.spares(seat, owner) || !this.mayHarm(seat, s, [owner])) continue;
-      if (owner === this.E ? this.regent[seat] : owner !== seat && safe && this.regent[owner]) continue;
+      // the Twisted Passage: "Players cannot harm Rivals"
+      if (s === TWISTED && owner < this.n && owner !== seat) continue;
+      if (owner === this.E ? bound : owner !== seat && safe && this.regent[owner]) continue;
       out.push(owner);
     }
     return out;
@@ -1277,7 +1281,9 @@ export class Campaign extends Game {
   }
   /** Rumors of the Haven: stealing anything from the Pirate in battle may place an agent on a Rumor. */
   rumored(seat: number, from: number) {
-    if (this.battle && this.rumors.length && this.fate[from] === "F12") this.stack.push({ t: "rumor", seat, anywhere: true });
+    if (!this.battle || this.battle.rumored || !this.rumors.length || this.fate[from] !== "F12") return;
+    this.battle.rumored = true;
+    this.stack.push({ t: "rumor", seat, anywhere: true });
   }
   pinch(seat: number, from: number, i: number) {
     this.rumored(seat, from);
@@ -1351,13 +1357,13 @@ export class Campaign extends Game {
     this.attachments.push({ under: this.court[c.card].card, card: FATE_CARDS.F1602 });
     if (c.system !== undefined) this.seats[cluster(c.system)] = [c.system, c.slot!];
   }
-  /** Feudal Law: a Lord who harms their Vassal in the Fief, or a Vassal who harms their Lord there, Provokes Outrage with all the Fief's cities. */
-  feud(s: number, owner: number, by: number) {
+  /** Feudal Law: a Lord who harms their Vassal in the Fief, or a Vassal who harms their Lord there, Provokes Outrage with all the Fief's cities. Returns their types. */
+  feud(s: number, owner: number, by: number): Resource[] {
     const c = cluster(s);
-    if (!this.seats[c]) return;
+    if (!this.seats[c]) return [];
     const lord = this.lord(c);
-    if (!((by === lord && this.vassal(owner, c)) || (owner === lord && this.vassal(by, c)))) return;
-    for (let x = 4 * c + 1; x < 4 * c + 4; x++) if (this.buildings[x].some((b) => b?.kind === "city")) this.outrage(by, TYPE[x]!, null);
+    if (!((by === lord && this.vassal(owner, c)) || (owner === lord && this.vassal(by, c)))) return [];
+    return [1, 2, 3].flatMap((k) => (this.buildings[4 * c + k].some((b) => b?.kind === "city") ? [TYPE[4 * c + k]!] : []));
   }
   /** Empathy for All: `by`, who harmed something in `s`, Provokes Outrage of its type if they have that resource. */
   empathize(s: number, by: number) {
@@ -1369,7 +1375,7 @@ export class Campaign extends Game {
   /** What `by` harming `owner` in `s` sets off, with or without a hit. Choosing a defender does this once, at the battle's outrage step. */
   harm(s: number, owner: number, by: number) {
     const chosen = this.battle?.attacker === by && this.battle.defender === owner;
-    if (!chosen) this.feud(s, owner, by);
+    if (!chosen) for (const r of this.feud(s, owner, by)) this.outrage(by, r, null);
     if (!chosen) this.empathize(s, by);
     // Disgrace
     if (owner === this.F && by < this.n && !chosen) this.members[by] = false;
@@ -1396,6 +1402,26 @@ export class Campaign extends Game {
   /** Pirate Fleet's raid dice: `seat` attacks `def` in `s`, where `def` has no building and no Flagship. */
   boards(seat: number, s: number, def: number) {
     return this.has(this.players[seat], "F1203") && def < this.n && !this.aboard(s, def) && !this.buildings[s].some((b) => b?.owner === def);
+  }
+  roll(c: Of<"battle">) {
+    const b = this.battle!;
+    if (b.defender < this.n && !b.cadre) {
+      // choosing a defender harms them, whatever the hits then destroy
+      const feud = this.feud(b.system, b.defender, b.attacker);
+      if (feud.length) b.feud = feud;
+      if (this.boards(b.attacker, b.system, b.defender)) {
+        const homeless = !this.flagship[b.defender] && !this.buildings.some((bs) => bs.some((x) => x?.owner === b.defender));
+        b.fleet = !homeless && c.raid > (this.knows(b.attacker, "L17") ? 1 : 0);
+      }
+    }
+    super.roll(c);
+  }
+  /** The Relics `seat` has in the Trust, on Merchant League, in the Hoard, on their Monopoly or Cartel, and on their board. */
+  reliquaries(seat: number) {
+    const p = this.players[seat];
+    const of = (x: readonly (Resource | null)[]) => x.filter((r) => r === "relic").length;
+    const held = this.monopolies[RESOURCES.indexOf("relic")] === seat || p.guild.some((x) => (CARTELS[x.id] ?? BASE_CARTELS[x.id]) === "relic");
+    return [this.first === seat ? of(this.trust) : 0, this.has(p, "F302") ? of(this.league) : 0, p.lore.includes("F1202") ? of(this.hoard) : 0, held ? this.supply.relic : 0, of(p.slots)];
   }
   /** Resources of type `r` in `seat`'s play area, "including on cards and on tiles": their board, Merchant League, the Imperial Trust, the supply on their Monopoly or Cartel, the Hoard, Green Vault, the Arsenal and the Well. */
   owned(seat: number, r: Resource) {
@@ -1565,11 +1591,12 @@ export class Campaign extends Game {
     turn.taxed = taxed;
     return out;
   }
-  /** Banners are the Hegemon's Loyal pieces, Pilgrims the Pathfinder's, and an agent on a Rumor its owner's (F1211's FAQ). */
+  /** Banners are the Hegemon's Loyal pieces, Bunkers the Survivalist's, Pilgrims the Pathfinder's, and an agent on a Rumor its owner's (F1211's FAQ). */
   present(s: number, seat: number) {
     return (
       super.present(s, seat) ||
       (this.herald === seat && this.banners.includes(s)) ||
+      (this.fate[seat] === "F18" && this.bunkers.includes(s)) ||
       (this.knows(seat, "F1402") && this.witnesses.includes(s)) ||
       (this.fate[seat] === "F9" && this.pilgrims.includes(s)) ||
       this.rumors.some((x) => x.system === s && x.agents[seat] > 0)
@@ -1634,8 +1661,10 @@ export class Campaign extends Game {
     const rest = this.players.filter((_, seat) => !this.members[seat]);
     const values = [common, ...rest.map((p) => this.count(a, p)), this.neutral?.[a] ?? 0];
     const top = Math.max(...values);
-    if (!top || values.filter((v) => v === top).length > 1) return;
-    const winner = values.indexOf(top);
+    // Campaign Kit One's Judge's Chosen takes first place in a tie
+    const chosen = this.kit && this.chosen !== null && !this.members[this.chosen] ? 1 + rest.indexOf(this.players[this.chosen]) : 0;
+    if (!top || (values.filter((v) => v === top).length > 1 && !(chosen && values[chosen] === top))) return;
+    const winner = chosen && values[chosen] === top ? chosen : values.indexOf(top);
     if (winner > rest.length) return;
     if (winner) {
       const p = rest[winner - 1];
@@ -1804,7 +1833,7 @@ export class Campaign extends Game {
   fair(seats: number[]) {
     for (const [k, seat] of seats.entries())
       for (;;) {
-        const i = this.court.findIndex(({ card, agents }, i) => card.kind === "guild" && agents[seat] > 0 && this.leads(seat, i));
+        const i = this.court.findIndex(({ card, agents }, i) => card.kind === "guild" && agents[seat] > 0 && (!this.courts.length || this.peer(seat, card)) && (this.leads(seat, i) || this.spirit(seat, i)));
         if (i < 0) break;
         if (this.mob(seat, i) !== undefined) {
           this.stack.push({ t: "fair", seats: seats.slice(k) });
@@ -1812,6 +1841,18 @@ export class Campaign extends Game {
         }
         this.take(seat, i, "captives");
       }
+  }
+  /** The Court cards with no attached card but `but`, or every card when each has one (rule 13.2.3). */
+  bare(but?: string) {
+    const all = this.court.map((_, i) => i);
+    const free = all.filter((i) => !this.attachments.some((x) => x.under === this.court[i].card && x.card.id !== but));
+    return free.length ? free : all;
+  }
+  /** Whether `seat` ties for the most agents on Court card `i` with a Rival who isn't a Member, which secures it with Spirit of Freedom. */
+  spirit(seat: number, i: number) {
+    const { agents } = this.court[i];
+    const k = agents[seat];
+    return k > 0 && this.knows(seat, "F224") && agents.every((x) => x <= k) && agents.some((x, o) => o !== seat && x === k && !this.members[o]);
   }
   /** Whether `seat` has more agents on Court card `i` than each Rival. */
   leads(seat: number, i: number) {
@@ -2123,11 +2164,21 @@ export class Campaign extends Game {
     for (let s = from; s < to; s++)
       for (const seat of this.order()) {
         if (this.regent[seat]) continue;
-        for (let k = this.ships(s, this.E); k > 0; k--) {
-          if (this.loose(s, seat) > 0) this.hit(s, seat, "fresh", this.E);
-          else if (this.damaged[s][seat]) this.hit(s, seat, "damaged", this.E);
-        }
+        this.batter(s, seat, this.ships(s, this.E), this.E);
       }
+  }
+  /** `by` lands up to `k` hits on `seat`'s ships in `s`, fresh first. A Flagship takes them once no other fresh ship is left: on its rightmost Armor, then its rightmost Upgrade. Returns the hits left over. */
+  batter(s: number, seat: number, k: number, by: number) {
+    const f = this.aboard(s, seat);
+    for (; k > 0; k--) {
+      const i = f ? f.armor.findLastIndex(Boolean) : -1;
+      const slot = i >= 0 ? i : (f?.upgrades.findLastIndex(Boolean) ?? -1);
+      if (this.loose(s, seat) > 0) this.hit(s, seat, "fresh", by);
+      else if (slot >= 0) this.hit(s, seat, `flagship ${slot}`, by);
+      else if (this.damaged[s][seat]) this.hit(s, seat, "damaged", by);
+      else break;
+    }
+    return k;
   }
   /** The seats tied for the most Power, in turn order. */
   ahead(seats = this.order()) {
@@ -2242,6 +2293,10 @@ export class Campaign extends Game {
     this.blocked[gate] = true;
     this.adj = this.adj.map((a, s) => (s === gate ? [] : a.includes(gate) ? [...a.filter((x) => x !== gate && x !== TWISTED), TWISTED] : a));
   }
+  /** A gate with a Passage token sends its pieces to the Twisted Passage. */
+  spot(s: number) {
+    return this.passages.includes(s) ? TWISTED : super.spot(s);
+  }
   /** Adds `n` of `owner`'s ships to `seat`'s Captives. */
   impound(seat: number, owner: number, n = 1) {
     const row = (this.hosts[seat] ??= Array(this.E + 1).fill(0));
@@ -2341,7 +2396,8 @@ export class Campaign extends Game {
       (this.hunger[owner] ??= [0, 0, 0, 0])[k]++;
       return;
     }
-    if (by === this.E) by = this.first ?? by;
+    // "pieces of the Outlaw" (14.4.1.1): a Regent's go home
+    if (by === this.E && !(owner < this.n && this.regent[owner])) by = this.first ?? by;
     if (by >= this.n || by === owner) return this.discharge(owner, k);
     // Well of Empathy
     if (this.wells(by)) {
@@ -2375,9 +2431,6 @@ export class Campaign extends Game {
     this.admiral(by, owner, 1);
   }
   hit(s: number, owner: number, target: Target, by: number) {
-    if (target === "imperial" || target === "damaged imperial") [owner, target] = [this.E, target === "imperial" ? "fresh" : "damaged"];
-    if (target === "judged" || target === "damaged judged") [owner, target] = [this.judge(owner), target === "judged" ? "fresh" : "damaged"];
-    if (target.startsWith("judged flagship")) [owner, target] = [this.judge(owner), target.slice(7) as Target];
     // Warden's Levy: its ships take an attacking Warden's hits first, fresh ones first, and destroyed ones return to their Vassal
     if (this.battle?.attacker === owner && owner < this.n && this.knows(owner, "F1612")) {
       const fresh = this.levy.findIndex((k, o) => (k ?? 0) > (this.scarred[o] ?? 0));
@@ -2390,6 +2443,9 @@ export class Campaign extends Game {
         return;
       }
     }
+    if (target === "imperial" || target === "damaged imperial") [owner, target] = [this.E, target === "imperial" ? "fresh" : "damaged"];
+    if (target === "judged" || target === "damaged judged") [owner, target] = [this.judge(owner), target === "judged" ? "fresh" : "damaged"];
+    if (target.startsWith("judged flagship")) [owner, target] = [this.judge(owner), target.slice(7) as Target];
     this.log?.(`${by} hits ${owner}'s ${target} at ${name(s)}`);
     // Cadres Provoke no Outrage, and the Radical's cards don't affect them
     const struck = !!this.battle?.cadre && this.battle.attacker === by;
@@ -2635,7 +2691,7 @@ export class Campaign extends Game {
         // Clashes
         if (this.halls && this.laws.includes("BO03")) this.court.forEach(({ agents }, card) => agents[seat] && agents.some((k, o) => k && o !== seat) && out.push({ kind: "clash", card }));
         // Planet Hammer's Break World
-        if (this.knows(seat, "F1104") && this.hammer !== null && !this.prepared && this.mayHarm(seat, this.hammer, this.smashed(this.hammer))) out.push({ kind: "breakWorld" });
+        if (this.knows(seat, "F1104") && this.hammer !== null && !this.prepared && this.breakable(seat, this.hammer)) out.push({ kind: "breakWorld" });
         // Freedom Fighters' Incite Revolt
         if (this.has(p, "F227"))
           for (let s = 0; s < SYSTEMS; s++)
@@ -2646,13 +2702,14 @@ export class Campaign extends Game {
         // Galactic Rifles: a battle's defenders, under the Truce Law, the Twisted Passage, the Armistice, Feast Day and Ceasefires
         if (p.lore.includes("L02")) {
           for (let s = 0; s < this.fresh.length; s++)
-            if (this.fresh[s][seat]) for (const target of this.adj[s]) for (const defender of this.targets(seat, target)) out.push({ kind: "rifles", system: s, target, defender });
+            if (this.fresh[s][seat] && s !== TWISTED)
+              for (const target of this.adj[s]) if (target !== TWISTED) for (const defender of this.targets(seat, target)) out.push({ kind: "rifles", system: s, target, defender });
         }
         // Court Enforcers' Abduct counts every Weapon the player has
         if (this.has(p, "BC14")) {
           const weapons = this.weapons(p);
           this.court.forEach(({ agents }, card) => {
-            const rivals = agents.reduce((x, k, o) => x + (o === seat || this.shielded(seat, card, o) ? 0 : k), 0);
+            const rivals = agents.reduce((x, k, o) => x + (o === seat ? 0 : k), 0);
             if (rivals && rivals < weapons) out.push({ kind: "abduct", card });
           });
         }
@@ -2677,7 +2734,9 @@ export class Campaign extends Game {
             if (this.fresh[s][this.E])
               this.buildings[s].forEach((b, slot) => {
                 if (b?.kind !== "city" || turn.taxed.includes(`${s}.${slot}`)) return;
-                if (!out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) out.push({ kind: "tax", system: s, slot });
+                if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
+                if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
+                else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
               });
         // Commonwealth Membership
         if (this.members[seat])
@@ -2695,7 +2754,11 @@ export class Campaign extends Game {
         // Blight Reapers' Harvest
         if (this.has(p, "F1306"))
           for (let s = 0; s < this.fresh.length; s++)
-            if (this.damaged[s][this.B] && this.controls(s, seat)) for (const as of TYPE[s] ? [TYPE[s]!] : RESOURCES) if (this.supply[as]) out.push({ kind: "harvest", system: s, as });
+            if (this.damaged[s][this.B] && this.controls(s, seat)) {
+              // with an empty supply, it gains nothing
+              const types = TYPE[s] ? [TYPE[s]!] : RESOURCES.filter((as) => this.supply[as]);
+              for (const as of types.length ? types : [RESOURCES[0]]) out.push({ kind: "harvest", system: s, as });
+            }
         // Pirate Smugglers
         if (this.has(p, "F1205"))
           for (let s = 0; s < this.fresh.length; s++)
@@ -2765,7 +2828,9 @@ export class Campaign extends Game {
       // Happy Hosts
       if (a === "secure" && this.has(p, "F1012") && this.damaged.some((row, s) => this.controls(s, seat) && row.some((k, o) => k && o !== seat && o !== this.B))) out.push({ kind: "pacify" });
       // Witnesses
-      if (a === "move" && this.knows(seat, "F1402")) for (const from of new Set(this.witnesses)) if (this.controls(from, seat)) for (const to of this.adj[from]) out.push({ kind: "witness", from, to });
+      if (a === "move" && this.knows(seat, "F1402"))
+        for (const from of new Set(this.witnesses))
+          if (this.controls(from, seat)) for (const to of this.adj[from]) for (let k = this.witnesses.filter((s) => s === from).length; k > 0; k--) out.push({ kind: "witness", from, to, k });
       if (a === "move")
         for (let from = 0; from < this.fresh.length; from++) {
           const [f, d] = [this.fresh[from][this.B], this.damaged[from][this.B]];
@@ -2789,7 +2854,7 @@ export class Campaign extends Game {
             }
         // Guild Investigators
         if (this.has(p, "F402") && this.courtDiscard.some((c) => c.kind === "guild"))
-          this.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !this.attachments.some((x) => x.under === card) && (card.kind !== "council" || this.session) && out.push({ kind: "recover", card: i }));
+          this.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !this.attachments.some((x) => x.under === card) && out.push({ kind: "recover", card: i }));
       }
       if (a === "influence") {
         // Spreading the Faith
@@ -2884,11 +2949,7 @@ export class Campaign extends Game {
           for (const kind of ["city", "starport"] as const) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === kind && b.damaged)) out.push({ kind: "repair", system: s, piece: `free ${kind}` });
         }
       // Spirit of Freedom: tied for the most agents with a Rival who is not a Member
-      if (a === "secure" && this.knows(seat, "F224"))
-        this.court.forEach(({ agents }, card) => {
-          const k = agents[seat];
-          if (k && agents.every((x) => x <= k) && agents.some((x, o) => o !== seat && x === k && !this.members[o])) out.push({ kind: "secure", card });
-        });
+      if (a === "secure" && this.knows(seat, "F224")) this.court.forEach((_, card) => this.spirit(seat, card) && out.push({ kind: "secure", card }));
       // Dealmakers
       if (a === "secure" && this.has(p, "F103"))
         this.court.forEach(({ agents }, card) => {
@@ -2925,7 +2986,7 @@ export class Campaign extends Game {
       const loyal = this.ships(s, seat) + this.rig(seat, s);
       const fleet = this.fleet(s);
       const imperial = fleet && this.commands(seat, s) ? fleet : 0;
-      const judged = judge >= 0 ? this.fleet(s, judge) : 0;
+      const judged = judge >= 0 ? this.fleet(s, judge) + this.rig(judge, s) : 0;
       if (!loyal && !imperial && !judged) continue;
       const extra = super.extraDice(seat, s);
       const defenders: [number, number][] = [];
@@ -3005,7 +3066,7 @@ export class Campaign extends Game {
     const truce = this.regent[seat] && !this.ignores(seat, "truce");
     const armistice = this.members[seat] && this.armistice();
     for (let o = 0; o < this.n; o++) if (o !== seat && s !== TWISTED && this.present(s, o) && !(truce && this.regent[o] && this.truced(s)) && !(armistice && this.members[o])) out.push(o);
-    if (!this.regent[seat] && this.fleet(s)) out.push(this.E);
+    if ((!this.regent[seat] || this.ignores(seat, "truce")) && this.fleet(s)) out.push(this.E);
     if (this.ships(s, this.B)) out.push(this.B);
     return out.filter((o) => this.mayHarm(seat, s, [o]));
   }
@@ -3024,6 +3085,12 @@ export class Campaign extends Game {
   navy(c: number) {
     for (let s = 4 * c; s < 4 * c + 4; s++) if (this.ships(s, this.E)) return true;
     return false;
+  }
+  /** Whether `seat` may Break World at `s`: the Truce Law and the Armistice block it whole (F1103B's FAQ). */
+  breakable(seat: number, s: number) {
+    const owners = this.smashed(s);
+    const truce = this.regent[seat] && this.truced(s) && !this.ignores(seat, "truce");
+    return this.mayHarm(seat, s, owners) && !owners.some((o) => o !== seat && (this.spares(seat, o) || (truce && this.regent[o])));
   }
   /** What Break World harms at `s`: the owners of its buildings, Bunker and Banner. */
   smashed(s: number) {
@@ -3112,7 +3179,6 @@ export class Campaign extends Game {
     if (breaking) {
       if (["catapult", "sprint"].includes(this.stack.at(-1)!.t)) this.stack.pop();
       this.breach(c.to);
-      this.stack.push({ t: "catapult", seat, at: TWISTED, fresh: c.fresh, damaged: c.damaged, hops: hops + 1, sprint: null, flagship: !!c.flagship });
       if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used, ...(this.drive && { owner: this.turn!.drives!.at(-1)! }) });
       else if (used.length) this.smash(used[0] === null ? this.turn!.drives!.at(-1)! : seat, c.from, used[0]);
       return;
@@ -3217,12 +3283,12 @@ export class Campaign extends Game {
     }
     // Guild Negotiations
     if (this.laws.includes("F414")) p.guild.forEach((c, card) => c.keys !== 0 && out.push({ a: "guild", card }));
-    // Reconcile with the Outraged: the Pacifist takes a Rival's Outrage as a Favor
-    if (this.laws.includes("F1411") && this.fate[to] === "F14") for (const r of p.outrage) out.push({ a: "forgive", r });
+    // Reconcile with the Outraged: anyone takes a Rival's Outrage as a Favor
+    if (this.laws.includes("F1411")) for (const r of p.outrage) out.push({ a: "forgive", r });
     // Sharing Rumors: a Rival of the Pirate lets another place an agent on a Rumor with their agent
     if (this.laws.includes("F1212") && ![from, to].includes(this.fate.indexOf("F12")) && q.agents) this.rumors.forEach((r, token) => r.agents[from] && !r.agents[to] && out.push({ a: "share", token }));
     // Peace Accords: Broker Peace, with the consent of players who control 2 systems of the cluster between them
-    if (this.laws.includes("F1511") && (this.fate[from] === "F15" || this.fate[to] === "F15"))
+    if (this.laws.includes("F1511"))
       this.peace.forEach((at, c) => {
         if (at) return;
         let k = 0;
@@ -3292,7 +3358,7 @@ export class Campaign extends Game {
   exchange(from: number, to: number, x: { give: Deal | null; get: Deal | null; also?: Also }) {
     const { give, get } = sides(x);
     // Slots, League and Guild cards go by where they were before the deal. A lore card can take a slot along
-    const late = (d: Deal) => (d.a === "league" ? 100 - d.k : d.a === "cede" ? 200 : d.a === "guild" ? 400 - d.card : d.a === "lore" ? 500 : 0);
+    const late = (d: Deal) => (d.a === "resource" && d.slot >= HOARD ? -d.slot : d.a === "league" ? 100 - d.k : d.a === "cede" ? 200 : d.a === "guild" ? 400 - d.card : d.a === "lore" ? 500 : 0);
     const parts = [...give.map((d) => ({ by: from, on: to, d })), ...get.map((d) => ({ by: to, on: from, d }))];
     if (x.also) parts.sort((a, b) => late(a.d) - late(b.d));
     this.talking = true;
@@ -3557,7 +3623,7 @@ export class Campaign extends Game {
         return fights.length ? [{ kind: "stop" }, ...fights] : null;
       }
       case "armistice":
-        return this.court.length && this.armistices ? [{ kind: "stop" }, ...this.court.map((_, card): Choice => ({ kind: "armistice", card }))] : null;
+        return this.court.length && this.armistices ? [{ kind: "stop" }, ...this.bare().map((card): Choice => ({ kind: "armistice", card }))] : null;
       case "scatter":
         return this.court.length ? this.court.map((_, card): Choice => ({ kind: "scatter", card })) : null;
       case "tag":
@@ -3600,7 +3666,7 @@ export class Campaign extends Game {
         }
         if (kind === 0) {
           const out: Choice[] = [{ kind: "stop" }];
-          for (let s = 0; s < SYSTEMS; s++) if (this.smites(t.seat, s).length) out.push({ kind: "smite", system: s });
+          for (let s = 0; s < this.fresh.length; s++) if (this.smites(t.seat, s).length) out.push({ kind: "smite", system: s });
           return out.length > 1 ? out : null;
         }
         if (kind === 2) {
@@ -3709,7 +3775,7 @@ export class Campaign extends Game {
       case "arms":
         return t.among.length && (this.supply.weapon || this.trust.includes("weapon")) ? t.among.map((seat): Choice => ({ kind: "anoint", seat })) : null;
       case "dividends":
-        return t.gates.length && this.players[t.seat].ships ? t.gates.map((system): Choice => ({ kind: "parade", system })) : null;
+        return t.gates.length && this.players[t.seat].ships ? [...new Set(t.gates)].map((system): Choice => ({ kind: "parade", system })) : null;
       case "laugh":
         return [true, false].flatMap((a) => [true, false].flatMap((b): Choice[] => ((a && !t.can[0]) || (b && !t.can[1]) ? [] : [{ kind: "laugh", says: [a, b] }])));
       case "toss": {
@@ -3809,7 +3875,7 @@ export class Campaign extends Game {
           // Keeper's Trust on the Arsenal, the Well and the Hoard
           if (this.players[b.defender].lore.length) out = out.filter((c) => !this.honored(b.attacker, c));
           // Pirate Fleet: only resources, 1 for each damaged defending ship
-          if (this.boards(b.attacker, b.system, b.defender)) {
+          if (b.fleet) {
             const steals = this.looted < this.damaged[b.system][b.defender] ? out.filter((c) => c.kind === "steal") : [];
             return steals.length ? [{ kind: "stop" }, ...steals] : null;
           }
@@ -3888,9 +3954,9 @@ export class Campaign extends Game {
             if (this.returnable(t.seat, holder)) out.push({ kind: "compel", holder });
             for (const spies of this.bribes(t.seat, holder)) if (spies.length === 1) out.push({ kind: "compel", holder, spies });
           }
-        // Reconcile with the Outraged: the Pacifist forces a Forgive by giving a Psionic
+        // Reconcile with the Outraged: the caller forces a Forgive by giving a Psionic
         const { slots } = this.players[t.seat];
-        const paid = this.laws.includes("F1411") && this.fate[t.seat] === "F14" ? this.usable(t.seat).filter((x) => x.r === "psionic") : [];
+        const paid = this.laws.includes("F1411") ? this.usable(t.seat).filter((x) => x.r === "psionic") : [];
         for (const { slot = slots.indexOf("psionic") } of paid)
           this.players.forEach((q, from) => {
             if (from === t.seat || this.consents(t.seat, from, { a: "resource", slot }, null).length) return;
@@ -3919,6 +3985,18 @@ export class Campaign extends Game {
           if (t.caller === t.seat)
             for (let from = 0; from < n; from++) if (from !== t.seat && this.returnable(t.seat, from)) for (const deal of this.deals(from, t.seat)) if (PIECELESS.includes(deal.a)) out.push({ kind: "force", from, deal });
         }
+        // Peace Accords: Broker Peace alone, or by returning a Favor of each Rival whose systems it takes
+        if (this.laws.includes("F1511"))
+          this.peace.forEach((at, cluster) => {
+            if (at) return;
+            const held = (seat: number) => [0, 1, 2, 3].filter((k) => this.holds(4 * cluster + k, seat)).length;
+            const own = held(t.seat);
+            if (own >= 2) return void out.push({ kind: "broker", cluster, favors: [] });
+            const rivals = this.players.flatMap((_, o) => (o !== t.seat && this.favors[t.seat][o] && held(o) ? [o] : []));
+            for (const [i, a] of rivals.entries())
+              if (own + held(a) >= 2) out.push({ kind: "broker", cluster, favors: [a] });
+              else for (const b of rivals.slice(i + 1)) if (own + held(a) + held(b) >= 2 && own + held(b) < 2) out.push({ kind: "broker", cluster, favors: [a, b] });
+          });
         if (t.made[t.seat] >= PROPOSALS) return out;
         if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
         // High Council Seat asks for the First Regent's consent, who may be its player, and Council Privilege for the title's player's
@@ -4174,11 +4252,10 @@ export class Campaign extends Game {
       case "librarians":
         return this.court[t.i] && this.loreDeck.length ? [{ kind: "stop" }, { kind: "shelve" }] : null;
       case "shelf":
-        return this.court.map((_, card): Choice => ({ kind: "shelf", card }));
+        return this.bare().map((card): Choice => ({ kind: "shelf", card }));
       case "storms": {
         // Passage Storms: a card with no other attached card, or any card if none is free
-        const free = this.court.flatMap(({ card }, i): Choice[] => (this.attachments.some((x) => x.under === card && x.card.id !== "F2206") ? [] : [{ kind: "shelf", card: i }]));
-        const out = free.length ? free : this.court.map((_, card): Choice => ({ kind: "shelf", card }));
+        const out = this.bare("F2206").map((card): Choice => ({ kind: "shelf", card }));
         return out.length ? out : null;
       }
       case "break":
@@ -4234,8 +4311,11 @@ export class Campaign extends Game {
           ...this.hoard.flatMap((r, i): Choice[] => ((r === "fuel" || r === "material" || r === "relic") && this.hoard.indexOf(r) === i ? [{ kind: "spend", slot: HOARD + i, as: r }] : [])),
         ];
       case "relics": {
-        const k = this.owned(t.seat, "relic");
-        return Array.from({ length: k + 1 }, (_, k): Choice => ({ kind: "relics", k }));
+        const held = this.reliquaries(t.seat);
+        const k = held.reduce((x, y) => x + y, 0);
+        if (held.filter(Boolean).length < 2) return Array.from({ length: k + 1 }, (_, k): Choice => ({ kind: "relics", k }));
+        const ways = held.reduce<number[][]>((out, n) => out.flatMap((x) => Array.from({ length: n + 1 }, (_, i) => [...x, i])), [[]]);
+        return ways.map((from): Choice => ({ kind: "relics", k: from.reduce((x, y) => x + y, 0), from }));
       }
       case "guess": {
         // Rivals of the Pirate guess the Haven among the planets they control
@@ -4300,7 +4380,7 @@ export class Campaign extends Game {
         const out: Choice[] = [];
         for (let s = 0; s < SYSTEMS; s++) {
           const d = Math.min((cluster(s) - t.rolled + 6) % 6, (t.rolled - cluster(s) + 6) % 6);
-          if (d <= agents && !this.blocked[s] && !this.fresh[s][this.B] && !this.damaged[s][this.B]) out.push({ kind: "seeded", system: s });
+          if (d <= agents && this.spot(s) !== null && !this.fresh[s][this.B] && !this.damaged[s][this.B]) out.push({ kind: "seeded", system: s });
         }
         return out.length ? out : null;
       }
@@ -4325,7 +4405,7 @@ export class Campaign extends Game {
         const survivalist = this.fate.indexOf("F18");
         if (!this.jailed(survivalist).some((x) => x.owner === t.seat)) return null;
         const out: Choice[] = [{ kind: "stop" }];
-        for (const system of this.bunkers) if (this.controls(system, t.seat)) out.push({ kind: "release", system });
+        for (const system of this.bunkers) if (this.holds(system, t.seat)) out.push({ kind: "release", system });
         return out.length > 1 ? out : null;
       }
       case "ransom":
@@ -4477,7 +4557,7 @@ export class Campaign extends Game {
       case "parade": {
         if (!this.players[t.seat].ships) return null;
         const out: Choice[] = [{ kind: "stop" }];
-        for (let s = 0; s < SYSTEMS; s++) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === "city")) out.push({ kind: "parade", system: s });
+        for (let s = 0; s < this.fresh.length; s++) if (this.buildings[s].some((b) => b?.owner === this.F && b.kind === "city")) out.push({ kind: "parade", system: s });
         return out.length > 1 ? out : null;
       }
       case "defect":
@@ -4606,7 +4686,8 @@ export class Campaign extends Game {
           if (b.cadre) return;
           if (b.defender === this.F && !b.lone) this.members[b.attacker] = false;
           this.empathize(b.system, b.attacker);
-          return this.feud(b.system, b.defender, b.attacker);
+          for (const r of b.feud ?? []) this.outrage(b.attacker, r, null);
+          return;
         }
         break;
       case "mug":
@@ -4888,7 +4969,7 @@ export class Campaign extends Game {
         // Campaign Kit One: then the Peacekeeper places a ship at each gate at Peace
         if (this.kit) {
           const keeper = this.fate.indexOf("F15");
-          const gates = this.peace.flatMap((on, c) => (on && !this.blocked[4 * c] ? [4 * c] : []));
+          const gates = this.peace.flatMap((on, c) => (on ? (this.spot(4 * c) ?? []) : []));
           if (keeper < 0) return;
           if (gates.length <= this.players[keeper].ships) for (const s of gates) this.place(keeper, s, 1);
           else this.stack.push({ t: "dividends", seat: keeper, gates });
@@ -5100,7 +5181,7 @@ export class Campaign extends Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         if (t.t === "dividends") {
-          this.stack.push({ ...t, gates: t.gates.filter((s) => s !== c.system) });
+          this.stack.push({ ...t, gates: t.gates.toSpliced(t.gates.indexOf(c.system), 1) });
           return this.place(seat, c.system, 1);
         }
         if (t.t === "looms") {
@@ -5812,6 +5893,8 @@ export class Campaign extends Game {
       }
       case "stow": {
         const s = this.stack.pop() as Extract<Task, { t: "stow" }>;
+        if (s.trust && c.card) this.trust.splice(this.trust.lastIndexOf(s.r), 1);
+        else if (s.trust) return;
         if (!c.card) return s.to === "hoard" ? this.hold(s.seat, s.r) : super.hold(s.seat, s.r);
         if (s.to === "hoard") this.hoard.push(s.r);
         else if (s.to === "well") this.well++;
@@ -5852,6 +5935,10 @@ export class Campaign extends Game {
         this.first = order.seat;
         return;
       }
+      case "broker":
+        for (const o of c.favors) this.repay((t as { seat: number }).seat, o, 1);
+        this.peace[c.cluster] = true;
+        return;
       case "absolve": {
         const { seat } = t as { seat: number };
         this.deal(seat, c.from, { a: "resource", slot: c.slot });
@@ -6045,7 +6132,7 @@ export class Campaign extends Game {
       case "sate": {
         const task = t as Extract<Task, { t: "sate" }>;
         this.scrapped.push(...this.players[task.seat].guild.splice(c.card, 1));
-        if (--task.n <= 0) this.stack.pop();
+        if (--task.n <= 0 || !this.players[task.seat].guild.length) this.stack.pop();
         return;
       }
       case "apostasy":
@@ -6108,15 +6195,12 @@ export class Campaign extends Game {
         const { seat } = t as Extract<Task, { t: "relics" }>;
         this.stack.pop();
         const p = this.players[seat];
-        // the Trust's first, then Merchant League's, the Hoard's, the Monopoly's or Cartel's supply, and the board's last
-        const piles = [...(this.first === seat ? [this.trust] : []), ...(this.has(p, "F302") ? [this.league] : []), ...(p.lore.includes("F1202") ? [this.hoard] : [])];
-        const held = this.monopolies[RESOURCES.indexOf("relic")] === seat || p.guild.some((x) => (CARTELS[x.id] ?? BASE_CARTELS[x.id]) === "relic");
-        for (let k = c.k; k > 0; k--) {
-          const pile = piles.find((x) => x.includes("relic"));
-          if (pile) pile.splice(pile.lastIndexOf("relic"), 1);
-          else if (held && this.supply.relic) this.supply.relic--;
-          else this.vacate(seat, p.slots.lastIndexOf("relic"));
-        }
+        const from = c.from ?? this.reliquaries(seat).map((n) => n && c.k);
+        [this.trust, this.league, this.hoard].forEach((pile, i) => {
+          for (let k = from[i]; k > 0; k--) pile.splice(pile.lastIndexOf("relic"), 1);
+        });
+        this.supply.relic -= from[3];
+        for (let k = from[4]; k > 0; k--) this.vacate(seat, p.slots.lastIndexOf("relic"));
         this.removed[RESOURCES.indexOf("relic")] += c.k;
         return this.advance(seat, 2 * c.k, 3);
       }
@@ -6282,8 +6366,8 @@ export class Campaign extends Game {
         this.vacate(d.from, c.slot ?? this.players[d.from].slots.indexOf(c.resource));
         this.tithes[d.from] = c.resource;
         // Arsenal Keepers and Green Vault, "Even if you're taking for the Imperial Trust!"
-        if (c.resource === "weapon" && this.has(this.players[d.seat], "F1503")) return void this.arsenal++;
         this.trust.push(c.resource);
+        if (c.resource === "weapon" && this.has(this.players[d.seat], "F1503")) this.stack.push({ t: "stow", seat: d.seat, r: "weapon", to: "arsenal", trust: true });
         if ((c.resource === "material" || c.resource === "fuel") && this.knows(d.seat, "F2002")) this.stack.push({ t: "freeze", seat: d.seat, r: c.resource, trust: true });
         return;
       }
@@ -6521,7 +6605,7 @@ export class Campaign extends Game {
       return;
     }
     if (c.kind === "witness") {
-      this.witnesses[this.witnesses.indexOf(c.from)] = c.to;
+      for (let k = 0; k < c.k; k++) this.witnesses[this.witnesses.indexOf(c.from)] = c.to;
       return;
     }
     if (c.kind === "fief") return this.enfeoff(seat, c);
@@ -7267,7 +7351,8 @@ export class Campaign extends Game {
               if (!this.buildings[s].some((b) => b?.owner === o && b.kind === "starport") && !(f && [...f.upgrades, ...f.armor].some((x) => x?.kind === "starport"))) continue;
               if (o === seat) [this.fresh[s][o], this.damaged[s][o]] = [this.ships(s, o), 0];
               else {
-                const k = this.loose(s, o);
+                // the Twisted Passage: only a Crisis harms Rivals there
+                const k = s === TWISTED ? 0 : this.loose(s, o);
                 [this.fresh[s][o], this.damaged[s][o]] = [this.fresh[s][o] - k, this.damaged[s][o] + k];
               }
             }
@@ -7358,7 +7443,7 @@ export class Campaign extends Game {
         return;
       case "F2206":
         // Passage Storms stays in the Court
-        this.court.push({ card, agents: Array<number>(this.n).fill(0) });
+        this.attachments.push({ under: card, card }); // slides into the spot instead of a refill
         this.stack.push({ t: "storm", seat });
         return;
       case "F1111": {
@@ -7491,6 +7576,8 @@ export class Campaign extends Game {
     if (this.kit)
       switch (card.id) {
         case "CC12": {
+          // an attached card slides down with the agents (rule 13.2.4)
+          if (this.attachments.some((x) => x.under === card)) return this.shuffleIn(this.remove(i));
           const [{ agents }] = this.court.splice(i, 1);
           this.disperse(agents);
           return this.conspire(i, card);
@@ -7792,22 +7879,9 @@ export class Campaign extends Game {
       if (this.spared !== null && this.ships(s, this.spared)) continue;
       // Protect Against the Blight
       if (this.bunkers.includes(s)) this.advance(this.fate.indexOf("F18"), 1, 3);
-      const strike = (seat: number, k: number) => {
-        // a Flagship takes hits once no other fresh ship is left: with its rightmost Armor, then its rightmost Upgrade
-        const f = this.aboard(s, seat);
-        for (; k > 0; k--) {
-          const i = f ? f.armor.findLastIndex(Boolean) : -1;
-          const slot = i >= 0 ? i : (f?.upgrades.findLastIndex(Boolean) ?? -1);
-          if (this.loose(s, seat) > 0) this.hit(s, seat, "fresh", this.B);
-          else if (slot >= 0) this.hit(s, seat, `flagship ${slot}`, this.B);
-          else if (this.damaged[s][seat]) this.hit(s, seat, "damaged", this.B);
-          else break;
-        }
-        return k;
-      };
       this.blighting = true;
-      hits = strike(this.E, hits);
-      for (let seat = 0; seat < this.n; seat++) strike(seat, hits);
+      hits = this.batter(s, this.E, hits, this.B);
+      for (let seat = 0; seat < this.n; seat++) this.batter(s, seat, hits, this.B);
       this.blighting = false;
     }
   }
@@ -7885,7 +7959,7 @@ export class Campaign extends Game {
     if (a === "tycoon") this.players.forEach((p, seat) => this.knows(seat, "F2003") && (p.power = before[seat]));
     // Vow of Survival: second place's Power for a win
     const second = this.markers.filter((m) => m.box === a).reduce((x, m) => x + m.second, 0);
-    this.players.forEach((p, seat) => place[seat] === 1 && this.knows(seat, "F1802") && (p.power = Math.min(p.power, before[seat] + second)));
+    this.players.forEach((p, seat) => place[seat] === 1 && this.knows(seat, "F1802") && !(a === this.commonwealth && this.members[seat]) && (p.power = Math.min(p.power, before[seat] + second)));
     this.players.forEach((p, seat) => place[seat] === 1 && this.won(seat, a, p.power - before[seat]));
     // Banners of Hegemony: 2 Power for each Banner in a player's Trophies, placed or not
     if (a === "warlord" && this.laws.includes("F1003")) this.players.forEach((p, seat) => (p.power += 2 * (this.spoils[seat] ?? 0)));
@@ -7964,8 +8038,11 @@ export class Campaign extends Game {
       let k = 0;
       this.plots = this.plots.filter((x) => {
         const scored = this.called[AMBITIONS.indexOf(x.box)];
-        const place = scored ? this.places(x.box) : [];
-        const right = x.of < this.n && (place[x.of] === 1 || (!place.includes(1) && place[x.of] === 2)); // at 2 players, place[2] is the neutral
+        // Guild Supremacy counts, and Judge's Chosen breaks no tie here (`RULINGS.md`)
+        this.scoring = true;
+        const counts = [...this.players.map((p) => this.count(x.box, p)), this.neutral?.[x.box] ?? 0];
+        this.scoring = false;
+        const right = scored && x.of < this.n && counts[x.of] > 0 && counts[x.of] === Math.max(...counts);
         k += !scored || right ? 1 : -1;
         return !scored;
       });

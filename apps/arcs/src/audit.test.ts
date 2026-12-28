@@ -327,3 +327,319 @@ test("RA18 Ensure Freestate Hegemony: a Rival who wins Edenguard stops it", () =
   g.fresh[PLANET("fuel")][1] = 1;
   assert.equal(g.grand(0)[0], false);
 });
+
+const SHIP = (g: G, s: number, owner: number, fresh = 1, damaged = 0) => {
+  g.fresh[s][owner] += fresh;
+  g.damaged[s][owner] += damaged;
+};
+const options = (g: G, seat: number, action: Parameters<G["actions"]>[1][number]) => {
+  g.turn = { seat, suit: "aggression", pips: 2, mode: "surpass", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  return g.actions(seat, [action]);
+};
+const outlaws = (g: G) => g.regent.fill(false);
+
+test("F1803 Building Bunkers: a Bunker alone is a Loyal piece, to attack and to build beside", () => {
+  // F1803: "Bunkers are Loyal pieces", and rule 7.2.1 builds "in a system with any Loyal pieces".
+  const g = start("F18", 3);
+  outlaws(g);
+  const s = PLANET("fuel");
+  g.bunkers = [s];
+  assert.ok(g.present(s, 0));
+  assert.ok(options(g, 0, "build").some((c) => c.kind === "build" && c.system === s));
+  SHIP(g, s, 1, 2);
+  assert.ok(options(g, 1, "battle").some((c) => c.kind === "battle" && c.system === s && c.defender === 0));
+});
+
+test("F2205 The Twisted Passage: Mass Uprising and Peace Dividends place a Passage gate's ships there", () => {
+  const g = start("F22", 3);
+  g.passages = [0];
+  g.blocked[0] = true;
+  assert.equal(g.spot(0), TWISTED);
+  g.blocked[4] = true;
+  assert.equal(g.spot(4), null);
+  g.players[0].ships = 1;
+  g.land(0, [TWISTED, TWISTED, 5]);
+  const t = g.stack.at(-1)!;
+  assert.deepEqual(g.options(t), [
+    { kind: "land", system: TWISTED },
+    { kind: "land", system: 5 },
+  ]);
+});
+
+test("F2203 Breaking Gates & Placing Passages: the ships end their Catapult move", () => {
+  // F2203: "The ships end their Catapult move."
+  const g = start("F22", 3);
+  const s = 9;
+  g.buildings[s][0] = { owner: 0, kind: "starport", damaged: false };
+  SHIP(g, s, 0, 2);
+  turn(g, 0);
+  g.act(0, { kind: "move", from: s, to: 8, fresh: 2, damaged: 0 }, false);
+  assert.ok(g.passages.includes(8));
+  assert.ok(!g.stack.some((t) => t.t === "catapult"));
+});
+
+test("RA08 Starport Strikes: fresh Rival ships in the Twisted Passage stay fresh", () => {
+  // F2205: "Players cannot harm Rivals in the Twisted Passage."
+  const g = start("F22", 3);
+  for (const s of [TWISTED, 9]) {
+    g.buildings[s][0] = { owner: 1, kind: "starport", damaged: false };
+    SHIP(g, s, 1);
+  }
+  g.secured(0, card("RA08"), 1);
+  while (g.stack.length && g.stack.at(-1)!.t !== "endChapter" && g.damaged[9][1] === 0) g.stack.pop();
+  assert.deepEqual([g.damaged[9][1], g.damaged[TWISTED][1]], [1, 0]);
+});
+
+test("F506 Golem Actions: the Warrior reaches the Twisted Passage, and spares Rivals there", () => {
+  const g = start("F22", 3);
+  outlaws(g);
+  SHIP(g, TWISTED, 0, 0, 1);
+  SHIP(g, TWISTED, 1, 0, 1);
+  SHIP(g, TWISTED, g.E, 0, 1);
+  assert.deepEqual(g.smites(0, TWISTED), [0, g.E]);
+  g.regent[0] = true;
+  assert.deepEqual(g.smites(0, TWISTED), [0]);
+});
+
+test("L02 Galactic Rifles: not into or out of the Twisted Passage", () => {
+  const g = start("F22", 3);
+  outlaws(g);
+  g.players[0].lore.push("L02");
+  SHIP(g, TWISTED, 0);
+  for (const s of g.adj[TWISTED]) SHIP(g, s, 1);
+  assert.ok(!options(g, 0, "battle").some((c) => c.kind === "rifles" && (c.system === TWISTED || c.target === TWISTED)));
+});
+
+test("F1103B Breaking Worlds: the Truce Law and the Armistice block Break World", () => {
+  // FAQ: "Do the Imperial Truce Law and Armistice block this? Yes."
+  const g = start("F11", 3);
+  const s = PLANET("fuel");
+  g.hammer = s;
+  if (!g.knows(0, "F1104")) g.players[0].lore.push("F1104");
+  g.buildings[s][0] = CITY(1);
+  g.regent = [true, true, false];
+  const breaks = () => options(g, 0, "battle").some((c) => c.kind === "breakWorld");
+  assert.ok(breaks());
+  SHIP(g, s, g.E);
+  assert.ok(!breaks());
+  g.regent[1] = false;
+  assert.ok(breaks());
+});
+
+test("F1805 Captive Release: the First Regent controls an Empire-controlled system", () => {
+  // Rule 14.1.3: the First Regent controls every Empire-controlled system for events.
+  const g = start("F18", 3);
+  const s = PLANET("fuel");
+  g.first = 1;
+  g.regent[1] = true;
+  SHIP(g, s, g.E);
+  assert.ok(g.holds(s, 1) && !g.controls(s, 1));
+});
+
+test("F1610 Feudal Law: a Vassal who destroys the Seat's city Provokes Outrage of all the Fief's types", () => {
+  // FAQ on Feudal Law: it counts "even if no hits are dealt", so choosing the Lord as defender sets it off.
+  const g = start("F16", 3);
+  outlaws(g);
+  g.laws = g.laws.includes("F1610") ? g.laws : [...g.laws, "F1610"];
+  g.buildings[1][0] = CITY(0, true);
+  g.buildings[2][0] = CITY(1);
+  g.buildings[3][0] = CITY(2);
+  g.seats[0] = [1, 0];
+  assert.deepEqual([g.lord(0), g.vassal(1, 0)], [0, true]);
+  SHIP(g, 1, 1, 4);
+  turn(g, 1);
+  g.die = () => HIT;
+  pick(g, "battle", (c) => c.system === 1 && c.defender === 0 && !c.assault && !c.raid && c.skirmish === 4);
+  while (g.battle && !g.battle.razed.length && g.decision()!.options.some((c) => c.kind === "hit")) pick(g, "hit");
+  g.decision();
+  assert.equal(g.buildings[1][0], null);
+  assert.deepEqual([...g.players[1].outrage].sort(), [TYPE[1]!, TYPE[2]!, TYPE[3]!].filter((r, i, all) => all.indexOf(r) === i).sort());
+});
+
+test("F1612 Warden's Levy: its ships take the hits on Imperial ships that attack with the Warden", () => {
+  const g = start("F16", 3);
+  if (!g.knows(0, "F1612")) g.players[0].lore.push("F1612");
+  g.levy[1] = 1;
+  SHIP(g, 1, g.E);
+  g.battle = { attacker: 0, defender: 1, system: 1, roll: { hit: 0, self: 0, building: 0, key: 0, intercept: 0 }, razed: [], fresh: true, assaults: 0, assault: null, imperial: true };
+  g.hit(1, 0, "imperial", 1);
+  assert.deepEqual([g.scarred[1], g.fresh[1][g.E]], [1, 1]);
+});
+
+test("F1411 Reconcile with the Outraged: anyone may Forgive, and any caller may force it with a Psionic", () => {
+  // F1411: "the player who called the Summit may Forgive a Rival without their consent by giving a Psionic to that Rival."
+  const g = start("F14", 3);
+  g.players[2].outrage = ["fuel"];
+  assert.ok(g.deals(2, 1).some((d) => d.a === "forgive"));
+  g.players[1].slots[0] = "psionic";
+  g.stack = [{ t: "order", seat: 1, left: false, revived: false }];
+  assert.ok(g.options(g.stack[0])!.some((c) => c.kind === "absolve" && c.from === 2 && c.r === "fuel"));
+});
+
+test("F1511 Peace Accords: anyone who controls 2 systems Brokers Peace alone, and a returned Favor stands in for consent", () => {
+  // FAQ: "If I control two systems in a cluster, do I need the consent of other players to Broker Peace? Nope!"
+  const g = start("F15", 3);
+  outlaws(g);
+  g.peace.fill(false);
+  SHIP(g, 1, 1);
+  SHIP(g, 2, 2);
+  const talks = { t: "talks", seat: 1, caller: 0, passes: 0, made: [0, 0, 0], had: [0, 0, 0] } as const;
+  const brokers = () => g.options({ ...talks, made: [0, 0, 0], had: [0, 0, 0] })!.filter((c) => c.kind === "broker");
+  assert.deepEqual(brokers(), []);
+  g.favors[1][2] = 1;
+  assert.deepEqual(brokers(), [{ kind: "broker", cluster: 0, favors: [2] }]);
+  SHIP(g, 3, 1);
+  assert.deepEqual(brokers(), [{ kind: "broker", cluster: 0, favors: [] }]);
+  g.stack = [{ ...talks, made: [0, 0, 0], had: [0, 0, 0] }];
+  pick(g, "broker");
+  assert.deepEqual([g.peace[0], g.favors[1][2]], [true, 1]);
+});
+
+test("F1203 Pirate Fleet: raid dice the ordinary rule allows take anything", () => {
+  // FAQ: the limit binds "if you use Pirate Fleet"; rule 7.7.1.3.1 already allows raid dice against a player with no buildings.
+  const roll = (built: boolean) => {
+    const g = start("F12", 3);
+    outlaws(g);
+    const s = PLANET("fuel");
+    g.players[0].guild.push(card("F1203"));
+    SHIP(g, s, 0, 3);
+    SHIP(g, s, 1, 0, 1);
+    if (built) g.buildings[PLANET("relic")][0] = CITY(1);
+    turn(g, 0);
+    pick(g, "battle", (c) => c.system === s && c.defender === 1 && c.raid === 3 && !c.assault && !c.skirmish);
+    return g.battle?.fleet;
+  };
+  assert.deepEqual([roll(false), roll(true)], [false, true]);
+});
+
+test("F1306 Harvest: with the type's supply empty, it still destroys the Blight", () => {
+  // Rule 23.1.12: a gain from an empty supply gives nothing.
+  const g = start("F13", 3);
+  outlaws(g);
+  const s = PLANET("weapon");
+  g.players[0].guild.push(card("F1306"));
+  SHIP(g, s, 0);
+  SHIP(g, s, g.B, 0, 1);
+  g.supply.weapon = 0;
+  turn(g, 0);
+  const c = g.actions(0, ["tax"]).find((c) => c.kind === "harvest" && c.system === s)!;
+  assert.ok(c);
+  g.act(0, c, false);
+  assert.deepEqual([g.damaged[s][g.B], g.owned(0, "weapon")], [0, 0]);
+});
+
+test("F1211 Rumors of the Haven: one agent a battle, however much a Rival steals", () => {
+  // F1211: "If a Rival steals anything from the Pirate in battle", once
+  const g = start("F12", 3);
+  g.rumors = [1, 2, 3].map((system) => ({ system, says: "cluster" as const, up: false, agents: [0, 0, 0] }));
+  g.battle = { attacker: 1, defender: 0, system: 1, roll: { hit: 0, self: 0, building: 0, key: 0, intercept: 0 }, razed: [], fresh: true, assaults: 0, assault: null };
+  g.stack = [];
+  g.rumored(1, 0);
+  g.rumored(1, 0);
+  assert.equal(g.stack.filter((t) => t.t === "rumor").length, 1);
+});
+
+test("F1402 Witnesses: one Move takes any number of them from a system", () => {
+  const g = start("F14", 3);
+  outlaws(g);
+  const s = PLANET("weapon");
+  g.witnesses = [s, s];
+  SHIP(g, s, 0);
+  if (!g.knows(0, "F1402")) g.players[0].lore.push("F1402");
+  const moves = options(g, 0, "move").filter((c) => c.kind === "witness");
+  const to = g.adj[s][0];
+  assert.deepEqual(
+    moves.filter((c) => c.to === to).map((c) => c.k),
+    [2, 1],
+  );
+  g.act(0, { kind: "witness", from: s, to, k: 2 }, false);
+  assert.deepEqual(g.witnesses, [to, to]);
+});
+
+test("BC14 Court Enforcers: Abduct counts every Rival agent, those it can't capture included", () => {
+  const g = start("F2", 3);
+  g.regent = [true, true, false];
+  g.session = true;
+  g.players[0].guild.push(card("F708") ?? card("BC14"));
+  g.players[0].slots = ["weapon", "weapon", null, null, null, null];
+  const i = council(g);
+  g.court[i].agents = [0, 3, 1];
+  assert.ok(!options(g, 0, "battle").some((c) => c.kind === "abduct" && c.card === i));
+});
+
+test("F521 Consume Sentience: a player who scraps their last Guild card owes nothing from the Court", () => {
+  const g = start("F5", 3);
+  g.players[0].guild = [card("F302")];
+  g.court[0].agents[1] = 1;
+  const court = g.court.length;
+  g.stack = [{ t: "endChapter" }, { t: "sate", seat: 0, n: 3 }];
+  g.apply({ kind: "sate", card: 0 });
+  assert.deepEqual([g.players[0].guild.length, g.court.length, g.stack.at(-1)!.t], [0, court, "endChapter"]);
+});
+
+test("BC04 Admin Union: an Event card isn't an Administration card", () => {
+  const g = start("F2", 3);
+  g.players[0].guild.push(card("BC04") ?? card("F210"));
+  options(g, 0, "tax");
+  const unions = () => g.preludes(0).filter((c) => c.kind === "prelude" && c.target !== undefined).length;
+  g.played = [{ seat: 1, card: { suit: "administration", number: 3, pips: 3 }, up: true }];
+  const lawful = unions();
+  g.played = [{ seat: 1, card: { suit: "administration", number: -1, pips: 0, event: true }, up: true }];
+  assert.ok(lawful > unions());
+});
+
+test("F706 Rogue Admirals: a Regent's ships lost to the Empire go home", () => {
+  // Rule 14.4.1.1 gives the First Regent "pieces of the Outlaw".
+  const g = start("F2", 3);
+  g.first = 1;
+  g.regent = [true, true, false];
+  const s = 1;
+  const trophies = () => total(g.players[1].trophies.flat());
+  SHIP(g, s, 0, 0, 1);
+  g.hit(s, 0, "damaged", g.E);
+  assert.equal(trophies(), 0);
+  SHIP(g, s, 2, 0, 1);
+  g.hit(s, 2, "damaged", g.E);
+  assert.equal(trophies(), 1);
+});
+
+test("F706 Rogue Admirals: a Regent may choose the Empire outside battle too", () => {
+  // "You ignore the Empire's Presence, Movement, and Truce Laws."
+  const g = start("F2", 3);
+  g.regent = [true, true, false];
+  const s = 1;
+  SHIP(g, s, g.E, 1, 1);
+  assert.ok(!g.targets(0, s).includes(g.E) && !g.smites(0, s).includes(g.E));
+  g.players[0].guild.push(card("F706"));
+  assert.ok(g.targets(0, s).includes(g.E) && g.smites(0, s).includes(g.E));
+});
+
+test("F215 Armistice and F513 Librarians: a card with an attached card takes another only once every card has one", () => {
+  // Rule 13.2.1: "place above a card in the Court that does not have an attached card".
+  const g = start("F2", 3);
+  g.attachments = [{ under: g.court[0].card, card: card("F302") }];
+  assert.deepEqual(g.bare(), g.court.map((_, i) => i).slice(1));
+  g.attachments = g.court.map(({ card: under }) => ({ under, card: card("F302") }));
+  assert.equal(g.bare().length, g.court.length);
+});
+
+test("F102 Imperial Authority: a gate city pays any of its cluster's types", () => {
+  const g = start("F1", 3);
+  g.regent[0] = true;
+  if (!g.knows(0, "F102")) g.players[0].lore.push("F102");
+  g.buildings[0] = [CITY(1)];
+  g.gateTypes = (s) => (s === 0 ? ["material", "fuel"] : []);
+  SHIP(g, 0, g.E);
+  const as = options(g, 0, "tax").flatMap((c) => (c.kind === "tax" && c.system === 0 ? [c.as] : []));
+  assert.deepEqual(as, ["material", "fuel"]);
+});
+
+test("F1202 the Pirate Hoard: a proposal that gives two of its resources gives both", () => {
+  // the second's place moved when the first left (seed 110197)
+  const g = start("F12", 3);
+  g.hoard = ["material", "weapon", "fuel"];
+  g.stack = [];
+  g.exchange(0, 1, { give: { a: "resource", slot: 8 }, get: null, also: { give: [{ a: "resource", slot: 10 }], get: [] } });
+  assert.deepEqual(g.hoard, ["weapon"]);
+  assert.deepEqual([g.owned(1, "material") + g.players[1].extra.filter((r) => r === "material").length, g.players[1].slots.includes(undefined as never)], [1, false]);
+});

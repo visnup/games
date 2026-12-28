@@ -333,7 +333,8 @@ test("Advocate: Guild Overseers allows Guild actions only in first or second pla
   const council = g.court.findIndex((c) => c.card.kind === "council");
   g.court[council].agents.fill(0);
   g.session = false;
-  assert.ok(!g.actions(0, ["move"]).some((c) => c.kind === "recover" && c.card === council));
+  // the rules FAQ on 13.2 lets a card attach to the Council on its Decided side (both judges, 2026-12-28)
+  assert.ok(g.actions(0, ["move"]).some((c) => c.kind === "recover" && c.card === council));
   g.session = true;
   assert.ok(g.actions(0, ["move"]).some((c) => c.kind === "recover" && c.card === council));
   const i = g.court.findIndex((c) => c.card.kind === "guild");
@@ -528,6 +529,9 @@ test("Green Vault and Arsenal Keepers take from a Demand for the Imperial Trust"
   const arsenal = g.arsenal;
   g.stack = [{ t: "demand", seat: 0, from: 1 }];
   g.apply({ kind: "demand", resource: "weapon" });
+  // F1503: "When you take a Weapon, you may place it here instead."
+  assert.deepEqual(g.options(g.stack.at(-1)!)!.length, 2);
+  g.apply({ kind: "stow", card: true });
   assert.deepEqual([g.arsenal, g.trust, q.slots[1]], [arsenal + 1, [], null]);
 });
 
@@ -586,8 +590,9 @@ test("Shatter the Relics scraps Relics from the Trust too", () => {
   g.supply.relic -= 2;
   const removed = g.removed[RESOURCES.indexOf("relic")];
   g.stack = [{ t: "relics", seat: 0 }];
-  assert.equal(g.options(g.stack[0])!.length, 3);
-  g.apply({ kind: "relics", k: 1 });
+  // F1901B: "You may scrap any number of Relics you have", so the Redeemer picks which
+  assert.equal(g.options(g.stack[0])!.length, 4);
+  g.apply({ kind: "relics", k: 1, from: [1, 0, 0, 0, 0] });
   assert.deepEqual([g.trust, p.slots[0], g.removed[RESOURCES.indexOf("relic")]], [[], "relic", removed + 1]);
 });
 
@@ -2286,7 +2291,7 @@ test("Pirate: a ship goes to each cluster without one; stolen resources go to th
   g.regent[0] = false;
   assert.ok(g.actions(0, ["battle"]).some((c) => c.kind === "battle" && c.system === home && c.defender === 1 && c.raid > 0));
   g.looted = 0;
-  g.battle = { attacker: 0, defender: 1, system: home, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
+  g.battle = { attacker: 0, defender: 1, system: home, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false, fleet: true };
   const raid = { t: "raid" as const, keys: 6 };
   assert.deepEqual(kinds(g.options(raid)), ["stop", "steal"]);
   g.steal(0, 1, 0);
@@ -2294,7 +2299,7 @@ test("Pirate: a ship goes to each cluster without one; stolen resources go to th
   g.apply({ kind: "stow", card: true });
   assert.deepEqual([g.hoard, q.slots.filter(Boolean).length, g.options(raid), g.count("tycoon", p)], [["fuel"], 1, null, 1 + g.count("tycoon", { ...p, lore: [] })]);
   // a Rival raids the Hoard for 2 keys
-  g.battle = { ...g.battle, attacker: 1, defender: 0 };
+  g.battle = { ...g.battle, attacker: 1, defender: 0, fleet: false };
   assert.ok(!g.options({ t: "raid", keys: 1 })?.some((c) => c.kind === "steal" && c.slot >= 8));
   assert.ok(g.options(raid)!.some((c) => c.kind === "steal" && c.slot === 8));
   g.battle = null;
@@ -3600,7 +3605,8 @@ test("Pacifist's Act III: Empathy for All Outrages whoever harms at a planet who
   assert.deepEqual([q.outrage, q.slots.includes(r)], [[r], false]);
   // Forgive
   assert.ok(g.deals(1, 0).some((d) => d.a === "forgive" && d.r === r));
-  assert.ok(!g.deals(1, 2).some((d) => d.a === "forgive"));
+  // F1411 is a Summit card for everyone (both judges, 2026-12-28)
+  assert.ok(g.deals(1, 2).some((d) => d.a === "forgive"));
   g.deal(1, 0, { a: "forgive", r });
   assert.deepEqual([q.outrage, g.favors[0][1]], [[], 1]);
   // the Call to Order: the Pacifist forces a Forgive by giving a Psionic
@@ -4868,8 +4874,12 @@ test("Gate Wraith: a Catapult from a planet into its gate places a Passage and b
   g.twirl();
   g.apply({ kind: "move", from: 1, to: 0, fresh: 3, damaged: 0 });
   assert.deepEqual([g.passages, g.fresh[TWISTED][0], g.buildings[1][0], g.twist], [[4, 0], 3, null, 2]);
-  // the Catapult goes on from the Twisted Passage to a ☾ planet, ignoring control, and the die rerolls
-  const on = g.options(g.stack.at(-1)!)!.flatMap((c) => (c.kind === "move" ? [c.to] : []));
+  // F2203 ends the Catapult there. A later move leaves for a ☾ planet, and the die rerolls
+  assert.ok(!g.stack.some((t) => t.t === "catapult"));
+  const on = g
+    .actions(0, ["move"])
+    .filter((c) => c.kind === "move" && c.from === TWISTED)
+    .flatMap((c) => (c.kind === "move" ? [c.to] : []));
   assert.ok(on.length > 0 && on.every((s) => s % 4 === 2));
   g.rng = () => 0;
   g.apply({ kind: "move", from: TWISTED, to: on[0], fresh: 1, damaged: 0 });
@@ -5482,6 +5492,8 @@ test("Ceasefires and Feast Day bind every harm: Galactic Rifles, the Warrior Gol
   h.players[0].lore = [...h.players[0].lore, "F1104"];
   const x = h.buildings.findIndex((bs, y) => TYPE[y] && bs.some((b) => b && b.owner > 0 && b.owner < h.n));
   h.hammer = x;
+  // F1103B's FAQ: "Do the Imperial Truce Law and Armistice block this? Yes."
+  h.regent[0] = false;
   const breaks = () => h.actions(0, ["battle"]).some((c) => c.kind === "breakWorld");
   assert.ok(breaks());
   h.seats[cluster(x)] = [x, 0];

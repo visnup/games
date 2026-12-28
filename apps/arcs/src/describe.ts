@@ -1060,6 +1060,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "precede":
       return c.cartel ? "The Relic Cartel first" : "The Redeemer's Relics first";
     case "relics":
+      if (c.from && c.k)
+        return `Return ${c.from.flatMap((k, i) => (k ? [`${k} relic${k > 1 ? "s" : ""} from ${["the Imperial Trust", "Merchant League", "the Pirate Hoard", "my Relic card", "my board"][i]}`] : [])).join(" and ")}`;
       return c.k ? `Return ${c.k} relic${c.k > 1 ? "s" : ""}` : "Keep my relics";
     case "guess":
       return `Guess the Haven is at ${at(c.system)}`;
@@ -1210,6 +1212,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return g.stack.at(-1)?.t === "throne" ? "Take the First Regent title" : "Join the Empire";
     case "compel":
       return `Spend ${c.spies ? `the Spy on ${g.players[c.holder].guild[c.spies[0]].name}` : "a Favor"} to compel ${who(c.holder)}`;
+    case "broker":
+      return `Broker peace in ${ordinal(c.cluster)}${c.favors.length ? `, returning a Favor of ${c.favors.map(who).join(" and ")}` : ""}`;
     case "absolve":
       return `Give ${who(c.from)} psionic${onCard(c.slot)} to forgive my ${c.r} Outrage`;
     case "shelve":
@@ -1273,7 +1277,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "bodies":
       return `Call Bodies at ${at(c.system)}`;
     case "witness":
-      return `Move a Witness from ${at(c.from)} to ${at(c.to)}`;
+      return `Move ${c.k === 1 ? "a Witness" : `${c.k} Witnesses`} from ${at(c.from)} to ${at(c.to)}`;
     case "drift":
       return `Drift ${of([c.fresh, c.damaged], "Blight").filter(Boolean).join(", ")} from ${at(c.from)} to ${at(c.to)}`;
     case "society":

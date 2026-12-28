@@ -1527,6 +1527,8 @@ const halls: Step = (g, d) => {
     // the Councilor changes the Policy when a Favor can force it, or to one that advances more
     (c.fate[d.seat] === "F25" && c.era === 1 && c.objective[d.seat] > 0 ? first(d, "force", (o) => o.deal.a === "shape" && o.deal.policy !== c.govern[0]) : undefined) ??
     (c.fate[d.seat] === "F25" && c.era === 2 ? best(d, "shape", (o) => (c.guidance(o.policy) > c.guidance(c.govern[0]) ? c.guidance(o.policy) : null)) : undefined) ??
+    // the Peacekeeper brokers peace whenever it needs nobody's consent
+    (c.fate[d.seat] === "F15" ? first(d, "broker", (o) => !o.favors.length) : undefined) ??
     // the Machine tucks its card of fewest pips whenever it can, pays with what no declared ambition counts, and draws Introspection first
     (c.objective[d.seat] > 0 ? best(d, "expand", (o) => -o.card.pips) : undefined) ??
     best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.loot(d.seat, o.k)!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
@@ -1603,7 +1605,7 @@ Object.assign(FATED, {
   rebuke: picking(["rebuke"], (g, d) => first(d, "rebuke", (o) => o.to === d.seat) ?? best(d, "rebuke", (o) => -g.players[o.to].power)),
   eat: picking(["eat"], (g, d) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat")),
 });
-FATED.halls = picking([...RARE, "force", "lead", "battle", "repair"], halls);
+FATED.halls = picking([...RARE, "force", "broker", "lead", "battle", "repair"], halls);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);

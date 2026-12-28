@@ -310,7 +310,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - Resettling is offered at the start of Act III's first chapter, to each C Fate with a Flagship.
 - The Gate Wraith's Breaking Gates returns the building that enabled the Catapult: a Loyal, Free or Rival (Catapult Overdrive) starport, or the Slipstream Drive. With more than one, the Wraith picks (F2203 FAQ: "Choose any one legal starport or Slipstream Drive.").
 - A Passage token's gate is out of play like a blocked cluster's. Its buildings return to their supplies. Its ships, Blight, Flagships, Golems and Witnesses go to the Twisted Passage.
-- The setup's Passage goes on any gate the Wraith picks, and its pieces go to the Twisted Passage too.
+- The setup's Passage goes on any gate the Wraith picks. Its ships and tokens stay on the gate, because the setup resolves only step 3 of Breaking Gates & Placing Passages (F2201A).
 - Blight a Crisis places on a gate with a Passage goes to the Twisted Passage, and so do ships the Golem of the rolled cluster's gate gathers. A Blight Crisis of a rolled cluster leaves the Twisted Passage alone, since it's in no cluster.
 - Every ship destroyed while a Gate Wraith plays goes to The Dead Live, Imperial ships and Crisis losses included. Trophies of ships taken this chapter return there after scoring, whoever holds them. A ship Trophy handed to its owner goes there too (F2204: "Destroyed ships that would return to a supply are instead placed on this card").
 - Blight in the Twisted Passage has Blight Crises, and Blight Society moves it out like ships. Players move out of it with the move action. A move out of it rerolls the event die, for ships or Blight. A piece that leaves any other way doesn't (F2206 FAQ: "you only reroll the die when you use the normal movement rule").
@@ -723,7 +723,7 @@ The second audit added these readings. Nobody has confirmed them:
 
 ## Readings from the texts, 2026-12-21
 
-- A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row (F402: "a card in the Court with no agents").
+- A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row (F402: "a card in the Court with no agents"). That includes a Decided Council with no agents (two judges, 2026-12-28).
 - Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above. A forced deal offers only board-slot resources and Merchant League's, and a protected card's price is 0.
 - Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice (the user ruled 2026-12-21). The Chosen builds their own ships at the Judge's Flagship, up to 2 a turn there, apart from their own Ship Crane. With Control Array the Chosen taxes any city in the cluster and gains the resource. The Judge's Slipstream Drive has its own reading, 2026-12-27. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
 - The Green Vault's resources, once the card changes hands or is scrapped, stay in the old holder's Captives unfrozen (card FAQ: "still Captives, but they are no longer frozen"). They still count toward Tyrant, and toward Tycoon as resources (6.2.1). A steal outside battle can take them. A raid can't: the Captives box has no raid cost (7.7.5). Discards like Outrage reach them, and Transfer Asset can give them. They return to the supply when Tyrant scores (6.2.2.1). The Vault comes out only in the third act, so no Intermission follows. Their holder may spend them in a Prelude (the user ruled 2026-12-21).
@@ -792,8 +792,37 @@ Two judges agree on the first four. One judge read the rest.
 - **The Socialite's Resolution** scraps only the Socialite's own Auditors. The Councilor's stay.
 - **Starport Strikes** doesn't damage a ship a Member builds with a Free starport. The Commonwealth's "always placed fresh" is the narrower line.
 
+Two judges agree on these too:
+
+- **A Bunker** is a Loyal piece. So a Rival can choose the Survivalist as defender at a lone Bunker, and the Survivalist can build there.
+- **A gate with a Passage** sends any piece placed on it to the Twisted Passage, a second ship included (F2205). That covers Gatekeepers, Mass Uprising, Peace Dividends and Spore Guides' Seed.
+- **The ships that break a gate** stop in the Twisted Passage: "The ships end their Catapult move" (F2203).
+- **The Twisted Passage** protects Rivals from a secured Starport Strikes and from the Warrior Golem. Parade Fleets can place ships there.
+- **Passage Storms** stays in its own spot when secured, and the Court draws no card. When a player secures the card above it, it slides into that card's spot. One judge would draw a card there.
+- **A Commonwealth win** gives the Survivalist the same share as every Member. Vow of Survival doesn't cut it. Keep the People Safe advances only if the Survivalist's own count is first with no tie.
+- **Judge's Chosen against the Commonwealth.** With Campaign Kit One, a Chosen who isn't a Member wins the tie.
+- **Conspiracies** count Guild Supremacy.
+- **Captive Release.** The First Regent controls Empire-controlled systems for events (14.1.3), so they can choose a Bunker there.
+- **Shatter the Relics.** The Redeemer picks which Relics to scrap.
+- **Broker Peace and Forgive** are open to every player. A player who controls 2 systems Brokers Peace alone. They can return a Favor in place of a Rival's consent without having called the Summit. Any caller can force a Forgive with a Psionic.
+- **Pirate Fleet** limits a raid to resources only when the raid dice needed the card.
+- **Feudal Law** looks at the Fief when the attacker chooses a defender. So razing the Seat's city still Provokes Outrage of all three types.
+- **Harvest** works with an empty supply, and gains nothing.
+- **Rumors of the Haven** gives one agent a battle.
+- **Witnesses** move in any number from one system with one Move.
+- **Abduct** counts every Rival agent, those it can't capture included.
+- **Golems Sate Their Appetite** takes a card from the Court only if the player had no Guild card at the start.
+- **Guild Fair** secures what Spirit of Freedom allows, and nothing Feudal Courts forbids.
+- **Predictive Sensors** can move a Flagship.
+- **Admin Union** can't take an Event card.
+- **Rogue Admirals.** A Regent's ships lost to the Empire return to their supply. 14.4.1.1 gives the First Regent only "pieces of the Outlaw".
+- **Annex** works for a player with a Flagship. 20.2.2 bars only building.
+
 The judges left these open, and the user hasn't ruled on them:
 
+- **Break World and a Bunker.** The FAQ says Bunkers "are removed and added to this card". One judge says that destroys it, so a Rival scraps a Captive. The other says it doesn't. The engine scraps none.
+- **Trade under the Truce Law.** One judge says Trade stands in for a tax, so the Truce Law blocks it. The other says Trade is neither harm nor a tax. The engine blocks it.
+- **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
 - **The Young Light** (F816, F818, F825) beside a Rival's facedown card. The text allows a facedown Faithful card. It doesn't say how anyone learns that the card is Faithful. The engine offers only facedown cards that are Faithful, which gives that away.
 - **The Spymaster's Resolution against Sworn Guardians.** "Steal all cards that you have spies on." One judge says Sworn Guardians protects the holder's other cards. The other says the Spymaster steals Sworn Guardians first and then the rest. The engine steals only Sworn Guardians.
 - **Ace Pilots and Repair Crew after a Strike.** One judge says a Strike contains a battle, so they work. The other says the Cadre attacks and the player doesn't. The engine doesn't offer them.

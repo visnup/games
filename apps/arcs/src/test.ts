@@ -119,7 +119,7 @@ export function campaignCensus(g: Campaign) {
   assert.equal(g.freeCities + built(g.F, "city") + held(g.F, CITY), 28, "Free cities");
   assert.equal(g.freeStarports + built(g.F, "starport") + held(g.F, STARPORT), 14, "Free starports");
   for (const r of RESOURCES) {
-    const spent = (g.turn?.spent.filter((x) => x === r).length ?? 0) + g.stack.filter((t) => t.t === "stow" && t.r === r).length;
+    const spent = (g.turn?.spent.filter((x) => x === r).length ?? 0) + g.stack.filter((t) => t.t === "stow" && t.r === r && !t.trust).length;
     const players = g.players.reduce((x, p) => x + [...p.slots, ...p.extra].filter((x) => x === r).length, 0);
     assert.equal(
       spent +

@@ -441,6 +441,12 @@ export type Battle = {
   beside?: boolean[];
   /** Scrappy: whether anyone took a hit. */
   struck?: true;
+  /** Pirate Fleet allowed the raid dice, so they take only resources. */
+  fleet?: boolean;
+  /** Feudal Law: the Outrage the attacker Provokes. */
+  feud?: Resource[];
+  /** Rumors of the Haven: whether the attacker has had their agent. */
+  rumored?: true;
 };
 
 const MAX_STEPS = 100_000;
@@ -1092,6 +1098,10 @@ export class Game {
     p.ships -= k;
     if (damaged) this.damaged[s][seat] += k;
     else this.fresh[s][seat] += k;
+  }
+  /** Where a piece placed in `s` goes, or null if `s` is out of play. */
+  spot(s: number): number | null {
+    return this.blocked[s] ? null : s;
   }
   /** Places a ship in each of `systems`. A player short of ships picks where theirs go (22.3.4). */
   land(seat: number, systems: number[]) {
@@ -2064,7 +2074,8 @@ export class Game {
       const card = id;
       if (INTERESTS[id]) for (let count = 1; count <= this.empty(p); count++) out.push({ kind: "prelude", card, count });
       else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.stealable(v, CARTELS[id]))) out.push({ kind: "prelude", card });
-      else if (UNIONS[id]) this.played.forEach((x, target) => x.up && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
+      else if (UNIONS[id])
+        this.played.forEach((x, target) => x.up && !x.card.event && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
       if (MUSTER.includes(id) && p.ships) for (let s = 0; s < this.buildings.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card, system: s });
       if (id === "KC08")
@@ -2344,9 +2355,9 @@ export class Game {
       case "toss":
         return [{ kind: "stop" }, ...this.players[t.seat].hand.map((card): Choice => ({ kind: "toss", card }))];
       case "uprising":
-        return [0, 1, 2, 3, 4, 5].filter((c) => !this.blocked[c * 4]).map((cluster) => ({ kind: "cluster", cluster }));
+        return [0, 1, 2, 3, 4, 5].filter((c) => this.spot(c * 4) !== null).map((cluster) => ({ kind: "cluster", cluster }));
       case "landing":
-        return t.systems.map((system) => ({ kind: "land", system }));
+        return [...new Set(t.systems)].map((system) => ({ kind: "land", system }));
       case "spreads":
         return [{ kind: "stop" }, ...RESOURCES.map((resource): Choice => ({ kind: "outrage", resource }))];
       case "song": {
@@ -2373,7 +2384,7 @@ export class Game {
       case "sensors": {
         const out: Choice[] = [];
         for (const x of this.adj[t.system]) if (this.fresh[x][t.seat] && !t.done.includes(x)) this.moves(t.seat, x, this.fresh[x][t.seat], 0, out);
-        const legal = out.filter((c) => c.kind === "move" && c.to === t.system && !c.damaged && !c.imperial && !c.judged && !c.flagship);
+        const legal = out.filter((c) => c.kind === "move" && c.to === t.system && !c.damaged && !c.imperial && !c.judged);
         return legal.length ? [{ kind: "stop" }, ...legal] : null;
       }
       case "guide": {
@@ -3483,13 +3494,13 @@ export class Game {
         this.stack.pop();
         return this.land(
           seat,
-          [0, 1, 2, 3].map((k) => c.cluster * 4 + k).filter((s) => !this.blocked[s]),
+          [0, 1, 2, 3].flatMap((k) => this.spot(c.cluster * 4 + k) ?? []),
         );
       }
       case "land": {
         const landing = t as Extract<Task, { t: "landing" }>;
         this.place(landing.seat, c.system, 1);
-        landing.systems = landing.systems.filter((s) => s !== c.system);
+        landing.systems = landing.systems.toSpliced(landing.systems.indexOf(c.system), 1);
         if (!this.players[landing.seat].ships) this.stack.pop();
         return;
       }
@@ -3706,7 +3717,7 @@ export class Game {
     } else if (id === "BC08") {
       this.drop(seat, id);
       const gates: number[] = [];
-      for (let s = 0; s < this.buildings.length; s += 4) if (!this.blocked[s]) gates.push(s);
+      for (let s = 0; s < this.buildings.length; s += 4) gates.push(...[this.spot(s) ?? []].flat());
       this.land(seat, gates);
     } else if (c.system !== undefined) {
       this.drop(seat, id);
