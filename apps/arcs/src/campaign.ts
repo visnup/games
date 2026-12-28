@@ -3101,9 +3101,10 @@ export class Campaign extends Game {
     for (let s = 0; s < this.fresh.length; s++) {
       const loyal = this.ships(s, seat) + this.rig(seat, s);
       const fleet = this.fleet(s);
-      const imperial = fleet && this.commands(seat, s) ? fleet : 0;
-      const judged = judge >= 0 ? this.fleet(s, judge) + this.rig(judge, s) : 0;
       const on = s === this.braced();
+      // a fleet that joined the attack stays in it once Railgun Arrays destroys the last Loyal ship
+      const imperial = fleet && (this.commands(seat, s) || (on && this.battle!.imperial)) ? fleet : 0;
+      const judged = judge >= 0 ? this.fleet(s, judge) + this.rig(judge, s) : 0;
       if (!loyal && !imperial && !judged && !on) continue;
       const extra = super.extraDice(seat, s);
       const defenders: [number, number][] = [];

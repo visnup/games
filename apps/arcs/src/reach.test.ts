@@ -315,3 +315,20 @@ test("L19 Empath's Vision: the Caretaker may reroll Stone-Speakers' event die, w
     assert.ok(!g.stack.some((t) => t.t === "hushed"));
   }
 });
+
+test("Railgun Arrays: a Regent's Imperial ships still collect dice when its hit destroys their last Loyal ship", () => {
+  // RULINGS.md: "After the hit, the attacker picks dice for the ships left"
+  const { g } = begin(["F2", "F3", "F6"]);
+  const at = 4 * g.clusters[0];
+  g.fresh[at].fill(0);
+  g.damaged[at].fill(0);
+  [g.damaged[at][0], g.fresh[at][g.E], g.fresh[at][1]] = [1, 2, 2];
+  g.regent = [true, false, true];
+  learns(g, 1, "L12");
+  turn(g, 0, "aggression", 3);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply(g.actions(0, ["battle"]).find((c) => c.kind === "battle" && c.system === at && c.defender === 1 && !!c.imperial && c.skirmish === 3)!);
+  g.apply(g.decision()!.options.find((c) => c.kind === "hit" && c.target === "damaged")!);
+  const dice = g.decision()!.options.map((c) => (c.kind === "battle" ? c.assault + c.skirmish + c.raid : 0));
+  assert.equal(Math.max(...dice), 2);
+});

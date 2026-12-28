@@ -416,3 +416,15 @@ test("BC24 Relic Fence: with no Relic to gain, the player picks which copy goes"
   const slots = offered(g).flatMap((c) => (c.kind === "prelude" && c.card === "BC24" ? [c.slot] : []));
   assert.deepEqual(slots, [0, 2, 3]);
 });
+
+test("LEAD12 Connected: with Pragmatic Politics and an empty Court deck, the Noble may secure nothing", () => {
+  const g = blank(3);
+  leads(g, 0, "LEAD12");
+  g.politics = "pragmatic";
+  g.courtDeck = [];
+  g.stack = [{ t: "connected", seat: 0 }];
+  assert.ok(!offered(g).some((c) => c.kind === "secure" && c.instead === undefined));
+  assert.equal(describe(g, 0, offered(g)[0]), "Secure nothing");
+  pick(g, "stop");
+  assert.equal(g.stack.length, 0);
+});

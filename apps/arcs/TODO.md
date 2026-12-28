@@ -119,6 +119,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 - Campaign Kit One's Recover can't use the Council in the round it was secured. The audit found this and nobody has fixed it.
 - Two Outlaw titles in one round with Campaign Kit One. The player with initiative orders them (22.1.2), and the last Regent to leave pays for the Trust. The engine goes in turn order (`flipTitles`).
 - War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
+- Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
 - The order of two When Secured actions, like Guild Overseers' and Council Insiders'. The engine fixes it (`hired`).
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 

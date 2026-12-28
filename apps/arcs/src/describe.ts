@@ -180,7 +180,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   trophies: (t, _, who) => [`Bloody Politics: ${t.n === 1 ? "an agent" : `${t.n} agents`} of ${who(t.owner)}`, ""],
   asking: ["Cordial Politics: who answers first?", ""],
   bribe: (t, _, who) => [`Cordial Politics: ${who(t.by)} takes ${t.n === 1 ? "your agent" : `your ${t.n} agents`}`, "Give nothing"],
-  connected: ["Connected", ""],
+  connected: ["Connected", "Secure nothing"],
   unearthed: (t) => [t.hit ? "Unearth: the die destroys the Vault" : "Unearth: the die misses the Vault", "Keep the roll"],
   captives: ["Return Captives", "Return no more Captives"],
   declare: ["Declare an ambition?", "Declare nothing"],
