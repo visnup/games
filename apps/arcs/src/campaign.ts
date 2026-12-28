@@ -6581,10 +6581,9 @@ export class Campaign extends Game {
         }
         if (this.kit && t.t === "demand") {
           this.stack.pop();
-          this.players[t.from].agents--;
-          this.favors[t.seat][t.from]++;
+          if (!this.players[t.from].agents) return;
           this.tithes[t.from] = "favor";
-          return;
+          return this.favor(t.from, t.seat);
         }
         if (t.t === "ships") {
           t.regents.shift();

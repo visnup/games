@@ -304,7 +304,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   enlist: ["Join the Empire?", "Stay an Outlaw"],
   hero: ["People’s Hero", "Calm no Outrage"],
   quorum: (t) => (t.step === "action" ? ["Take the Imperial Action?", "Take no Imperial Action"] : ["Change the policy?", "Keep the policy"]),
-  demand: (t, g, who) => [`Imperial Demand: ${who(t.from)} pays`, (g as Campaign).kit ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
+  demand: (t, g, who) => [`Imperial Demand: ${who(t.from)} pays`, g.players[t.from].agents ? `Take a Favor from ${who(t.from)}` : `Don't outlaw ${who(t.from)}`],
   parade: ["Parade Fleets", "Place no ships"],
   defect: ["Leave the Empire?", "Stay in the Empire"],
   league: ["Merchant League", "Gain no more resources"],

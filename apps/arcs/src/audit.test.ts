@@ -1096,3 +1096,18 @@ test("LederCards/cards#111: the Pirate's Interest reaches the Imperial Trust and
   g.supply.fuel = 0;
   assert.equal(g.capacity(0, "fuel"), 3);
 });
+
+test("F124 Govern with Authority: with Campaign Kit One, leaving a Regent with no agents alone takes no Favor", () => {
+  // "If they have no agents, the First Regent may make them an Outlaw."
+  const g = start("F1", 3);
+  g.kit = true;
+  g.laws.push("F124");
+  g.first = 0;
+  g.regent = [true, true, false];
+  g.players[1].agents = 0;
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  assert.deepEqual(kinds(g), ["stop", "exile"]);
+  assert.ok(!describe(g, 0, { kind: "stop" }).includes("Favor"));
+  pick(g, "stop");
+  assert.deepEqual([g.players[1].agents, g.favors[0][1]], [0, 0]);
+});
