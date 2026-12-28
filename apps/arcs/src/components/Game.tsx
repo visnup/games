@@ -311,8 +311,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
-        <label className={`mt-2 ${SETTING}`} title="Shows what the Medium bot would do">
-          Hint button
+        <label className={`mt-2 ${SETTING}`} title="A button that shows what the Medium bot would do">
+          Hints
           <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
         </label>
         <label className={`mt-2 ${SETTING}`}>
