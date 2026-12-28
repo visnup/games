@@ -147,7 +147,7 @@ export default function Home() {
   return (
     <main className="grid min-h-dvh justify-items-center p-4 pt-[max(1rem,calc(50dvh-14rem))]">
       <Head>
-        <title>Arcs Online: Play the Board Game with Friends or Bots</title>
+        <title>Arcs Online</title>
         <meta
           name="description"
           content="Play Arcs, the board game of fleets, cities, and a fickle Court, online for free. 2 to 5 players, the base game, Leaders & Lore, and the Blighted Reach campaign, with bots in the empty seats. Fan-made."
