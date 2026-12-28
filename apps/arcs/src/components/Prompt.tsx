@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, describe, FATE_NAMES, place, row } from "../describe.ts";
+import { asks, capitalize, cardName, describe, FATE_NAMES, place, row, wasted } from "../describe.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -144,52 +144,55 @@ export function Prompt({
       split.filter((o) => o.shares),
       (o) => o.shares![0],
     );
+    const rowed = ([label, shared]: [string, typeof split]) => {
+      // Mind Managers takes a card nobody has seen, so its options for one card of yours look the same
+      const blind = shared[0].c.kind === "manipulate";
+      const at = (c: Choice) => ("system" in c && c.system) || 0;
+      const buttons = [...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
+        .sort(([a], [b]) => at(a.c) - at(b.c))
+        .map((same) => {
+          const [{ c, i, shares }] = same;
+          return {
+            text: shares![1],
+            button: (
+              <button
+                key={i}
+                className="option px-2 py-1 text-sm"
+                onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}
+                data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
+              >
+                <WithIcons text={shares![1]} color={SEATS[seat]} />
+              </button>
+            ),
+          };
+        });
+      // a long list of systems gets a line for each cluster, unless most clusters have only one or two. Pieces at systems fill a line sooner
+      const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(?:a (?:city|starport|ship) at )?(\d) \w+/i)?.[1]);
+      const [many, each] = /^\d/.test(buttons[0].text) ? [9, 3] : [4, 2];
+      const grid = !clusters.has(undefined) && clusters.size > 1 && buttons.length >= many && buttons.length >= each * clusters.size;
+      return (
+        <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
+          {grid ? (
+            <span className="flex max-w-[85%] flex-col gap-1">
+              {[...clusters].map(([k, group]) => (
+                <span key={k} className="flex flex-wrap gap-1">
+                  {group.map((b) => b.button)}
+                </span>
+              ))}
+            </span>
+          ) : (
+            buttons.map((b) => b.button)
+          )}
+        </Row>
+      );
+    };
+    const [idle, useful] = [true, false].map((w) => [...rows].filter(([, [o]]) => wasted(o.c) === w));
     return (
       <>
-        {[...rows].map(([label, shared]) => {
-          // Mind Managers takes a card nobody has seen, so its options for one card of yours look the same
-          const blind = shared[0].c.kind === "manipulate";
-          const at = (c: Choice) => ("system" in c && c.system) || 0;
-          const buttons = [...Map.groupBy(shared, (o) => (blind ? o.shares![1] : o.i)).values()]
-            .sort(([a], [b]) => at(a.c) - at(b.c))
-            .map((same) => {
-              const [{ c, i, shares }] = same;
-              return {
-                text: shares![1],
-                button: (
-                  <button
-                    key={i}
-                    className="option px-2 py-1 text-sm"
-                    onClick={() => choose(same[Math.floor(Math.random() * same.length)].i)}
-                    data-tip={c.kind === "upgrade" || c.kind === "outfit" ? ABOARD[c.piece] : undefined}
-                  >
-                    <WithIcons text={shares![1]} color={SEATS[seat]} />
-                  </button>
-                ),
-              };
-            });
-          // a long list of systems gets a line for each cluster, unless most clusters have only one or two. Pieces at systems fill a line sooner
-          const clusters = Map.groupBy(buttons, (b) => b.text.match(/^(?:a (?:city|starport|ship) at )?(\d) \w+/i)?.[1]);
-          const [many, each] = /^\d/.test(buttons[0].text) ? [9, 3] : [4, 2];
-          const grid = !clusters.has(undefined) && clusters.size > 1 && buttons.length >= many && buttons.length >= each * clusters.size;
-          return (
-            <Row key={label} label={<WithIcons text={label} color={SEATS[seat]} />}>
-              {grid ? (
-                <span className="flex max-w-[85%] flex-col gap-1">
-                  {[...clusters].map(([k, group]) => (
-                    <span key={k} className="flex flex-wrap gap-1">
-                      {group.map((b) => b.button)}
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                buttons.map((b) => b.button)
-              )}
-            </Row>
-          );
-        })}
+        {useful.map(rowed)}
         {lines.filter((o) => !ends(o)).map(button)}
         {more}
+        {idle.map(rowed)}
         {lines.filter(ends).map(button)}
       </>
     );

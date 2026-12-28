@@ -503,9 +503,12 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   worship: /^(Give up my city at) (.*)$/,
 };
 
+/** Whether an option spends a resource or discards a card for nothing. */
+export const wasted = (c: Choice) => (c.kind === "spend" || c.kind === "prelude") && !!c.empty;
+
 /** The row that an option described as `text` goes in, and its button there. A resource stays lowercase: its icon replaces it. */
 export function row(c: Choice, text: string): [row: string, button: string] | null {
-  const split = c.kind === "tax" && c.slot < 0 && c.system === VOID ? /^(Tax .* for) (.*)$/ : ROWS[c.kind];
+  const split: Split | undefined = wasted(c) ? [/^(\w+) (.*) (without an action|with no effect)$/, "$1 $3", "$2"] : c.kind === "tax" && c.slot < 0 && c.system === VOID ? /^(Tax .* for) (.*)$/ : ROWS[c.kind];
   const [match, words, button] = !split ? [] : split instanceof RegExp ? [split, "$1", "$2"] : split;
   if (!match?.test(text)) return null;
   return [text.replace(match, words!), (text.replace(match, button!) || "nothing").replace(/^(?!(material|fuel|weapon|relic|psionic)\b)./, (x) => x.toUpperCase())];
