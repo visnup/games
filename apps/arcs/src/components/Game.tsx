@@ -228,12 +228,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </div>
         {campaign ? (
           <>
-            <label className={SETTING} title="Campaign Kit One: Buried Giant's 2026 print-and-play update to the campaign's cards">
+            <label className={SETTING} title="Campaign Kit One: the 2026 print-and-play update to the campaign's cards">
               Kit One
               <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
             </label>
             {kit && (
-              <label className={`mt-2 ${SETTING}`}>
+              <label className={`mt-2 ${SETTING}`} title="7 new Fates from the 2026 print-and-play, dealt before the others">
                 Beyond the Reach &amp; Halls of Power
                 <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
               </label>
@@ -252,14 +252,14 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 ))}
               </select>
             </label>
-            <label className={FIELD} title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+            <label className={FIELD} title="New: 31 other Court cards in place of the original ones, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
               Court deck
               <select className={`text-sm ${SELECT}`} value={vaults ? "new" : "original"} onChange={(e) => set({ vaults: e.target.value === "new" })}>
                 <option value="original">Original</option>
                 <option value="new">New</option>
               </select>
             </label>
-            <label className={FIELD} title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+            <label className={FIELD} title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
               Politics
               <select className={`text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
                 <option value="">Off</option>
@@ -271,7 +271,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
                 ))}
               </select>
             </label>
-            <label className={FIELD} title="A Reach Feature card adds something to the map, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+            <label className={FIELD} title="A Reach Feature card adds something to the map, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
               Map feature
               <select className={`text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
                 <option value="">Off</option>
@@ -285,7 +285,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             </label>
             <label
               className={FIELD}
-              title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+              title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
             >
               Leaders &amp; Lore
               <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
