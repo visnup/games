@@ -562,6 +562,8 @@ const STEWARD = ["F118", "F119"];
 const FEASTS = ["F1613", "F1614"];
 /** The Twisted Passage, a gate past the map's 24 systems once a Gate Wraith sets up. */
 export const TWISTED = SYSTEMS;
+/** The Court cards that can say to scrap them: `moot`. */
+const MOOT = new Set(["F1009", "F1010", ...UNSTABLE.map((c) => c.id)]);
 type Rumor = { system: number; says: "cluster" | "symbol" | "false"; up: boolean; agents: number[] };
 /** What each Liaisons card's Copy acts as, what it gains, and what its Prelude declares. */
 const LIAISON: Record<string, [kind: string, gains: Resource, declares: Ambition]> = {
@@ -1884,7 +1886,7 @@ export class Campaign extends Game {
   }
   /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
   moot(c: Court) {
-    if (c.kind !== "vox") return false;
+    if (c.kind !== "vox" || !MOOT.has(c.id)) return false;
     if (c.id === "F1009" || c.id === "F1010") return !this.banners.length;
     const kind = UNSTABLE.findIndex((x) => x.id === c.id);
     return kind >= 0 && !this.golems.some((g) => g.kind === kind && (g.seat !== null || g.system !== null));
@@ -2448,9 +2450,9 @@ export class Campaign extends Game {
       this.bury(AUTHORITY);
     }
     // Campaign Kit One's Rogue Admirals don't say so
-    const buried = (id: string) => BURIED.includes(id) && !(this.kit && ROGUES.includes(id));
-    const cards = p.guild.filter((c) => buried(c.id));
-    if (!cards.length) return;
+    const buried = (c: Court) => BURIED.includes(c.id) && !(this.kit && ROGUES.includes(c.id));
+    if (!p.guild.some(buried)) return;
+    const cards = p.guild.filter(buried);
     p.guild = p.guild.filter((c) => !cards.includes(c));
     this.bury(...cards);
   }

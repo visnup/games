@@ -1453,9 +1453,51 @@ const kit: Step = (g, d) => {
 };
 /** What an action card is worth in a hand: its pips, and a 7's seize. */
 const value = (x: Card) => (x.event ? 0 : x.pips + 2 * +(x.number === 7));
+/** What only the new Fates' cards offer. */
+const RARE: Choice["kind"][] = [
+  "infiltrate",
+  "expose",
+  "entrust",
+  "proclaim",
+  "heed",
+  "ready",
+  "dance",
+  "waltz",
+  "beckon",
+  "barter",
+  "couple",
+  "present",
+  "endorse",
+  "tribute",
+  "regime",
+  "shape",
+  "pardon",
+  "honor",
+  "expand",
+  "fee",
+  "forge",
+  "heist",
+  "ambush",
+  "mug",
+  "surrender",
+  "clash",
+  "rise",
+  "tap",
+  "reserve",
+  "foremost",
+  "unpledge",
+  "canvass",
+  "liberate",
+  "mutiny",
+  "rally",
+];
+const RARE_SET = new Set(RARE);
 /** The Councilor, the Radical, the Socialite, the Boss, the Spymaster, the Herald, and the Machine, for every Fate their cards reach. The Boss Clashes in Act II where the hits it expects take at least an agent. */
 const halls: Step = (g, d) => {
   const c = g as Campaign;
+  const fate = c.fate[d.seat];
+  // most picks are of kinds every campaign has
+  if (fate !== "F25" && fate !== "F26" && c.stack.at(-1)?.t !== "heed" && !(d.options[0].kind === "lead" && d.options[0].declare) && !d.options.some((o) => RARE_SET.has(o.kind))) return;
   const threat = (seat: number) => c.players[seat].power;
   const clash = c.fate[d.seat] === "F28" && c.era === 2 && c.objective[d.seat] > 0;
   // a Spy each Prelude while the objective wants them, keeping an agent in the supply
@@ -1561,50 +1603,7 @@ Object.assign(FATED, {
   rebuke: picking(["rebuke"], (g, d) => first(d, "rebuke", (o) => o.to === d.seat) ?? best(d, "rebuke", (o) => -g.players[o.to].power)),
   eat: picking(["eat"], (g, d) => first(d, "eat", (o) => o.of !== (g as Campaign).fate.indexOf("F18")) ?? first(d, "eat")),
 });
-FATED.halls = picking(
-  [
-    "infiltrate",
-    "expose",
-    "entrust",
-    "proclaim",
-    "heed",
-    "ready",
-    "dance",
-    "waltz",
-    "beckon",
-    "barter",
-    "couple",
-    "present",
-    "endorse",
-    "tribute",
-    "regime",
-    "shape",
-    "pardon",
-    "honor",
-    "force",
-    "expand",
-    "fee",
-    "forge",
-    "lead",
-    "heist",
-    "ambush",
-    "mug",
-    "surrender",
-    "clash",
-    "rise",
-    "tap",
-    "reserve",
-    "foremost",
-    "unpledge",
-    "canvass",
-    "liberate",
-    "mutiny",
-    "battle",
-    "rally",
-    "repair",
-  ],
-  halls,
-);
+FATED.halls = picking([...RARE, "force", "lead", "battle", "repair"], halls);
 FATED.kit = picking(["stop", "enlist", "anoint", "gain", "parade", "foundry", "drop"], kit);
 for (const [name, kinds] of Object.entries(KINDS)) picking(kinds, FATED[name]);
 for (const name of Object.keys(TRY)) picking(TRY_KINDS[name] ?? (TRY[name] as { picks?: Choice["kind"][] }).picks ?? [name as Choice["kind"]], TRY[name]);
