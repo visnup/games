@@ -137,18 +137,22 @@ export function campaignCensus(g: Campaign) {
   const lore = g.players.reduce((x, p) => x + p.lore.length, 0);
   const guild = g.players.reduce((x, p) => x + p.guild.length, 0);
   for (const r of RESOURCES) assert.ok(g.supply[r] >= 0, r);
+  // a card whose "When Secured" waits on a choice is on the stack alone
+  const placed = new Set(
+    [
+      ...g.court.map((x) => x.card),
+      ...g.courtDeck,
+      ...g.courtDiscard,
+      ...g.unions.map((u) => u.card),
+      ...g.scrapped,
+      ...g.attachments.flatMap((a) => [a.card, a.under]),
+      ...(g.duty ?? []),
+      ...g.players.flatMap((p) => p.guild),
+    ].map((c) => (typeof c === "string" ? c : c.id)),
+  );
+  const waiting = g.stack.filter((t) => "card" in t && typeof t.card === "object" && t.card && "id" in t.card && !placed.has(t.card.id as string));
   assert.equal(
-    g.court.length +
-      g.courtDeck.length +
-      g.courtDiscard.length +
-      g.unions.length +
-      g.scrapped.length +
-      g.attachments.length +
-      (g.duty?.length ?? 0) +
-      guild +
-      lore +
-      (g.tucked === null ? 0 : 1) +
-      g.stack.filter((t) => ["mend", "defectors", "inter"].includes(t.t)).length,
+    g.court.length + g.courtDeck.length + g.courtDiscard.length + g.unions.length + g.scrapped.length + g.attachments.length + (g.duty?.length ?? 0) + guild + lore + (g.tucked === null ? 0 : 1) + waiting.length,
     16 + n + g.issued,
     "Court cards",
   );

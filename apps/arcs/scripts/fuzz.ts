@@ -17,7 +17,7 @@
 import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { load, save } from "../src/board.ts";
-import { Campaign } from "../src/campaign.ts";
+import { Campaign, LIGHTS } from "../src/campaign.ts";
 import { describe, say } from "../src/describe.ts";
 import { fated } from "../src/fated.ts";
 import { type Choice, type Decision, Game, mulberry32 } from "../src/game.ts";
@@ -162,9 +162,9 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             const sorted = (d: Decision | null) => JSON.stringify(d?.options.map((c) => JSON.stringify(c)).sort());
             if (task === "search" || sorted(e) === sorted(d)) return;
             const [mine, theirs] = [d, e].map((x) => new Set(x?.options.map((c) => JSON.stringify(c))));
-            const odd = [...mine.symmetricDifference(theirs)].map((c) => JSON.parse(c).kind);
-            if (only) console.log([...mine.symmetricDifference(theirs)], JSON.stringify(g.played), JSON.stringify(c.played));
-            return `other options for ${task}: ${[...new Set(odd)].sort().join(" ")}`;
+            // RULINGS.md, The Young Light: the offer tells whether a facedown card is Faithful
+            const odd = [...mine.symmetricDifference(theirs)].map((c) => JSON.parse(c)).filter((c) => !LIGHTS.includes(c.card));
+            if (odd.length) return `other options for ${task}: ${[...new Set(odd.map((c) => c.kind))].sort().join(" ")}`;
           });
           before = [now];
         }
