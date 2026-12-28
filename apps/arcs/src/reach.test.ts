@@ -284,3 +284,34 @@ test("F504 Stone-Speakers: a Caretaker who declares on another player's turn has
   assert.equal(g.options({ t: "speakers", seat: 1 }), null);
   assert.ok(g.options({ t: "speakers", seat: 0 }));
 });
+
+test("L21 Keeper's Trust covers the Imperial Trust, which is the First Regent's", () => {
+  // "Rivals cannot steal resources from you that are the same as resources they have already"
+  const { g } = begin(["F1", "F3", "F6"], true);
+  g.outlaw(1);
+  g.first = 0;
+  learns(g, 0, "L21");
+  g.trust = ["relic", "fuel"];
+  g.markers[0].box = "keeper";
+  g.players[1].slots = ["relic", null, null, null, null, null];
+  const loot = g.options({ t: "loot", seat: 1, n: 2 })!.flatMap((c) => (c.kind === "loot" ? [c.resource] : []));
+  assert.deepEqual(loot, ["fuel"]);
+});
+
+test("L19 Empath's Vision: the Caretaker may reroll Stone-Speakers' event die, whoever has the initiative", () => {
+  // "if you roll any dice (even outside battle), you may reroll any number of them once"
+  for (const kit of [true, false]) {
+    const { g } = begin(["F5", "F3", "F6"], kit);
+    learns(g, 0, "L19");
+    g.markers[0].box = "empath";
+    g.initiative = 1;
+    turn(g, 0, "administration", 3);
+    g.stack = [{ t: "speakers", seat: 0 }];
+    g.apply({ kind: "hush", ...(!kit && { golems: [] }) });
+    const d = g.decision()!;
+    assert.deepEqual([d.seat, d.options], [0, [{ kind: "stop" }, { kind: "omen", event: true }]]);
+    g.apply(d.options[1]);
+    g.decision();
+    assert.ok(!g.stack.some((t) => t.t === "hushed"));
+  }
+});

@@ -2690,6 +2690,7 @@ test("Caretaker: Stone-Speakers ends the turn on a declare, takes Rivals' Golems
   assert.deepEqual(kinds(g.options(g.stack.at(-1)!)), ["stop", "hush"]);
   g.apply({ kind: "hush" });
   assert.deepEqual([g.turn!.pips, g.golems[3].seat], [0, 0]);
+  g.auto(g.stack.at(-1)!);
   assert.equal(g.stack.at(-1)!.t, g.rolled.edict ? "act" : "crises");
 });
 

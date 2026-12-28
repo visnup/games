@@ -401,6 +401,8 @@ export type CampaignTask =
   | { t: "lodge"; seat: number; golem: number }
   | { t: "shed"; seat: number }
   | { t: "speakers"; seat: number }
+  /** Stone-Speakers, once its event die is final. */
+  | { t: "hushed"; seat: number }
   /** A Clash at Court card `card`: the Rivals' agents (or only `of`'s) that the Clasher's hits still take, then the hits each Rival rolled for the Clasher's. */
   | { t: "mug"; seat: number; card: number; hits: number; of?: number }
   | { t: "surrender"; seat: number; card: number; hits: number[] }
@@ -2775,10 +2777,10 @@ export class Campaign extends Game {
     else this.refill(i);
     this.shuffleIn(card);
   }
-  /** The player with initiative rolls the event and number dice, and may reroll them with Empath's Vision (16.2.1.2, 18.3). */
-  cast() {
+  /** Rolls the event and number dice, which the player with initiative may reroll with Empath's Vision (16.2.1.2, 18.3), or whoever else rolls. */
+  cast(by = this.initiative) {
     this.dice();
-    if (this.visionary(this.initiative)) this.stack.push({ t: "omen", seat: this.initiative });
+    if (this.visionary(by)) this.stack.push({ t: "omen", seat: by });
   }
   /** Rolls the event and number dice, or one of them. */
   dice(event = true, number = true) {
@@ -4044,7 +4046,9 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, { kind: "summit" }];
       case "loot": {
         if ((t.n === undefined ? !this.empty(this.players[t.seat]) && !this.knows(t.seat, "F1202") : !t.n) || !this.trust.length || this.guarded(this.first!)) return null;
-        return [{ kind: "stop" }, ...[...new Set(this.trust)].map((resource): Choice => ({ kind: "loot", resource }))];
+        // the Trust is the First Regent's, so their Keeper's Trust covers it
+        const loot = [...new Set(this.trust)].filter((resource) => !this.entrusted(t.seat, this.first!, resource));
+        return loot.length ? [{ kind: "stop" }, ...loot.map((resource): Choice => ({ kind: "loot", resource }))] : null;
       }
       case "choose":
         return [
@@ -4577,6 +4581,8 @@ export class Campaign extends Game {
         return this.visionary(t.seat) && !t.again ? [...out, { kind: "reroll", hits: 0, blanks: 1 }] : out;
       }
       case "omen":
+        // Stone-Speakers rolls only the event die
+        if (this.stack.at(-2)?.t === "hushed") return [{ kind: "stop" }, { kind: "omen", event: true }];
         return [{ kind: "stop" }, { kind: "omen", event: true, number: true }, { kind: "omen", event: true }, { kind: "omen", number: true }];
       case "exposed":
       case "clashed": {
@@ -4792,6 +4798,11 @@ export class Campaign extends Game {
     const n = this.n;
     const b = this.battle;
     switch (t.t) {
+      case "hushed":
+        this.stack.pop();
+        if (!this.rolled.edict) this.stack.push({ t: "crises", seat: t.seat, rolled: false });
+        else if (this.kit) this.stack.push({ t: "speak", seat: t.seat });
+        return;
       case "chapter": {
         if (!this.halls) break;
         super.auto(t);
@@ -5976,9 +5987,8 @@ export class Campaign extends Game {
         this.stack.pop();
         // Campaign Kit One: the turn goes on. Edicts steal an Awake Golem
         if (this.kit) {
-          this.dice();
-          this.stack.push(this.rolled.edict ? { t: "speak", seat } : { t: "crises", seat, rolled: false });
-          return;
+          this.stack.push({ t: "hushed", seat });
+          return this.cast(seat);
         }
         // the turn ends: one not begun leaves the stack, and one under way loses its pips and Prelude
         const i = this.stack.findLastIndex((x) => x.t === "turn" && x.seat === seat);
@@ -5988,9 +5998,8 @@ export class Campaign extends Game {
           this.turn.pips = 0;
         }
         this.golems.forEach((g, k) => g.seat !== null && g.seat !== seat && (c.golems ?? [k]).includes(k) && this.receive(seat, k));
-        this.dice();
-        if (!this.rolled.edict) this.stack.push({ t: "crises", seat, rolled: false });
-        return;
+        this.stack.push({ t: "hushed", seat });
+        return this.cast(seat);
       }
       case "gain": {
         if (t.t === "liaison") {

@@ -1748,12 +1748,13 @@ export class Game {
     if (c.kind !== "steal" && c.kind !== "take") return false;
     const d = this.players[c.from];
     if (!d.lore.length || !this.live("keeper")) return false;
-    if (c.kind === "steal") {
-      const r = this.loot(c.from, c.slot);
-      return d.lore.includes("L21") && !!r && this.owned(thief, r) > 0;
-    }
+    if (c.kind === "steal") return this.entrusted(thief, c.from, this.loot(c.from, c.slot));
     const suit = d.guild[c.card].suit;
     return d.lore.includes("L22") && !!suit && this.owned(c.from, suit) > 0;
+  }
+  /** Keeper's Trust: whether `from` keeps an `r` from `thief`. */
+  entrusted(thief: number, from: number, r: Resource | null) {
+    return !!r && this.players[from].lore.includes("L21") && this.live("keeper") && this.owned(thief, r) > 0;
   }
   is(seat: number, leader: string) {
     return this.players[seat].leader === leader;
