@@ -2139,8 +2139,13 @@ export class Campaign extends Game {
       this.unmole(guild, i, () => (hit ? this.trophy(seat, of, AGENT) : this.imprison(seat, of)));
     });
   }
-  /** The Spies' owners, or only `by`, steal the cards they're on, but Protected ones and those Sworn Guardians cover. */
+  /** The Spies' owners, or only `by`, steal the cards they're on, but Protected ones and those Sworn Guardians cover. `by` alone steals Sworn Guardians first. */
   heist(by?: number) {
+    if (by !== undefined)
+      for (const { seat, guild } of this.players) {
+        const i = guild.findIndex((c) => c.id === "BC22" && c.spy === by && c.keys);
+        if (i >= 0 && seat !== by) this.pinch(by, seat, i);
+      }
     const safe = this.players.map(({ seat }) => this.guarded(seat));
     for (const { seat, guild } of this.players)
       for (let i = guild.length - 1; i >= 0; i--) {

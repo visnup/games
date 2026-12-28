@@ -372,6 +372,20 @@ test("SP03 Spies' Crisis: with a Spy on Sworn Guardians, the player with initiat
   }
 });
 
+test("SP04 the Spymaster's Resolution steals Sworn Guardians first, which bares the holder's other cards", () => {
+  // the user ruled 2026-12-28, on theme. The Rival's initiative doesn't let them order the steals (22.1.2)
+  for (const both of [true, false]) {
+    const g = spymaster();
+    g.players[1].guild.push(card("BC22"));
+    if (both) spy(g, 0, 1, "BC22");
+    spy(g, 0, 1, "BC13");
+    g.initiative = 1;
+    g.heist(0);
+    assert.deepEqual([g.has(g.players[0], "BC13"), g.has(g.players[1], "BC22"), g.has(g.players[0], "BC22")], [both, !both, false]);
+    assert.equal(g.courtDeck.at(-1)!.id === "BC22", both);
+  }
+});
+
 test("SP03 Spies: seizing the initiative may expose one Rival's Spies on your cards, a hit a Trophy and a miss a Captive", () => {
   const g = spymaster();
   g.players[1].guild.push(card("BC16"));
