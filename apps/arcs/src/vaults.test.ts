@@ -581,3 +581,74 @@ test("the new Court deck's reveals wait until the starting Court is dealt", () =
     assert.ok(g.buildings.flat().every((b) => !b?.damaged));
   }
 });
+
+test("KC20 Voice of Triumph: it counts for Empath while it scores Empath, and then goes", () => {
+  // "you may score and clean up a declared ambition, then discard this card"
+  const g = start(1, "KC20");
+  g.players[1].slots[0] = g.players[2].slots[0] = "psionic";
+  g.markers[0].box = "empath";
+  seize(g);
+  pick(g, { kind: "use", card: "KC20", ambition: "empath" });
+  g.decision();
+  assert.deepEqual([g.players[1].power > g.players[2].power, ids(g.players[1]).includes("KC20")], [true, false]);
+});
+
+test("KC21 Seeker: a card it secures in a Prelude waits for a later one", () => {
+  // Rule 8.1.2: "You cannot use Prelude actions on cards that you secured from the Court in the same Prelude."
+  const g = start(1, "KC21");
+  g.courtDeck = [court("KC08")];
+  prelude(g, 1);
+  g.stack.push({ t: "when", seat: 1, on: "declare", done: [] });
+  pick(g, { kind: "use", card: "KC21" });
+  assert.deepEqual([ids(g.players[1]).includes("KC08"), g.turn!.secured], [true, ["KC08"]]);
+});
+
+test("KC09 Logistics Chief: a player short of ships picks the starports", () => {
+  const g = start(0, "KC09");
+  g.buildings[s("2.1")][0] = port(0);
+  g.buildings[s("3.1")][0] = port(0);
+  g.players[0].ships = 1;
+  g.stack = [{ t: "lead" }, { t: "muster", seat: 0, from: 24 }];
+  assert.deepEqual(options(g), [
+    { kind: "land", system: s("2.1") },
+    { kind: "land", system: s("3.1") },
+  ]);
+  pick(g, { kind: "land", system: s("3.1") });
+  assert.equal(g.fresh[s("3.1")][0] + g.damaged[s("3.1")][0], 1);
+});
+
+test("KC15 Pillager Gang: Nurture is a tax too", () => {
+  const g = start(1, "KC15");
+  g.players[1].lore = ["L10"];
+  g.buildings[material][0] = city(1);
+  turn(g, 1, "construction", 2);
+  g.stack = [{ t: "act", seat: 1 }];
+  pick(g, { kind: "nurture", system: material });
+  assert.equal(uses(g, "KC15").length, 1);
+});
+
+test("LEAD17 Imperator with KC28 Tax Riots: short of agents, the player picks which cities to tax", () => {
+  // KC28: "To tax a Loyal city, you must place a Loyal agent in your own Captives."
+  const g = start(1);
+  g.players[1].leader = "LEAD17";
+  g.players[1].agents = 1;
+  g.court[0] = { card: court("KC28"), agents: [0, 0, 0] };
+  g.buildings[material][0] = city(1);
+  g.buildings[fuel][0] = city(1);
+  turn(g, 1, "construction", 2);
+  g.stack = [
+    { t: "lead" },
+    {
+      t: "riots",
+      seat: 1,
+      left: [
+        [material, 0],
+        [fuel, 0],
+      ],
+    },
+  ];
+  assert.equal(options(g).filter((c) => c.kind === "tax").length, 2);
+  pick(g, { kind: "tax", system: fuel });
+  g.decision();
+  assert.deepEqual([g.turn?.taxed ?? [], g.players[1].captives[1], g.stack.some((t) => t.t === "riots")], [[`${fuel}.0`], 1, false]);
+});

@@ -643,3 +643,20 @@ test("F1202 the Pirate Hoard: a proposal that gives two of its resources gives b
   assert.deepEqual(g.hoard, ["weapon"]);
   assert.deepEqual([g.owned(1, "material") + g.players[1].extra.filter((r) => r === "material").length, g.players[1].slots.includes(undefined as never)], [1, false]);
 });
+
+test("KC10 Elite Pilots: a Flagship moves with any of the fresh ships, and damaged Imperial ships stay", () => {
+  // "you may move fresh ships once from the battle system"
+  const g = start("F9", 3);
+  const s = 5;
+  g.regent = [true, true, false];
+  g.players[0].guild.push(card("KC10"));
+  SHIP(g, s, 0, 2);
+  SHIP(g, s, g.E, 0, 1);
+  g.vaults = true;
+  const f = g.flagship[0];
+  if (f) f.system = s;
+  g.stack = [{ t: "lead" }, { t: "when", seat: 0, on: "battle", done: [], system: s }];
+  const moves = g.options(g.stack[1])!.filter((c) => c.kind === "move" && c.to === g.adj[s][0]) as Kind<"move">[];
+  assert.ok(moves.every((c) => !c.imperial?.[1]));
+  assert.ok(moves.some((c) => c.fresh === 2));
+});

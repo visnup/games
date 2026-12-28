@@ -324,7 +324,8 @@ export type Task =
   | { t: "strikes"; seat: number; done: number[] }
   | { t: "tally"; a: Ambition; asked?: true }
   | { t: "scoring"; seat: number; a: Ambition }
-  | { t: "clean"; a: Ambition }
+  /** `spent`: the player whose Voice of Triumph goes after it. */
+  | { t: "clean"; a: Ambition; spent?: number }
   // Reach Politics
   | { t: "secured"; seat: number; card: Court; ransacked: boolean }
   | { t: "trophies"; seat: number; owner: number; n: number }
@@ -359,7 +360,8 @@ export type Task =
   | { t: "farseers"; seat: number; of?: number }
   | { t: "toss"; seat: number; k: number; tossed: number }
   | { t: "uprising"; seat: number }
-  | { t: "landing"; seat: number; systems: number[] }
+  /** `built`: starports build the ships. */
+  | { t: "landing"; seat: number; systems: number[]; built?: true }
   | { t: "spreads"; seat: number }
   | { t: "song"; seat: number }
   | { t: "unearthed"; seat: number; system: number; slot: number; hit: boolean }
@@ -1102,6 +1104,10 @@ export class Game {
   /** Where a piece placed in `s` goes, or null if `s` is out of play. */
   spot(s: number): number | null {
     return this.blocked[s] ? null : s;
+  }
+  /** Logistics Chief builds a ship in `s`. */
+  launch(seat: number, s: number) {
+    this.place(seat, s, 1, (this.hostile(s, seat) && !this.players[seat].lore.includes("L05")) || this.sits("KC29"));
   }
   /** Places a ship in each of `systems`. A player short of ships picks where theirs go (22.3.4). */
   land(seat: number, systems: number[]) {
@@ -2436,10 +2442,13 @@ export class Game {
       }
       case "riots": {
         if (t.left) {
-          if (!t.left.length) return null;
-          const [system, slot] = t.left[0];
-          const types = TYPE[system] ? [] : this.gateTypes(system);
-          return types.length ? types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
+          // each tax takes an agent while Tax Riots is in the Court, so a player short of them picks the cities
+          if (!t.left.length || !this.taxable(t.seat)) return null;
+          const short = this.sits("KC28") && this.players[t.seat].agents < t.left.length;
+          return t.left.slice(0, short ? undefined : 1).flatMap(([system, slot]): Choice[] => {
+            const types = TYPE[system] ? [] : this.gateTypes(system);
+            return types.length ? types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
+          });
         }
         return this.dues(t.seat).length ? [{ kind: "stop" }, { kind: "use", card: "KC28" }] : null;
       }
@@ -2710,7 +2719,11 @@ export class Game {
       }
       if (on === "battle") {
         if (card === "KC04") offer();
-        if (card === "KC10") this.moves(seat, t.system!, this.loose(t.system!, seat), 0, out);
+        if (card === "KC10") {
+          const moves: Choice[] = [];
+          this.moves(seat, t.system!, this.fresh[t.system!][seat], 0, moves);
+          out.push(...moves.filter((c) => c.kind !== "move" || (!c.imperial?.[1] && !c.judged?.[1])));
+        }
       }
       if (on === "tax" && card === "KC15") {
         const b = this.buildings[t.system!][t.slot!];
@@ -2797,8 +2810,7 @@ export class Game {
         return;
       }
       case "KC20":
-        this.drop(seat, card);
-        this.stack.push({ t: "clean", a: c.ambition! }, { t: "tally", a: c.ambition! });
+        this.stack.push({ t: "clean", a: c.ambition!, spent: seat }, { t: "tally", a: c.ambition! });
         return;
       case "KC21": {
         if (c.instead !== undefined) {
@@ -2814,6 +2826,8 @@ export class Game {
         );
         const match = p.guild.some((x) => x.suit === drawn.suit);
         p.guild.push(drawn);
+        // rule 8.1.2: no Prelude action on a card secured in the same Prelude
+        if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(drawn.id);
         this.log?.(`${seat} secures ${drawn.id}`);
         if (match) this.drop(seat, card);
         return;
@@ -3021,7 +3035,9 @@ export class Game {
           this.fresh[s][t.seat] += this.damaged[s][t.seat];
           this.damaged[s][t.seat] = 0;
         }
-        for (const s of ports) for (let k = this.idle(t.seat, s, []); k > 0 && p.ships; k--) this.place(t.seat, s, 1, (this.hostile(s, t.seat) && !p.lore.includes("L05")) || this.sits("KC29"));
+        const yards = ports.flatMap((s) => Array<number>(this.idle(t.seat, s, [])).fill(s));
+        if (p.ships && p.ships < yards.length) this.stack.push({ t: "landing", seat: t.seat, systems: yards, built: true });
+        else for (const s of yards) this.launch(t.seat, s);
         return;
       }
       case "tally": {
@@ -3040,6 +3056,7 @@ export class Game {
         this.log?.(`${t.a} is cleaned up`);
         this.clean(t.a);
         for (const m of this.markers) if (m.box === t.a) m.box = null;
+        if (t.spent !== undefined && this.has(this.players[t.spent], "KC20")) this.drop(t.spent, "KC20");
         return;
       case "wrap":
         return this.wrap();
@@ -3123,7 +3140,8 @@ export class Game {
     if (t.t === "riots" && c.kind !== "stop") {
       if (c.kind === "use") t.left = this.dues(t.seat);
       else {
-        t.left = t.left!.slice(1);
+        const { system, slot } = c as Of<"tax">;
+        t.left = t.left!.filter(([s, i]) => s !== system || i !== slot);
         this.act(t.seat, c as Of<"tax">, false);
       }
       return;
@@ -3499,7 +3517,8 @@ export class Game {
       }
       case "land": {
         const landing = t as Extract<Task, { t: "landing" }>;
-        this.place(landing.seat, c.system, 1);
+        if (landing.built) this.launch(landing.seat, c.system);
+        else this.place(landing.seat, c.system, 1);
         landing.systems = landing.systems.toSpliced(landing.systems.indexOf(c.system), 1);
         if (!this.players[landing.seat].ships) this.stack.pop();
         return;
@@ -3764,6 +3783,7 @@ export class Game {
         return;
       }
       case "nurture": {
+        if (this.vaults && !this.buildings[c.system][c.slot]?.damaged && !turn.pillaged && this.has(p, "KC15")) this.when(seat, "tax", { system: c.system, slot: c.slot });
         this.toll(seat);
         turn.taxed.push(`${c.system}.${c.slot}`);
         this.log?.(`${seat} nurtures ${name(c.system)}`);
