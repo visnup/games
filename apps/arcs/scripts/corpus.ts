@@ -74,7 +74,19 @@ function answers() {
   type Answer = { url: string; title: string; mark: string | null; note?: string; question: string; answers: { date: string; text: string }[] };
   return read<Answer[]>(`${ARCS}rules/github.yml`)
     .filter((e) => (e.mark === "ruling" || e.mark === "leaning") && !held(JSON.stringify(e)))
-    .flatMap((e) => [`### ${e.title} (${e.mark})`, "", `Source: ${e.url}`, "", `Summary: ${e.note}`, "", "Question:", "", clean(e.question).replace(/^/gm, "> "), "", ...e.answers.flatMap((a) => [`Answer, ${a.date}:`, "", clean(a.text).replace(/^/gm, "> "), ""])]);
+    .flatMap((e) => [
+      `### ${e.title} (${e.mark})`,
+      "",
+      `Source: ${e.url}`,
+      "",
+      `Summary: ${e.note}`,
+      "",
+      "Question:",
+      "",
+      clean(e.question).replace(/^/gm, "> "),
+      "",
+      ...e.answers.flatMap((a) => [`Answer, ${a.date}:`, "", clean(a.text).replace(/^/gm, "> "), ""]),
+    ]);
 }
 
 /** `rules/errata.yml`'s corrected texts by id, and the errata it settles: those already in the card data and those it applied. */
