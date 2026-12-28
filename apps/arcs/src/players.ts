@@ -955,6 +955,8 @@ export const sensible = (policy: Policy): Policy => ({
   choose(g, d) {
     const keep = d.options.flatMap((c, i) => (idle(g, d.seat, c) ? [] : [i]));
     if (!keep.length || keep.length === d.options.length) return policy.choose(g, d);
+    // a policy may have no answer for a lone option, which `decision` never asks
+    if (keep.length === 1) return keep[0];
     return keep[policy.choose(g, { ...d, options: keep.map((i) => d.options[i]) })];
   },
 });

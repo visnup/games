@@ -72,3 +72,19 @@ test("the site's bots skip taxing their own city for nothing, and clearing Outra
   g.players[0].outrage = ["psionic"];
   assert.ok(!idle(g, 0, clear));
 });
+
+test("a site bot takes the one option left once the idle ones are gone", () => {
+  // aspen-nfv, 2026-12-28: a Psionic spent to tax with the supply out left only "Take no action"
+  const g = blank();
+  const x = s("1.1");
+  g.buildings[x][0] = { owner: 0, kind: "city", damaged: false };
+  turn(g, 0, "administration");
+  g.supply[g.planet(x)!] = 0;
+  g.stack = [{ t: "free", seat: 0, allowed: ["tax"], may: true }];
+  const d = g.decision()!;
+  assert.deepEqual(
+    d.options.map((c) => c.kind),
+    ["stop", "tax"],
+  );
+  assert.equal(sensible({ choose: () => undefined as never }).choose(g, d), 0);
+});
