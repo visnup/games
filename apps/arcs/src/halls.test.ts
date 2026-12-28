@@ -620,6 +620,17 @@ test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards 
   assert.ok(summit().every((c) => c.from === 1 && c.deal.a !== "favor" && c.deal.a !== "owed"));
 });
 
+// F414: "This requires the Advocate's consent if they are in play."
+test("SP11 Info Dealer: a Summit goes on under Guild Negotiations with no Advocate in play", () => {
+  const g = spymaster(3);
+  assert.ok(!g.fate.includes("F4"));
+  g.laws.push("F414");
+  spy(g, 0, 1, "BC13");
+  g.stack = [{ t: "endChapter" }, { t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller: 0, had: g.favors[0].slice() }, { t: "order", seat: 0, left: false, revived: false }];
+  const options = g.decision()!.options;
+  assert.ok(!options.some((c) => c.kind === "compel"));
+});
+
 test("SP10 the Spymaster's grand ambitions: no Rival won Tyrant, and more suits of Guild cards than each Rival", () => {
   const g = spymaster(3);
   g.players[0].guild = [card("BC13"), card("BC16"), card("KC11")];

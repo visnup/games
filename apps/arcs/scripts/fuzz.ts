@@ -18,7 +18,7 @@ import { parseArgs } from "node:util";
 import { parallel } from "kit/parallel.ts";
 import { load, save } from "../src/board.ts";
 import { Campaign, LIGHTS } from "../src/campaign.ts";
-import { describe, say } from "../src/describe.ts";
+import { asks, describe, ended, faceDown, row, say } from "../src/describe.ts";
 import { fated } from "../src/fated.ts";
 import { type Choice, type Decision, Game, mulberry32 } from "../src/game.ts";
 import { begin } from "../src/frozen.ts";
@@ -113,7 +113,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         if (!d.options.length) throw new Error(`no options for ${task}`);
         check("census", () => count(g));
         for (const p of g.players) if (!Number.isInteger(p.power)) note(`Power is ${p.power}`);
-        if (!base && finishing && own() < 0.002) {
+        if (!base && finishing && own() < 0.01) {
           const seat = Math.floor(own() * g.n);
           for (const x of [g, twin]) if (x) (x as Campaign).objective[seat] = 0;
         }
@@ -138,8 +138,11 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
           check("words", () => {
             for (const c of d.options) {
               const s = describe(g, d.seat, c, who);
-              if (CODE.test(s) || /null|^Stop$/.test(s) || s === c.kind) return `${c.kind}: ${s}`;
+              const seen = [s, faceDown(g, c, (d.seat + 1) % g.n, who) ?? "", ...(row(c, s) ?? []).map((x) => `: ${x}`)].find((x) => CODE.test(x) || /null|^Stop$/.test(x) || x === c.kind);
+              if (seen !== undefined) return `${c.kind}: ${seen}`;
             }
+            const prompt = asks(g, who) ?? "";
+            if (CODE.test(prompt) || /null/.test(prompt)) return `the prompt for ${task}: ${prompt}`;
           });
           const now = flat(g);
           check("asking twice", () => {
@@ -213,6 +216,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
           copies = [];
         }
       }
+      const end = ended(g, who)?.join(" ") ?? "no words for the end";
+      check("words", () => (CODE.test(end) || /null|^no words/.test(end) ? end : undefined));
       check("census", () => count(g));
       if (!g.over || g.winner === null) note("ends without a winner");
     } catch (e) {

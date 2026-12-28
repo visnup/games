@@ -2543,6 +2543,19 @@ test("Peacekeeper: Arsenal Keepers' Weapons return to the supply with the card",
   assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
 });
 
+test("Arsenal Keepers' Weapons are in the supply for the very next choice", () => {
+  const g = fated("F15");
+  g.arsenal = 1;
+  g.supply.weapon--;
+  const supply = g.supply.weapon;
+  g.battle = { attacker: 0, defender: 1, system: 0, roll: face(""), razed: [["weapon"]], fresh: true, assaults: 0, assault: null };
+  g.stack = [{ t: "act", seat: 0 }, { t: "outrage" }];
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  assert.ok(g.decision());
+  assert.ok(!g.has(g.players[0], "F1503"));
+  assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
+});
+
 test("Warden: Claim Fief attaches Claims of Nobility and places a Seat; the Lord taxes any city in the Fief; Feudal Law's Outrage; a Crisis makes the holder claim; a razed city returns its Seat; Seats and Fief cities advance", () => {
   const g = fated("F16");
   const p = g.players[0];

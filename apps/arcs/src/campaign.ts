@@ -1874,6 +1874,12 @@ export class Campaign extends Game {
     if (this.spies) this.exfiltrate();
     if (this.duty) this.tuck();
     this.shun();
+    // Arsenal Keepers' Weapons return to the supply once nobody holds the card: Weapons Outrage, Ransacking
+    if (this.sympathy && !this.players.some((p) => this.has(p, "RA12"))) {
+      this.expend("psionic", this.sympathy);
+      this.sympathy = 0;
+    }
+    if (this.arsenal && !this.players.some((p) => this.has(p, "F1503"))) [this.supply.weapon, this.arsenal] = [this.supply.weapon + this.arsenal, 0];
   }
   /** Whether Court card `c` says to scrap it now: an Unstable card with its Golem out of play, or Against Hegemony with no Banners on the map. */
   moot(c: Court) {
@@ -3788,7 +3794,7 @@ export class Campaign extends Game {
           }
         }
         // Monopoly Consent. Campaign Kit One's Monopolies can't be forced
-        for (const holder of new Set([...(this.kit ? [] : this.monopolies), this.laws.includes("F414") ? this.fate.indexOf("F4") : null]))
+        for (const holder of new Set([...(this.kit ? [] : this.monopolies), this.laws.includes("F414") && this.fate.includes("F4") ? this.fate.indexOf("F4") : null]))
           if (holder !== null && holder !== t.seat && !this.forced.includes(holder)) {
             if (this.returnable(t.seat, holder)) out.push({ kind: "compel", holder });
             for (const spies of this.bribes(t.seat, holder)) if (spies.length === 1) out.push({ kind: "compel", holder, spies });
@@ -4812,16 +4818,6 @@ export class Campaign extends Game {
         return;
     }
     super.auto(t);
-  }
-
-  decision() {
-    // Arsenal Keepers' Weapons return to the supply once nobody holds the card: Weapons Outrage, Ransacking
-    if (this.sympathy && !this.players.some((p) => this.has(p, "RA12"))) {
-      this.expend("psionic", this.sympathy);
-      this.sympathy = 0;
-    }
-    if (this.arsenal && !this.players.some((p) => this.has(p, "F1503"))) [this.supply.weapon, this.arsenal] = [this.supply.weapon + this.arsenal, 0];
-    return super.decision();
   }
 
   apply(c: Choice) {
