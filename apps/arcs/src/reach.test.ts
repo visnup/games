@@ -235,6 +235,22 @@ test("Campaign Kit One: with too few Imperial ships, the player with initiative 
   assert.deepEqual([g.fresh[b][g.E], g.imperial, g.stack], [before + 1, 0, [{ t: "garrison", seat: 0, regents: [1] }]]);
 });
 
+test("Campaign Kit One: a short Escalation advances the Admiral as First Regent, whoever orders the ships", () => {
+  // 19.3: "the First Regent must take the Imperial Action"
+  for (const first of [0, 1]) {
+    const { g } = begin(["F2", "F3", "F7"], true);
+    const admiral = g.fate.indexOf("F7");
+    const other = (admiral + 1) % 3;
+    const at = planet(g);
+    g.buildings[at][0] = { owner: other, kind: "starport", damaged: false };
+    g.imperial = 1;
+    const before = g.objective[admiral];
+    g.stack = [{ t: "garrison", seat: first ? other : admiral, by: first ? admiral : other, regents: [other, admiral] }];
+    g.apply(g.options(g.stack[0])!.find((c) => c.kind === "requisition" && c.system === at)!);
+    assert.equal(g.objective[admiral], before - first);
+  }
+});
+
 test("16.2.2: a Council secured after the round ended doesn't stop the next round's Event card", () => {
   const { g } = begin(["F2", "F3", "F6"]);
   g.lead = null;

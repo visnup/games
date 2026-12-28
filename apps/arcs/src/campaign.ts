@@ -458,7 +458,7 @@ export type CampaignTask =
   /** Campaign Kit One: the Outlaw titles flip. */
   | { t: "outlaws" }
   /** Campaign Kit One's Escalation: a fresh Imperial ship at a starport of each Regent the Demand took a resource from. */
-  | { t: "garrison"; seat: number; regents: number[] }
+  | { t: "garrison"; seat: number; /** Who takes the Imperial Action, when `seat` only orders it. */ by?: number; regents: number[] }
   /** Campaign Kit One's Imperial Council: its securer may take the First Regent title. */
   | { t: "throne"; seat: number }
   /** Campaign Kit One's Free States Revolt: its securer gains any number of `r`, one at a time. */
@@ -5033,7 +5033,7 @@ export class Campaign extends Game {
         else if (kit && policy === "escalation") {
           const regents = this.order().filter((s) => this.tithes[s] && this.tithes[s] !== "favor" && this.regent[s] && this.fresh.some((_, x) => this.starports(x, s)));
           // with too few to go around, the player with initiative picks the order (rule 22.1.2)
-          if (regents.length) this.stack.push({ t: "garrison", seat: this.imperial < regents.length ? this.initiative : t.seat, regents });
+          if (regents.length) this.stack.push({ t: "garrison", seat: this.imperial < regents.length ? this.initiative : t.seat, by: t.seat, regents });
         } else if (policy === "peace") for (const s of regents) this.players[s].power += (authority ? 2 : 1) * this.bonus(this.players[s]);
         else if (policy === "escalation") this.stack.push({ t: "requisition", seat: t.seat });
         else {
@@ -6596,7 +6596,7 @@ export class Campaign extends Game {
           if (!t.regents.length) this.stack.pop();
           this.imperial--;
           this.fresh[c.system][this.E]++;
-          return this.placed(1, t.seat);
+          return this.placed(1, t.by ?? t.seat);
         }
         this.stack.pop();
         const k = Math.min(this.laws.includes("F124") ? 4 : 2, this.imperial);

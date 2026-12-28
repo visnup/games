@@ -49,6 +49,8 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
   - Act I had 1, which nobody has fixed: the order of two cards that work on a declaration.
   - Campaign Kit One had 4: a Founder asked for an Outlaw title after Parade Fleets, Escalation with too few ships, a wrong heading, and a seizure missing from the log.
   - Its open readings found one more: Tactical, Charismatic, Influential, Warlord's Terror and Tyrant's Ego offered new actions like Guide and Execute. That reverses an unconfirmed reading of 2026-12-16 on Influential (source: rulings).
+- 2026-12-28, a third pass, with independent checks run beside the engine (source: rules audits).
+  - Campaign Kit One had 1 bug, which the second pass's fix had brought in. A short Escalation advanced the Admiral who ordered the ships, when the First Regent places them. About 37,000 Council and Event rounds showed no other difference.
 - 2026-12-28, a review of the first pass's fixes found five bugs in them (source: review). A Tactical Catapult ran out of options after 30 hops. Last Testament offered an illegal Pivot with two Mandates. The Magnate's bot undervalued like-for-like trades. Irregular's choices read alike. Relic Fence's label said a discarded Relic gains nothing. The review also led to two fixes nobody saw in a game: the Council's flag no longer carries into the next round, and a scrapped Merchant League returns its resources.
 
 - 2026-12-26, an audit of Campaign Kit One (source: rules audits). Four agents read the kit's changed cards and its aid sheet against the engine. A judge ruled on 18 files of questions, and one question stayed open. About 25 fixes, about half of them wrong without the kit too, each with a test in `src/kit.test.ts`. The biggest:
