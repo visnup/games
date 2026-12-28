@@ -6,7 +6,7 @@ import { test } from "node:test";
 // Counts from `scripts/reach.ts --n 300`, `fated` in every seat, 2026-12-16.
 const SKIP: Record<string, string[]> = {
   // offered beside stop, and `fated` always stops: blind spots to fix
-  "falls to stop": ["place", "court", "cluster", "exile", "purge", "smite", "snatch", "hush", "alt", "compel", "shelve", "doctrine", "sow", "uproot", "fairness", "bribe", "jam"],
+  "falls to stop": ["place", "court", "cluster", "exile", "purge", "smite", "snatch", "hush", "alt", "compel", "shelve", "doctrine", "sow", "uproot", "fairness", "bribe", "jam", "omen"],
   // offered only without stop, so the last step picks among them
   "never beside stop": [
     "shift",

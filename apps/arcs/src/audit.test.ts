@@ -588,8 +588,8 @@ test("BC04 Admin Union: an Event card isn't an Administration card", () => {
   assert.ok(lawful > unions());
 });
 
-test("F706 Rogue Admirals: a Regent's ships lost to the Empire go home", () => {
-  // Rule 14.4.1.1 gives the First Regent "pieces of the Outlaw".
+test("F706 Rogue Admirals: the First Regent takes a Regent's ships lost to the Empire too", () => {
+  // the designer on GitHub (LederCards/cards#106), on rule 14.4.1.1: "Yeah, I will errata this to cover cases for Rogue Admirals, etc."
   const g = start("F2", 3);
   g.first = 1;
   g.regent = [true, true, false];
@@ -597,10 +597,10 @@ test("F706 Rogue Admirals: a Regent's ships lost to the Empire go home", () => {
   const trophies = () => total(g.players[1].trophies.flat());
   SHIP(g, s, 0, 0, 1);
   g.hit(s, 0, "damaged", g.E);
-  assert.equal(trophies(), 0);
+  assert.equal(trophies(), 1);
   SHIP(g, s, 2, 0, 1);
   g.hit(s, 2, "damaged", g.E);
-  assert.equal(trophies(), 1);
+  assert.equal(trophies(), 2);
 });
 
 test("F706 Rogue Admirals: a Regent may choose the Empire outside battle too", () => {
@@ -823,4 +823,203 @@ test("F2103 Spore Guides: Seed skips a Twisted Passage that already has Blight",
   assert.ok(seeds());
   g.fresh[TWISTED][g.B] = 1;
   assert.ok(!seeds());
+});
+
+// The designer's answers on GitHub, by issue: `rules/github.yml`.
+
+test("LederCards/cards#82: self-hits aren't harm, so they Provoke the defender no Outrage under Empathy for All", () => {
+  // "Yes, self-hits should not be defined as harm"
+  const outrage = (self?: true) => {
+    const g = start("F14", 3);
+    g.laws.push("F1409");
+    const s = PLANET("fuel");
+    SHIP(g, s, 0, 3);
+    SHIP(g, s, 1, 1);
+    g.players[1].slots[0] = "fuel";
+    g.battle = { attacker: 0, defender: 1, system: s, razed: [] } as never;
+    g.hit(s, 0, "fresh", 1, self);
+    return g.players[1].outrage;
+  };
+  assert.deepEqual([outrage(true), outrage()], [[], ["fuel"]]);
+});
+
+test("LederCards/cards#61: when a Court card with two attached leaves, the first slides in and the second stays attached to it", () => {
+  // "slide down the first attached card in the queue. It becomes the new base card."
+  const g = start("F2", 2);
+  const under = g.court[1].card;
+  const [a, b] = g.courtDeck.splice(0, 2);
+  g.attachments.push({ under, card: a }, { under, card: b });
+  g.remove(1);
+  assert.deepEqual([g.court[1].card, g.attachments], [a, [{ under: a, card: b }]]);
+});
+
+test("LederCards/cards#113: the player with initiative may reroll the event dice with Empath's Vision", () => {
+  // "I think it's fun to let players use Empath's Vision to affect the event die"
+  const g = start("F2", 2);
+  g.initiative = 1;
+  g.players[1].lore = ["L19"];
+  g.stack = [{ t: "dice", seat: 0 }];
+  g.decision();
+  assert.notEqual(g.stack.at(-1)?.t, "omen", "Empath isn't declared");
+  g.markers[0].box = "empath";
+  g.stack = [{ t: "dice", seat: 0 }];
+  assert.deepEqual([g.decision()!.seat, kinds(g)], [1, ["stop", "omen", "omen", "omen"]]);
+  const { symbol, edict } = g.rolled;
+  const { cluster } = g.rolled;
+  g.rng = () => ((cluster + 1) % 6) / 6 + 0.01;
+  pick(g, "omen", (c) => !c.event && !!c.number);
+  assert.deepEqual(g.rolled, { symbol, edict, cluster: (cluster + 1) % 6 });
+});
+
+test("LederCards/cards#111: the Pirate Hoard has no limit on what the Pirate steals", () => {
+  // "it has unlimited slots for the purpose of stealing, so you could clean out the Trust"
+  const g = start("F12", 2);
+  g.players[0].slots.fill("relic");
+  g.first = 1;
+  g.trust = ["fuel", "fuel"];
+  assert.ok(g.options({ t: "loot", seat: 0 })!.some((c) => c.kind === "loot"));
+  g.supply.fuel = 0;
+  g.players[1].slots = ["fuel", "fuel", null, null, null, null];
+  assert.equal(g.capacity(0, "fuel"), 2);
+  g.supply.fuel = 5;
+  assert.equal(g.capacity(0, "fuel"), 0, "the supply doesn't run out");
+});
+
+test("LederCards/cards#85 and #185: agents from the Armistice and Empire Falls can't go on a Decided Council", () => {
+  const g = start("F2", 2);
+  const cards = () =>
+    [g.options({ t: "agents", seat: 0, n: 1 })!, g.options({ t: "scatter", seat: 0, agents: [1, 0, 0] } as never)!].map((out) => out.some((c) => (c.kind === "place" || c.kind === "scatter") && c.card === council(g)));
+  g.session = true;
+  assert.deepEqual(cards(), [true, true]);
+  g.session = false;
+  assert.deepEqual(cards(), [false, false]);
+});
+
+test("LederCards/cards#97: a Rival who breaks a world with a Bunker scraps one of the Survivalist's Captives", () => {
+  // F1804: "When a Rival destroys a Bunker"; the designer: "they … are destroyed when buildings are destroyed"
+  const g = start("F18", 3);
+  const s = PLANET("fuel");
+  g.bunkers = [s];
+  g.worn = [0];
+  g.hammer = s;
+  g.players[0].captives[1] = 2;
+  g.shatter(1);
+  assert.deepEqual([g.bunkers, g.players[0].captives[1]], [[], 1]);
+});
+
+test("LederCards/cards#59: a Faithful card's declaration puts an Ideal on Edenguard, up to the 5 there are", () => {
+  // F830: "If the ambition box has no Ideal marker, place an Ideal marker showing the Doctrine in the box."
+  const declared = (ideals: G["ideals"]) => {
+    const g = start("F8", 3);
+    g.laws.push("F2004");
+    [g.ideals, g.doctrine] = [ideals, "zeal"];
+    turn(g, 0);
+    g.played = [{ seat: 0, card: { suit: "zeal", number: 2, pips: 2, faithful: true } as never, up: true }];
+    g.follow(0, "edenguard", false);
+    return g.ideal("edenguard");
+  };
+  assert.equal(declared([null, "zeal", "zeal", "zeal", "zeal", null, null]), "zeal");
+  assert.equal(declared(["zeal", "zeal", "zeal", "zeal", "zeal", null, null]), null);
+  const g = start("F8", 3);
+  g.laws.push("F2004");
+  [g.ideals, g.doctrine] = [["wisdom", null, null, null, null, null, null], "zeal"];
+  assert.equal(g.barred(0, "tycoon", true), false, "Edenguard has no Ideal");
+  g.ideals[5] = "wisdom";
+  assert.equal(g.barred(0, "tycoon", true), true);
+});
+
+test("LederCards/cards#147: a Favor given may be the giver's own agent or a Rival's Favor they hold", () => {
+  const g = start("F2", 2);
+  g.favors[1][2] = 1;
+  g.stack = [];
+  g.boons([{ from: 1, to: 0, by: 1 }]);
+  pick(g, "boon", (c) => c.of === 2);
+  assert.deepEqual([g.favors[0][2], g.favors[1][2]], [1, 0]);
+  // a player with no agents gives the Favor they hold, and one of the taker's own goes home
+  g.players[1].agents = 0;
+  g.favors[1] = [1, 0, 0];
+  const { agents } = g.players[0];
+  g.stack = [];
+  g.boons([{ from: 1, to: 0, by: 1 }]);
+  assert.deepEqual([g.favors[1][0], g.players[0].agents], [0, agents + 1]);
+});
+
+test("LederCards/cards#162: Tool-Priests summon at a Flagship's city in a system they control", () => {
+  // "Yes, you control the contents of the system, including cities on a Flagship."
+  const g = start("F9", 3);
+  g.players[1].lore = ["L01"];
+  const s = 5;
+  g.flagship[0] = { ...g.flagship[0]!, system: s, upgrades: [CITY(0), null, null, null, null, null], armor: Array(6).fill(null) } as never;
+  SHIP(g, s, 1, 3);
+  const summons = () => options(g, 1, "build").filter((c) => c.kind === "build" && c.summon && c.system === s).length;
+  assert.equal(summons(), 1);
+  (g.flagship[0] as unknown as { upgrades: null[] }).upgrades = Array(6).fill(null);
+  assert.equal(summons(), 0);
+});
+
+test("LederCards/cards#176: a First Regent who takes a resource for the Trust may rearrange their slots", () => {
+  // "The intended rearrange window is when you take a resource in any way"
+  const g = start("F2", 2);
+  g.first = 0;
+  g.players[0].slots = ["fuel", "relic", null, null, null, null];
+  g.players[1].slots[0] = "relic";
+  g.stack = [{ t: "demand", seat: 0, from: 1 } as never];
+  g.apply({ kind: "demand", resource: "relic" } as never);
+  assert.ok(g.stack.some((t) => t.t === "arrange" && t.seat === 0));
+});
+
+test("F1511 Peace Accords: a Favor returned to Broker Peace never leaves the caller a Favor short", () => {
+  // Campaign Kit One: the caller can't force with a Favor gained in this Summit
+  const g = start("F15", 3);
+  g.laws.push("F1511");
+  const summit = (favors: number[][], had: number[]) => {
+    g.favors = favors.map((x) => [...x]);
+    g.stack = [{ t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller: 0, had }];
+  };
+  const forced = () => g.options(g.stack.at(-1)!)!.filter((c) => c.kind === "force" && c.from === 2).length;
+  const talks = () => g.stack.at(-1) as unknown as { seat: number; had: number[] };
+  // a Rival brokers with theirs: the caller's old Favor still forces
+  summit(
+    [
+      [0, 0, 1],
+      [0, 0, 1],
+      [0, 0, 0],
+    ],
+    [0, 0, 1],
+  );
+  talks().seat = 1;
+  g.apply({ kind: "broker", cluster: 2, favors: [2] });
+  assert.deepEqual(
+    [g.favors, talks().had],
+    [
+      [
+        [0, 0, 1],
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      [0, 0, 1],
+    ],
+  );
+  // the caller brokers with one gained in this Summit
+  summit(
+    [
+      [0, 0, 1],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    [0, 0, 0],
+  );
+  g.apply({ kind: "broker", cluster: 2, favors: [2] });
+  assert.deepEqual([g.favors[0][2], talks().had, forced()], [0, [0, 0, 0], 0]);
+  // with an old one and a new one, the new one goes
+  summit(
+    [
+      [0, 0, 2],
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+    [0, 0, 1],
+  );
+  g.apply({ kind: "broker", cluster: 2, favors: [2] });
+  assert.equal(g.returnable(0, 2), 1);
 });

@@ -593,6 +593,18 @@ test("KC20 Voice of Triumph: it counts for Empath while it scores Empath, and th
   assert.deepEqual([g.players[1].power > g.players[2].power, ids(g.players[1]).includes("KC20")], [true, false]);
 });
 
+test("KC20 Voice of Triumph: a Cartel's Rivals discard after it scores, before the cleanup", () => {
+  // "Resolve exactly as in chapter end", and BC06: "After scoring, Rivals discard all Fuel."
+  const g = start(1, "KC20");
+  give(g, 0, "BC06");
+  g.players[1].slots[0] = g.players[2].slots[0] = "fuel";
+  g.markers[0].box = "tycoon";
+  seize(g);
+  pick(g, { kind: "use", card: "KC20", ambition: "tycoon" });
+  g.decision();
+  assert.deepEqual([g.players[1].slots[0], g.players[2].slots[0]], [null, null]);
+});
+
 test("KC21 Seeker: a card it secures in a Prelude waits for a later one", () => {
   // Rule 8.1.2: "You cannot use Prelude actions on cards that you secured from the Court in the same Prelude."
   const g = start(1, "KC21");

@@ -6,7 +6,7 @@ import type { Campaign } from "./campaign.ts";
 import { AMBITIONS, byHand, type Card } from "./cards.ts";
 import type { Court } from "./court.ts";
 import { chance } from "./chance.ts";
-import { defaultPolicy } from "./players.ts";
+import { defaultPolicy, wasted } from "./players.ts";
 import { cluster, isGate, SYSTEMS } from "./map.ts";
 
 const byCard = (a: Card, b: Card) => byHand(a, b) || a.pips - b.pips || +!!a.event - +!!b.event;
@@ -104,7 +104,7 @@ export function search(k: number, deals: number, cards: number, rest: number): P
       const others = [...d.options.keys()].filter((i) => i !== first).sort((a, b) => s[b] - s[a]);
       return [first, ...others].slice(0, cards);
     }
-    if (!isAction(d)) return ["draft", "slip"].includes(d.options[0].kind) || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick)];
+    if (!isAction(d)) return ["draft", "slip"].includes(d.options[0].kind) || d.options.length > rest ? [pick] : [pick, ...[...d.options.keys()].filter((i) => i !== pick && !wasted(g, d.options[i]))];
     const which = candidates(g, d, pick);
     const xs = actionRows(g, d, pick, which);
     const s = scoreFast(actions, xs, xs[0].length - ACTION);

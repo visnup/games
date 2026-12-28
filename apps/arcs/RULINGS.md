@@ -25,7 +25,7 @@ The user confirmed all the Court card readings on 2026-12-04:
 - A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom.
 - Farseers looks at one Rival's hand, picked first. Then the swap is one choice: a card to give and a card to take (the user's ruling, 2026-12-26). The engine skips the look when either hand is empty.
-- Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks one resource at a time, from the Rivals the player picks.
+- Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks, from the Rivals the player picks. Those steals are one steal, so Keeper's Trust is checked once, before the gain (the designer, LederCards/cards#186: "you can mass-steal before Keeper's Trust kicks in"). In a raid each steal is its own.
 - Outrage Spreads provokes Outrage without ransacking. The player taking the turn picks the order (22.1.2, the user's ruling 2026-12-16). The engine uses turn order as a simplification. The order changes only when Sycophants triggers.
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
 - Abduct needs a card with at least 1 Rival agent. Abduct on an empty card captures nothing, which is the same as leaving the pip unused.
@@ -232,14 +232,15 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Lore under Librarians' attachment counts as securing lore, so the Caretaker advances 2.
 - A Liaison offers its resource on every Copy of its action. The player may decline it (F405: "you may gain 1 Material"). A Liaison's Prelude attaches to any Court card with no agents and no attached card, the Council included (13.2.1: "a card in the Court that does not have an attached card").
 - Guild Struggle gives to the next seat in turn order. A protected Guild card can't be forced in a Summit.
-- Advocate's Demand: a Rival with no agents gives the card. An Advocate with no agents gives no Favor. Guild Overseers leaves before the failed Resolution counts suits. Its search treats cards of one id as one.
-- Faithful cards print the any-ambition symbol, so they still declare any ambition after Pluralistic Faith goes. Doctrinal Faith covers every declare on the turn the player plays a Faithful card, face down too (F822A: "You cannot declare ambitions this turn that have the Wisdom Ideal."). It covers no declare on another player's turn.
+- Advocate's Demand: a Rival with no agent and no Favor of anyone's gives the card. An Advocate with neither gives no Favor. Guild Overseers leaves before the failed Resolution counts suits. Its search treats cards of one id as one.
+- Faithful cards print the any-ambition symbol, so they declare any ambition. Doctrinal Faith covers every declare on the turn the player plays a Faithful card, face down too (F822A: "You cannot declare ambitions this turn that have the Wisdom Ideal."). It covers no declare on another player's turn.
 - The Set Doctrine edict asks whoever holds The Young Light as a Guild card.
 - Plot to Kidnap's When Secured shuffles the action discard pile.
-- Political Intrigue: left is the next seat. A player with no agent gives no Favor. With 2 players the moon gives the one Rival 2 Favors.
+- Political Intrigue: left is the next seat. A player with no agent and no Favor of anyone's gives none. With 2 players the moon gives the one Rival 2 Favors.
+- A Favor given may be the giver's own agent, or a Rival's Favor the giver holds. Political Intrigue and Advocate's Demand both allow it (the designer, LederCards/cards#147). The player the verb names picks: the giver for "give", the taker for "take".
 - Book of Liberation builds a Free building where the Founder could build a Loyal one, outside Empire-controlled systems. It takes the Free States out of the Founder's battles.
 - Commonwealth Membership: a Member taxes Free cities on planets, builds ships at Free starports, builds beside Free buildings, repairs them and Catapults from Free starports, wherever no fresh Imperial ship is. Those pieces are fresh.
-- The Armistice stops a Member's battles against Members and the Free States, and their other harm. Securing it scatters the card's agents one at a time, the securer's own included (F216: "You must place _**all**_ agents from here"). The securer places every agent and may split them in any way. Any other Court card takes them, the Council and Court-token cards included, since placing isn't influence. The refill card comes later and isn't a destination. The secured card's When Secured sees no Loyal agents. Any Member may hold the least Power alone, a lone Member included.
+- The Armistice stops a Member's battles against Members and the Free States, and their other harm. Securing it scatters the card's agents one at a time, the securer's own included (F216: "You must place _**all**_ agents from here"). The securer places every agent and may split them in any way. Any other Court card takes them, Court-token cards included, since placing isn't influence. A Decided Council doesn't, and neither does it take Empire Falls' agents (the designer, LederCards/cards#85 and #185). The refill card comes later and isn't a destination. The secured card's When Secured sees no Loyal agents. Any Member may hold the least Power alone, a lone Member included.
 - The Commonwealth Ambition: the Founder places the marker on the ambition they just declared, once a chapter. A winning non-Member gains double first and second place plus their city bonus. A neutral win at 2 players gains nothing. The Founder's "win an ambition" still reads individual places.
 - The player to the Pathfinder's right picks the Portal's planet (`hide`), any planet on the map, as the card says. Medium makes the Pathfinder's way there long: each hop costs 1, a hop into Blight or a Rival's system 1 more, and a cluster where the Pathfinder can't pay for a Clue 3 more. Players only see what a Clue's X or Check says, and the search's redeals draw the Portal from the planets the Clues allow. Clues stay on the map until all 6 are out. A seventh comes off the map, and the player to the Pathfinder's right picks which (F903: "If you have none in your supply, take it from the map.").
 - The Pirate picks its Haven, then places its 2 True and 2 False Rumors, each on a different planet on the map (`rumors`). Medium hides the Haven farthest from Rivals' ships. It spreads the Rumors over as many clusters and symbols as it can, so they point at as many planets as can be. The search's redeals draw the Haven from the planets the Rumors a seat has seen allow.
@@ -310,7 +311,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - Resettling is offered at the start of Act III's first chapter, to each C Fate with a Flagship.
 - The Gate Wraith's Breaking Gates returns the building that enabled the Catapult: a Loyal, Free or Rival (Catapult Overdrive) starport, or the Slipstream Drive. With more than one, the Wraith picks (F2203 FAQ: "Choose any one legal starport or Slipstream Drive.").
 - A Passage token's gate is out of play like a blocked cluster's. Its buildings return to their supplies. Its ships, Blight, Flagships, Golems and Witnesses go to the Twisted Passage.
-- The setup's Passage goes on any gate the Wraith picks. Its ships and tokens stay on the gate, because the setup resolves only step 3 of Breaking Gates & Placing Passages (F2201A).
+- The setup's Passage goes on any gate the Wraith picks. Its ships and tokens go to the Twisted Passage (the designer, buriedgiantstudios/cards#9: "Place any ships and tokens in that gate into the map center.").
 - Blight a Crisis places on a gate with a Passage goes to the Twisted Passage, and so do ships the Golem of the rolled cluster's gate gathers. A Blight Crisis of a rolled cluster leaves the Twisted Passage alone, since it's in no cluster.
 - Every ship destroyed while a Gate Wraith plays goes to The Dead Live, Imperial ships and Crisis losses included. Trophies of ships taken this chapter return there after scoring, whoever holds them. A ship Trophy handed to its owner goes there too (F2204: "Destroyed ships that would return to a supply are instead placed on this card").
 - Blight in the Twisted Passage has Blight Crises, and Blight Society moves it out like ships. Players move out of it with the move action. A move out of it rerolls the event die, for ships or Blight. A piece that leaves any other way doesn't (F2206 FAQ: "you only reroll the die when you use the normal movement rule").
@@ -815,7 +816,7 @@ Two judges agree on these too:
 - **Guild Fair** secures what Spirit of Freedom allows, and nothing Feudal Courts forbids.
 - **Predictive Sensors** can move a Flagship.
 - **Admin Union** can't take an Event card.
-- **Rogue Admirals.** A Regent's ships lost to the Empire return to their supply. 14.4.1.1 gives the First Regent only "pieces of the Outlaw".
+- **Rogue Admirals.** The First Regent takes a Regent's ships lost to the Empire as Trophies, as they do an Outlaw's (the designer, LederCards/cards#106, on 14.4.1.1).
 - **Annex** works for a player with a Flagship. 20.2.2 bars only building.
 
 From the audits of the base game, leaders, lore and the second Court deck, 2026-12-28. Both judges agree unless a line says otherwise:
@@ -832,9 +833,26 @@ From the audits of the base game, leaders, lore and the second Court deck, 2026-
 - **Warlord's Cruelty and Tax Riots, secured.** It taxes a city again. The judges split. The one who said no found that Warlord's Cruelty would then never do anything.
 - **Seeker declared with the lead card.** The card it secures works in that turn's Prelude. The judges split. The FAQ on turn order puts declaring before the Prelude. The engine follows that.
 
+These come from the designer's answers on GitHub (`rules/github.yml`), with two judges on the cases beside them:
+
+- **Break World and a Bunker.** The Bunker is destroyed, so a Rival who breaks the world scraps one of the Survivalist's Captives. Nobody scraps one when Planet-Eater Loose breaks it.
+- **Ideals on Edenguard and Blightkin.** A Faithful card's declaration puts an Ideal on the tile when it has none and one of the 5 markers is left. The tile's Ideal bars it like any box's.
+- **Self-hits** harm nobody. The defender still takes the ships as Trophies. Intercepts are the defender's harm. The judges split on intercepts.
+- **Tool-Priests** summon at a system their player controls when a Flagship there has a city, whoever owns the Flagship (LederCards/cards#162).
+- **Taking a resource** lets the taker rearrange their slots, wherever the resource goes (LederCards/cards#176).
+- **The Pirate Hoard** has no limit on steals. An Interest can steal any number onto it, once the supply runs out (LederCards/cards#111).
+- **Several cards attached to one Court card.** When it leaves, the first attached card slides in. The rest stay attached to that one (LederCards/cards#61).
+- **The event dice.** Empath's Vision lets the player with initiative reroll the event die, the number die or both, once, for Event cards and Court Crises. It doesn't touch Planet-Eater Loose's Crisis.
+- **Cloud Cities** takes any resource a Loyal card lets its player spend as the planet's.
+- **Voice of Triumph and Cartels.** Each Cartel makes Rivals discard after it scores any ambition, before the cleanup.
+
+The designer contradicts two of the user's rulings. The engine still follows the user:
+
+- **Force Beams and the Movement Law.** LederCards/cards#123 says the Movement Law limits the Imperial ships it moves. The user ruled otherwise on 2026-12-17.
+- **The Steward's Dealmakers** join "from wherever it is". LederCards/cards#144 says from "your" cards. The user confirmed the wider reading on 2026-12-07.
+
 The judges left these open, and the user hasn't ruled on them:
 
-- **Break World and a Bunker.** The FAQ says Bunkers "are removed and added to this card". One judge says that destroys it, so a Rival scraps a Captive. The other says it doesn't. The engine scraps none.
 - **Trade under the Truce Law.** One judge says Trade stands in for a tax, so the Truce Law blocks it. The other says Trade is neither harm nor a tax. The engine blocks it.
 - **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
 - **The Young Light** (F816, F818, F825) beside a Rival's facedown card. The text allows a facedown Faithful card. It doesn't say how anyone learns that the card is Faithful. The engine offers only facedown cards that are Faithful, which gives that away.

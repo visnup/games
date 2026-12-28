@@ -1938,9 +1938,16 @@ test("Founder's Resolution and Act II: Book of Liberation builds Free buildings 
   const [crisis, secured] = f.courtDeck.splice(-2);
   f.court.push({ card: crisis, agents: [0, 0, 0] });
   f.rolled.symbol = 1;
+  f.stack = [];
+  // each gives their own agent, not the Favor they were just given (the designer on GitHub, LederCards/cards#147: "C is correct", either one works)
+  const own = () => {
+    for (let t = f.stack.at(-1); t?.t === "boon"; t = f.stack.at(-1)) f.apply({ kind: "boon", of: t.from });
+  };
   f.crisis(crisis);
+  own();
   assert.deepEqual([f.favors[1][0], f.favors[2][1], f.favors[0][2], f.courtDeck.includes(crisis)], [1, 1, 1, true]);
   f.secured(0, secured, 1);
+  own();
   assert.deepEqual([f.favors[0], f.courtDiscard.includes(secured)], [[0, 1, 2], true]);
 
   const g = start("F2");
@@ -4856,15 +4863,13 @@ test("Gate Wraith: a Catapult from a planet into its gate places a Passage and b
   assert.deepEqual([g.objective[0], g.fresh.length, g.knows(0, "F2202")], [21, SYSTEMS + 1, true]);
   const p = g.players[0];
   for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
-  // F2201A step 3: "Place one on any gate. Resolve step 3 of Breaking Gates & Placing Passages", so its ships stay on the gate
+  // the designer on GitHub (buriedgiantstudios/cards#9): "Place any ships and tokens in that gate into the map center."
   g.fresh[4][1] = 2;
   g.players[1].ships -= 2;
   g.stack.push({ t: "passage", seat: 0 });
   assert.ok(g.options(g.stack.at(-1)!)!.some((c) => c.kind === "passage" && c.system === 4));
   g.apply({ kind: "passage", system: 4 });
-  assert.deepEqual([g.passages, g.fresh[TWISTED][1], g.fresh[4][1], g.adj[4], g.adj[5].includes(TWISTED), g.adj[5].includes(4)], [[4], 0, 2, [], true, false]);
-  // the Rival's 2 ships to the Twisted Passage, for what follows
-  [g.fresh[4][1], g.fresh[TWISTED][1]] = [0, 2];
+  assert.deepEqual([g.passages, g.fresh[TWISTED][1], g.fresh[4][1], g.adj[4], g.adj[5].includes(TWISTED), g.adj[5].includes(4)], [[4], 2, 0, [], true, false]);
   // Breaking Gates: 1.1 into 1.0
   g.buildings[1] = g.buildings[1].map((b, i) => (i ? b : { owner: 0, kind: "starport", damaged: false }));
   p.starports--;
@@ -4964,7 +4969,7 @@ test("Believer's Act III: The Prophet replaces The Young Light; a failed Believe
     [false, "tyrant", "warlord"],
   );
   g.apply({ kind: "apostasy", ambition: "tyrant" });
-  assert.deepEqual(g.ideals, ["zeal", null, "wisdom", null, null]);
+  assert.deepEqual(g.ideals, ["zeal", null, "wisdom", null, null, null, null]);
   // a failed Believer
   const f = fated("F8");
   f.conclude(0);

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Choice, Game, Of } from "./game.ts";
 import { RAID } from "./game.ts";
+import { SLOTS, TYPE } from "./map.ts";
+import { wasted } from "./players.ts";
+import { expert } from "./search.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 import { describe } from "./describe.ts";
 import { blank, card, court, dice, give, kinds, leads, learns, prelude, s, turn } from "./test.ts";
@@ -252,7 +255,7 @@ test("BC30 Guild Struggle: a card stolen by ransacking it survives the battle's 
   // FAQ on 7.7.4: nothing "I take from Ransacking the Court" is discarded
   const g = blank(3);
   give(g, 1, "BC23");
-  g.battle = { attacker: 0, defender: 1, system: x, kept: ["BC30"], razed: [] } as never;
+  g.battle = { attacker: 0, defender: 1, system: x, razed: [] } as never;
   g.stack = [{ t: "rob", seat: 0, what: "guild", n: 1, optional: true }];
   g.apply({ kind: "take", from: 1, card: 0 });
   g.outrage(0, court("BC23").suit!, null);
@@ -353,6 +356,16 @@ test("LEAD06 Warrior with L16 Force Beams: a Guide before a Copy's battle must l
   }
 });
 
+test("Hard's search never weighs a spend with no effect", () => {
+  const g = blank(3);
+  g.players[0].slots = ["fuel", "relic", null, null, null, null];
+  prelude(g, 0);
+  const d = g.decision()!;
+  const empty = d.options.filter((c) => wasted(g, c));
+  assert.ok(empty.length > 0);
+  assert.ok(!wasted(g, d.options[expert.choose(g, d)]));
+});
+
 test("L23 Warlord's Cruelty: KC28 Tax Riots may tax a city again", () => {
   // "you may tax cities that you already taxed this turn"
   const g = blank(3);
@@ -382,4 +395,49 @@ test("9.1 a resource can be spent with no effect, and its action is optional", (
   g.decision();
   g.apply(spends[1]);
   assert.equal(g.decision()!.options[0].kind, "stop");
+});
+
+test("L21 Keeper's Trust: an Interest steals everything in one steal, gained resources aside", () => {
+  // the designer on GitHub (LederCards/cards#186): "The intention is you can mass-steal before Keeper's Trust kicks in."
+  const g = blank(3);
+  g.markers[0].box = "keeper";
+  g.players[1].lore = ["L21"];
+  g.players[1].slots = ["material", "material", "material", null, null, null];
+  g.supply.material = 1;
+  g.stack = [];
+  g.interest(0, "material", 4);
+  for (let d = g.decision(); d && g.stack.at(-1)!.t !== "lead"; d = g.decision()) {
+    if (d.options[0].kind !== "steal") break;
+    g.apply(d.options[0]);
+  }
+  assert.equal(g.players[1].slots.filter(Boolean).length, 0);
+  // with one already in hand, Keeper's Trust holds
+  const h = blank(3);
+  h.markers[0].box = "keeper";
+  h.players[1].lore = ["L21"];
+  h.players[0].slots[0] = "material";
+  h.players[1].slots[0] = "material";
+  h.supply.material = 0;
+  h.stack = [];
+  h.interest(0, "material", 1);
+  assert.equal(h.options(h.stack.at(-1)!), null);
+});
+
+test("L09 Cloud Cities: Loyal Pilots pays for a Fuel planet's with any resource", () => {
+  // BC07: "You may spend any resources as Fuel."
+  const g = blank(3);
+  const s = TYPE.findIndex((r, i) => r === "fuel" && SLOTS[i]);
+  g.buildings[s] = Array.from({ length: SLOTS[s] }, () => ({ owner: 1, kind: "city", damaged: false }));
+  g.fresh[s][0] = 1;
+  g.players[0].lore = ["L09"];
+  g.players[0].slots[0] = "relic";
+  const clouds = () => g.actions(0, ["build"]).filter((c) => c.kind === "build" && c.cloud);
+  g.stack = [{ t: "turn", seat: 0, card: { suit: "construction", number: 2, pips: 4 }, suit: "construction", pips: 4, mode: "surpass" }];
+  g.decision();
+  assert.equal(clouds().length, 0);
+  give(g, 0, "BC07");
+  assert.deepEqual(clouds(), [{ kind: "build", system: s, piece: "city", cloud: true, slot: 0 }]);
+  const relics = g.supply.relic;
+  g.act(0, clouds()[0], false);
+  assert.deepEqual([g.supply.relic, g.players[0].slots[0]], [relics + 1, null]);
 });

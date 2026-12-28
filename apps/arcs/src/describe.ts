@@ -159,7 +159,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   inquire: ["Prescient: ask for a card?", "Ask for nothing"],
   yield: (t, _, who) => [`Give ${who(t.to)} a card`, ""],
   return: (t, _, who) => [`Give ${who(t.to)} any card`, ""],
-  free: ["Take the action?", "Take no action"],
+  free: (t) => [t.may ? "Take the action?" : "Take the action", "Take no action"],
   extra: ["Another action?", "Take no more actions"],
   catapult: (t, g) => ["Keep moving?", `Stop at ${place(t.at, g)}`],
   sprint: ["Sprinter Drives", "Move no more ships"],
@@ -202,6 +202,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   sow: ["Sower of Division", "Place no agent"],
   scheme: ["Conspiracies", "Refill the Court from its deck"],
   dread: ["Provoke Outrage?", "Provoke no Outrage"],
+  boon: (t, _, who) => [t.seat === t.from ? `Give ${who(t.to)} a Favor` : `Take a Favor from ${who(t.from)}`, ""],
+  omen: ["Empath’s Vision: reroll the event dice?", "Don’t reroll"],
   feed: (t) => ["The Caretaker", t.lore ? "Keep my lore cards" : "Keep my Golems"],
   arbiter: ["The Arbiter", "Give nothing more"],
   commonwealth: ["Commonwealth Ambition", "Don't add the marker"],
@@ -578,7 +580,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "build":
       return c.summon
         ? `Summon a ship at ${at(c.system)}`
-        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${c.slot === undefined ? g.planet(c.system) : g.loot(seat, c.slot)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}${c.yard === undefined ? "" : ` with the ${g.buildings[c.system][c.yard]?.damaged ? "damaged" : "fresh"} starport`}`;
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
       return `Annex ${g.ownerless(b.owner) ? "the Vault" : `${whom(b.owner)}'s ${b.kind}`} at ${at(c.system)}`;
@@ -609,7 +611,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "spend": {
       const r = k && c.slot >= WELL ? (c.slot === WELL || c.slot === SYMPATHY ? "psionic" : c.slot >= VAULT ? k.vault[c.slot - VAULT] : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
       const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : onCard(c.slot);
-      if (c.empty) return `Spend ${r}${from} with no effect`;
+      if (c.empty) return `Spend ${r}${from} without an action`;
       return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
     case "done":
@@ -1231,7 +1233,13 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "summon":
       return `Demand ${g.players[c.from].guild[c.card].name} from ${who(c.from)}`;
     case "comply":
-      return c.give ? "Give the card" : "Pay an agent as a Favor";
+      return c.give ? "Give the card" : "Give a Favor";
+    case "boon": {
+      const { from } = g.stack.at(-1) as { from: number };
+      return c.of === from ? `${from === seat ? "My" : "Their"} own agent` : `An agent of ${who(c.of)}'s`;
+    }
+    case "omen":
+      return `Reroll ${c.event && c.number ? "both dice" : c.event ? "the event die" : "the number die"}`;
     case "doctrine":
       return `Switch the doctrine to ${g.doctrine === "zeal" ? "wisdom" : "zeal"}`;
     case "raise":

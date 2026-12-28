@@ -81,9 +81,9 @@ const removed = (game: Game) =>
 const PLOTS = [33, 32, 31, 34];
 
 /** The campaign's tokens on an ambition box: the Believer's Ideal, the Commonwealth's marker, the Sponsored token and the Conspiracies, face up only to the Conspirator. */
-function BoxTokens({ game, a, you }: { game: Campaign; a: Ambition; you: number }) {
+function BoxTokens({ game, a, you }: { game: Campaign; a: Box; you: number }) {
   const mine = you >= 0 && game.fate[you] === "F23";
-  const ideal = game.ideals[AMBITIONS.indexOf(a)];
+  const ideal = game.ideal(a);
   return (
     <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
       {ideal && <Token cell={7} back={ideal === "wisdom"} tip={`The Ideal of ${ideal === "zeal" ? "Zeal" : "Wisdom"}`} />}
@@ -2126,9 +2126,7 @@ function AltRow({ game, alt }: { game: Campaign; alt: (typeof ALTS)[number] }) {
         </div>
       </td>
       <td>
-        <div className={`text-xs *:opacity-75 ${LINE_AROUND}`}>
-          <Marked game={game} box={alt.as} />
-        </div>
+        <BoxTokens game={game} a={alt.as} you={-1} />
       </td>
       {game.neutral && (
         <td>

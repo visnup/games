@@ -3,7 +3,8 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { Campaign } from "../campaign.ts";
-import type { Decision, Game } from "../game.ts";
+import type { takeOver } from "../frozen.ts";
+import { type Decision, type Game, mulberry32 } from "../game.ts";
 import { replay } from "../replay.ts";
 import { ENGINE, FIRST } from "../stretches.ts";
 
@@ -217,7 +218,7 @@ test("others' cards, builds and secured cards move, and none do with motion redu
   });
   await open(90);
   await expect(page.locator("html[data-dealt]")).toBeAttached();
-  await open(120);
+  await open(121);
   await expect(page.locator("[data-mark=gain]")).toBeAttached();
   await open(81);
   await expect(page.locator("[data-crossing]")).toBeAttached();
@@ -342,15 +343,26 @@ test("a bot for someone who left mid-turn moves the game on", async ({ browser }
   await expect(b.locator("[data-decision]")).toBeVisible();
 });
 
-/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`, on `engine` or today's. */
+/** Seats `page`, and then `other`, at a game Medium has played for everyone until `there`. On an old `engine`, the picks are random. */
 async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: (g: Game, d: Decision) => boolean) {
   let seed = 0;
   let picks = -1;
   let made: number[] = [];
   // a base game can end before its last chapter
   while (picks < 0) {
+    const setup = { players: bots.length + (other ? 2 : 1), seed: ++seed, bots: ["default", ...(other ? ["default" as const] : []), ...bots.map(() => "default" as const)] as "default"[], campaign };
+    if (engine) {
+      const { game } = ((await import(`../../engines/${engine}.js`)) as { takeOver: typeof takeOver }).takeOver(setup);
+      const rng = mulberry32(seed);
+      made = [];
+      for (let d = game.decision(); d && picks < 0; d = game.decision()) {
+        if (there(game, d)) picks = made.length;
+        else game.apply(d.options[made[made.push(Math.floor(rng() * d.options.length)) - 1]]);
+      }
+      continue;
+    }
     let n = 0;
-    ({ made } = replay({ players: bots.length + (other ? 2 : 1), seed: ++seed, bots: ["default", ...(other ? ["default" as const] : []), ...bots.map(() => "default" as const)], campaign }, [], {}, (g, d) => {
+    ({ made } = replay(setup, [], {}, (g, d) => {
       if (picks < 0 && there(g, d)) picks = n;
       n++;
     }));
@@ -410,7 +422,7 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
 }
 
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
-  await page.goto("/-/test/game?campaign&seed=4&at=540&seat=0");
+  await page.goto("/-/test/game?campaign&seed=20&at=328&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
   await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

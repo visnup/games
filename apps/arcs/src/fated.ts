@@ -1600,6 +1600,8 @@ Object.assign(FATED, {
   salve: (_g: Game, d: Decision) => first(d, "salve", (o) => o.owner === d.seat) ?? first(d, "stop"),
   /** The Caretaker scraps their newest lore card but the Golem Hearth, then a Golem. */
   feed: take("feed"),
+  /** A Favor of the giver's own agent keeps the Favors they hold. */
+  boon: picking(["boon"], (g, d) => first(d, "boon", (o) => o.of === (g.stack.at(-1) as { from: number }).from) ?? first(d, "boon")),
   /** The oldest Clue comes off. */
   unclue: take("unclue"),
   /** A Bunker's destroyer scraps another Rival's Captive before the Survivalist's own. */

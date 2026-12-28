@@ -2479,3 +2479,22 @@ test("a board handed to another engine offers no Machine card it has forged", ()
     MACHINES.slice(4).map((card) => ({ kind: "forge", card })),
   );
 });
+
+test("SO02 Dance Caller: the last player to pass may give the initiative away too, with no zero marker for the next chapter", () => {
+  // "When you pass the initiative", and "If they also pass the initiative, ignore this." They have passed already
+  const g = start("F27", 2);
+  plays(g, [plain("aggression", 2)], [plain("aggression", 5)], [plain("aggression", 6)]);
+  g.initiative = 1;
+  g.passes = 0;
+  g.stack = [{ t: "lead" }];
+  for (const seat of [1, 2, 0]) {
+    assert.equal(g.decision()!.seat, seat);
+    pick(g, "pass");
+  }
+  assert.deepEqual(
+    g.decision()!.options.map((c) => (c.kind === "dance" ? c.to : c.kind)),
+    ["stop", 1, 2],
+  );
+  pick(g, "dance", (c) => c.to === 2);
+  assert.deepEqual([g.initiative, g.zeroed, g.stack.at(-1)!.t], [2, null, "endChapter"]);
+});

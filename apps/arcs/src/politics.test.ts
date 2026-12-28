@@ -278,7 +278,11 @@ test("Corrupt Politics Prelude secure: an Outraged Relic secures a Relic card, w
   prelude(g, 0);
   assert.deepEqual(
     options(g).filter((c) => c.kind === "spend"),
-    [{ kind: "spend", slot: 0, as: "relic", card: 0 }],
+    // FAQ on 9.1: "Can I spend resources in my Prelude without effect? Yes"
+    [
+      { kind: "spend", slot: 0, as: "relic", card: 0 },
+      { kind: "spend", slot: 0, as: "relic", empty: true },
+    ],
   );
   pick(g, { kind: "spend", slot: 0, as: "relic", card: 0 });
   const next = options(g);

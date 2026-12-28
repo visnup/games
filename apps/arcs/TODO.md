@@ -41,7 +41,7 @@ I checked this list against the code on 2026-12-22. The missing rules are narrow
    - Once the Green Vault changes hands, a new Guardian who freezes a resource takes over the old holder's (`keeper`).
    - Rogue Admirals: a Regent adds all or none of the Imperial ships against another Regent. The FAQ allows any number.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
-   - Empath's Vision doesn't reroll Expose or Planet-Eater Loose's dice.
+   - Empath's Vision doesn't reroll Expose.
    - The attacker can't say which of two equal buildings a hit lands on. It matters when they taxed one of them this turn.
    - The bots never spend a resource with no effect. The Pacifist may want to: each Psionic spent while Empath is declared advances them.
 
@@ -50,12 +50,7 @@ I checked this list against the code on 2026-12-22. The missing rules are narrow
 Two audits found about 85 misreadings, so more are likely. These steps make the search systematic, in this order. The judge is `scripts/judge.sh`. The 5-player and Kit One content stay out.
 
 1. **Rulings from the texts.** Run the `ruling` skill on each new reading, and before a fix changes a test's expected value. Each new fix in `history/rulings.md` names its source and adds to the table there.
-   - **The designers' answers on GitHub.** The judges' corpus lacks them, and both judges got Empire Falls wrong without one. On 2026-12-27, Josh Yearsley had 85 comments on 62 Arcs issues in [LederCards/cards](https://github.com/LederCards/cards/issues), about 18,000 characters.
-     1. Write `scripts/github.ts`. It saves each issue's question, answers, dates and link to `rules/github.yml`. A rerun keeps the marks below and lists what's new.
-     2. Mark each entry by hand: `ruling`, `leaning`, `published` (already in the FAQ or errata) or `none`. The corpus takes the first two.
-     3. Have `scripts/corpus.ts` add them. `rules/prompt.md` ranks them below the printed text, the FAQ and the errata.
-     4. Rerun Empire Falls, and a few settled questions to see that none flips. Then check every `ruling` against the engine and `RULINGS.md`.
-     5. Discord answers from the designers can go in the same file by hand, with their links.
+   - Discord answers from the designers can go in `rules/github.yml` by hand, with their links. Rerun `scripts/github.ts` before each batch of rulings: it lists what's new.
 2. **Every ability has a test.** About 400 to 450 abilities across the engine's 246 card ids. A test named `<id> <ability name>` quotes the ability's paragraph. A meta-test splits each card's text into abilities and fails for any without a named test, with an allow-list that only shrinks. It also fails when a quote no longer matches the card data. The base game and Leaders & Lore are done (`history/rulings.md`). The campaign is next. One judge writes specs per ability from the corpus, each FAQ answer on it included. `tests.sh` needs a campaign setup helper in `src/test.ts` and campaign examples first. Then each ability without a test, written from a ruling before the test runs against the engine.
 3. **A guard on `stop`.** `src/stop.test.ts` lists 18 option kinds `fated` always stops on, beside `stop`, among them the Believer's Doctrine flip and Rivals declaring Edenguard and Blightkin. Feudal Courts' `court` was tried and didn't help. Shrink that list.
 4. **Invariants under fuzz.** `scripts/fuzz.ts` is written, and `history/rulings.md` has what it found. Run it before each freeze: 6,000 campaigns take about 15 minutes on 20 cores. Random play leaves about 6% of `campaign.ts` unreached, most of it in Act II and Act III Fates. Give each of those abilities a forced setup. The count skips vaults, artifacts, Reach Politics and Reach Features.
