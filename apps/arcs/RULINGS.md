@@ -608,7 +608,7 @@ The Councilor:
 - **Imperial Celebration** needs a Regent alone in first place and a Regent alone in second.
 - **"No Rival wins Tyrant"** holds when nobody declared it, and when players tie for first.
 - **"The First Regent changed players"** holds for the rest of the chapter, even if the title comes back. A title that nobody held and somebody takes isn't a change of players.
-- **The Prime Council** is the Imperial Council for every card that names it. It has no line against Ransack, so a Regent can ransack it. An Outlaw's steal still costs the First Regent 1 Power each: the rulebook says so, and the card says nothing. The Councilor captures Regents' agents from it while they're a Regent.
+- **The Prime Council** is the Imperial Council for every card that names it. It has no line against Ransack, so a Regent can ransack it. An Outlaw's steal still costs the First Regent 1 Power each: the rulebook says so, and the card says nothing. The Councilor captures Regents' agents from it while they're a Regent. Any other Regent who secures it returns Regents' agents. A ransack takes them as Trophies, and Abduct captures them: the card returns them only "instead of taking them as Captives", and only When Secured (two judges, 2026-12-28).
 
 The Radical:
 
@@ -777,6 +777,27 @@ The `ruling` skill gave each of these:
 ## Readings from the fuzz, 2026-12-28
 
 - A player's Power can go below 0, from any loss. The second Power marker is "used in expansions to track negative Power" (2.2.6). Nothing sets a floor. The Intermission halves only Power above 1, so negative Power stays as it is.
+
+## Readings from the audit of the new Fates, 2026-12-28
+
+Two judges agree on the first four. One judge read the rest.
+
+- **A lone Cadre is no Free building** for Book of Liberation, the Armistice, and Disgrace. "Building" means "Cities and starports" (23.1.2). So a Member may attack one and keep their title.
+- **The Monarch** has its player influence each card. So Feudal Courts lets them place a Court token on each empty one, except the Imperial Council.
+- **Whisperers and Finder** both work when their player declares Tyrant. That player picks the order (22.1.2). Finder can draw the Whisperers just buried.
+- **Free States Revolt at a gate** gives any mix of the types Gate Stations gives the city. A city in the Twisted Passage gives Psionic (F2205). A raid on a Free city there gains the same types.
+- **Comms Jamming** stops a Ransack from securing the Council, and stops Council Insiders from influencing it. Council Insiders can still flip it to In Session.
+- **Freestate Ambitions before Growing Discontent.** The boxes return their resources after scoring, so a supply they refill isn't empty in cleanup.
+- **Guild Supremacy** counts a Weapon card twice for Tyrant under The Mighty Do What They Will.
+- **The Socialite's Resolution** scraps only the Socialite's own Auditors. The Councilor's stay.
+- **Starport Strikes** doesn't damage a ship a Member builds with a Free starport. The Commonwealth's "always placed fresh" is the narrower line.
+
+The judges left these open, and the user hasn't ruled on them:
+
+- **The Young Light** (F816, F818, F825) beside a Rival's facedown card. The text allows a facedown Faithful card. It doesn't say how anyone learns that the card is Faithful. The engine offers only facedown cards that are Faithful, which gives that away.
+- **The Spymaster's Resolution against Sworn Guardians.** "Steal all cards that you have spies on." One judge says Sworn Guardians protects the holder's other cards. The other says the Spymaster steals Sworn Guardians first and then the rest. The engine steals only Sworn Guardians.
+- **Ace Pilots and Repair Crew after a Strike.** One judge says a Strike contains a battle, so they work. The other says the Cadre attacks and the player doesn't. The engine doesn't offer them.
+- **An Invitation and Event cards.** A player may name "an action card you don't have that isn't tucked in the Grand Ball". The text doesn't say whether holding one Event rules out naming another. The engine always lets them name one.
 
 ## Not in the engine yet
 

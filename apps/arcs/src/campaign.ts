@@ -139,7 +139,7 @@ export type CampaignChoice =
   | { kind: "claim"; what: "captive" | "trophy"; of: number; k: number }
   | { kind: "exile" }
   | { kind: "requisition"; system: number }
-  | { kind: "plunder" }
+  | { kind: "plunder"; /** At a gate, whose cities can have several types. */ resource?: Resource }
   | { kind: "place"; card: number }
   | { kind: "drop"; card: number }
   | { kind: "purge"; cluster: number }
@@ -407,6 +407,8 @@ export type CampaignTask =
   | { t: "source"; seat: number; r: Resource; stolen?: true }
   | { t: "unrest"; seat: number; r: Resource }
   | { t: "discontent" }
+  /** Whisperers waits for Finder before its burial. */
+  | { t: "whisper"; seat: number }
   | { t: "foment"; chapter: number }
   | { t: "foremost"; seat: number; radical: number; chapter: number; empty: Resource[] }
   | { t: "pledge"; seat: number; a: Ambition }
@@ -564,6 +566,8 @@ const FEASTS = ["F1613", "F1614"];
 /** Trophies past a building, a ship or an agent, numbered after them. */
 export const BANNER = 4;
 export const BUNKER = 5;
+/** A Cadre Trophy, plus its resource. */
+export const CADRE = 6;
 /** The Twisted Passage, a gate past the map's 24 systems once a Gate Wraith sets up. */
 export const TWISTED = SYSTEMS;
 /** The Court cards that can say to scrap them: `moot`. */
@@ -1252,7 +1256,8 @@ export class Campaign extends Game {
     // Green Vault
     if ((a === "tyrant" || a === "tycoon") && this.keeper === p.seat) k += this.vault.length;
     // Guild Supremacy
-    if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320"))) k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!)).length;
+    if (this.scoring && this.laws.includes("F425") && (a !== "warlord" || this.laws.includes("F320")))
+      k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!) || (a === "tyrant" && c.suit === "weapon" && this.halls && this.laws.includes("BO10"))).length;
     return k;
   }
   /** Whether a card of `seat`'s may hold the `r` they get. */
@@ -1322,6 +1327,11 @@ export class Campaign extends Game {
   tokens(seat: number) {
     if (!this.laws.includes("F1618")) return [];
     return this.seats.flatMap((_, c) => ((this.lord(c) === seat || this.vassal(seat, c)) && !this.courts.some((x) => x.fief === c) ? [c] : []));
+  }
+  /** Feudal Courts: `seat` influencing the empty Court card `i` may place a Court token. */
+  annex(seat: number, i: number) {
+    const { card, agents } = this.court[i];
+    if (this.laws.includes("F1618") && card.kind !== "council" && !agents.some(Boolean) && this.tokens(seat).length) this.stack.push({ t: "court", seat, card });
   }
   /** Claim Fief: above a card with no attached card, and a Seat whenever there's a city for one. A forced claim with no such card ignores that requirement. */
   fiefs(seat: number, forced = false): Choice[] {
@@ -1474,7 +1484,7 @@ export class Campaign extends Game {
   /** Sycophants stays. So does every card with Guild Loyalty, or Guild Revanchism's battle. */
   keeps(seat: number, _r: Resource, id: string) {
     if (id === "F1102" || this.knows(seat, "F424")) return true;
-    return this.regent[seat] && this.laws.includes("RA14") && this.battle?.attacker === seat && this.battle.defender === this.F && !!this.cadre(this.battle.system);
+    return this.regent[seat] && this.laws.includes("RA14") && this.battle?.attacker === seat && this.battle.defender === this.F && !!this.battle.beside?.[this.battle.razed.length];
   }
   /** Sycophants may place 2 ships once a turn. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false) {
@@ -1566,8 +1576,9 @@ export class Campaign extends Game {
     );
   }
   /** Campaign Kit One's Council: "Regents cannot capture Regent agents from this card". */
-  shielded(seat: number, card: number, owner: number) {
-    return this.kit && this.court[card].card.kind === "council" && this.regent[seat] && this.regent[owner] && !(this.prime() && this.fate[seat] === "F25");
+  shielded(seat: number, card: number, owner: number, secured = false) {
+    // the Prime Council returns them only instead of Captives, and only when secured
+    return this.kit && this.court[card].card.kind === "council" && this.regent[seat] && this.regent[owner] && !(this.prime() && (!secured || this.fate[seat] === "F25"));
   }
   /** Whether the Prime Council is in the Imperial Council's place. */
   prime() {
@@ -1841,7 +1852,14 @@ export class Campaign extends Game {
     const out = this.players[seat].trophies.flatMap((row, owner) => row.map((n, k) => ({ owner, k, n })));
     out.push({ owner: this.herald ?? -1, k: BANNER, n: this.spoils[seat] ?? 0 });
     out.push({ owner: this.fate.indexOf("F18"), k: BUNKER, n: this.wrecks[seat] ?? 0 });
+    this.cadres.forEach(({ by }, i) => by === seat && out.push({ owner: this.F, k: CADRE + i, n: 1 }));
     return out.filter((x) => x.n);
+  }
+  /** Adds `n` Banner, Bunker or Cadre Trophies `k` to `seat`'s. */
+  hoist(seat: number, k: number, n: number) {
+    if (k >= CADRE) return void (this.cadres[k - CADRE].by = n > 0 ? seat : null);
+    const pile = k === BANNER ? this.spoils : this.wrecks;
+    pile[seat] = (pile[seat] ?? 0) + n;
   }
   /** `seat` loses a Captive, which goes nowhere yet. */
   parole(seat: number, owner: number, k: number) {
@@ -1895,13 +1913,14 @@ export class Campaign extends Game {
     const p = this.players[t.seat];
     t.done = [...t.done, at];
     if (t.card === "HE10") {
+      this.annex(t.seat, at);
       p.agents--;
       this.court[at].agents[t.seat]++;
       return;
     }
     this.turn?.built.push(at);
     this.log?.(`${t.seat} builds a ship at ${name(at)}`);
-    this.place(t.seat, at, 1, this.hostile(at, t.seat) || this.sits("KC29"));
+    this.place(t.seat, at, 1, (this.hostile(at, t.seat) && !p.lore.includes("L05")) || this.sits("KC29"));
   }
   /** Spies go home from cards that left a Rival's play area (`RULINGS.md`). */
   recall() {
@@ -2032,10 +2051,15 @@ export class Campaign extends Game {
   powers(t: Extract<Task, { t: "when" }>) {
     const { guild } = this.players[t.seat];
     const out = (super.powers(t) ?? [{ kind: "stop" }]).filter((c) => c.kind !== "use" || !guild.some((x) => x.id === c.card && x.spy !== undefined && x.text.includes("may discard this")));
-    if (t.on === "declare" && !t.done.includes("SP08") && this.has(this.players[t.seat], "SP08") && this.courtDeck.some((c) => c.kind === "guild")) out.push({ kind: "use", card: "SP08" });
+    if (t.on === "declare" && !t.done.includes("SP08") && this.has(this.players[t.seat], "SP08") && this.courtDeck.some((c) => c.kind === "guild"))
+      out.push({ kind: "use", card: "SP08" }, ...(this.stack.some((x) => x.t === "whisper") ? [{ kind: "use", card: "SP07" } as const] : []));
     return out.length > 1 ? out : null;
   }
   power(t: Extract<Task, { t: "when" }>, c: Choice) {
+    if (c.kind === "use" && c.card === "SP07") {
+      this.stack = this.stack.filter((x) => x.t !== "whisper");
+      return this.inter(t.seat, "SP07");
+    }
     if (c.kind !== "use" || c.card !== "SP08") return super.power(t, c);
     t.done = [...t.done, c.card];
     this.log?.(`${t.seat} uses ${c.card}`);
@@ -2050,7 +2074,11 @@ export class Campaign extends Game {
     this.hired(t.seat, card, insiders);
   }
   declares(seat: number, a: Ambition, marker?: number) {
-    if (this.halls && a === "tyrant" && this.has(this.players[seat], "SP07")) this.inter(seat, "SP07");
+    if (this.halls && a === "tyrant" && this.has(this.players[seat], "SP07")) {
+      // with Finder too, its player picks the order (rule 22.1.2)
+      if (this.has(this.players[seat], "SP08")) this.stack.push({ t: "whisper", seat });
+      else this.inter(seat, "SP07");
+    }
     super.declares(seat, a, marker);
   }
   inter(seat: number, id: string) {
@@ -2242,10 +2270,9 @@ export class Campaign extends Game {
       return;
     }
     if (k >= BANNER) {
-      const pile = k === BANNER ? this.spoils : this.wrecks;
-      pile[from]--;
+      this.hoist(from, k, -1);
       // Oath of Peace
-      if (owner !== to && !this.knows(to, "F1502")) pile[to] = (pile[to] ?? 0) + 1;
+      if (owner !== to && !this.knows(to, "F1502")) this.hoist(to, k, 1);
       return;
     }
     p.trophies[owner][k]--;
@@ -2295,7 +2322,7 @@ export class Campaign extends Game {
     else this.restore(owner, k, n);
   }
   relinquish(seat: number, owner: number, k: number) {
-    if (k >= BANNER) (k === BANNER ? this.spoils : this.wrecks)[seat]--;
+    if (k >= BANNER) this.hoist(seat, k, -1);
     else super.relinquish(seat, owner, k);
   }
   mount(seat: number, owner: number, k: number, n = 1) {
@@ -2336,15 +2363,15 @@ export class Campaign extends Game {
     if (this.fate[by] !== "F7" || !this.regent[by] || !this.battle) return;
     if (this.era === 1 ? this.battle.imperial && this.battle.attacker === by : owner < this.n && !this.regent[owner]) this.advance(by, this.era * k, this.era);
   }
-  /** `by` takes `owner`'s destroyed Banner or Bunker as a Trophy in `pile` (`spoils` or `wrecks`), through Oath of Peace and Well of Empathy like trophy(). */
-  prize(by: number, owner: number, pile: number[]) {
+  /** `by` takes `owner`'s destroyed Banner, Bunker or Cadre as Trophy `k`, through Oath of Peace and Well of Empathy like trophy(). */
+  prize(by: number, owner: number, k: number) {
     if (by === this.E) by = this.first ?? by;
     if (by >= this.n) return;
     // Oath of Peace
     if (this.knows(by, "F1502")) return;
     // Well of Empathy
     if (this.wells(by)) return this.gain(by, "psionic");
-    pile[by] = (pile[by] ?? 0) + 1;
+    this.hoist(by, k, 1);
     this.admiral(by, owner, 1);
   }
   hit(s: number, owner: number, target: Target, by: number) {
@@ -2371,11 +2398,7 @@ export class Campaign extends Game {
       const c = this.cadre(s)!;
       if (++c.worn < 4) return;
       [c.at, c.worn] = [null, 0];
-      const pile: number[] = [];
-      this.prize(by, owner, pile);
-      const at = pile.findIndex(Boolean);
-      if (at >= 0) c.by = at;
-      return;
+      return this.prize(by, owner, CADRE + this.cadres.indexOf(c));
     }
     if (owner === this.B && by < this.n && !struck) this.cull(by);
     if (target === "banner") {
@@ -2384,7 +2407,7 @@ export class Campaign extends Game {
       this.tattered.splice(i, 1);
       this.banners.splice(this.banners.indexOf(s), 1);
       // 14.4.1.1's Trophies for the First Regent are an Outlaw's attacking pieces, never a Banner
-      if (by < this.n) this.prize(by, owner, this.spoils);
+      if (by < this.n) this.prize(by, owner, BANNER);
       return;
     }
     if (target === "bunker") {
@@ -2393,7 +2416,7 @@ export class Campaign extends Game {
       if (++this.worn[i] < 4) return;
       this.bunkers.splice(i, 1);
       this.worn.splice(i, 1);
-      this.prize(by, owner, this.wrecks);
+      this.prize(by, owner, BUNKER);
       const held = this.jailed(owner);
       if (held.length === 1) {
         this.devour(owner, held[0].owner, held[0].k);
@@ -2441,8 +2464,10 @@ export class Campaign extends Game {
     // Feudal Law: a Vassal destroys a Rival Vassal's city in the Fief
     if (this.vassal(by, cluster(s)) && this.vassal(owner, cluster(s))) return;
     const types = TYPE[s] ? [TYPE[s]] : this.gateTypes(s);
-    if (this.battle) this.battle.razed.push(types);
-    else types.forEach((r, j) => this.outrage(by, r, j ? null : owner));
+    if (this.battle) {
+      if (this.cadre(s)) (this.battle.beside ??= [])[this.battle.razed.length] = true;
+      this.battle.razed.push(types);
+    } else types.forEach((r, j) => this.outrage(by, r, j ? null : owner));
   }
   /** Places up to `k` Blight in `s`. An empty supply takes it from the player with the most Blight Trophies. */
   infest(s: number, k: number, damaged: boolean) {
@@ -2919,8 +2944,9 @@ export class Campaign extends Game {
       // the Raid Dice Limit: the Empire and the Blight have no Loyal buildings on the map
       if (!truce && fleet) defenders.push([this.E, 6]);
       if (this.ships(s, this.B)) defenders.push([this.B, 6]);
-      // Book of Liberation and the Armistice
-      if (!armistice && !this.knows(seat, "F204") && this.freestate(s)) defenders.push([this.F, this.buildings[s].some((b) => b?.owner === this.F) ? 6 : 0]);
+      // Book of Liberation and the Armistice name Free buildings, and a Cadre is none
+      const free = this.buildings[s].some((b) => b?.owner === this.F);
+      if (free ? !armistice && !this.knows(seat, "F204") : this.cadre(s)) defenders.push([this.F, free ? 6 : 0]);
       for (const [defender, raids] of defenders) {
         // Judge's Chosen: the Judge's ships defend against an attack on the Judge
         const ally = defender !== judge ? judged : 0;
@@ -3181,7 +3207,7 @@ export class Campaign extends Game {
       const talks = this.stack.findLast((x) => x.t === "talks");
       const shapes =
         !this.agreed && (this.knows(to, "CO02") ? this.first === from : this.knows(to, "CO08") ? this.first === from || (this.regent[from] && talks?.caller === to) : this.knows(to, "CO19") && this.regent[from]);
-      if (shapes) for (const policy of this.govern) out.push({ a: "shape", policy });
+      if (shapes) for (const policy of this.permits(to)) out.push({ a: "shape", policy });
       if (this.has(q, "CO03") && this.regent[from] && !talks?.audited && this.first !== null && this.first !== to && !this.guarded(this.first))
         for (const resource of new Set(this.trust)) out.push({ a: "audit", resource });
       if (this.knows(to, "CO09") && this.regent[from]) {
@@ -3392,6 +3418,10 @@ export class Campaign extends Game {
     }
   }
 
+  /** The Policies `seat` may pick. Oath of Peace: they can't change it to War. */
+  permits(seat: number) {
+    return this.govern.filter((x) => x !== "war" || this.govern[0] === "war" || !this.knows(seat, "F1502"));
+  }
   /** Shape Policy: `seat` flips their Council Seat, and the Policy becomes `policy`. */
   shape(seat: number, policy: Govern) {
     this.agreed = true;
@@ -3441,7 +3471,7 @@ export class Campaign extends Game {
         const out = super.options(t);
         // the Council only In Session, and Campaign Kit One's Council in Session says a Regent may not
         const council = this.court.findIndex((c) => c.card.kind === "council");
-        const sits = this.session && !(this.kit && this.regent[t.seat] && !this.prime());
+        const sits = this.session && !this.jammed && !(this.kit && this.regent[t.seat] && !this.prime());
         const watched = this.regime === "escalation" && this.regent[t.seat];
         const kept = out?.filter(
           (c) =>
@@ -3788,9 +3818,9 @@ export class Campaign extends Game {
           return out.length ? [{ kind: "stop" }, ...out] : null;
         }
         if (b.defender !== this.F) return null;
-        const r = TYPE[b.system];
-        return r && (this.supply[r] || this.discontent?.includes(r)) && this.raiders() + (b.imperial ? this.fleet(b.system) : 0) + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0)
-          ? [{ kind: "stop" }, { kind: "plunder" }]
+        const types = (TYPE[b.system] ? [TYPE[b.system]!] : this.gateTypes(b.system)).filter((r) => this.supply[r] || this.discontent?.includes(r));
+        return types.length && this.raiders() + (b.imperial ? this.fleet(b.system) : 0) + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0)
+          ? [{ kind: "stop" }, ...types.map((resource): Choice => ({ kind: "plunder", ...(!TYPE[b.system] && { resource }) }))]
           : null;
       }
       case "song": {
@@ -3892,7 +3922,7 @@ export class Campaign extends Game {
         if (t.made[t.seat] >= PROPOSALS) return out;
         if (this.host() === t.seat) out.push(...this.waltzes(t.seat));
         // High Council Seat asks for the First Regent's consent, who may be its player, and Council Privilege for the title's player's
-        if (!this.agreed && this.first === t.seat && this.knows(t.seat, "CO08")) for (const policy of this.govern) out.push({ kind: "shape", policy });
+        if (!this.agreed && this.first === t.seat && this.knows(t.seat, "CO08")) for (const policy of this.permits(t.seat)) out.push({ kind: "shape", policy });
         if (this.knows(t.seat, "CO09") && this.regent[t.seat]) {
           if (this.probate[t.seat]) out.push({ kind: "pardon" });
           else if (!this.senior[t.seat] && !t.pardoned?.includes(t.seat)) out.push({ kind: "honor" });
@@ -4075,7 +4105,7 @@ export class Campaign extends Game {
           { kind: "foremost", first: "stoke" },
         ];
       case "unrest": {
-        if (t.seat < 0) return null;
+        if (t.seat < 0 || this.supply[t.r]) return null;
         const out: Choice[] = [{ kind: "stop" }];
         for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] === t.r) this.buildings[s].forEach((b, slot) => b?.kind === "city" && b.owner < n && out.push({ kind: "liberate", system: s, slot }));
         return out.length > 1 ? out : null;
@@ -4373,7 +4403,7 @@ export class Campaign extends Game {
       }
       case "decree":
         // Oath of Peace: "You cannot change Imperial Policy to War"
-        return this.govern.filter((x) => x !== "war" || this.govern[0] === "war" || !this.knows(t.seat, "F1502")).map((policy): Choice => ({ kind: "policy", policy }));
+        return this.permits(t.seat).map((policy): Choice => ({ kind: "policy", policy }));
       case "sponsor": {
         const open = AMBITIONS.filter((a) => !this.markers.some((m) => m.box === a));
         return open.length ? open.map((ambition): Choice => ({ kind: "sponsor", ambition })) : null;
@@ -4394,7 +4424,7 @@ export class Campaign extends Game {
         return [{ kind: "stop" }, ...[0, 1, 2, 3, 4, 5].flatMap((cluster): Choice[] => [false, true].flatMap((imperial) => (!imperial || armed(cluster) ? [{ kind: "reprisal", cluster, imperial }] : [])))];
       }
       case "insiders":
-        return !this.session || (this.players[t.seat].agents && this.court.some((c) => c.card.kind === "council")) ? [{ kind: "stop" }, { kind: "insiders" }] : null;
+        return !this.session || (!this.jammed && this.players[t.seat].agents && this.court.some((c) => c.card.kind === "council")) ? [{ kind: "stop" }, { kind: "insiders" }] : null;
       case "sway": {
         const out = this.actions(t.seat, ["influence"]).filter((c) => c.kind === "influence");
         return out.length ? out : null;
@@ -4547,6 +4577,9 @@ export class Campaign extends Game {
         if (this.partners && this.chapter > 1) this.stack.push({ t: "present", seat: this.fate.indexOf("F27"), to: this.partners[0] });
         return;
       }
+      case "whisper":
+        this.stack.pop();
+        return this.inter(t.seat, "SP07");
       case "discontent":
         this.stack.pop();
         for (const r of this.discontent?.splice(0) ?? []) this.restock(r);
@@ -4571,7 +4604,7 @@ export class Campaign extends Game {
           // the base pops this task first, since Outrage can push one
           super.auto(t);
           if (b.cadre) return;
-          if (b.defender === this.F) this.members[b.attacker] = false;
+          if (b.defender === this.F && !b.lone) this.members[b.attacker] = false;
           this.empathize(b.system, b.attacker);
           return this.feud(b.system, b.defender, b.attacker);
         }
@@ -4964,7 +4997,7 @@ export class Campaign extends Game {
       }
       case "plunder": {
         this.stack.pop();
-        const r = TYPE[this.battle!.system]!;
+        const r = c.resource ?? TYPE[this.battle!.system]!;
         const seat = this.battle!.attacker;
         const tapped = this.discontent?.includes(r);
         // "This counts as stealing" (15.2.4)
@@ -5010,10 +5043,9 @@ export class Campaign extends Game {
         this.stack.pop();
         this.convert(c.system, c.slot, this.F);
         this.freed(t.t === "freeing" ? null : seat);
-        // Campaign Kit One's Free States Revolt: any number of resources of the planet's type
+        // Campaign Kit One's Free States Revolt: any number of resources of the city's types
         if (this.kit && t.t === "song") {
-          const r = TYPE[c.system];
-          if (r) this.stack.push({ t: "revolt", seat, r, left: this.supply[r] });
+          for (const r of TYPE[c.system] ? [TYPE[c.system]!] : this.gateTypes(c.system)) this.stack.push({ t: "revolt", seat, r, left: this.supply[r] });
           return;
         }
         if (t.t === "song") this.stack.push({ t: "initiative", seat });
@@ -6112,7 +6144,7 @@ export class Campaign extends Game {
         const { seat } = t as Extract<Task, { t: "colors" }>;
         this.banners.splice(this.banners.indexOf(c.system), 1);
         if (this.tattered.includes(c.system)) this.tattered.splice(this.tattered.indexOf(c.system), 1);
-        return this.prize(seat, this.herald!, this.spoils);
+        return this.prize(seat, this.herald!, BANNER);
       }
       case "outfit": {
         const { seat } = t as Extract<Task, { t: "outfit" }>;
@@ -6272,7 +6304,7 @@ export class Campaign extends Game {
         if (c.what === "captive") return this.hand(d.from, d.seat, "captive", c.of, c.k);
         if (c.k >= BANNER) {
           this.relinquish(d.from, c.of, c.k);
-          return this.prize(d.seat, c.of, c.k === BANNER ? this.spoils : this.wrecks);
+          return this.prize(d.seat, c.of, c.k);
         }
         this.players[d.from].trophies[c.of][c.k]--;
         return this.trophy(d.seat, c.of, c.k);
@@ -6412,11 +6444,7 @@ export class Campaign extends Game {
     }
     this.culled = false;
     if (this.turn) this.turn.went = undefined;
-    // Feudal Courts: influencing an empty card may place a Court token
-    if (c.kind === "influence" && this.laws.includes("F1618")) {
-      const { card, agents } = this.court[c.card];
-      if (card.kind !== "council" && !agents.some(Boolean) && this.tokens(seat).length) this.stack.push({ t: "court", seat, card });
-    }
+    if (c.kind === "influence") this.annex(seat, c.card);
     // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so Bargain and Resettle do, and Nurture and Fire Rifles don't
     if (pip && this.turn?.mode === "copy") for (const x of this.players[seat].guild) if (LIAISON[x.id]?.[0] === (STANDARD[c.kind] ?? c.kind)) this.stack.push({ t: "liaison", seat, resource: LIAISON[x.id][1] });
     if (c.kind === "rifles") this.ceasefire(seat, c.target, [c.defender]);
@@ -6443,6 +6471,7 @@ export class Campaign extends Game {
         judged: !!c.judged,
         guard,
         ...(c.cadre && { cadre: true }),
+        ...(def === this.F && !this.buildings[s].some((x) => x?.owner === this.F) && { lone: true }),
       };
       this.stack.push({ t: "fought" });
       if (this.knows(seat, "L07") && !c.cadre) this.stack.push({ t: "drones" });
@@ -6988,7 +7017,7 @@ export class Campaign extends Game {
     super.passInitiative(chose);
     if (dances && this.stack.at(-1)?.t === "lead") this.stack.push({ t: "dance", seat: before });
     else this.handed(before);
-    if (!this.jammed && this.knows(before, "SP02") && this.stack.at(-1)?.t === "lead") this.stack.push({ t: "jam", seat: before });
+    if (!this.jammed && this.knows(before, "SP02") && ["lead", "dance"].includes(this.stack.at(-1)?.t ?? "")) this.stack.push({ t: "jam", seat: before });
   }
   /** Who consents to a swap with the Grand Ball: the Socialite, or the Summit's caller with no Socialite in play. */
   host() {
@@ -7062,7 +7091,7 @@ export class Campaign extends Game {
     if (card.kind !== "council" && librarians) this.stack.push({ t: "librarians", seat, i });
     // Imperial Surveillance: Regents return Rival Regents' agents
     if (this.regime === "escalation" && as === "captives" && this.regent[seat]) this.disperse(agents, (o) => o !== seat && this.regent[o]);
-    const safe = agents.map((_, owner) => this.shielded(seat, i, owner));
+    const safe = agents.map((_, owner) => this.shielded(seat, i, owner, as === "captives"));
     // the Admiral: agents a battle's ransack takes are Trophies taken in battle
     if (as === "trophies") agents.forEach((n, owner) => owner !== seat && n && !safe[owner] && this.admiral(seat, owner, n));
     if (card.kind === "guild") {
@@ -7816,6 +7845,19 @@ export class Campaign extends Game {
   following(): Task {
     return this.chapter >= (this.era < 3 ? 3 : 4) ? { t: "intermission" } : { t: "chapter" };
   }
+  score(a: Ambition, parade: number | null = null) {
+    // an ambition nobody places in still scores (`RULINGS.md`)
+    const empty = this.halls && a === "tyrant" && (this.markers.some((m) => m.box === a) || this.writ()) && !this.places(a).some(Boolean);
+    super.score(a, parade);
+    if (empty) this.racket(a, []);
+  }
+  /** The Boss's Act II objective. */
+  racket(a: Ambition, place: number[]) {
+    const boss = this.halls && this.era === 2 ? this.fate.indexOf("F28") : -1;
+    if (boss < 0 || (a !== "warlord" && a !== "tyrant")) return;
+    const p = this.players[boss];
+    this.advance(boss, (a === "warlord" ? p.trophies.reduce((x, t) => x + t[AGENT], 0) : this.weapons(p)) * (place[boss] === 1 ? 2 : 1), 2);
+  }
   scored(a: Ambition, place: number[], before: number[]) {
     if (a === "warlord") this.warlord = true;
     // Imperial Celebration
@@ -7836,11 +7878,7 @@ export class Campaign extends Game {
       );
     if (a === this.commonwealth) this.share(a, before);
     // the Boss
-    const boss = this.halls && this.era === 2 ? this.fate.indexOf("F28") : -1;
-    if (boss >= 0 && (a === "warlord" || a === "tyrant")) {
-      const p = this.players[boss];
-      this.advance(boss, (a === "warlord" ? p.trophies.reduce((x, t) => x + t[AGENT], 0) : this.weapons(p)) * (place[boss] === 1 ? 2 : 1), 2);
-    }
+    this.racket(a, place);
     // Oath of Peace
     if (a === "warlord") this.players.forEach((p, seat) => this.knows(seat, "F1502") && (p.power = before[seat]));
     // Ire of the Tycoons
@@ -7897,7 +7935,7 @@ export class Campaign extends Game {
         if (this.kit && this.chosen !== null && firsts.includes(this.chosen)) {
           const gain = this.knows(this.chosen, "F1802") ? second : first + this.bonus(this.players[this.chosen]);
           this.players[this.chosen].power += gain;
-          for (const i of firsts) if (i !== this.chosen) this.players[i].power += second;
+          for (const i of firsts) if (i !== this.chosen) this.players[i].power += second + (this.regime === "peace" && this.regent[this.chosen] && this.regent[i] ? this.bonus(this.players[i]) : 0);
           this.won(this.chosen, box, gain, true);
           return logged([true, this.chosen]);
         }
@@ -8013,18 +8051,16 @@ export class Campaign extends Game {
     if (wraith >= 0) this.dead = [];
     if (this.cadres.length) {
       const radical = this.fate.indexOf("F26");
+      // Freestate Ambitions, after scoring and so before cleanup
+      const boxes = this.pledges.length ? AMBITIONS : [];
+      for (const a of boxes) if (this.champions[AMBITIONS.indexOf(a)] !== null) for (const r of this.pledged(a)) this.unpledge(a, r);
       const empty = RESOURCES.filter((r) => !this.supply[r]);
       // freeing a city beside a Cadre moves Stoke Discontent, so the order matters
       const matters =
         this.era === 2 && radical >= 0 && this.cadres.some(({ at }, i) => at !== null && !this.fresh[at][this.E] && empty.includes(RESOURCES[i]) && this.buildings[at].some((b) => b?.kind === "city" && b.owner < this.n));
       if (this.discontent && matters) this.stack.push({ t: "foremost", seat: this.initiative, radical, chapter, empty });
       else this.stir(radical, chapter, empty);
-      // Freestate Ambitions
-      if (this.pledges.length)
-        for (const a of AMBITIONS) {
-          if (this.champions[AMBITIONS.indexOf(a)] !== null) for (const r of this.pledged(a)) this.unpledge(a, r);
-          else if (this.pledged(a).length) this.stack.push({ t: "unpledge", seat: radical, a });
-        }
+      for (const a of boxes) if (this.pledged(a).length) this.stack.push({ t: "unpledge", seat: radical, a });
     }
     this.marked = [];
     this.turned = false;
@@ -8288,6 +8324,14 @@ export class Campaign extends Game {
     p.power += this.finders.length ? -10 : 10;
     this.finders = [];
   }
+  /** Who would win Edenguard or Blightkin, if it's declared and anyone would. */
+  victor(a: "edenguard" | "blightkin") {
+    if (!this.markers.some((m) => m.box === a)) return;
+    const all = this.players.map((p) => this.count(a, p));
+    const top = Math.max(...all);
+    const firsts = all.flatMap((k, i) => (top && k === top ? [i] : []));
+    return firsts.length === 1 ? firsts[0] : firsts.find((i) => this.kit && i === this.chosen);
+  }
   /** Whether `seat` fulfills each of their A or B Fate's two grand ambitions. The Caretaker's scrap what they cost here. */
   grand(seat: number): [boolean, boolean] {
     const p = this.players[seat];
@@ -8356,7 +8400,7 @@ export class Campaign extends Game {
         return [!this.jails(seat) && !this.taken(seat).length, rivals.reduce((x, q) => x + psionic(q), 0) > psionic(p)];
       }
       case "F26":
-        return [AMBITIONS.every(beaten), RESOURCES.filter((r) => !this.supply[r]).length >= this.chapter];
+        return [AMBITIONS.every(beaten) && (["edenguard", "blightkin"] as const).every((a) => [undefined, seat].includes(this.victor(a))), RESOURCES.filter((r) => !this.supply[r]).length >= this.chapter];
       case "F25":
         return [beaten("tyrant"), this.turned || (this.regent[seat] && this.regent.filter(Boolean).length === 1)];
       case "F29": {

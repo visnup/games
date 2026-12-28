@@ -1,4 +1,4 @@
-import { type Also, ARSENAL, BANNER, BUNKER, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
+import { type Also, ARSENAL, BANNER, BUNKER, CADRE, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
@@ -7,7 +7,7 @@ import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
-import { cluster, id, TYPE, VOID } from "./map.ts";
+import { cluster, id, RESOURCES, TYPE, VOID } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". */
 export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
@@ -95,7 +95,8 @@ export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEAL
 const named = (g: Game, id: string) => faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
 
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
-const trophy = (g: Game, k: number, of: number, who: (s: number) => string) => (of === g.n + 1 && !k ? "a Blight Trophy" : `a ${k === BANNER ? "Banner" : k === BUNKER ? "Bunker" : TROPHIES[k]} Trophy of ${who(of)}`);
+const trophy = (g: Game, k: number, of: number, who: (s: number) => string) =>
+  of === g.n + 1 && !k ? "a Blight Trophy" : k >= CADRE ? `a ${RESOURCES[k - CADRE]} Cadre Trophy` : `a ${k === BANNER ? "Banner" : k === BUNKER ? "Bunker" : TROPHIES[k]} Trophy of ${who(of)}`;
 const captive = (of: number, ship: boolean, who: (s: number) => string) => `a Captive${ship ? " ship" : ""} of ${who(of)}`;
 
 const TARGETS: Partial<Record<Target, string>> = {
@@ -707,6 +708,10 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
           return c.target === undefined ? "Hijack: gain 1 weapon" : `Hijack: steal 1 weapon from ${who(c.target)}`;
         case "KC12":
           return `Return Rival agents from ${courtTitle(g, g.court[c.target!].card)}`;
+        case "SP07":
+          return c.target === undefined ? `Bury ${named(g, c.card)}` : `Whisper: capture an agent of ${who(c.target)}`;
+        case "SP08":
+          return `Secure the bottom Guild card with ${named(g, c.card)}`;
         case "KC16":
           return `Whisper: capture an agent of ${who(c.target!)}`;
         case "KC18":
@@ -961,7 +966,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "requisition":
       return `${g.stack.at(-1)?.t === "garrison" ? "Place a fresh" : "Requisition an"} Imperial ship at ${at(c.system)}`;
     case "plunder":
-      return `Plunder ${(g.battle ? g.planet(g.battle.system) : null) ?? "the planet"}`;
+      return `Plunder ${c.resource ?? (g.battle ? g.planet(g.battle.system) : null) ?? "the planet"}`;
     case "place":
       if (g.stack.at(-1)?.t === "poach") return `Take their agent from ${court(c.card)}`;
       return `Place an agent on ${court(c.card)}`;

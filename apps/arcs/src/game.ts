@@ -435,6 +435,10 @@ export type Battle = {
   /** The Radical's Strike: a Cadre attacks alone. */
   cadre?: boolean;
   guard?: boolean;
+  /** The Free States defend with only a Cadre, which is no Free building. */
+  lone?: true;
+  /** Guild Revanchism: by index in `razed`, whether a Cadre was there when the city fell. */
+  beside?: boolean[];
   /** Scrappy: whether anyone took a hit. */
   struck?: true;
 };
@@ -775,6 +779,7 @@ export class Game {
       stolen: this.battle.stolen?.slice(),
       assault: this.battle.assault && this.battle.assault.slice(),
       raided: this.battle.raided?.slice(),
+      beside: this.battle.beside?.slice(),
     };
     g.feature = this.feature && { ...this.feature, ...(this.feature.row && { row: this.feature.row.slice() }), ...(this.feature.covered && { covered: this.feature.covered.slice(), lost: this.feature.lost!.slice() }) };
     g.trove = this.trove && {
@@ -2671,8 +2676,10 @@ export class Game {
     const { seat, on } = t;
     const p = this.players[seat];
     const out: Choice[] = [{ kind: "stop" }];
-    for (const { id: card } of p.guild) {
-      if (t.done.includes(card)) continue;
+    const ids = p.guild.map((c) => c.id);
+    for (const [i, card] of ids.entries()) {
+      // two Fates each add the Auditors, and each copy works
+      if (ids.indexOf(card) < i || t.done.filter((x) => x === card).length >= ids.filter((x) => x === card).length) continue;
       const offer = (more: Partial<Of<"use">> = {}) => out.push({ kind: "use", card, ...more });
       if (on === "seize") {
         if (SPECULATORS[card]) offer();

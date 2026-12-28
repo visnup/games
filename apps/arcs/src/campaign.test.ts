@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
+import { ARSENAL, BUNKER, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
@@ -5295,7 +5295,7 @@ test("Oath of Peace and Well of Empathy take Banner and Bunker Trophies like any
   g.players[2].lore = [...g.players[2].lore, "F1403"];
   g.battle = { attacker: 0, defender: 2, system: s, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null };
   const well = g.well;
-  g.prize(2, 0, g.wrecks);
+  g.prize(2, 0, BUNKER);
   // Rules FAQ on 9.3.1: "These cards that "hold" or let you "place" resources on them effectively “have resource slots” reserved only for those resources."
   g.apply({ kind: "stow", card: true });
   assert.deepEqual([g.wrecks[2] ?? 0, g.well], [0, well + 1]);
