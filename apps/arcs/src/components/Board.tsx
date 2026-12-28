@@ -1424,8 +1424,8 @@ function Kept({ game, id }: { game: Game; id: string }) {
     ) : (
       <Empty />
     );
-  const ships = { F1012: game.hosts, F1612: game.levy }[id];
-  if (ships) {
+  if (id === "F1612") {
+    const ships = game.levy;
     const here = Array.from({ length: game.E + 1 }, (_, o) => [o, ships[o] ?? 0]).filter(([, k]) => k > 0);
     return here.length ? (
       <span className="ml-1 inline-flex gap-2 align-[-0.3em]" data-tip={`Ships on ${cardTitle(id)}`}>
@@ -1734,21 +1734,26 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
       : [];
   const cadres = game instanceof Campaign ? game.cadres.flatMap((c, i) => (c.by === seat ? [RESOURCES[i]] : [])) : [];
   const crates = game.trove?.crates?.[seat] ?? [];
-  if (!p.captives.some(Boolean) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length && !cadres.length) return null;
+  const hosted = (game instanceof Campaign && game.hosts[seat]) || [];
+  if (!game.jails(seat) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length && !cadres.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
   const row = "inline-block max-w-full truncate [&>*:not(:first-child)]:ml-2 [&>.count]:align-top";
   return (
     <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-x-3">
-      {(p.captives.some(Boolean) || crates.length > 0) && (
+      {(game.jails(seat) || crates.length > 0) && (
         <span
           className={row}
           data-tip={tip(
             "Captives",
-            p.captives.map((k, o) => [o, [...(k ? [count(k, "agent")] : []), ...(o === seat ? crates : [])]]),
+            Array.from({ length: Math.max(p.captives.length, hosted.length) }, (_, o) => [
+              o,
+              [...(p.captives[o] ? [count(p.captives[o], "agent")] : []), ...(hosted[o] ? [count(hosted[o], "ship")] : []), ...(o === seat ? crates : [])],
+            ]),
           )}
         >
           <span className="-mr-1 font-sans text-xs opacity-75">Captives</span>
           {p.captives.map((k, o) => (k ? <Pieces key={o} color={tint(game, o)} k={k} kind="agent" /> : null))}
+          {hosted.map((k, o) => (k ? <Pieces key={`ship${o}`} color={tint(game, o)} k={k} kind={shape(game, o, "ship")} /> : null))}
           <Stock rs={crates} />
         </span>
       )}

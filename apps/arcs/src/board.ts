@@ -94,6 +94,14 @@ export function load<G extends Game>(game: G, board: string): G {
     return own ? (seen[at] = own) : out;
   };
   const fields = open(JSON.parse(board) as Saved) as object;
+  // until 2026-12-28 `hosts` was one row, for whoever had Happy Hosts
+  const old = fields as { hosts?: (number | number[])[]; players: { guild: { id: string }[] }[]; herald?: number | null };
+  if (old.hosts?.some((x) => typeof x === "number")) {
+    const row = Array.from({ length: old.players.length + 1 }, (_, o) => (old.hosts![o] as number) ?? 0);
+    const seat = old.players.findIndex((p) => p.guild.some((c) => c.id === "F1012"));
+    old.hosts = [];
+    old.hosts[seat < 0 ? (old.herald ?? 0) : seat] = row;
+  }
   const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
   const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
   if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);

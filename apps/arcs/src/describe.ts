@@ -1,10 +1,10 @@
-import { type Also, ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
+import { type Also, ARSENAL, BANNER, BUNKER, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
-import { type Choice, CRATES, type Face, type Game, keysOf, RAID, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
+import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, id, TYPE, VOID } from "./map.ts";
@@ -95,7 +95,8 @@ export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEAL
 const named = (g: Game, id: string) => faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
 
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
-const trophy = (g: Game, k: number, of: number, who: (s: number) => string) => (of === g.n + 1 && !k ? "a Blight Trophy" : `a ${TROPHIES[k]} Trophy of ${who(of)}`);
+const trophy = (g: Game, k: number, of: number, who: (s: number) => string) => (of === g.n + 1 && !k ? "a Blight Trophy" : `a ${k === BANNER ? "Banner" : k === BUNKER ? "Bunker" : TROPHIES[k]} Trophy of ${who(of)}`);
+const captive = (of: number, ship: boolean, who: (s: number) => string) => `a Captive${ship ? " ship" : ""} of ${who(of)}`;
 
 const TARGETS: Partial<Record<Target, string>> = {
   imperial: "fresh Imperial ship",
@@ -766,7 +767,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       }
     }
     case "captive":
-      return `Return ${c.crate ? `a Captive ${c.crate}` : `a Captive of ${who(c.owner)}`}${c.resource ? ` for ${c.resource}` : ""}`;
+      return `Return ${c.crate ? `a Captive ${c.crate}` : captive(c.owner, !!c.ship, who)}${c.resource ? ` for ${c.resource}` : ""}`;
     case "abduct":
       return `Capture agents from ${courtTitle(g, g.court[c.card].card)}`;
     case "trade":
@@ -851,7 +852,7 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
     case "favor":
       return "a Favor";
     case "captive":
-      return `a Captive of ${who(d.of)}`;
+      return captive(d.of, !!d.ship, who);
     case "trophy":
       return trophy(g, d.k, d.of, who);
     case "owed":
@@ -953,7 +954,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "demand":
       return t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s ${c.resource}${onCard(c.slot).replace("on", "from")}` : `Pay ${c.resource}${onCard(c.slot).replace("on", "from")}`;
     case "claim":
-      return `Claim ${c.what === "captive" ? `a Captive of ${who(c.of)}` : trophy(g, c.k, c.of, who)}`;
+      return `Claim ${c.what === "captive" ? captive(c.of, c.k === SHIP, who) : trophy(g, c.k, c.of, who)}`;
     case "exile":
       if (g.kit && !g.probate[t?.from ?? seat]) return `Flip ${who(t?.from ?? seat)}'s title to Regent Probate`;
       return `Outlaw ${who(t?.from ?? seat)}`;
@@ -1145,7 +1146,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "expand":
       return `Expand the Machine Mind with ${cardName(c.card)}`;
     case "fee":
-      return `Spend ${c.what === "resource" ? `${g.loot(seat, c.k)}${onCard(c.k)}` : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who)}`;
+      return `Spend ${c.what === "resource" ? `${g.loot(seat, c.k)}${onCard(c.k)}` : c.what === "captive" ? captive(c.owner, c.k === SHIP, who) : trophy(g, c.k, c.owner, who)}`;
     case "forge":
       return `Draw ${cardName(c.card)}`;
     case "entrust":
@@ -1282,7 +1283,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Settle at ${at(c.system)}`;
     case "bestow":
     case "fairness": {
-      const what = c.what === "resource" ? `${g.loot(seat, c.k)}${onCard(c.k)}` : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who);
+      const what = c.what === "resource" ? `${g.loot(seat, c.k)}${onCard(c.k)}` : c.what === "captive" ? captive(c.owner, c.k === SHIP, who) : trophy(g, c.k, c.owner, who);
       return c.kind === "bestow" ? `Give ${what} to ${who(c.to)}` : `Take ${what} from ${who(c.from)}${keys(g, 1)}`;
     }
     case "flip":

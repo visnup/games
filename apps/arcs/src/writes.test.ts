@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
-  ["Captives", /captives\[.+?\](\+\+|--| [+-]?= )/, ["imprison", "release", "take", "toll", "retain", "devour", "hand", "apply:trophies", "apply:captive"]],
+  ["Captives", /captives\[.+?\](\+\+|--| [+-]?= )/, ["imprison", "release", "take", "toll", "retain", "parole", "hand", "apply:trophies", "apply:captive"]],
   ["Trophies", /trophies\[.+?\]\[.+?\](\+\+|--| [+-]?= )/, ["mount", "relinquish", "hand", "infest", "apply:claim", "endChapter"]],
   ["pieces in a supply", /\.(ships|agents|cities|starports)(\+\+| \+= )/, ["restore", "calm", "take", "act:prune"]],
   ["a building", /\bb\.owner = |buildings\[.+?\]\[.+?\] = /, ["constructor", "found", "raze", "convert", "free", "apply:homestead"]],

@@ -3317,7 +3317,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   g.stack = [];
   assert.ok(g.actions(0, ["secure"]).some((c) => c.kind === "pacify"));
   g.act(0, { kind: "pacify" }, false);
-  assert.deepEqual([g.hosts[1], g.hosts[g.E], g.count("tyrant", p)], [2, 1, 4]);
+  assert.deepEqual([g.hosts[0][1], g.hosts[0][g.E], g.count("tyrant", p)], [2, 1, 4]);
   census(g);
   g.banners = [s];
   g.markers[0].box = "tyrant";
@@ -3329,7 +3329,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
     [0, [{ kind: "stop" }, { kind: "claim", what: "captive", of: 1, k: SHIP }, { kind: "claim", what: "captive", of: g.E, k: SHIP }, { kind: "claim", what: "captive", of: 1, k: AGENT }]],
   );
   g.apply({ kind: "claim", what: "captive", of: g.E, k: SHIP });
-  assert.deepEqual([g.hosts[1] ?? 0, g.hosts[g.E], p.captives[1]], [0, 1, 0]);
+  assert.deepEqual([g.hosts[0][1], g.hosts[0][g.E], p.captives[1]], [0, 1, 0]);
   census(g);
   // Against Hegemony
   const h = fated("F10");
@@ -4007,7 +4007,7 @@ test("F2402 Vow of Fairness", () => {
   g.stack = [{ t: "raid", keys: 3 }];
   assert.equal(g.options(g.stack[0])!.filter((c) => c.kind === "fairness").length, 3);
   const ships = q.ships;
-  g.apply({ kind: "fairness", from: 0, what: "captive", owner: 2, k: 0 });
+  g.apply({ kind: "fairness", from: 0, what: "captive", owner: 2, k: AGENT });
   g.apply({ kind: "fairness", from: 0, what: "trophy", owner: g.B, k: SHIP });
   g.apply({ kind: "fairness", from: 0, what: "trophy", owner: 1, k: SHIP });
   assert.deepEqual([q.ships, q.trophies[g.B][SHIP], q.captives[2]], [ships + 1, 1, 1]);
@@ -4053,7 +4053,7 @@ test("Judge: Vow of Fairness lets a raid take the Judge's Trophies and Captives 
   const d = g.decision()!;
   assert.ok(d.seat === 0 && d.options.every((c) => c.kind === "stop" || (c.kind === "bestow" && (c.what !== "resource" || c.to === 1))));
   assert.ok(d.options.some((c) => c.kind === "bestow" && c.what === "trophy" && c.to === 2));
-  g.apply({ kind: "bestow", to: 2, what: "captive", owner: 1, k: 0 });
+  g.apply({ kind: "bestow", to: 2, what: "captive", owner: 1, k: AGENT });
   g.apply({ kind: "bestow", to: 2, what: "trophy", owner: 1, k: SHIP });
   assert.ok(g.options(g.stack.at(-1)!)?.every((c) => c.kind === "stop" || (c.kind === "bestow" && c.what === "resource" && c.to === 1)) ?? true);
   assert.deepEqual([p.captives[1], g.players[2].captives[1], g.players[2].trophies[1][SHIP]], [0, 1, 1]);

@@ -103,7 +103,7 @@ export function campaignCensus(g: Campaign) {
     const f = g.flagship[seat];
     const board = (kind: string) => (f ? [...f.upgrades, ...f.armor].filter((x) => x?.kind === kind).length : 0);
     if (f) assert.ok(g.fresh[f.system][seat] > 0 && f.armor.every((x, i) => !x || f.upgrades[i]), `Flagship of ${seat}`);
-    assert.equal(p.ships + map(seat) + held(seat, SHIP) + (g.scuttled[seat] ?? 0) + (g.hosts[seat] ?? 0) + (g.levy[seat] ?? 0) + (g.dead[seat] ?? 0), f ? 16 : 15, `ships of ${seat}`);
+    assert.equal(p.ships + map(seat) + held(seat, SHIP) + (g.scuttled[seat] ?? 0) + g.hosts.reduce((x, row) => x + (row?.[seat] ?? 0), 0) + (g.levy[seat] ?? 0) + (g.dead[seat] ?? 0), f ? 16 : 15, `ships of ${seat}`);
     assert.equal(p.cities + built(seat, "city") + board("city") + held(seat, CITY), 5, `cities of ${seat}`);
     assert.equal(p.starports + built(seat, "starport") + board("starport") + held(seat, STARPORT), 5, `starports of ${seat}`);
     const court = g.court.reduce((x, c) => x + c.agents[seat], 0);
@@ -114,7 +114,7 @@ export function campaignCensus(g: Campaign) {
     const sown = g.sown.filter((x) => x.seat === seat).length;
     assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
   });
-  assert.equal(g.imperial + map(g.E) + held(g.E, SHIP) + (g.scuttled[g.E] ?? 0) + (g.hosts[g.E] ?? 0) + (g.dead[g.E] ?? 0), 15, "Imperial ships");
+  assert.equal(g.imperial + map(g.E) + held(g.E, SHIP) + (g.scuttled[g.E] ?? 0) + g.hosts.reduce((x, row) => x + (row?.[g.E] ?? 0), 0) + (g.dead[g.E] ?? 0), 15, "Imperial ships");
   assert.equal(g.blight + map(g.B) + held(g.B, SHIP), 24, "Blight");
   assert.equal(g.freeCities + built(g.F, "city") + held(g.F, CITY), 28, "Free cities");
   assert.equal(g.freeStarports + built(g.F, "starport") + held(g.F, STARPORT), 14, "Free starports");

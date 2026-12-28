@@ -176,7 +176,7 @@ export type Choice =
   | { kind: "synthesize" }
   | { kind: "pressgang" }
   | { kind: "execute" }
-  | { kind: "captive"; owner: number; resource: Resource | null; /** Material or Fuel in place of an agent. */ crate?: Resource }
+  | { kind: "captive"; owner: number; resource: Resource | null; /** Material or Fuel in place of an agent. */ crate?: Resource; /** A ship in place of an agent. */ ship?: true }
   | { kind: "abduct"; card: number }
   /** `from` and `pay` are the card slots the two resources come from, when they aren't on a board. */
   | { kind: "trade"; system: number; slot: number; give: Resource; as?: Resource; from?: number; pay?: number }
@@ -1212,6 +1212,10 @@ export class Game {
     this.players[by].captives[owner] += n;
     this.captured(by, owner, n);
   }
+  /** Whether `seat` has any of another player's pieces as Captives. */
+  jails(seat: number) {
+    return this.players[seat].captives.some(Boolean);
+  }
   /** `by` returns `n` of `owner`'s agents from their Captives. */
   release(by: number, owner: number, n = 1) {
     this.players[by].captives[owner] -= n;
@@ -1802,7 +1806,7 @@ export class Game {
         if (this.feature?.row) this.buildings.forEach((bs, s) => bs.forEach((b, slot) => b && !b.damaged && this.ownerless(b.owner) && this.controls(s, seat) && out.push({ kind: "unearth", system: s, slot })));
         if (this.has(p, "BC02") && this.supply.material) out.push({ kind: "manufacture" });
         if (this.has(p, "BC09") && this.supply.fuel) out.push({ kind: "synthesize" });
-        if (this.has(p, "BC12") && (p.captives.some((k) => k) || this.trove?.crates?.[seat].length)) out.push({ kind: "pressgang" });
+        if (this.has(p, "BC12") && (this.jails(seat) || this.trove?.crates?.[seat].length)) out.push({ kind: "pressgang" });
       }
       if (this.vaults && p.guild.length) this.jobs(seat, a, out);
       if (a === "move" && this.politics === "conniving")
@@ -1879,7 +1883,7 @@ export class Game {
       }
       if (a === "influence") {
         if (p.agents) this.court.forEach((_, i) => out.push({ kind: "influence", card: i }));
-        if (this.has(p, "BC12") && p.captives.some((k) => k)) out.push({ kind: "execute" });
+        if (this.has(p, "BC12") && this.jails(seat)) out.push({ kind: "execute" });
       }
       if (a === "secure")
         this.court.forEach((_, card) => {

@@ -672,8 +672,8 @@ test("Uncover, Endow and the Machine's Expand spend resources held on cards", ()
     (["psionic", "fuel"] as const).filter((r) => !types.includes(r)),
   );
   assert.deepEqual(
-    g.items(0).map((c) => g.loot(0, c.k)),
-    ["psionic", "fuel"],
+    g.items(0).map(([c]) => g.loot(0, c.k)),
+    ["fuel", "psionic"],
   );
   g.stack = [{ t: "endow", seat: 0 }];
   g.trust = [];
