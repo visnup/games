@@ -5290,6 +5290,58 @@ test("Oath of Peace and Well of Empathy take Banner and Bunker Trophies like any
   assert.deepEqual([g.wrecks[2] ?? 0, g.well], [0, well + 1]);
 });
 
+test("F1502 Oath of Peace returns every Trophy but Blight, however the Peacekeeper gets it", () => {
+  // "Return all Trophies you gain except Blight."
+  const oath = () => {
+    const g = start();
+    g.players[0].lore = ["F1502"];
+    return g;
+  };
+  const none = (g: Campaign) => assert.deepEqual(g.players[0].trophies[1], [0, 0, 0, 0]);
+  // a ransack
+  let g = oath();
+  let { agents } = g.players[1];
+  g.battle = { attacker: 0, defender: 1, system: 1, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
+  g.court[0].agents[1] = 2;
+  g.take(0, 0, "trophies");
+  none(g);
+  assert.equal(g.players[1].agents, agents + 2);
+  // Execute
+  g = oath();
+  ({ agents } = g.players[1]);
+  g.players[0].captives[1] = 1;
+  g.stack = [{ t: "captives", seat: 0, as: "execute" }];
+  g.apply({ kind: "captive", owner: 1, resource: null });
+  none(g);
+  assert.deepEqual([g.players[0].captives[1], g.players[1].agents], [0, agents + 1]);
+  // one from a Rival, by a deal or by the War Demand
+  for (const demand of [false, true]) {
+    g = oath();
+    const { ships } = g.players[1];
+    g.players[2].trophies[1][SHIP] = 1;
+    g.stack = [{ t: "demand", seat: 0, from: 2 }];
+    if (demand) g.apply({ kind: "claim", what: "trophy", of: 1, k: SHIP });
+    else g.hand(2, 0, "trophy", 1, SHIP);
+    none(g);
+    assert.deepEqual([g.players[2].trophies[1][SHIP], g.players[1].ships], [0, ships + 1]);
+  }
+  // Blight stays
+  g = oath();
+  g.players[2].trophies[g.B][SHIP] = 1;
+  g.hand(2, 0, "trophy", g.B, SHIP);
+  assert.equal(g.players[0].trophies[g.B][SHIP], 1);
+});
+
+test("F2204 a ship Trophy handed to its owner goes to The Dead Live", () => {
+  // "Destroyed ships that would return to a supply are instead placed on this card."
+  const g = start();
+  g.fresh.push(Array(g.fresh[0].length).fill(0));
+  const { ships } = g.players[1];
+  g.players[0].trophies[1][SHIP] = 1;
+  g.hand(0, 1, "trophy", 1, SHIP);
+  assert.deepEqual([g.players[1].ships, g.dead[1]], [ships, 1]);
+});
+
 test("Pilgrims are the Pathfinder's Loyal pieces", () => {
   const g = fated("F9");
   const s = 5;

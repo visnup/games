@@ -1584,7 +1584,10 @@ export class Campaign extends Game {
   capture(by: number, owner: number) {
     if (owner >= this.n || this.quiet) return;
     super.capture(by, owner);
-    this.dominate(by, owner, 1);
+  }
+  captured(by: number, owner: number, n: number) {
+    super.captured(by, owner, n);
+    this.dominate(by, owner, n);
   }
   /** The Admiral's Act II: a Regent Admiral advances 2 for each Regent agent they capture. */
   dominate(by: number, owner: number, k: number) {
@@ -1837,7 +1840,7 @@ export class Campaign extends Game {
       this.unmole(guild, i, (owner) => {
         if (hit) return this.trophy(seat, owner, AGENT);
         captives[owner]++;
-        this.dominate(seat, owner, 1);
+        this.captured(seat, owner, 1);
       });
     });
   }
@@ -2062,8 +2065,8 @@ export class Campaign extends Game {
       return;
     }
     p.trophies[owner][k]--;
-    if (owner === to) this.restore(to, k);
-    else q.trophies[owner][k]++;
+    if (owner === to) this.discharge(to, k);
+    else this.mount(to, owner, k);
   }
   /** Blight Society and Blight Fury: `seat` moves and repairs the Blight in `s` when they control it. */
   tends(seat: number, s: number) {
@@ -2102,11 +2105,21 @@ export class Campaign extends Game {
     this.trust.splice(i, 1);
     this.hold(seat, "weapon");
   }
+  /** Returns `n` of `owner`'s pieces from Trophies. Destroyed ships go to The Dead Live while it's out. */
+  discharge(owner: number, k: number, n = 1) {
+    if (k === SHIP && owner !== this.B) this.perish(owner, n);
+    else this.restore(owner, k, n);
+  }
+  mount(seat: number, owner: number, k: number, n = 1) {
+    // Oath of Peace
+    if (owner !== this.B && this.knows(seat, "F1502")) return this.discharge(owner, k, n);
+    super.mount(seat, owner, k, n);
+  }
   /** Whether Well of Empathy returns a Trophy `by` takes now: defending, or with Campaign Kit One any time but attacking. */
   wells(by: number) {
     return this.knows(by, "F1403") && (this.kit ? this.battle?.attacker !== by : this.battle?.defender === by);
   }
-  /** `by` destroyed a piece of `owner`'s. The First Regent takes what the Empire destroys. Blight and the Free States take nothing. */
+  /** `by` destroyed a piece of `owner`'s, or takes one from a Rival's Trophies. The First Regent takes what the Empire destroys. Blight and the Free States take nothing. */
   trophy(by: number, owner: number, k: number) {
     // Blight Hunger
     if (by === this.B && this.blighting && this.players.some((_, seat) => this.knows(seat, "F1313"))) {
@@ -2114,16 +2127,13 @@ export class Campaign extends Game {
       return;
     }
     if (by === this.E) by = this.first ?? by;
-    const lose = () => (k === SHIP && owner !== this.B ? this.perish(owner, 1) : this.restore(owner, k));
-    if (by >= this.n || by === owner) return lose();
-    // Oath of Peace
-    if (this.knows(by, "F1502") && owner !== this.B) return lose();
+    if (by >= this.n || by === owner) return this.discharge(owner, k);
     // Well of Empathy
     if (this.wells(by)) {
-      lose();
+      this.discharge(owner, k);
       return this.gain(by, "psionic");
     }
-    this.players[by].trophies[owner][k]++;
+    this.mount(by, owner, k);
     this.admiral(by, owner, 1);
   }
   /** Blight Society: damaging or destroying Blight scraps an agent from the supply, once an action. */
@@ -5747,12 +5757,7 @@ export class Campaign extends Game {
         this.stack.pop();
         this.cull(seat);
         for (let s = c.cluster * 4; s < c.cluster * 4 + 4; s++) {
-          if (this.wells(seat))
-            for (let k = this.damaged[s][this.B]; k > 0; k--) {
-              this.blight++;
-              this.gain(seat, "psionic");
-            }
-          else this.players[seat].trophies[this.B][SHIP] += this.damaged[s][this.B];
+          for (let k = this.damaged[s][this.B]; k > 0; k--) this.trophy(seat, this.B, SHIP);
           this.damaged[s][this.B] = 0;
         }
         return;
@@ -6106,10 +6111,7 @@ export class Campaign extends Game {
           q.captives[c.of]++;
         } else {
           p.trophies[c.of][c.k]--;
-          if (this.wells(d.seat)) {
-            this.restore(c.of, c.k);
-            this.gain(d.seat, "psionic");
-          } else q.trophies[c.of][c.k]++;
+          this.trophy(d.seat, c.of, c.k);
         }
         return;
       }
@@ -6562,7 +6564,6 @@ export class Campaign extends Game {
       const { agents } = this.court[c.card];
       const safe = agents.map((k, o) => (this.shielded(seat, c.card, o) ? k : 0));
       safe.forEach((k, o) => (agents[o] -= k));
-      agents.forEach((k, o) => o !== seat && this.dominate(seat, o, k));
       super.act(seat, c, pip);
       safe.forEach((k, o) => (agents[o] += k));
       return;
@@ -6899,7 +6900,7 @@ export class Campaign extends Game {
       });
     const safe = agents.map((_, owner) => this.shielded(seat, i, owner));
     // the Admiral: agents a battle's ransack takes are Trophies taken in battle
-    agents.forEach((n, owner) => owner !== seat && n && !safe[owner] && (as === "captives" ? this.dominate(seat, owner, n) : this.admiral(seat, owner, n)));
+    if (as === "trophies") agents.forEach((n, owner) => owner !== seat && n && !safe[owner] && this.admiral(seat, owner, n));
     if (card.kind === "guild") {
       super.take(seat, i, as);
       if (scatter) this.stack.push(scatter);
@@ -6916,8 +6917,11 @@ export class Campaign extends Game {
       if (owner === seat) p.agents += k;
       // Campaign Kit One: Regents can't capture Regent agents from the Council
       else if (safe[owner]) this.players[owner].agents += k;
-      else if (as === "trophies") p.trophies[owner][AGENT] += k;
-      else p.captives[owner] += k;
+      else if (as === "trophies") this.mount(seat, owner, AGENT, k);
+      else {
+        p.captives[owner] += k;
+        this.captured(seat, owner, k);
+      }
     });
     this.log?.(`${seat} secures ${card.id}`);
     if (card.kind !== "council") this.stack.push({ t: "refill", i });

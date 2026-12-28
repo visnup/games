@@ -1268,7 +1268,7 @@ export class Game {
       if (owner === seat) p.agents += k;
       else if (ask.includes(owner)) return;
       else if (as === "captives") p.captives[owner] += k;
-      else p.trophies[owner][AGENT] += k;
+      else this.mount(seat, owner, AGENT, k);
     });
     this.log?.(`${seat} secures ${card.id}`);
     if (this.turn?.prelude && this.turn.seat === seat) this.turn.secured.push(card.id);
@@ -1276,10 +1276,9 @@ export class Game {
     if (refill) this.stack.push({ t: "refill", i });
     if (ask.length) this.stack.push({ t: "asking", seat, suit: card.suit!, of: ask, agents });
     // Keepers' Jubilee returns Captives, so Bloody Politics' Trophies come first
-    if (this.politics === "bloody" && as === "captives" && agents.some((k, o) => k && o !== seat)) {
-      this.stack.push({ t: "secured", seat, card, ransacked: false });
-      agents.forEach((k, owner) => owner !== seat && this.captured(seat, owner, k));
-    } else this.settleCard(seat, card, as === "trophies");
+    if (this.politics === "bloody" && as === "captives" && agents.some((k, o) => k && o !== seat)) this.stack.push({ t: "secured", seat, card, ransacked: false });
+    else this.settleCard(seat, card, as === "trophies");
+    if (as === "captives") agents.forEach((k, owner) => owner !== seat && this.captured(seat, owner, k));
   }
   /** What `seat` does with the card it secured: keeps a Guild card, or resolves a Vox's When Secured. */
   settleCard(seat: number, card: Court, ransacked: boolean) {
@@ -1372,7 +1371,7 @@ export class Game {
       this.damaged[s][owner]--;
       if (this.sink(s, owner)) return;
       if (this.ownerless(by)) this.restore(owner, SHIP);
-      else this.players[by].trophies[owner][SHIP]++;
+      else this.trophy(by, owner, SHIP);
       return;
     }
     const kind = target.endsWith("city") ? "city" : "starport";
@@ -1487,7 +1486,11 @@ export class Game {
   }
   /** `by` takes a destroyed piece of `owner`'s as a Trophy. */
   trophy(by: number, owner: number, k: number) {
-    this.players[by].trophies[owner][k]++;
+    this.mount(by, owner, k);
+  }
+  /** Adds `n` of `owner`'s pieces to `seat`'s Trophies. Every Trophy a player gets goes through here. */
+  mount(seat: number, owner: number, k: number, n = 1) {
+    this.players[seat].trophies[owner][k] += n;
   }
   /** Clears `seat`'s Outrage of type `r`, or all of it. The agents on those slots go home, placeholders first. */
   calm(seat: number, r?: Resource) {
@@ -2492,7 +2495,7 @@ export class Game {
             this.fresh[s][owner] = 0;
             if (this.sink(s, owner, lost)) continue;
             if (owner === seat) this.restore(owner, SHIP, lost);
-            else this.players[seat].trophies[owner][SHIP] += lost;
+            else this.mount(seat, owner, SHIP, lost);
           }
         return;
       case "KA04": {
@@ -3296,7 +3299,7 @@ export class Game {
         const { seat, owner } = this.stack.pop() as Extract<Task, { t: "trophies" }>;
         const p = this.players[seat];
         p.captives[owner] -= c.count;
-        p.trophies[owner][AGENT] += c.count;
+        this.mount(seat, owner, AGENT, c.count);
         if (c.count) this.log?.(`${seat} takes ${c.count} of ${owner}'s agents as Trophies`);
         return;
       }
@@ -3344,7 +3347,7 @@ export class Game {
         if (as === "pressgang") {
           this.players[c.owner].agents++;
           if (c.resource) this.gain(seat, c.resource);
-        } else p.trophies[c.owner][AGENT]++;
+        } else this.mount(seat, c.owner, AGENT);
         return;
       }
       case "declare": {
