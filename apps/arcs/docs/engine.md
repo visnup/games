@@ -52,6 +52,7 @@ These come from the print-and-play, whose transcript is `rules/kit-three.md`. Ea
 - `src/game.test.ts` also plays 300 random games, the last 150 with Leaders & Lore. After each, it checks that every ship, city, agent, resource, Court card and action card is somewhere.
 - `src/campaign.test.ts` covers the campaign, with a test for each C Fate. `src/kit.test.ts` covers Campaign Kit One, and `src/halls.test.ts` its new Fates.
 - `src/vaults.test.ts`, `src/artifacts.test.ts`, `src/fated-leaders.test.ts`, `src/politics.test.ts` and `src/features.test.ts` cover Lost Vaults & Fated Leaders.
+- `node scripts/fuzz.ts --n 2000` plays campaigns with Medium's picks and random ones mixed, and `--base` plays base games with the expansions. After every pick it counts every piece. On a sample of picks it also checks that clones, saved boards and redeals agree, and that every option and prompt reads as words. `--seed 12` replays one game with its last picks. A run prints each failure once, with seeds that show it.
 - `src/hidden.test.ts` checks that Hard's picks don't depend on what its seat can't see. `src/purity.test.ts` checks that a bot's choice leaves its game unchanged.
 - `src/stop.test.ts` lists each option kind that no bot step names, with its reason.
 - `src/replay.test.ts` covers replays and undo.
