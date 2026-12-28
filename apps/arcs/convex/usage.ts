@@ -55,6 +55,14 @@ export const games = query({
 const summary = (g: Doc<"games">) => ({
   campaign: !!g.campaign,
   leaders: !!g.leaders,
+  lores: g.lores,
+  kit: g.kit,
+  halls: g.halls,
+  vaults: g.vaults,
+  artifacts: g.artifacts,
+  politics: g.politics,
+  feature: g.feature,
+  card: g.card,
   seats: g.seats.map((s) => ("player" in s ? { id: s.player, name: s.name } : { bot: s.bot })),
   progress: g.progress,
   winner: g.winner,
@@ -63,7 +71,7 @@ const summary = (g: Doc<"games">) => ({
   time: (g.last ?? g._creationTime) - g._creationTime,
 });
 
-/** Each table's newest game: what kind it is, who sits at it and how far it got, for the home page's list of your tables. `finished` is the table's games before it that a review can open, by number. `games` is each one's id and seats. */
+/** Each table's newest game: what it's played with, who sits at it and how far it got, for the home page's list of your tables. `finished` is the table's games before it that a review can open, by number. `games` is each one's id and seats. */
 export const tables = query({
   args: { tables: v.array(v.string()) },
   handler: async ({ db }, { tables }) =>

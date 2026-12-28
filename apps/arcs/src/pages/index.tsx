@@ -11,6 +11,8 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { Share } from "../components/Share";
 import { LEVELS } from "../components/seats";
 import { actName } from "../describe.ts";
+import { FEATURES } from "../features.ts";
+import { POLITICS } from "../politics.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
@@ -26,8 +28,20 @@ function length(ms: number) {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
 }
 
+/** What a game was set to play with beyond its kind, like "New leaders" or "Bloody Politics". */
+const extras = ({ kit, halls, vaults, artifacts, politics, feature, card }: Table) => [
+  ...(card ? [card.replace(/^\d Player /, "")] : []),
+  ...(vaults ? ["New Court deck"] : []),
+  ...(artifacts ? ["New leaders"] : []),
+  ...(politics ? [POLITICS.find((x) => x.id === politics)?.name ?? "Random Politics"] : []),
+  ...(feature ? [FEATURES.find((x) => x.id === feature)?.name ?? "Random map feature"] : []),
+  ...(kit ? ["Campaign Kit One"] : []),
+  ...(halls ? ["Beyond the Reach & Halls of Power"] : []),
+];
+
 /** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
-function summary({ campaign, leaders, seats, progress, winner, turn, time }: Table, me: string | null) {
+function summary(table: Table, me: string | null) {
+  const { campaign, leaders, lores = 1, seats, progress, winner, turn, time } = table;
   const seated = seats.filter((s) => s.id);
   // a table joined under an id this browser has since lost: its only person is you
   const you = seated.find((s) => s.id === me) ?? (seated.length === 1 ? seated[0] : undefined);
@@ -41,26 +55,40 @@ function summary({ campaign, leaders, seats, progress, winner, turn, time }: Tab
   const standing = winner !== undefined ? (winner === null || !you ? "Over" : seats[winner] === you ? "You won" : "You lost") : progress && (progress.act ? actName(progress.act) : `Chapter ${progress.chapter}`);
   // a game against only bots always waits on you
   const yours = people.length > 0 && winner === undefined && !!you && turn !== undefined && seats[turn] === you;
-  return { kind: campaign ? "Campaign" : leaders ? "Leaders & Lore" : "Base game", company: `${seats.length}p ${company}`, standing: yours ? "Your turn" : standing, yours, time: length(time) };
+  return {
+    kind: campaign ? "Campaign" : leaders ? (lores > 1 ? `Leaders & ${lores} Lore` : "Leaders & Lore") : "Base game",
+    options: extras(table),
+    company: `${seats.length}p ${company}`,
+    standing: yours ? "Your turn" : standing,
+    yours,
+    time: length(time),
+  };
 }
 
 /** Tables or games, one a row, each a link to `/<table>`, with the chats of your games at it. */
 function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
   const [chats, see] = useChats(rows.flatMap((r) => r.places ?? []));
   return (
-    <ul className="m-0 grid animate-[fade_0.2s] list-none grid-cols-[auto_1fr_auto_auto] gap-x-3 gap-y-0.5 p-0 text-left text-xs">
-      {rows.map(({ table, at, kind, company, standing, yours, time, places }) => {
+    <ul className="m-0 animate-[fade_0.2s] list-none divide-y divide-white/10 p-0 text-left text-xs">
+      {rows.map(({ table, at, kind, options, company, standing, yours, time, places }) => {
         const here = chats.filter((c) => places?.some((p) => p.game === c.place.game));
         const last = here.at(-1);
         return (
-          <li key={table} className="col-span-full -mx-2 grid grid-cols-subgrid items-center rounded-sm px-2 hover:bg-white/10">
-            <Link href={`/${table}`} className={`${remove ? "col-[1/-2]" : "col-span-full"} grid grid-cols-subgrid items-baseline py-1`}>
-              <span className="max-w-32 truncate text-sm font-semibold">{table}</span>
-              <span className={yours ? "font-semibold" : "opacity-75"}>{standing}</span>
-              <span className="text-right whitespace-nowrap opacity-50">{time}</span>
-              <span className="whitespace-nowrap opacity-75">{kind}</span>
-              <span className="opacity-75">{company}</span>
-              <span className="text-right whitespace-nowrap opacity-50">{new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+          <li key={table} className="-mx-2 grid grid-cols-[1fr_auto] gap-x-3 px-2 hover:bg-white/10">
+            <Link href={`/${table}`} className={`${remove ? "" : "col-span-full"} grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2.5`}>
+              <span className="truncate text-sm font-semibold">{table}</span>
+              <span className={`text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
+              <span className="opacity-75">{[kind, company].filter(Boolean).join(" · ")}</span>
+              <span className="text-right whitespace-nowrap opacity-50">{[time, new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })].filter(Boolean).join(" · ")}</span>
+              {!!options?.length && (
+                <span className="col-span-full -mx-1.5 mt-1 flex flex-wrap gap-1">
+                  {options.map((o) => (
+                    <span key={o} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-2xs text-white/75">
+                      {o}
+                    </span>
+                  ))}
+                </span>
+              )}
             </Link>
             {remove && (
               <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">

@@ -482,6 +482,29 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();
 });
 
+test("the home page lists a game's options", async ({ page }) => {
+  const [base, campaign] = [randomUUID(), randomUUID()];
+  await page.goto(`/${base}`);
+  await page.getByLabel("Court deck").selectOption("New");
+  await page.getByLabel("Leaders & Lore").selectOption("New");
+  await page.getByLabel("Lore cards each").selectOption("2");
+  await page.getByLabel("Politics").selectOption("Bloody");
+  await page.getByLabel("Map feature").selectOption("Random");
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await expect(yourBoard(page)).toBeVisible();
+  await page.goto(`/${campaign}`);
+  await page.getByLabel("The Blighted Reach").check();
+  await page.getByLabel("Campaign Kit One").check();
+  await page.getByLabel("Beyond the Reach").check();
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await expect(yourBoard(page)).toBeVisible();
+  await page.goto("/");
+  const row = (table: string) => page.getByRole("link", { name: table });
+  await expect(row(base)).toContainText("Leaders & 2 Lore");
+  for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random map feature"]) await expect(row(base)).toContainText(option);
+  for (const option of ["Campaign Kit One", "Beyond the Reach & Halls of Power"]) await expect(row(campaign)).toContainText(option);
+});
+
 test("the new Court deck deals its own cards", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("Court deck").selectOption("New");
