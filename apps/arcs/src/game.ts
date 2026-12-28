@@ -3108,7 +3108,8 @@ export class Game {
                 : { t: "turn", seat, card: c.card, suit: c.card.suit, pips: this.pivots(p, c.card), mode: "pivot" };
         this.stack.push(turn);
         const boss = this.vaults && c.card.suit === "construction" && this.has(p, "KC03");
-        if (c.mode === "surpass" && (c.card.number === 7 || c.card.machine || boss) && this.seized === null) {
+        // a Faithful 7 doesn't seize by Surpassing
+        if (c.mode === "surpass" && ((c.card.number === 7 && !c.card.faithful) || c.card.machine || boss) && this.seized === null) {
           this.seized = seat;
           this.when(seat, "seize");
         } else this.stack.push({ t: "seize", seat });
@@ -3611,9 +3612,7 @@ export class Game {
       this.place(seat, c.system, 3);
     } else if (id === "BC16") {
       this.drop(seat, id);
-      this.seized = seat;
-      this.log?.(`${seat} seizes the initiative`);
-      this.when(seat, "seize");
+      this.seizes(seat);
     } else if (id === "BC17") {
       this.drop(seat, id);
       this.stack.push({ t: "toss", seat, k: 1, tossed: 0 });

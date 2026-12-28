@@ -398,6 +398,38 @@ test("SP03 Spies: seizing the initiative may expose one Rival's Spies on your ca
   );
 });
 
+// "When you seize the initiative, you may expose one Rival"
+test("SP03 Spies: seizing by Lattice Spies' Prelude, by Outrage or by Surpassing with a 7 may expose too", () => {
+  const seven = { suit: "mobilization", number: 7, pips: 1 } as const;
+  const ways: Record<string, (g: G) => void> = {
+    prelude(g) {
+      g.players[1].guild.push(card("BC16"));
+      turn(g, 1);
+      g.turn!.prelude = true;
+      pick(g, "prelude", (c) => c.card === "BC16");
+    },
+    outrage(g) {
+      g.laws.push("F616");
+      g.stack = [{ t: "seize", seat: 1 }];
+      pick(g, "outrage", (c) => c.resource === "relic");
+    },
+    seven(g) {
+      g.lead = { suit: "mobilization", number: 2, pips: 4 };
+      g.players[1].hand = [seven];
+      g.stack = [{ t: "follow", seat: 1 }];
+      pick(g, "play", (c) => c.mode === "surpass");
+    },
+  };
+  for (const [way, seize] of Object.entries(ways)) {
+    const g = spymaster();
+    spy(g, 0, 1, "BC13");
+    [g.initiative, g.seized] = [0, null];
+    seize(g);
+    assert.equal(g.seized, 1, way);
+    assert.deepEqual(g.decision()!.options, [{ kind: "stop" }, { kind: "expose", of: 0 }], way);
+  }
+});
+
 test("SP05 Secret War: in the Court a player infiltrates any Guild card for free, once a Prelude", () => {
   const g = spymaster();
   assert.equal(prelude(g, 2).length, 0);

@@ -42,9 +42,6 @@ I checked this list against the code on 2026-12-22. The missing rules are narrow
    - Rogue Admirals: a Regent can't attack the Empire alone, and adds all or none of the Imperial ships against another Regent. No bot reached this in 1,500 campaigns.
    - Hits resolve before what harm triggers (7.7.1). `harm()` Provokes Empathy for All's Outrage at each hit.
    - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
-2. **Held for the next freeze.**
-   - Lattice Spies' Prelude and seizing by Outrage set the initiative themselves. So Expose never follows them, and seizing by Outrage triggers no other card. `RULINGS.md` says any seize triggers both. Call `seizes` in both places, with a test for each.
-   - The branch `engine-cleanup` drops about 130 redundant lines from `campaign.ts` and `game.ts`. It played 1,500 random campaigns the same as before.
 
 ### Finding bugs
 

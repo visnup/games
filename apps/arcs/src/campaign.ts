@@ -1823,10 +1823,9 @@ export class Campaign extends Game {
   exposes(seat: number) {
     if (this.spies && this.players[seat].guild.some((c) => c.spy !== undefined)) this.stack.push({ t: "expose", seat });
   }
-  seizes(seat: number) {
-    const can = this.canSeize(seat);
-    super.seizes(seat);
-    if (can) this.exposes(seat);
+  when(...args: Parameters<Game["when"]>) {
+    super.when(...args);
+    if (args[1] === "seize") this.exposes(args[0]);
   }
   /** `seat` rolls for each Spy on their cards, or each of `of`'s. */
   expose(seat: number, of?: number) {
@@ -4857,8 +4856,7 @@ export class Campaign extends Game {
       case "outrage":
         if (t.t !== "seize") break;
         this.stack.pop();
-        this.seized = t.seat;
-        this.log?.(`${t.seat} seizes the initiative`);
+        this.seizes(t.seat);
         return this.outrage(t.seat, c.resource, null);
       case "parade": {
         const { seat } = t as { seat: number };
@@ -4887,14 +4885,7 @@ export class Campaign extends Game {
         const seat = c.kind === "lead" ? this.initiative : (t as { seat: number }).seat;
         const p = this.players[seat];
         p.hand = p.hand.map((x) => (x.faithful && x.number === c.card.number ? c.card : x));
-        const seized = this.seized;
-        super.apply(c);
-        // a Faithful 7 doesn't seize by Surpassing
-        if (c.kind === "play" && c.mode === "surpass" && c.card.number === 7 && seized === null) {
-          this.seized = null;
-          this.stack.push({ t: "seize", seat });
-        }
-        return;
+        return super.apply(c);
       }
       case "golem": {
         const seat = this.turn!.seat;
