@@ -1,0 +1,2526 @@
+# Josh Yearsley's answers on GitHub. `node scripts/github.ts` writes this and keeps each `mark` and `note`.
+- url: https://github.com/LederCards/cards/issues/35
+  title: "[Arcs] Arsenal Keepers + Monopoly interaction"
+  date: 2024-07-03
+  mark: published
+  question: Arsenal Keepers should let you take Weapons off a Monopoly you get. However, this wreaks havoc with the "take" definition as originally laid out in the base rulebook.
+  answers:
+    - date: 2024-12-19
+      text: That's more than fair. I'll stick to the intuitive take here and leave it be.
+- url: https://github.com/LederCards/cards/issues/30
+  title: "[Arcs] Gate Wraith and Truce Law"
+  date: 2024-08-20
+  mark: published
+  question: |-
+    the Gate Wraith is a Regent, there is 1 Imperial ship and 1 Loyal ship at a Rival Regent starport on a planet.
+    Assuming on their turn, they control the planet, meeting the req for [Catapult Overdrive](https://cards.ledergames.com/card/ARCS-F2202).
+    Can they catapult move the Loyal ship and a Imperial ship out of the planet into the gate?
+
+    This movement would cause the rival starport to be destroyed, but the Imperial ship is either present or not when the actual destroying would take place
+  answers:
+    - date: 2024-12-20
+      text: |-
+        It should be allowed. To fully future-proof this, I'm inclined to errata [Breaking Gates & Placing Passages](https://cards.ledergames.com/card/ARCS-F2203?q=tag:%22Gate%20Wraith%22) to say that this does not count as harming. (Thematically, it would be unclear to everyone but you on why the starport actually blew up.)
+
+        > When you Catapult **move** from a planet into the gate of the same cluster, do the following. 
+        > 1. Place a Passage token on the gate you moved into.
+        > 2. Place all ships and tokens from the gate onto the Twisted Passage, the central map area. The ships end their Catapult move.
+        > 3. Return the building you used to Catapult—the starport on the map, or your Flagship’s Slipstream Drive Upgrade and its Armor—as well as all buildings on the gate. _(Don’t take any of these as Trophies. This does not count as harm.)_
+- url: https://github.com/LederCards/cards/issues/31
+  title: "[Arcs] Discarding cards without legal Targets"
+  date: 2024-08-20
+  mark: published
+  question: |-
+    In general, if prelude ability like a Union card does not have a legal target, is it still possible to discard it?
+
+    Related cases
+    - [ ] [Union cards](https://cards.ledergames.com/search?q=Union&d=images&s=name&b=asc&p=0), but no action card to play next to
+    - [ ] [Prodigal One](https://cards.ledergames.com/card/ARCS-F818?q=prodigal%20one) / [Young Light](https://lederspotlight.netlify.app/card/ARCS-F816) / [Prophet](https://cards.ledergames.com/card/ARCS-F825?q=prophet), if no Faithful card to play next to
+
+    Also related:
+    - [x] [Lattice Spies](https://cards.ledergames.com/card/ARCS-BC16?q=lattice%20spies), if initiative cannot be seized
+    - [x] [Silver Tongue](https://cards.ledergames.com/card/ARCS-BC20?q=silver%20tongue), if no guild card or resource to steal
+    - [x] [Cartel cards](https://cards.ledergames.com/search?q=cartel&d=images&s=name&b=asc&p=0), if there is no resource to steal
+    - [x] [Lesser Regent](https://lederspotlight.netlify.app/card/ARCS-F111), if all 3 ambitions are declared, etc
+    - [ ] [Guild Investigator](https://cards.ledergames.com/card/ARCS-F402?q=guild%20investigator) if either the court discard pile is empty, or if there is no legal target in the court
+  answers:
+    - date: 2024-12-19
+      text: |-
+        Broadly, everything that has the "discard to X" form can be discarded even if you cannot complete the triggered effect. This follows my broad rule that X in "do X to Y" can be done even if you can't do Y.
+
+        However, for cases like the Union cards, you cannot do X in the first place, so you can't begin the effect. 
+
+        I'll put in some FAQs to this effect for all these cards.
+    - date: 2024-12-19
+      text: |-
+        I've got FAQs lined up as follows:
+        [Lattice Spies](https://cards.ledergames.com/card/ARCS-BC16?q=lattice%20spies), if initiative cannot be seized
+        [Silver Tongue](https://cards.ledergames.com/card/ARCS-BC20?q=silver%20tongue), if no guild card or resource to steal
+        [Cartel cards](https://cards.ledergames.com/search?q=cartel&d=images&s=name&b=asc&p=0), if there is no resource to steal
+        [Lesser Regent](https://lederspotlight.netlify.app/card/ARCS-F111), when ambitions are all declared, etc
+
+        I'm somewhat skeptical that the other cases need entries. Does anyone feel otherwise?
+- url: https://github.com/LederCards/cards/issues/32
+  title: "[Arcs] Guild Investigators Infinite Loops"
+  date: 2024-08-20
+  mark: ruling
+  note: "The Guild Investigators loops stay legal: Recover has no added limit."
+  question: |-
+    We identified a few scenarios where the Guild Investigator can be used to generate infinite loop with payoff that outright wins the game. Not sure how serious they are given they do require some set up. But perhaps worth looking at
+
+    [https://discord.com/channels/476234833572397056/1263203780070084712](https://discord.com/channels/476234833572397056/1263203780070084712)
+  answers:
+    - date: 2024-12-19
+      text: |-
+        I'm going to let these lie. It is an incredibly rare situation, it's only in campaign play (so not a risk for trad competitive play), and it only really makes you go infinite if you do this after everyone else has run out of cards and thus cannot block you in the Court, and there's at least 1 card in the Court with no Rival agents. 
+
+        I also don't see how this actually makes you win the game. You basically just get to build a lot of stuff in places you already are, so you're limited by planet slots and by your ship supply.
+- url: https://github.com/LederCards/cards/issues/34
+  title: "[Arcs] Who Becomes First Regent?"
+  date: 2024-08-20
+  mark: ruling
+  note: "A First Regent who becomes an Outlaw by any means, Parade Fleets and Empire Falls included, follows Leave the Empire: the tile goes to the Regent with the most Power, or to the supply with no Regents."
+  question: |-
+    If the Founder is First Regent and then become an Outlaw via [Parade Fleet](https://cards.ledergames.com/card/ARCS-F202), then First Regent will be 
+
+    1. just vacant until the next Regent secures Council, or
+    2. automatically transferred to another Regent if there is one (apply the **Leave the Empire** rule in Summit)
+
+    Related, does the same rule apply to [Empire Falls](https://cards.ledergames.com/card/ARCS-F109) ?
+    > If there are no Regents,
+    > return all resources from the Imperial Trust to
+    > the supply, lose 1 Power per resource returned,
+    > and place the First Regent tile in the supply
+  answers:
+    - date: 2024-08-26
+      text: Let's apply the **Leave the Empire** rule. Honestly, this should just be a baseline rule for the First Regent to cover all the edge cases, so I'll add this as errata.
+- url: https://github.com/LederCards/cards/issues/33
+  title: "[Arcs] Securing a Vox Crisis = Harm?"
+  date: 2024-08-20
+  mark: published
+  question: |-
+    does securing Terror strike counts as harming (for the purpose of the Truce Law)
+    [Terror Strike](https://cards.ledergames.com/card/ARCS-F621?q=terror%20strike)
+
+    - [ ] F620
+    - [ ] F621
+  answers:
+    - date: 2024-12-20
+      text: Correct, the Crisis effect should be resolved exactly as a Crisis, as @turmoilbyrd described. I'll add a FAQ to this effect.
+- url: https://github.com/LederCards/cards/issues/27
+  title: "[Arcs] Loyal Cards on other Spends"
+  date: 2024-08-20
+  mark: leaning
+  note: He leans to letting a Loyal card's 'spend any resources as X' count as really spending X everywhere, Cloud Cities being the asker's example; the Pacifist half (2025-09-03, reversing an earlier ruling) is settled and published.
+  question: |-
+    We ruled the Pacifist Act 2 Objective is exclusively Psionic resources and that Loyal Cards should have a consistency errata to say: "You may spend any resources _like they are_ <Loyal Resource>..."
+
+    This also applies to Cloud Cities. Can I use, say, a Relic to build a Cloud City on a Fuel planet if I have Loyal Pilots? I suppose my question is fundamentally, if Cloud Cities says that it "costs" 1 resource to build a Cloud City, are you "spending" resources when you pay "costs"?
+
+    - [ ] Apply ruling to Loyal Engineers BC01
+    - [ ] Apply ruling to Loyal Pilots BC07
+    - [ ] Apply ruling to Loyal Marines BC15
+    - [ ] Apply ruling to Loyal Empaths BC19
+    - [ ] Apply ruling to Loyal Keepers BC21
+    - [ ] Apply ruling to Loyal Engineers F605
+    - [ ] Apply ruling to Loyal Pilots F606
+    - [ ] Apply ruling to Loyal Marines F607
+    - [ ] Apply ruling to Loyal Empaths F608
+    - [ ] Apply ruling to Loyal Keepers F609
+  answers:
+    - date: 2024-12-19
+      text: |-
+        Looking back at the fuller implications of this ruling, I'm actually inclined to reverse it and bite the bullet on letting Loyal Empaths be _extremely_ good in a Partisan-Pacifist matchup, since people can always steal it. Otherwise, as this issue suggests, it will require a lot of rewording for consistency as well as other places where, intuitively, you should just be able to use Loyal cards to do things with any resources. 
+
+        I'd like to assess whether there are wider-reaching implications before reversing this, but that's the direction I'm leaning.
+    - date: 2025-09-03
+      text: Yes, I'm still okay with biting the bullet—I will reverse the Pacifist ruling.
+- url: https://github.com/LederCards/cards/issues/26
+  title: "[Arcs] Court tokens and Destroyed Seats"
+  date: 2024-08-22
+  mark: published
+  question: For Warden's [Court token](https://cards.ledergames.com/card/ARCS-F1618), what's the intended behavior after the Seat is destroyed and the attacker ransacks the card with the court token? And what if the attacker didn't ransack the card with the court token (i.e. they ransacked another card)? RAW it would seem the fief no longer exists and thus the former Lord & Vassal also are no longer able to influence/secure the card with court token.
+  answers:
+    - date: 2024-08-22
+      text: The Court token should return to the general supply in this case, since yes, there is no way to influence/secure it otherwise. I will put in this errata.
+- url: https://github.com/LederCards/cards/issues/28
+  title: "[Arcs] Guild Envoys Depart and attached cards"
+  date: 2024-08-27
+  mark: ruling
+  note: Guild Envoys Depart buries every Guild card in the Court with no agents on it, except attached cards.
+  question: "[Guild Envoys Depart](https://cards.ledergames.com/card/ARCS-AID02?q=Guild%20Envoys) needs clarification on how it interacts with attached cards."
+  answers:
+    - date: 2024-12-20
+      text: |-
+        I think this should get a small errata to better fit its intention:
+        > Bury all Guild cards in the Court with no agents on them, except attached cards.
+- url: https://github.com/LederCards/cards/issues/25
+  title: "[Arcs] Clarify timing of Magnate Act III Objective scrap"
+  date: 2024-08-27
+  mark: published
+  question: A clarification is needed that the [Magnate Act III Objective](https://cards.ledergames.com/card/ARCS-F325B?q=Magnate) card scraps only after _all_ ambitions are scored.
+  answers:
+    - date: 2024-12-19
+      text: Hm, I'm looking at this again and I don't actually see this as an issue anymore, since it says "After scoring," which is pretty clear. Grand ambitions are clearly defined as happening at the same time as other ambitions, so this should cover everything.
+- url: https://github.com/LederCards/cards/issues/24
+  title: "[Arcs] Guild Investigator's Recovering when the discard is empty"
+  date: 2024-09-03
+  mark: leaning
+  note: He plans a FAQ for the asker's reading, that Recover can't be used with an empty Court discard pile, without stating the answer himself.
+  question: |-
+    [https://boardgamegeek.com/thread/3361016/gaining-objective-points-when-an-action-cant-be-ta](https://boardgamegeek.com/thread/3361016/gaining-objective-points-when-an-action-cant-be-ta)
+
+    Can you use the [Guild Investigator](https://cards.ledergames.com/card/ARCS-F402)'s Recover action when the Discard is empty?
+
+    The answer is pretty obviously no, but I wanted to make sure I have it clear in my own head where the rules dictate how much of an action is required before you can take that action because there are some instances where you don't have to do everything the action asks of you.
+  answers:
+    - date: 2025-09-02
+      text: I think this should get one FAQ for Guild Investigators and then a general FAQ about attaches.
+- url: https://github.com/LederCards/cards/issues/36
+  title: Pacifist's copy of Psionic Liaisons is misspelled
+  date: 2024-09-24
+  mark: none
+  question: It is `Psionic Liasons` in the config file. I noticed this because I discovered today that I do not know how to spell "liaisons".
+  answers:
+    - date: 2024-10-01
+      text: Thank you!
+- url: https://github.com/LederCards/cards/issues/40
+  title: "[Arcs] Destroying a Seat, but not securing the card with the court token"
+  date: 2024-11-01
+  mark: published
+  question: "> What happens if a player destroys the Seat but Doesn't secure the card with the [court token](https://cards.ledergames.com/card/ARCS-F1618). (Probably because the Lord influenced some other card in the court.) My intuition would be to say the court token should be returned since the Seat is gone."
+  answers:
+    - date: 2024-12-19
+      text: Yup, Court token is returned. Adding errata!
+- url: https://github.com/LederCards/cards/issues/39
+  title: "[Arcs] Held resources being Stolen"
+  date: 2024-11-01
+  mark: published
+  question: |-
+    We added this text:
+    > Some cards say they hold resources. These resources can be spent and add to ambitions, but **they can be stolen only as the card describes**..
+
+    The clause in bold is making some people think that if a card doesn't explicitly say the resource on it can be stolen, then they can't be stolen. Perhaps this can be rephrased.
+  answers:
+    - date: 2024-12-20
+      text: |-
+        The final wording should be:
+        > They cannot be stolen **in battle** unless explicitly allowed
+
+        This is meant to clarify that resources don't gain their holding card's key value for the purpose of raiding. I've edited the errata and clarifications doc to reflect this.
+- url: https://github.com/LederCards/cards/issues/61
+  title: "[Arcs] multiattachment and Guild Fair"
+  date: 2024-11-04
+  mark: ruling
+  note: Several cards forced onto one Court card queue in the order they attached; agents go only on the base card, securing it secures all of them at once, and if the base card is removed the first attached card slides down and becomes the new base card.
+  question: |-
+    Attachment questions: due to forced attachments there can be multiple cards attached to a single card in the court, if that card is removed via effects that are not securing—which of the multiple attachments slide into the court?
+
+    If a player has the most agents on a given vox card and said card has a guild card attached—does resolving Guild Fair secure the guild card alone? Basically we know that securing a card with an attachment secures the attachment but does that also work the other way around?
+  answers:
+    - date: 2024-12-19
+      text: |-
+        > The current community consensus
+        > 
+        > 1. Force attach can cause multiple cards to be attached to the same card. (e.g. Command Chaos, Plot to Kidnap, Guilds Decry Terror, etc)
+        > 2. When this happens, the multiple cards form a queue above the **base card** in the order that they became attached
+        > 3. Agents can only be placed on base cards, but all the attached cards are considered to be in the Court
+        > 4. When a base card is secured, also secure all of its attached cards **simultaneously** (apply simultaneous triggers rule for _When Secured_ triggers)
+        > 5. When a base card is removed by an effect, but some of its attached cards remain, slide down the **first** attached card in the queue. It becomes the new base card.
+
+        This all seems correct! Are there particular thorny interactions that the community needs guidance on in the card FAQ? If not, I'll probably just add a section on this in the general FAQ.
+- url: https://github.com/LederCards/cards/issues/60
+  title: "[Arcs] Commonwealth ambition return timing and what happens if it becomes removed by populist demands crisis"
+  date: 2024-11-04
+  mark: published
+  question: |-
+    Does the marker always go back to the fate card at the end of each scoring step/end of act? Or does it only return if the assigned ambition scores??
+
+    If the latter this can become problematic if the ambition becomes "undeclared" by the Populist Demands Crisis or if declared but no ambition markers are placed in the case of being declared by the Founder turned Conspirator?
+  answers:
+    - date: 2024-12-20
+      text: |-
+        The Commonwealth Ambition marker should be removed during scoring whether or not it has ambition markers. One consequence of this is that the Conspirator / Founder can place a Conspiracy marker and a Commonwealth Ambition marker.
+
+        I'll add an FAQ to the Commonwealth Ambition card to address cases where it doesn't have an ambition marker along with it.
+- url: https://github.com/LederCards/cards/issues/59
+  title: "[Arcs] Dominant Faith and Blightkin/Edenguard"
+  date: 2024-11-04
+  mark: published
+  question: If the Believer has made it to act III it may come to pass that there are more ambitions boxes than ideal markers to put in them. This becomes a problem when The Believer wants to declare Edenguard if all the ideal markers are already in play. What happens in this instance?
+  answers:
+    - date: 2024-12-19
+      text: Correct, nothing would happen in this case. I'll add an FAQ about this.
+- url: https://github.com/LederCards/cards/issues/58
+  title: "[Arcs] In what order are cards discarded at the end of a given round"
+  date: 2024-11-04
+  mark: published
+  question: |-
+    In what order should cards played in a given round be placed in the discard pile? Should it be in the order in which they were played? Should all played cards be shuffled before discarding? Does this change if playing with split discard piles? 
+
+    Note I'm not referring to the post chapter setup where the initial discard pile is shuffled.
+  answers:
+    - date: 2024-12-19
+      text: Basically what @turmoilbyrd said. The cases where this matters are extremely, extremely limited. I will add an FAQ entry to Farseers that addresses this, since I believe it's the only card where order could possibly matter.
+- url: https://github.com/LederCards/cards/issues/57
+  title: "[Arcs] Having Rogue Admirals and Attacking Another Regent "
+  date: 2024-11-04
+  mark: published
+  question: |-
+    We know that a player with Rogue Admirals can attack the Empire alone, and when they do so, they can choose which Imperial ships attack and which defend. However, it is still unclear what happens when this player attacks another Regent in systems with Imperial ships. 
+
+    Can the player with Rogue Admirals still choose the attacking and defending ships
+
+    -OR-
+
+    MUST the Imperial ships join the defender?
+  answers:
+    - date: 2024-12-20
+      text: Yes, the player with Rogue Admirals will still pick and choose attacking and defending Imperial ships. I'll add an FAQ here.
+    - date: 2024-12-20
+      text: Yeah, that's fair, but it's the most coherent way of doing it from a thematic and a rules-consistency angle.
+    - date: 2024-12-20
+      text: |-
+        From a rules angle, it's very difficult for me to justify a pick-and-choose case vs the Empire but not vs Regents. If anything, it makes more sense to allow a pick-and-choose for Regents but not the Empire. 
+
+        Here are the relevant rules:
+        > When a Regent attacks in battle, they may add Imperial ships in the battle system to their attacking ships.
+        > When a Regent defends in battle, they must add Imperial ships in the battle system to their defending ships.
+        > If the Empire is defending, the defending pieces are the Imperial ships in the battle system, and the First Regent takes any destroyed pieces of the Outlaw as Trophies. If there is no First Regent, they return to the Outlaw.
+
+        I would prefer one of these rulings:
+        1. Pick and choose in either case. (Emphasizing Regent Attacker rule.)
+        2. Pick and choose for Regent defender. Imperial ships defend for Empire defender. (Emphasizing Regent Attacker and Empire Defender rules.)
+
+        Rogue Admirals is meant to enable them to bring Imperial might to bear against other Regents. Thoughts?
+    - date: 2024-12-20
+      text: I'm fine with (2). This unfortunately is a ruling reversal for Rogue Admirals specifically, but overall I think this is more sensible and flows with the rules as written better than the proposal above.
+- url: https://github.com/LederCards/cards/issues/55
+  title: "[Arcs] Can Shaper catapult from a gate port"
+  date: 2024-11-04
+  mark: published
+  question: |-
+    https://discord.com/channels/476234833572397056/963112189802201108/1278757965155008574
+
+    Shaper
+    >cannot Catapult move from starports, but can Catapult move from gates
+    So what if the gate has a starport? can the Shaper catapult from there
+
+    and also what if the gate has a rival Gate Port?
+  answers:
+    - date: 2024-12-19
+      text: My intent is that the Shaper can choose to use the gate—"from" should be understood as meaning "by using". I'm not sure this rises to the level of errata, but I will definitely add an FAQ.
+- url: https://github.com/LederCards/cards/issues/54
+  title: "[Arcs] Golem limbo state?"
+  date: 2024-11-04
+  mark: ruling
+  note: A spent Golem flips and moves to a Rival at once, because Golems aren't resources and don't wait for the end of the Prelude.
+  question: |-
+    https://discord.com/channels/476234833572397056/963112189802201108/1294731916213354588
+
+    Do Golems spent in prelude stay in "the limbo state" until end of prelude, like resources? Or are they immediately flipped and put into somebody's resource slot. This could matter if someone wants to raid a golem after spending it.
+  answers:
+    - date: 2024-12-19
+      text: No, they aren't resources so they don't enter limbo RAW. Certainly if somebody finds an infinite combo I may introduce it.
+- url: https://github.com/LederCards/cards/issues/52
+  title: "[Arcs] Commonwealth Membership doesn't care about Free starports?"
+  date: 2024-11-04
+  mark: published
+  question: |-
+    https://cards.ledergames.com/card/ARCS-F218 
+
+    > **Disgrace.** If you harm a Free city, scrap this title.
+
+    I wonder was this intended to say "Free building"? Slight inconsistency between this and [Armistice](https://cards.ledergames.com/card/ARCS-F216)
+
+    On the one hand, this allows the Gate Wraith to break gates with Free starports.
+    On the other hand, I don't feel the Gate Wraith thematically is an upstanding Commonwelath Member anyway xD
+  answers:
+    - date: 2024-12-19
+      text: Good catch! Yes, this should say "free building".
+- url: https://github.com/LederCards/cards/issues/51
+  title: "[Arcs] Arbiter interaction with infinite resource slots"
+  date: 2024-11-04
+  mark: published
+  question: "https://discord.com/channels/476234833572397056/963112189802201108/1298354420794261504 How does Arbiter interact with cards that provide unlimited # of resource slots. The guess is that they work as implied. Arbiter can put any number of Psionics onto Well of Empathy."
+  answers:
+    - date: 2024-12-19
+      text: Yup! I'll add an FAQ to this effect.
+- url: https://github.com/LederCards/cards/issues/49
+  title: '[Arcs]  Are ships that join in the middle of battle "attacking ships"? Choosing battle system.'
+  date: 2024-11-04
+  mark: published
+  question: |-
+    **Scenario 1**
+
+    In a battle, you blow up all of your ships to raid, but destroy the city to Ransack the Court to secure Mass Uprising. A ships is placed in the battling system. Is this ship considered **an attacking ship** for the purpose of raid?
+
+    **Scenario 2**
+
+    You have the [Sycophant](https://cards.ledergames.com/card/ARCS-F1102). You attack a Lord and trigger the Feudal Law. Noticing, the Feudal Law outrage triggers at the **Choose Defender** step, you place 2 ships into the battle system. This is before the **Collect Dice** step. Are the 2 ships **attacking ships** and do you collect dice for them?
+
+    ![image](https://github.com/user-attachments/assets/546f79ef-17ab-4b61-a914-ec5730d4d056)
+
+    ## "Attacking ships" Question
+
+    What is the formal definition of "attacking ships" at which timing do we choose them. This timing is important because we know
+
+    1. You can choose a battle system WITHOUT loyal ships if you can battle with some ships there. (e.g. Admiral / Judge's Chosen can battle without their Loyal ships). So step 1 is technically incorrect.
+    2. Certain ships cannot be attacking ships against certain targets (Judge's ships can't attack the Judge)
+    3. 🆕  It is now possible to choose SOME but not ALL imperial ships in a system to battle the Empire alone.
+
+    After some discussion, we think the "cleanest" mental model: (Not advocating for errataing it)
+
+    1. **Choose Battle System**: Choose 1 system that has any ships that you can battle with. You can battle with your Loyal ships. This is the battle system.
+    2. **Choose Defender**: Choose 1 target with pieces in the battle system that can be battled.
+    3. **Choose attacking ships**: All the Loyal ships are attacking ships. If you can Command the Imperial Fleet, you may choose Imperial ships as attacking ships.  If you can Command the Imperial Fleet and chose the Empire as the defender, you may choose some but not all Imperial ships as attacking ships. If you are the Judge's Chosen and not battling the Judge, you may choose Judge's ships as attacking ships. Those ships belonging to the defender that are not attacking ships are defending ships.
+    4. **Collect Dice**: For each attacking ship, you may collect...
+  answers:
+    - date: 2024-12-20
+      text: My inclination is that ships not present at step 1 of battle ("These are your attacking ships") are not attacking ships—they do not collect dice, do not take self-hits, do not count as attacking ships for your raid, etc. I'll add some FAQs to Mass Uprising, Sycophant, and Judge's Chosen to clear these up.
+- url: https://github.com/LederCards/cards/issues/48
+  title: "[Arcs] Outrage timing of Empathy for All in Breaking World action"
+  date: 2024-11-04
+  mark: published
+  question: "[Breaking World](https://cards.ledergames.com/card/ARCS-F1103B) is an action that _harms_ all buildings. What happens if it was thwarted (after the battles, the Planet Breaker no longer controls the planet). Do they still trigger outrage due to [Empathy for All](https://cards.ledergames.com/card/ARCS-F1409)?"
+  answers:
+    - date: 2024-12-20
+      text: Yes, even initiating the action counts as harming. (This also prevents Imperial-on-Imperial violence in the presence of Imperial ships, etc.) I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/45
+  title: "[Arcs] Feast Day question"
+  date: 2024-11-04
+  mark: published
+  question: Per the new errata on [Seats](https://cards.ledergames.com/card/ARCS-F1609), [Feast Day](https://cards.ledergames.com/card/ARCS-F1613) would no longer make the player who secures it a Lord. Was this the intention or would there be a change to the card (e.g., "Place the Seat token on the new city")
+  answers:
+    - date: 2024-12-19
+      text: This gets into super tricky semantic territory—but in the end, yes, Feast Day should clarify that the Seat remains. I'll add errata.
+- url: https://github.com/LederCards/cards/issues/43
+  title: "[Arcs] The comprehensive Judge's Chosen question"
+  date: 2024-11-04
+  mark: ruling
+  note: Judge's Chosen is the one acting with the Judge's ships, so the Chosen's own Truce Law status applies and the Chosen takes the Outrage and loses Commonwealth membership for harm; Gate Ports still captures the Judge's agent.
+  question: |-
+    [Judge's Chosen](https://cards.ledergames.com/card/ARCS-F2404) can take actions with the Judge's ships. However, the acting player is still the Judge's Chosen, not the Judge.
+
+    This means if the JC ignores/is not bound by Truce Law but the Judge is bound by Truce Law, the JC can take actions with Judge's ships that breaks the Truce Law.
+
+    This should also mean JC should suffer all the consequences of those actions
+    1. the JC provokes outrage for destroying a city or for [Empathy for All](https://cards.ledergames.com/card/ARCS-F1409) with Judge's ships
+    2. the JC loses Commonwealth membership for harming a Free city with Judge's ships
+
+
+    However, one agent of the Judge's is captured when the Judge's ships are moved into a [Gate Port](https://lederspotlight.netlify.app/card/ARCS-L08). This is due to the way it is phrased
+    > When _Rival ships take a move_ into a gate you control ...
+
+    Was this reasoning correct?
+  answers:
+    - date: 2024-12-20
+      text: Yes, that reasoning is correct. I'll add an FAQ for Judge's Chosen and its interaction with Gate Ports.
+- url: https://github.com/LederCards/cards/issues/65
+  title: "[Arcs] can Blight move via Seeker golem "
+  date: 2024-11-05
+  mark: published
+  question: |-
+    https://discordapp.com/channels/476234833572397056/963112189802201108/1297639355216826461
+
+    Using Blight Fury or Blight Panic, can Blight move a single system using the Seeker Golem, as long as the Blight themselves do not move multiple systems (and thus Catapult)?
+
+    More broadly, can Blight ever move a single system with ships that are taking a Catapult move, as long as the Blight are dropped off in the first system traveled to?
+  answers:
+    - date: 2024-12-19
+      text: |-
+        Blight cannot move at all using the Seeker Golem. I'll add an FAQ on this.
+
+        Also, though, I'm realizing that the "They can't Catapult" clarifier on Blight Fury should actually be plain text, not italics. The way it's worded implies you can basically move your Blight like ships, which you could reasonably use to infer that you could Catapult move with them as well. But this is not intended—thematically the Blight wouldn't be able to hook into your starports' Catapult tech. Likewise with the Seeker Golems.
+
+        And no, the intent is that you choose whether you're taking a Catapult move as you're taking the initial move, not when you enter the first system, so you couldn't move Blight along with ships and drop them off.
+- url: https://github.com/LederCards/cards/issues/64
+  title: "[Arcs] Set up in turn order?"
+  date: 2024-11-05
+  mark: published
+  question: |-
+    https://discord.com/channels/476234833572397056/963112189802201108/1298412890587533365
+
+    If players' setup depend on each other, they should set up in turn order, even if they don't involve choices. is this correct?
+
+    This requires just a little rewrite of Act II & III Setup step F (https://arcs.seiyria.com/#3.2.2.6-f)
+
+    This matters in the case of [Peacekeeper](https://cards.ledergames.com/card/ARCS-F1507A) vs [Admiral](https://cards.ledergames.com/card/ARCS-F719A) Act III. If PK is the First Regent and sets up first, they will place Ceasefire toksns on the peace side for clusters with Empire-controlled systems. But if the Admiral sets up first, then Martial Law will cancel that priviledge for the First Regent.
+  answers:
+    - date: 2024-12-19
+      text: Sure, I suppose it's more accurate to say that if players' setups _affect_ each other, then set up in turn order. Do you feel this covers it?
+    - date: 2025-09-05
+      text: Rules edited and FAQ ready.
+- url: https://github.com/LederCards/cards/issues/63
+  title: "[Arcs] End of Round step, event resolution, Prophet/Young Light"
+  date: 2024-11-05
+  mark: published
+  question: |-
+    During the discussion of this question https://github.com/LederCards/cards/issues/62 , we realized another case that could happen for Believer game. This one could actually arise more easily.
+
+    ## End of Round steps
+
+    If this is the correct round structure in the campaign game
+
+    1. Player with Initiative takes a turn
+    2. Other players take turns
+    3. Check Initiative
+        - 🆕 Resolve Council or Event (Council returns to the Court)
+    4. Discard Cards & Check for New Round
+
+    This means, when the Edict/Crisis happens, the _When the Round Ends_ triggers have not yet happen, and the action cards have not yet been cleaned up.
+
+    Thus, it is possible for the [Young Light](https://cards.ledergames.com/card/ARCS-F816)/[Prophet](https://cards.ledergames.com/card/ARCS-F825) to be in the card play area when resolving [Set Doctrine](https://cards.ledergames.com/card/ARCS-F821).
+
+    I think in this case, no player has the Young Light/Prophet in their play area, and thus no one can set doctrine.
+
+    If this understanding is correct, it is probably worth adding an clarification on this, since this interaction is easy to encounter in Believer Act II
+  answers:
+    - date: 2025-09-03
+      text: |-
+        There are a few questions/issues in here, as I interpret it:
+
+        a) Should Plot to Kidnap grab/cancel The Young Light / The Prophet in the card play area
+        Yes. Force attaches should pull from players' play areas and the card play area, but not out from the deck or discard pile.
+
+        b) What's the deal with round resolution order when The Young Light / The Prophet / Unions are involved?
+        It's pretty subtle as written, but the intention is that the round ends and you begin your "end-of-round cleanup steps" (initiative, Council/Event stuff in campaign, discard, advance round marker or win game) once each player has finished their turn: see the glossary definition of round and this text on page 8 in base game:
+
+        > In a round, each player takes one turn, starting with the player with the initiative marker.
+
+        As such, the Young Light (etc.) should return to the play area before resolving Set Doctrine.
+
+        I will add FAQs to the relevant cards to clarify these things!
+    - date: 2025-09-03
+      text: Yup!
+- url: https://github.com/LederCards/cards/issues/62
+  title: "[Arcs] End of Round simultaneous triggers"
+  date: 2024-11-05
+  mark: published
+  question: |-
+    ## Motivation
+
+    The discussion started when someone asked https://discord.com/channels/476234833572397056/963112189802201108/1300019441639231559
+    > What happens when two Unions get played on the same action card?
+
+    (possible in campaign)
+
+    This is a clear case of simultaneous triggers. The main uncertainty was who decides the resolution order.
+
+    ## End of Round steps
+
+    The round structure in the campaign game is modified. Is this the correct order?
+
+    1. Player with Initiative takes a turn
+    2. Other players take turns
+    3. Check Initiative
+        - 🆕 Resolve Council or Event
+    4. Discard Cards & Check for New Round
+
+    My understanding is that the _When the round ends_ trigger on Union cards is Step 4, after the initiative transfers, and after event/council resolution. Is this correct? If so, the new holder of initiative _after the transfer_ will get to decide the order of resolution for the two Union cards. The 2nd card to resolve will fizzle due to lack of target.
+  answers:
+    - date: 2024-12-19
+      text: I wouldn't expect players to pore over whether this triggers before or after initiative changes, so I will just errata the campaign versions of these cards (since they're the only ones with multiple copies) so that you cannot use Union to claim a card that already has a Union played on it.
+- url: https://github.com/LederCards/cards/issues/66
+  title: "[Arcs] Conspirator declares an ambition"
+  date: 2024-11-06
+  mark: published
+  question: Is the Conspirator still declaring an ambition even though they don't place an ambition marker?
+  answers:
+    - date: 2024-12-19
+      text: Yes, as written they are still declaring an ambition. I'll add an FAQ to the Conspiracies card that says you still trigger Farseers, are restricted by the Believer's Faith, etc.
+- url: https://github.com/LederCards/cards/issues/67
+  title: "[Arcs] Clarify cartel guild card discard prelude ability "
+  date: 2024-11-07
+  mark: published
+  question: Can you discard cartel cards during prelude even if there are no associated resources to steal from other players?  Would be helpful to clarify this for both cartel cards.
+  answers:
+    - date: 2024-12-19
+      text: "Will answer #31"
+- url: https://github.com/LederCards/cards/issues/70
+  title: "[Arcs] tokens \"Can't be raided\". What does this mean in details?"
+  date: 2024-11-11
+  mark: ruling
+  note: "Bunkers and Banners aren't buildings for the Raid Dice Limit: raid dice need another defending building or Flagship there, or a defender with none anywhere on the map, and building hits rolled may then hit the token."
+  question: |-
+    [Bunkers](https://cards.ledergames.com/card/ARCS-F1803) and [Banners](https://cards.ledergames.com/card/ARCS-F1003) are "harmed like buildings" but there is a reminder text that says they "can't be raided". There is some confusion on what exactly that means.
+
+    Current consensus is that this is based on the fact they are not true buildings, and should operate on the Raid Dice Limit (https://arcs.seiyria.com/#7.7.1.3.1-raid-dice-limit and https://arcs.seiyria.com/#20.4.3.1-raid-dice-limit). Therefore:
+
+    - If the owner has Bunker/Banner and no other building/Flagship in the same system, the attacker cannot collect Raid dice
+    - If the owner has Bunker/Banner and some other building/Flagship in the same system, the attacker can now collect Raid dice. The Building Hit rolled can be used to hit Bunker/Banner
+    - If the owner of Bunker/Banner has no other building/Flagship in any systems on the map, then the attacker can again collect Raid dice
+
+    Are those reasoning correct?
+  answers:
+    - date: 2024-12-19
+      text: Yes, that reasoning is correct! Is there a compelling alternative reading that should be FAQ'ed to warn against?
+    - date: 2024-12-19
+      text: Cool, I will add an FAQ addressing that question.
+- url: https://github.com/LederCards/cards/issues/78
+  title: "[Arcs] Spirit of Freedom when there is also a tie with a Member"
+  date: 2024-11-15
+  mark: published
+  question: |-
+    [Spirit of Freedom](https://cards.ledergames.com/card/ARCS-F224):
+    > You may secure cards from the Court where you are tied for most agents with a Rival who is not a Commonwealth Member.
+
+    A question asked https://discord.com/channels/476234833572397056/963112189802201108/1307071662314881055 what happens when there is a three-way tie among the Founder, a member, and a non-member, would the Founder be able to secure?
+  answers:
+    - date: 2024-12-19
+      text: Yes—it fulfills the text as written. It's slightly goofy, but I would thematically justify it as the Founder pressuring the Commonwealth Member to support their claim to the card. I'll add an FAQ entry for this.
+- url: https://github.com/LederCards/cards/issues/77
+  title: 'Interaction Between Song of Freedom/ Golem Worship and Flagships, re: "Building Checks"'
+  date: 2024-11-15
+  mark: ruling
+  note: Golem Worship can return a city on a Flagship, but an Upgrade can't be returned or hit while it has Armor; Song of Freedom can't replace Flagship pieces, which is published.
+  question: |-
+    There is some dispute over whether Song of Freedom replaces Flagship Upgrades/Armor, as well as whether it should be any different for Golem Worship simply removing the Upgrade/Armor.
+
+    Before the 9/7/24 extension of the "Building Checks" rule to all cards, not just Lore, it was clear that none of these Vox cards affect Upgrades/Armor, largely because they are not Lore. The question is whether the "Building Checks" rule on p. 25, Campaign Rulebook, independently precludes resolving these effects on Flagships.
+
+    - The thinking of some is that despite the 9/7 change, "Building Checks"  never applies to card effects that actually interact with the buildings. Instead, it only applies to effects that first check whether a building exists, but ultimately affect other pieces besides buildings. All the listed effects so far follow this pattern. Under this view, Upgrades/Armor are immune to Song of Freedom and Golem Worship.
+
+    - The thinking of others seems to be either that "Building Checks" is broad enough to include effects that interact with buildings, or that Upgrades/Armor are simply always affected by card effects that interact with buildings regardless of "Building Checks."
+
+    Discord discussion:
+    https://discord.com/channels/476234833572397056/963112189802201108/1306987087492284587
+  answers:
+    - date: 2024-12-20
+      text: |-
+        Golem Worship should definitely work. That's fine.
+
+        However, Song of Freedom is much trickier, since there are so many thorny issues that come up with putting Free buildings on Flagships. My inclination is to take a cue from the Summit rule that restricts replacing Flagship Upgrades and Armor with Rival pieces, replacing it with a broader Flagship rule:
+        > Flagship Upgrades and Armor cannot be replaced with non-Loyal pieces.
+
+        Thoughts?
+    - date: 2024-12-20
+      text: |-
+        > The problem of Golem Worshiper is that it can return an Upgrade while an Armor is above it
+
+        I will slightly extend the bounds of the Flagship's pre-existing rules about Armor taking hits before Upgrades to something like:
+        > Upgrades cannot be returned or hit while it has Armor.
+    - date: 2025-09-03
+      text: |-
+        I think it's too goofy. Errata'ing Armistice/Disgrace in a way that would introduce unintuitive behaviors—why should there be a weird workaround for the Commonwealth?—doesn't seem correct to me. I think the path is adding:
+
+        > Flagship Upgrades and Armor cannot be replaced with non-Loyal pieces.
+    - date: 2025-09-05
+      text: Rulebook edited and FAQs ready.
+- url: https://github.com/LederCards/cards/issues/79
+  title: "[Arcs] proposing minor Errata for definition of harming"
+  date: 2024-11-17
+  mark: published
+  question: |-
+    It's pointed out that "choosing as defender **_in battle_**" may cause confusion on whether it applies to [Galactic Rifle](https://cards.ledergames.com/card/ARCS-L02). I propose to just delete those two words.
+
+    ![image](https://github.com/user-attachments/assets/8e4ab0eb-ba21-43e6-bea7-8e85fc37a14c)
+  answers:
+    - date: 2024-12-19
+      text: I'm skeptical that this would fix more confusions than it would cause, since the use of "defender" in Galactic Rifles is only in reference to the battle procedure. Is there widespread confusion here? If not, I'm content to let common sense rule here; Galactic Rifle is clearly an instance where you're causing harm.
+- url: https://github.com/LederCards/cards/issues/82
+  title: "[Arcs] Self-hit that cannot be assigned (Judge, Truce)"
+  date: 2024-11-18
+  mark: ruling
+  note: Self-hits aren't harm, so the Judge's Chosen can assign them to the Judge's ships whatever the Truce Law says.
+  question: |-
+    Discussion https://discord.com/channels/476234833572397056/963112189802201108/1308084671132729364
+
+    Assume:
+    - Judge is a regent
+    - [Judge's Chosen](https://cards.ledergames.com/card/ARCS-F2404) is a regent
+    - There is some imperial ships watching
+
+    In a battle, JC chooses to battle with Judge's ships, and rolled self-hit.
+
+    The way [Truce Law](https://arcs.seiyria.com/#14.3.1-truce-law) is written:
+
+    > Regents cannot harm Imperial ships except for hits they take as attacking ships in battle...
+
+    implies self-hit as attacker is also harm
+
+    So there can be a situation where the JC needs to assign self-hit but cannot due to Truce law. How to resolve this situation?
+  answers:
+    - date: 2024-12-19
+      text: Yes, self-hits should not be defined as harm for the reasons you stated. I'll add some errata to the campaign rulebook.
+    - date: 2025-09-05
+      text: Rules edited and FAQ ready.
+- url: https://github.com/LederCards/cards/issues/81
+  title: "[Arcs] Pathfinder gets reward for buildings on Flagship?"
+  date: 2024-11-18
+  mark: published
+  question: |-
+    [Uncovering Clue](https://cards.ledergames.com/card/ARCS-F902) Ability says
+
+    > If your Flagship is at a planet with no Clue token,... Gain 1 resource of the planet type for each city there, and place 2 ships there for each starport there
+
+    Should the word "there" be understood as not including the buildings on Flagship per [Building checks](https://arcs.seiyria.com/#20.6.1-building-checks)? (it doesn't say "on the map") If so this buffs the Pathfinder significantly, whose Flagship [started out](https://cards.ledergames.com/card/ARCS-F901A) with a city and a starport.
+  answers:
+    - date: 2024-12-19
+      text: "\"there\" should be read as \"on the planet.\" As such, it should not count buildings on Flagships. I'll add an FAQ."
+- url: https://github.com/LederCards/cards/issues/80
+  title: "[Arcs] Breaking World should not destroy the Flagship buildings"
+  date: 2024-11-18
+  mark: ruling
+  note: "'On the planet' is a subset of 'on the map', so Breaking Worlds doesn't destroy Upgrades or Armor on a Flagship."
+  question: |-
+    The [Breaking World](https://cards.ledergames.com/card/ARCS-F1103B) card (post errata) says 
+
+    > Destroy all buildings on the planet, placing them here, not in Trophies. Nobody Ransacks the Court
+
+    It technically doesn't say "on the map" for the [building check](https://arcs.seiyria.com/#20.6.1-building-checks) rule, but I understand that "on the planet" is just a special case as "on the map"?
+  answers:
+    - date: 2024-12-19
+      text: |-
+        Correct. "On the planet" should be understood as a subset of "on the map."
+
+        Is this a widespread confusion, or just a question you have?
+- url: https://github.com/LederCards/cards/issues/84
+  title: '[Arcs] New Action requires "Non-outraged resources"?'
+  date: 2024-11-19
+  mark: published
+  question: |-
+    [The rule](https://arcs.seiyria.com/#8.2-new-actions) says:
+
+    > When you would take the standard action by spending an action pip or a **non-Outraged resource**, you may instead take the new action.
+
+    How important is the word "non-Outraged" here? Normally you of course can't do an action by spending outraged resources. But what happens when the person spends the resource through [Loyal](https://cards.ledergames.com/card/ARCS-BC01) cards (e.g. Loyal Engineer)?
+
+    ref discussion https://discord.com/channels/476234833572397056/963112189802201108/1308356679192018994
+  answers:
+    - date: 2024-12-19
+      text: |-
+        That's fair—I'll remove "non-Outraged" for conciseness.
+
+        For the Golems Q, this lends even more credence to my desire to reverse the ruling on #27. It's likely much more intuitive to keep the "as" language on the Loyal cards and treat these "spend as" resource as literally the new resource, keeping "like" as "follow the rules, but it's not literally the thing."
+- url: https://github.com/LederCards/cards/issues/83
+  title: "[Arcs] Can C Fates score from Portal Seekers"
+  date: 2024-11-19
+  mark: published
+  question: |-
+    [Portal Seekers](https://cards.ledergames.com/card/ARCS-F906) allows a player to fulfill a grand ambition. Does this include C Fates?
+
+    Discussion
+    - https://discord.com/channels/476234833572397056/963112189802201108/1260618627858825318
+    - https://discord.com/channels/476234833572397056/963112189802201108/1308253343789092885
+  answers:
+    - date: 2024-12-19
+      text: Yes, I will add a relevant clarification to the card and FAQ.
+- url: https://github.com/LederCards/cards/issues/88
+  title: "[Arcs] [FAQ ready] Peace Accord"
+  date: 2024-11-20
+  mark: published
+  question: |-
+    https://cards.ledergames.com/card/ARCS-F1511
+
+    > Q: If in a cluster, two players each control one system, and a third player controls two. Can the two players consent to flip the system to Peace without the consent of the third player?
+    > A: Yes, because they control a total of two systems.
+  answers:
+    - date: 2024-12-19
+      text: Yup, this is a straightforward interpretation of the literal rule—it uses the number two rather than saying "the most systems." Have there been discussions arguing to the contrary?
+- url: https://github.com/LederCards/cards/issues/87
+  title: "[Arcs] Should Populist Demand, et al place zero marker?"
+  date: 2024-11-20
+  mark: published
+  question: |-
+    It was pointed out that unlike Galactic Bard and Tycoon’s Ambition, many cards that can declare ambition don’t say “Do not place the zero marker”.
+
+    - [Populist Demand](https://cards.ledergames.com/card/ARCS-BC27) and [Populist Demand](https://cards.ledergames.com/card/ARCS-CC11)
+    - 5 [Liaison](https://cards.ledergames.com/card/ARCS-F1405)
+    - 4 copies of [Lesser Regent](https://cards.ledergames.com/card/ARCS-F110)
+    - [Witnesses](https://cards.ledergames.com/card/ARCS-F1402)
+
+    if this is a mistake can maybe add an errata.
+
+    If however this is actually intended, then it’s an interesting aspect that I have not considered. It’ll be possible for a non-leading player to place the zero marker on the lead card. This will allow all the player after them to treat lead card as 0. And if he zero marker is already placed, this will just be a no-op (apply the “place as much as possible” rule). We can add an FAQ for it.
+  answers:
+    - date: 2024-12-19
+      text: |-
+        Good points all around! Populist Demand and Witnesses should not place the zero marker—chalk this up to people mostly guessing the intended behavior, so it never got caught.
+
+        I am somewhat split on whether the better route is to put in errata entries for these cards or whether to simply change the base rule to specify that you only place the zero marker if you declare the ambition using your Lead played card—since that will cover everything and future-proof future cards to need less text—although I am leaning toward errataing these cards.
+    - date: 2024-12-19
+      text: |-
+        After thinking about it more, I'm going to errata Populist Demand and Witnesses.
+
+        - [x] Add "Do not place the zero marker" to Populist Demand in file.
+        - [x] Add "without placing the zero marker" to Witnesses in file.
+    - date: 2024-12-19
+      text: Gah, no—I misread and omitted those. Hm, in that case I'm tipped toward just making it a baseline rule and errataing Galactic Bards and Tycoon's Ambition. I'm taking a look at the rulebook to see if this is reasonable.
+    - date: 2024-12-19
+      text: |-
+        Upon review, it's entirely too awkward and wordy to make this a baseline rule, so I'm just going to go ahead and errata the Liaisons and Lesser Regents as well.
+
+        - [x] Add "Don't place the zero marker." to 5x Liaisons
+        - [x] Add "Don't place the zero marker." to 4x Lesser Regents
+- url: https://github.com/LederCards/cards/issues/86
+  title: '[Arcs] "using" for catapult when there are multiple eligible buildings for Breaking Gates'
+  date: 2024-11-20
+  mark: published
+  question: "[Breaking Gates](https://cards.ledergames.com/card/ARCS-F2203) requires destroying the starport or the upgrade used for catapult. This can be a bit unclear when there are multiple candidates. For example, if a planet has multiple starports. Does this need to destroy all of them, or just one of them?"
+  answers:
+    - date: 2024-12-19
+      text: You only need to break one. I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/85
+  title: "[Arcs] minor technicality for Decided Council"
+  date: 2024-11-20
+  mark: ruling
+  note: He agrees the Armistice's agents can't go on the Decided Council, and proposes errata making the placement an influence; the published card text still says 'place'.
+  question: Technically, [Armistice](https://cards.ledergames.com/card/ARCS-F216)'s _When Secured_ effect only place the agents. It doesn't explicitly say influence, so it could bypass the restriction on [Decided Council](https://cards.ledergames.com/card/ARCS-AID01B). Consensus is this shouldn't be allowed. So Decided Council might need an errata to say "agents cannot be placed on this card".
+  answers:
+    - date: 2024-12-19
+      text: Agreed, although Decided Council is hurting for space unless we take the graphic off. I wonder whether the better errata is on Armistice to make it into an influence action that specially lets you place the enemy agents. I'm currently not seeing any cards that have influence modifiers that would be affected by this change.
+    - date: 2024-12-19
+      text: 'Proposed errata: "You must take all agents from here and the card it’s attached to, and influence using these agents."'
+- url: https://github.com/LederCards/cards/issues/91
+  title: "[Arcs] [bug] Song of Freedom FAQ misplaced"
+  date: 2024-11-21
+  mark: none
+  question: |-
+    Also we just found out something weird
+
+    On the [FAQ page](https://cards.ledergames.com/faq?locale=en-US&productId=arcs&q=&d=images&s=name&b=asc&p=0) I can see some entries for Song of Freedom. In two separate entries.
+     
+    ![image](https://github.com/user-attachments/assets/05b63bb2-2a5d-4954-a4ca-17201ac85910)
+
+    Bugs:
+    - both links go to the campaign version
+    - on the Campaign card we only see one entry. Not the 3 entries on the bottom
+
+    This is likely again due to naming conflict
+  answers:
+    - date: 2024-12-19
+      text: "@seiyria - Apologies if I we already went over this. Is there a way to differentiate FAQ entries between two cards with the same name?"
+    - date: 2024-12-19
+      text: |-
+        Would it be possible to format it so that it displays the _product name_ in parentheses?
+
+        Like this: "Song of Freedom (Arcs Base Game)" vs. "Song of Freedom (Blighted Reach)"
+    - date: 2024-12-19
+      text: Yes, this works perfectly! Thank ya.
+- url: https://github.com/LederCards/cards/issues/90
+  title: "[Arcs] Farseer when X=0"
+  date: 2024-11-21
+  mark: published
+  question: |-
+    - [ ] https://cards.ledergames.com/card/ARCS-BC17
+    - [ ] https://cards.ledergames.com/card/ARCS-F2302
+
+    can add the following FAQ
+
+    > Q: Can I discard zero action card and draw 1 card?
+    > A: Yes/No
+
+    Avoid saying that "any number" can be zero or not, so we don't fuel the [meme](https://boardgamegeek.com/thread/3314745/ransack-the-court-any-number) again.
+  answers:
+    - date: 2024-12-19
+      text: Agreed. Will add this!
+- url: https://github.com/LederCards/cards/issues/92
+  title: "[Arcs] Empathy for All outrage timing question"
+  date: 2024-11-23
+  mark: published
+  question: |-
+    [Empathy for All](https://cards.ledergames.com/card/ARCS-F1409) is in effect. A player has Rogue Admiral and a Weapon resource. They secured Navy Reprisal and hit some imperials ships on a Weapon planet.
+
+    It would seem the cleanest way to resolve this is that the Empathy for All outrage only triggers after all the hits are dealt. At this point, the player loses the Rogue Admiral and can no longer ignore Truce Law and hit imperial ships.
+  answers:
+    - date: 2024-12-20
+      text: Yes, Empathy for All should only trigger after the hits are dealt. I feel like this is best addressed by clarifying the baseline idea that all hits from an effect are dealt simultaneously, rather than one at a time?
+    - date: 2025-09-03
+      text: "Relevant discussion in #167"
+    - date: 2025-09-05
+      text: "FAQ ready per #167."
+- url: https://github.com/LederCards/cards/issues/93
+  title: "[Arcs] Clarify the resource-like-ness of Golems and their interaction with Relic Fence etc."
+  date: 2024-11-27
+  mark: published
+  question: |-
+    Are we right to infer from the proposed consistency errata for Loyal cards ([#27](https://github.com/LederCards/cards/issues/27)) that in general if a card effect allows you to treat ‘X like Y’ you do not treat X as if it were Y for the purpose of other card effects? And that therefore [Golems](https://cards.ledergames.com/card/ARCS-F505?q=golems) - which can be “discarded (…) like resources” - cannot be discarded for [Relic Fence](https://cards.ledergames.com/card/ARCS-F305?q=relic%20fence)?
+
+    Discussion: https://discord.com/channels/476234833572397056/963112189802201108/1310553778449158164
+
+    If we are, presumably it would follow that Golems - which can also be “spent for actions like resources” - cannot be spent in conjunction with Loyal cards to take the corresponding resource’s Prelude action? Nor can they be discarded to advance the [Magnate Act I Objective](https://cards.ledergames.com/card/ARCS-F301B?q=magnate) Export to the Galactic Core? Nor would they be discarded when resolving the Crisis text on [Unstable Harvester](https://cards.ledergames.com/card/ARCS-F508?q=unstable%20harvester)?
+
+    [Golems](https://cards.ledergames.com/card/ARCS-F505?q=golems) should perhaps have an FAQ clarifying these interactions in either case.
+  answers:
+    - date: 2024-12-20
+      text: |-
+        Golems are not resources and can't be spent in any of the ways listed in the original post. I'll add an FAQ to this effect for Golems.
+
+         I agree that there are still some problems with the language used for [Breaking Worlds](https://cards.ledergames.com/card/ARCS-F1103B?q=breaking%20worlds) and [Bunkers](https://cards.ledergames.com/card/ARCS-F1804?q=bunkers) / [Banners of Hegemony](https://cards.ledergames.com/card/ARCS-F1003?q=banners%20of%20hegemony) here.
+- url: https://github.com/LederCards/cards/issues/94
+  title: '[Arcs] Survival Override and "do as much as possible"'
+  date: 2024-12-10
+  mark: published
+  question: |-
+    There has been discussion about [Survival Overrides](https://cards.ledergames.com/card/ARCS-L18), whether it is possible to
+
+    1. destroy 1 Loyal ship to destroy 0 rival ship. Or
+    2. (!) destroy 0 Loyal ship to destroy 1 rival ship
+
+    Since destroy is defined with **return**, and return is governed by [Do as much as Possible](https://arcs.seiyria.com/#22.3.4-do-as-much-as-possible).
+  answers:
+    - date: 2024-12-19
+      text: You cannot. Broadly, the "X to Y" construct should be read as "To do Y, you must do X as a prerequisite." Do you feel this rises to the level of an FAQ entry?
+    - date: 2024-12-19
+      text: Yes, I will bite this bullet. Thematically it's justified—normally you can't just make ships blow themselves up, but now they've got overrides installed. I'll add this as an FAQ.
+    - date: 2024-12-19
+      text: Adding retroactive logic like that is _incredibly_ thorny. It would have to exclude cases like [Gatekeepers](https://cards.ledergames.com/card/ARCS-CC03?q=gatekeepers)—can I discard it even if I can't place _all_ those ships? No, that would be silly and unintuitive. So at that point I would have to distinguish resolution of **Y** in cases of full, partial, and none.
+- url: https://github.com/LederCards/cards/issues/97
+  title: "[Arcs] Breaking Bunkers, revisited"
+  date: 2024-12-20
+  mark: ruling
+  note: "'Harmed like buildings' means Bunkers and Banners take building hits and are destroyed whenever buildings are destroyed, Breaking Worlds included."
+  question: |-
+    After reading what @jdyearsley wrote about the usage of “like” vs “as” in #84 . I am wondering, if Breaking World is supposed to destroy Bunkers and Banners, maybe the latter cards should say
+    > harmed **as** buildings
+
+    Also since Banners are intended to be destroyed by Blights in intermission, it is another reason to use "as".
+
+    Related 
+
+    - called out here https://github.com/LederCards/cards/issues/93
+    - https://github.com/LederCards/cards/issues/70 (this should still be fine because raiding is not part of harm)
+  answers:
+    - date: 2025-09-05
+      text: In this context, these terms feel quite equivalent, and I worry that moving to "as" is going to require tortured sentence structures. What else would "harmed like buildings" mean in this context? They are not buildings, but they take hits from building hits and are destroyed when buildings are destroyed.
+- url: https://github.com/LederCards/cards/issues/102
+  title: Freedom Fighters should be blocked by Armistice
+  date: 2024-12-21
+  mark: published
+  question: |-
+    Propose the following FAQ to [Freedom Fighters](https://cards.ledergames.com/card/ARCS-F227)
+
+    > Q: When Armistice is in court, can I use this if it would destroy a ship of a Commonwealth member?
+    > A: No
+
+    related
+    - discussion: https://discord.com/channels/476234833572397056/963112189802201108/1316180624373055528
+    - https://github.com/LederCards/cards/issues/101
+  answers:
+    - date: 2025-08-28
+      text: Yup, will add!
+- url: https://github.com/LederCards/cards/issues/101
+  title: Breaking World should be blocked by Armistice and Truce
+  date: 2024-12-21
+  mark: published
+  question: |-
+    ## Armistice
+
+    [Armistice](https://cards.ledergames.com/card/ARCS-F216) says
+
+    > cannot harm each other or Free buildings
+
+    [Breaking World](https://cards.ledergames.com/card/ARCS-F1103B)
+
+    > harms all the buildings
+
+    If a planet only has buildings that belong to some Commonwealth member, Breaking World is harming the buildings, but not harming the players they belong to (not choosing those players as defender), so a Planet Eater who is a CW member can technically bypass Armistice and destroy those buildings?
+
+    ## Truce
+
+    Related question, can Breaking World bypass Truce Law and destroy rival regent buildings
+
+    > [Truce Law.](https://arcs.seiyria.com/#14.3.1-truce-law): Regents cannot harm Imperial ships except for hits they take as attacking ships in battle, and they cannot harm or tax Rival Regents in systems with Imperial ships.
+
+    Since Breaking World is, again, not technically "harming Rival regents" (not choosing them as defender)
+  answers:
+    - date: 2025-08-29
+      text: Yes, Breaking Worlds should be blocked by both, and the implicit rules (piece <-> player links) are correct. I'll add relevant FAQs.
+- url: https://github.com/LederCards/cards/issues/100
+  title: Skirmishers - Feudal Law vs. Empathy for All Outrage timing
+  date: 2024-12-21
+  mark: published
+  question: |-
+    It was recently confirmed that Outrage for Empathy for All triggers [only after all hits are dealt.](https://github.com/LederCards/cards/issues/92). This is of course perfectly consistent with the card's reminder text, and is now clarified to be an extension of a general rule that hits are dealt simultaneously.
+
+    On intuition, one might think Feudal Law Outrage resolves the same way. It's the same type of trigger, and there is reminder text saying to resolve it "before raiding." [However, some have construed ](https://discordapp.com/channels/476234833572397056/963112189802201108/1309613083311865899) this as guaranteeing an earlier timing window for this Outrage at battle step 2, "Choose Defender." 
+
+    While it's true that "choosing as a defender" is harm, if that timing were proper for battle-induced Outrage without special reminder text, then Empathy for All would necessarily Provoke Outrage before dealing hits, not after. This implies that defender choice alone is not good enough to trigger harm, timing-wise. There is currently no plain rules text justifying these two being distinct timing triggers. However, the [recent answer on Feudal Law and Sycophants](https://github.com/LederCards/cards/issues/49) appeared to tacitly confirm "Choose Defender" is the trigger... Sort of. Whether Sycophants triggers in step 2 or 4, the ships still miss the step 1 window to be "attacking ships," so the OP's assumption about Feudal Law timing did not need to be correct to reach the result for that issue.
+
+    This makes a difference for Skirmishers. If you provoke Weapon Outrage by battling under Feudal Law or Empathy for All, there's no doubt you lose Skirmishers before the end of the battle. However, if you Provoke in step 2, in accordance with the alternative timing for Feudal Law, you will lose Skirmishers and not get your reroll. If you Provoke in step 4 after dealing hits, as guaranteed by Empathy for All, of course you've already gotten your reroll. I see this distinction as being unnecessarily confusing, especially in Warden v. Pacifist games, and unjustified by RAW.
+
+    I would suggest there be an FAQ stating that the Outrage timing for Feudal Law is not just before raiding, but after dealing hits as well, exactly as with Empathy for All, unless the intent branches in a different direction.
+  answers:
+    - date: 2025-09-03
+      text: "Relevant discussion in #167"
+    - date: 2025-09-05
+      text: "FAQ ready per #167."
+- url: https://github.com/LederCards/cards/issues/103
+  title: Passage Storm remains in court When secured? Or is taken into play area?
+  date: 2024-12-22
+  mark: published
+  question: |-
+    (I promise this is the last time I will bring up this topic. I am making this for future reference)
+
+    After a lot of thoughts, I still think, by default, when you secure a card, you take it into your play area. (https://arcs.seiyria.com/#7.6.1.1-step-1). If a card is not taken into your play area it needs to explicitly override it.
+
+    If the intention for Passage Storm is that it remains in the Court when secured, I think strictly speaking this errata is necessary:
+
+    > "The text 'Don't remove this card!' should be in body text, not in italics and parentheses."
+  answers:
+    - date: 2025-09-03
+      text: Sure, I will de-italicize it for technical purposes, though I may not actually list it as errata on the site since the intention is plain as day.
+- url: https://github.com/LederCards/cards/issues/104
+  title: '[Arcs] Tax Collector - "player board" or "play area"?'
+  date: 2024-12-23
+  mark: published
+  question: |-
+    [Tax Collector](https://oathcards.seiyria.com/card/ARCS-F106):
+
+    > When you tax an Outlaw's city, you may take the resource from their player board.
+
+    As written, it won't be able to take resources that are held on cards. Is it intended? Or should it say "play area" instead? (It can also just say "take the resource from them")
+  answers:
+    - date: 2025-08-27
+      text: I'd like to keep it as-is. Otherwise it adds some strange interactions like being able to take from Cartels.
+- url: https://github.com/LederCards/cards/issues/105
+  title: "[Arcs] Plot to Kidnap & Command Chaos crisis, what happens when no attach"
+  date: 2024-12-26
+  mark: ruling
+  note: The second effects of the Plot to Kidnap and Command Chaos Crises still happen when nothing attaches (2025-09-05, reversing his answer of 2025-08-28).
+  question: |-
+    We previously established that the Crisis of these cards don't attach the target cards if they are not in a play area.
+
+    - https://github.com/LederCards/cards/issues/53
+
+    Both cards have a second effect after attach.
+
+    Plot to Kidnap
+
+    > Attach The Young Light or The Prophet here. **Each player discards their highest-number Faithful action card**
+
+    Command Chaos
+
+    > Attach Imperial Officers here. **Shuffle all Rogue Admirals from the Court discard pile into the Court deck**
+
+    As written, those effects will still happen even if the attach didn't happen. Is this intended?
+  answers:
+    - date: 2025-08-28
+      text: Both of these should be conditional.
+    - date: 2025-09-05
+      text: No, I jumped the gun here. I think these are actually both fine as-is.
+- url: https://github.com/LederCards/cards/issues/106
+  title: "[Arcs] First Regent always takes trophies when Empire defends?"
+  date: 2024-12-27
+  mark: ruling
+  note: When the Empire defends, the First Regent takes the attacker's destroyed pieces as Trophies even when the attacker is a Regent, as with Rogue Admirals.
+  question: |-
+    This rule https://arcs.seiyria.com/#14.4.1.1-trophies (campaign rulebook p.11) says
+
+    > If the Empire is defending, ... the First Regent takes any destroyed pieces **of the Outlaw** as Trophies
+
+    I think this was written when it wasn't clear that a Regent can also battle the Empire.
+    Should this rule be extended to say
+
+    > ...the First Regent takes any destroyed pieces of the attacker as Trophies
+
+    ?
+
+    related
+    - https://github.com/LederCards/cards/issues/57
+  answers:
+    - date: 2025-08-27
+      text: Yeah, I will errata this to cover cases for Rogue Admirals, etc.
+- url: https://github.com/LederCards/cards/issues/107
+  title: (nitpick) Tax limit needs to be ignored
+  date: 2024-12-29
+  mark: published
+  question: |-
+    (This is a nitpick because I don't think this confuses anyone)
+
+    [Tax limit](https://arcs.seiyria.com/#7.1.2-tax-limit):
+
+    > You **cannot** tax a city more than once per turn.
+
+    We know that [Cannot is absolute](https://arcs.seiyria.com/#22.4.2-cards). So technically cards that breaks this limit need to explicitly say "**ignore** tax limit".
+
+    - [Warlord's Cruelty](https://cards.ledergames.com/card/ARCS-L23)
+    - [Overseer](https://cards.ledergames.com/card/ARCS-LEAD10)
+  answers:
+    - date: 2025-08-27
+      text: Yeah, I dunno. I get the argument from a legalistic POV, but these directly say you do it again. Definitely not worth errata, which adds confusion on its own. But I'll add FAQs.
+    - date: 2025-09-04
+      text: I actually don't even think this is FAQ-worthy. The text says what it says, so I'm inclined to leave everything as-is unless an example comes up of someone actually being confused by the intent here.
+- url: https://github.com/LederCards/cards/issues/109
+  title: "[Arcs] Event card should probably give pips if Imperial Council is cancelled?"
+  date: 2024-12-30
+  mark: published
+  question: |-
+    Now that Imperial Council can be secured then cancelled, should Event card be able to function again once Council is cancelled and returned to the Court?
+
+    Current rule:
+    > [Limitations.](https://arcs.seiyria.com/#16.1.2.1-limitations)Your Event card gives you no actions if another Event card was played earlier this round or if the Imperial Council was secured earlier this round (see [16.3](https://arcs.seiyria.com/#16.3-imperial-council)).
+
+    The easiest way is perhaps to say
+
+    > ...or if the Imperial Council was <s>secured earlier this round</s> secured and tucked under a card.
+
+
+    related
+    -  [Council Intrigue](https://cards.ledergames.com/card/ARCS-CC12)
+    - [Council Insiders](https://cards.ledergames.com/card/ARCS-F116)
+  answers:
+    - date: 2025-08-28
+      text: Yes, I think that's sensible. Could you also edit to link to the original "secured then cancelled" discussion for posterity?
+    - date: 2025-09-05
+      text: Rulebook edited, and FAQ is slated to be added.
+- url: https://github.com/LederCards/cards/issues/108
+  title: (nitpick) Sycophant prelude ability is a bit handwavy
+  date: 2024-12-30
+  mark: ruling
+  note: Sycophants' own Prelude can discard it although it's protected, because 'this' is an explicit reference to the card.
+  question: |-
+    (This is an extreme nitpick because I don't think anyone is confused by it)
+
+    Per current rule:
+    > Protected Guild cards cannot be removed from the holder’s play area unless the holder Provokes Outrage of its suit **or if the Guild card is referenced explicitly by name**
+
+    Sycophant is a protected guild card. Strictly speaking, you shouldn't be able to use its prelude ability to discard it unless the ability referenced itself explicitly **by name**. The card does say "this", which one can argue is a reference, but it's kind of handwavy.
+
+    - https://cards.ledergames.com/card/ARCS-F1102
+    - https://cards.ledergames.com/card/ARCS-F1702
+  answers:
+    - date: 2025-08-28
+      text: Yeah, this is a touch too nitpicky for me to do anything. It's both an explicit reference and a self-reference, so even though it doesn't use the name I don't think anyone is going to get confused here. If someone ever actually gets confused, maybe I'll consider changing it.
+- url: https://github.com/LederCards/cards/issues/110
+  title: "[Arcs] Blight Reapers italic text is actually rules text "
+  date: 2025-01-02
+  mark: published
+  question: Blight Reapers states in italic text that you "do not take it as a trophy", but my understanding is that you would take it as a trophy if not for this text. If that is the case, it should probably be promoted to non-italics.
+  answers:
+    - date: 2025-08-15
+      text: True in both cases! I'll change these in our production files for later printings.
+- url: https://github.com/LederCards/cards/issues/111
+  title: "[Arcs] does Pirate Hoard have unlimited resource slots?"
+  date: 2025-01-03
+  mark: ruling
+  note: The Pirate Hoard counts as unlimited resource slots when stealing, so the Pirate can take the whole Imperial Trust after securing the Council.
+  question: |-
+    We already know
+
+    > When a card says that it can “hold” resources, this is equivalent to it saying it “has resource slots” for those resources
+
+    But because [Pirate Hoard](https://cards.ledergames.com/card/ARCS-F1202) is not worded using "hold", there is doubt on whether it provides resource slots for the purpose of stealing for i.e.
+
+    - stealing from Imperial Trust
+    - stealing using Mining/Shipping Interest
+
+    Please add an FAQ to settle the dispute.
+  answers:
+    - date: 2025-08-15
+      text: Yup, it has unlimited slots for the purpose of stealing, so you could clean out the Trust if you secure the Council. I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/112
+  title: "[Arcs] Sprinter Drive"
+  date: 2025-01-04
+  mark: published
+  question: |-
+    current FAQ states,
+
+    > Q: If I catapult move and drop off ships in gates along my path, can each ship move again?
+    > A: Each fresh Loyal ship that moved can move one more time, independently and to a different destination.
+
+    Semantically, this seems to mean that the "any" in the card text was to be understood as "each".
+
+    Should this work for non-catapult moves too? I struggle to think of a reason why Sprinter Drive should treat catapult move differently.
+
+    e.g. if I do a regular move (not catapult move) of 3 ships into a gate, should I be able to move each of them independently into a planet?
+  answers:
+    - date: 2025-08-15
+      text: Sure, this is a fair take—your logic is sensible that because a normal move is one move of a blob of ships, not a bunch of individual ship moves, that Sprinter Drives should only allow the blob or a subset of the blob to take a single move.
+- url: https://github.com/LederCards/cards/issues/113
+  title: "[Arcs] Who rolls dice in crisis, and do they get to use Empath's Vision?"
+  date: 2025-01-05
+  mark: published
+  question: |-
+    Sometimes, dice are rolled during a crisis. Example:
+
+    - https://arcs.seiyria.com/#18.3-court-crises
+      > Roll the event and number dice unless you just rolled them to resolve an Event card...
+    - [Planet-Eater Loose](https://cards.ledergames.com/card/ARCS-F1111)  
+      > Roll the event die again...
+
+    The question is: who roll these dice and can they use [Empath's Vision](https://cards.ledergames.com/card/ARCS-L19) to reroll?
+  answers:
+    - date: 2025-08-27
+      text: |-
+        I think it's fun to let players use Empath's Vision to affect the event die, so I'll definitely errata it to say who rolls the die. 
+
+        Planet-Eater loose is a trickier situation, since you're now within the Crisis effect. I'm inclined to keep the Crisis effect totally closed off in both directions.
+    - date: 2025-09-05
+      text: I will FAQ Planet-Eater Loose to clarify the interaction.
+- url: https://github.com/LederCards/cards/issues/114
+  title: "[Arcs] [FAQ ready] Faithful Disciple + declare ambition by other means"
+  date: 2025-01-06
+  mark: ruling
+  note: Faithful Disciples also triggers when a player who played a Faithful card declares by another effect, such as Lesser Regent; he later said he may errata it to match the Liaisons.
+  question: |-
+    It can be worth adding this FAQ to [Faithful Disciple](https://cards.ledergames.com/card/ARCS-F802):
+
+    Q: If a player plays a Faithful card and declare an ambition via some other effects (e.g. discarding [Lesser Regent](https://cards.ledergames.com/card/ARCS-F110), securing Populist Demand, attaching a Liaison card, etc), does Faithful Disciple also trigger?
+    A: Yes
+  answers:
+    - date: 2025-08-15
+      text: Yup! Reasonable.
+    - date: 2025-09-04
+      text: That said, I'm somewhat inclined to errata this to align with the templating/logic of the Liaisons, etc.
+- url: https://github.com/LederCards/cards/issues/116
+  title: "[Arcs] [FAQ ready] Warden's Levy checks for how many fiefs"
+  date: 2025-01-09
+  mark: published
+  question: |-
+    [Warden's Levy](https://cards.ledergames.com/card/ARCS-F1612) says
+
+    > This card can hold a max of 1 ship of a Vassal for each Fief where you are their Lord.
+
+    So if the Lord-Vassal relationship disappears in a fief, the max number of ships that can be held on this card will decrease, which probably means the Warden needs to return ships down to the maximum? This might be worth adding a FAQ
+
+    example:
+
+    > Q: If I lose a fief after levying to maximum, do I have to return a ship?
+    > A: Yes, at any time this card can only hold ships up to the limit.
+  answers:
+    - date: 2025-08-28
+      text: Yup! Will do.
+- url: https://github.com/LederCards/cards/issues/117
+  title: Can Pilgrims catapult?
+  date: 2025-01-10
+  mark: published
+  question: |-
+    Can [Pilgrims](https://cards.ledergames.com/card/ARCS-F908) catapult?
+
+    As written right now, they can catapult move if the starting system has a starport
+  answers:
+    - date: 2025-08-15
+      text: They cannot. I'm not sure what reading would indicate they can, as Catapult moves talk about moving ships. (That said, there is one instance where it says "move" rather than "move ships" so perhaps that's where it's coming from.) I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/118
+  title: "[Arcs] Dispute over Sprinter Drive + Fuel Liaison"
+  date: 2025-01-12
+  mark: published
+  question: |-
+    There was a dispute over whether the bonus move from Sprinter Drive should trigger [Fuel Liaison](https://cards.ledergames.com/card/ARCS-F406)
+
+    i.e. Copy to move, then use **Sprinter Drive** for an extra move.
+    Does this extra move also give a Fuel?
+
+    ### Related case
+
+    Sprinter Drive has been ruled in the past to allow a spreading movement: Catapult and drop off many ships, then each ship can take a move separately. Does this mean these moves all give one Fuel each?
+
+    ### Another related case
+
+    In the discussion of the above, a related case was brought up
+
+    Copy to secure Passage Storm. Take 5 moves.
+    Do those five moves each give a Fuel?
+  answers:
+    - date: 2025-08-28
+      text: "Per #183, only the card's pip should trigger the ability."
+- url: https://github.com/LederCards/cards/issues/121
+  title: "[Arcs] Rebuke of the Empaths tie breaker"
+  date: 2025-01-15
+  mark: published
+  question: |-
+    https://cards.ledergames.com/card/ARCS-F1412
+
+    > each player with no Psionic Outrage gains 1 Psionic
+
+    can use a FAQ like this
+
+    > Q: What happens when there are not enough Psionic in the supply?
+  answers:
+    - date: 2025-08-27
+      text: Player with initiative chooses. I'll add an FAQ!
+- url: https://github.com/LederCards/cards/issues/123
+  title: Force Beams and Movement Law
+  date: 2025-01-30
+  mark: ruling
+  note: The Movement Law limits the Imperial ships a Regent moves with Force Beams, because the law isn't a move modifier in a play area.
+  question: |-
+    [Does Movement Law restrict ](https://discord.com/channels/476234833572397056/963112189802201108/1334618991162949764)the movement of Imperial ships via [Force Beams](https://cards.ledergames.com/card/ARCS-L16?q=force%20beam)?
+
+    It's a little unclear whether this is an alternate way to move, separately from Commanding the Imperial Fleet, since you are moving many ships you normally could not in the first place.
+
+    Some read Movement Law to apply to all instances of "move" for Regents, regardless of their modification or nesting within a New Action like Guide. Under this reading, Force Beams momentarily expands the "pool" of movable ships, but does not thwart Movement Law (partly because it is not a "modifier in a play area.").
+
+    A ruling on this issue may or may not apply to [Passage Storms](https://cards.ledergames.com/card/ARCS-F2206?q=passage) (When Secured).
+
+    Thanks!
+  answers:
+    - date: 2025-08-27
+      text: As written, the Movement Law restricts the movement of Imperial ships via Force Beams. The Movement law is not a **move** modifier in a play area. I'll add an FAQ to Force Beams.
+- url: https://github.com/LederCards/cards/issues/122
+  title: Warden objective and Flagship buildings
+  date: 2025-01-30
+  mark: published
+  question: |-
+    Warden objective:
+    > At the end of a chapter, advance 1 for each city in all Fiefs you are Lord of
+
+    A question was raised about whether cities on Flagships should be counted
+    I think it is worth adding a FAQ for it
+  answers:
+    - date: 2025-09-03
+      text: "Yeah, similar to #129 this is a problem that will only crop up in later printings with the expanded building checks. I'll add \"on the map\" to this card."
+- url: https://github.com/LederCards/cards/issues/124
+  title: Double-City Destruction Order - General FAQ
+  date: 2025-01-31
+  mark: published
+  note: He confirms the order of hits, Outrage and Ransack, but his later rules FAQ (2025-10-06) reverses the question's claim that the second Outrage discards a card just ransacked.
+  question: |-
+    [Currently the Discord community](https://discordapp.com/channels/476234833572397056/963112189802201108/1330586012044230696) is largely in agreement that when 2 cities are destroyed in a single battle, things resolve like so:
+
+    1. Finish dealing all hits
+    2. Remove all destroyed pieces at once
+    3. Provoke matching Outrage once
+    4. Ransack the Court once for a single card
+    5. Provoke matching Outrage again
+    6. Ransack the Court again for a second card
+
+    This order appears to be most [consistent with precedence.](https://github.com/LederCards/cards/issues/92)
+    This resolution order matters for the following reasons, since any other order leads to different results:
+
+    A. Because all steps are mandatory, if the only Ransack target matches the planet type, the player has no choice but to Ransack that card in Step 4, then lose that same card to Outrage in Step 5.
+    B. Ransacking Campaign Song of Freedom in a double-city case happens after the cities are removed, so resolving does not spare the second destroyed city by replacing it with a Free city.
+
+    Some have inferred differently, concluding either that both Outrages happen at once (thwarting A) or that all hits are dealt sequentially (thwarting B). [Both interpretations are seen causing confusion in this Reddit thread.](https://www.reddit.com/r/Arcs/comments/1i4e6fo/2x_destroyed_city_outrage_provoked_order/) It would be very helpful to have something like the order above in the general base game FAQ, which currently only addresses single-city destruction (as with the rulebook). I think it's a resolved issue, but[ it keeps coming back](https://discordapp.com/channels/476234833572397056/963112189802201108/1334566707926274070) and there isn't an easy-to-identify answer.
+
+    Thank you!
+  answers:
+    - date: 2025-08-27
+      text: Yes, this resolution procedure is correct. I'll add an FAQ!
+    - date: 2025-09-05
+      text: Ready for FAQ.
+- url: https://github.com/LederCards/cards/issues/125
+  title: Golems can be raided
+  date: 2025-02-07
+  mark: published
+  question: |-
+    Some have raised a question of why are golems raidable.
+
+    Raiding https://arcs.seiyria.com/#7.7.5-raiding says
+
+    > you may spend KEY you rolled to steal resources and Guild cards from the defender
+
+    but it does not mention golems.
+
+    Even though most people have intuited that way since the beginning.
+
+    What if [the card](https://cards.ledergames.com/card/ARCS-F505) says (in the 2nd paragraph)
+
+    > Golems ... can be ... **raided** ... like resources
+  answers:
+    - date: 2025-08-15
+      text: Agreed that the text gives the wrong intuition by omission. I will at least add an FAQ entry here.
+- url: https://github.com/LederCards/cards/issues/126
+  title: "Claims of Nobility: should it be attach to place?"
+  date: 2025-02-08
+  mark: published
+  question: As written, the Warden card Claims of Nobility does not require the card to be successfully attached in order to place the seat. This is very similar to the Refugees cards, which were given an errata. Should Claims of Nobility be changed to "Attach this to a court card *to* place a seat..."?
+  answers:
+    - date: 2025-08-28
+      text: Yes, this should be conditional. I will errata!
+- url: https://github.com/LederCards/cards/issues/127
+  title: General FAQ - Flagship players can be ceded buildings
+  date: 2025-02-09
+  mark: published
+  question: There is no real controversy here, but I’ve see  at least a dozen players confused as to whether they are precluded from being Ceded buildings in a Summit because they have a Flagship. Folks generally tend to agree they can, but the rulebook steers clear of suggesting it and many initially infer they can’t. An addition to the Campaign FAQ addressing this issue would be helpful. Thank you!
+  answers:
+    - date: 2025-08-27
+      text: Can do!
+    - date: 2025-09-05
+      text: Teed up for addition to FAQ.
+- url: https://github.com/LederCards/cards/issues/129
+  title: Steward Grand Ambition errata
+  date: 2025-02-14
+  mark: published
+  question: |-
+    We know that [their 1st Grand Ambition](https://cards.ledergames.com/card/ARCS-F122B) is fulfilled if the only Outlaws don't have cities on the map. So we can probably add this errata
+
+    > You're a Regent and the Empire controls all Outlaw cities **on the map** or there are none.
+
+    (This also excludes cities on Outlaw Flagship)
+  answers:
+    - date: 2025-08-27
+      text: Sorry, I am blanking—where did I rule that this ignores Flagship cities?
+    - date: 2025-08-28
+      text: Let me double-check with Cole on which ruling he intends here. It's entirely possible **on the map** should be added.
+    - date: 2025-09-03
+      text: Yes, you are totally right that this is a knock-on effect from extending the Building Checks logic to more cards—it was originally only lore—so thankfully this doesn't actually affect printed copies right now. I'll add an errata so it lines up with the original logic.
+- url: https://github.com/LederCards/cards/issues/130
+  title: FAQ mistake in Chapter End Structure
+  date: 2025-02-19
+  mark: published
+  question: |-
+    The FAQ states in **Chapter End Structure**
+
+    > a.  If any final objectives are at “0,” the game ends. If more than one is at “0,” break the tie in turn order.
+
+    This contradicts with the rulebook
+
+    (Actually this mistake was mine 😅 )
+
+    Obviously, since this chapter is talking about the Chapter End Structure, it simply doesn't need to talk about the tie breaker. So I propose it just be simplified as
+
+    > a. If any final objective condition is met, the game ends.
+  answers:
+    - date: 2025-09-03
+      text: Sure!
+    - date: 2025-09-05
+      text: Fixed!
+- url: https://github.com/LederCards/cards/issues/132
+  title: Galactic Rifles - Harm location
+  date: 2025-02-20
+  mark: published
+  question: |-
+    While it's seemingly undisputed that [Galactic Rifles'](https://cards.ledergames.com/card/ARCS-L02?q=galactic%20rifles) Fire Rifles action causes harm in the target system only, this is [unclear at first to many players.](https://discordapp.com/channels/476234833572397056/963112189802201108/1342237813411680381)
+
+    Could we please have an FAQ in the vein of:
+
+    > Q: How does Fire Rifles interact with the Imperial Truce Law?
+    > A: The action causes harm in the target system by choosing a defender. If an Imperial ship is present in the target system, you cannot Fire Rifles at a Regent there. However, you do not cause harm in the system you are firing from, so you may fire at a Regent even if there are Imperial ships in your originating system. 
+
+    Thank you!
+
+    EDIT: It might be good for an FAQ to include the timing for the harm for the purposes of Feudal Law/ Empathy for All Outrage. I submit that it should be specified as “after dealing hits  and before raiding.”
+  answers:
+    - date: 2025-09-03
+      text: Yup, the ol' problem child Galactic Rifles. I'll add it!
+- url: https://github.com/LederCards/cards/issues/131
+  title: Living Structures Loophole with Cloud Cities/ Gate Ports/ Gate Stations
+  date: 2025-02-20
+  mark: published
+  question: |-
+    Currently, it seems [Living Structures](https://cards.ledergames.com/card/ARCS-L10?q=living%20structures) can Prune a Cloud City into a starport; a [Gate Station](https://cards.ledergames.com/card/ARCS-L11?q=gate%20station) into a starport (though not one that can pinch captives since it's not Lore-powered); or a [Gate Port](https://cards.ledergames.com/card/ARCS-L08?q=gate%20port) into a city (though one with no resource type). 
+
+    Since, as-written, the "max 1 per system" rule seems to apply only to the matching building type, can the player then continuously Prune the "on-Lore" building type into the "off-Lore" building type, creating (in the case of Cloud Cities) off-slot starports up to the component limit on that one planet? With Cede Control in the campaign, each players could also feasibly build out their whole set of starports on that same planet. Bizarre, but possible.
+
+    Is this consistent with the intent of "max 1 per planet?" The recent FAQ clarifying only 1 of the off-slot building type can ever exist seem to suggest the intent might be to keep these off-slot buildings generally quite limited. Personally, I think it's a strange result that should be controlled against, but [reasonable minds differ](https://discordapp.com/channels/476234833572397056/963112178880245780/1341928700840771605). If it were me, I would add an FAQ to Living Structures and the 3 off-slot Lore cards like so:
+
+    > Q: If a city built outside of slots is Pruned into a starport by Living Structures (or vice versa), can a new building of type allowed by the Lore now be built outside of slots?
+    > A: No, only 1 building outside of slots can exist in a system per Lore Card allowing such buildings. So while a Gate Station exists, you can Prune it to a starport, but not build a new city there unless you also have Gate Ports, allowing a second off-slot building per gate.
+
+    This is definitely close to being an errata, but arguably it's a reasonable interpretation of the rules as written. I think this is the most fair interpretation that still allows both cards to work, but it's a little complicated. Another alternative is an errata that kills the interaction:
+
+    > Prune (Repair): Replace a Loyal starport **in a slot** with a Loyal city or vice versa.
+
+    Still works for Flagships, but no longer works for "cloud buildings." Or, there's the third option as an FAQ if this is the desired interaction after all:
+
+    > Q: If a city built outside of slots is Pruned into a starport by Living Structures (or vice versa), can a new building of type allowed by the Lore now be built outside of slots?
+    > A: Yes. This does allow you to Prune Cloud Cities into starports up to the component limit, since starports are not limited by "max 1 per system."
+
+    Thank you!
+  answers:
+    - date: 2025-09-03
+      text: |-
+        I think the less burdensome path is to just errata Living Structures.
+        - [x] Add to production file + log
+        - [x] Add to FAQ
+- url: https://github.com/LederCards/cards/issues/133
+  title: Pirate Fleet vs. Raider Exosuits
+  date: 2025-02-23
+  mark: published
+  question: |-
+    It's a bit unclear if a player possessing both [Pirate Fleet](https://cards.ledergames.com/card/ARCS-F1203?q=pirate%20fleet) and [Raider Exosuits](https://cards.ledergames.com/card/ARCS-L17?q=exosuit) may use both modifiers harmoniously in a single battle. That is to say, does the Fleet's "you can only steal resources" restriction apply to every die rolled, or is it possible that the Exosuit die could be "declared" apart from other raid dice before rolling, such that you could use its keys on any raidable component, while the other raid dice only work on resources? The alternative seems to be that you must choose one or the other.
+
+    An argument for allowing the "declare your die" interpretation is that a Pirate who previously acquired Exosuits is usually going to heavily reduce their use of that Lore. Most often, the viable raid target from Exosuits is going to be a single resource, and you're able to get much more bang for your buck with the Fleet. So an FAQ or mild errata ruling that the two cards work together would create some interestingly flexibility rather than mostly boxing out Exosuits. [Several players have reasonably disagreed](https://discord.com/channels/476234833572397056/963112189802201108/1342950104587436153), but it certainly seems worth a clarifying FAQ either way.
+  answers:
+    - date: 2025-08-15
+      text: Yeah, unfortunately as written Exosuits does not override the limitation on Pirate Fleet. I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/134
+  title: Reroll Event Die after Moving with Passage Storms?
+  date: 2025-02-24
+  mark: published
+  question: |-
+    When you secure [Passage Storms](https://cards.ledergames.com/card/ARCS-F2206?q=passage%20storms) and take moves, do you reroll the event die?  The [Twisted Passage](https://cards.ledergames.com/card/ARCS-F2205?q=passages) rules say to reroll “after this,” referring to an ordinary move out of the Passage to the die-specified planet type. But you don’t do that with Passage Storms; instead you can move to any planets, ignoring the die. So it seems the reroll trigger never occurs. [Several folks have agreed](https://discordapp.com/channels/476234833572397056/963112189802201108/1343661351909720145), but an FAQ seems warranted. Perhaps:
+
+    > Q: When you secure Passage Storms and take moves, do you reroll the event die at all?
+    > A: No; because you are moving outside of the die-based condition, there is no cause to reroll.
+
+    Thank you!
+  answers:
+    - date: 2025-09-02
+      text: Yup, will do!
+- url: https://github.com/LederCards/cards/issues/137
+  title: Broken Gates "out-of-play"
+  date: 2025-02-25
+  mark: published
+  question: |-
+    [Passages](https://cards.ledergames.com/card/ARCS-F2205) states
+
+    > Gates with Passage tokens are out of play—pieces that would be placed on them are placed in the Twisted Passage instead.
+
+    However, this is technically wrong. In a previous ruling (which is currently not visible due to a bug https://github.com/LederCards/cards/pull/136), it was ruled that Gatekeepers would still put a ship into a gate with a Passage token (places it in the Twisted Passage instead).
+
+    This is distinctly different from what happens in base game with Path tokens. In base game, one would just not place the ship in a gate with a Path token.
+
+    I'd say this ambiguous nature of the broken gates was what led to a few other confusion, e.g.
+
+    - https://github.com/LederCards/cards/issues/135
+    - https://github.com/LederCards/cards/issues/69
+    - https://github.com/LederCards/cards/issues/29
+  answers:
+    - date: 2025-09-03
+      text: |-
+        I wonder how much of this has to do with the weird em dash linking "out of play" and the following rule. 😆 
+
+        I'm struggling to find an actual problem is here: are people wondering whether they should follow the rule "pieces that would be placed on them are placed in the Twisted Passage instead."?
+    - date: 2025-09-03
+      text: Yeah, if that's the case then it's a non-issue, in my opinion. Nothing about the definition of "out of play" precludes adding a new rule that _references_ but does not change the out-of-play game area.
+- url: https://github.com/LederCards/cards/issues/138
+  title: Plot to Kidnap & Command Chaos if target is in court row
+  date: 2025-02-26
+  mark: ruling
+  note: Plot to Kidnap and Command Chaos can attach their card when it's in the Court row.
+  question: |-
+    As was established
+
+    - https://github.com/LederCards/cards/issues/53
+
+    Plot to Kidnap & Command Chaos does not search out the target if it is in the discard pile, or in the court deck.
+
+    But I guess we missed the case of the target being in the court
+    https://boardgamegeek.com/thread/3468396/agents-on-attached-cards
+
+    I guess the two options presented are both sensible. So it's up to the dev to decide which to go with.
+  answers:
+    - date: 2025-09-02
+      text: I don't see any reason to disallow the attach in this case, since you're not searching through a deck or pile.
+- url: https://github.com/LederCards/cards/issues/140
+  title: Are building hits the only hits that buildings can take when a Flagship defends them?
+  date: 2025-03-10
+  mark: published
+  question: |-
+    p. 14, Base rulebook:
+    > Hit any of their defending ships once per [normal hit].
+    > Once no defending ships remain, hit any of their
+    > defending buildings instead.
+    > 
+
+    p. 22, campaign rulebook:
+
+    > Your Flagship is a fresh Loyal ship that cannot be removed
+    > from the map.
+
+    p. 24, campaign rulebook:
+
+    > While defending, Upgrades and Armor are hit like buildings:
+    > 
+    > • The attacker hits your Upgrades and Armor with [building hits].
+    > • If the Flagship is the only remaining defending ship, the attacker hits Upgrades and Armor with [normal hits]
+
+
+    Taken together, as-written, these rules don't appear to directly provide for a way for normal hits to resolve against the Flagship player's buildings on the map while their Flagship is defending. Since the Flagship is always a defending ship, and it can't be removed, it should be impossible to hit those buildings (or Banners, or Bunkers) with normal hits, since the prerequisite (no defending ships) is never satisfied. This would be true for the Upgrades/Armor if the p. 24 rule didn't directly acknowledge and supersede that rule. It appears to do so exclusively for Upgrades/Armor and not buildings on the map.
+
+    [However, this could be an overly strict RAW reading that may contravene intent.](https://discordapp.com/channels/476234833572397056/963112189802201108/1348733673536622774) RAW seems to allow Flagships to infinitely tank normal hits that would be assigned to buildings. Perhaps this is considered both intentional and balanced, but it seems best to make sure. Thank you!
+  answers:
+    - date: 2025-09-04
+      text: |-
+        Yeah, this isn't quite right. I will add the following errata to the campaign rulebook.
+
+        > **Page 22, Line 6:** In battle, your Flagship collects a variable number of dice, does not deal hits for intercept by default, **and doesn’t protect buildings on planets**. (See **Defending**, page 24.)
+
+        > **Page 24, Defending, Added Line:** Defending buildings on a planet can be hit with <BUILDINGHIT> or with <HIT> if the Flagship is the only remaining defending ship.
+- url: https://github.com/LederCards/cards/issues/142
+  title: Does Partisan advance in Act I from winning Tyrant?
+  date: 2025-03-14
+  mark: published
+  question: |-
+    Partisan advances for its “Appeal to Your Supporters” Act I objective when it wins an ambition “when you don’t have Outrage for the resource it counts.”  
+
+    To many, this appears to assume that the ambition in question must necessarily count a resource to qualify, notwithstanding the special, explicit exception for Warlord/Weapons. Tyrant does not count a resource - so does it not qualify?
+
+    Every time this has ever come up, the community answer has been that [the Partisan does advance from winning Tyrant. ](https://discord.com/channels/476234833572397056/963112189802201108/1346981544383877233)
+
+    However, the community has no discernible developer confirmation of this, so an FAQ would be helpful. Thank you!
+  answers:
+    - date: 2025-09-02
+      text: You can always advance with Tyrant. I will add an FAQ!
+- url: https://github.com/LederCards/cards/issues/141
+  title: "Imperial Quorum: include destroyed buildings?"
+  date: 2025-03-14
+  mark: ruling
+  note: Imperial Quorum counts the buildings each Regent has now, and destroyed ones don't count.
+  question: |-
+    [Imperial Quorum](https://cards.ledergames.com/card/ARCS-F113) checks for
+
+    > The Regent with the most starports/cities built
+
+    Does this include buildings that were built, but then destroyed?
+  answers:
+    - date: 2025-08-15
+      text: No, it checks the current number. I'll add an FAQ.
+    - date: 2025-09-04
+      text: On further consideration, I don't think this even needs an FAQ.
+- url: https://github.com/LederCards/cards/issues/143
+  title: FAQ - example of Commonwealth Ambitions and Objectives
+  date: 2025-03-24
+  mark: published
+  question: |-
+    It is universally agreed that winning power from the Commonwealth ambition does not advance your objective that checks for “winning an ambition” unless you win individually or are the Founder.  However, [this has eluded the understanding of many new players](https://discord.com/channels/476234833572397056/963112189802201108/135370904576852380), since they do either not catch the reminder text to “use individual values” for objectives, or they do not catch that they should effectively be running scoring twice for the ambition.
+
+    Therefore I think this one should have an FAQ like so:
+
+    > Q: Do all the Commonwealth players “win” the ambition for objective purposes if the Commonwealth wins?
+    > 
+    > A: No; this is where the reminder to “use individual values for everything else” comes in. For this ambition, placement for gaining power is separate from objective scoring. If 3 Commonwealth players each have 1, 2 and 3 Keeper points, while a non Commonwealth player has 4, the Commonwealth gains power, but only the non-Commonwealth player advances their objective that checks for “winning an ambition.” 
+    > 
+    > 
+    > In the same example, if one Commonwealth player had all 5 relic symbols, the Commonwealth would gain power but only that player would advance an objective based on “winning an ambition.” 
+
+    Thank you!
+  answers:
+    - date: 2025-09-03
+      text: Yup, this is totally reasonable.
+- url: https://github.com/LederCards/cards/issues/144
+  title: Fate of Dealmakers in Rival hands upon Act I failure
+  date: 2025-03-26
+  mark: published
+  question: "Nearly all Resolution cards that divest a player of their cards refer to “your” copy. (Advocate act I re: Guild Overseers; Pirate act II re Pirate Fleet, etc.). However, Steward failure in Act I simply says to “add Dealmakers” to the Court deck without limitation.  It is possible, via Steward provoking Psionic Outrage and losing Dealmakers, followed by Guild Investigators’ Recover action targeting Dealmakers, for a player other than Steward to secure Dealmakers in Act I. As written, it would appear Dealmakers must be added no matter who has it, a la Plot to Kidnap. However, this could easily run counter to intent. [Community has been unsure how to rule here in the past.](https://discord.com/channels/476234833572397056/963112189802201108/1354484295267258418) Thanks!"
+  answers:
+    - date: 2025-09-02
+      text: Yes, I will errata this to add "your".
+- url: https://github.com/LederCards/cards/issues/145
+  title: Clear Blight and Imperial Trophies left over at Intermission?
+  date: 2025-03-27
+  mark: published
+  question: |-
+    The Intermission rules instruct you to "Return all Trophies and Captives to their players." This seemingly fails to include Blight and Imperial ship Trophies left over at Act end because Warlord wasn't declared. [It is thus far universally agreed that they are intended to return regardless, but "their players" has thrown some players off.](https://discord.com/channels/476234833572397056/963112189802201108/1354617920939888731)
+
+    Therefore, general errata deleting "to their players" appears warranted - or if preferred, a general FAQ in the vein of: "The pieces follow the default "return" rule even if there is no player to reach."
+
+    Thank you!
+  answers:
+    - date: 2025-09-02
+      text: Yup, makes sense! Will add errata.
+    - date: 2025-09-05
+      text: Rulebook edited and general FAQ ready.
+- url: https://github.com/LederCards/cards/issues/146
+  title: 'FAQ: Tax Collectors + "Like they are Loyal"?'
+  date: 2025-03-29
+  mark: published
+  question: |-
+    It's slightly unclear if card abilities that let you tax non-Loyal cities "like they are Loyal" toggle off certain other modifiers. Tax Collectors only functions on Rival Cities. Therefore, it's arguable that you can't possibly tax a Rival city "like it is Loyal" at the same time as you acknowledge their Outlaw status by using the modifier and taking the resource of their board.
+
+     I don't think this is the real interaction with "like they are Loyal," and[ others have quietly agreed](https://discordapp.com/channels/476234833572397056/963112189802201108/1337253990361993297). It would seem the general rule - that these effects simply allow you to take the tax action without control and without Capturing, without qualifying the action in other ways - applies here. That said, a card-specific FAQ is a good idea here, as I don't think the general FAQ quite catches it.
+
+    > Q: Can I take the resource from an Outlaw's board if I am taxing with a "like they are Loyal" modifier, such as Empath's Bond or Control Array?
+    > A: Yes; those effects give you permission to take the action without control or capturing, but they do not cancel other modifiers.
+
+    Thank you!
+  answers:
+    - date: 2025-09-03
+      text: Sure, I think it's fair to add this FAQ.
+- url: https://github.com/LederCards/cards/issues/147
+  title: "FAQ: Giving a Favor - from supply?"
+  date: 2025-03-30
+  mark: ruling
+  note: When Political Intrigue, Advocate's Demand or the Magnate's objective says to give a Favor, either a Loyal agent from supply or a Rival's Favor already held works.
+  question: |-
+    We realized recently we had a long-unresolved issue regarding Favors. A select few cards simply tell players to “give 1 Favor,” or even more rarely, to “take 1 Favor.” (Political Intrigue; Advocate’s Demand). Magnate also advances in Act I for each Favor a Rival “gives you.” [It’s not totally clear what fulfills this:](https://discord.com/channels/476234833572397056/963112189802201108/1356009923510796541)
+
+    A. Only their own Loyal favors from their own supply?
+    B. Only Rival favors they already have?
+    C. Either?
+    D. A different answer for each card?
+
+    I am strongly of the belief that C should satisfy all 3 cards. This is the more fluid and less finnicky interpretation that keeps Favors moving the most. It is also arguably the most true RAW; you must fulfill the mandate to give a Favor in some way, and the card does not care whose it is.
+
+    However, it’s arguable that Favors given from your supply aren’t quite implicated, and that these cards call only for Favors you already have. Both Promise Favor and the Imperial Policies specifically tell you to take Loyal Favors from your supply, so perhaps the distinction is intended.
+
+    Others have concluded only Loyal-from-Supply Favors are implicated by these cards, to the exclusion of Rival favors. I haven’t heard the rationale for this yet. Either way, an FAQ would be great on all 3 cards, perhaps identical:
+
+    > Q: When this card refers to giving a Favor, must it be Loyal from the supply, or a Rival’s favor you already have? Or does either one work?
+    > A: Either one works as long as you give a Favor.
+
+    Magnate Objective might need a slightly more specific one:
+
+    > Q: Can the Magnate advance from receiving its own Favor, even though it returns to its agent supply?
+    > A: Yes; the important thing is that a Rival gave them a Favor.
+
+    Thank you!
+  answers:
+    - date: 2025-08-29
+      text: C is correct. I will add the appropriate FAQ to these cards!
+- url: https://github.com/LederCards/cards/issues/149
+  title: General FAQ -  5/6 & 2/3 Adjacency
+  date: 2025-04-03
+  mark: published
+  question: |-
+    There is no community dispute that the planets on the borders of clusters 5 and 6 as well as bordering clusters 2 and 3 are adjacent. However, unfortunately folks repeatedly report confusion since there are little blobs along the borders. [This has led to many arguments like this.](https://boardgamegeek.com/thread/3489636/adjacent)
+
+    Currently, the only official source saying outright that these borders are traversable seems to be the Meeple University How to Play video. While this is fine, it's not quick and easy to cite/find when somebody demands an official ruling.
+
+    Therefore, I would recommend a general base game FAQ like so:
+
+    > The planets on the borders of clusters 5 and 6 as well as the planets bordering 
+    > clusters 2 and 3 are adjacent, unlike the other clusters with irregular borders.
+
+    Thank you!
+  answers:
+    - date: 2025-08-27
+      text: Can do!
+- url: https://github.com/LederCards/cards/issues/148
+  title: Predictive Sensor + Breaking Gate
+  date: 2025-04-03
+  mark: published
+  question: "[Predictive Sensor](https://cards.ledergames.com/card/ARCS-L15) lets its user take moves to the battle system. Can they declare any of these moves are catapult moves? If so, the Gate Wraith can potentially [Break a Gate](https://cards.ledergames.com/card/ARCS-F2203) during battle."
+  answers:
+    - date: 2025-08-15
+      text: |-
+        The intended behavior of Predictive Sensor is that the ships stop in the battle system. I'm hesitant to allow a Catapult move, because as mentioned, it requires extra adjudication that the battle has to end because there aren't pieces left. It requires a lot more logic steps than just "you can only move into the battle system."
+
+        I'll add an FAQ to clarify this.
+- url: https://github.com/LederCards/cards/issues/150
+  title: Informants - hand over Event cards or duplicates?
+  date: 2025-04-07
+  mark: published
+  question: |-
+    There was a dispute over whether the "action card of the highest number" for the Spy action on Informants can be an Event card.
+
+    [Several felt, and have previously ruled](https://discord.com/channels/476234833572397056/963112189802201108/1358905373100343418), that a "number" on the card is an absolute prerequisite for being able to swap the card.
+
+    However, due to the lack of related precedent, [others have concluded](https://discord.com/channels/476234833572397056/963112189802201108/1358909538912178449) you may give over Events if you have no other cards to give.
+
+    I'm strongly of the opinion that the latter allows Partisan a little too much Event fluidity, and that it goes against what's printed too directly to allow. However, maybe it's the intent that Partisan can trade Events throughout the full campaign.
+
+    Thanks!
+
+    EDIT: We also realized it is unclear from a technical standpoint whether you may take this action if you have two equal-value cards of higher number than any in your hand. [We have generally concluded you may choose one of the two cards to hand over,](https://discordapp.com/channels/476234833572397056/963112189802201108/1358934100718649614) but this does not seem to be very clearly supported by any particular rule of interpretation.
+
+     The other interpretation seems to be that you wouldn't be able to hand over any card. In context it appears the former is the only fair ruling to prevent Partisan from handing over its high 4 to a player who has two 6 and receiving nothing, since under the latter interpretation the Rival would not allowed to give any card, resulting in a brutal card loss for Partisan and heavily reducing the utility of the card. So the two proposed FAQ here are:
+
+    > Q: How does this action resolve if the Partisan only has an Event card in hand? 
+    > A: Event cards have no number, so they do not qualify. Partisan cannot take the action.
+
+
+    > Q: How does this action resolve if either player has multiple cards tied for the highest value in their hand?
+    > A: In a tie for value, the player may choose which tied card they hand over.
+  answers:
+    - date: 2025-09-02
+      text: |-
+        Informants cannot give away event cards. (We generally try to prevent event cards from being passed around.)
+
+        Event cards have no number, so they would be undefined in order. (It's not intuitive to arbitrarily say they are actually "zero.")
+- url: https://github.com/LederCards/cards/issues/151
+  title: FAQ - Seats & Fiefs - Remove Seat for all Replacements
+  date: 2025-04-14
+  mark: published
+  question: |-
+    It has now been made clear that the intent is for all “replace” effects targeting cities to result in the removal of a Seat, if any. In the case of Feast Day, we saw an errata preserving the Seat in that one specific instance of a city replacement, but not for others. The Discord still [frequently](https://discord.com/channels/476234833572397056/963112189802201108/1361133383068946586) gets questions about [what happens to the seat ](https://discord.com/channels/476234833572397056/963112189802201108/1360084539669745714)during a “normal” city replacement such as Cede Control or Song of Freedom.
+
+    Right now we can only cite a [previous confirmation of the effect](https://discord.com/channels/476234833572397056/963112189802201108/1283158156633051206) on Discord, which is functionally ok but not as discoverable as it ought to be. It never migrated to the Card Library. The interaction is a bit unintuitive; most people seem to assume a “flip” of city allegiance should not remove the Seat. This can be a fundamental issue for the Warden, and it’s easy to get it wrong since the correct ruling already depends on an errata.
+
+    Therefore I propose an FAQ for Seats and Fiefs:
+
+    > Q: Since the errata version of the card removes a Seat when its city is removed, what happens if a Seat city is replaced through Cede Control in a Summit, Song of Freedom, or another effect?
+    > 
+    > A: The seat is removed because “replace” includes “Remove” (base rules p. 22). Feast Day is the only exception to this rule because it specifically preserves the Seat upon replacement.
+
+    Thank you!
+  answers:
+    - date: 2025-09-03
+      text: Sure, it's reasonable to add an FAQ.
+- url: https://github.com/LederCards/cards/issues/153
+  title: Errata - “Leftmost” rather than “rightmost” city placement
+  date: 2025-04-15
+  mark: published
+  question: |-
+    The rulebook appears to contain a small error on p. 22 which has not yet been errata’d:
+
+    > "Pieces that you place and return come from and go to their original supply by default except for cities: cities come from and go to the rightmost empty city slot on their original player board."
+
+    As worded, it seems someone would place cities via replacement from the “rightmost empty slot,” which does not make sense and is not right. There is not really a dispute here, but it seems a good target for an errata as it has [caused recent confusion](https://boardgamegeek.com/thread/3496492/pieces-and-piece-limits-rulebook-error). The Build rules correctly describe city placement, but that doesn’t cover replacement. Seems it can be reworded as:
+
+    > "Pieces that you place and return come from and go to their original supply by default except for cities: cities come from the leftmost occupied city slot on their original player board, and go to the rightmost empty city slot."
+
+    Thanks!
+  answers:
+    - date: 2025-08-15
+      text: Good catch! I'll errata this.
+    - date: 2025-09-05
+      text: Added to production file.
+- url: https://github.com/LederCards/cards/issues/157
+  title: Arbiter - Trophy/Captive FAQ should be errata
+  date: 2025-04-21
+  mark: published
+  question: |-
+    The Arbiter has received this FAQ:
+
+    > Q: Do resource slots limit the number of Captives or Trophies I can give?
+    > A: No, the limit of resource slots refers only to giving resources
+
+    However, the FAQ seems to plainly contradict the grammar of the card text.
+
+    > At the start of scoring, you may give any number of your Trophies, Captives, and resources to Rivals, up to their number of empty resource slots. Pieces Loyal to that Rival return to their supply.
+
+    The sentence would normally be best understood by omitting the intervening list: 
+
+    >  At the start of scoring, you may give any number of your **[various assets]** to Rivals, up to their number of empty resource slots.
+
+    This would naturally turn on the placement of the comma after "to Rivals," which itself is after the list of assets the card can give over. Thus, "up to their number of empty resource slots" seems to modify the entire list of things you can give. So RAW, the slot limit would apply to Trophies and Captives as well as resources.
+
+    Indeed, interpreting the "empty slots" clause as a modifier to "resources" alone would seem to exclude Captives/Trophies from being given "to Rivals," since both "resources" and "to Rivals" comprise the same clause. But that would be nonsensical. You would need this sentence structure for that to work:
+
+    >  At the start of scoring, you may give any number of your Trophies, Captives, and resources, **up to their number of empty resource slots, to Rivals**. Pieces Loyal to that Rival return to their supply.
+
+    Because I find the FAQ ruling's construction to be a clear contradiction, I don't think the FAQ is enough to prevent confusion over the intended effect for future printings. I also don't think the above rewrite is the actual clearest way to do this.
+
+    Therefore, I would respectfully suggest the following errata:
+
+    > At the start of scoring, you may give to Rivals any resources up to their number of empty resource slots, and any number of your Trophies and Captives. Pieces Loyal to that Rival return to their supply.
+
+    Thank you!
+  answers:
+    - date: 2025-08-29
+      text: Yes, I think that's reasonable. I'll add it!
+- url: https://github.com/LederCards/cards/issues/159
+  title: Bunkers are built like buildings - Errata or FAQ
+  date: 2025-04-30
+  mark: published
+  question: |-
+    Right now, we are still seeing a lot of confusion regarding what mode of building controls when Survivalist builds Bunkers. [Here is a good example of the confusion playing out.](https://boardgamegeek.com/thread/3402730/article/45725111#45725111)
+
+    The issue is that Bunkers aren’t called out to be built “like” anything else, so it’s not perfectly clear that they should be built where you have Loyal presence, like buildings, but not in slots.  If they were built precisely like buildings, they would go in slots, but there is only nonbinding reminder text saying they don’t.
+
+    I think the best action would be an errata rewriting Building Bunkers to explicitly define them as buildings that cannot be raided and that do not fill slots. “On planets, you may build Bunkers, buildings that cannot be raided and that do not fill a building slot, max 1 per planet.”  But if an errata isn’t desired, it could be simply:
+
+    Q: Can I build a Bunker on any planet?
+    A: No, you build them like buildings, meaning you need 1 loyal piece at the planet.
+
+
+    Thank you!
+  answers:
+    - date: 2025-08-29
+      text: |-
+        I think an errata to Building Bunkers for clarity is fine. (Bunkers, the endless problem child. 😆) There really isn't much space, but it could be:
+
+        > You can **build** Bunkers on planets, max 1 per planet, in systems with Loyal pieces if you also scrap 1 agent from your supply.
+
+        Anything related to Bunker interactions from enemies can go on the Bunkers card, which I think is fine as-is.
+- url: https://github.com/LederCards/cards/issues/160
+  title: Hegemon Setup - scrap from supply
+  date: 2025-05-05
+  mark: published
+  question: It is widely agreed that [Hegemon’s act 2 setup](https://cards.ledergames.com/card/ARCS-F1001A?q=heg0) instruction to scrap any 4 Loyal ships allows scrapping ships in supply rather than just on the map. However, [this has never been directly clarified](https://boardgamegeek.com/thread/3320250/hegemon-act-2-setup), and it contrasts against the clearer wording for Blight Speaker setup. It would help to have a simple FAQ on this, and I would definitely gently recommend updating the language for future printings. Thanks!!
+  answers:
+    - date: 2025-08-15
+      text: Will do! Unclear whether I'll be able to fit any clearer wording on the card, but I will at least add an FAQ entry.
+- url: https://github.com/LederCards/cards/issues/161
+  title: "Peace Accords: Unilateral? Control Required?"
+  date: 2025-05-08
+  mark: published
+  question: |-
+    It recently [arose that we’re not sure](https://discord.com/channels/476234833572397056/963112189802201108/1370130727668154509) if the following are true regarding Peace Accords:
+
+    1. 1 player who controls at least 2 systems in a cluster can Broker Peace without consent. The plural “Players” and the fact that Negotiation actions apparently always both affect a Rival and require consent (p. 17) might mean this action can’t be done unilaterally.
+    2. The same 1 player who controls 2 systems can Broker Peace with the consent of solely players who do not control any systems in the cluster. “Players who control” could perhaps be requiring 1 system’s worth of control as a mandatory gate to entry into the bargain for each consenting player.
+
+    I personally feel 1 is false (no unilateral Peace) and 2 is true (Peace without control is ok). But this card is a head scratcher, so it would simply be good to get it all spelled out. Thank you!
+  answers:
+    - date: 2025-08-28
+      text: Unilateral Peace is possible. I'll add an FAQ!
+- url: https://github.com/LederCards/cards/issues/162
+  title: Tool Priests - Building checks
+  date: 2025-05-30
+  mark: ruling
+  note: A player who controls a system controls the cities on a Flagship there, for Tool-Priests and other control checks.
+  question: |-
+    It’s [unclear whether you control](https://discord.com/channels/476234833572397056/963112178880245780/1377952501432586280)  Upgrades and Armor as if they were the contents of your system for the purposes of Tool Priests and other control-based Building Checks.
+
+    Personally I think it’s rather clear as written that they should count, since it’s a very short hop from them as “in your system” to concluding you control them. It would become very confusing to distinguish from cases like Gate Ports and say these interactions are void, since these cards only implicitly reference “the map” in a circular or meta sense. (The piece is already only quasi-on the map due to Building checks, so controlling it would seem to be just a parcel of that check.)
+
+    A ruling on this card would intersect with the open [issue #129 on whether Steward Act III needs to control Outlaw Flagship cities.](https://github.com/LederCards/cards/issues/129)
+
+    Thank you!
+  answers:
+    - date: 2025-08-27
+      text: Yes, you control the contents of the system, including cities on a Flagship.
+    - date: 2025-08-29
+      text: This is probably reasonable as a general FAQ.
+    - date: 2025-09-05
+      text: Alright, it's ready for the FAQ.
+- url: https://github.com/LederCards/cards/issues/166
+  title: can Pluralistic Faith be kept and not scrapped in Act 2?
+  date: 2025-06-08
+  mark: published
+  question: |-
+    Someone raised a question https://boardgamegeek.com/thread/3524547/campaign-question-when-playing-the-believer-in-act
+    TL;DR Because in Act 2 [Pluralistic Faith](https://cards.ledergames.com/card/ARCS-F814) is scrapped, there is technically no more rule that says what ambition you can declare with Faith cards, even though all players intuitively arrive at the intention, which is that Pluralistic Faith still applies.
+
+    So I wonder is the easiest solution just to errata [Believer Act 2 Setup](https://cards.ledergames.com/card/ARCS-F820A) and just not scrap Pluralistic Faith? Then we can say that [Doctrinal Faith](https://cards.ledergames.com/card/ARCS-F823) is higher than Pluralistic Faith in hierarchy and limits which ambitions can be declared.
+
+    An alternative is to errata **Doctrinal Faith**, [Repressed Faith](https://cards.ledergames.com/card/ARCS-F828), and [Dominant Faith](https://cards.ledergames.com/card/ARCS-F830) and add the line about declaring ambition to it. Which is not ideal.
+
+    We can perhaps also just not deal with it since most players intuit the intention
+  answers:
+    - date: 2025-08-27
+      text: This is a tricky one, but I think I agree that the simplest solution to this technical problem is just removing the scrap and adding a note about overrides.
+- url: https://github.com/LederCards/cards/issues/165
+  title: Sprinter Drives and Imperial Ships
+  date: 2025-06-08
+  mark: published
+  question: |-
+    Sprinter Drives only grants its bonus move to "fresh Loyal ships." This has usually been ruled to exclude Imperial ships, similarly to the  "like they are Loyal" line of rulings.
+
+    However, some prominent and reasonable folks recently[ raised some dispute](https://discord.com/channels/476234833572397056/963112189802201108/1379545805035274350) over this, arguing that Command the Imperial Fleet entitles you to move the Imperials as "escorts" any time you could move Loyal ships. They also believed there might be an exception for ships that had not yet moved and were being picked up by Sprinter Drives, more or less.
+
+    Ultimately, the discussion [seemingly resolved](https://discord.com/channels/476234833572397056/963112189802201108/1379553066692644885) in recognition of the concept that Imperials aren't "escorted"; rather, they need to have a "move" opportunity extended to them, and Sprinter Drives is just too narrow to do that. However, clarification would be appreciated, as the question has come up before.  Proposed FAQ:
+
+    > Q: Can I move Imperial ships with the second move?
+    > A: No, only ships that are both fresh and Loyal, and that just moved, may take the second move.
+
+    Thank you!
+  answers:
+    - date: 2025-08-15
+      text: Yup, this is sensible! I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/167
+  title: Disgrace trigger on hit or on declaring defender
+  date: 2025-06-16
+  mark: published
+  question: |-
+    [Disgrace](https://cards.ledergames.com/card/ARCS-F218) says
+    > **Disgrace.** If you harm a Free building, scrap this title
+
+    Does this mean when you actually hitting a free building, or when you declare the Free States as a defender? The former works like outrage & [Empathy for All](https://cards.ledergames.com/card/ARCS-F1409) (can technically avoid in battle), the latter like [Feudal Law](https://cards.ledergames.com/card/ARCS-F1610) (checks when you declare the battle before rolling any dice)
+
+    Related
+    - https://github.com/LederCards/cards/issues/52
+    - https://github.com/LederCards/cards/issues/92
+    - This is also related to a lot of debate relating to harming player vs harming their pieces.
+  answers:
+    - date: 2025-09-03
+      text: |-
+        I think the way I'd like to square all these circles is to more tightly define a "consequence" step for harm in battle, which essentially overlaps the Provoke Outrage step. It would look like this:
+
+        > Step 1. Choose Battle System.
+        > Step 2. Choose Defender.
+        > Step 3. Collect Dice.
+        > Step 4. Roll Dice.
+        > Step 5. Resolve Hits.
+        > Step 6. **Resolve Harm Consequences.** (This includes Provoke Outrage / Ransack the Court from destroying cities. It also includes harm-triggered consequences from Empathy for All, etc.)
+        > Step 7. Resolve Raids.
+
+        In practice, this would look like a rule addition to the campaign rulebook in the harm definition that says something like:
+        > Some cards trigger effects when a player causes harm. In battles, resolve these at the same time as you resolve the outcomes from destroying a city—after resolving hits but before resolving raids.
+
+        Thoughts?
+    - date: 2025-09-03
+      text: Harm includes choosing someone as defender in battle.
+    - date: 2025-09-05
+      text: |-
+        Okay, I've snuck in a line on the Blighted Reach rulebook, page 27:
+
+        > In battle, resolve harm penalties after hits but before raids.
+
+        This is unfortunately all that there's space for.
+
+        I will also add FAQs to Feudal Law, Empathy for All, and Member of the Commonwealth to clarify the timing and to say that simply declaring someone as defender constitutes harm. I think that's probably the better place for the clarification than laying it out in the rules, since it really only applies to those cards.
+- url: https://github.com/LederCards/cards/issues/168
+  title: FAQ - Shuffling Armistice into deck from Court Row at Intermission
+  date: 2025-06-30
+  mark: published
+  question: |-
+    It has been ruled by the community many times that, in the absence of any contrary rule, an Armistice left in the Court going into Act 2 Intermission will be swept into the deck for Act 3. Nonetheless, it is [still](https://discord.com/channels/476234833572397056/963112189802201108/1369760863321591911) a common [question.](https://boardgamegeek.com/thread/3535261/armistice-f2-founder-getting-returned-to-the-court) Therefore, I propose the following FAQ:
+
+    > Q: What happens if a copy of Armistice remains in the Court going into Act 2 Intermission?
+    > A: Shuffle each copy into the Court deck, regardless of whether it is an attached card or not. It will still return to the law booklet if secured in Act III.
+
+    Thank you!
+  answers:
+    - date: 2025-09-03
+      text: Ha, yeah that's an interesting behavior! I think it's fine—I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/170
+  title: FAQ - Gaining with Green Vault and Arsenal Keepers
+  date: 2025-07-06
+  mark: published
+  question: |-
+    It’s widely agreed in the community that Arsenal Keepers and Green Vault allow you to put the Weapon/Material/Fuel in your Arsenal Keepers/Captives when you tax for them. However, the cards only mention “take” as the trigger for placing assets in those areas. They do not specifically include “gain.” Most of us have decided “gain” is a special case of “take,” solving the issue, but that hasn’t [stopped the question from repeatedly arising](https://boardgamegeek.com/thread/3538223/article/46299489#46299489). The answer seems uncontroversial, but the query has hampered gameplay. Therefore, I propose an FAQ:
+
+    Q: May I place [resource] in [Arsenal Keepers/Captives] when I gain it from the supply, like with taxing?
+    A: Yes. “Gain” is just a type of “take.”
+  answers:
+    - date: 2025-08-27
+      text: |-
+        Per the Glossary:
+        > **Take:** Add the specified piece to your play area.
+
+        Definitionally, this includes "gain," so "gain is indeed just a type of "take." I'll add an FAQ!
+
+        And yes, "give" and "take" are equivalents to each other—when someone gives something to you, you take it. I'll rewrite the "take or are given" part of the rearrange rules to prevent this confusion.
+- url: https://github.com/LederCards/cards/issues/173
+  title: Is Unstable Seeker crisis effect a catapult move?
+  date: 2025-07-17
+  mark: published
+  question: |-
+    [Unstable Seeker](https://cards.ledergames.com/card/ARCS-F509?q=&d=images&s=name&b=asc&p=0) crisis effect says
+
+    > moves their Loyal ships from planets of the rolled symbol to the gate in the rolled cluster
+
+    If these moves involve moving from a planet from a cluster to the gate of another cluster, (asked in the related question
+    - https://github.com/LederCards/cards/issues/172
+
+    then a question arises, i.e. what is the nature of this move?
+
+    1. **Catapult move.** Since Seeker lets you catapult move, it seems intuitive that this should also be a catapult move? But then it means the affected player has choices on the path taken to reach the the destination gate. It would seem to contradict with the general principle of not involving player decision in crisis.
+    2. Another argument is that it is not a catapult move but still a series of move, so it is never stopped midway by Blight or blockades, but would trigger Gate Ports on the way. Still, this involves a choice of path.
+    3. **Teleport.** Another argument is that it is just a teleportation like [Song of Banner](https://cards.ledergames.com/card/ARCS-F1004), then it doesn't matter what is the path, and it won't trigger the Gate Ports on the way, only the Gate Port at the destination gate.
+
+    Also, if some of the gates are collapsed by Gate Wraith, then those ships can arrive at Twisted Passage. Do they keep going or just stop there?
+  answers:
+    - date: 2025-10-09
+      text: It's meant just to be a teleport—otherwise, as mentioned, there's potentially an insane number of decisions and effects of the Crisis. Gate Ports would not trigger. Sorry, poor wording! I will add errata.
+- url: https://github.com/LederCards/cards/issues/174
+  title: Flagship Upgrades/Armor in a Terror Strike Crisis
+  date: 2025-07-23
+  mark: published
+  question: |-
+    Does a [Terror Strike](https://discordapp.com/channels/476234833572397056/963112189802201108/1397589556433518753) Crisis destroy Upgrades and Armor on Flagships at planets matching players' outrage types? 
+
+    It's unclear if they are "pieces at planets" for these purposes. Arguably, the Upgrades/Armor could not have been treated as "in your Flagship's system," and therefore "pieces at planets" until the Building Checks errata expanded coverage from Lore to "all cards." Whether or not the errata matters here, the question of destruction is important.
+
+    [This Pathfinder issue is closely related.](https://github.com/LederCards/cards/issues/81)
+
+    [Turmoilbyrd's inclination is that it does destroy them](https://discordapp.com/channels/476234833572397056/963112189802201108/1397628267283878088), and I tend to agree. However, I'm concerned about how close this gets to contradicting the preexisting Pathfinder FAQ, so I'd hope that the FAQ could explain the rationale.
+
+    Here's the rationale I offered supporting a distinction between the two:
+
+    > Uncovering Clues fires generally when your Flagship is "at a planet," but separately gets its bonus from buildings "there" meaning "on the planet." 
+    > 
+    > With Terror strike, the only call is for pieces "at the planet."
+    > 
+    > "at" vs. "on" - clearly the flagship itself isn't "on" the planet, so "at" may mean something different - just pieces occupying the planet's system.
+    > 
+
+    I don't know if I'm on the money with that, but maybe it helps.
+
+    Thank you!
+  answers:
+    - date: 2025-08-28
+      text: Yes, it should destroy Upgrades and Armor. The Flagship and thus its Upgrades/Armor are at the planet.
+- url: https://github.com/LederCards/cards/issues/176
+  title: Do Merchant League, Arsenal Keepers and the Imperial Trust have slots + trigger rearrange?
+  date: 2025-07-29
+  mark: ruling
+  note: Taking a resource in any way lets the taker rearrange their slots, even when it goes to the Imperial Trust, Merchant League or Arsenal Keepers.
+  question: |-
+    It's a bit [hard to tell](https://discordapp.com/channels/476234833572397056/963112189802201108/1393399447521853572) if these pieces that hold frozen resources have "resource slots."  It was much clearer for cards like Well of Empathy. By extension, i[t's not so clear whether taking](https://discordapp.com/channels/476234833572397056/963112189802201108/1393433317486886952) a resource into them (The Trust, Merchant League, Arsenal Keepers) triggers an opportunity to rearrange resources. Of course, you can't rearrange onto them, but maybe you've taken/gained resources, allowing you to shuffle your normally-held resources.
+
+    With the Trust, this would mean First Regent [gets a chance to rearrange](https://discordapp.com/channels/476234833572397056/963112189802201108/1393316044122099894) with every Demand.
+
+    It also might be helpful to address whether Green Vault causes the Captives box to contain "slots" for resources frozen there, thus also triggering rearrange. This seems like an easier "no," but there is room for interpretation.
+
+    Thank you!
+  answers:
+    - date: 2025-08-28
+      text: I am limited in expressing the timing window of resource rearrangement by the severely packed page layout. The intended rearrange window is when you take a resource in any way—it's certainly possible that "To do this," should be reworded as "At this time,"
+    - date: 2025-09-05
+      text: Errata added to production file and ready for general FAQ.
+- url: https://github.com/LederCards/cards/issues/178
+  title: Unstable Seeker & Sprinter Drive interaction
+  date: 2025-07-31
+  mark: published
+  question: |-
+    RAw, it would seem that Unstable Seeker can trigger Sprinter Drive. This is another thing that introduces decision in the crisis step. Any thoughts?
+
+    related
+
+    - https://github.com/LederCards/cards/issues/172
+  answers:
+    - date: 2025-10-09
+      text: Unstable Seeker should be phrased as a teleport, so this interaction would not happen.
+    - date: 2025-10-10
+      text: Done!
+- url: https://github.com/LederCards/cards/issues/179
+  title: Golem Worship and returned Golems
+  date: 2025-08-07
+  mark: published
+  question: |-
+    Golem Worship Crisis can force affected players to discard resources if the returned city covers a resource slot. This can include discarding Golems to another player’s open slot or the Golem Hearth. 
+
+    If  a player early in turn order positions a discarded Golem with a player later in order, it’s possible to change that player from one with “no Golems” to “any Golems.” [This raises the question of whether ](https://discord.com/channels/476234833572397056/963112189802201108/1402660399010025474)the new Golem-haver has to resolve the city-return effect.
+
+    Some have concluded the effect hits each player as long as they have a Golem when turn order comes to them. Others concluded the targets are locked in at the start of the Crisis effect.
+
+    I lean slightly toward the former due to it being more intuitive and immediate. But both perspectives make some sense.
+
+    Thanks!
+  answers:
+    - date: 2025-08-15
+      text: I think it's more thematically coherent and less strategically silly to check who has Golems at the start of the Crisis. I'll add an FAQ.
+- url: https://github.com/LederCards/cards/issues/180
+  title: FAQ - Feastbringer's Generous is a mandatory cost for all declares
+  date: 2025-08-08
+  mark: published
+  question: |-
+    It has been asked in the Discord [at least a dozen times](https://discord.com/channels/476234833572397056/963112189802201108/1403476010141356122) whether Feastbringer can declare when it has no Guild Cards, including whether Populist Demands is an exception. This is universally agreed to be a "no," but folks are not coming to that conclusion on their own, partially because Generous has an unusual "cost" wording without a rigid rulebook carve-out. Therefore, an FAQ on Feastbringer would help:
+
+    > Q: Can I declare without giving away a Guild card if I have none, or if I'm using Populist Demands?
+    > A: No. Giving away a Guild is a mandatory cost for all declares.
+
+    Thank you!
+  answers:
+    - date: 2025-08-27
+      text: Agreed!
+- url: https://github.com/LederCards/cards/issues/182
+  title: Vow of Survival ignores city bonus
+  date: 2025-08-19
+  mark: published
+  question: the consensus is that [Vow of Survival](https://cards.ledergames.com/card/ARCS-F1802) ignores city bonus, but it may not be obvious to some players. Should be pretty easy to add it as a FAQ
+  answers:
+    - date: 2025-08-27
+      text: Correct. I'll add one!
+- url: https://github.com/LederCards/cards/issues/183
+  title: Faithful Disciple + Liaison
+  date: 2025-08-24
+  mark: published
+  question: |-
+    There is a debate on whether the extra pip added by [Faithful Disciple](https://cards.ledergames.com/card/ARCS-F802) can trigger Liaison cards.
+
+    Example:
+    1. Play a faithful card face down as copy
+    2. In prelude, use a relic to secure Populist Demand and declare an ambition you are currently winning. Faithful Disciple gives you an extra pip. (We know this works because of this ruling: https://github.com/LederCards/cards/issues/114)
+    3. Use the pip on the card to influence. This triggers Psionic Liaison.
+    4. Use the extra pip generated by the Disciple.
+
+    Question is does this extra pip also trigger Psionic Liaison?
+  answers:
+    - date: 2025-08-27
+      text: |-
+        Broadly, Liaisons and other "When you copy/pivot to **action**" constructions are all meant to trigger when you play a card in a specific way (i.e. Copy), and the pip gained from that card is directly used to take a specific action (i.e. influence).
+
+        I made the Faithful Disciples ruling because its construction is a little looser: "When you play a Faithful action card **and** declare an ambition..." and because it's much harder to declare ambitions in indirect ways than it is to take extra actions, so there's less risk of insane combo generation.
+    - date: 2025-08-28
+      text: No. The pip in this case is generated by Faithful Disciple, not the Copy itself. The comparison here to Faithful Disciples is to point out that the construction is different and broader.
+- url: https://github.com/LederCards/cards/issues/184
+  title: Admiral only advances through declared Ambitions
+  date: 2025-08-26
+  mark: published
+  question: |-
+    [Many, many people](https://discord.com/channels/476234833572397056/963112189802201108/1409940613612437676) have wondered if the omission of "declared" from the Admiral Act I objective means the Admiral may advance from someone placing Imperial ships while it has the highest value for an undeclared ambition. Overwhelming consensus has been that it cannot. Therefore, I propose an FAQ:
+
+    > Q: Does the Admiral advance for Prove Yourself as a New Admiral if someone places Imperial ships while it has the highest value for an undeclared ambition?
+    > A: No, no one is "winning" an undeclared ambition.
+
+    Thank you!
+  answers:
+    - date: 2025-08-27
+      text: Yup, this is perfect. Thanks!
+- url: https://github.com/LederCards/cards/issues/185
+  title: Empire Falls has a Decided Council loophole
+  date: 2025-09-01
+  mark: ruling
+  note: Empire Falls' When Secured should use its Loyal agents to influence, so none can go on a Decided Council.
+  question: |-
+    As previously discussed,
+    - https://github.com/LederCards/cards/issues/85
+    [Armistice](https://cards.ledergames.com/card/ARCS-F216) has the issue that it "places" agents, bypassing the "cannot influence" ban of [Decided Council](https://cards.ledergames.com/card/ARCS-AID01B).
+    (Although the proposed errata in this issue didn't actually get implemented)
+
+    I realized the same issue exists for [Empire Falls](https://cards.ledergames.com/card/ARCS-F109)
+    > You may take any Loyal agents from here and place them on other Court cards
+  answers:
+    - date: 2025-09-03
+      text: |-
+        Yup, fair.
+        > You may take any Loyal agents from here and use them to influence.
+- url: https://github.com/LederCards/cards/issues/186
+  title: Keeper's Trust interaction with Shipping/Mining Interest
+  date: 2025-09-03
+  mark: ruling
+  note: One Mining or Shipping Interest can steal all of a Rival's matching resources before Keeper's Trust applies; he also leans toward raids stealing all at once.
+  question: |-
+    Suppose I'm using Shipping/Mining Interest to steal resources from a Rival who has Keeper's Trust. 
+
+    Keeper is declared, there are no indicated resources left on supply, and when I trigger the action, I don't own any of the indicated resource. 
+
+    Can I steal all of my Rival's indicated resources, or can I only steal one unit, after which Keeper's Trust prevents me from stealing more? 
+
+    In other words, **what I'm asking is whether the effect of Shipping/Mining Interest is a single unbroken action**, or if it constitutes several sequential and discrete "stealing" actions. 
+
+    (Using Shipping Interest as the example, it says, "Prelude: You may discard this to gain Fuel up to your number of empty resource slots. If the Fuel supply empties, steal the Fuel instead". Is this entire thing a single unbroken instantaneous action?) 
+
+    It would be great if this can be addressed officially and added to the FAQ for the Keeper's Trust card.
+
+    PS.: This question is something I found [on Reddit](https://www.reddit.com/r/Arcs/comments/1n7jxm3/shipping_interest_vs_keepers_trust/), so maybe it would be a good idea to also answer it there.
+  answers:
+    - date: 2025-09-04
+      text: The intention is you can mass-steal before Keeper's Trust kicks in. This actually leads me to consider removing the "one at a time" language from the raiding rule to make it comport with the logic of hits allocation. Frankly, I don't remember why I introduced that language originally—likely just for learnability.
+    - date: 2025-09-04
+      text: "I feel like this might be overthinking things: terms like \"hit\" are defined with a singular but resolve simultaneously. Likewise, \"Capture\" is defined singularly but it would be silly to argue that each agent is captured individually off a card you secure. This is why I'm inclined to just remove the \"one at a time\" text from the raid definition so it falls in line with the more intuitive reading of other terminology."
+- url: https://github.com/LederCards/cards/issues/188
+  title: Reconcile with the Outraged - requires an open resource slot?
+  date: 2025-09-15
+  mark: published
+  question: |-
+    Usually in my understanding, giving someone a resource does not require them to have an open resource slot. They can just re-arrange and choose whether to hold the newly taken resource
+
+    But it was pointed out that [Reconcile with the Outraged](https://cards.ledergames.com/card/ARCS-F1411) has the following italic text:
+
+    > *The Rival must be able to hold the Psionic.*
+
+    Is this an outdated reference? I can see it be removed if it creates more confusion than is helpful.
+  answers:
+    - date: 2025-10-09
+      text: Hm, fair point. I don't think the text is actually needed.
+- url: https://github.com/buriedgiantstudios/cards/issues/18
+  title: Imperial Sponsor FAQ is wrong
+  date: 2025-10-20
+  mark: published
+  question: |-
+    The FAQ of imperial Sponsor says
+
+    > Q: Does the Sponsored token return somewhere when the Sponsored ambition is declared?
+    > A: No. It remains on its current ambition.
+
+    That contradicts the card text itself.
+
+    I don't remember what was the discussion/issue that led to this FAQ (can look up the version history)
+  answers:
+    - date: 2026-03-04
+      text: Yeah, this should say when it's *scored*, not *declared*. I've fixed it.
+- url: https://github.com/buriedgiantstudios/cards/issues/9
+  title: Errata on Breaking Gates & Passages clashes with Gate Wraith setup
+  date: 2025-12-20
+  mark: ruling
+  note: The Gate Wraith's setup returns the buildings in the chosen gate and moves its ships and tokens to the Twisted Passage.
+  question: |-
+    The setup card of the Gate Wraith instructs its player to resolve step 3 of _Breaking Gates & Passages_. This used to be the step that moves everything from the gate into the Twisted Passage, except for buildings, which were destroyed.
+
+    With the errata on _Breaking Gates & Passages_, step 3 now only does the building destruction while the movement of ships and tokens is in step 2. Either the setup card needs to get an errata to list both steps 2 and 3 (adding confusing instructions that don't apply during setup), or the setup card needs to list the desired effects explicitly, or the errata on _Breaking Gates & Passages_ should be adapted once again.
+  answers:
+    - date: 2026-01-23
+      text: 'Step 3 of the setup card should read: "Collect the 6 Passage tokens. Place one on any gate, return any buildings there, and place ships there onto the map center."'
+    - date: 2026-01-23
+      text: |-
+        Correct. I'm going to have to mangle the card layout a bit to make space, but here's a better version that will leave less room for confusion:
+        > 3. Collect the 6 Passage tokens. Place one on any gate. Return any buildings in that gate. Place any ships and tokens in that gate into the map center.
+        > 4. Roll the event die and place it in the map center.
+- url: https://github.com/buriedgiantstudios/rules/pull/8
+  title: Fix name of Glossary entry for "Discard"
+  date: 2026-02-10
+  mark: none
+  question: ""
+  answers:
+    - date: 2026-02-11
+      text: Thank you! Integrated this fix into some other glossary fixes.
+- url: https://github.com/buriedgiantstudios/rules/issues/13
+  title: Make text selectable on mobile
+  date: 2026-02-21
+  mark: none
+  question: On mobile Safari, it isn’t possible to highlight and copy text from the rules
+  answers:
+    - date: 2026-12-16
+      text: Issue confirmed! Punting this over to seiryia.
+- url: https://github.com/buriedgiantstudios/cards/pull/193
+  title: Fix typo
+  date: 2026-03-02
+  mark: none
+  question: ""
+  answers:
+    - date: 2026-10-28
+      text: Thank you!
+- url: https://github.com/buriedgiantstudios/cards/pull/194
+  title: Update errata link for Navy Reprisal card
+  date: 2026-03-16
+  mark: none
+  question: The old link didn't work for me. I've added the link to the buried giant shop that seems to work
+  answers:
+    - date: 2026-10-28
+      text: Thank you!
+- url: https://github.com/buriedgiantstudios/cards/issues/206
+  title: Ancient Binding image is too low resolution
+  date: 2026-11-01
+  mark: none
+  question: |-
+    Ancient Binding (`content/card-images/oath/en-US/Ancient Binding.png`) is corrupt. It's got rounded transparent edges, and it's lower res than the rest of the cards. Here's Bog.png for comparison's sake. Bog.png is typical of the rest of the denizens. 
+
+    ```
+    Ancient Binding.png 325x508
+    Bog.png             381x596
+    ```
+
+    <img width="325" height="508" alt="Image" src="https://github.com/user-attachments/assets/d48afc9c-1b94-477a-9f70-0fe03e017f0d" />
+
+    <img width="381" height="596" alt="Image" src="https://github.com/user-attachments/assets/e7fad98e-d54a-4dcb-8032-bfdd34123400" />
+  answers:
+    - date: 2026-12-16
+      text: Thank you! This will go out in the next update.
+- url: https://github.com/buriedgiantstudios/cards/issues/219
+  title: Oath NF - Bandit Crown, cards with multiple rulers and consent from persistent powers
+  date: 2026-11-15
+  mark: none
+  question: |-
+    From this Discord post: https://discord.com/channels/1459242411325919317/1568779751458607144/1568781263723167807
+
+    When a player uses the Bandit Crown to "act as if they ruled", do the cards at bandit sites have two rulers at that moment? Or does only the player rule and the bandits do not?
+
+    This matters for a few different things:
+    1. A single battle plan can be used by both the Crown-holder and the bandits if they both "rule" that card.
+    2. If bandits always rule their cards, then Bandit Forest's effect cannot be lifted by Bandit Crown
+    3. Bandits will continue to enforce persistent effects like Toll Roads and Curfew on the Crown-holder. This is extra strange, because per [9.6 Persistent Powers](https://rules.buriedgiant.com/?product=oathnf&locale=en-US&printing=p1#9.6-persistent-powers), the Crown-holder can "give consent to enemies to let them ignore persistent powers you rule", so they could lift the restriction for everyone but themselves.
+  answers:
+    - date: 2026-12-16
+      text: When using these cards, rule should temporarily transfer to the holder of the Bandit Crown. Sites in general should never ruled by multiple entities at once.
+- url: https://github.com/buriedgiantstudios/cards/issues/215
+  title: Oath NF - Giant's Path does not work rules-as-written
+  date: 2026-11-15
+  mark: none
+  question: |-
+    The intention of Giant's Path is clear: pay a secret and then move both Giant's Path and your pawn to a different site.
+
+    However, Giant's Path is locked, which means it is not allowed to move. Is there a way to resolve this conflict?
+  answers:
+    - date: 2026-12-15
+      text: Since this is a very specific case, it's likely more reasonable to just note on the card itself that it ignores the locked restriction, rather than creating a general-purpose carve-out in the core rules.
+- url: https://github.com/buriedgiantstudios/cards/issues/221
+  title: Oath NF - What counts as meeting a requirement in Imperial Tactics?
+  date: 2026-11-15
+  mark: none
+  question: |-
+    Some remaining ambiguities from this Discord post: https://discord.com/channels/1459242411325919317/1566013163609129050/1566013163609129050
+
+    We know that "holding the Darkest Secret" and "holding the People's Favor" are requirements that can be fulfilled using Imperial Tactics.
+
+    But what about these other things?
+
+    1. Number of cards of a suit: For example, Nature Worship modifies red dice based on how many beasts you rule. Can allies "contribute" suits they rule? I think no here, as it doesn't seem to be a "requirement".
+    2. Wild Mounts - Can an ally contribute a "beast card you rule" for the end-of-battle discard?
+    3. Pawn at a site (Towering Rampart) - If a Raid defender is not on the Towering Rampart's site, but the Chancellor is, can the Chancellor meet the requirement of "your pawn is at this site"?
+  answers:
+    - date: 2026-12-16
+      text: buriedgiantstudios/rules#1 and buriedgiantstudios/rules#2 are not requirements—which I would strictly define as the use of "if" to enable/disable a battle plan power—so they cannot be shared. buriedgiantstudios/rules#3 does use an "if" to enable the plan, but the intention here is the card only applies to a raid against the pawn at the Towering Rampart, so I will errata this.
+- url: https://github.com/buriedgiantstudios/cards/issues/216
+  title: Oath NF - Does Hospital do anything for a defending Citizen?
+  date: 2026-11-15
+  mark: none
+  question: |-
+    From Discord post: https://discord.com/channels/1459242411325919317/1565986903927300096/1565986903927300096
+
+    The power only works "if you still rule it" at the end of the Campaign. Per the Seal of the Empire, a Citizen only rules the Hospital when it is their turn.
+
+    Does that mean that Hospital is useless for a defending Citizen, because it isn't that Citizen's turn and they therefore don't rule Hospital? Does this even apply to the Chancellor, in the case that a Citizen is attacking them?
+  answers:
+    - date: 2026-12-15
+      text: No, it should benefit Citizens as normal. I've added errata for this.
+- url: https://github.com/buriedgiantstudios/cards/issues/217
+  title: Oath NF - Using Vow of Union to empty a site can lead to Campaign targeting oddities
+  date: 2026-11-15
+  mark: none
+  question: |-
+    Discussion from Discord post: https://discord.com/channels/1459242411325919317/1559441231938068581/1559441231938068581
+
+    To sum up the discussion, Vow of Union happens before an attacker selects their targets and bandits don't refill until the end of an action. So if a potential defender evacuates a site using the Vow, the attacker is now in an unexpected state where they cannot target the site even if they wanted to.
+
+    If there are enemy pawns at the site, they could switch to targeting them. But do they *have* to target an enemy pawn there, since they've initiated a Campaign?
+
+    Alternatively, if there's no enemies, does the Campaign just fizzle because there are no valid targets? Does the attacker still spend their 2 Supply?
+  answers:
+    - date: 2026-12-15
+      text: Vow of Union should follow the normal rules for the minor action that allows you to place warbands on sites and remove them from sites—in other words, you cannot remove the last warband of yours from a site. As a result, you cannot force a campaign to fizzle. The relevant FAQ is now on the site.
+- url: https://github.com/buriedgiantstudios/cards/issues/213
+  title: Oath NF - Does Vow of Union use an exclusive or inclusive 'or'?
+  date: 2026-11-15
+  mark: none
+  question: |-
+    From Discord post: https://discord.com/channels/1459242411325919317/1558746748917121054/1558746748917121054
+
+    The phrasing is "you may move any number of warbands from sites you rule in your region to your board or vice versa."
+
+    Does this mean you can transfer to and from your board as many times as you want? Or does it mean you have to choose "to" or "from" and only do that?
+  answers:
+    - date: 2026-12-15
+      text: You can only take warbands from sites or place them at sites, not both.
+- url: https://github.com/buriedgiantstudios/cards/issues/212
+  title: Oath NF - Bandit Prince while short on warbands
+  date: 2026-11-15
+  mark: none
+  question: |-
+    Ballot Box has a clause saying "remove any that can't be replaced", but this is missing from Bandit King.
+
+    So when a player doesn't have enough warbands when they try to take sites using Bandit King, what happens?
+
+    Options:
+    1. This is clearly a wrong outcome, but the player could replace as many bandits as possible, which then leads to a mix of their warbands + bandits on the site.
+    2. Like Ballot Box, try to replace as much as possible and then remove any that can't be replaced.
+    3. Makes a site selection invalid if the player can't replace all bandits
+
+    I think this needs a ruling and then probably a FAQ to make it clear what happens.
+  answers:
+    - date: 2026-12-15
+      text: You need to have the full amount of warbands in order to replace.
+- url: https://github.com/buriedgiantstudios/cards/issues/211
+  title: Oath NF - Book Burning during a Sneak Attack
+  date: 2026-11-15
+  mark: none
+  question: If Book Burning activates during a Sneak Attack, the defender might have secrets located on cards. In that case, would the Book Burning leave those secrets alone? Or would they also be burned?
+  answers:
+    - date: 2026-12-15
+      text: Secrets on cards are protected. Book Burning only affects secrets on the board.
+- url: https://github.com/buriedgiantstudios/rules/issues/25
+  title: Oath NF - What happens when Major Actions happen outside of your Act phase?
+  date: 2026-11-15
+  mark: none
+  question: |-
+    Based on discussion from this post: https://discord.com/channels/1459242411325919317/1557648829053141102/1566687961410568303
+
+    A card like Sneak Attack or Palanquin sets the precedent that players are allowed to Campaign or Travel during someone else's Act phase. This is also supported by the lack of any rule that says Major Actions must happen during your Act Phase.
+
+    (Completely separate question, but [can Travel modifiers be used with Palanquin](https://discord.com/channels/1459242411325919317/1532877367305965728/1532877367305965728)?
+
+    But the FAQ from base game's [Martial Culture](https://cards.buriedgiant.com/card/OATH-010-OG?q=game:oath%20martial%20culture) implies that after ending their Act Phase, a player cannot Campaign. Is this because Campaign is not allowed during the Rest Phase?
+  answers:
+    - date: 2026-12-16
+      text: I'm having a little trouble understanding the thrust of this. What specific question needs a ruling?
+- url: https://github.com/buriedgiantstudios/rules/issues/18
+  title: Oath NF - Proposed Errata for Bury
+  date: 2026-11-15
+  mark: none
+  question: |-
+    Potential errata brought up while discussing the Bury keyword on Discord: https://discord.com/channels/1459242411325919317/1551129738666446940/1551230244541829294
+
+    1. There is no glossary entry for what happens to a buried Vision. It should probably share the same entry as Bury (denizen)
+    2. The glossary entry for Bury does not mention what happens to favors and secrets on the buried card. They should probably match the text that Discard has.
+
+    Proposal:
+    ```
+    Bury (denizen, vision)
+    Add the denizen or vision to the bottom of the world deck, ignoring the locked restriction. If it's an edifice, return it to the bottom of the edifice deck instead, ignoring the locked restriction. Move favor from the buried card to the matching favor bank. Move secrets from it to the acting player's board and flip them facedown.
+    ```
+
+    and the corresponding entry for relic:
+
+    ```
+    Bury (relic)
+    Add the relic to the bottom of the relic deck, ignoring the locked restriction. Move secrets from it to the acting player's board and flip them facedown.
+    ```
+  answers:
+    - date: 2026-12-16
+      text: Done!
+- url: https://github.com/buriedgiantstudios/cards/issues/207
+  title: How do New Foundations Bandits utilize Wrestlers?
+  date: 2026-11-16
+  mark: none
+  question: Pursuant to a discord conversation here https://discord.com/channels/1459242411325919317/1524653413797728316 in New Foundations it is unclear and at present unaddressed if Bandits will sacrifice one of their warband pieces to use that battle plan.
+  answers:
+    - date: 2026-12-15
+      text: Bandits should not use Wrestlers, as there is no logic set out for how they would choose among different sites. The core rule that describes how Bandits' use of battle plans may need to be extended slightly to clarify this.
+    - date: 2026-12-16
+      text: Yes, over time I've softened on trying to code in complex bandit interactions, so I will reverse this.
+- url: https://github.com/buriedgiantstudios/cards/issues/222
+  title: Bandit resource behavior is not codified and Battle Honors lacks FAQ
+  date: 2026-11-16
+  mark: none
+  question: |-
+    Base Oath has an FAQ on Military Parade https://cards.buriedgiant.com/card/OATH-109?q=military%20parade that says the intended behavior for bandits receiving favor is to burn it. This is already present as clarification text on Toll Roads and others, but is absent on Battle Honors. The FAQ on Military Parade says that burning favor should likely be a global rule of the game. This issue proposes that fix to the rules and generalizes it to include secrets and supply as well.
+
+    In short the following proposed rule should perhaps be included in future printings: "The bandits burn any favor or secrets they would gain by any means and ignore all effects that would gain them supply." New Foundations printings should include text that handle how they gain or sacrifice warbands. 
+
+    At present it is only possible for bandits to receive favor and battle honors is the only card lacking an FAQ but it's an easy rules fix to codify for futureproofing.
+  answers:
+    - date: 2026-12-16
+      text: Thanks for the catch—I will upgrade this to errata. I frankly don't know how much or if at all I want to codify bandit warband behavior like that, since it's opening a huge can of worms and I've already rejected potential Wrestlers logic for bandits.
+- url: https://github.com/buriedgiantstudios/cards/issues/220
+  title: Oath NF - What exactly does "Legacy Points" mean?
+  date: 2026-11-16
+  mark: none
+  question: |-
+    From Discord post: https://discord.com/channels/1459242411325919317/1571406195653218404/1571406195653218404
+
+    Or more specifically, when we double legacy points from Ruined Temple, does it only refer to the era points which come from legacy cards? Or does it also include the base 3 that the winner gets?
+  answers:
+    - date: 2026-12-16
+      text: It should include all legacy points.
+- url: https://github.com/buriedgiantstudios/cards/issues/214
+  title: Oath NF - Wild Pasture Interactions
+  date: 2026-11-16
+  mark: none
+  question: |-
+    From Discord post: https://discord.com/channels/1459242411325919317/1569151687992811562/1569151687992811562
+
+    Taming Charm - If a Nomad discard is prevented, does the player still get the two favor?
+    Riots - If discards are prevented, will the Riots burn less favor too?
+  answers:
+    - date: 2026-12-15
+      text: Yes to both!
+- url: https://github.com/buriedgiantstudios/rules/issues/31
+  title: Oath NF - How broad is Chancellor's Eye?
+  date: 2026-11-20
+  mark: none
+  question: |-
+    Discord post: https://discord.com/channels/1459242411325919317/1573364645622845440/1573364645622845440
+
+    "A Citizen can only move Imperial warbands from their site to their player board with the Chancellor's consent."
+
+    In base Oath, cards like Warning Signals could get around this rule. But now that the rule has been moved out of the minor action and into Chancellor's Eye, there ends up being three possible ways of interpreting this:
+
+    1. Just like in base game, Chancellor's Eye only applies to the "Move Warbands" minor action.
+    2. Chancellor's Eye now partially applies to Warnings Signals, Vow of Union and Messenger, because it prevents movement from "their site" to the Citizen's board. However, warbands at all other sites are still moved without needing the Chancellor's consent.
+    3. Chancellor's Eye applies completely to the aforementioned card, preventing all movement from sites to the Citizen's board.
+
+
+    If 1 or 3 is the correct interpretation, the Chancellor's Eye phrasing should probably be clarified. Without any changes, interpretation 2 would be rules-as-written, and that's probably the clunkiest ruling.
+  answers:
+    - date: 2026-12-16
+      text: I'd like to extend Chancellor's Eye across card effects, as it is a baseline Empire rule now.
+- url: https://github.com/buriedgiantstudios/rules/issues/32
+  title: Oath NF – Coasts and Travel Modifiers
+  date: 2026-11-21
+  mark: none
+  question: |-
+    Travel from Coast to Coast "ignores other Travel modifiers _(Mountain, Pass, etc.)_"
+    It seems like this should only apply to Travel modifiers from site powers, but that is not supported by the wording.
+    Does the Coast power force you to ignore persistent Travel modifiers on denizens (like Toll Roads)?
+    https://discord.com/channels/1459242411325919317/1573600358138384384
+    Does it prevent you from using even non-persistent Travel modifiers (like Tents)?
+    https://discord.com/channels/1459242411325919317/1573130427411992667
+    What about a power like Tyrant, which is non-persistent but still mandatory?
+  answers:
+    - date: 2026-12-16
+      text: It should only ignore site Travel modifiers, as suggested by the clarification.
+- url: https://github.com/buriedgiantstudios/cards/issues/208
+  title: "[Oath] Palanquin with Travel Modifiers"
+  date: 2026-11-25
+  mark: none
+  question: |-
+    Can the player being forced to carry the palanquin use Travel modifiers to increase the number of sites they can move to?
+    https://discord.com/channels/1459242411325919317/1532877367305965728
+  answers:
+    - date: 2026-12-15
+      text: No. Even though it is sad and unthematic, the current wording of the card does indeed check their ability to travel _before_ the travel action actually begins. This means that the current ruling on Toll Roads should also be reversed.
+    - date: 2026-12-23
+      text: I will review this one after winter break!
+- url: https://github.com/buriedgiantstudios/rules/issues/33
+  title: "Oath NF: Who rules Imperial sites during setup?"
+  date: 2026-11-30
+  mark: none
+  question: |-
+    Pursuant to this discussion here: https://discord.com/channels/1459242411325919317/1575905300865622197
+    As far as I can tell there is no material outcome dependent on the answer to this question, but it might be good futureproofing to specify if the Chancellor alone, or all Imperials simultaneously rule sites during setup
+  answers:
+    - date: 2026-12-16
+      text: While I could make a ruling right now, it makes more sense to see what the needs of future content is. There's already inconsistency between rule within a game and in the Chronicle for legacy goals, so there's not a clearcut reason to favor one or the other.
+- url: https://github.com/buriedgiantstudios/cards/issues/223
+  title: NF - Hiding Place Timing
+  date: 2026-12-16
+  mark: none
+  question: |-
+    https://discord.com/channels/1459242411325919317/1556540282705805372/1556540282705805372
+
+    The community doesn’t know the exact timing when Hiding Place should resolve in the Throne step. Site rule and the existence of the edifice are both in flux at that time, so it matters.  Anna’s proposal in the linked thread appears to be a great definitive answer we could convert to FAQ, and I’d submit future printings should have some consistent clarifying text.
+
+    > Start of Throne probably makes the most sense
+    > That would mean, all other rules as-written:
+    > * An Exile who ends the game as ruler of Hiding Place would get to use it
+    > * If the Empire rules Hiding Place at the end of the game and an Imperial won, all Imperials would get to use it (but players who join the Empire during the Chronicle Phase would not)
+    > * If the Empire rules Hiding Place at the end of the game and an Exile won, no one would get to use it
+
+    Thank you!
+  answers:
+    - date: 2026-12-16
+      text: |-
+        I think it's more reasonable intuitively to tie this to the relic-related steps—specifically before stocking the Reliquary.
+
+        > **Chronicle (Throne):** Before Stock Reliquary, this site's ruler may secretly keep a relic they have facedown for the next game.
+    - date: 2026-12-23
+      text: Ahh I see, because it's already on its ruined side. Then yes, it should be at the start of Throne.

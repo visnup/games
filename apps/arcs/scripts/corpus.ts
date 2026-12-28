@@ -1,5 +1,5 @@
 /**
- * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, Campaign Kit One, and the user's rulings, for `rules/prompt.md`.
+ * Writes `rules/corpus.md`: the numbered rules, the rules FAQ, every card with its errata and FAQ, Campaign Kit One, the designer's answers on GitHub, and the user's rulings, for `rules/prompt.md`.
  * `node scripts/corpus.ts`
  * `--without <text>` leaves out every FAQ answer and ruling containing that text, and `--out <path>` writes elsewhere: a held-out corpus for checking the prompt against known answers.
  */
@@ -69,6 +69,14 @@ function notes(kind: "faq" | "errata") {
   return by;
 }
 
+/** What Josh Yearsley answered on GitHub that the FAQ and the errata lack: `rules/github.yml`'s entries marked `ruling` or `leaning`. */
+function answers() {
+  type Answer = { url: string; title: string; mark: string | null; note?: string; question: string; answers: { date: string; text: string }[] };
+  return read<Answer[]>(`${ARCS}rules/github.yml`)
+    .filter((e) => (e.mark === "ruling" || e.mark === "leaning") && !held(JSON.stringify(e)))
+    .flatMap((e) => [`### ${e.title} (${e.mark})`, "", `Source: ${e.url}`, "", `Summary: ${e.note}`, "", "Question:", "", clean(e.question).replace(/^/gm, "> "), "", ...e.answers.flatMap((a) => [`Answer, ${a.date}:`, "", clean(a.text).replace(/^/gm, "> "), ""])]);
+}
+
 /** `rules/errata.yml`'s corrected texts by id, and the errata it settles: those already in the card data and those it applied. */
 function fixes() {
   const all = read<{ card: string; ids: string[]; kind: "applied" | "rewrite" | "note"; source: string; text?: string }[]>(`${ARCS}rules/errata.yml`);
@@ -132,6 +140,11 @@ const lines = [
   ...cards(),
   readFileSync(`${ARCS}rules/kit-one.md`, "utf8").trim(),
   "",
+  "# The designer's answers on GitHub",
+  "",
+  "Josh Yearsley's answers that the FAQ and the errata don't have yet. The question is a player's, and only the answer counts. A ruling settles it. A leaning doesn't.",
+  "",
+  ...answers(),
   "# The user's rulings",
   "",
   "These settle what the texts above leave open. Where one conflicts with a text, the text wins.",
