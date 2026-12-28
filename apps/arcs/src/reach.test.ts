@@ -412,3 +412,18 @@ test("a Summit names the raid cost of a resource when copies of it cost differen
   const labels = [0, 1].map((slot) => describe(g, 0, { kind: "offer", to: 1, deal: { a: "resource", slot } }));
   assert.notEqual(labels[0], labels[1]);
 });
+
+test("08 Becoming an Outlaw: a Regent who hasn't played a card this round has nowhere to place the title", () => {
+  // "you may place an Outlaw title on your played card"
+  for (const seat of [0, 1]) {
+    const { g } = begin(["F1", "F2", "F3"], true);
+    g.regent = [true, true, true];
+    g.played = [{ seat: 0, card: card("administration", 3), up: true }];
+    g.stack = [{ t: "act", seat: 0 }];
+    g.declare(seat, "tycoon");
+    assert.equal(
+      g.stack.some((t) => t.t === "rebel"),
+      seat === 0,
+    );
+  }
+});

@@ -7255,8 +7255,8 @@ export class Campaign extends Game {
       this.markers.forEach((m, i) => open[i] && (m.box = null));
       this.markers[marker].box = a;
     }
-    // Campaign Kit One: Becoming an Outlaw
-    if (this.kit && this.regent[seat] && !this.rebels[seat]) this.stack.push({ t: "rebel", seat });
+    // Campaign Kit One: Becoming an Outlaw, "on your played card"
+    if (this.kit && this.regent[seat] && !this.rebels[seat] && this.played.some((x) => x.seat === seat)) this.stack.push({ t: "rebel", seat });
     // what the declaration sets off waits on which it is
     if (this.undecided(a)) {
       this.stack.push({

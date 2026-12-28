@@ -858,6 +858,7 @@ Judges ruled on these from the texts.
 
 The base game:
 
+- A Regent who declares before they play a card this round can't place an Outlaw title. The title goes "on your played card".
 - The First Regent picks which copy of a resource a Demand takes, when the copies cost a raid different keys (FAQ on 19.2: "alone decides which resource to take from any slot"). The payer can't rearrange first (FAQ on 9.2.1). The holder of Tax Collectors picks the same way ("you may take the resource from their player board").
 - Requisition Ships is one choice: a ship of every Regent who has one at their starport, or none. "You may replace a ship of each Regent" puts the "may" before "each". Use Imperial Foundries says "for each" first, so it's a choice per item. Two judges agree.
 - The Admiral advances for Trophies when Railgun Arrays destroyed the attacking Imperial ship before the dice. The ship was added as an attacker, and the card says "the Imperial ship can be destroyed".
