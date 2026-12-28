@@ -745,6 +745,12 @@ The user ruled on Empire Falls, 2026-12-27: all Regents leave at once, and the F
 
 The `ruling` skill gave each of these:
 
+- Every cost can use a resource held on a card, and the payer picks which. That covers the Well of Empathy, the Pirate Hoard, Council Sympathizer and a thawed Green Vault. The costs are Cloud Cities, Relic Fence, Tycoon's Charm, Uncovering Clues, Infiltrate, Expand, Forgive, Imperial Sponsor and Transfer Asset. Rule 9.3.1: "These resources can be spent". Transfer Asset and Imperial Sponsor say "you have" and "they have". The judge read "discard" the same way, since the Pirate Hoard has to say "Outrage doesn't discard resources here."
+- Elder Broker's Trade takes from and gives from those cards too ("take a resource of that city type from them"). Tax Collectors doesn't: it says "from their player board".
+- Frozen resources pay for none of these (13.3.1). Ceasefires is the exception above.
+- Forcing a resource off the Well or the Hoard costs 2 Favors, its raid cost (17.2.1.4).
+- Nothing prints a raid cost for the Psionic on Council Sympathizer. The judge left its price in Favors open. In the engine it can't be forced. Nobody has confirmed that.
+- By the same reading, with no judge: Nectar Dealer, Reach Congress, Irregular and the Fated Leaders' discards use resources on cards.
 - The Peace and Escalation Demands take resources from the Well of Empathy and the Pirate Hoard too. The First Regent picks the resource (FAQ on 19.2: "The First Regent alone decides which resource to take from any slot"). A card that holds resources has slots for them (9.3.1).
 - The Pirate's Resolution spends go to Growing Discontent: "Resources spent and discarded go here, not the supply." What the Pirate returns goes to the supply.
 - Arsenal Keepers' Weapons go to the supply when the card leaves, Growing Discontent or not: they "return to the supply" (9.3.1).
@@ -772,7 +778,6 @@ The `ruling` skill gave each of these:
 These are campaign rules:
 
 - A Summit deal among three or more players (rule 17.2.2: "with any players").
-- Once the Green Vault leaves its holder, steals outside battle and Transfer Asset reach its resources, from the 2026-12-21 reading above.
+- Once the Green Vault leaves its holder, steals outside battle reach its resources, from the 2026-12-21 reading above.
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
-- Cards that hold resources have slots for them (rule 9.3.1).
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.

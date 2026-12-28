@@ -815,7 +815,7 @@ export const TRY: Record<string, Step> = {
     const r = types.reduce<Resource | undefined>((a, b) => (a === undefined || c.owned(me, b) > c.owned(me, a) ? b : a), undefined);
     if (!r) return;
     const t = c.stack.at(-1) as { t: string; to: number; give: Deal | null };
-    if (t.t === "ask") return t.give?.a === "favor" ? first(d, "ask", (o) => o.deal?.a === "resource" && c.players[t.to].slots[o.deal.slot] === r) : undefined;
+    if (t.t === "ask") return t.give?.a === "favor" ? first(d, "ask", (o) => o.deal?.a === "resource" && c.loot(t.to, o.deal.slot) === r) : undefined;
     const refused = (c.stack.findLast((x) => x.t === "talks") as { refused?: string[] }).refused ?? [];
     return first(d, "offer", (o) => {
       if (o.deal?.a !== "favor") return false;
@@ -1279,7 +1279,7 @@ function tradable(c: Campaign, from: number, to: number): (Deal | null)[] {
   const out: (Deal | null)[] = [null];
   for (const d of c.deals(from, to)) {
     if (!["resource", "favor", "owed", "captive", "trophy", "invite", "petition", "forgive", "lore", "shape", "audit", "pardon", "honor"].includes(d.a) || (d.a === "shape" && d.policy === c.govern[0])) continue;
-    const key = d.a === "resource" ? `resource ${c.players[from].slots[d.slot]}` : d.a === "trophy" ? `trophy ${d.of}` : JSON.stringify(d);
+    const key = d.a === "resource" ? `resource ${c.loot(from, d.slot)}` : d.a === "trophy" ? `trophy ${d.of}` : JSON.stringify(d);
     if (!seen.has(key)) out.push(d);
     seen.add(key);
   }
@@ -1487,7 +1487,7 @@ const halls: Step = (g, d) => {
     (c.fate[d.seat] === "F25" && c.era === 2 ? best(d, "shape", (o) => (c.guidance(o.policy) > c.guidance(c.govern[0]) ? c.guidance(o.policy) : null)) : undefined) ??
     // the Machine tucks its card of fewest pips whenever it can, pays with what no declared ambition counts, and draws Introspection first
     (c.objective[d.seat] > 0 ? best(d, "expand", (o) => -o.card.pips) : undefined) ??
-    best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.players[d.seat].slots[o.k]!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
+    best(d, "fee", (o) => -+(o.what === "resource" ? c.live(AMBITION[c.loot(d.seat, o.k)!]) : o.what === "captive" ? c.live("tyrant") : c.live("warlord"))) ??
     best(d, "forge", (o) => o.card.pips) ??
     // every lead declares: the ambition it's furthest ahead in
     (d.options.every((o) => o.kind === "lead" && o.declare)

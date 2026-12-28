@@ -207,7 +207,7 @@ export type CampaignChoice =
   | { kind: "feed"; lore?: string; golem?: number }
   | { kind: "sate"; card: number }
   | { kind: "sponsor"; ambition: Ambition }
-  | { kind: "endow"; resource: Resource }
+  | { kind: "endow"; resource: Resource; slot?: number }
   | { kind: "stipend"; resource: Resource }
   | { kind: "grant"; resource: Resource }
   | { kind: "foundry"; system: number; piece: "fresh" | "damaged" }
@@ -258,7 +258,8 @@ export type CampaignChoice =
   /** An Invitation names an action card. */
   | { kind: "beckon"; card: Card }
   /** Nectar Dealer's swap with a Rival. */
-  | { kind: "barter"; give: Resource; take: Resource; from: number }
+  /** `slot` and `at` are the card slots `give` and `take` come from, when they aren't on a board. */
+  | { kind: "barter"; give: Resource; take: Resource; from: number; slot?: number; at?: number }
   | { kind: "couple"; current: number; future: number }
   | { kind: "shape"; policy: Govern }
   | { kind: "pardon" }
@@ -547,7 +548,7 @@ export const WELL = 7;
 export const ARSENAL = 99;
 /** Council Sympathizer's Psionic, as a `steal` or `spend` slot. */
 export const SYMPATHY = 98;
-const VAULT = 100;
+export const VAULT = 100;
 export const TRUST = 200;
 /** The Young Light and The Prodigal One. */
 export const LIGHTS = ["F816", "F818", "F825"];
@@ -1406,7 +1407,7 @@ export class Campaign extends Game {
     const out: number[] = [];
     const all = sides({ give, get, also });
     for (const [d, giver] of [...all.give.map((d) => [d, from] as const), ...all.get.map((d) => [d, to] as const)]) {
-      const r = d.a === "resource" ? this.players[giver].slots[d.slot] : d.a === "league" ? this.league[d.k] : null;
+      const r = d.a === "resource" ? this.loot(giver, d.slot) : d.a === "league" ? this.league[d.k] : null;
       // Guild Negotiations: the Advocate consents to a Guild card given
       const advocate = this.fate.indexOf("F4");
       const h = d.a === "guild" ? (advocate < 0 ? null : advocate) : r ? this.monopolies[RESOURCES.indexOf(r)] : null;
@@ -1674,15 +1675,30 @@ export class Campaign extends Game {
     if (this.knows(seat, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && out.push([HOARD + i, r]));
     return out;
   }
-  /** Where `seat` could spend a Psionic from, as `spend` slots: one per board slot raid cost, the Well of Empathy and the Pirate Hoard. */
+  /** The Well of Empathy, Council Sympathizer, the Pirate Hoard and a thawed Green Vault. Frozen resources stay out. */
+  stores(seat: number) {
+    const p = this.players[seat];
+    const out: number[] = [];
+    if (this.well && this.knows(seat, "F1403")) out.push(WELL);
+    if (this.sympathy && this.has(p, "RA12")) out.push(SYMPATHY);
+    if (this.hoard.length && this.knows(seat, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && out.push(HOARD + i));
+    if (this.keeper === seat && !p.lore.includes("F2002")) this.vault.forEach((r, i) => this.vault.indexOf(r) === i && out.push(VAULT + i));
+    return out;
+  }
+  purse(seat: number, r: Resource) {
+    let k = super.purse(seat, r);
+    if (r === "psionic" && this.knows(seat, "F1403")) k += this.well;
+    if (r === "psionic" && this.has(this.players[seat], "RA12")) k += this.sympathy;
+    if (this.knows(seat, "F1202")) for (const x of this.hoard) if (x === r) k++;
+    if (this.keeper === seat && !this.players[seat].lore.includes("F2002")) for (const x of this.vault) if (x === r) k++;
+    return k;
+  }
+  /** Where `seat` could spend a Psionic from, as `spend` slots: one per board slot raid cost, then their cards. */
   psionics(seat: number) {
     const p = this.players[seat];
     const out: number[] = [];
     p.slots.forEach((r, i) => r === "psionic" && !p.slots.some((x, j) => j < i && x === r && RAID[j] === RAID[i]) && out.push(i));
-    if (this.knows(seat, "F1403") && this.well) out.push(WELL);
-    if (this.sympathy && this.has(p, "RA12")) out.push(SYMPATHY);
-    const i = this.knows(seat, "F1202") ? this.hoard.indexOf("psionic") : -1;
-    if (i >= 0) out.push(HOARD + i);
+    for (const slot of this.stores(seat)) if (this.loot(seat, slot) === "psionic") out.push(slot);
     return out;
   }
   /** Whether a card of `seat`'s holds any number of `r` (card FAQ, The Arbiter). */
@@ -1800,7 +1816,7 @@ export class Campaign extends Game {
   items(seat: number): Of<"fee">[] {
     const p = this.players[seat];
     return [
-      ...p.slots.flatMap((r, k): Of<"fee">[] => (r && p.slots.indexOf(r) === k ? [{ kind: "fee", what: "resource", owner: seat, k }] : [])),
+      ...this.usable(seat).map(({ r, slot: k = p.slots.indexOf(r) }): Of<"fee"> => ({ kind: "fee", what: "resource", owner: seat, k })),
       ...p.captives.flatMap((n, owner): Of<"fee">[] => (n ? [{ kind: "fee", what: "captive", owner, k: 0 }] : [])),
       ...p.trophies.flatMap((row, owner) => row.flatMap((n, k): Of<"fee">[] => (n ? [{ kind: "fee", what: "trophy", owner, k }] : []))),
     ];
@@ -1918,12 +1934,14 @@ export class Campaign extends Game {
     if (!p.agents) return;
     const free = this.warring();
     const loyal = p.guild.flatMap((c) => LOYAL[c.id] ?? []);
+    const stores = this.stores(seat);
     for (const { seat: from, guild } of this.players) {
       if (from === seat) continue;
       guild.forEach(({ suit, spy }, card) => {
         if (spy !== undefined) return;
         if (free) out.push({ kind: "infiltrate", from, card });
-        else p.slots.forEach((r, slot) => r && (r === suit || loyal.includes(suit!)) && !p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "infiltrate", from, card, slot }));
+        else for (const slot of stores) if (this.loot(seat, slot) === suit || loyal.includes(suit!)) out.push({ kind: "infiltrate", from, card, slot });
+        if (!free) p.slots.forEach((r, slot) => r && (r === suit || loyal.includes(suit!)) && !p.slots.some((x, i) => i < slot && x === r && RAID[i] === RAID[slot]) && out.push({ kind: "infiltrate", from, card, slot }));
       });
     }
   }
@@ -2874,29 +2892,14 @@ export class Campaign extends Game {
   }
   /** How many `r` `seat` can spend: on their board and on the cards that hold resources. */
   funds(seat: number, r: Resource) {
-    const p = this.players[seat];
-    let k = 0;
-    for (const x of p.slots) if (x === r) k++;
-    if (r === "weapon" && this.has(p, "F1503")) k += this.arsenal;
-    if (r === "psionic" && this.knows(seat, "F1403")) k += this.well;
-    if (r === "psionic" && this.has(p, "RA12")) k += this.sympathy;
-    if (this.knows(seat, "F1202")) k += this.hoard.filter((x) => x === r).length;
-    return k;
+    return this.purse(seat, r) + (r === "weapon" && this.has(this.players[seat], "F1503") ? this.arsenal : 0);
   }
   /** Spends one `r` of `seat`'s, from their board first. */
   pay(seat: number, r: Resource) {
     const p = this.players[seat];
-    let slot = p.slots.indexOf(r);
-    if (slot < 0)
-      slot =
-        r === "weapon" && this.arsenal && this.has(p, "F1503")
-          ? ARSENAL
-          : r === "psionic" && this.well && this.knows(seat, "F1403")
-            ? WELL
-            : r === "psionic" && this.sympathy && this.has(p, "RA12")
-              ? SYMPATHY
-              : HOARD + this.hoard.indexOf(r);
-    this.expend(this.vacate(seat, slot));
+    const board = p.slots.includes(r);
+    if (!board && r === "weapon" && this.arsenal && this.has(p, "F1503")) this.expend(this.vacate(seat, ARSENAL));
+    else this.expend(this.withdraw(seat, r, board ? undefined : this.stores(seat).find((slot) => this.loot(seat, slot) === r)));
   }
   /** Whether `seat` may harm pieces of `owners` in `s`: Feast Day bars players harming each other in a Fief, and Ceasefires needs a Weapon in a cluster at Peace. */
   mayHarm(seat: number, s: number, owners: number[]) {
@@ -3101,6 +3104,7 @@ export class Campaign extends Game {
     p.trophies.forEach((t, of) => t.forEach((n, k) => n && out.push({ a: "trophy", of, k })));
     this.favors[from].forEach((k, of) => k && out.push({ a: "owed", of }));
     p.slots.forEach((r, slot) => r && out.push({ a: "resource", slot }));
+    for (const slot of this.stores(from)) out.push({ a: "resource", slot });
     if (this.has(p, "F302")) this.league.forEach((r, k) => this.league.indexOf(r) === k && out.push({ a: "league", k }));
     // Campaign Kit One: Becoming a Regent needs no Imperial Trophies
     if (this.first === from && !this.regent[to] && !(this.kit && q.trophies[this.E].some(Boolean))) out.push({ a: "invite" });
@@ -3213,7 +3217,7 @@ export class Campaign extends Game {
     // the Magnate
     if (this.talking && (d.a === "favor" || d.a === "owed" || d.a === "resource" || d.a === "league")) {
       // "except one that you gave them": the same piece back, a Favor of the same owner or a resource of the same type
-      const piece = d.a === "favor" ? `agent ${from}` : d.a === "owed" ? `agent ${d.of}` : d.a === "resource" ? p.slots[d.slot]! : this.league[d.k];
+      const piece = d.a === "favor" ? `agent ${from}` : d.a === "owed" ? `agent ${d.of}` : d.a === "resource" ? this.loot(from, d.slot)! : this.league[d.k];
       if (this.fate[from] === "F3") (this.lent[to] ??= []).push(piece);
       else if (this.fate[to] === "F3") {
         const i = this.lent[from]?.indexOf(piece) ?? -1;
@@ -3786,8 +3790,9 @@ export class Campaign extends Game {
             for (const spies of this.bribes(t.seat, holder)) if (spies.length === 1) out.push({ kind: "compel", holder, spies });
           }
         // Reconcile with the Outraged: the Pacifist forces a Forgive by giving a Psionic
-        const slot = this.players[t.seat].slots.indexOf("psionic");
-        if (this.laws.includes("F1411") && this.fate[t.seat] === "F14" && slot >= 0)
+        const { slots } = this.players[t.seat];
+        const paid = this.laws.includes("F1411") && this.fate[t.seat] === "F14" ? this.usable(t.seat).filter((x) => x.r === "psionic") : [];
+        for (const { slot = slots.indexOf("psionic") } of paid)
           this.players.forEach((q, from) => {
             if (from === t.seat || this.consents(t.seat, from, { a: "resource", slot }, null).length) return;
             for (const r of q.outrage) out.push({ kind: "absolve", from, r, slot });
@@ -3920,9 +3925,11 @@ export class Campaign extends Game {
       }
       case "barter": {
         const out: Choice[] = [];
-        const held = (seat: number) => new Set(this.players[seat].slots.filter((r) => r !== null));
         for (let from = 0; from < n; from++)
-          if (from !== t.seat) for (const give of held(t.seat)) for (const take of held(from)) if (give !== take && (give === "fuel" || take === "fuel")) out.push({ kind: "barter", give, take, from });
+          if (from !== t.seat)
+            for (const { r: give, slot } of this.usable(t.seat))
+              for (const { r: take, slot: at } of this.usable(from))
+                if (give !== take && (give === "fuel" || take === "fuel")) out.push({ kind: "barter", give, take, from, ...(slot !== undefined && { slot }), ...(at !== undefined && { at }) });
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "couple": {
@@ -3997,7 +4004,7 @@ export class Campaign extends Game {
       }
       case "pledge": {
         const p = this.players[t.seat];
-        const out = p.slots.flatMap((r, slot): Choice[] => (r && p.slots.indexOf(r) === slot && this.holders(r).includes(t.a) ? [{ kind: "pledge", slot }] : []));
+        const out = this.usable(t.seat).flatMap(({ r, slot = p.slots.indexOf(r) }): Choice[] => (this.holders(r).includes(t.a) ? [{ kind: "pledge", slot }] : []));
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "unpledge": {
@@ -4287,7 +4294,7 @@ export class Campaign extends Game {
         return open.length ? open.map((ambition): Choice => ({ kind: "sponsor", ambition })) : null;
       }
       case "endow":
-        return [{ kind: "stop" }, ...[...new Set(this.players[t.seat].slots)].filter((r) => r !== null).map((resource): Choice => ({ kind: "endow", resource }))];
+        return [{ kind: "stop" }, ...this.usable(t.seat).map(({ r, slot }): Choice => ({ kind: "endow", resource: r, ...(slot !== undefined && { slot }) }))];
       case "stipend":
         return this.trust.length ? [...new Set(this.trust)].map((resource): Choice => ({ kind: "stipend", resource })) : null;
       case "grant": {
@@ -4426,7 +4433,7 @@ export class Campaign extends Game {
     // Campaign Kit One: forced Cede System and Delegate Authority cost a Favor for each piece
     if (this.kit && d.a === "cede") return this.cedes(from, -1, d.system)!.length;
     if (this.kit && d.a === "delegate") return this.court[d.card].agents[from];
-    return d.a === "guild" ? this.players[from].guild[d.card].keys! : d.a === "resource" ? RAID[d.slot] : d.a === "golem" ? this.ransom(d.golem) : 1;
+    return d.a === "guild" ? this.players[from].guild[d.card].keys! : d.a === "resource" ? (d.slot < WELL ? RAID[d.slot] : d.slot < SYMPATHY ? 2 : 0) : d.a === "golem" ? this.ransom(d.golem) : 1;
   }
   /** Campaign Kit One's forced Cede System: each of `from`'s pieces in system `s`, or null if `to`'s supply can't replace them all or it would take `from`'s last ship. */
   cedes(from: number, to: number, s: number): Deal[] | null {
@@ -5357,8 +5364,7 @@ export class Campaign extends Game {
       case "barter": {
         const { seat } = t as { seat: number };
         this.stack.pop();
-        const [p, q] = [this.players[seat], this.players[c.from]];
-        const [give, take] = [this.vacate(seat, p.slots.indexOf(c.give)), this.vacate(c.from, q.slots.indexOf(c.take))];
+        const [give, take] = [this.withdraw(seat, c.give, c.slot), this.withdraw(c.from, c.take, c.at)];
         this.hold(c.from, give);
         this.hold(seat, take);
         this.log?.(`${seat} swaps ${c.give} for ${c.take} with ${c.from}`);
@@ -6125,7 +6131,7 @@ export class Campaign extends Game {
         return;
       case "endow": {
         const { seat } = this.stack.pop() as Extract<Task, { t: "endow" }>;
-        this.trust.push(this.vacate(seat, this.players[seat].slots.indexOf(c.resource)));
+        this.trust.push(this.withdraw(seat, c.resource, c.slot));
         return;
       }
       case "stipend":
@@ -6303,6 +6309,7 @@ export class Campaign extends Game {
     const gate = f.system - (f.system % 4);
     const types = [TYPE[gate + 1], TYPE[gate + 2], TYPE[gate + 3]];
     this.players[seat].slots.forEach((r, k) => r && !types.includes(r) && out.push({ kind: "clue", slot: k }));
+    for (const slot of this.stores(seat)) if (!types.includes(this.loot(seat, slot)!)) out.push({ kind: "clue", slot });
   }
 
   act(seat: number, c: Choice, pip = true) {

@@ -1,4 +1,4 @@
-import { type Also, ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, WELL } from "./campaign.ts";
+import { type Also, ARSENAL, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
@@ -39,6 +39,10 @@ const slotKeys = (g: Game, seat: number, slot: number) => {
   const { slots } = g.players[seat];
   return slots.some((x, i) => x === slots[slot] && RAID[i] !== RAID[slot]) ? ` ${"⚷".repeat(RAID[slot])}` : "";
 };
+
+/** The card that holds a resource, for a slot that isn't on a board. */
+const onCard = (slot?: number) =>
+  slot === undefined || slot < WELL ? "" : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
 
 /** The systems an option involves, for finding it on the map. */
 export function systems(c: Choice): number[] {
@@ -568,7 +572,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "build":
       return c.summon
         ? `Summon a ship at ${at(c.system)}`
-        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}${c.slot === undefined ? "" : ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
+        : `Build a ${c.cloud ? "cloud city" : c.piece} at ${at(c.system)}${c.cloud ? `, paying ${g.planet(c.system)}${c.slot === undefined ? "" : onCard(c.slot) || ` ${"⚷".repeat(RAID[c.slot])}`}` : ""}${c.flagship ? (c.judged ? " with the Judge's Flagship" : " with the Ship Crane") : ""}`;
     case "annex": {
       const b = g.buildings[c.system][c.slot]!;
       return `Annex ${g.ownerless(b.owner) ? "the Vault" : `${whom(b.owner)}'s ${b.kind}`} at ${at(c.system)}`;
@@ -582,7 +586,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "mythic":
       return `Make the planet ${c.resource}${c.cartel ? " from the Cartel" : ""}`;
     case "charm":
-      return `Discard ${c.give} to gain ${c.gain}`;
+      return `Discard ${c.give}${onCard(c.slot)} to gain ${c.gain}`;
     case "repair":
       return `Repair ${REPAIRS[c.piece] ?? `a ${c.piece}`} at ${at(c.system)}`;
     case "move":
@@ -643,7 +647,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "take":
       return `Take ${g.players[c.from].guild[c.card].name} from ${who(c.from)}${keys(g, g.players[c.from].guild[c.card].keys ?? 0)}`;
     case "discard":
-      return `Discard ${c.resource}`;
+      return `Discard ${c.resource}${onCard(c.slot)}`;
     case "arrange":
       return `Arrange ${[3, 2, 1]
         .map((k) => [k, c.slots.filter((r, i) => r && RAID[i] === k)] as const)
@@ -681,7 +685,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       ]
         .filter(Boolean)
         .join(" ");
-      const cost = LIGHTS.includes(c.card) ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}` : "";
+      const cost = LIGHTS.includes(c.card) ? `, discarding my ${cardName(g.players[seat].hand[c.slot!])}` : c.card === "BC24" && c.slot !== undefined ? `, discarding ${g.loot(seat, c.slot)}${onCard(c.slot)}` : "";
       return c.empty ? `Discard ${named(g, c.card)} with no effect` : `Use ${named(g, c.card)}${what ? ` ${what}` : ""}${cost}`;
     }
     case "fetch":
@@ -762,7 +766,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "abduct":
       return `Capture agents from ${courtTitle(g, g.court[c.card].card)}`;
     case "trade":
-      return `Trade ${c.give} at ${at(c.system)}`;
+      return `Trade ${c.give}${onCard(c.pay)} at ${at(c.system)}${c.from === undefined ? "" : ` for the ${c.as ?? g.planet(c.system)}${onCard(c.from)}`}`;
     case "reroll":
       if (g.stack.at(-1)?.t === "unearthed") return "Reroll the die";
       return c.hits || c.blanks ? `Reroll ${c.hits} hits and ${c.blanks} blanks` : "Don't reroll";
@@ -847,7 +851,7 @@ function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at
     case "owed":
       return `a Favor of ${who(d.of)}`;
     case "resource":
-      return g.players[from].slots[d.slot] ?? "a resource";
+      return `${g.loot(from, d.slot) ?? "a resource"}${onCard(d.slot)}`;
     case "league":
       return `${g.league[d.k]} from the League`;
     case "invite":
@@ -1085,7 +1089,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "clash":
       return `Clash at ${court(c.card)}`;
     case "infiltrate":
-      return `${c.slot === undefined ? "Place" : `Spend ${g.players[seat].slots[c.slot]}${slotKeys(g, seat, c.slot)} to place`} a Spy on ${who(c.from)}'s ${g.players[c.from].guild[c.card].name}`;
+      return `${c.slot === undefined ? "Place" : `Spend ${g.loot(seat, c.slot)}${onCard(c.slot) || slotKeys(g, seat, c.slot)} to place`} a Spy on ${who(c.from)}'s ${g.players[c.from].guild[c.card].name}`;
     case "expose":
       return `Expose ${who(c.of)}'s Spies`;
     case "jam":
@@ -1097,7 +1101,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "beckon":
       return c.card.event ? "Name an Event card" : `Name ${c.card.suit} ${c.card.number} ${"✦".repeat(c.card.pips)}`;
     case "barter":
-      return `Swap ${c.give} for ${c.take} with ${who(c.from)}`;
+      return `Swap ${c.give}${onCard(c.slot)} for ${c.take}${onCard(c.at)} with ${who(c.from)}`;
     case "couple":
       return `Take ${who(c.current)} as Current Partner, and ${who(c.future)} as Future Partner`;
     case "endorse":
@@ -1119,7 +1123,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "tap":
       return `Gain it from ${c.discontent ? "Growing Discontent" : "the supply"}`;
     case "pledge":
-      return `Place ${g.players[seat].slots[c.slot]}`;
+      return `Place ${g.loot(seat, c.slot)}${onCard(c.slot)}`;
     case "unpledge":
       return `Return ${c.resource}`;
     case "foremost":
@@ -1137,7 +1141,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "expand":
       return `Expand the Machine Mind with ${cardName(c.card)}`;
     case "fee":
-      return `Spend ${c.what === "resource" ? g.loot(seat, c.k) : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who)}`;
+      return `Spend ${c.what === "resource" ? `${g.loot(seat, c.k)}${onCard(c.k)}` : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who)}`;
     case "forge":
       return `Draw ${cardName(c.card)}`;
     case "entrust":
@@ -1167,7 +1171,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "sponsor":
       return `Sponsor ${c.ambition}`;
     case "endow":
-      return `Endow ${c.resource}`;
+      return `Endow ${c.resource}${onCard(c.slot)}`;
     case "stipend":
       return `Take ${c.resource} from the Imperial Trust`;
     case "grant":
@@ -1193,7 +1197,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "compel":
       return `Spend ${c.spies ? `the Spy on ${g.players[c.holder].guild[c.spies[0]].name}` : "a Favor"} to compel ${who(c.holder)}`;
     case "absolve":
-      return `Give ${who(c.from)} psionic to forgive my ${c.r} Outrage`;
+      return `Give ${who(c.from)} psionic${onCard(c.slot)} to forgive my ${c.r} Outrage`;
     case "shelve":
       return "Put a lore card under it";
     case "shelf":
@@ -1253,7 +1257,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "unclue":
       return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
     case "clue":
-      return `Uncover a clue with ${g.players[seat].slots[c.slot]}`;
+      return `Uncover a clue with ${g.loot(seat, c.slot)}${onCard(c.slot)}`;
     case "banner":
       return "Plant a Banner";
     case "spirits":
@@ -1280,7 +1284,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Settle at ${at(c.system)}`;
     case "bestow":
     case "fairness": {
-      const what = c.what === "resource" ? g.loot(seat, c.k) : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who);
+      const what = c.what === "resource" ? `${g.loot(seat, c.k)}${onCard(c.k)}` : c.what === "captive" ? `a Captive of ${who(c.owner)}` : trophy(g, c.k, c.owner, who);
       return c.kind === "bestow" ? `Give ${what} to ${who(c.to)}` : `Take ${what} from ${who(c.from)}${keys(g, 1)}`;
     }
     case "flip":

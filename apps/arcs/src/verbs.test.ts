@@ -1,10 +1,11 @@
 // Each way a card, resource or piece changes hands sets off the same cards.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Campaign, TWISTED } from "./campaign.ts";
+import { Campaign, HOARD, TWISTED, WELL } from "./campaign.ts";
 import { COURT, type Court } from "./court.ts";
+import { describe } from "./describe.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
-import { face, Game, mulberry32 } from "./game.ts";
+import { type Choice, face, Game, mulberry32 } from "./game.ts";
 import { HALLS_CARDS } from "./halls.ts";
 import { type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -564,4 +565,118 @@ test("F109 Empire Falls: every Regent leaves at once, and only the First Regent 
     [8, 10, 10],
   );
   assert.deepEqual([g.supply.fuel, g.supply.relic], [fuel + 1, relic + 1]);
+});
+
+const board = (g: Campaign, seat: number) => [...g.players[seat].slots, ...g.players[seat].extra].filter((r) => r !== null);
+/** Seat 0 with a Psionic on the Well of Empathy, a Fuel on the Pirate Hoard and a bare board. */
+function stocked(options: { kit?: boolean; halls?: boolean } = {}) {
+  const g = start(options);
+  g.players[0].lore = ["F1403", "F1202"];
+  g.well = 1;
+  g.hoard = ["fuel"];
+  g.supply.psionic--;
+  g.supply.fuel--;
+  return g;
+}
+
+test("F1202 Pirate Hoard: Relic Fence discards a resource held on a card, and the player picks which", () => {
+  const g = stocked();
+  const p = g.players[0];
+  p.guild = [card("BC24")];
+  p.slots[0] = "material";
+  g.supply.material--;
+  g.lead = { suit: "administration", number: 2 } as Game["lead"];
+  const fence = () => g.preludes(0).filter((c) => c.kind === "prelude" && c.card === "BC24" && !c.empty);
+  assert.deepEqual(
+    fence().map((c) => c.kind === "prelude" && g.loot(0, c.slot!)),
+    ["material", "psionic", "fuel"],
+  );
+  const { fuel, relic } = g.supply;
+  g.prelude(0, { kind: "prelude", card: "BC24", slot: HOARD });
+  assert.deepEqual([g.hoard, g.well, p.slots[0], g.supply.fuel, g.supply.relic], [[], 1, "material", fuel + 1, relic - 1]);
+});
+
+test("F1503 Arsenal Keepers: its frozen Weapons can't pay for a Cloud City, and the Hoard's can", () => {
+  const g = stocked();
+  const s = planet(g, "weapon");
+  const p = g.players[0];
+  p.lore = ["L09", "F1202"];
+  p.guild = [card("F1503")];
+  p.slots = p.slots.map(() => null);
+  g.arsenal = 1;
+  g.fresh[s][0] = 1;
+  g.buildings[s] = Array.from({ length: SLOTS[s] }, () => ({ owner: 1, kind: "city", damaged: false }));
+  const clouds = () => g.actions(0, ["build"], true).filter((c) => c.kind === "build" && c.cloud && c.system === s);
+  assert.deepEqual(clouds(), []);
+  g.hoard = ["weapon"];
+  assert.deepEqual(clouds(), [{ kind: "build", system: s, piece: "city", cloud: true, slot: HOARD }]);
+  assert.match(describe(g, 0, clouds()[0]), /paying weapon on the Pirate Hoard/);
+  g.act(0, clouds()[0]);
+  assert.deepEqual([g.hoard, g.arsenal], [[], 1]);
+});
+
+test("BC23 Trade takes from the Rival's Well of Empathy and gives from the Pirate Hoard", () => {
+  const g = start();
+  const s = planet(g, "psionic");
+  g.players[0].guild = [card("BC23")];
+  g.players[0].lore = ["F1202"];
+  g.players[1].lore = ["F1403"];
+  [g.hoard, g.well] = [["fuel"], 1];
+  g.fresh[s][0] = 3;
+  g.buildings[s][0] = { owner: 1, kind: "city", damaged: false };
+  const trades = g.actions(0, ["tax"], true).filter((c) => c.kind === "trade");
+  assert.deepEqual(trades, [{ kind: "trade", system: s, slot: 0, give: "fuel", from: WELL, pay: HOARD }]);
+  assert.equal(describe(g, 0, trades[0]).includes("fuel on the Pirate Hoard"), true);
+  g.act(0, trades[0]);
+  assert.deepEqual([g.hoard, g.well, board(g, 0), board(g, 1)], [[], 0, ["psionic"], ["fuel"]]);
+});
+
+test("A Summit deal gives a resource held on a card, and forcing it costs its keys in Favors", () => {
+  const g = stocked();
+  const given = g.deals(0, 1).filter((d) => d.a === "resource");
+  assert.deepEqual(given, [
+    { a: "resource", slot: WELL },
+    { a: "resource", slot: HOARD },
+  ]);
+  assert.deepEqual(
+    given.map((d) => g.price(0, d)),
+    [2, 2],
+  );
+  g.deal(0, 1, given[1]);
+  assert.deepEqual([g.hoard, board(g, 1)], [[], ["fuel"]]);
+});
+
+test("Tycoon's Charm discards each Material and Fuel on the Pirate Hoard", () => {
+  const g = stocked();
+  g.players[0].lore = ["L28", "F1202"];
+  g.hoard = ["fuel", "fuel"];
+  g.live = (a) => a === "tycoon";
+  assert.ok(g.preludes(0).some((c) => c.kind === "prelude" && c.card === "L28" && !c.clear));
+  g.prelude(0, { kind: "prelude", card: "L28" });
+  assert.equal((g.stack.at(-1) as { n?: number }).n, 2);
+  g.apply(g.decision()!.options.find((c) => c.kind === "charm" && c.gain === "relic")!);
+  assert.deepEqual([g.hoard, board(g, 0)], [["fuel"], ["relic"]]);
+});
+
+test("Uncover, Endow and the Machine's Expand spend resources held on cards", () => {
+  const g = stocked();
+  g.players[0].lore.push("F902");
+  const s = planet(g, "material");
+  const gate = s - (s % 4);
+  const types = [TYPE[gate + 1], TYPE[gate + 2], TYPE[gate + 3]];
+  g.flagship[0] = { system: s, upgrades: Array(6).fill(null), armor: Array(6).fill(null) } as never;
+  const out: Choice[] = [];
+  g.uncoverable(0, out);
+  assert.deepEqual(
+    out.map((c) => c.kind === "clue" && g.loot(0, c.slot)),
+    (["psionic", "fuel"] as const).filter((r) => !types.includes(r)),
+  );
+  assert.deepEqual(
+    g.items(0).map((c) => g.loot(0, c.k)),
+    ["psionic", "fuel"],
+  );
+  g.stack = [{ t: "endow", seat: 0 }];
+  g.trust = [];
+  g.apply({ kind: "endow", resource: "fuel", slot: HOARD });
+  assert.deepEqual([g.trust, g.hoard], [["fuel"], []]);
 });

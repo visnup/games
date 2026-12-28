@@ -4118,7 +4118,7 @@ test("The Arbiter can't give the Judge's Arsenal, and a Rival's Well of Empathy 
   // Rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."
   assert.deepEqual(gifts(2), [{ kind: "bestow", to: 2, what: "resource", owner: 0, k: 0 }]);
   assert.equal(describe(g, 0, gifts(1)[0]), "Give psionic to seat 2");
-  assert.equal(describe(g, 1, { kind: "bestow", to: 0, what: "resource", owner: 1, k: WELL }), "Give psionic to seat 1");
+  assert.equal(describe(g, 1, { kind: "bestow", to: 0, what: "resource", owner: 1, k: WELL }), "Give psionic on the Well of Empathy to seat 1");
   const well = g.well;
   g.apply({ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 });
   // Rules FAQ on 9.3.1: "These cards that "hold" or let you "place" resources on them effectively “have resource slots” reserved only for those resources."

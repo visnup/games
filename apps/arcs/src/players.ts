@@ -456,7 +456,7 @@ export const STEPS = {
   fence(g, d) {
     return best(d, "prelude", (c) => {
       if (c.card !== "BC24" || c.empty) return null;
-      const a = AMBITION[g.players[d.seat].slots[c.slot!]!];
+      const a = AMBITION[g.loot(d.seat, c.slot!)!];
       return a && declared(g).includes(a) ? null : 1;
     });
   },
