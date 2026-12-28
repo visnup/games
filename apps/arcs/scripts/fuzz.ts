@@ -40,6 +40,14 @@ const flat = (g: Game) =>
   JSON.stringify(g, (k, v) =>
     k === "rng" || k === "log" || k === "steps" || k === "policies" ? undefined : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
   );
+/** A pile of pieces with fewer than none in it. */
+function owes(g: Game) {
+  const low = (x: unknown): boolean => (typeof x === "number" ? x < 0 : Array.isArray(x) && x.some(low));
+  for (const p of g.players) for (const k of ["ships", "agents", "cities", "starports", "captives", "trophies"] as const) if (low(p[k])) return `${k} of ${p.seat}`;
+  if (low(g.court.map((c) => c.agents))) return "agents in the Court";
+  const piles = ["fresh", "damaged", "imperial", "blight", "freeCities", "freeStarports", "favors", "hosts", "spoils", "wrecks", "levy", "scarred", "well", "arsenal", "sympathy", "objective"];
+  return piles.find((k) => low((g as unknown as Record<string, unknown>)[k]));
+}
 /** The first field where two boards differ. */
 function differs(a: string, b: string) {
   const [x, y] = [JSON.parse(a), JSON.parse(b)];
@@ -112,6 +120,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         out.tasks[task] = (out.tasks[task] ?? 0) + 1;
         if (!d.options.length) throw new Error(`no options for ${task}`);
         check("census", () => count(g));
+        check("a pile below 0", () => owes(g));
         for (const p of g.players) if (!Number.isInteger(p.power)) note(`Power is ${p.power}`);
         if (!base && finishing && own() < 0.01) {
           const seat = Math.floor(own() * g.n);
