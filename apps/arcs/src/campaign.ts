@@ -4207,8 +4207,8 @@ export class Campaign extends Game {
       }
       case "beckon": {
         const out = [...this.players[t.seat].hand, ...(this.ball ?? [])];
-        const event = this.cards().find((c) => c.event)!;
-        return [...this.cards().filter((c) => !c.event && !out.some((x) => twin(x, c))), event].map((card): Choice => ({ kind: "beckon", card }));
+        const event = out.some((c) => c.event) ? [] : [this.cards().find((c) => c.event)!];
+        return [...this.cards().filter((c) => !c.event && !out.some((x) => twin(x, c))), ...event].map((card): Choice => ({ kind: "beckon", card }));
       }
       case "barter": {
         const out: Choice[] = [];

@@ -649,6 +649,7 @@ The Socialite:
 - **A swap** is one tucked card for one card in hand, in a Summit's Negotiations. One consent covers one swap. Another player can pay for the consent, but a deal can't say which cards they swap. The Socialite needs nobody's consent. The Summit's caller can return the Socialite's Favor for it, since it gives no piece. Everyone sees the card that goes in and the card that comes out.
 - **"Set aside the Grand Ball"** keeps it in play. The card says to scrap Nectar Dealer in the step before, so "set aside" is something else. With no Socialite in play, the Summit's caller consents.
 - **An Invitation** makes its player name an action card. They can name one that nobody holds, a card played this round included. Then they draw the bottom card of the action discard pile. With the pile empty nobody draws. It has no Crisis. Its text doesn't say where it goes, so it stays with its player and does nothing.
+- **An Invitation and Events.** Events count as one kind of card. A player who holds one can't name an Event, and nobody can while the Grand Ball has one (the user ruled 2026-12-28). The text says "an action card you don't have that isn't tucked in the Grand Ball".
 - **Naming an Event card** when two Rivals hold one: the first in turn order gives it. No text says who, and the user hasn't ruled on it.
 - **Nectar Dealer** swaps with a Rival who has the resource. A swap gives and takes (rule 23.1.29), and the FAQ says only "gain" uses the supply. It needs no consent, and it isn't stealing. A Copy counts, and so does the extra card played to seize. A Faithful card and an Event card don't. The engine asks after the seize and before the Prelude.
 - **The Partner tokens** stay where they are in cleanup, and flip. The Socialite can give the Future one to the Current Partner, who then stays Current. The new holder consents. The Rival who loses it doesn't need to.
@@ -853,7 +854,6 @@ The judges left these open, and the user hasn't ruled on them:
 
 - **Trade under the Truce Law.** One judge says Trade stands in for a tax, so the Truce Law blocks it. The other says Trade is neither harm nor a tax. The engine blocks it.
 - **Conspiracies on Edenguard and Blightkin.** Both judges let the Conspirator declare them. They disagree on whether those share the Tycoon and Empath boxes. The engine doesn't offer them.
-- **An Invitation and Event cards.** A player may name "an action card you don't have that isn't tucked in the Grand Ball". The text doesn't say whether holding one Event rules out naming another. The engine always lets them name one.
 
 ## Not in the engine yet
 

@@ -1327,6 +1327,20 @@ test("SO06 An Invitation: a Rival who holds the named card gives it and draws th
   );
 });
 
+test("SO06 An Invitation: nobody names an Event while they hold one or the Grand Ball has one", () => {
+  // the user ruled 2026-12-28: "an action card you don't have" is a kind of card, and Events are all one kind
+  const named = (where: "mine" | "ball" | "rival") => {
+    const g = start("F27", 2);
+    const event = g.cards().find((c) => c.event)!;
+    g.ball = where === "ball" ? [event] : [];
+    plays(g, where === "mine" ? [event] : [], where === "rival" ? [event] : [], []);
+    g.stack = [];
+    g.secured(0, card("SO06"), 0);
+    return g.decision()!.options.filter((c) => c.kind === "beckon" && c.card.event).length;
+  };
+  assert.deepEqual([named("mine"), named("ball"), named("rival")], [0, 0, 1]);
+});
+
 test("SO07 Nectar Dealer: playing Mobilization or Administration, a Copy too, may swap a Fuel for a Rival's resource or the other way", () => {
   const set = (suit: Suit, mode: "copy" | "pivot") => {
     const g = start("F27", 2);
