@@ -20,6 +20,7 @@ const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold trac
 /** A lobby setting's row, and its menu. */
 const SETTING = "flex items-center justify-between gap-2 text-sm opacity-75";
 const SELECT = "rounded-lg bg-white/10 px-2 py-1 text-white";
+const FIELD = "grid gap-1 text-xs text-white/75";
 
 /** The most people at a table, as in `convex/players.ts`. */
 const most = 5;
@@ -145,7 +146,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const cards = campaign ? [] : setups(total);
   // the pick waits while the table has another number of players
   const card = cards.find((s) => s.name === settings.card)?.name;
-  const row = "flex min-h-11 items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5";
+  const row = "flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3 py-1";
   return (
     <div className="grid min-h-dvh place-items-center p-4">
       <section className="panel relative mx-auto w-full max-w-sm p-6">
@@ -153,7 +154,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           ← Home
         </Link>
         <h1 className="font-display mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-1.5">
           {players.map((p) =>
             p._id === me ? (
               <li key={p._id} className={row}>
@@ -198,110 +199,120 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           ))}
           {total < seats && (
             <li>
-              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-2 text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
+              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-1.5 text-sm text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
                 + Add a bot
               </button>
             </li>
           )}
         </ul>
-        <p className="mt-5 mb-2 text-center text-sm opacity-75">Add a player by sending them this link:</p>
+        <p className="mt-3 mb-2 text-sm opacity-75">Send this link to add a player:</p>
         <Share />
-        <label className={`mt-4 ${SETTING}`}>
-          Setup card
-          <select className={SELECT} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
-            <option value="">Random</option>
-            {cards.map(({ name }) => (
-              <option key={name} value={name}>
-                {name.replace(/^\d Player /, "")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={`mt-2 ${SETTING}`} title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-          Court deck
-          <select className={SELECT} value={vaults && !campaign ? "new" : "original"} disabled={campaign} onChange={(e) => set({ vaults: e.target.value === "new" })}>
-            <option value="original">Original</option>
-            <option value="new">New</option>
-          </select>
-        </label>
-        <label
-          className={`mt-2 ${SETTING}`}
-          title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-        >
-          Leaders &amp; Lore
-          <select
-            className={SELECT}
-            value={!leaders || campaign ? "off" : artifacts ? "new" : "original"}
-            disabled={campaign}
-            onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}
-          >
-            <option value="off">Off</option>
-            <option value="original">Original</option>
-            <option value="new">New</option>
-          </select>
-        </label>
-        {leaders && !campaign && (
-          <label className={`mt-2 pl-4 ${SETTING}`}>
-            Lore cards each
-            <select className={SELECT} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
-              {[1, 2, 3, 4, 5].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
+        <h2 className="label mb-2">Game</h2>
+        <div role="radiogroup" aria-label="Game" className="mb-3 grid grid-cols-2 rounded-lg bg-white/10 p-0.5 text-center text-sm">
+          {[false, true].map((k) => (
+            <label
+              key={String(k)}
+              className="relative rounded-md py-1.5 text-white/70 transition-colors hover:text-white has-checked:bg-white has-checked:font-semibold has-checked:text-black has-disabled:opacity-50 has-focus-visible:outline-2"
+            >
+              <input
+                type="radio"
+                name="campaign"
+                className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+                checked={campaign === k}
+                disabled={k && !campaign && players.length > 4}
+                onChange={() => set({ campaign: k, ...(k && { bots: settings.bots.map((b) => (b === "easy" ? "default" : b)) }) })}
+              />
+              {k ? "The Blighted Reach" : "Base game"}
+            </label>
+          ))}
+        </div>
+        {campaign ? (
+          <>
+            <label className={SETTING} title="Campaign Kit One: Buried Giant's 2026 print-and-play update to the campaign's cards">
+              Kit One
+              <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
+            </label>
+            {kit && (
+              <label className={`mt-2 ${SETTING}`} title="Beyond the Reach &amp; Halls of Power: 7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
+                New Fates
+                <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
+              </label>
+            )}
+          </>
+        ) : (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            <label className={FIELD}>
+              Setup card
+              <select className={`text-sm ${SELECT}`} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
+                <option value="">Random</option>
+                {cards.map(({ name }) => (
+                  <option key={name} value={name}>
+                    {name.replace(/^\d Player /, "")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={FIELD} title="New: 31 other Court cards in place of the original ones, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+              Court deck
+              <select className={`text-sm ${SELECT}`} value={vaults ? "new" : "original"} onChange={(e) => set({ vaults: e.target.value === "new" })}>
+                <option value="original">Original</option>
+                <option value="new">New</option>
+              </select>
+            </label>
+            <label className={FIELD} title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+              Politics
+              <select className={`text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
+                <option value="">Off</option>
+                <option value="random">Random</option>
+                {POLITICS.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name.replace(" Politics", "")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={FIELD} title="A Reach Feature card adds something to the map, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+              Map feature
+              <select className={`text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
+                <option value="">Off</option>
+                <option value="random">Random</option>
+                {FEATURES.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label
+              className={FIELD}
+              title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+            >
+              Leaders &amp; Lore
+              <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
+                <option value="off">Off</option>
+                <option value="original">Original</option>
+                <option value="new">New</option>
+              </select>
+            </label>
+            {leaders && (
+              <label className={FIELD}>
+                Lore cards each
+                <select className={`text-sm ${SELECT}`} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
+                  {[1, 2, 3, 4, 5].map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         )}
-        <label className={`mt-2 ${SETTING}`} title="A Reach Politics card mixes some of the other Court deck's cards in and changes a rule, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-          Politics
-          <select className={SELECT} value={(!campaign && politics) || ""} disabled={campaign} onChange={(e) => set({ politics: e.target.value })}>
-            <option value="">Off</option>
-            <option value="random">Random</option>
-            {POLITICS.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name.replace(" Politics", "")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={`mt-2 ${SETTING}`} title="A Reach Feature card adds something to the map, from Buried Giant's 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-          Map feature
-          <select className={SELECT} value={(!campaign && feature) || ""} disabled={campaign} onChange={(e) => set({ feature: e.target.value })}>
-            <option value="">Off</option>
-            <option value="random">Random</option>
-            {FEATURES.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={`mt-2 ${SETTING}`}>
-          The Blighted Reach
-          <input
-            type="checkbox"
-            className="size-4"
-            checked={campaign}
-            disabled={!campaign && players.length > 4}
-            onChange={(e) => set({ campaign: e.target.checked, ...(e.target.checked && { bots: settings.bots.map((k) => (k === "easy" ? "default" : k)) }) })}
-          />
-        </label>
-        {campaign && (
-          <label className={`mt-2 pl-4 ${SETTING}`} title="Buried Giant's 2026 print-and-play update to the campaign's cards">
-            Campaign Kit One
-            <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
-          </label>
-        )}
-        {campaign && kit && (
-          <label className={`mt-2 pl-4 ${SETTING}`} title="7 new Fates from Buried Giant's 2026 print-and-play, dealt before the others">
-            Beyond the Reach &amp; Halls of Power
-            <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
-          </label>
-        )}
-        <label className={`mt-5 ${SETTING}`}>
+        <h2 className="label mt-4 mb-2">Table</h2>
+        <label className={SETTING}>
           Face-up discards in their own pile
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
-        <label className={`mt-2 ${SETTING}`}>
-          Hint button: see Medium bot&apos;s suggestion
+        <label className={`mt-2 ${SETTING}`} title="Shows what the Medium bot would do">
+          Hint button
           <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
         </label>
         <label className={`mt-2 ${SETTING}`}>
@@ -369,7 +380,7 @@ function Share() {
       setTimeout(() => setCopied(false), 1500);
     });
   return (
-    <div className="mb-5 flex items-center gap-2 rounded-lg bg-white/10 py-1 pr-1 pl-3">
+    <div className="mb-4 flex items-center gap-2 rounded-lg bg-white/10 py-1 pr-1 pl-3">
       <input aria-label="Table address" readOnly value={url} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none" onFocus={(e) => e.target.select()} />
       {can && (
         <button className="primary px-3 py-1 text-sm" onClick={copy}>

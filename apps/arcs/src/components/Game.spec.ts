@@ -473,10 +473,10 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await expect(a.getByRole("button", { name: "Easy" })).toHaveCount(0);
   await expect(a.getByRole("button", { name: "Medium", pressed: true })).toHaveCount(1);
   await expect(a.getByLabel("The Blighted Reach")).toBeChecked();
-  await a.getByLabel("Campaign Kit One").check();
-  await expect(b.getByLabel("Campaign Kit One")).toBeChecked();
-  await b.getByLabel("Beyond the Reach").check();
-  await expect(a.getByLabel("Beyond the Reach")).toBeChecked();
+  await a.getByLabel("Kit One").check();
+  await expect(b.getByLabel("Kit One")).toBeChecked();
+  await b.getByLabel("New Fates").check();
+  await expect(a.getByLabel("New Fates")).toBeChecked();
   await b.getByRole("button", { name: /^Start/ }).click();
   await expect(a.getByRole("heading", { name: /^Court/ })).toBeVisible();
   await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();
@@ -494,15 +494,15 @@ test("the home page lists a game's options", async ({ page }) => {
   await expect(yourBoard(page)).toBeVisible();
   await page.goto(`/${campaign}`);
   await page.getByLabel("The Blighted Reach").check();
-  await page.getByLabel("Campaign Kit One").check();
-  await page.getByLabel("Beyond the Reach").check();
+  await page.getByLabel("Kit One").check();
+  await page.getByLabel("New Fates").check();
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(yourBoard(page)).toBeVisible();
   await page.goto("/");
   const row = (table: string) => page.getByRole("link", { name: table });
   await expect(row(base)).toContainText("Leaders & 2 Lore");
   for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random map feature"]) await expect(row(base)).toContainText(option);
-  for (const option of ["Campaign Kit One", "Beyond the Reach & Halls of Power"]) await expect(row(campaign)).toContainText(option);
+  for (const option of ["Kit One", "New Fates"]) await expect(row(campaign)).toContainText(option);
 });
 
 test("the new Court deck deals its own cards", async ({ page }) => {
