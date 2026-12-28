@@ -5793,6 +5793,7 @@ test("Green Vault: once the card leaves, its resources stay in the old holder's 
   assert.deepEqual(spend(), []);
   p.lore = p.lore.filter((x) => x !== "F2002");
   assert.deepEqual([g.count("tyrant", p), g.count("tycoon", p) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
+  assert.match(describe(g, 0, spend()[0]), /^Spend fuel on the Green Vault to /);
 });
 
 // RULINGS.md: "A steal outside battle can take them. A raid can't"

@@ -603,8 +603,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "secure":
       return `${c.instead === undefined || c.card < 0 ? "Secure" : `Instead of ${inCourt(g, c.card)}, secure`} ${inCourt(g, c.instead ?? c.card)}`;
     case "spend": {
-      const r = k && c.slot >= WELL ? (c.slot === WELL || c.slot === SYMPATHY ? "psionic" : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
-      const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : "";
+      const r = k && c.slot >= WELL ? (c.slot === WELL || c.slot === SYMPATHY ? "psionic" : c.slot >= VAULT ? k.vault[c.slot - VAULT] : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
+      const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : onCard(c.slot);
       return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
     }
     case "done":
@@ -950,9 +950,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "policy":
       return `Set the policy to ${c.policy}`;
     case "demand":
-      return t?.from !== undefined && t.from !== seat
-        ? `Take ${who(t.from)}'s ${c.resource}${c.slot === undefined ? "" : c.slot === WELL ? " from the Well of Empathy" : " from the Pirate Hoard"}`
-        : `Pay ${c.resource}${c.slot === undefined ? "" : c.slot === WELL ? " from the Well of Empathy" : " from the Pirate Hoard"}`;
+      return t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s ${c.resource}${onCard(c.slot).replace("on", "from")}` : `Pay ${c.resource}${onCard(c.slot).replace("on", "from")}`;
     case "claim":
       return `Claim ${c.what === "captive" ? `a Captive of ${who(c.of)}` : trophy(g, c.k, c.of, who)}`;
     case "exile":
@@ -1249,13 +1247,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     }
     case "extort": {
       const r = (g.stack.at(-1) as { r?: string }).r;
-      return c.slot === HOARD
-        ? `Discard the ${r} on the Pirate Hoard`
-        : c.slot === WELL
-          ? `Discard a ${r} on the Well of Empathy`
-          : c.slot === SYMPATHY
-            ? `Discard a ${r} on Council Sympathizer`
-            : `Discard the ${r} in my slots`;
+      return c.slot === undefined || c.slot < WELL ? `Discard the ${r} in my slots` : `Discard ${c.slot === WELL || c.slot === SYMPATHY ? "a" : "the"} ${r}${onCard(c.slot)}`;
     }
     case "unclue":
       return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
