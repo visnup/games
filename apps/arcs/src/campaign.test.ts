@@ -899,7 +899,13 @@ test("F830 Dominant Faith: a declaration no ambition is open to is skipped", () 
   const g = new Campaign({ players: 3, rng: mulberry32(1), first: 0 });
   g.laws.push("F830");
   g.ideals = Array(5).fill("zeal");
-  g.stack = [{ t: "lead", seat: 0 } as never, { t: "declare", seat: 0, ambitions: ["tycoon", "tyrant"], must: true } as never];
+  const task = () => (g.stack = [{ t: "lead", seat: 0 } as never, { t: "declare", seat: 0, ambitions: ["tycoon", "tyrant"], must: true } as never]);
+  // "When you play a non-Faithful card, you cannot declare an ambition with an Ideal this turn": with none played, nothing bars it
+  task();
+  assert.equal((g.decision(), g.stack.at(-1)!.t), "declare");
+  g.turn = { ...start().turn!, seat: 0 };
+  g.played = [{ seat: 0, card: { suit: "aggression", number: 2, pips: 3 }, up: true }];
+  task();
   assert.ok(g.decision()!.options.length);
   assert.notEqual(g.stack.at(-1)!.t, "declare");
 });
@@ -4112,7 +4118,7 @@ test("The Arbiter can't give the Judge's Arsenal, and a Rival's Well of Empathy 
   // Rules FAQ on 17.2.1.4: "Can I give away frozen resources or protected Guild cards? No."
   assert.deepEqual(gifts(2), [{ kind: "bestow", to: 2, what: "resource", owner: 0, k: 0 }]);
   assert.equal(describe(g, 0, gifts(1)[0]), "Give psionic to seat 2");
-  assert.equal(describe(g, 1, { kind: "bestow", to: 0, what: "resource", owner: 1, k: WELL }), "Give psionic to seat 1");
+  assert.equal(describe(g, 1, { kind: "bestow", to: 0, what: "resource", owner: 1, k: WELL }), "Give psionic on the Well of Empathy to seat 1");
   const well = g.well;
   g.apply({ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 });
   // Rules FAQ on 9.3.1: "These cards that "hold" or let you "place" resources on them effectively “have resource slots” reserved only for those resources."
@@ -5288,6 +5294,58 @@ test("Oath of Peace and Well of Empathy take Banner and Bunker Trophies like any
   // Rules FAQ on 9.3.1: "These cards that "hold" or let you "place" resources on them effectively “have resource slots” reserved only for those resources."
   g.apply({ kind: "stow", card: true });
   assert.deepEqual([g.wrecks[2] ?? 0, g.well], [0, well + 1]);
+});
+
+test("F1502 Oath of Peace returns every Trophy but Blight, however the Peacekeeper gets it", () => {
+  // "Return all Trophies you gain except Blight."
+  const oath = () => {
+    const g = start();
+    g.players[0].lore = ["F1502"];
+    return g;
+  };
+  const none = (g: Campaign) => assert.deepEqual(g.players[0].trophies[1], [0, 0, 0, 0]);
+  // a ransack
+  let g = oath();
+  let { agents } = g.players[1];
+  g.battle = { attacker: 0, defender: 1, system: 1, roll: face(""), razed: [], fresh: true, assaults: 0, assault: null, imperial: false, guard: false };
+  g.court[0].agents[1] = 2;
+  g.take(0, 0, "trophies");
+  none(g);
+  assert.equal(g.players[1].agents, agents + 2);
+  // Execute
+  g = oath();
+  ({ agents } = g.players[1]);
+  g.players[0].captives[1] = 1;
+  g.stack = [{ t: "captives", seat: 0, as: "execute" }];
+  g.apply({ kind: "captive", owner: 1, resource: null });
+  none(g);
+  assert.deepEqual([g.players[0].captives[1], g.players[1].agents], [0, agents + 1]);
+  // one from a Rival, by a deal or by the War Demand
+  for (const demand of [false, true]) {
+    g = oath();
+    const { ships } = g.players[1];
+    g.players[2].trophies[1][SHIP] = 1;
+    g.stack = [{ t: "demand", seat: 0, from: 2 }];
+    if (demand) g.apply({ kind: "claim", what: "trophy", of: 1, k: SHIP });
+    else g.hand(2, 0, "trophy", 1, SHIP);
+    none(g);
+    assert.deepEqual([g.players[2].trophies[1][SHIP], g.players[1].ships], [0, ships + 1]);
+  }
+  // Blight stays
+  g = oath();
+  g.players[2].trophies[g.B][SHIP] = 1;
+  g.hand(2, 0, "trophy", g.B, SHIP);
+  assert.equal(g.players[0].trophies[g.B][SHIP], 1);
+});
+
+test("F2204 a ship Trophy handed to its owner goes to The Dead Live", () => {
+  // "Destroyed ships that would return to a supply are instead placed on this card."
+  const g = start();
+  g.fresh.push(Array(g.fresh[0].length).fill(0));
+  const { ships } = g.players[1];
+  g.players[0].trophies[1][SHIP] = 1;
+  g.hand(0, 1, "trophy", 1, SHIP);
+  assert.deepEqual([g.players[1].ships, g.dead[1]], [ships, 1]);
 });
 
 test("Pilgrims are the Pathfinder's Loyal pieces", () => {

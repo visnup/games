@@ -248,7 +248,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - The Pirate picks the Hoard or their slots for each stolen resource (F1202: "You may place resources you steal here.").
 - The Pacifist picks the Well or their slots for each Psionic they take. The rules FAQ on 9.3.1 says cards that hold resources "effectively “have resource slots”". A flipped Witness is a sixth Psionic (`minted`).
 - The Blight Speaker, Pacifist, Peacekeeper and Warden replenish 1 ship a system, each system once.
-- The Peacekeeper picks Arsenal Keepers or their slots for each Weapon they take, stolen ones included (F1503: "When you take a Weapon, you may place it here instead."). Oath of Peace returns every Trophy but Blight to its owner's supply. Warlord still scores, and then the Peacekeeper's Power goes back. With a Peacekeeper, no Weapon goes in the Warlord box in Act II at 2 players.
+- The Peacekeeper picks Arsenal Keepers or their slots for each Weapon they take, stolen ones included (F1503: "When you take a Weapon, you may place it here instead."). Oath of Peace returns every Trophy but Blight to its owner's supply. That covers a ransack's agents, Execute, the War Demand, and Trophies a Rival gives (the user ruled 2026-12-27). The rulebook uses "gain" loosely for Trophies: "Have the most Trophies on your player board (gained in battle)". Warlord still scores, and then the Peacekeeper's Power goes back. With a Peacekeeper, no Weapon goes in the Warlord box in Act II at 2 players.
 - The Warden: a Fief's cities are the cities on the map in the cluster, the gate's included, and no Flagship's. Feudal Law's harm is a hit or a choice of defender: a Lord's on a Vassal in the Fief, or a Vassal's on the Lord, Provokes Outrage of each planet type in the cluster that has a city. Raids aren't checked. A raid always follows a choice of defender, which already counts as harm. The Lord title cards aren't cards in the engine.
 
 The user confirmed these campaign readings on 2026-12-07:
@@ -312,7 +312,7 @@ Act III readings no ruling covers, not yet confirmed by the user:
 - A Passage token's gate is out of play like a blocked cluster's. Its buildings return to their supplies. Its ships, Blight, Flagships, Golems and Witnesses go to the Twisted Passage.
 - The setup's Passage goes on any gate the Wraith picks, and its pieces go to the Twisted Passage too.
 - Blight a Crisis places on a gate with a Passage goes to the Twisted Passage, and so do ships the Golem of the rolled cluster's gate gathers. A Blight Crisis of a rolled cluster leaves the Twisted Passage alone, since it's in no cluster.
-- Every ship destroyed while a Gate Wraith plays goes to The Dead Live, Imperial ships and Crisis losses included. Trophies of ships taken this chapter return there after scoring, whoever holds them.
+- Every ship destroyed while a Gate Wraith plays goes to The Dead Live, Imperial ships and Crisis losses included. Trophies of ships taken this chapter return there after scoring, whoever holds them. A ship Trophy handed to its owner goes there too (F2204: "Destroyed ships that would return to a supply are instead placed on this card").
 - Blight in the Twisted Passage has Blight Crises, and Blight Society moves it out like ships. Players move out of it with the move action. A move out of it rerolls the event die, for ships or Blight. A piece that leaves any other way doesn't (F2206 FAQ: "you only reroll the die when you use the normal movement rule").
 - Passage Storms' When Secured moves ships of the securer from the Twisted Passage to any planets, one move at a time, until they stop.
 
@@ -739,6 +739,38 @@ The user confirmed these on 2026-12-24:
 - A spent Golem can't go on a Rival's Pirate Hoard. The FAQ on 9.3.1 says a card's slots are "reserved only for those resources". The Golems FAQ says "Are Golems resources? Nope!" With no empty slot or Golem Hearth among the Rivals, the spender keeps it.
 - A Cartel's Prelude steals 1 resource even when the player's board is full. The resource may go on the player's Pirate Hoard.
 
+## Readings from the audit of verbs, 2026-12-27
+
+The user ruled on Empire Falls, 2026-12-27: all Regents leave at once, and the First Regent when it triggers pays. They lose 1 Power for each resource on the Trust, and the Trust and the tile go to the supply (17.1.3). Josh Yearsley ruled that Leave the Empire applies outside Summits: "Let's apply the **Leave the Empire** rule" ([LederCards/cards#34](https://github.com/LederCards/cards/issues/34), 2024-08-26). The published errata don't have it yet.
+
+The `ruling` skill gave each of these:
+
+- Every cost can use a resource held on a card, and the payer picks which. That covers the Well of Empathy, the Pirate Hoard, Council Sympathizer and a thawed Green Vault. The costs are Cloud Cities, Relic Fence, Tycoon's Charm, Uncovering Clues, Infiltrate, Expand, Forgive, Imperial Sponsor and Transfer Asset. Rule 9.3.1: "These resources can be spent". Transfer Asset and Imperial Sponsor say "you have" and "they have". The judge read "discard" the same way, since the Pirate Hoard has to say "Outrage doesn't discard resources here."
+- Elder Broker's Trade takes from and gives from those cards too ("take a resource of that city type from them"). Tax Collectors doesn't: it says "from their player board".
+- Frozen resources pay for none of these (13.3.1). Ceasefires is the exception above.
+- Forcing a resource off the Well or the Hoard costs 2 Favors, its raid cost (17.2.1.4).
+- Nothing prints a raid cost for the Psionic on Council Sympathizer. The judge left its price in Favors open. The user ruled on 2026-12-27 that it can't be forced for now.
+- By the same reading, with no judge: Nectar Dealer, Reach Congress, Irregular and the Fated Leaders' discards use resources on cards.
+- The Peace and Escalation Demands take resources from the Well of Empathy and the Pirate Hoard too. The First Regent picks the resource (FAQ on 19.2: "The First Regent alone decides which resource to take from any slot"). A card that holds resources has slots for them (9.3.1).
+- The Pirate's Resolution spends go to Growing Discontent: "Resources spent and discarded go here, not the supply." What the Pirate returns goes to the supply.
+- Arsenal Keepers' Weapons go to the supply when the card leaves, Growing Discontent or not: they "return to the supply" (9.3.1).
+- Ships on Blight Hunger go to the Twisted Passage after scoring. The Dead Live takes "all ships that were destroyed this chapter". Its FAQ settles only where they wait.
+- Oath of Peace bars the First Regent from putting War on top at the Steward's Act III setup, unless War is on top already ("You cannot change Imperial Policy to War").
+- Resettle contains a build, and Bargain contains a secure. So a Copy to either sets off its Liaisons, once (FAQ on 5.2.2). Building an Upgrade, a Bunker or a Free city with a build counts too. So does moving only Blight with a move.
+- Council Insiders triggers for each Guild card secured, attached ones included (13.2.2: "also secure").
+- A card Finder secures in a Prelude waits for a later Prelude (8.1.2). Noble's "draw and secure" says the same.
+- "Scrap this if" applies as soon as it's true. An Unstable card leaves the Court when its Golem leaves play, and Against Hegemony when no Banners are on the map. Agents go home and the Court refills, as in 18.3.3. No text says so outside a Crisis.
+- The kit's Rogue Admirals stays with an Outlaw: the kit's card drops that line.
+- Execute doesn't "take" a Trophy, so the kit's Well of Empathy ignores it. The Captive is in the play area already (23.1.30).
+- Forgive takes the agent on the Outrage slot as the Favor. On a slot Sower of Division filled, that's the Partisan's agent.
+- Terror Strike's "all damaged pieces" covers Bunkers, Banners and Cadres.
+- Martyr harms its target (13.4). The Truce Law, Feast Day and the Armistice can bar it, and a Ceasefire charges a Weapon.
+- Empathy for All triggers once a battle, hits or not (its FAQ). A player with that Outrage already discards the resource again.
+- Closed Economy bars Nurture and Tax Riots wherever it bars a Tax. Open Economy lets both tax a city again.
+- Dominant Faith limits only the turn a player plays a card ("this turn").
+- Highborn and Galactic Bards wait for a player to pick Empath or Blightkin.
+- A player who loses slots in the Intermission discards before anyone picks a Fate (9.2.1.1).
+
 ## Not in the engine yet
 
 `TODO.md` has the work each needs.
@@ -746,8 +778,6 @@ The user confirmed these on 2026-12-24:
 These are campaign rules:
 
 - A Summit deal among three or more players (rule 17.2.2: "with any players").
-- Once the Green Vault leaves its holder, steals outside battle and Transfer Asset reach its resources, from the 2026-12-21 reading above.
+- Once the Green Vault leaves its holder, steals outside battle reach its resources, from the 2026-12-21 reading above.
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
-- Cards that hold resources have slots for them (rule 9.3.1).
-- In the campaign, all hits resolve before effects that trigger from harm (rule 7.7.1).
 - Rogue Admirals: a Regent with it may attack the Empire alone, and against another Regent adds any number of the Imperial ships. The rest defend.
