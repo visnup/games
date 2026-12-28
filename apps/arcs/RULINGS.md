@@ -749,7 +749,7 @@ The `ruling` skill gave each of these:
 - Elder Broker's Trade takes from and gives from those cards too ("take a resource of that city type from them"). Tax Collectors doesn't: it says "from their player board".
 - Frozen resources pay for none of these (13.3.1). Ceasefires is the exception above.
 - Forcing a resource off the Well or the Hoard costs 2 Favors, its raid cost (17.2.1.4).
-- Nothing prints a raid cost for the Psionic on Council Sympathizer. The judge left its price in Favors open. In the engine it can't be forced. Nobody has confirmed that.
+- Nothing prints a raid cost for the Psionic on Council Sympathizer. The judge left its price in Favors open. The user ruled on 2026-12-27 that it can't be forced for now.
 - By the same reading, with no judge: Nectar Dealer, Reach Congress, Irregular and the Fated Leaders' discards use resources on cards.
 - The Peace and Escalation Demands take resources from the Well of Empathy and the Pirate Hoard too. The First Regent picks the resource (FAQ on 19.2: "The First Regent alone decides which resource to take from any slot"). A card that holds resources has slots for them (9.3.1).
 - The Pirate's Resolution spends go to Growing Discontent: "Resources spent and discarded go here, not the supply." What the Pirate returns goes to the supply.
