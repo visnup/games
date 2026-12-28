@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARSENAL, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
+import { ARSENAL, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./campaign.ts";
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { asks, describe, ended, faceDown, row, say, unsaid } from "./describe.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, CAMPAIGN_COURT, dealtIn, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
+import { HALLS_CARDS } from "./halls.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
 import { campaignCensus as census, court, turn } from "./test.ts";
@@ -5794,6 +5795,27 @@ test("Green Vault: once the card leaves, its resources stay in the old holder's 
   p.lore = p.lore.filter((x) => x !== "F2002");
   assert.deepEqual([g.count("tyrant", p), g.count("tycoon", p) >= 1, spend()], [1, true, [{ kind: "spend", slot: 100, as: "fuel" }]]);
   assert.match(describe(g, 0, spend()[0]), /^Spend fuel on the Green Vault to /);
+});
+
+// RULINGS.md: "Discards like Outrage reach them"
+test("F323 Extortion's Crisis reaches a thawed Green Vault, and an Imperial demand reaches Council Sympathizer", () => {
+  const g = start();
+  for (const p of g.players) p.slots = p.slots.map(() => null);
+  [g.keeper, g.vault] = [0, ["fuel"]];
+  assert.deepEqual(g.options({ t: "extort", seat: 0, r: "fuel" }), [{ kind: "extort", slot: VAULT }]);
+  const fuel = g.supply.fuel;
+  g.stack = [{ t: "extort", seat: 0, r: "fuel" }];
+  assert.equal(describe(g, 0, { kind: "extort", slot: VAULT }), "Discard the fuel on the Green Vault");
+  g.apply({ kind: "extort", slot: VAULT });
+  assert.deepEqual([g.vault, g.supply.fuel], [[], fuel + 1]);
+
+  // 9.3.1: a card that holds resources has slots for them. The FAQ on 19.2 takes "from any slot"
+  g.players[1].guild.push(HALLS_CARDS.RA12);
+  g.sympathy = 1;
+  g.govern = ["peace", ...g.govern.filter((x) => x !== "peace")];
+  const demand = (g.options({ t: "demand", seat: 0, from: 1 }) ?? []).filter((c) => c.kind === "demand" && c.resource === "psionic");
+  assert.deepEqual(demand, [{ kind: "demand", resource: "psionic", slot: SYMPATHY }]);
+  assert.equal(describe(g, 1, demand[0]), "Pay psionic from Council Sympathizer");
 });
 
 // RULINGS.md: "A steal outside battle can take them. A raid can't"

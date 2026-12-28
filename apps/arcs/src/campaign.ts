@@ -4364,9 +4364,7 @@ export class Campaign extends Game {
           for (const resource of kit && this.govern[0] === "peace" ? [...DEMAND.peace, "weapon" as const] : DEMAND[this.govern[0]]) {
             if (p.slots.includes(resource)) out.push({ kind: "demand", resource });
             // "from any slot" (rules FAQ on 19.2), and a card that holds resources has slots for them (9.3.1)
-            if (resource === "psionic" && this.knows(t.from, "F1403") && this.well) out.push({ kind: "demand", resource, slot: WELL });
-            const i = this.knows(t.from, "F1202") ? this.hoard.indexOf(resource) : -1;
-            if (i >= 0) out.push({ kind: "demand", resource, slot: HOARD + i });
+            for (const slot of this.stores(t.from)) if (!(slot >= VAULT && slot < TRUST) && this.loot(t.from, slot) === resource) out.push({ kind: "demand", resource, slot });
           }
         if (out.length) return out;
         // Campaign Kit One: a Favor, or Probate, or an Outlaw if already Probate. Never for a Senior Regent
@@ -4420,9 +4418,7 @@ export class Campaign extends Game {
         const out: Choice[] = [];
         p.slots.forEach((x, slot) => x === t.r && out.push({ kind: "extort", slot }));
         if (p.extra.includes(t.r)) out.push({ kind: "extort", slot: -1 });
-        if (p.lore.includes("F1202") && this.hoard.includes(t.r)) out.push({ kind: "extort", slot: HOARD });
-        if (t.r === "psionic" && p.lore.includes("F1403") && this.well) out.push({ kind: "extort", slot: WELL });
-        if (t.r === "psionic" && this.sympathy && this.has(p, "RA12")) out.push({ kind: "extort", slot: SYMPATHY });
+        for (const slot of this.stores(t.seat)) if (this.loot(t.seat, slot) === t.r) out.push({ kind: "extort", slot });
         return out.length ? out : null;
       }
       case "unclue":
@@ -5698,7 +5694,7 @@ export class Campaign extends Game {
       case "extort": {
         const { seat, r } = this.stack.pop() as Extract<Task, { t: "extort" }>;
         if (c.slot === -1) this.part(seat, r);
-        else this.vacate(seat, c.slot === HOARD ? HOARD + this.hoard.indexOf(r) : c.slot);
+        else this.vacate(seat, c.slot);
         return this.expend(r);
       }
       case "stow": {
