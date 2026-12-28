@@ -139,7 +139,7 @@ When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: e
 
 Every number below depends on these, and on section 2's batch. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds.
 
-1. **Rerun the baselines** once with the kit off, after section 2's batch (the last, on 2026-12-16: 0.952× kit off and 0.976× kit on, ±0.040).
+1. **Hard's baseline.** Run `search16` in every seat for 1,000 campaigns on the next frozen engine (1.004× ±0.063 before the fixes of 2026-12-28). Medium's baselines ran on dda397f3 (`history/rulings.md`). The other six A Fates' forced numbers are from 78c6fcf4, about 100 fixes earlier.
 2. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in the guides from those runs, and rerun the ones a decision rests on.
 3. **Forced and every-seat numbers.** The forced bracket of 2026-12-13 (`history/ceiling.md`) put the Founder at 21% and the Advocate at 28%. That's near their every-seat numbers after the audit. Rerun the forced A Fates on today's commit, and say in `history/ceiling.md` which measure each claim uses.
 4. **The Hegemon wins about 10 points less since the audit,** in both the kit-off and kit-on reruns, while it completes as often (`history/rulings.md`, the baselines rerun). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.

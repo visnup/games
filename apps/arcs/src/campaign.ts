@@ -3892,7 +3892,7 @@ export class Campaign extends Game {
           { kind: "titles", now: false },
         ];
       case "rebuke":
-        return this.supply.psionic ? t.to.map((to): Choice => ({ kind: "rebuke", to })) : null;
+        return this.supply.psionic && t.to.length ? t.to.map((to): Choice => ({ kind: "rebuke", to })) : null;
       case "unmonopoly":
         return t.tied.map((i): Choice => ({ kind: "gain", resource: RESOURCES[i] }));
       case "speak": {

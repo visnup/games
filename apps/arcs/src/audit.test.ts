@@ -1111,3 +1111,11 @@ test("F124 Govern with Authority: with Campaign Kit One, leaving a Regent with n
   pick(g, "stop");
   assert.deepEqual([g.players[1].agents, g.favors[0][1]], [0, 0]);
 });
+
+test("Rebuke of the Empaths: a Psionic discarded back to the supply after everyone has gained one offers nobody", () => {
+  const g = start("F1", 3);
+  g.supply.psionic = 1;
+  g.stack = [{ t: "lead" }, { t: "rebuke", seat: 0, to: [] }];
+  assert.ok(!kinds(g).includes("rebuke"));
+  assert.ok(kinds(g).length);
+});
