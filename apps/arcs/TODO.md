@@ -14,10 +14,10 @@ Prune it whenever you touch it:
 
 The user set this order on 2026-12-28.
 
-1. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. In production's export of 2026-12-28, leaving out games nobody started:
-   - People made 26,890 picks in 480 games. The base game had 41% of the picks, 21 points of them in the default setup. Leaders & Lore had 25%.
-   - Campaigns had 34%: about 20% in Act I, 7% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
-   - 98% of the games that weren't the default setup had one person at the table.
+1. **Fewer new bugs** (Rules, Finding bugs). We keep finding some every day. Look where people play: the base game and Leaders & Lore come before Act III's Fates. These are shares of people's picks in production's export of 2026-12-28. A game in the default setup counts half, and a game nobody started counts as 5 picks.
+   - The base game has 35% and Leaders & Lore 28%.
+   - Campaigns have 37%: about 23% in Act I, 8% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
+   - Outside the default setup, 98% of started games had one person at the table. So a bug a bot sets off matters as much as one a person does.
 2. **The bots,** from Hard's baseline on. It waits for the bug work, since each batch of rules fixes makes it stale.
 
 Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
