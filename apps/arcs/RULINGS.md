@@ -858,6 +858,9 @@ Judges ruled on these from the texts.
 
 The base game:
 
+- The First Regent picks which copy of a resource a Demand takes, when the copies cost a raid different keys (FAQ on 19.2: "alone decides which resource to take from any slot"). The payer can't rearrange first (FAQ on 9.2.1). The holder of Tax Collectors picks the same way ("you may take the resource from their player board").
+- Requisition Ships is one choice: a ship of every Regent who has one at their starport, or none. "You may replace a ship of each Regent" puts the "may" before "each". Use Imperial Foundries says "for each" first, so it's a choice per item. Two judges agree.
+- The Admiral advances for Trophies when Railgun Arrays destroyed the attacking Imperial ship before the dice. The ship was added as an attacker, and the card says "the Imperial ship can be destroyed".
 - Keeper's Trust on the First Regent covers the Imperial Trust. An Outlaw's steal with the Council is one steal, so it's checked once, as the steal begins (by analogy with the designer's answer in LederCards/cards#186). It covers Council Inquisitor's steal too.
 - Connected with an empty Court deck secures nothing, even with Pragmatic Politics. No card "would" be secured, so there's none to replace.
 - A second Outrage in a battle discards what a leader's ability brought after the first ransack, like Ambitious's resource or Connected's Guild card. The FAQ on 7.7.4 spares only what you "take from Ransacking the Court or raiding in the same battle".

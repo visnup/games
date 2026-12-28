@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Campaign } from "./campaign.ts";
 import { CAMPAIGN_COURT, COUNCIL } from "./fates.ts";
-
-import { type Choice, face, type Game, mulberry32 } from "./game.ts";
+import { describe, say } from "./describe.ts";
+import { type Choice, face, type Game, mulberry32, RAID } from "./game.ts";
 import { TYPE } from "./map.ts";
 import { blank, card, fleet, give, learns, leads, turn } from "./test.ts";
 
@@ -351,4 +351,56 @@ test("20.3 Armor protects its Upgrade at the Intermission", () => {
   g.flagship[0] = { system, upgrades: [piece(true), piece(true), null, null, null, null], armor: [piece(false), null, null, null, null, null] };
   g.intermission();
   assert.deepEqual([g.flagship[0]!.upgrades.slice(0, 2), g.flagship[0]!.armor[0]], [[piece(true), null], piece(false)]);
+});
+
+test("Imperial Demand: the First Regent picks which copy of a resource goes, by raid cost", () => {
+  // FAQ on 19.2: "the First Regent alone decides which resource to take from any slot"
+  const { g } = begin(["F2", "F3", "F6"]);
+  g.first = 0;
+  g.regent = [true, true, true];
+  g.govern = ["escalation", ...g.govern.filter((x) => x !== "escalation")];
+  const [dear, cheap] = [0, RAID.findIndex((k) => k !== RAID[0])];
+  g.players[1].slots.fill(null);
+  g.players[1].slots[dear] = g.players[1].slots[cheap] = "weapon";
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  const weapons = g.decision()!.options.filter((c) => c.kind === "demand" && c.resource === "weapon");
+  assert.equal(weapons.length, 2);
+  const labels = weapons.map((c) => describe(g, 0, c));
+  assert.notEqual(labels[0], labels[1]);
+  g.apply(weapons[1]);
+  assert.deepEqual([g.players[1].slots[dear], g.players[1].slots[cheap]], ["weapon", null]);
+});
+
+test("F106 Tax Collectors: the taxer picks which copy leaves the Outlaw's board", () => {
+  // "you may take the resource from their player board"
+  const { g } = begin(["F2", "F3", "F6"]);
+  const cheap = RAID.findIndex((k) => k !== RAID[0]);
+  g.players[1].slots.fill(null);
+  g.players[1].slots[0] = g.players[1].slots[cheap] = "fuel";
+  g.stack = [{ t: "collect", seat: 0, from: 1, resource: "fuel" }];
+  g.apply(g.decision()!.options.find((c) => c.kind === "collect" && c.slot === cheap)!);
+  assert.deepEqual([g.players[1].slots[0], g.players[1].slots[cheap]], ["fuel", null]);
+});
+
+test("Requisition Ships replaces a ship of every Regent at a starport, or none", () => {
+  // "you may replace a ship of each Regent at one of their starports with an Imperial ship"
+  const { g } = begin(["F7", "F2", "F3"], true);
+  g.regent = [true, true, true];
+  g.buildings.forEach((row, s) => row.forEach((b) => b && b.owner < 3 && ((b.kind = "starport"), g.fresh[s][b.owner]++)));
+  const task = { t: "ships" as const, seat: 0, regents: g.order().filter((s) => g.requisitions(s).length) };
+  assert.ok(task.regents.length > 1);
+  const kinds = () => new Set(g.decision()!.options.map((c) => c.kind));
+  g.stack = [{ t: "lead" }, structuredClone(task)];
+  assert.ok(kinds().has("stop"));
+  g.apply(g.decision()!.options.find((c) => c.kind === "foundry")!);
+  assert.deepEqual([g.stack.at(-1)!.t, [...kinds()]], ["ships", ["foundry"]]);
+  g.stack = [{ t: "lead" }, structuredClone(task)];
+  g.apply({ kind: "stop" });
+  assert.equal(g.stack.at(-1)!.t, "lead");
+});
+
+test("the log names who Fire Rifles hits, and a chapter's Power below 0", () => {
+  const who = (s: number) => ["Red", "Teal", "Gold"][s];
+  assert.match(say("0 fires rifles from 2.0 at 1 in 2.3: 2 hits", who)!, /^Red fires rifles from .* at Teal in .*: 2 hits$/);
+  assert.equal(say("tycoon: 0 2 (2) → -3 3 +0 3", who), "Tycoon scores: Teal +3");
 });

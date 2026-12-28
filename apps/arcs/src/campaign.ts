@@ -225,7 +225,7 @@ export type CampaignChoice =
   | { kind: "dismantle"; slot: number; armor: boolean }
   | { kind: "salve"; owner: number; system: number }
   | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; by?: number }
-  | { kind: "collect"; board: boolean }
+  | { kind: "collect"; board: boolean; slot?: number }
   | { kind: "calm"; resource: Resource }
   | { kind: "enlist" }
   | { kind: "compel"; holder: number; spies?: number[] }
@@ -449,7 +449,7 @@ export type CampaignTask =
   /** Rebuke of the Empaths without a Psionic for everyone: the player with initiative chooses who of `to` gains one. */
   | { t: "rebuke"; seat: number; to: number[] }
   /** Campaign Kit One's Requisition Ships: the Regents whose ship at a starport the holder of Imperial Officers may still replace. */
-  | { t: "ships"; seat: number; regents: number[] }
+  | { t: "ships"; seat: number; regents: number[]; begun?: true }
   /** Campaign Kit One's Rogue Admirals Crisis: its holder buries a Guild card. */
   | { t: "rogue"; seat: number }
   /** Campaign Kit One's Imperial Quorum: the First Regent picks among the Regents tied for most. */
@@ -1749,6 +1749,11 @@ export class Campaign extends Game {
   /** The Admiral's Act II: a Regent Admiral advances 2 for each Regent agent they capture. */
   dominate(by: number, owner: number, k: number) {
     if (this.fate[by] === "F7" && this.regent[by] && this.regent[owner]) this.advance(by, 2 * k, 2);
+  }
+  /** `seat`'s slots with an `r` that costs a raid other keys than their leftmost one. Which copy goes matters: the player can't rearrange. */
+  copies(seat: number, r: Resource) {
+    const { slots } = this.players[seat];
+    return slots.flatMap((x, i) => (x === r && slots.findIndex((y, j) => y === r && RAID[j] === RAID[i]) === i && i !== slots.indexOf(r) ? [i] : []));
   }
   /** The Imperial Trust's resources that the First Regent's Keeper's Trust keeps from `thief`. */
   trusted(thief: number) {
@@ -3884,15 +3889,9 @@ export class Campaign extends Game {
         return out;
       }
       case "ships": {
-        const r = t.regents[0];
-        const out: Choice[] = [{ kind: "stop" }];
-        if (this.imperial)
-          for (let s = 0; s < this.fresh.length; s++) {
-            if (!this.starports(s, r)) continue;
-            if (this.loose(s, r) > 0) out.push({ kind: "foundry", system: s, piece: "fresh" });
-            if (this.damaged[s][r]) out.push({ kind: "foundry", system: s, piece: "damaged" });
-          }
-        return out;
+        // "you may replace a ship of each Regent": every Regent's or none
+        const ships = t.regents.length ? this.requisitions(t.regents[0]) : [];
+        return ships.length ? [...(t.begun ? [] : [{ kind: "stop" } as const]), ...ships] : null;
       }
       case "rebel":
         // Parade Fleets may have made them an Outlaw first, and only a Regent title places this
@@ -4679,10 +4678,7 @@ export class Campaign extends Game {
         return out.length > 1 ? out : null;
       }
       case "collect":
-        return [
-          { kind: "collect", board: false },
-          { kind: "collect", board: true },
-        ];
+        return [{ kind: "collect", board: false }, { kind: "collect", board: true }, ...this.copies(t.from, t.resource).map((slot): Choice => ({ kind: "collect", board: true, slot }))];
       case "quorum":
       case "govern": {
         // Policy Agreement: "The Imperial Policy cannot change"
@@ -4704,6 +4700,7 @@ export class Campaign extends Game {
         } else
           for (const resource of kit && this.govern[0] === "peace" ? [...DEMAND.peace, "weapon" as const] : DEMAND[this.govern[0]]) {
             if (p.slots.includes(resource)) out.push({ kind: "demand", resource });
+            for (const slot of this.copies(t.from, resource)) out.push({ kind: "demand", resource, slot });
             // "from any slot" (rules FAQ on 19.2), and a card that holds resources has slots for them (9.3.1)
             for (const slot of this.stores(t.from)) if (!(slot >= VAULT && slot < TRUST) && this.loot(t.from, slot) === resource) out.push({ kind: "demand", resource, slot });
           }
@@ -6091,12 +6088,14 @@ export class Campaign extends Game {
         return;
       case "foundry": {
         if (t.t === "ships") {
-          const r = t.regents.shift()!;
+          const r = t.regents[0];
           const row = c.piece === "fresh" ? this.fresh[c.system] : this.damaged[c.system];
           row[r]--;
           row[this.E]++;
           this.restore(r, SHIP);
           this.imperial--;
+          t.begun = true;
+          t.regents = t.regents.slice(1).filter((o) => this.requisitions(o).length);
           if (!t.regents.length) this.stack.pop();
           return this.placed(1, t.seat);
         }
@@ -6264,7 +6263,7 @@ export class Campaign extends Game {
         const d = t as Extract<Task, { t: "collect" }>;
         this.stack.pop();
         if (!c.board) return this.gain(d.seat, d.resource);
-        return this.hold(d.seat, this.vacate(d.from, this.players[d.from].slots.indexOf(d.resource)));
+        return this.hold(d.seat, this.vacate(d.from, c.slot ?? this.players[d.from].slots.indexOf(d.resource)));
       }
       case "policy":
         this.stack.pop();
@@ -6638,11 +6637,7 @@ export class Campaign extends Game {
           this.tithes[t.from] = "favor";
           return this.favor(t.from, t.seat);
         }
-        if (t.t === "ships") {
-          t.regents.shift();
-          if (!t.regents.length) this.stack.pop();
-          return;
-        }
+        if (t.t === "ships") return void this.stack.pop();
         if (t.t === "defectors") {
           this.stack.pop();
           if (STEWARD.includes(t.card.print!)) this.stack.push({ t: "inter", seat: t.seat, card: t.card });
@@ -8460,7 +8455,11 @@ export class Campaign extends Game {
   /** Logs `seat`'s objective, and what resolving it changed since `before`. */
   recount(seat: number, before: ReturnType<Campaign["dealt"]>) {
     const now = this.dealt(seat);
-    const fresh = (a: string[], b: string[]) => a.filter((id) => !b.includes(id));
+    // by count, since the kit and later Fates add copies of cards already there
+    const fresh = (a: string[], b: string[]) => {
+      const had = [...b];
+      return a.filter((id) => !had.includes(id) || !had.splice(had.indexOf(id), 1));
+    };
     const adds = fresh(now.adds, before.adds);
     // the Caretaker's lore cards come off the deck unseen
     const lore = adds.filter((id) => /^L\d/.test(id)).length;
@@ -8475,6 +8474,17 @@ export class Campaign extends Game {
     ] as const;
     const said = parts.flatMap(([verb, ids]) => (ids.length ? [`${verb} ${ids.join(", ")}`] : []));
     this.log!(`${seat} ${this.objective[seat] ? "fails" : "completes"} their objective${said.length ? `: ${said.join("; ")}` : ""}`);
+  }
+  /** Requisition Ships: the ships of `seat` an Imperial ship can replace. */
+  requisitions(seat: number): Choice[] {
+    const out: Choice[] = [];
+    if (this.imperial)
+      for (let s = 0; s < this.fresh.length; s++) {
+        if (!this.starports(s, seat)) continue;
+        if (this.loose(s, seat) > 0) out.push({ kind: "foundry", system: s, piece: "fresh" });
+        if (this.damaged[s][seat]) out.push({ kind: "foundry", system: s, piece: "damaged" });
+      }
+    return out;
   }
   /** The objective marker's starting space for `fate` in Act `act`. An A or B Fate has none in Act III. */
   start(fate: string, act: number) {
@@ -9487,7 +9497,8 @@ export class Campaign extends Game {
         const seat = this.players.findIndex((p) => this.has(p, "F702"));
         if (seat < 0 || !laws.includes("F703")) return [];
         if (!this.kit) return [{ t: "foundries", seat, used: [] }];
-        return this.winning(seat) ? [{ t: "ships", seat, regents: this.order().filter((s) => this.regent[s]) }] : [];
+        const regents = this.order().filter((s) => this.regent[s] && this.requisitions(s).length);
+        return this.winning(seat) ? [{ t: "ships", seat, regents }] : [];
       }
       case 60:
         return laws.includes("F1412") ? [{ t: "edict", id: "F1412" }] : [];

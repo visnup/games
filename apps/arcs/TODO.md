@@ -120,6 +120,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 - Two Outlaw titles in one round with Campaign Kit One. The player with initiative orders them (22.1.2), and the last Regent to leave pays for the Trust. The engine goes in turn order (`flipTitles`).
 - War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
+- Requisition Ships with too few Imperial ships for every Regent. The player should pick whose go first (22.1.2). The engine goes in turn order (`ships`).
 - The order of two When Secured actions, like Guild Overseers' and Council Insiders'. The engine fixes it (`hired`).
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 
@@ -136,7 +137,7 @@ The rest are in campaigns:
 A Fable review on 2026-12-28 counted about 250 engine fixes since 2026-12-17. Agents reading code found about 70% of them. Only 30 to 35 were reachable in the base game or Leaders & Lore. So audits come first, in the order under Next.
 
 - **Audit passes, in two lenses.** One lens is each choice the words give: "may", "up to", "any", "choose". The other is two effects that meet on one action. A test of one card alone misses both.
-- **The number to watch** is how many bugs a pass finds, at about the same size each time. An area is quiet after two passes in a row under 3. The second pass on 2026-12-28 found 1 in the base game, 4 in Leaders & Lore, 1 in Act I and 4 in Campaign Kit One. Nearly all were rare, or only wording. The third pass found 1 in the base game, 2 in Leaders & Lore and 1 in the kit. Act I had 1. So the base game and Act I are quiet, and the kit needs another pass. The kit's fourth pass found 3, two of them only with base lore. Leaders & Lore's fourth pass found none.
+- **The number to watch** is how many bugs a pass finds, at about the same size each time. An area is quiet after two passes in a row under 3. The second pass on 2026-12-28 found 1 in the base game, 4 in Leaders & Lore, 1 in Act I and 4 in Campaign Kit One. Nearly all were rare, or only wording. The third pass found 1 in the base game, 2 in Leaders & Lore and 1 in the kit. Act I had 1. So the base game and Act I are quiet, and the kit needs another pass. The kit's fourth pass found 3, two of them only with base lore. Its fifth found 2 more and three log lines. Leaders & Lore's fourth pass found none.
 - **A second agent reviews each engine change** before a freeze.
 
 The steps below come after those passes. The review found that steps 2, 4 and 5 pay off mostly in Acts II and III.

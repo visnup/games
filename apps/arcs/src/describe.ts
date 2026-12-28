@@ -7,7 +7,7 @@ import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
 import { ARTIFACTS, SUPPORT, VAULTS_LEADERS, ZEALOTS } from "./artifacts.ts";
 import { LEADERS, LORE } from "./leaders.ts";
-import { SLOTS, cluster, id, RESOURCES, TYPE, VOID } from "./map.ts";
+import { SLOTS, cluster, id, RESOURCES, TYPE, VOID, type Resource } from "./map.ts";
 
 /** A system as players read it: its cluster, and a planet's resource or "gate". */
 export const place = (s: number, g?: Game) => (s === TWISTED ? (g?.feature ? "the Void" : "the Twisted Passage") : `${cluster(s) + 1} ${(g ? g.planet(s) : TYPE[s]) ?? "gate"}`);
@@ -34,6 +34,8 @@ const inCourt = (g: Game, i: number) => (i < 0 ? `${courtTitle(g, g.courtDeck[0]
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");
 
+/** The keys of the copy of `r` a choice takes from `seat`, the leftmost when it names no slot. */
+const copy = (g: Game, seat: number, r: Resource, slot = g.players[seat].slots.indexOf(r)) => (slot >= 0 && slot < CRATES ? slotKeys(g, seat, slot) : "");
 /** The keys of `seat`'s slot `slot`, when the same resource sits in slots that cost a raid different keys. */
 const slotKeys = (g: Game, seat: number, slot: number) => {
   const { slots } = g.players[seat];
@@ -250,7 +252,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   mug: (t) => [`Clash: ${t.hits} hit${t.hits === 1 ? "" : "s"} left`, ""],
   surrender: ["Clash: who takes my agents?", ""],
   speakers: (_, g) => ["Stone-Speakers", (g as Campaign).kit ? "Don't roll the event die" : "Keep my turn"],
-  ships: (t, _, who) => ["Requisition Ships", `Leave ${who(t.regents[0])}'s ships`],
+  ships: (t, _, who) => [`Requisition Ships: replace a ship of ${who(t.regents[0])}'s`, "Replace no ships"],
   rebel: ["Becoming an Outlaw", "Place no Outlaw title"],
   revolt: (t) => ["Free States Revolt", `Gain no more ${t.r}`],
   throne: ["Imperial Council", "Leave the First Regent title"],
@@ -939,7 +941,7 @@ function deals(g: Campaign, from: number, side: Deal[], who: (s: number) => stri
 
 /** The campaign's own choices. */
 function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => string, at: (s: number) => string): string {
-  const t = g.stack.at(-1) as { seat?: number; to?: number; from?: number; also?: Also } | undefined;
+  const t = g.stack.at(-1) as { seat?: number; to?: number; from?: number; also?: Also; resource?: Resource } | undefined;
   const guild = (card: number) => g.players[seat].guild[card].name;
   const court = (card: number) => courtTitle(g, g.court[card].card);
   const slot = (s: number, armor: boolean) => `${UPGRADES[s]}${armor ? " Armor" : ""}`;
@@ -988,7 +990,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "policy":
       return `Set the policy to ${c.policy}`;
     case "demand":
-      return t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s ${c.resource}${onCard(c.slot).replace("on", "from")}` : `Pay ${c.resource}${onCard(c.slot).replace("on", "from")}`;
+      return `${t?.from !== undefined && t.from !== seat ? `Take ${who(t.from)}'s` : "Pay"} ${c.resource}${onCard(c.slot).replace("on", "from")}${copy(g, t?.from ?? seat, c.resource, c.slot)}`;
     case "claim":
       return `Claim ${c.what === "captive" ? captive(c.of, c.k === SHIP, who) : trophy(g, c.k, c.of, who)}`;
     case "exile":
@@ -1236,7 +1238,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "slipstream":
       return `Slipstream ${c.flagship && c.by === undefined ? "my Flagship" : ships(c)} to ${at(c.to)}${c.by === undefined ? "" : ` with ${who(c.by)}'s Drive`}`;
     case "collect":
-      return c.board ? "Take it from their board" : "Take it from the supply";
+      return c.board ? `Take it from their board${t?.from === undefined ? "" : copy(g, t.from, t.resource!, c.slot)}` : "Take it from the supply";
     case "calm":
       return `Calm ${c.resource} Outrage`;
     case "enlist":
@@ -1418,7 +1420,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
   const chapter = line.match(/^chapter (\d+)/);
   if (chapter) return `Chapter ${chapter[1]} begins`;
-  const scored = line.match(/^(\w+): ([\d ]+?)(?: \((\d+)\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
+  const scored = line.match(/^(\w+): ([-\d ]+?)(?: \((\d+)\))? → ([-\d ]+?)(?: \+([-\d ]+))?$/);
   if (scored) {
     const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} +${k}`] : []));
     return `${capitalize(scored[1])} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;
@@ -1450,7 +1452,8 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
     .replace(/\b\d\.\d\b/g, at)
     .replace(/'s (fresh|damaged) at/, "'s $1 ship at")
     .replace(/'s flagship (\d)/, (_, k) => `'s Flagship ${UPGRADES[+k]}`)
-    .replace(/\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
+    .replace(/ at (\d) in (?=.*: \d+ hits$)/, (_, seat) => ` at ${who(+seat)} in `)
+    .replace(/(?<!: )\b(\d)(?='s| captures| gains| damages| destroys| secures| uses| steals| provokes| seizes| trades| advances| fulfills| hits| nurtures| plays| prunes| switches| uncovers)/g, (seat) => who(+seat))
     .replace(/^(\d)(?= )/, (seat) => who(+seat))
     .replace(/ (peeks at|asks) (\d)(.*)/, (_, verb, seat, rest) => ` ${verb} ${who(+seat)}${rest.replace(/ (\d)$/, " a $1")}`)
     .replace(
