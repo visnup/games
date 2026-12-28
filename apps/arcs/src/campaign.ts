@@ -214,6 +214,7 @@ export type CampaignChoice =
   | { kind: "flagship"; system: number }
   | { kind: "upgrade"; slot: number; armor: boolean; piece: "city" | "starport" }
   | { kind: "refit"; slot: number; armor: boolean }
+  | { kind: "dismantle"; slot: number; armor: boolean }
   | { kind: "salve"; owner: number; system: number }
   | { kind: "slipstream"; to: number; fresh: number; damaged: number; flagship: boolean; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; by?: number }
   | { kind: "collect"; board: boolean }
@@ -4351,6 +4352,10 @@ export class Campaign extends Game {
       case "worship": {
         const out: Choice[] = [];
         this.buildings.forEach((bs, system) => bs.forEach((b, slot) => b?.owner === t.seat && b.kind === "city" && out.push({ kind: "worship", system, slot })));
+        // a city on the Flagship, but never an Upgrade from under its Armor
+        const f = this.flagship[t.seat];
+        f?.armor.forEach((x, slot) => x?.kind === "city" && out.push({ kind: "dismantle", slot, armor: true }));
+        f?.upgrades.forEach((x, slot) => x?.kind === "city" && !f.armor[slot] && out.push({ kind: "dismantle", slot, armor: false }));
         return out.length ? out : null;
       }
       case "idol": {
@@ -5968,6 +5973,13 @@ export class Campaign extends Game {
         const { seat } = t as Extract<Task, { t: "worship" }>;
         this.stack.pop();
         this.raze(c.system, c.slot);
+        return this.restore(seat, CITY);
+      }
+      case "dismantle": {
+        const { seat } = t as Extract<Task, { t: "worship" }>;
+        this.stack.pop();
+        const f = this.flagship[seat]!;
+        (c.armor ? f.armor : f.upgrades)[c.slot] = null;
         return this.restore(seat, CITY);
       }
       case "idol": {

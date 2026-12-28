@@ -47,7 +47,7 @@ export const unpick = ({ at, to, aboard }: Picking): Picking | null => (at === n
 
 /** The options that build or repair at a Flagship board's slot. */
 export const aboard = (d: Decision, { slot, armor }: Slot): Option[] =>
-  d.options.flatMap((c, i) => ((c.kind === "upgrade" || c.kind === "outfit" || c.kind === "refit") && c.slot === slot && c.armor === armor ? [{ c, i }] : []));
+  d.options.flatMap((c, i) => ((c.kind === "upgrade" || c.kind === "outfit" || c.kind === "refit" || c.kind === "dismantle") && c.slot === slot && c.armor === armor ? [{ c, i }] : []));
 
 /** The one system a Catapult's next leg leaves from: every option is to stop or to move on from there. */
 export function onward(d: Decision | null) {

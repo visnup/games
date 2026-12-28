@@ -57,6 +57,7 @@ const SKIP: Record<string, string[]> = {
     "balk",
     "angered",
     "worship",
+    "dismantle",
     "idol",
     "sponsor",
     "stipend",

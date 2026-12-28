@@ -3176,6 +3176,19 @@ test("Caretaker's Act III: Golem Worship returns a city of each Golem holder, or
   const cities = p.cities;
   g.apply(g.options(task)![0]);
   assert.equal(p.cities, cities + 1);
+  // a Flagship's city or city Armor counts, but not an Upgrade under Armor
+  const [city, port] = (["city", "starport"] as const).map((kind) => ({ kind, damaged: false }));
+  const none = Array(4).fill(null);
+  g.flagship[1] = { system: 5, upgrades: [city, port, ...none], armor: [null, { ...city }, ...none] };
+  g.buildings = g.buildings.map((bs) => bs.map((b) => (b?.owner === 1 ? null : b)));
+  assert.deepEqual(g.options(task), [
+    { kind: "dismantle", slot: 1, armor: true },
+    { kind: "dismantle", slot: 0, armor: false },
+  ]);
+  g.stack = [task];
+  g.apply({ kind: "dismantle", slot: 1, armor: true });
+  assert.deepEqual([g.flagship[1]!.armor[1], p.cities], [null, cities + 2]);
+  g.flagship[1] = null;
   // When Secured
   g.golems[1] = { kind: 1, awake: false, system: 5, seat: null, slot: null };
   g.stack = [{ t: "idol", seat: 0 }];

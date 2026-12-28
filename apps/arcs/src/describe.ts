@@ -1187,6 +1187,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Place my Flagship at ${at(c.system)}`;
     case "upgrade":
       return `Build a ${c.piece} as ${slot(c.slot, c.armor)}`;
+    case "dismantle":
+      return `Give up my city on ${slot(c.slot, c.armor)}`;
     case "refit":
       return `Repair ${slot(c.slot, c.armor)}`;
     case "salve":
