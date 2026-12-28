@@ -41,6 +41,7 @@ These come from the print-and-play, whose transcript is `rules/kit-three.md`. Ea
   - Resources: `gain` from the supply, `stolen` from a Rival, `hold` for any arrival. `vacate` empties a slot, a card's included. `expend` discards. `restock` returns a resource without discarding it.
   - Trophies: `mount` and `relinquish`. Captives: `capture`, `imprison` and `release`. `retain` keeps a Captive at cleanup without capturing anyone.
   - Pieces: `restore` to a supply, `disperse` for a card's agents, `perish` for destroyed ships, `convert` for a building that changes owner.
+  - Court cards: `ditch` to the discard pile, `bury` to the bottom of the deck. `drop` and `inter` do the same with a player's Guild card. `issue` adds new cards to the deck.
   - `shun` sends off a card whose text says to bury or scrap it, before every task. An arrival needn't check.
 
 ## Tests

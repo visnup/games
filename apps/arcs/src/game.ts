@@ -1349,13 +1349,41 @@ export class Game {
         this.amnesty("tyrant");
         break;
     }
-    this.courtDiscard.push(card);
+    this.ditch(card);
   }
-  /** Discards Guild card `id` to the Court discard pile. */
+  /** Discards `cards` to the Court discard pile. */
+  ditch(...cards: Court[]) {
+    this.courtDiscard.push(...cards);
+  }
+  /** Buries `cards`: they go to the bottom of the Court deck. */
+  bury(...cards: Court[]) {
+    this.courtDeck.push(...cards);
+  }
+  /** Takes the cards that pass `which` out of the Court discard pile. */
+  dredge(which: (c: Court) => boolean) {
+    const cards = this.courtDiscard.filter(which);
+    this.courtDiscard = this.courtDiscard.filter((c) => !which(c));
+    return cards;
+  }
+  /** `seat` discards Guild card `id`. */
   drop(seat: number, id: string) {
-    const p = this.players[seat];
-    const i = p.guild.findIndex((c) => c.id === id);
-    this.courtDiscard.push(...p.guild.splice(i, 1));
+    const { guild } = this.players[seat];
+    this.ditch(
+      ...guild.splice(
+        guild.findIndex((c) => c.id === id),
+        1,
+      ),
+    );
+  }
+  /** `seat` buries Guild card `id`. */
+  inter(seat: number, id: string) {
+    const { guild } = this.players[seat];
+    this.bury(
+      ...guild.splice(
+        guild.findIndex((c) => c.id === id),
+        1,
+      ),
+    );
   }
   steal(seat: number, from: number, slot: number) {
     const r = this.vacate(from, slot);
@@ -1393,7 +1421,7 @@ export class Game {
     if (this.vaults && this.battle) (this.battle.stolen ??= []).push(card.id);
     if (SLIPPERY.includes(card.id)) this.shuffleIn(card);
     else if (card.id === "BC22") {
-      this.courtDeck.push(card);
+      this.bury(card);
       this.log?.("BC22 is buried");
     } else this.players[seat].guild.push(card);
   }
@@ -1592,6 +1620,10 @@ export class Game {
   margin(seat: number) {
     return this.players[seat].power - Math.max(...this.players.map((q) => (q.seat === seat ? -Infinity : q.power)));
   }
+  /** Whether `seat` keeps Guild card `id` through provoking `r` Outrage. */
+  keeps(_seat: number, _r: Resource, _id: string) {
+    return false;
+  }
   /** Provoking Outrage: discard resources and Guild cards of type `r`, and cover its Outrage icon. Destroying a city then ransacks the Court. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false) {
     const p = this.players[seat];
@@ -1601,10 +1633,8 @@ export class Game {
     }
     this.strip(p, r, false);
     // a card ransacked in this battle survives its later Outrage (FAQ on 7.7.4)
-    const keep = (c: Court) => c.suit !== r || !!LOYAL[c.id] || !!this.battle?.kept?.includes(c.id);
-    this.courtDiscard.push(...p.guild.filter((c) => !keep(c)));
-    p.guild = p.guild.filter(keep);
-    if (this.vaults && this.has(p, "KC18")) this.drop(seat, "KC18");
+    const lost = p.guild.filter((c) => (c.suit === r && !LOYAL[c.id] && !this.battle?.kept?.includes(c.id)) || (this.vaults && c.id === "KC18"));
+    for (const c of lost) if (!this.keeps(seat, r, c.id)) this.drop(seat, c.id);
     const again = p.outrage.includes(r);
     if (!again) {
       p.outrage.push(r);
@@ -2923,16 +2953,14 @@ export class Game {
         return this.settleCard(t.seat, t.card, t.ransacked);
       case "upheaval": {
         const left = this.court.splice(0);
-        this.courtDeck.push(...left.map((x) => x.card));
+        this.bury(...left.map((x) => x.card));
         this.log?.("the Court is buried and refilled");
         left.forEach((x, i) => this.refill(i, true, x.agents));
         return;
       }
       case "struggle": {
-        const guild = this.courtDiscard.filter((c) => c.kind === "guild");
-        this.courtDiscard = this.courtDiscard.filter((c) => c.kind !== "guild");
-        this.shuffleIn(...guild);
-        this.courtDiscard.push(COURT.find((c) => c.id === "BC30")!);
+        this.shuffleIn(...this.dredge((c) => c.kind === "guild"));
+        this.ditch(COURT.find((c) => c.id === "BC30")!);
         return;
       }
       case "muster": {
@@ -4101,7 +4129,7 @@ export class Game {
     const after = (seat: number) => (seat - first + this.n) % this.n;
     for (const [i, u] of this.unions.entries()) {
       if (!this.unions.some((v, j) => v.target === u.target && (after(v.seat) < after(u.seat) || (after(v.seat) === after(u.seat) && j < i)))) this.players[u.seat].hand.push(this.played[u.target].card);
-      this.courtDiscard.push(u.card);
+      this.ditch(u.card);
     }
     for (const [i, x] of this.played.entries()) if (!x.card.mandate && !this.unions.some((u) => u.target === i)) (this.split && x.up ? this.faceup : this.discard).push(x.card);
     if (this.truce) this.shuffleIn(this.truce);

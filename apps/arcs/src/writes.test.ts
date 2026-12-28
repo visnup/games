@@ -15,6 +15,8 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
     ["vacate", "auto:imperial", "apply:flip", "apply:stow", "apply:freeze", "apply:stash", "apply:demand"],
   ],
   ["the supply", /supply(\[.+?\]|\.\w+)(\+\+| \+= )/, ["restock"]],
+  ["the Court discard pile", /courtDiscard(\.push|\.unshift| = \[)/, ["ditch", "constructor"]],
+  ["the bottom of the Court deck", /courtDeck(\.push| = (?!shuffle))/, ["bury", "issue", "intermission", "clone"]],
   ["Outrage", /outrage(\.push| = )/, ["outrage", "calm", "deploy", "deal:forgive", "apply:sow"]],
 ];
 
