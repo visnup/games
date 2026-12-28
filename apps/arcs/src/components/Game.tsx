@@ -307,8 +307,8 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
           </div>
         )}
         <h2 className="label mt-4 mb-2">Table</h2>
-        <label className={SETTING}>
-          Face-up discards in their own pile
+        <label className={SETTING} title="Keeps face-up discards in their own pile">
+          Face-up discards
           <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
         </label>
         <label className={`mt-2 ${SETTING}`} title="A button that shows what the Medium bot would do">
