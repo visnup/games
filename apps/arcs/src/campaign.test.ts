@@ -5,7 +5,7 @@ import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
 import { asks, describe, ended, faceDown, row, say, unsaid } from "./describe.ts";
-import { CAMPAIGN_CARDS, CAMPAIGN_COURT, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
+import { ALL_FATES, CAMPAIGN_CARDS, CAMPAIGN_COURT, dealtIn, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { LEADERS, LORE } from "./leaders.ts";
 import { cluster, isGate, type Resource, RESOURCES, SYSTEMS, TYPE } from "./map.ts";
@@ -2541,6 +2541,25 @@ test("Peacekeeper: Arsenal Keepers' Weapons return to the supply with the card",
   assert.ok(!g.has(g.players[0], "F1503"));
   g.decision();
   assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
+});
+
+test("F503 Golem Hearth: a Summit that costs a player slots and brings them the Hearth leaves no Golem to discard", () => {
+  const g = fated("F5");
+  const p = g.players[1];
+  p.lore = p.lore.filter((x) => x !== "F503");
+  if (g.hearth() < 0) g.players[0].lore.push("F503");
+  p.cities = 5;
+  p.slots = p.slots.map(() => null);
+  g.golems = [0, 1, 2, 3].map((kind) => ({ kind, awake: false, system: null, seat: kind < 3 ? 1 : 0, slot: kind < 3 ? kind : null }));
+  g.stack = [{ t: "act", seat: 0 }];
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.fit(1);
+  assert.equal(g.stack.at(-1)!.t, "shed");
+  g.deal(0, 1, { a: "lore", id: "F503" });
+  assert.ok(g.golems.every((x) => x.seat === 1 && x.slot === null));
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, g.stack.at(-1)!.t], [0, "act"]);
+  assert.ok(d.options.length);
 });
 
 test("Arsenal Keepers' Weapons are in the supply for the very next choice", () => {
@@ -5893,6 +5912,10 @@ test("the end says why the winner won", () => {
   assert.equal(g.winner, 0);
   assert.ok(lines.includes("0 finishes the final objective"));
   assert.deepEqual(ended(g, who), ["Red won as the Conspirator", "Red finished the final objective with Conspiracies. That wins at once, whatever the Power."]);
+  for (const { id } of ALL_FATES.filter((f) => dealtIn(f.id) === 3)) {
+    g.fate[0] = id;
+    assert.doesNotMatch(ended(g, who)!.join(" "), /undefined/, id);
+  }
   g.objective[0] = 1;
   g.finish(g.order());
   assert.deepEqual(ended(g, who), ["Gold won with 71 Power", "Act III ended with nobody finishing a C Fate's final objective, so the most Power won."]);

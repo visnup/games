@@ -169,7 +169,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
             const sorted = (d: Decision | null) => JSON.stringify(d?.options.map((c) => JSON.stringify(c)).sort());
             if (task === "search" || task === "propaganda" || sorted(e) === sorted(d)) return;
             const [mine, theirs] = [d, e].map((x) => new Set(x?.options.map((c) => JSON.stringify(c))));
-            // RULINGS.md, The Young Light: the offer tells whether a facedown card is Faithful
+            // RULINGS.md, The Young Light: the offer tells whether a facedown card is Faithful, and with nothing else to do the turn moves on
+            if (d.options.every((c) => c.kind === "done" || LIGHTS.includes((c as { card?: unknown }).card as string))) return;
             const odd = [...mine.symmetricDifference(theirs)].map((c) => JSON.parse(c)).filter((c) => !LIGHTS.includes(c.card));
             if (odd.length) return `other options for ${task}: ${[...new Set(odd.map((c) => c.kind))].sort().join(" ")}`;
           });

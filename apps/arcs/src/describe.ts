@@ -510,6 +510,8 @@ const FINALS: Record<string, string> = {
   F22: "Passages",
   F23: "Conspiracies",
   F24: "ties for first place",
+  F30: "ambitions they declared and the Machine's cards",
+  F31: "ambitions won with the Herald's Guild cards",
 };
 
 /** Who won a finished game, and why. */

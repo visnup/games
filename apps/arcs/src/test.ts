@@ -114,7 +114,7 @@ export function campaignCensus(g: Campaign) {
     const sown = g.sown.filter((x) => x.seat === seat).length;
     assert.ok(agents + sown <= 10 && agents + sown + p.outrage.length + (g.eaten[seat] ?? 0) >= 10, `agents of ${seat}: ${agents}`);
   });
-  assert.equal(g.imperial + map(g.E) + held(g.E, SHIP) + (g.hosts[g.E] ?? 0) + (g.dead[g.E] ?? 0), 15, "Imperial ships");
+  assert.equal(g.imperial + map(g.E) + held(g.E, SHIP) + (g.scuttled[g.E] ?? 0) + (g.hosts[g.E] ?? 0) + (g.dead[g.E] ?? 0), 15, "Imperial ships");
   assert.equal(g.blight + map(g.B) + held(g.B, SHIP), 24, "Blight");
   assert.equal(g.freeCities + built(g.F, "city") + held(g.F, CITY), 28, "Free cities");
   assert.equal(g.freeStarports + built(g.F, "starport") + held(g.F, STARPORT), 14, "Free starports");
@@ -150,7 +150,7 @@ export function campaignCensus(g: Campaign) {
       ...g.players.flatMap((p) => p.guild),
     ].map((c) => (typeof c === "string" ? c : c.id)),
   );
-  const waiting = g.stack.filter((t) => "card" in t && typeof t.card === "object" && t.card && "id" in t.card && (["mend", "defectors", "inter"].includes(t.t) || !placed.has(t.card.id as string)));
+  const waiting = g.stack.filter((t) => t.t !== "vox" && "card" in t && typeof t.card === "object" && t.card && "id" in t.card && (["mend", "defectors", "inter"].includes(t.t) || !placed.has(t.card.id as string)));
   assert.equal(
     g.court.length +
       g.courtDeck.length +

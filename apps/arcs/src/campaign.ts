@@ -3533,8 +3533,11 @@ export class Campaign extends Game {
         const out = this.lodgings(t.seat);
         return out.length ? out : null;
       }
-      case "shed":
-        return this.golems.flatMap((g, golem) => (g.seat === t.seat && g.slot !== null && g.slot !== 6 ? [{ kind: "shed" as const, golem }] : []));
+      case "shed": {
+        // none, if Golem Hearth came later in the same proposal
+        const out = this.golems.flatMap((g, golem) => (g.seat === t.seat && g.slot !== null && g.slot !== 6 ? [{ kind: "shed" as const, golem }] : []));
+        return out.length ? out : null;
+      }
       case "overflow": {
         // a Golem can be discarded like a resource, if it has somewhere to go
         const out = super.options(t);
