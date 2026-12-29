@@ -1,0 +1,154 @@
+/**
+ * Plays the same picks and dice on an older frozen engine and this checkout's, and lists each
+ * difference once: other options, or another board after the same pick. The two boards are made
+ * equal again after each one, so one change doesn't hide the next.
+ * `node scripts/compare.ts --n 200`, `--base` for base games, `--engine <id>` for one that isn't the newest.
+ */
+import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import { parallel } from "kit/parallel.ts";
+import { fated } from "../src/fated.ts";
+import * as mine from "../src/frozen.ts";
+import { type Choice, type Game, mulberry32 } from "../src/game.ts";
+import { defaultPolicy } from "../src/players.ts";
+import { setupOf } from "./fuzz.ts";
+
+type Result = { games: number; steps: number; found: Record<string, { n: number; examples: string[] }> };
+
+/** What `x` holds, its keys in order. */
+const text = (x: unknown) =>
+  JSON.stringify(x, (k, v) =>
+    k === "rng" || k === "log" || k === "steps" || k === "policies" ? undefined : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
+  );
+const fields = (a: string, b: string) => {
+  const [x, y] = [JSON.parse(a), JSON.parse(b)];
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]));
+};
+/** Where two boards part, for each field: the new engine's, then the older one's. */
+const changes = (a: string, b: string) => {
+  const [x, y] = [JSON.parse(a), JSON.parse(b)];
+  return fields(a, b)
+    .slice(0, 6)
+    .map((k) => {
+      const [p, q] = [x, y].map((g) => JSON.stringify(g[k]) ?? "nothing");
+      let i = 0;
+      while (i < p.length && p[i] === q[i]) i++;
+      return `\n        ${k}: ${p.slice(Math.max(0, i - 60), i + 90)}\n        ${" ".repeat(k.length)}  ${q.slice(Math.max(0, i - 60), i + 90)}`;
+    })
+    .join("");
+};
+/** A board without the fields its engine alone has. */
+const shared = (g: Game, known: Set<string>) => text(Object.fromEntries(Object.entries(g).filter(([k]) => known.has(k))));
+const kinds = (options: string[]) => [...new Set(options.map((o) => (JSON.parse(o) as Choice).kind))].sort().join(" ") || "none";
+
+export async function compare(engine: string, base: boolean, from: number, chunk: number, n: number): Promise<Result> {
+  const theirs = (await import(`../engines/${engine}.js`)) as typeof mine;
+  const out: Result = { games: 0, steps: 0, found: {} };
+  const bot = base ? defaultPolicy : fated();
+  for (let i = 0; i < n; i++) {
+    const seed = from + chunk + i * 256;
+    const setup = setupOf(seed, base);
+    const own = mulberry32(seed * 13 + 5);
+    const [skill, novel] = [own() * 0.8, own() * 0.6];
+    // half the games go where the older engine goes
+    const lead = +(own() < 0.5);
+    const engines = [mine, theirs];
+    const games = engines.map((e) => e.begin(setup, mulberry32(seed)));
+    const known = new Set(Object.keys(JSON.parse(theirs.save(games[1])).o));
+    const taken: Record<string, number> = {};
+    let [step, last] = [0, "the start"];
+    const note = (what: string, detail = "") => {
+      const f = (out.found[what.slice(0, 300)] ??= { n: 0, examples: [] });
+      if (f.n++ < 3) f.examples.push(`seed ${seed} step ${step} after ${last.slice(0, 200)}${detail}`);
+    };
+    /** Gives the other engine the leading one's board. */
+    const level = () => {
+      const board = JSON.parse(engines[lead].save(games[lead]));
+      // the older engine refuses fields it doesn't know
+      if (!lead) for (const k of Object.keys(board.o)) if (!known.has(k)) delete board.o[k];
+      games[1 - lead] = engines[1 - lead].takeOver(setup, { board: JSON.stringify(board), draws: 0 }).game;
+    };
+    const ask = (g: Game) => {
+      try {
+        return g.decision();
+      } catch (e) {
+        return String(e);
+      }
+    };
+    for (; step < 30_000; step++) {
+      const dice = mulberry32(seed + step * 7919);
+      const tape: number[] = [];
+      games.forEach((g) => {
+        let k = 0;
+        g.rng = () => (tape[k++] ??= dice());
+      });
+      const ds = games.map(ask);
+      const d = ds[lead];
+      if (typeof d === "string") {
+        note(`${lead ? "theirs" : "mine"} throws: ${d}`);
+        break;
+      }
+      const task = games[lead].stack.at(-1)?.t ?? "the end";
+      const [a, b] = ds.map((x) => (typeof x === "string" ? [x] : (x?.options ?? []).map(text)));
+      const boards = games.map((g) => shared(g, known));
+      if (typeof ds[1 - lead] === "string") note(`${lead ? "mine" : "theirs"} throws: ${ds[1 - lead]}`);
+      else if (boards[0] !== boards[1]) note(`after ${last.split(" ")[0]}, before ${task}: ${fields(boards[0], boards[1]).join(" ")}`, changes(boards[0], boards[1]));
+      else if (a.join() !== b.join()) {
+        const [gained, lost] = [a.filter((x) => !b.includes(x)), b.filter((x) => !a.includes(x))];
+        note(
+          `${task} options: ${gained.length || lost.length ? `new ${kinds(gained)}, gone ${kinds(lost)}` : "another order"}`,
+          [...gained.slice(0, 2).map((x) => `\n        + ${x}`), ...lost.slice(0, 2).map((x) => `\n        - ${x}`)].join(""),
+        );
+      }
+      if (!d) break;
+      if (typeof ds[1 - lead] === "string" || boards[0] !== boards[1]) level();
+      let pick = Math.floor(own() * d.options.length);
+      if (own() < skill && lead === 0) pick = bot.choose(Object.assign(games[0].clone(), { rng: mulberry32(seed + step), log: undefined }), d);
+      else if (own() < novel) {
+        let least = Infinity;
+        for (const [k, c] of d.options.entries()) {
+          const seen = (taken[c.kind] ?? 0) + own();
+          if (seen < least) [least, pick] = [seen, k];
+        }
+      }
+      const choice = d.options[pick];
+      taken[choice.kind] = (taken[choice.kind] ?? 0) + 1;
+      last = `${choice.kind} in ${task} ${text(choice)}`;
+      const other = ds[1 - lead];
+      const same = typeof other === "string" ? undefined : other?.options[(lead ? a : b).indexOf(text(choice))];
+      try {
+        games[lead].apply(choice);
+        if (same) games[1 - lead].apply(same);
+      } catch (e) {
+        note(`throws on ${choice.kind} in ${task}: ${e}`);
+        break;
+      }
+      if (!same) {
+        ask(games[lead]);
+        level();
+      }
+    }
+    out.steps += step;
+    out.games++;
+  }
+  return out;
+}
+
+if (import.meta.main) {
+  const pushed: string[] = JSON.parse(readFileSync(new URL("../engines/list.json", import.meta.url), "utf8"));
+  const { values: args } = parseArgs({
+    options: { n: { type: "string", default: "200" }, from: { type: "string", default: "0" }, base: { type: "boolean", default: false }, engine: { type: "string", default: pushed.at(-1) } },
+  });
+  const r = await parallel<Result>(import.meta.url, "compare", [args.engine, args.base, Number(args.from)], Number(args.n), (a, b) => {
+    for (const [k, f] of Object.entries(b.found)) {
+      const x = (a.found[k] ??= { n: 0, examples: [] });
+      x.n += f.n;
+      x.examples = [...x.examples, ...f.examples].slice(0, 3);
+    }
+    a.games += b.games;
+    a.steps += b.steps;
+    return a;
+  });
+  console.log(`${r.games} games, ${r.steps} steps against ${args.engine}\n`);
+  for (const [what, f] of Object.entries(r.found).sort(([, a], [, b]) => b.n - a.n)) console.log(`${f.n} × ${what}\n${f.examples.map((e) => `    ${e}`).join("\n")}`);
+}
