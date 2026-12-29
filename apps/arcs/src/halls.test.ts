@@ -2033,6 +2033,12 @@ test("RA03 Strike: the Weapon spent for Ceasefires isn't one of its icons", () =
   g.supply.weapon = 2;
   g.monopolies[RESOURCES.indexOf("weapon")] = 0;
   assert.deepEqual([g.strike(0, s, 1), (g.peace = Array(6).fill(true)) && g.strike(0, s, 1)], [4, 4]);
+  // RA Law 13, Growing Discontent: "Resources spent and discarded go here, not the supply."
+  g.discontent = [];
+  const listed = g.strike(0, s, 1);
+  g.pay(0, "weapon");
+  g.peace = Array(6).fill(false);
+  assert.deepEqual([listed, g.strike(0, s, 1)], [3, 3]);
 });
 
 test("RA03 Strike: 6 dice at most, only a fresh Cadre, and a city it destroys Provokes no Outrage and ransacks nothing", () => {

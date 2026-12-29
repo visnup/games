@@ -2321,7 +2321,7 @@ export class Campaign extends Game {
   /** The dice Strike rolls against `def` at `s`: 1, and 1 for each of `seat`'s icons of the planet's type once Ceasefires' Weapon is paid. */
   strike(seat: number, s: number, def: number) {
     const r = TYPE[s]!;
-    const spent = r === "weapon" && this.breaches(seat, s, [def]) && !this.monopolizes(seat, r);
+    const spent = r === "weapon" && this.breaches(seat, s, [def]) && (!!this.discontent || !this.monopolizes(seat, r));
     return Math.min(6, 1 - +spent + this.owned(seat, r) + this.players[seat].guild.filter((c) => c.suit === r).length);
   }
   /** Whether the Radical's card `id` is where it's tucked, and can attach to a Council with no attached card. */
