@@ -475,7 +475,7 @@ export type CampaignTask =
   | { t: "hide"; seat: number }
   | { t: "unclue"; seat: number }
   | { t: "stow"; seat: number; r: Resource; to: "hoard" | "well" | "arsenal"; /** The resource is in the Imperial Trust. */ trust?: true }
-  | { t: "extort"; seat: number; r: Resource; paid?: true }
+  | { t: "extort"; seat: number; r: Resource; paid?: true; /** Ceasefires: the pick that waits for the payment. */ then?: Choice }
   | { t: "eat"; seat: number; owner: number }
   | { t: "rumors"; seat: number }
   | { t: "collect"; seat: number; from: number; resource: Resource }
@@ -3174,13 +3174,19 @@ export class Campaign extends Game {
   funds(seat: number, r: Resource) {
     return this.purse(seat, r) + (r === "weapon" && this.has(this.players[seat], "F1503") ? this.arsenal : 0);
   }
-  /** Spends one `r` of `seat`'s, from their board first. They pick the copy at the next decision. */
+  /** The slots of `seat`'s `r`: each copy whose raid cost differs, and each card that holds one. */
+  held(seat: number, r: Resource) {
+    return [...this.copies(seat, r), ...this.stores(seat).filter((slot) => this.loot(seat, slot) === r)];
+  }
+  /** Like `held`, with the Weapons on Arsenal Keepers, which its holder can only spend. */
+  coins(seat: number, r: Resource) {
+    return [...this.held(seat, r), ...(r === "weapon" && this.arsenal && this.has(this.players[seat], "F1503") ? [ARSENAL] : [])];
+  }
+  /** Spends one `r` of `seat`'s. They pick which at the next decision, when there's a choice. */
   pay(seat: number, r: Resource) {
-    const p = this.players[seat];
-    if (this.copies(seat, r).length > 1) return void this.stack.push({ t: "extort", seat, r, paid: true });
-    const board = p.slots.includes(r);
-    if (!board && r === "weapon" && this.arsenal && this.has(p, "F1503")) this.expend(this.vacate(seat, ARSENAL));
-    else this.expend(this.withdraw(seat, r, board ? undefined : this.stores(seat).find((slot) => this.loot(seat, slot) === r)));
+    const coins = this.coins(seat, r);
+    if (coins.length > 1) this.stack.push({ t: "extort", seat, r, paid: true });
+    else this.expend(coins.length ? this.vacate(seat, coins[0]) : this.withdraw(seat, r));
   }
   /** Whether `seat` may harm pieces of `owners` in `s`: Feast Day bars players harming each other in a Fief, and Ceasefires needs a Weapon in a cluster at Peace. */
   mayHarm(seat: number, s: number, owners: number[]) {
@@ -3227,9 +3233,34 @@ export class Campaign extends Game {
     if (this.banners.includes(s) && this.herald !== null) out.push(this.herald);
     return out;
   }
+  /** Where the pick `c` of `seat`'s would harm pieces, and whose. */
+  strife(seat: number, c: Choice): [number, number[]] | null {
+    switch (c.kind) {
+      case "battle":
+        return [c.system, [c.defender]];
+      case "rifles":
+        return [c.target, [c.defender]];
+      case "martyr":
+        return c.owner === undefined ? null : [c.system, [c.owner]];
+      case "revolt":
+        return [c.system, this.revolted(seat, c.system)];
+      case "breakWorld":
+        return [this.hammer!, this.smashed(this.hammer!)];
+      case "smite":
+        return [c.system, this.smites(seat, c.system)];
+      case "reprisal":
+        return c.imperial && this.navy(c.cluster) ? [4 * c.cluster, [this.E]] : null;
+      default:
+        return null;
+    }
+  }
+  /** Whether harming `owners` in `s` breaks a peace. */
+  breaches(seat: number, s: number, owners: number[]) {
+    return this.peace[cluster(s)] && owners.some((o) => o !== seat && o !== this.B);
+  }
   /** Ceasefires: harming anything but Loyal pieces and Blight in a cluster at Peace spends a Weapon and flips it to War. */
   ceasefire(seat: number, s: number, owners: number[]) {
-    if (!this.peace[cluster(s)] || !owners.some((o) => o !== seat && o !== this.B)) return;
+    if (!this.breaches(seat, s, owners)) return;
     this.pay(seat, "weapon");
     this.peace[cluster(s)] = false;
   }
@@ -4758,9 +4789,8 @@ export class Campaign extends Game {
       case "extort": {
         const p = this.players[t.seat];
         const out: Choice[] = [];
-        for (const slot of this.copies(t.seat, t.r)) out.push({ kind: "extort", slot });
+        for (const slot of t.paid ? this.coins(t.seat, t.r) : this.held(t.seat, t.r)) out.push({ kind: "extort", slot });
         if (p.extra.includes(t.r)) out.push({ kind: "extort", slot: -1 });
-        for (const slot of this.stores(t.seat)) if (this.loot(t.seat, slot) === t.r) out.push({ kind: "extort", slot });
         return out.length ? out : null;
       }
       case "unclue":
@@ -5190,8 +5220,13 @@ export class Campaign extends Game {
     super.auto(t);
   }
 
-  apply(c: Choice) {
+  apply(c: Choice): void {
     const t = this.stack.at(-1)!;
+    if (t && "seat" in t && this.peace.includes(true)) {
+      const { seat } = t;
+      const harm = this.strife(seat, c);
+      if (harm && this.breaches(seat, ...harm) && this.coins(seat, "weapon").length > 1) return void this.stack.push({ t: "extort", seat, r: "weapon", paid: true, then: c });
+    }
     if (t?.t === "heed" && (c.kind === "influence" || c.kind === "build")) return this.answer(t, c.kind === "build" ? c.system : c.card);
     const n = this.n;
     // Highborn's gains wait to be arranged, but one that can go on a card is asked about now
@@ -6074,10 +6109,13 @@ export class Campaign extends Game {
         return this.devour(owner, c.of, c.ship ? SHIP : AGENT);
       }
       case "extort": {
-        const { seat, r } = this.stack.pop() as Extract<Task, { t: "extort" }>;
+        const { seat, r, then } = this.stack.pop() as Extract<Task, { t: "extort" }>;
         if (c.slot === -1) this.part(seat, r);
         else this.vacate(seat, c.slot);
-        return this.expend(r);
+        this.expend(r);
+        if (!then) return;
+        this.peace[cluster(this.strife(seat, then)![0])] = false;
+        return this.apply(then);
       }
       case "stow": {
         const s = this.stack.pop() as Extract<Task, { t: "stow" }>;

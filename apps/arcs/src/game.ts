@@ -4367,7 +4367,9 @@ export class Game {
     if (!this.turn || !copyOrPivot(this.turn.mode)) return false;
     const t = this.stack.at(-1);
     if (t?.t !== "railgun") return t?.t !== "free" && t?.t !== "extra";
-    const next = this.stack.at(-2);
+    let i = this.stack.findLastIndex((x) => x.t === "fought") - 1;
+    while ((this.stack[i] as Task | undefined)?.t === ("liaison" as string)) i--;
+    const next = this.stack[i];
     return next?.t === "extra" && next.allowed[0] === "move";
   }
   /** The starports `seat` controls. */

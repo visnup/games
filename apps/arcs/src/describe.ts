@@ -44,7 +44,9 @@ const slotKeys = (g: Game, seat: number, slot: number) => {
 
 /** The card that holds a resource, for a slot that isn't on a board. */
 const onCard = (slot?: number) =>
-  slot === undefined || slot < WELL ? "" : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
+  slot === undefined || slot < WELL
+    ? ""
+    : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot === ARSENAL ? "Arsenal Keepers" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
 
 /** Which copy a choice pays with: its keys, or the card that holds it. */
 const from = (g: Game, seat: number, slot?: number) => (slot !== undefined && slot < CRATES ? slotKeys(g, seat, slot) : onCard(slot));
@@ -1328,12 +1330,12 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       const verb = paid ? "Spend" : "Discard";
       return c.slot === undefined || c.slot < WELL
         ? `${verb} the ${r} in my slots${c.slot >= 0 ? slotKeys(g, seat, c.slot) : ""}`
-        : `${verb} ${c.slot === WELL || c.slot === SYMPATHY ? "a" : "the"} ${r}${onCard(c.slot)}`;
+        : `${verb} ${[WELL, SYMPATHY, ARSENAL].includes(c.slot) ? "a" : "the"} ${r}${onCard(c.slot)}`;
     }
     case "unclue":
       return `Take the Clue at ${at(g.clues[c.clue].system)} off the map`;
     case "clue":
-      return `Uncover a clue with ${g.loot(seat, c.slot)}${onCard(c.slot)}`;
+      return `Uncover a clue with ${g.loot(seat, c.slot)}${from(g, seat, c.slot)}`;
     case "banner":
       return "Plant a Banner";
     case "spirits":

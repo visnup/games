@@ -715,20 +715,37 @@ test("a payment offers each copy whose raid cost differs", () => {
 });
 
 test("Ceasefires and Blight Fury ask which copy pays before anything else happens", () => {
-  let g = start();
-  g.players[0].slots = ["weapon", "weapon", null, null, null, null];
-  g.peace = Array(6).fill(true);
-  g.stack = [{ t: "act", seat: 0 }];
-  g.ceasefire(0, 1, [1]);
-  g.stack.push({ t: "endow", seat: 0 });
-  let d = g.decision()!;
-  assert.deepEqual(
-    d.options.map((c) => describe(g, 0, c)),
-    ["Spend the weapon in my slots ⚷", "Spend the weapon in my slots ⚷⚷⚷"],
-  );
-  g.apply(d.options[0]);
-  assert.deepEqual([g.players[0].slots.slice(0, 2), g.stack.at(-1)!.t], [["weapon", null], "endow"]);
-  g = start();
+  const war = (slots: (Resource | null)[], arsenal = 0) => {
+    const g = start();
+    const s = planet(g, "fuel");
+    g.fresh[s][0] = 4;
+    g.fresh[s][1] = 2;
+    g.players[0].slots = slots;
+    g.players[0].guild = [card("BC13"), ...(arsenal ? [CAMPAIGN_CARDS.get("F1503")!] : [])];
+    g.arsenal = arsenal;
+    g.peace = Array(6).fill(true);
+    g.turn = { ...g.turn!, seat: 0, suit: "aggression", pips: 2, prelude: false };
+    g.stack = [{ t: "act", seat: 0 }];
+    const rng = g.rng;
+    g.rng = () => assert.fail("no dice before the payment");
+    g.apply({ kind: "battle", system: s, defender: 1, assault: 0, skirmish: 4, raid: 0 });
+    const d = g.decision()!;
+    g.rng = rng;
+    return { g, d, labels: d.options.map((c) => describe(g, 0, c)) };
+  };
+  const { g: w, d: which, labels } = war(["weapon", "weapon", null, null, null, null]);
+  assert.deepEqual(labels, ["Spend the weapon in my slots ⚷", "Spend the weapon in my slots ⚷⚷⚷"]);
+  assert.deepEqual([w.battle, w.turn!.pips], [null, 2]);
+  w.apply(which.options[0]);
+  assert.deepEqual([w.players[0].slots.slice(0, 2), w.turn!.pips, w.peace.filter((x) => !x).length], [["weapon", null], 1, 1]);
+  assert.equal(w.stack.find((t) => t.t === "reroll")?.max ?? 0, 2, "Skirmishers counts the Weapon left");
+  // a copy on a card is a choice too
+  const { g: k, d: kept, labels: both } = war(["weapon", null, null, null, null, null], 1);
+  assert.deepEqual(both, ["Spend the weapon in my slots", "Spend a weapon on Arsenal Keepers"]);
+  k.apply(kept.options[1]);
+  assert.deepEqual([k.arsenal, k.players[0].slots[0]], [0, "weapon"]);
+  const g = start();
+  let d;
   g.players[0].slots = ["psionic", "psionic", null, "psionic", null, null];
   g.stack = [
     { t: "act", seat: 0 },

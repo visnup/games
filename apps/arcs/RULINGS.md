@@ -71,7 +71,7 @@ Readings of lore cards that meet. A judge that saw only the published texts rule
 
 Two readings from the rules, after a player's feedback on 2026-12-23:
 
-- A payment asks which copy of a resource goes, when the copies cost a raid different keys (the user ruled 2026-12-28). The player can't rearrange after losing one. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon and Blight Fury's Psionics. The last two come partway through an action, so the question comes before anything else happens. The cheapest copy is listed first.
+- A payment asks which copy of a resource goes, when the copies cost a raid different keys (the user ruled 2026-12-28). The player can't rearrange after losing one. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon and Blight Fury's Psionics. Ceasefires asks before the action starts, so before any dice. Blight Fury asks before the fury resolves. Both also offer a copy on a card, like Arsenal Keepers' Weapons. The cheapest copy is listed first.
 - Starting resources go in the 2 leftmost slots "in the order shown", and nobody rearranges them. The FAQ on rule 3.1.2.4: "They always go in your two leftmost slots."
 - Players see the setup card before they take a leader or lore card. Leaders & Lore replaces only the Starting Placement and Starting Resources steps, and the setup card comes before both.
 

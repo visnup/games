@@ -1637,6 +1637,20 @@ test("Gate Stations: a gate city taxes as any of its cluster's city types, and i
   assert.deepEqual(h.players[0].slots, Array(6).fill(null));
 });
 
+test("Railgun Arrays: with Tactical's move to come, the re-pick may still be no dice", () => {
+  const g = blank(3);
+  const x = s("1.1");
+  leads(g, 0, "LEAD06");
+  learns(g, 1, "L12");
+  g.fresh[x] = [2, 1, 0];
+  turn(g, 0);
+  g.turn!.mode = "pivot";
+  g.stack = [{ t: "act", seat: 0 }];
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 0, raid: 0 });
+  while (g.stack.at(-1)!.t !== "railgun") g.apply(g.decision()!.options[0]);
+  assert.ok(g.options(g.stack.at(-1)!)!.some((c) => c.kind === "battle" && c.assault + c.skirmish + c.raid === 0));
+});
+
 test("Railgun Arrays: the attacker takes a hit before collecting dice", () => {
   const g = blank(3);
   learns(g, 1, "L12");
