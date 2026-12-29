@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at 852a4efd 2026-12-28, 
+Made by `scripts/corpus.ts` from the rules library at 4d16343f 2026-12-28, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10308,7 +10308,7 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 - A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
 - A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom. In the base game's Chapter 1, the pile is then shuffled (the user's ruling, 2026-12-28). Setup shuffles after the mulligan (3.1.2.6), and later chapters shuffle before it (6.2.4). The campaign's setup doesn't shuffle the pile (3.2.2.11).
-- Farseers looks at one Rival's hand, picked first. Then the swap is one choice: a card to give and a card to take (the user's ruling, 2026-12-26). The engine skips the look when either hand is empty.
+- Farseers looks at one Rival's hand, picked first. Then the swap is one choice: a card to give and a card to take (the user's ruling, 2026-12-26). The look comes even when your own hand is empty. Only the swap needs a card to give (23.1.29). With the Rival's hand empty there's nothing to see.
 - Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks, from the Rivals the player picks. Those steals are one steal, so Keeper's Trust is checked once, before the gain (the designer, LederCards/cards#186: "you can mass-steal before Keeper's Trust kicks in"). In a raid each steal is its own.
 - Outrage Spreads provokes Outrage without ransacking. The player taking the turn picks the order (22.1.2, the user's ruling 2026-12-16). The engine uses turn order as a simplification. The order changes only when Sycophants triggers.
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
@@ -10396,7 +10396,8 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 ### The user's rulings, 2026-12-16
 
 - The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
-- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, Green Vault) stay out. The Trust was on that list until 2026-12-25. Rule 19.2.1 says "cards such as Silver-Tongues can steal them", so a steal outside battle reaches it. A raid doesn't.
+- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Rule 19.2.1 says "cards such as Silver-Tongues can steal them", so a steal outside battle reaches the Trust. A raid doesn't.
+- Rivals can steal and take frozen resources: Merchant League's, Arsenal Keepers' and the Green Vault's (the user's ruling, 2026-12-28). It replaces the ruling of 2026-12-16 that they stay out. The Imperial Demand takes them too, before a Favor. The campaign rulebook of April 2024 says so on p. 27: "However, Rivals can steal and take frozen resources, including for the Imperial Demand (page 20)." The current 13.3.1 drops that sentence and limits only "the player holding the frozen resources". The errata on 9.3.1 says of resources on cards: "Yes, you can steal resources off cards with Silver-Tongues!" A raid still follows each card: Merchant League prints no raid cost for its resources, and 9.3.1 says they "cannot be stolen in battle unless explicitly allowed".
 - Fire Rifles isn't a Battle for "Copy or Pivot to battle" triggers: a Copied Fire Rifles triggers neither the Battle Liaison nor Tactical. The rules FAQ on 5.2.2 counts a new action only if it contains the standard action, as Nurture contains a Tax. The same goes for Abduct (Battle), and for Nurture and the Material Liaison. Tactical's move-first must end in a Battle itself. In a campaign Fire Rifles fires at a battle's defenders, the Empire and the Blight included, under the same protections. This replaces the morning's ruling the other way.
 - The Closed Economy exempts the Magnate. [Closed Economy (F326A)](https://buriedgiant.visnup.com/arcs/c/ARCS-F326A) says "Regents other than the Magnate" and wins over [Closed & Open Economy (F327)](https://buriedgiant.visnup.com/arcs/c/ARCS-F327)'s "Regents", because F326A is more specific. F327 also points to the Economy card itself.
 

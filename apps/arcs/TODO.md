@@ -137,6 +137,38 @@ The rest are in campaigns:
 - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
 - Mind Managers takes a random card. The rule lets you look at the Rival's hand first. That needs a second decision in the engine.
 
+A comparison with [open-arcs](https://github.com/willhaywood/open-arcs) on 2026-12-28 found 28 bugs. Scripts on hand-built positions reproduced the 23 that needed no ruling. The rulings are in `RULINGS.md`. In the base game and Leaders & Lore:
+
+- Farseers skips the look when your own hand is empty (`game.ts`).
+
+In campaigns:
+
+- Steals and the Imperial Demand don't reach frozen resources on Merchant League, Arsenal Keepers or the Green Vault.
+- Arsenal Keepers' Weapons pay for Ceasefires.
+- Rebuke of the Empaths spares the Pirate Hoard.
+- Imperial Defectors takes ships in map order when the Outlaw runs short, and asks nobody (`defect`).
+- Blight and Loyal ships can't go in one move (F2102).
+- A Liaison pays again on Faithful Disciples' extra pip. The FAQ on F802 says no.
+- Chapter-end objectives advance after the Cartels' discard and after cleanup. They come first, in step c. The Pacifist gets paid for returned Trophies and Captives.
+- Sycophants work once a turn for the whole table (`fawned`). Two Relic Fences share one use (`fenced`).
+- The Weapon Cartel's supply counts toward Warlord (`count`). A test asserts the wrong value.
+- Loyal Empaths and Loyal Marines can't pay for Blight Society, Ceasefires or Anger (`psionics`, `funds`).
+- Act II setup scraps the damaged ship without asking, for the Blight Speaker and the Hegemon (`scuttle`). Seek the Portal's Crisis does too.
+- Repair Drones ignores a Flagship's board.
+- Slipstream Drive and Imperial Officers' lone moves ignore Song of the Banner (`slips`).
+- Protector Golem repairs only its spender's Flagship, and a repair on the board ends the task.
+- Pathfinder's free Upgrade is always fresh. It's damaged where someone else controls (7.2.2).
+- Break World advances any Fate's objective by 6 (`shatter`). Only the Planet Breaker's should move.
+- A Regent can hit Imperial ships with Navy Reprisal (14.3.1).
+- Navy Reprisal's Crisis gives the First Regent Trophies (`reprisal`). 14.4.1.1 covers only the Empire defending.
+- Pilgrims stay on a gate that gets a Passage (`breach`).
+- Scrapping the Pirate Hoard or the Well of Empathy as the Caretaker leaves its resources out of the supply (`feed`, 9.3.1).
+- The Pirate's Resolution spends Outraged resources (7.7.4.1.1).
+- Breaking the Faith misses Break World and cities on a Flagship.
+- The Gate Wraith can't plain-move from a planet with a starport into its own gate (`hop`).
+- Forcing Forgive with a Favor runs backwards (`deals`, 17.1.1).
+- Securing Planet-Eater Loose offers no Empath's Vision reroll (`take`).
+
 ### Finding bugs
 
 A Fable review on 2026-12-28 counted about 250 engine fixes since 2026-12-17. Agents reading code found about 70% of them. Only 30 to 35 were reachable in the base game or Leaders & Lore. So audits come first, in the order under Next.

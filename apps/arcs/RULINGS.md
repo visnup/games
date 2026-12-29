@@ -24,7 +24,7 @@ The user confirmed all the Court card readings on 2026-12-04:
 - A Union leaves its owner's Guild cards while it waits by a played card. Nobody can steal it then, and it counts for no ambition.
 - A Cartel's supply goes with the card when someone steals it. Nobody can steal from the supply itself (FAQ, rule 23.1.12).
 - A 2-player mulligan draws the top 6 of the action discard pile, then puts the old hand on the bottom. In the base game's Chapter 1, the pile is then shuffled (the user's ruling, 2026-12-28). Setup shuffles after the mulligan (3.1.2.6), and later chapters shuffle before it (6.2.4). The campaign's setup doesn't shuffle the pile (3.2.2.11).
-- Farseers looks at one Rival's hand, picked first. Then the swap is one choice: a card to give and a card to take (the user's ruling, 2026-12-26). The engine skips the look when either hand is empty.
+- Farseers looks at one Rival's hand, picked first. Then the swap is one choice: a card to give and a card to take (the user's ruling, 2026-12-26). The look comes even when your own hand is empty. Only the swap needs a card to give (23.1.29). With the Rival's hand empty there's nothing to see.
 - Mining and Shipping Interest gain as many as the player picks, up to their empty slots. They steal what the supply lacks, from the Rivals the player picks. Those steals are one steal, so Keeper's Trust is checked once, before the gain (the designer, LederCards/cards#186: "you can mass-steal before Keeper's Trust kicks in"). In a raid each steal is its own.
 - Outrage Spreads provokes Outrage without ransacking. The player taking the turn picks the order (22.1.2, the user's ruling 2026-12-16). The engine uses turn order as a simplification. The order changes only when Sycophants triggers.
 - Pressgang may return a Captive for nothing. The rules forbid gaining from an empty supply, but nothing forbids the return.
@@ -224,7 +224,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - Clearing Outrage returns an agent only if one is missing from everywhere else an agent can be.
 - A Partisan who switches Fates after Act I scraps Partisan Seizing and clears their Outrage, as the card says.
 - Outrage Spreads' Crisis reads the rolled planet as the rolled symbol's planet in the rolled cluster.
-- Imperial Defectors replaces Imperial ships only as far as the Outlaw's supply goes. The rest stay. With no Outlaw it does nothing.
+- Imperial Defectors replaces Imperial ships only as far as the Outlaw's supply goes. The rest stay. The player taking their turn picks which ones, or the player with initiative when nobody is (22.1.2). With no Outlaw it does nothing.
 - An Outlaw who secures Command Chaos buries the attached Officers before they may become a Regent.
 - The Admiral's Act II counts a Trophy taken in any battle, attacking or defending. Every capture of a Regent's agent counts, Gate Ports and Abduct included (F712B: "for each Regent agent you capture").
 - Monopolies: the holder's own supply counts toward "more than half". The total in play is 5 minus the resources on the 2-player ambition boxes. A deal needs consent only from a third-party holder. The engine doesn't offer a forced resource deal that needs consent, unless Call to Order compelled it.
@@ -293,7 +293,7 @@ The user ruled on 2026-12-27:
 
 Act III readings no ruling covers, not yet confirmed by the user:
 
-- Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Blight Looms, Blight Panic, Harvest and Spawn scrap one too (F2102: "if you **damage** or **destroy** Blight"). Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
+- Blight Society and Blight Fury: "Blight you control" is the Blight in a system you control. A Blight move is the move action's, one hop with any of the Blight there. Loyal ships can go along in the same move: the bold "**move**" modifies the standard action (8.3). A Catapult move leaves the Blight behind. Blight Society's agent scrap counts each action (a pip, a Guild card's action), so one battle scraps one agent. Blight Looms, Blight Panic, Harvest and Spawn scrap one too (F2102: "if you **damage** or **destroy** Blight"). Its Psionic spares the systems with any of the Naturalist's Loyal ships, damaged ones too.
 - Vow of Fairness offers each Trophy and Captive as its own steal for 1 key, beside the raid's other steals. The attacker takes them one at a time in any order (7.7.5: "one at a time"). The Arbiter's limit is the Rival's empty slots when scoring starts.
 - Feudal Courts (`courts`): a Court token goes on the card just influenced, if it had no agents. The limit covers the influence and secure actions and Dealmakers' Bargain. A ransack takes a card with a token only when the ransacker is the Fief's Lord or a Vassal and destroyed the city in that Fief (F1618: "they can secure a card that has a Court token only if they destroyed a city in the respective Fief"). That sentence adds a condition. It doesn't lift the Lord-or-Vassal limit.
 - The Caretaker's grand ambitions always scrap: their last lore card other than the Golem Hearth, and a Golem they have.
@@ -688,7 +688,7 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 - A Loyal card's spend-as and Outrage exemption work in the Prelude that secured it. Neither is a Prelude action.
 - Incite Revolt destroys the damaged ships of Imperial and Rival Regents alike, whoever uses it. The Truce Law protects both (14.3.1), and the card ignores it.
 - Guild Overseers' limit covers every action a Guild card prints, Abduct and Incite Revolt included.
-- Ceasefires: each harming action in a cluster at Peace costs 1 Weapon, the Arsenal's included, and flips the cluster to War. Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy. So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".
+- Ceasefires: each harming action in a cluster at Peace costs 1 Weapon and flips the cluster to War. The Arsenal's Weapons can't pay, since they're frozen (13.3.1). Without a Weapon the harm isn't offered. Harm means battle, hit, damage or destroy. So Galactic Rifles, the Warrior Golem, Break World and Navy Reprisal's hit on Imperial ships pay too. Navy Reprisal's Crisis option doesn't pay. The Terror Strike FAQ says a secure that triggers a Crisis means "you are not harming anyone".
 - Feast Day blocks Break World when the Hammer's planet in a Fief holds a Rival's building. A Rival's ship alone doesn't block it (F1103B: "This action harms all buildings on the planet."). Feast Day blocks Incite Revolt and the Warrior Golem in a Fief system with a Rival's damaged ship. Neither can skip that ship (F227: "destroy all damaged Rival and Imperial ships").
 - Blight destroys a Banner in the Intermission when its system has Blight and no ships, and destroys a damaged Banner like a damaged building. The Banner returns to the supply. A Banner the Empire destroys returns to the Hegemon's supply. 14.4.1.1 gives the First Regent Trophies only for an Outlaw's attacking pieces.
 - Blight Looms' When Secured takes the Blight it destroys as Trophies, like Blight Panic's (15.1.1: "Take Blight that you destroy as Trophies"). Blight Panic's errata calls its own words about Trophies a reminder of "the normal rule".
@@ -704,7 +704,8 @@ The 2026-12-15 rules audit added these readings. Nobody has confirmed them:
 ## The user's rulings, 2026-12-16
 
 - The FAQ on 7.7.4 wins: a later Outrage in the same battle doesn't discard a card the attacker ransacked. The first audit (dfb7c96) had reversed this from the multiple-cities FAQ, which sets only the order.
-- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Frozen holdings (the Arsenal, Merchant League, Green Vault) stay out. The Trust was on that list until 2026-12-25. Rule 19.2.1 says "cards such as Silver-Tongues can steal them", so a steal outside battle reaches it. A raid doesn't.
+- A steal takes from a Rival's play area, and the Pirate Hoard is lore in it. So a steal outside battle, a Cartel's Prelude and Silver-Tongues reach the Hoard. A Cartel's "Rivals discard all" discards from it too: the Hoard isn't a supply. Cards that hold resources have slots for them, so the Well of Empathy works the same way. Rule 19.2.1 says "cards such as Silver-Tongues can steal them", so a steal outside battle reaches the Trust. A raid doesn't.
+- Rivals can steal and take frozen resources: Merchant League's, Arsenal Keepers' and the Green Vault's (the user's ruling, 2026-12-28). It replaces the ruling of 2026-12-16 that they stay out. The Imperial Demand takes them too, before a Favor. The campaign rulebook of April 2024 says so on p. 27: "However, Rivals can steal and take frozen resources, including for the Imperial Demand (page 20)." The current 13.3.1 drops that sentence and limits only "the player holding the frozen resources". The errata on 9.3.1 says of resources on cards: "Yes, you can steal resources off cards with Silver-Tongues!" A raid still follows each card: Merchant League prints no raid cost for its resources, and 9.3.1 says they "cannot be stolen in battle unless explicitly allowed".
 - Fire Rifles isn't a Battle for "Copy or Pivot to battle" triggers: a Copied Fire Rifles triggers neither the Battle Liaison nor Tactical. The rules FAQ on 5.2.2 counts a new action only if it contains the standard action, as Nurture contains a Tax. The same goes for Abduct (Battle), and for Nurture and the Material Liaison. Tactical's move-first must end in a Battle itself. In a campaign Fire Rifles fires at a battle's defenders, the Empire and the Blight included, under the same protections. This replaces the morning's ruling the other way.
 - The Closed Economy exempts the Magnate. [Closed Economy (F326A)](https://buriedgiant.visnup.com/arcs/c/ARCS-F326A) says "Regents other than the Magnate" and wins over [Closed & Open Economy (F327)](https://buriedgiant.visnup.com/arcs/c/ARCS-F327)'s "Regents", because F326A is more specific. F327 also points to the Economy card itself.
 
@@ -721,7 +722,7 @@ The second audit added these readings. Nobody has confirmed them:
 - **Ships Happy Hosts captures are Captives of whoever captured them**, wherever the card goes. 23.1.4: "Place the prompted piece in the Captives box on your player board." A Summit can give one. Pressgang can return one, and Execute can make one a Trophy. A War demand can take an Outlaw's, never a Regent's or an Imperial one. The Machine can spend one, but not with an agent of the same player. Vow of Fairness lets a raid steal one. Two judges agreed (2026-12-28).
 - **A Banner or a Bunker someone took is a Trophy like any other**, in a Summit, a War demand, Expand, Vow of Fairness and The Arbiter. A War demand can't take the Banner of a Hegemon who is a Regent, or the Bunker of a Survivalist who is one: "not Regent or Imperial pieces" (19.2). It returns to the supply when its own player gets it. "They can't be raided" (F1003) is about a Banner on the map. Two judges agreed (2026-12-28).
 - Planet-Eater Loose's roll happens before the secure: under 3 hits, every agent stays on the card and the Court doesn't refill.
-- Blight Society ignores Psionic Outrage. Rebuke of the Empaths spares the Hoard and the Arsenal, as frozen.
+- Blight Society ignores Psionic Outrage. Rebuke of the Empaths spares the Arsenal, as frozen. It discards from the Hoard: "each player discards" is Rebuke's own discard, and the Hoard stops only Outrage's.
 - Shatter the Relics against the Relic Cartel: the initiative holder picks which resolves first (card FAQ).
 
 ## Readings from the texts, 2026-12-20
@@ -914,6 +915,17 @@ Act I and Campaign Kit One:
 - The Magnate advances for a like-for-like trade. They don't for a resource they gave in the same Summit's Call to Order.
 - Faithful Disciples counts any Faithful card its player played, whatever they discarded to seize.
 - The Magnate advances when a Rival gives back one of the Magnate's own agents from an earlier Summit. The exception covers only what they gave in this one.
+
+## Rulings from the texts, 2026-12-28
+
+Judges ruled on these from the texts, after a comparison with [open-arcs](https://github.com/willhaywood/open-arcs).
+
+- A Cartel discarded to steal loses its supply first (9.3.1). So Keeper's Trust doesn't count that supply against the steal.
+- A Peacekeeper who is First Regent collects War's Demand under Imperial Quorum. Oath of Peace bars "enforce", and the Quorum says "collects the Demand". They return the Trophies and keep the Captives.
+- The Doctrine flips in Act III's setup without a Believer. F822 says so with no condition.
+- Empath's Vision can't reroll the Twisted Passage's die. F2205 names no roller, as in the FAQ on Planet-Eater Loose. This one is close.
+- The Judge's Chosen can't build a city where only the Judge's ships are. The ships aren't Loyal to them (7.2.1, 23.1.15).
+- War's Demand can take the Green Vault's Material and Fuel, since they're Captives. They go to the First Regent's Captives box (19.2.2), and they aren't frozen there.
 
 ## Not in the engine yet
 
