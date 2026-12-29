@@ -1225,6 +1225,11 @@ export class Campaign extends Game {
   fleet(s: number, o = this.E) {
     return this.ships(s, o);
   }
+  /** The fresh and damaged Imperial ships that attack in the battle. */
+  escort(): [fresh: number, damaged: number] {
+    const { imperial, escort, system: s } = this.battle!;
+    return imperial ? (escort ?? [this.fresh[s][this.E], this.damaged[s][this.E]]) : [0, 0];
+  }
   /** The fresh and damaged ships of `o` in `s` that another player can hit as ships: not the Judge's Flagship. */
   spare(s: number, o: number) {
     return [this.fresh[s][o] - (o < this.n && this.aboard(s, o) ? 1 : 0), this.damaged[s][o]];
@@ -1673,7 +1678,7 @@ export class Campaign extends Game {
   /** The Regent's Imperial ships and the Chosen's Judge's ships attack too (14.3.2), so they raid with no Loyal ship left. */
   raiders() {
     const b = this.battle!;
-    return super.raiders() + (b.imperial ? this.fleet(b.system) : 0) + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0);
+    return super.raiders() + this.escort()[0] + this.escort()[1] + (b.judged ? this.fleet(b.system, this.judge(b.attacker)) : 0);
   }
   /** "Build at them": Imperial Officers build where only Imperial ships are (14.1.2). */
   founds(s: number, seat: number) {
@@ -2636,6 +2641,9 @@ export class Campaign extends Game {
         return;
       }
     }
+    const escort = this.battle?.attacker === owner ? this.battle.escort : undefined;
+    if (escort && target === "imperial") [escort[0], escort[1]] = [escort[0] - 1, escort[1] + 1];
+    if (escort && target === "damaged imperial") escort[1]--;
     if (target === "imperial" || target === "damaged imperial") [owner, target] = [this.E, target === "imperial" ? "fresh" : "damaged"];
     if (target === "judged" || target === "damaged judged") [owner, target] = [this.judge(owner), target === "judged" ? "fresh" : "damaged"];
     if (target.startsWith("judged flagship")) [owner, target] = [this.judge(owner), target.slice(7) as Target];
@@ -3175,6 +3183,20 @@ export class Campaign extends Game {
     return out;
   }
 
+  /** Whether the `imperial` ships in `s` join an attack on `defender`: none, all, or which against another Regent (the FAQ on Rogue Admirals). */
+  escorts(s: number, imperial: number, defender: number, on: boolean): (boolean | [fresh: number, damaged: number])[] {
+    if (!imperial || defender === this.E) return [false];
+    if (defender >= this.n || !this.regent[defender]) return [false, true];
+    if (on) {
+      const [f, d] = this.escort();
+      return f + d ? [false, [f, d]] : [false];
+    }
+    const out: (boolean | [number, number])[] = [false];
+    // all of them first, so a bot that ties leaves none behind
+    for (let f = this.fresh[s][this.E]; f >= 0; f--) for (let d = this.damaged[s][this.E]; d >= 0; d--) if (f + d) out.push([f, d]);
+    return out;
+  }
+
   /** Battles: against a Rival, the Empire, the Blight or the Free States, with or without the Imperial ships a Regent commands and the Judge's ships the Chosen uses. */
   battles(seat: number, out: Choice[], strikes = false) {
     const reg = this.regent[seat];
@@ -3217,17 +3239,18 @@ export class Campaign extends Game {
       for (const [defender, raids] of defenders) {
         // Judge's Chosen: the Judge's ships defend against an attack on the Judge
         const ally = defender !== judge ? judged : 0;
-        for (const withFleet of imperial && defender !== this.E ? [false, true] : [false])
+        for (const fleet of this.escorts(s, imperial, defender, on))
           for (const withJudge of ally ? [false, true] : [false]) {
-            const dice = loyal + (withFleet ? imperial : 0) + (withJudge ? ally : 0) + extra;
-            if (!withFleet && !withJudge && !loyal && !on) continue;
+            const dice = loyal + (Array.isArray(fleet) ? fleet[0] + fleet[1] : fleet ? imperial : 0) + (withJudge ? ally : 0) + extra;
+            if (!fleet && !withJudge && !loyal && !on) continue;
             const none = this.drills(seat, s, defender);
             for (let x = 0; x <= Math.min(6, dice); x++)
               for (let y = 0; x + y <= dice && y <= 6; y++)
                 for (let z = 0; x + y + z <= dice && z <= raids; z++) {
                   if (!x && !y && !z && !none) continue;
                   const c: Choice = { kind: "battle", system: s, defender, assault: x, skirmish: y, raid: z };
-                  if (withFleet) c.imperial = true;
+                  if (fleet) c.imperial = true;
+                  if (Array.isArray(fleet)) c.escort = fleet;
                   if (withJudge) c.judged = true;
                   out.push(c);
                 }
@@ -3350,7 +3373,7 @@ export class Campaign extends Game {
   }
   extraDice(seat: number, s: number) {
     const b = this.battle?.attacker === seat && this.battle.system === s ? this.battle : null;
-    return super.extraDice(seat, s) + this.rig(seat, s) + (b?.imperial ? this.fleet(s) : 0) + (b?.judged ? this.fleet(s, this.judge(seat)) + this.rig(this.judge(seat), s) : 0);
+    return super.extraDice(seat, s) + this.rig(seat, s) + (b ? this.escort()[0] + this.escort()[1] : 0) + (b?.judged ? this.fleet(s, this.judge(seat)) + this.rig(this.judge(seat), s) : 0);
   }
 
   /** Where `seat` can move to from `s`. With Song of the Banner, planets with Banners are adjacent. */
@@ -4129,11 +4152,12 @@ export class Campaign extends Game {
         const s = b.system;
         const targets: Target[] = [];
         let aims: Of<"hit">[] = [];
-        const ships = (seat: number, fleet: boolean | undefined, judged?: boolean) => {
+        const [ef, ed] = this.escort();
+        const ships = (seat: number, [fresh, damaged]: number[], judged?: boolean) => {
           if (this.loose(s, seat) > 0) targets.push("fresh");
           if (this.damaged[s][seat]) targets.push("damaged");
-          if (fleet && this.fresh[s][this.E]) targets.push("imperial");
-          if (fleet && this.damaged[s][this.E]) targets.push("damaged imperial");
+          if (fresh) targets.push("imperial");
+          if (damaged) targets.push("damaged imperial");
           const [f, d] = judged ? this.spare(s, this.judge(seat)) : [0, 0];
           if (f) targets.push("judged");
           if (d) targets.push("damaged judged");
@@ -4142,12 +4166,12 @@ export class Campaign extends Game {
         const board = (seat: number) => this.aboard(s, seat)?.upgrades.forEach((x, i) => x && targets.push(`flagship ${i}`));
         if (t.on === "attacker") {
           if (b.cadre) return null;
-          ships(b.attacker, b.imperial, b.judged);
+          ships(b.attacker, [ef, ed], b.judged);
           board(b.attacker);
           // the Judge's Flagship, attacking with the Chosen (the user ruled 2026-12-21)
           if (b.judged) this.aboard(s, this.judge(b.attacker))?.upgrades.forEach((x, i) => x && targets.push(`judged flagship ${i}`));
         } else {
-          if (t.on === "ships") ships(b.defender, b.guard);
+          if (t.on === "ships") ships(b.defender, b.guard ? [this.fresh[s][this.E] - ef, this.damaged[s][this.E] - ed] : []);
           if (!targets.length) {
             aims = this.aims(s, b.defender);
             board(b.defender);
@@ -7022,7 +7046,7 @@ export class Campaign extends Game {
       const s = c.system;
       const def = c.defender;
       this.ceasefire(seat, s, [def]);
-      const guard = def < this.n && this.regent[def] && this.fleet(s) > 0 && !c.imperial;
+      const guard = def < this.n && this.regent[def] && this.fleet(s) > 0 && (!c.imperial || !!c.escort);
       this.looted = 0;
       this.battle = {
         attacker: seat,
@@ -7030,10 +7054,11 @@ export class Campaign extends Game {
         system: s,
         roll: face(""),
         razed: [],
-        fresh: !this.damaged[s][seat] && !(c.imperial && this.damaged[s][this.E]) && !(c.judged && this.damaged[s][this.judge(seat)]),
+        fresh: !this.damaged[s][seat] && !(c.imperial && (c.escort ? c.escort[1] : this.damaged[s][this.E])) && !(c.judged && this.damaged[s][this.judge(seat)]),
         assaults: 0,
         assault: null,
         imperial: !!c.imperial,
+        ...(c.escort && { escort: [...c.escort] }),
         judged: !!c.judged,
         guard,
         ...(c.cadre && { cadre: true }),
@@ -7604,7 +7629,7 @@ export class Campaign extends Game {
     if (defender === this.B) return 0;
     // a Flagship intercepts only with a Defense Array, for each fresh starport on its board
     const f = this.aboard(system, defender);
-    return this.loose(system, defender) + (f?.upgrades[DEFENSE] ? this.ports(f) : 0) + (guard ? this.fresh[system][this.E] : 0);
+    return this.loose(system, defender) + (f?.upgrades[DEFENSE] ? this.ports(f) : 0) + (guard ? this.fresh[system][this.E] - this.escort()[0] : 0);
   }
 
   take(seat: number, i: number, as: "captives" | "trophies") {

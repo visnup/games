@@ -167,7 +167,7 @@ export type Choice =
       flagship?: true;
       /** The Gate Wraith's, where a Catapult would place a Passage. */ plain?: true;
     }
-  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true; cadre?: true }
+  | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; escort?: [fresh: number, damaged: number]; judged?: true; cadre?: true }
   | { kind: "influence"; card: number }
   // `instead`: Pragmatic Politics' other card, by index, or -1 for the top of the Court deck, which `card` can be too
   | { kind: "secure"; card: number; instead?: number }
@@ -476,6 +476,8 @@ export type Battle = {
   /** The system's pieces when the dice landed, for the site to show the hits against. */
   rolled?: { fresh: number[]; damaged: number[]; buildings: (Building | null)[]; /** The hits an intercept lands. */ intercept: number };
   imperial?: boolean;
+  /** Rogue Admirals: the fresh and damaged Imperial ships still attacking, when the rest defend. */
+  escort?: [fresh: number, damaged: number];
   judged?: boolean;
   /** The Radical's Strike: a Cadre attacks alone. */
   cadre?: boolean;
@@ -831,6 +833,7 @@ export class Game {
       assault: this.battle.assault && this.battle.assault.slice(),
       raided: this.battle.raided?.slice(),
       beside: this.battle.beside?.slice(),
+      ...(this.battle.escort && { escort: [...this.battle.escort] }),
     };
     g.feature = this.feature && { ...this.feature, ...(this.feature.row && { row: this.feature.row.slice() }), ...(this.feature.covered && { covered: this.feature.covered.slice(), lost: this.feature.lost!.slice() }) };
     g.trove = this.trove && {

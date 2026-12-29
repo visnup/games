@@ -461,12 +461,14 @@ const SHIPS: [string, (c: Of<"move">) => number][] = [
   ["Judge's Flagship", (c) => +!!c.judged?.[2]],
   ["Without a Catapult", (c) => +!!c.plain],
 ];
-/** A battle's dice, then whether a campaign's Imperial ships and the Judge's ships join. */
+/** A battle's dice, then whether a campaign's Imperial ships and the Judge's ships join. Rogue Admirals count the Imperial ones. */
 const DICE: [string, (c: Of<"battle">) => number][] = [
   ["Assault dice", (c) => c.assault],
   ["Skirmish dice", (c) => c.skirmish],
   ["Raid dice", (c) => c.raid],
-  ["With the Imperial ships", (c) => +!!c.imperial],
+  ["With the Imperial ships", (c) => +!!(c.imperial && !c.escort)],
+  ["Fresh Imperial ships", (c) => c.escort?.[0] ?? 0],
+  ["Damaged Imperial ships", (c) => c.escort?.[1] ?? 0],
   ["With the Judge's ships", (c) => +!!c.judged],
 ];
 

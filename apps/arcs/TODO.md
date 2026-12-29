@@ -125,7 +125,6 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 The rest are in campaigns:
 
 - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
-- Rogue Admirals: a Regent adds all or none of the Imperial ships against another Regent. The FAQ allows any number.
 - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
 
 ### Finding bugs

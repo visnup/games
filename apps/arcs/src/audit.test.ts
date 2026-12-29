@@ -614,6 +614,110 @@ test("F706 Rogue Admirals: a Regent may choose the Empire outside battle too", (
   assert.ok(g.targets(0, s).includes(g.E) && g.smites(0, s).includes(g.E));
 });
 
+/** Seats 0 and 1 are Regents, and 0 has Rogue Admirals, 2 ships and the lead in system 1. Seat 1 has a ship there, and the Empire 2 fresh ships and 1 damaged. */
+function rogues() {
+  const g = start("F2", 3);
+  g.regent = [true, true, false];
+  g.first = 1;
+  g.players[0].guild.push(card("F706"));
+  SHIP(g, 1, 0, 2);
+  SHIP(g, 1, 1, 1);
+  SHIP(g, 1, g.E, 2, 1);
+  turn(g, 0);
+  return g;
+}
+const at = (c: Kind<"battle">, defender: number, escort?: [number, number]) => c.system === 1 && c.defender === defender && JSON.stringify(c.escort) === JSON.stringify(escort);
+
+test("F706 Rogue Admirals: against a Regent, any number of the Imperial ships attack", () => {
+  // FAQ: "The attacker can add any number of Imperial ships in the system to their attacking ships. Remaining Imperial ships are defending ships."
+  const g = rogues();
+  const battles = g.decision()!.options.filter((c) => c.kind === "battle");
+  const most = (defender: number, escort?: [number, number]) => Math.max(...battles.filter((c) => at(c, defender, escort)).map((c) => c.assault + c.skirmish + c.raid));
+  for (const f of [0, 1, 2]) for (const d of [0, 1]) assert.equal(most(1, f || d ? [f, d] : undefined), 2 + f + d, `${f} fresh and ${d} damaged`);
+  assert.ok(battles.every((c) => !c.escort || (c.imperial && c.defender === 1)));
+  // "the Empire defends with all Imperial ships in the battle system"
+  assert.ok(battles.some((c) => c.defender === g.E) && battles.every((c) => c.defender !== g.E || !c.imperial));
+  assert.match(
+    describe(
+      g,
+      0,
+      battles.find((c) => at(c, 1, [1, 1]))!,
+    ),
+    / with 1 Imperial ship and 1 damaged Imperial ship: /,
+  );
+});
+
+test("F706 Rogue Admirals: the Imperial ships that don't attack defend", () => {
+  const g = rogues();
+  pick(g, "battle", (c) => at(c, 1, [1, 1]) && c.skirmish === 4);
+  const b = g.battle!;
+  // an intercept counts seat 1's ship and the 1 fresh Imperial ship that stayed
+  assert.equal(g.interception(), 2);
+  assert.equal(g.raiders(), 4);
+  assert.equal(b.fresh, false);
+  const targets = (on: "attacker" | "ships") => g.options({ t: "hits", on, n: 1 })!.map((c) => c.kind === "hit" && c.target);
+  assert.deepEqual(targets("attacker"), ["fresh", "imperial", "damaged imperial"]);
+  assert.deepEqual(targets("ships"), ["fresh", "imperial"]);
+  const hit = (on: "attacker" | "ships", target: "imperial" | "damaged imperial") => {
+    g.stack.push({ t: "hits", on, n: 1 });
+    g.apply({ kind: "hit", target });
+  };
+  // a hit on either side stays on that side
+  hit("ships", "imperial");
+  assert.deepEqual(
+    [b.escort, targets("ships")],
+    [
+      [1, 1],
+      ["fresh", "damaged imperial"],
+    ],
+  );
+  hit("attacker", "damaged imperial");
+  assert.deepEqual(
+    [b.escort, targets("attacker")],
+    [
+      [1, 0],
+      ["fresh", "imperial"],
+    ],
+  );
+  hit("attacker", "imperial");
+  assert.deepEqual(
+    [b.escort, targets("ships")],
+    [
+      [0, 1],
+      ["fresh", "damaged imperial"],
+    ],
+  );
+  hit("ships", "damaged imperial");
+  assert.deepEqual([b.escort, targets("attacker"), targets("ships")], [[0, 1], ["fresh", "damaged imperial"], ["fresh"]]);
+  assert.deepEqual([g.fresh[1][g.E], g.damaged[1][g.E]], [0, 1]);
+});
+
+test("F706 Rogue Admirals: all of the Imperial ships may attack, or none", () => {
+  const all = rogues();
+  pick(all, "battle", (c) => at(c, 1, [2, 1]));
+  assert.equal(all.interception(), 1);
+  const none = rogues();
+  pick(none, "battle", (c) => at(c, 1));
+  assert.equal(none.interception(), 3);
+  assert.equal(none.raiders(), 2);
+});
+
+test("F706 Rogue Admirals and L12 Railgun Arrays: the hit takes a die, and the same Imperial ships attack", () => {
+  // "before the attacker collects dice"
+  const g = rogues();
+  g.players[1].lore = ["L12"];
+  pick(g, "battle", (c) => at(c, 1, [0, 1]));
+  pick(g, "hit", (c) => c.target === "damaged imperial");
+  const dice = g.decision()!.options.filter((c) => c.kind === "battle");
+  assert.ok(dice.length && dice.every((c) => !c.imperial && c.defender === 1 && c.assault + c.skirmish + c.raid <= 2));
+  const h = rogues();
+  h.players[1].lore = ["L12"];
+  pick(h, "battle", (c) => at(c, 1, [1, 0]));
+  pick(h, "hit", (c) => c.target === "imperial");
+  const left = h.decision()!.options.filter((c) => c.kind === "battle");
+  assert.ok(left.length && left.every((c) => at(c, 1, [0, 1])));
+});
+
 test("F215 Armistice and F513 Librarians: a card with an attached card takes another only once every card has one", () => {
   // Rule 13.2.1: "place above a card in the Court that does not have an attached card".
   const g = start("F2", 3);

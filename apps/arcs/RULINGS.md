@@ -255,7 +255,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 
 The user confirmed these campaign readings on 2026-12-07:
 
-- A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides.
+- A Regent adds all of the Imperial ships in the battle system or none. 14.3.2 doesn't say "any number". The Rogue Admirals FAQ's "any number" covers only a Regent attacking another Regent, where the Imperial ships split between the two sides. There the attacker picks how many fresh and how many damaged ones attack, and the rest defend. A hit on either side lands on that side's ships.
 - Act II setup, 2 players: each of the 2 number die rolls places its cluster's 3 resources, so the same cluster rolled twice places 3 of each of its types.
 - Slipstream Drive's "other ships" take Imperial ships along under the Movement Law.
 - Imperial Quorum: 0 can be the most, so a lone Regent has the most starports and the most cities, even with none built.
@@ -938,4 +938,3 @@ These are campaign rules:
 
 - A Summit deal among three or more players (rule 17.2.2: "with any players").
 - A player with no ships places 3 at a gate in step D of the Intermission (FAQ on rule 20.1.1). The engine places them with their Flagship.
-- Rogue Admirals: against another Regent, a Regent with it adds any number of the Imperial ships. The rest defend. The engine adds all or none.
