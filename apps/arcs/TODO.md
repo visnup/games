@@ -24,7 +24,7 @@ The user set this order on 2026-12-28.
    - Speed, half a day at most. Earlier passes left little (`history/speed.md`). Time `--no-maglev` on `campbench.ts`.
    - The base game and Leaders & Lore: moves that look foolish, battles with 0 dice, then the leaders the bots play worst. Online, Medium and Hard are both a fair match for people (`history/online.md`).
    - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
-   - Campaign Kit One's bots, starting with the Fates its baseline shows moved.
+   - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
    - Acts II and III come later.
 
 Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
@@ -197,7 +197,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
 1. **The A Fates' Act I.** This is the biggest gap. People complete them 24% to 62%.
    - The Admiral: be winning an ambition when an Edict comes. It leads one at only 32% of Edicts. `escalate`, `navy` and `patrol` are in `PLAYER`. It takes every Imperial battle offered, about 6 a campaign. Leading aggression whenever it can (`vanguard`) lost. Next: more chances to battle, such as aggression beside Blight. From the Void Chroniclers' guide: move fresh Imperial ships off stacks first, repair them, and switch to Escalation as First Regent.
    - The Magnate: with every seat proposing and answering by `guard4`, it completed 46%. `guard4` came out: the user would rather Rivals help each other finish. Next: hold 3 resources going into each Summit it calls. From its guide: hoard toward the type nearest a majority, prefer Edicts when a Monopoly would come its way, and refuse consent for a monopolized type.
-   - The Advocate: a Guild card it needs is in reach at 93% of its turns, and it holds one at 17%. Next: spend influence on them first, secure them from the Court and from under cards, and Recover them again.
+   - The Advocate: a Guild card it needs is in reach at 93% of its turns, and it holds one at 17%. Influencing and securing them first cost wins (2026-12-29, `history/ceiling.md`).
    - The Believer: Teach needs an unattached Guild card of a city's planet type, there 16% of its influences. `pulpit` and `harvest`, toward Teaching early, changed nothing. Next: set the Doctrine to the Ideal on the ambition it leads alone.
    - The Caretaker: it holds a Golem at 66% of its turns. `beacon` lost. Next: hold them through chapter ends.
    - The Steward: the bots never pick it, since it ranks last on their list. People picked it 13% of the time on HRF, and one group in 21 of 31 campaigns, for Deal Makers. The forced Steward run is in `GUIDE-CAMPAIGN.md` (2026-12-17). Next: its place on the list.
@@ -271,8 +271,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 1. **Kit One.**
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
-   - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
-   - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
+   - The kit Conspirator completes 60% against 64% off, and wins less. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
    - A single game's menus say Original and New, as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
    - A campaign's "Campaign Kit One" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates have a "Beyond the Reach & Halls of Power" switch.
