@@ -222,3 +222,7 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-28, a review of those fixes found two bugs in them (source: review). Ceasefires asked which Weapon to spend after the dice, and Skirmishers counted the unpaid Weapon. After Railgun Arrays' hit, Tactical no longer allowed a battle with no dice. The fix's own random check found a third: a pick outside a turn threw while a cluster was at Peace. About 151,000 random payments were clean after that.
 - 2026-12-28, a review found that Strike counted the Weapon spent for Ceasefires (source: review). A judge ruled from 13.4 that it doesn't count. The same review found the case where Growing Discontent takes the Weapon and a Monopoly doesn't count it.
 - 2026-12-28, the fuzz from seed 710000 at 1ad8940d (source: fuzz). 6,000 base games and 6,000 campaigns were clean.
+- 2026-12-28, three new checks in random play, tried after c078c6c87b6e went live (source: fuzz). None found a new bug.
+  - `scripts/compare.ts` plays the same picks on two engines. We kept it, for before a freeze.
+  - Choices made for the player: only the check on copies of a resource earned its place. It flags about 90 picks in 2,000 base games on the engine before, and none on this one. It's in `scripts/fuzz.ts`. The same check on ships, buildings, cards, Captives and Trophies found only harmless cases, so we dropped it.
+  - What a button promised matched what happened in about 150,000 picks: dice, pips, ships and Favors. We dropped it.

@@ -1,6 +1,7 @@
 /**
  * Plays campaigns, or base games with `--base`, on mixed picks and checks the engine at every step:
  * - every piece, card, resource and Favor is somewhere (`src/test.ts`)
+ * - nobody loses a copy of a resource and keeps one that's cheaper to raid, unless a pick could say which
  * and at a sample of steps:
  * - asking for the decision twice changes nothing
  * - a clone doesn't change with the original, and plays the same pick to the same board
@@ -20,13 +21,14 @@ import { load, save } from "../src/board.ts";
 import { Campaign, LIGHTS } from "../src/campaign.ts";
 import { asks, describe, ended, faceDown, row, say } from "../src/describe.ts";
 import { fated } from "../src/fated.ts";
-import { type Choice, type Decision, Game, mulberry32 } from "../src/game.ts";
+import { type Choice, type Decision, Game, mulberry32, RAID } from "../src/game.ts";
 import { begin } from "../src/frozen.ts";
 import { defaultPolicy } from "../src/players.ts";
 import type { Setup } from "../src/replay.ts";
 import { redeal } from "../src/search.ts";
 import { campaignCensus, census } from "../src/test.ts";
 
+type Slots = Game["players"][number]["slots"];
 type Failure = { n: number; examples: string[] };
 type Result = { games: number; steps: number; checks: number; failures: Record<string, Failure>; kinds: Record<string, number>; tasks: Record<string, number> };
 
@@ -48,6 +50,11 @@ function owes(g: Game) {
   const piles = ["fresh", "damaged", "imperial", "blight", "freeCities", "freeStarports", "favors", "hosts", "spoils", "wrecks", "levy", "scarred", "well", "arsenal", "sympathy", "objective"];
   return piles.find((k) => low((g as unknown as Record<string, unknown>)[k]));
 }
+/** Whether the pick `c` for `task`, or another one like it, says which copy of a resource goes. */
+const names = (task: unknown, options: Choice[], c: Choice) => c.kind === "arrange" || /"(slots?|what)":/.test(JSON.stringify([task, options.filter((o) => o.kind === c.kind)]));
+/** Whether a resource in one of the `open` slots went from `was`, while `now` keeps a copy that's cheaper to raid. */
+const copied = (was: Slots, now: Slots, open: number) =>
+  was.some((r, i) => r && (i < open || i > 5) && now[i] !== r && now.filter((x) => x === r).length < was.filter((x) => x === r).length && was.some((x, k) => x === r && now[k] === r && RAID[k] < RAID[i]));
 /** The first field where two boards differ. */
 function differs(a: string, b: string) {
   const [x, y] = [JSON.parse(a), JSON.parse(b)];
@@ -88,6 +95,8 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
     let before: string[] = [];
     // by kind, in this game alone, so that `--seed` replays it
     const taken: Record<string, number> = {};
+    // everyone's slots before a pick that didn't say which copy goes
+    let slots: Slots[] | null = null;
     // a copy another engine took over, playing along
     let twin: Game | undefined;
     g.log = (line) => {
@@ -121,6 +130,11 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         if (!d.options.length) throw new Error(`no options for ${task}`);
         check("census", () => count(g));
         check("a pile below 0", () => owes(g));
+        for (const [seat, was] of slots?.entries() ?? []) {
+          // they may rearrange, or a thief isn't done
+          if (g.stack.some((t) => t.t === "rob" || ((t.t === "arrange" || t.t === "overflow") && t.seat === seat))) continue;
+          if (copied(was, g.players[seat].slots, g.open(g.players[seat]))) note(`takes a copy of a resource without asking which: ${last.split(" ")[0]} ${/"kind":"(\w+)"/.exec(last)?.[1]}`);
+        }
         for (const p of g.players) if (!Number.isInteger(p.power)) note(`Power is ${p.power}`);
         if (!base && finishing && own() < 0.01) {
           const seat = Math.floor(own() * g.n);
@@ -189,6 +203,7 @@ export function fuzz(base: boolean, only: number, from: number, chunk: number, n
         if (only) previous = flat(g);
         if (only) trail.push(`${step} ${d.seat} ${task}: ${describe(g, d.seat, choice, who)} ${JSON.stringify(choice)}`);
         tape = [];
+        slots = names(g.stack.at(-1), d.options, choice) ? null : g.players.map((p) => p.slots.slice());
         g.apply(choice);
         if (twin) {
           const c = twin;
