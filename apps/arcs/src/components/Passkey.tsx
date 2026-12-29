@@ -69,7 +69,7 @@ export function Passkey({ account }: { account: FunctionReturnType<typeof api.ac
               to open them in other browsers.{" "}
             </>
           )}
-          {account?.tables.length ? "Saved them already?" : "Played in another browser?"}{" "}
+          Saved a game already?{" "}
           <button className={LINK} disabled={busy} onClick={enter}>
             Sign in
           </button>
