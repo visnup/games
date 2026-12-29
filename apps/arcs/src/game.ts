@@ -3379,6 +3379,8 @@ export class Game {
         const hand = p.hand;
         p.hand = this.facedown(hand.length).splice(-hand.length);
         this.discard.unshift(...hand);
+        // setup shuffles the pile after the mulligan (3.1.2.6), and later chapters before it (6.2.4)
+        if (this.chapter === 1) this.discard = shuffle(this.discard, this.rng);
         return;
       }
       case "pass":

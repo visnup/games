@@ -510,8 +510,28 @@ test("the game ends at the Power target or after chapter 5; ties go to turn orde
   assert.equal(g.winner, 2);
 });
 
-test("a 2-player mulligan draws the top 6 of the action discard pile and puts the old hand on the bottom", () => {
+test("a 2-player mulligan in Chapter 1 shuffles the old hand into the action discard pile", () => {
+  // 3.1.2.6: "Discard all action cards not in players' hands into a facedown action discard pile on the map, then shuffle it."
+  const orders = new Set(
+    [1, 2, 3].map((seed) => {
+      const g = blank(2);
+      g.rng = mulberry32(seed);
+      g.players[1].hand = deck(2).slice(0, 6);
+      g.discard = deck(2).slice(6, 14);
+      g.stack = [{ t: "mulligan", seat: 1 }];
+      g.decision();
+      g.apply({ kind: "mulligan", redraw: true });
+      assert.deepEqual(g.players[1].hand, deck(2).slice(8, 14));
+      assert.equal(g.discard.length, 8);
+      return JSON.stringify(g.discard);
+    }),
+  );
+  assert.equal(orders.size, 3);
+});
+
+test("a 2-player mulligan after Chapter 1 draws the top 6 of the action discard pile and puts the old hand on the bottom", () => {
   const g = blank(2);
+  g.chapter = 2;
   g.players[1].hand = deck(2).slice(0, 6);
   g.discard = deck(2).slice(6, 14);
   g.stack = [{ t: "mulligan", seat: 1 }];
@@ -523,6 +543,7 @@ test("a 2-player mulligan draws the top 6 of the action discard pile and puts th
 
 test("Split Discard Piles: cards played face up go to their own pile, and a draw takes the face-down pile, shuffled with the face-up one when short", () => {
   const g = blank(2);
+  g.chapter = 2;
   g.split = true;
   const cards = deck(2);
   g.played = [
