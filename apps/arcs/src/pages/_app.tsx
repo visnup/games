@@ -5,19 +5,22 @@ import { ConvexProvider, ConvexReactClient } from "convex/react";
 import Head from "next/head";
 import { Errors } from "../components/Errors";
 import { useHydrated } from "../components/hydrated";
-import { Sky } from "../components/Sky";
+import { Sky, useSky } from "../components/Sky";
 
 // the local backend from another device, like a phone on the LAN
 const url = process.env.NEXT_PUBLIC_CONVEX_URL!;
 const convex = new ConvexReactClient(typeof window === "undefined" ? url : url.replace("127.0.0.1", location.hostname));
 
 /** For a browser without `toSorted`: Chrome before 110, Safari before 16 or Firefox before 115. */
-const Unsupported = () => (
-  <main className="grid min-h-dvh place-content-center gap-2 p-4 text-center">
-    <h1 className="m-0 text-xl">This browser is unsupported</h1>
-    <p className="m-0">Update it, or open this page in another browser or on another device.</p>
-  </main>
-);
+const Unsupported = () => {
+  useSky();
+  return (
+    <main className="grid min-h-dvh place-content-center gap-2 p-4 text-center">
+      <h1 className="m-0 text-xl">This browser is unsupported</h1>
+      <p className="m-0">Update it, or open this page in another browser or on another device.</p>
+    </main>
+  );
+};
 
 export default function App({ Component, pageProps, router }: AppProps) {
   const unsupported = useHydrated() && !("toSorted" in Array.prototype);
