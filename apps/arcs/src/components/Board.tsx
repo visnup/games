@@ -703,7 +703,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           </button>
         )}
         {open && saved.idle && seat >= 0 && viewing === null && (
-          <button className="quiet mt-2 px-2 py-0.5 text-sm" onClick={() => drop({ game: saved._id, player: me! })} title="Go back to the lobby. Nobody has picked yet, so this game is dropped.">
+          <button className="quiet mx-auto mt-3 block px-2 py-0.5 text-sm" onClick={() => drop({ game: saved._id, player: me! })} title="Go back to the lobby. Nobody has picked yet, so this game is dropped.">
             Change game settings
           </button>
         )}
