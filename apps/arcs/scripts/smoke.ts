@@ -34,7 +34,7 @@ try {
     await next.waitFor();
   }
   await page.reload();
-  await page.getByText(/\(you\)/).waitFor();
+  await page.locator("section.seat").getByText("you", { exact: true }).waitFor();
   await page.locator("[data-decision]").waitFor();
   if (errors.length) throw new Error(errors.join("\n"));
   const { git } = await (await page.request.get(`${site}/api/version`)).json();
