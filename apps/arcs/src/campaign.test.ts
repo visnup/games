@@ -6229,6 +6229,7 @@ test("an action splits into its row and its button", () => {
   assert.deepEqual(row({ kind: "anoint", seat: 1 }, "Name Teal the Judge's Chosen"), ["Name the Judge's Chosen", "Teal"]);
   assert.deepEqual(row({ kind: "spend", slot: 0, as: "relic", empty: true }, "Spend relic ⚷⚷⚷ without an action"), ["Spend without an action", "relic ⚷⚷⚷"]);
   assert.deepEqual(row({ kind: "prelude", card: "BC09", empty: true }, "Discard Silver-Tongues with no effect"), ["Discard with no effect", "Silver-Tongues"]);
+  assert.deepEqual(row({ kind: "prelude", card: "F706", system: 21 }, "Use Rogue Admirals (Prelude) at 6 material"), ["Use Rogue Admirals (Prelude) at", "6 material"]);
   assert.equal(row({ kind: "done" }, "End my turn"), null);
   const g = new Campaign({ players: 3, rng: mulberry32(1), policies: randomPolicy });
   g.players[0].slots = ["material", "material", null, null, "fuel", null];
