@@ -689,7 +689,11 @@ test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) 
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByRole("button", { name: /^Start/ }).click();
-  await expect(page.getByText(/Your artifact is/)).toBeVisible();
+  await page
+    .getByText(/Your artifact is/)
+    .locator("[data-card]")
+    .hover();
+  await expect(page.locator('img[src^="/kit/KA"]')).toBeVisible();
   const leaders = page.locator(".option");
   await expect(leaders).toHaveCount(2);
   await leaders.first().click();

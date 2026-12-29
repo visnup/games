@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, describe, FATE_NAMES, place, row, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, wasted } from "../describe.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -8,7 +8,7 @@ import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
-import { AmbitionIcon, objectiveImage, WithIcons, WithPips } from "./Resource";
+import { AmbitionIcon, CourtName, objectiveImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
 const of = <K extends Choice["kind"]>(options: Option[], kind: K) => options.filter((o) => o.c.kind === kind) as { c: Of<K>; i: number }[];
@@ -293,9 +293,16 @@ export function Prompt({
       (o) => cardName(played(o.c)!),
     );
     const lead = options.some((o) => o.c.kind === "play") ? game.played[0] : undefined;
+    const top = game.stack.at(-1);
+    const artifact = top?.t === "heir" && game.trove!.offers[top.seat].artifact;
     return (
       <>
-        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : seizing ? "Seize the initiative with…" : (asks(game, who) ?? "Your decision"))}
+        {header(lead ? `Follow ${who(lead.seat)}’s ${lead.card.number} ${lead.card.suit}` : seizing ? "Seize the initiative with…" : artifact ? "Pick a leader" : (asks(game, who) ?? "Your decision"))}
+        {artifact && (
+          <p className="mt-0 mb-2 text-sm">
+            Your artifact is <CourtName name={cardTitle(artifact)} id={artifact} />.
+          </p>
+        )}
         {(moves.length > 0 || battles.length > 0) && (
           <p className="hint -mx-2 mt-0 mb-2 px-2">
             {[moves.length && "move ships", battles.length && "battle"]
