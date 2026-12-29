@@ -79,8 +79,25 @@ const from = (g: Game, seat: number, slot?: number) => (slot !== undefined && sl
 
 /** The systems an option involves, for finding it on the map. */
 export function systems(c: Choice): number[] {
-  if (c.kind === "move") return [c.from, c.to];
+  if (c.kind === "move" || c.kind === "witness" || c.kind === "drift" || c.kind === "guide") return [c.from, c.to];
+  if (c.kind === "slipstream" || c.kind === "pilgrim") return [c.to];
   if ("system" in c && c.system !== undefined) return [c.system];
+  return [];
+}
+
+/** The systems whose boxes offer `seat`'s option `c`: where its pieces are now, or both ends of a Guide, which can go either way. */
+export function starts(g: Game, seat: number, c: Choice): number[] {
+  if (c.kind === "move" || c.kind === "witness" || c.kind === "drift") return [c.from];
+  if (c.kind === "guide") return [c.from, c.to];
+  if ("system" in c && c.system !== undefined) return [c.system];
+  if ("deal" in c && c.deal && "system" in c.deal && c.deal.system !== undefined) return [c.deal.system];
+  if (!("rolled" in g)) return [];
+  const k = g as Campaign;
+  if (c.kind === "slipstream") return [k.flagship[c.by ?? seat]!.system];
+  if (c.kind === "pilgrim") return [k.pilgrims[c.token]];
+  if (c.kind === "deliver" || c.kind === "seek") return [k.portal!];
+  if (c.kind === "rumor") return [k.rumors[c.token].system];
+  if (c.kind === "unclue") return [k.clues[c.clue].system];
   return [];
 }
 
