@@ -617,14 +617,14 @@ test("a table can change its settings until someone picks", async ({ browser }) 
   await a.getByLabel("Leaders & Lore").selectOption("New");
   await b.goto(url);
   await a.getByRole("button", { name: "Start 4-player game" }).click();
-  await b.getByRole("button", { name: "Change settings" }).click();
+  await b.getByRole("button", { name: "Change game settings" }).click();
   await expect(a.getByLabel("Leaders & Lore")).toHaveValue("new");
   for (const left of [1, 0]) {
     await a.getByRole("button", { name: "Remove bot" }).first().click();
     await expect(a.getByRole("button", { name: "Remove bot" })).toHaveCount(left);
   }
   await b.getByRole("button", { name: "Start 2-player game" }).click();
-  const change = (page: Page) => page.getByRole("button", { name: "Change settings" });
+  const change = (page: Page) => page.getByRole("button", { name: "Change game settings" });
   await expect(change(a)).toBeVisible();
   await expect(change(b)).toBeVisible();
   const option = (page: Page) => page.locator("[data-decision] button.option").first();
