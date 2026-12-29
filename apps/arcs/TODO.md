@@ -23,7 +23,7 @@ The user set this order on 2026-12-28.
    - Read the baselines: Hard against Medium for each Fate, both against people, and the playouts that threw.
    - Speed, half a day at most. Earlier passes left little (`history/speed.md`). Time `--no-maglev` on `campbench.ts`.
    - The base game and Leaders & Lore: moves that look foolish, battles with 0 dice, then the leaders the bots play worst. Online, Medium and Hard are both a fair match for people (`history/online.md`).
-   - The Act I Fates: the Advocate, the Steward, the Partisan, then the Founder. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
+   - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
    - Campaign Kit One's bots, starting with the Fates its baseline shows moved.
    - Acts II and III come later.
 

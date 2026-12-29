@@ -258,3 +258,7 @@
 - 2026-12-29, the Advocate's dead link again: at 19% of its turns it holds a Guild card whose Prelude discards it. Forced against Medium (1,000 campaigns each), from 31.8% complete and 67.4% wins:
   - Securing the card that takes the most of those: 33.2%, wins 68.0%.
   - Influencing those cards too, where it doesn't lead: 34.7%, wins 65.4%. Only where it's less than 2 agents behind: 35.7%, wins 65.8%. I dropped all three.
+- 2026-12-29, the Partisan's last spaces. 57% of its seats end Act I 1 to 4 spaces short (3,190 seats). So I had it seize with any Outrage once it had as many types without Outrage as spaces left. Forced against Medium (4,000 campaigns each), from 20.9% complete and 69.3% wins:
+  - The Outrage that costs least: 25.1%, wins 67.6%.
+  - Only where that loses no Guild card: 23.4%, wins 67.5%.
+  - Only from 2 spaces away: 24.6%, wins 67.9%. All three cost wins, so I dropped them.
