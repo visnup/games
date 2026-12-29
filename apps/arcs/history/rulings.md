@@ -215,3 +215,4 @@ The audits found most of them. The second audit's 36 counts bullets, so it's low
 - 2026-12-28, the user ruled that An Invitation can't name an Event while its player holds one or the Grand Ball has one. The engine had always offered it.
 - 2026-12-28, the user ruled that Elder Broker's Trade isn't a tax. The engine had used up the city's tax for the turn, and had blocked a Trade between Regents under the Truce Law. The user's ruling of 2026-12-04 had asked for the first.
 - 2026-12-28, the user ruled that Edenguard and Blightkin are boxes of their own for Conspiracies. The engine had never let the Conspirator use them. The board had also shown the Conspirator their own token there facedown.
+- 2026-12-28, the user ruled that a forced Cede System or Delegate Authority replaces as many pieces as it can. The engine had refused the force when the Rival's last ship was there, or when the caller had too few pieces or agents.

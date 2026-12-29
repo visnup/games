@@ -1,6 +1,6 @@
 # The texts of Arcs
 
-Made by `scripts/corpus.ts` from the rules library at ec398d7b 2026-12-28, 
+Made by `scripts/corpus.ts` from the rules library at 37c3ea59 2026-12-28, 
 the cards repo at a329821 2026-12-15 and `RULINGS.md`.
 
 # The rules
@@ -10372,6 +10372,10 @@ These settle what the texts above leave open. Where one conflicts with a text, t
 ### Campaign Kit One: The user ruled on 2026-12-25:
 
 - An attacking Pacifist keeps their Trophies and gains no Psionic under Well of Empathy. "Unless you were attacking" limits the whole of "return them and gain 1 Psionic for each Trophy returned". Today's card also leaves an attacker's Trophies alone.
+
+### Campaign Kit One: The user ruled on 2026-12-28:
+
+- A forced Cede System or Delegate Authority replaces as many pieces as it can, for a Favor each. "You cannot replace your last ship on the map" is absolute (22.4.2), so that ship stays. A piece the caller has no replacement for stays too (22.3.4, and the FAQ on 22.3.5). The caller picks which pieces stay (17.1.1), and must afford every piece that can be replaced. On Discord, YggdrasilsYeoman says a force names a whole system and needs "enough to flip every single piece" (2026-12-12). Nobody there answers for a piece that can't be replaced. The other reading is that the force then fails.
 
 ### The new leaders and artifacts: The user ruled on three on 2026-12-26:
 

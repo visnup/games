@@ -880,11 +880,30 @@ function golem(g: Campaign, k: number, at: (s: number) => string): string {
   return hidden(x) ? `the sleeping Golem at ${at(x.system!)}` : `the ${GOLEMS[x.kind]} Golem`;
 }
 
+/** Campaign Kit One: everything a forced Cede System or Delegate Authority replaces, and what it leaves. */
+function forced(g: Campaign, from: number, d: Deal, at: (s: number) => string): string | undefined {
+  if (d.a === "delegate" && d.forced) {
+    const left = g.court[d.card].agents[from] - d.forced;
+    return `all their agents on ${courtTitle(g, g.court[d.card].card)}${left ? ` except ${left}` : ""}`;
+  }
+  if (d.a !== "cede" || !d.forced) return;
+  const there: Target[] = [
+    ...Array<Target>(g.loose(d.system, from)).fill("fresh"),
+    ...Array<Target>(g.damaged[d.system][from]).fill("damaged"),
+    ...g.buildings[d.system].flatMap((b): Target[] => (b?.owner === from ? [b.damaged ? `damaged ${b.kind}` : b.kind] : [])),
+  ];
+  for (const x of d.forced) there.splice(there.indexOf(x), 1);
+  const left = [...Map.groupBy(there, (x) => x)].map(([x, k]) => (k.length > 1 ? `${k.length} ${`${CEDED[x] ?? x}s`.replace("citys", "cities")}` : `a ${CEDED[x] ?? x}`));
+  return `all their pieces at ${at(d.system)}${left.length ? ` except ${left.join(" and ")}` : ""}`;
+}
+
+const CEDED: Partial<Record<Target, string>> = { fresh: "ship", damaged: "damaged ship" };
+
 /** What `from` does for `to` in a Summit deal. */
 function deal(g: Campaign, from: number, d: Deal, who: (s: number) => string, at: (s: number) => string): string {
   switch (d.a) {
     case "cede":
-      return `a ${d.piece === "fresh" ? "ship" : d.piece === "damaged" ? "damaged ship" : (TARGETS[d.piece] ?? d.piece)} at ${at(d.system)}`;
+      return `a ${CEDED[d.piece] ?? d.piece} at ${at(d.system)}`;
     case "delegate":
       return `an agent on ${courtTitle(g, g.court[d.card].card)}`;
     case "favor":
@@ -966,7 +985,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return "Revive the Empire as its Regent";
     case "force": {
       const k = g.price(c.from, c.deal);
-      const all = !g.kit ? undefined : c.deal.a === "cede" ? `all their pieces at ${at(c.deal.system)}` : c.deal.a === "delegate" ? `all their agents on ${court(c.deal.card)}` : undefined;
+      const all = forced(g, c.from, c.deal, at);
       const spies = c.spies?.map((i) => g.players[c.from].guild[i].name) ?? [];
       const favors = k - spies.length;
       const cost = [favors > 0 && `${favors} Favor${favors === 1 ? "" : "s"}`, spies.length && `the ${spies.length === 1 ? "Spy" : "Spies"} on ${spies.join(" and ")}`].filter(Boolean).join(" and ");

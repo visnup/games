@@ -85,8 +85,8 @@ const KIT_START: Record<string, [number, number, number]> = { "F7|1": [20, 20, 2
 
 /** A Negotiation action in a Summit: what one player does for a Rival. */
 export type Deal =
-  | { a: "cede"; system: number; piece: Target }
-  | { a: "delegate"; card: number }
+  | { a: "cede"; system: number; piece: Target; forced?: Target[] } // Campaign Kit One: a force replaces several
+  | { a: "delegate"; card: number; forced?: number }
   | { a: "favor" }
   | { a: "captive"; of: number; ship?: true }
   | { a: "trophy"; of: number; k: number }
@@ -4076,13 +4076,15 @@ export class Campaign extends Game {
           const ceded = new Set<number>();
           // the returned Favor's agent is the one they give
           if (!this.kit && !this.players[from].agents) out.push({ kind: "force", from, deal: { a: "favor" } });
-          for (const deal of this.deals(from, t.seat)) {
-            // Campaign Kit One: a forced Cede System takes all their pieces there, a Favor each
-            if (this.kit && deal.a === "cede") {
-              if (ceded.has(deal.system) || !this.cedes(from, t.seat, deal.system)) continue;
-              ceded.add(deal.system);
-            }
-            if (this.kit && deal.a === "delegate" && this.players[t.seat].agents < this.court[deal.card].agents[from]) continue;
+          const deals = this.deals(from, t.seat).flatMap((deal): Deal[] => {
+            if (!this.kit) return [deal];
+            if (deal.a === "delegate") return [{ ...deal, forced: Math.min(this.players[t.seat].agents, this.court[deal.card].agents[from]) }];
+            if (deal.a !== "cede") return [deal];
+            if (ceded.has(deal.system)) return [];
+            ceded.add(deal.system);
+            return this.cedes(from, t.seat, deal.system).map((forced) => ({ ...deal, piece: forced[0], forced }));
+          });
+          for (const deal of deals) {
             // Campaign Kit One: Promise Favor, a Favor you hold of any Rival included, can't be forced
             if (this.kit && UNFORCED.includes(deal.a)) continue;
             // Campaign Kit One: someone else with a Monopoly may consent freely
@@ -4780,23 +4782,29 @@ export class Campaign extends Game {
   /** Favors `from` returns to force `d`: a Guild card's keys, a resource's raid cost, or 1. A protected Guild card costs 0, which can't be forced. */
   price(from: number, d: Deal) {
     // Campaign Kit One: forced Cede System and Delegate Authority cost a Favor for each piece
-    if (this.kit && d.a === "cede") return this.cedes(from, -1, d.system)!.length;
-    if (this.kit && d.a === "delegate") return this.court[d.card].agents[from];
+    if (d.a === "cede") return d.forced?.length ?? 1;
+    if (d.a === "delegate") return d.forced ?? 1;
     return d.a === "guild" ? this.players[from].guild[d.card].keys! : d.a === "resource" ? (d.slot < WELL ? RAID[d.slot] : d.slot < SYMPATHY ? 2 : 0) : d.a === "golem" ? this.ransom(d.golem) : 1;
   }
-  /** Campaign Kit One's forced Cede System: each of `from`'s pieces in system `s`, or null if `to`'s supply can't replace them all or it would take `from`'s last ship. */
-  cedes(from: number, to: number, s: number): Deal[] | null {
-    const out: Deal[] = [];
-    for (let k = this.loose(s, from); k > 0; k--) out.push({ a: "cede", system: s, piece: "fresh" });
-    for (let k = this.damaged[s][from]; k > 0; k--) out.push({ a: "cede", system: s, piece: "damaged" });
-    for (const b of this.buildings[s]) if (b?.owner === from) out.push({ a: "cede", system: s, piece: b.damaged ? `damaged ${b.kind}` : b.kind });
-    if (to < 0) return out;
+  /** Campaign Kit One's forced Cede System: the ways to replace as many of `from`'s pieces in system `s` as `to`'s supply and `from`'s last ship allow. */
+  cedes(from: number, to: number, s: number): Target[][] {
     const q = this.players[to];
-    const count = (kind: string) => out.filter((d) => d.a === "cede" && d.piece.endsWith(kind)).length;
-    const ships = out.length - count("city") - count("starport");
-    let left = -ships;
-    for (let x = 0; x < this.fresh.length; x++) left += this.ships(x, from);
-    return out.length && q.ships >= ships && q.cities >= count("city") && q.starports >= count("starport") && (left > 0 || !ships) ? out : null;
+    const built = (kind: Piece["kind"], damaged: boolean) => this.buildings[s].filter((b) => b?.owner === from && b.kind === kind && b.damaged === damaged).length;
+    const last = this.fresh.every((_, x) => x === s || !this.ships(x, from)) && !this.aboard(s, from);
+    const ships = this.ships(s, from) - (last ? 1 : 0);
+    let out: Target[][] = [[]];
+    for (const [kind, fresh, damaged, most] of [
+      ["fresh", this.loose(s, from), this.damaged[s][from], Math.min(ships, q.ships)],
+      ["city", built("city", false), built("city", true), q.cities],
+      ["starport", built("starport", false), built("starport", true), q.starports],
+    ] as const) {
+      const n = Math.min(fresh + damaged, most);
+      const worn: Target = kind === "fresh" ? "damaged" : `damaged ${kind}`;
+      const ways: Target[][] = [];
+      for (let k = Math.max(0, n - fresh); k <= Math.min(damaged, n); k++) ways.push([...Array<Target>(n - k).fill(kind), ...Array<Target>(k).fill(worn)]);
+      out = out.flatMap((x) => ways.map((w) => [...x, ...w]));
+    }
+    return out.filter((x) => x.length);
   }
 
   auto(t: Task) {
@@ -6139,12 +6147,13 @@ export class Campaign extends Game {
           return;
         }
         this.repay(seat, c.from, cost, c.spies);
-        if (this.kit && c.deal.a === "cede") return this.cedes(c.from, seat, c.deal.system)!.forEach((d) => this.deal(c.from, seat, d));
-        if (this.kit && c.deal.a === "delegate") {
-          for (let k = this.court[c.deal.card].agents[c.from]; k > 0; k--) this.deal(c.from, seat, c.deal);
+        const { deal } = c;
+        if (deal.a === "cede" && deal.forced) return deal.forced.forEach((piece) => this.deal(c.from, seat, { ...deal, piece }));
+        if (deal.a === "delegate" && deal.forced) {
+          for (let k = deal.forced; k > 0; k--) this.deal(c.from, seat, deal);
           return;
         }
-        return this.deal(c.from, seat, c.deal);
+        return this.deal(c.from, seat, deal);
       }
       case "offer": {
         const talks = t as Extract<Task, { t: "talks" }>;

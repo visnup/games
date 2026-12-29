@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
+const { describe } = await import("./describe.ts");
 const { COUNCIL } = await import("./fates.ts");
 const { AGENT, face, mulberry32, SHIP } = await import("./game.ts");
 
@@ -413,15 +414,69 @@ test("Campaign Kit One: the caller forces a pieceless Summit action any time, ne
   assert.ok(!g.options(g.stack.at(-1)!)!.some((c) => c.kind === "force" && (c.deal.a === "favor" || c.deal.a === "owed")));
 });
 
-test("Campaign Kit One: a forced Cede System spares only the last ship, wherever the others are", () => {
+/** What seat 0 can force seat 1 to replace, with seat 1's only pieces in system 1, and 20 Favors. */
+function forcing(setup: (g: ReturnType<typeof start>) => void) {
   const g = start();
   for (const x of [g.fresh, g.damaged]) for (const row of x) row[1] = 0;
   g.buildings = g.buildings.map((bs) => bs.map((b) => (b?.owner === 1 ? null : b)));
-  g.fresh[1][1] = 1;
-  assert.equal(g.cedes(1, 0, 1), null);
-  g.fresh.push(g.fresh[0].map((_, o) => (o === 1 ? 1 : 0)));
-  g.damaged.push(g.fresh[0].map(() => 0));
-  assert.equal(g.cedes(1, 0, 1)?.length, 1);
+  g.court.forEach((c) => (c.agents[1] = 0));
+  g.favors[0][1] = 20;
+  setup(g);
+  g.stack = [
+    { t: "talks", seat: 0, passes: 0, made: [0, 0, 0], caller: 0, had: [0, 20, 0] },
+    { t: "order", seat: 0, left: false, revived: false },
+  ];
+  const forced = g.options(g.stack.at(-1)!)!.filter((c) => c.kind === "force" && (c.deal.a === "cede" || c.deal.a === "delegate"));
+  return { g, forced };
+}
+
+// The user ruled on 2026-12-28: "must replace all" does the maximum possible (22.3.4), since "You cannot replace your last ship on the map" is absolute (22.4.2).
+test("Campaign Kit One: a forced Cede System spares only the last ship, wherever the others are", () => {
+  const alone = forcing((g) => (g.fresh[1][1] = 1));
+  assert.deepEqual(alone.forced, []);
+  const { g, forced } = forcing((g) => {
+    g.fresh[1][1] = 3;
+    g.buildings[1] = [{ owner: 1, kind: "city", damaged: false }];
+  });
+  assert.equal(forced.length, 1);
+  assert.match(describe(g, 0, forced[0]), /^Return 3 Favors .*all their pieces at .* except a ship$/);
+  const mine = g.fresh[1][0];
+  g.apply(forced[0]);
+  assert.deepEqual([g.fresh[1][1], g.fresh[1][0], g.buildings[1][0]!.owner, g.favors[0][1]], [1, mine + 2, 0, 17]);
+  const elsewhere = forcing((g) => ([g.fresh[1][1], g.fresh[2][1]] = [3, 1]));
+  elsewhere.g.apply(elsewhere.forced.find((c) => c.kind === "force" && c.deal.a === "cede" && c.deal.system === 1)!);
+  assert.deepEqual([elsewhere.g.fresh[1][1], elsewhere.g.favors[0][1]], [0, 17]);
+});
+
+test("Campaign Kit One: the caller picks which ship a forced Cede System spares", () => {
+  const both = () => forcing((g) => ([g.fresh[1][1], g.damaged[1][1]] = [1, 1]));
+  const left = both().forced.map((_, i) => {
+    const { g, forced } = both();
+    g.apply(forced[i]);
+    return [g.fresh[1][1], g.damaged[1][1]];
+  });
+  assert.deepEqual(left, [
+    [0, 1],
+    [1, 0],
+  ]);
+});
+
+test("Campaign Kit One: a force short of the caller's pieces replaces as many as it can", () => {
+  const { g, forced } = forcing((g) => {
+    [g.fresh[1][1], g.fresh[2][1]] = [2, 1];
+    g.buildings[1] = [{ owner: 1, kind: "city", damaged: false }];
+    [g.players[0].ships, g.players[0].cities] = [1, 0];
+  });
+  g.apply(forced.find((c) => c.kind === "force" && c.deal.a === "cede" && c.deal.system === 1)!);
+  assert.deepEqual([g.fresh[1][1], g.buildings[1][0]!.owner, g.players[0].ships, g.favors[0][1]], [1, 1, 0, 19]);
+  const court = forcing((g) => {
+    g.court[0].agents[1] = 3;
+    g.players[0].agents = 2;
+  });
+  assert.match(describe(court.g, 0, court.forced[0]), /^Return 2 Favors .* except 1$/);
+  const mine = court.g.court[0].agents[0];
+  court.g.apply(court.forced[0]);
+  assert.deepEqual([court.g.court[0].agents[1], court.g.court[0].agents[0], court.g.players[0].agents, court.g.favors[0][1]], [1, mine + 2, 0, 18]);
 });
 
 test("an Outlaw's gate ends a Regent's Catapult, Imperial ships along or not", () => {

@@ -369,6 +369,10 @@ And these hold with the kit:
 - A power that discards action cards can't discard an Event card: "cannot be discarded".
 - Regents can't capture Regent agents from the Council by any means, Abduct included. The Admiral gets no spaces for the agents returned.
 
+The user ruled on 2026-12-28:
+
+- A forced Cede System or Delegate Authority replaces as many pieces as it can, for a Favor each. "You cannot replace your last ship on the map" is absolute (22.4.2), so that ship stays. A piece the caller has no replacement for stays too (22.3.4, and the FAQ on 22.3.5). The caller picks which pieces stay (17.1.1), and must afford every piece that can be replaced. On Discord, YggdrasilsYeoman says a force names a whole system and needs "enough to flip every single piece" (2026-12-12). Nobody there answers for a piece that can't be replaced. The other reading is that the force then fails.
+
 When Guild Envoys buries a card from the Court, its replacement takes the same spot, as after a secure. No text says where it goes. It's our choice, and the user hasn't ruled on it.
 
 ## The new Court deck
