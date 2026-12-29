@@ -45,5 +45,11 @@ export function useAccount() {
     const ids = new Set<string | null>(account.tables.map((t) => t.player));
     for (const { table, player } of account.tables) if (!ids.has(localStorage.getItem(SEAT + table))) localStorage.setItem(SEAT + table, player);
   }, [who, account, move]);
+  const { id, name, saved } = account ?? {};
+  useEffect(() => {
+    // Chrome and Safari update the name a passkey shows. Firefox doesn't have this
+    if (id && saved && typeof PublicKeyCredential !== "undefined")
+      void PublicKeyCredential.signalCurrentUserDetails?.({ rpId: location.hostname, userId: btoa(id).replace(/=+$/, ""), name: name ?? "Player", displayName: "" }).catch(() => {});
+  }, [id, name, saved]);
   return account;
 }

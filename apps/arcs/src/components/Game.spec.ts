@@ -731,6 +731,10 @@ test("a passkey brings your tables and name to another browser, and signing out 
   }
   await a.getByRole("button", { name: "Save your tables with a passkey" }).click();
   await expect(a.getByText("saved with your passkey")).toBeVisible();
+  await a.goto(`/${randomUUID()}`);
+  await a.getByPlaceholder("Player").fill("Bea");
+  await expect.poll(async () => (await da.client.send("WebAuthn.getCredentials", { authenticatorId: da.authenticatorId })).credentials[0].userName).toBe("Bea");
+  await a.goto("/");
   // as iCloud or a password manager would carry it over
   const { credentials } = await da.client.send("WebAuthn.getCredentials", { authenticatorId: da.authenticatorId });
   await db.client.send("WebAuthn.addCredential", { authenticatorId: db.authenticatorId, credential: credentials[0] });
@@ -740,7 +744,7 @@ test("a passkey brings your tables and name to another browser, and signing out 
   await expect(row(a, second)).toBeVisible();
   await b.goto(`/${first}`);
   await expect(yourBoard(b)).toBeVisible();
-  expect(await b.evaluate(() => localStorage.getItem("name"))).toBe("Ann");
+  expect(await b.evaluate(() => localStorage.getItem("name"))).toBe("Bea");
   await b.goto("/");
   await b.getByRole("button", { name: "Sign out" }).click();
   await expect(row(b, first)).toBeHidden();

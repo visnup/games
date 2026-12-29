@@ -51,12 +51,12 @@ async function chatsOf(ctx: QueryCtx, { table, player }: Pick<Sat, "table" | "pl
   return seats.filter((_, i) => chats[i]);
 }
 
-/** `key`'s account: its name, its speed, its tables, the last visited first, and whether a passkey saves it. Null until it has one. */
+/** `key`'s account: its id, name, speed and tables, the last visited first, and whether a passkey saves it. Null until it has one. */
 export const get = query({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {
     const account = await accountOf(ctx, key);
-    return account && { saved: !!account.passkeys?.length, name: account.name, speed: account.speed, tables: account.tables.toSorted((a, b) => b.at - a.at) };
+    return account && { id: account._id, saved: !!account.passkeys?.length, name: account.name, speed: account.speed, tables: account.tables.toSorted((a, b) => b.at - a.at) };
   },
 });
 
