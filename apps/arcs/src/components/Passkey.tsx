@@ -2,6 +2,7 @@ import { browserSupportsWebAuthn, startAuthentication, startRegistration, WebAut
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
+import Link from "next/link";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { browser, forget, key, random, signedIn } from "../browser.ts";
@@ -58,6 +59,14 @@ export function Passkey({ account }: { account: FunctionReturnType<typeof api.ac
           <button className={LINK} disabled={busy} onClick={leave}>
             Sign out
           </button>
+          {account.owner && (
+            <>
+              {" · "}
+              <Link href="/-/dashboard" className={LINK}>
+                Dashboard
+              </Link>
+            </>
+          )}
         </>
       ) : (
         <>

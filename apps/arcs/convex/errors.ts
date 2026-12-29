@@ -34,12 +34,12 @@ export const report = mutation({
 
 export const bot = internalMutation({ args: error, handler: (ctx, e) => add(ctx, "bot", e) });
 
-/** Marks errors `ids` fixed, or open again, with `?k=`. */
+/** Marks errors `ids` fixed, or open again, as the site's owner. */
 export const resolve = mutation({
-  args: { ids: v.array(v.id("errors")), fixed: v.boolean(), k: v.string() },
-  handler: async ({ db }, { ids, fixed, k }) => {
-    owner(k);
-    for (const id of ids) await db.patch("errors", id, { resolved: fixed ? Date.now() : undefined, reopened: undefined });
+  args: { ids: v.array(v.id("errors")), fixed: v.boolean(), key: v.string() },
+  handler: async (ctx, { ids, fixed, key }) => {
+    await owner(ctx, key);
+    for (const id of ids) await ctx.db.patch("errors", id, { resolved: fixed ? Date.now() : undefined, reopened: undefined });
   },
 });
 
@@ -58,9 +58,9 @@ const newest = async ({ db }: QueryCtx) =>
 
 /** `newest`, for the site's owner. */
 export const list = query({
-  args: { k: v.string() },
-  handler: (ctx, { k }) => {
-    owner(k);
+  args: { key: v.string() },
+  handler: async (ctx, { key }) => {
+    await owner(ctx, key);
     return newest(ctx);
   },
 });

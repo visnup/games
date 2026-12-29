@@ -1,15 +1,16 @@
 import Head from "next/head";
 import { useConvex, useMutation, useQuery } from "convex/react";
-import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
+import { key, subscribe } from "../../browser.ts";
 import { Kind, kind as lored, length } from "../../components/Kind";
+import { Passkey } from "../../components/Passkey";
 import { LEVELS, SEAT_NAMES, SEATS } from "../../components/seats";
 import { useSky } from "../../components/Sky";
 import { actName } from "../../describe.ts";
@@ -40,8 +41,6 @@ function Day({ day, children }: { day: string; children: React.ReactNode }) {
     </tr>
   );
 }
-/** The page's key. */
-const useKey = () => String(useRouter().query.k ?? "");
 /** A small button, for the lists' actions. */
 const Action = ({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={`px-2 py-0.5 text-xs ${className}`} {...props} />;
 
@@ -623,13 +622,9 @@ function Summary({ day, games, now, most, change }: { day: string; games: Row[];
   );
 }
 
-/** Without `?k=` matching `SECRET`, a 404. With no `SECRET` set, the page is public. */
-export const getServerSideProps: GetServerSideProps = async ({ query }) => (!process.env.SECRET || query.k === process.env.SECRET ? { props: {} } : { notFound: true });
-
 /** Errors from browsers, Next's server and the bots, the most recent first, each linked to its game. Resolved ones hide until asked for. */
 function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], change: Partial<Pick<Failure, "resolved" | "reopened">>) => void }) {
   const resolve = useMutation(api.errors.resolve);
-  const k = useKey();
   const [checked, setChecked] = useState(new Set<string>());
   const [all, setAll] = useState(false);
   if (!errors) return <p className="animate-pulse">Loading…</p>;
@@ -639,7 +634,7 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
   const picked = shown.filter((e) => checked.has(e._id));
   const mark = (to: boolean) => {
     const ids = picked.filter((e) => isFixed(e) !== to).map((e) => e._id);
-    void resolve({ ids, fixed: to, k }).then(() => {
+    void resolve({ ids, fixed: to, key: key() }).then(() => {
       patch(ids, { resolved: to ? Date.now() : undefined, reopened: undefined });
       setChecked(new Set());
     });
@@ -711,11 +706,10 @@ const lastSaid = (c: Talks) => c.messages.at(-1)!;
 /** The people at a chat's table, or their seat's color where they have no name. */
 const named = (c: Talks, seat?: number) => c.people.find((p) => p.seat === seat)?.name ?? (seat === undefined ? "You" : SEAT_NAMES[seat]);
 
-/** One game's chat, and a box to reply, saved with `?k=`. A line shows the time after an hour's gap, and the pick on screen when it changes. Pulling left shows each message's time, then snaps back. */
+/** One game's chat, and a box to reply. A line shows the time after an hour's gap, and the pick on screen when it changes. Pulling left shows each message's time, then snaps back. */
 function Talk({ c, back }: { c: Talks; back: () => void }) {
   const send = useMutation(api.chats.reply);
   const resolve = useMutation(api.chats.resolve);
-  const k = useKey();
   const waiting = unanswered(c);
   const [edit, setEdit] = useState(false);
   const last = lastSaid(c);
@@ -767,7 +761,7 @@ function Talk({ c, back }: { c: Talks; back: () => void }) {
           {(waiting || (c.resolved && last.seat !== undefined)) && (
             <p className="m-0 mt-1 text-right text-xs">
               {!waiting && <span className="opacity-60">Resolved · </span>}
-              <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => void resolve({ id: c._id, resolved: waiting, k })}>
+              <button className="bg-transparent p-0 text-inherit underline opacity-60 hover:opacity-100" onClick={() => void resolve({ id: c._id, resolved: waiting, key: key() })}>
                 {waiting ? "Resolve" : "Reopen"}
               </button>
             </p>
@@ -783,7 +777,7 @@ function Talk({ c, back }: { c: Talks; back: () => void }) {
         </div>
       </div>
       <div className="border-t border-white/10 p-3">
-        <Composer key={String(edit)} label="Your reply" placeholder="Reply" focus={edit} initial={edit ? last.text : ""} onSend={(text) => send({ id: c._id, text, edit, k }).then(() => setEdit(false))} />
+        <Composer key={String(edit)} label="Your reply" placeholder="Reply" focus={edit} initial={edit ? last.text : ""} onSend={(text) => send({ id: c._id, text, edit, key: key() }).then(() => setEdit(false))} />
       </div>
     </>
   );
@@ -840,15 +834,15 @@ function Feedback({ chats, now }: { chats: Talks[]; now: number }) {
 }
 
 /** The chats, live. Each new one waits for its game's details. */
-function useTalks(k: string): Talks[] | undefined {
+function useTalks(who: string): Talks[] | undefined {
   const convex = useConvex();
-  const chats = useQuery(api.chats.list, { k });
+  const chats = useQuery(api.chats.list, { key: who });
   const [details, setDetails] = useState<Details[]>([]);
   const missing = JSON.stringify(chats?.map((c) => c.game).filter((g) => !details.some((d) => d.game === g)) ?? []);
   useEffect(() => {
     const games = JSON.parse(missing) as Details["game"][];
-    if (games.length) void convex.query(api.chats.details, { games, k }).then((more) => setDetails((all) => [...all, ...more]));
-  }, [convex, k, missing]);
+    if (games.length) void convex.query(api.chats.details, { games, key: who }).then((more) => setDetails((all) => [...all, ...more]));
+  }, [convex, who, missing]);
   if (!chats || (chats.length && !details.length)) return;
   return chats.flatMap((c) =>
     details
@@ -859,32 +853,31 @@ function useTalks(k: string): Talks[] | undefined {
 }
 
 /** The newest games online, a row each, from Convex, with summaries and errors in tabs. */
-export default function Dashboard() {
+function Dashboard({ who }: { who: string }) {
   // fetched once, not subscribed: a live query reran over every game's decisions on each pick or ping anywhere
   const convex = useConvex();
   const router = useRouter();
-  const k = useKey();
   const [games, setGames] = useState<Row[]>();
   useSky();
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
   const loadMore = useCallback(
     (from: string | null) =>
-      convex.query(api.usage.games, { paginationOpts: { numItems: 1000, cursor: from }, k }).then((page) => {
+      convex.query(api.usage.games, { paginationOpts: { numItems: 1000, cursor: from }, key: who }).then((page) => {
         setGames((games) => [...(from ? (games ?? []) : []), ...page.page]);
         setCursor(page.continueCursor);
         setStatus(page.isDone ? "Exhausted" : "CanLoadMore");
       }),
-    [convex, k],
+    [convex, who],
   );
   useEffect(() => void loadMore(null), [loadMore]);
   const [now] = useState(Date.now);
   const tab: Tab = String(router.query.tab) in TABS ? (String(router.query.tab) as Tab) : "games";
   const [errors, setErrors] = useState<Failure[]>();
-  const chats = useTalks(k);
+  const chats = useTalks(who);
   useEffect(() => {
-    void convex.query(api.errors.list, { k }).then(setErrors);
-  }, [convex, k]);
+    void convex.query(api.errors.list, { key: who }).then(setErrors);
+  }, [convex, who]);
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: chats?.filter(unanswered).length };
   const shown = games ?? [];
   const days = Map.groupBy(shown, (g) => day(g.created));
@@ -982,6 +975,22 @@ export default function Dashboard() {
           </button>
         )}
         {status === "LoadingMore" && games && <p className="mt-4 animate-pulse text-center">Loading…</p>}
+      </section>
+    </main>
+  );
+}
+
+/** The dashboard, once the site's owner signs in. */
+export default function Owned() {
+  const who = useSyncExternalStore(subscribe, key, () => null);
+  const mine = useQuery(api.owner.mine, who ? { key: who } : "skip");
+  if (!who || mine === undefined) return null;
+  if (mine) return <Dashboard key={who} who={who} />;
+  return (
+    <main className="grid min-h-dvh place-items-center p-4">
+      <section className="panel p-6 text-center">
+        <p className="m-0">This page is for the site&apos;s owner.</p>
+        <Passkey account={null} />
       </section>
     </main>
   );

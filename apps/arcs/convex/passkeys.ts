@@ -31,11 +31,18 @@ async function asked({ db }: MutationCtx, challenge: Id<"challenges">) {
   return { expectedChallenge: c.value, expectedOrigin: origin, expectedRPID: id, requireUserVerification: false };
 }
 
+/** `key`'s account, to add a passkey to. Once it has one, a browser's bare id can't add another. */
+async function open(ctx: MutationCtx, key: string) {
+  const account = await accountOf(ctx, key);
+  if (account?.passkeys?.length && !key.includes(".")) throw new ConvexError("Sign in first.");
+  return account;
+}
+
 /** What the browser needs to make a passkey for `key`'s account. */
 export const create = mutation({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {
-    const account = await accountOf(ctx, key);
+    const account = await open(ctx, key);
     if (!account) throw new ConvexError("Play a game first, so there's something to save.");
     const options = await generateRegistrationOptions({
       rpName: "Arcs",
@@ -55,7 +62,7 @@ export const create = mutation({
 export const save = mutation({
   args: { key: v.string(), challenge: v.id("challenges"), response: v.any() },
   handler: async (ctx, { key, challenge, response }) => {
-    const account = await accountOf(ctx, key);
+    const account = await open(ctx, key);
     const { verified, registrationInfo } = await verifyRegistrationResponse({ response: response as RegistrationResponseJSON, ...(await asked(ctx, challenge)) });
     if (!account || !verified) throw new ConvexError("That passkey didn't work.");
     const { id, publicKey, counter, transports } = registrationInfo.credential;
