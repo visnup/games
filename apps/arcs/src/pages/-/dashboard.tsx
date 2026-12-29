@@ -80,7 +80,7 @@ const extras = (g: Row) => [
   ...(g.artifacts ? ["new leaders"] : []),
   ...(g.vaults ? ["new Court"] : []),
   ...(g.politics ? ["Politics"] : []),
-  ...(g.feature ? ["map feature"] : []),
+  ...(g.feature ? ["Reach Feature"] : []),
   ...(g.kit ? ["Kit One"] : []),
   ...(g.halls ? ["new Fates"] : []),
 ];

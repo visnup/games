@@ -34,7 +34,7 @@ const extras = ({ kit, halls, vaults, artifacts, politics, feature, card }: Tabl
   ...(vaults ? ["New Court deck"] : []),
   ...(artifacts ? ["New leaders"] : []),
   ...(politics ? [POLITICS.find((x) => x.id === politics)?.name ?? "Random Politics"] : []),
-  ...(feature ? [FEATURES.find((x) => x.id === feature)?.name ?? "Random map feature"] : []),
+  ...(feature ? [FEATURES.find((x) => x.id === feature)?.name ?? "Random Reach Feature"] : []),
   ...(kit ? ["Kit One"] : []),
   ...(halls ? ["Beyond the Reach & Halls of Power"] : []),
 ];

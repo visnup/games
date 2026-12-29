@@ -29,7 +29,7 @@ That the newest kit replaces the older ones is our reading: each reuses the same
 - **Artifacts,** 11.
 - **Leaders,** 10: the Imperator, Poet, Scavenger, Oracle, Brainbox, Schemer, Lightbringer, Firebrand, Edenlord and Profiteer. The last four are the Fated Leaders (`ZEALOTS`). Each brings a piece of a Fate: the Lightbringer the Believer's Faithful cards, the Firebrand the Partisan's Seizing, the Edenlord the Naturalist's Edenguard, and the Profiteer the Magnate's Weapon Cartel.
 - **Reach Politics,** 6. Each mixes one suit of the other Court deck into yours and changes one rule. The lobby's "Politics" menu lists Off, Random and the six.
-- **Reach Features,** 4: the Current, the Psionic Storm, Lost Vaults and the Void. They change the map. The lobby's "Map feature" menu lists Off, Random and each by name.
+- **Reach Features,** 4: the Current, the Psionic Storm, Lost Vaults and the Void. They change the map. The lobby's "Reach Feature" menu lists Off, Random and each by name.
 
 ## Campaign Kit One's new Fates
 

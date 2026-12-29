@@ -662,7 +662,7 @@ test("the home page lists a game's options", async ({ page }) => {
   await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByLabel("Lore cards each").selectOption("2");
   await page.getByLabel("Politics").selectOption("Bloody");
-  await page.getByLabel("Map feature").selectOption("Random");
+  await page.getByLabel("Reach Feature").selectOption("Random");
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(yourBoard(page)).toBeVisible();
   await page.goto(`/${campaign}`);
@@ -674,7 +674,7 @@ test("the home page lists a game's options", async ({ page }) => {
   await page.goto("/");
   const row = (table: string) => page.getByRole("link", { name: table });
   await expect(row(base)).toContainText("Leaders & 2 Lore");
-  for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random map feature"]) await expect(row(base)).toContainText(option);
+  for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random Reach Feature"]) await expect(row(base)).toContainText(option);
   for (const option of ["Kit One", "Beyond the Reach & Halls of Power"]) await expect(row(campaign)).toContainText(option);
 });
 
