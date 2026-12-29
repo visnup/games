@@ -1,4 +1,5 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
+import Image from "next/image";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -159,7 +160,10 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         <Link href="/" className="absolute top-6 left-6 text-sm leading-9 opacity-75 hover:opacity-100">
           ← Home
         </Link>
-        <h1 className="font-display col-span-full mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
+        <h1 className="font-display col-span-full mt-0 mb-4 flex items-center justify-center gap-2 text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">
+          <Image src="/favicon.svg" alt="" width={36} height={36} className="size-9" />
+          Arcs
+        </h1>
         <div>
           <h2 className="label mt-0 mb-2">Players</h2>
           <ul className="flex flex-col gap-1.5">
