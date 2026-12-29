@@ -348,9 +348,16 @@ test("20.3 Armor protects its Upgrade at the Intermission", () => {
   const { g } = begin(["F2", "F3", "F6"]);
   const piece = (damaged: boolean) => ({ kind: "city" as const, damaged });
   const system = g.fresh.findIndex((r) => r[0] > 0);
-  g.flagship[0] = { system, upgrades: [piece(true), piece(true), null, null, null, null], armor: [piece(false), null, null, null, null, null] };
+  g.flagship[0] = { system, upgrades: [piece(true), piece(true), piece(true), null, null, null], armor: [piece(false), null, piece(true), null, null, null] };
   g.intermission();
-  assert.deepEqual([g.flagship[0]!.upgrades.slice(0, 2), g.flagship[0]!.armor[0]], [[piece(true), null], piece(false)]);
+  // the user ruled on 2026-12-28: "Destroy all damaged" is one event, so damaged Armor saves its Upgrade too
+  assert.deepEqual(
+    [g.flagship[0]!.upgrades.slice(0, 3), g.flagship[0]!.armor.slice(0, 3)],
+    [
+      [piece(true), null, piece(true)],
+      [piece(false), null, null],
+    ],
+  );
 });
 
 test("Imperial Demand: the First Regent picks which copy of a resource goes, by raid cost", () => {

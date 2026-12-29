@@ -708,7 +708,11 @@ test("Terror Strike destroys damaged Flagship Armor and Upgrades at planets of m
   const [cities, starports] = [g.players[0].cities, g.players[0].starports];
   g.terror(null);
   const f = g.flagship[0]!;
-  assert.deepEqual([f.upgrades.slice(0, 3), f.armor.slice(0, 3), g.players[0].cities - cities, g.players[0].starports - starports], [[null, null, piece("city", true)], [null, null, piece("starport", false)], 2, 1]);
+  // the user ruled on 2026-12-28: "Destroy all damaged pieces" is one event, and "While an Upgrade has Armor, the Upgrade cannot be hit or destroyed" (20.3)
+  assert.deepEqual(
+    [f.upgrades.slice(0, 3), f.armor.slice(0, 3), g.players[0].cities - cities, g.players[0].starports - starports],
+    [[piece("city", true), null, piece("city", true)], [null, null, piece("starport", false)], 1, 1],
+  );
 });
 
 test("Advocate's Demand: a protected Guild card's holder gives a Favor (card FAQ)", () => {

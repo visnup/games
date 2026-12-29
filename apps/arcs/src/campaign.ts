@@ -1885,10 +1885,10 @@ export class Campaign extends Game {
       }
       this.blight += this.damaged[s][this.B];
       this.damaged[s][this.B] = 0;
-      // damaged Flagship Armor, then a damaged Upgrade with no Armor left above it (card FAQ)
+      // damaged Flagship Armor, and a damaged Upgrade with no Armor (card FAQ)
       for (let o = 0; o < this.n; o++) {
         const f = o === spare ? null : this.aboard(s, o);
-        for (const row of f ? [f.armor, f.upgrades] : [])
+        for (const row of f ? [f.upgrades, f.armor] : [])
           row.forEach((x, i) => {
             if (!x?.damaged || (row === f!.upgrades && f!.armor[i])) return;
             row[i] = null;
@@ -8559,9 +8559,9 @@ export class Campaign extends Game {
     }
     // D. Repair & Destroy Pieces
     this.flagship.forEach((f, seat) => {
-      for (const row of f ? [f.armor, f.upgrades] : [])
+      for (const row of f ? [f.upgrades, f.armor] : [])
         row.forEach((x, i) => {
-          // an Upgrade with Armor cannot be destroyed (rule 20.3)
+          // an Upgrade with Armor, damaged or not, cannot be destroyed (rule 20.3)
           if (!x?.damaged || (row === f!.upgrades && f!.armor[i])) return;
           row[i] = null;
           this.restore(seat, PIECE[x.kind]);
