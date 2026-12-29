@@ -541,7 +541,7 @@ function Battle({
       </div>
       {steppers}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {match ? "Battle" : assault + skirmish + raid ? "No such roll" : "Pick your dice"}
+        {assault + skirmish + raid ? (match ? "Battle" : "No such roll") : match ? "Battle with no dice" : "Pick your dice"}
       </button>
     </div>
   );

@@ -1992,9 +1992,10 @@ export class Game {
           if (!ships && s !== braced) continue;
           const dice = ships + this.extraDice(seat, s);
           // Committed
-          const least = p.leader === "LEAD05" ? 2 : 1;
+          const extra = p.leader === "LEAD05" ? 2 : 1;
           for (let def = 0; def < sides; def++) {
             if (def === seat || !this.present(s, def)) continue;
+            const least = extra === 1 && this.drills(seat, s, def) ? 0 : extra;
             // Hidden Harbors
             const harbor = this.knows(def, "L05") && this.buildings[s].some((b) => b?.owner === def && b.kind === "starport" && !b.damaged);
             const built = this.buildings[s].some((b) => b && (b.owner === def || this.ownerless(b.owner)));
@@ -4342,6 +4343,17 @@ export class Game {
   /** Galactic Rifles' dice from `s`. */
   shots(seat: number, s: number) {
     return this.fresh[s][seat];
+  }
+  /** Whether something works after `seat` battles `def` at `s`, even with no dice. */
+  drills(seat: number, s: number, def: number) {
+    const p = this.players[seat];
+    const hurt = this.damaged[s][seat] > 0;
+    return (
+      (hurt && this.knows(seat, "L07")) ||
+      [seat, def].some((q) => this.players[q]?.leader === "LEAD16" && this.damaged[s][q] > 0) ||
+      (p.leader === "LEAD06" && !!this.turn && copyOrPivot(this.turn.mode)) ||
+      (p.guild.length > 0 && ((hurt && this.has(p, "KC04")) || (this.fresh[s][seat] > 0 && this.has(p, "KC10"))))
+    );
   }
   /** Battle dice beyond one a ship: Gatekeepers' at a gate, and Committed's. */
   extraDice(seat: number, s: number) {

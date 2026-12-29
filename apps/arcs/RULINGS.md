@@ -871,7 +871,7 @@ The base game:
 - Destroying a gate city with no type still ransacks the Court (7.7.4). The card FAQ takes away only its Outrage.
 - An attacker who destroys a city must secure a card with the defender's agents, even a lone Vox they don't want. 7.7.4.2 says "Secure", with no "may".
 - After the hits, each destroyed city provokes Outrage and then ransacks. The raid comes last (7.7.1.4, and the FAQs on 7.7.1 and 7.7.4).
-- A battle with 0 dice is legal: 7.7.1.3 says "you may collect". The engine doesn't offer one yet.
+- A battle with 0 dice is legal: 7.7.1.3 says "you may collect". The engine offers one only when something would work after it (the user's ruling, 2026-12-28): Repair Drones, Resilient on either side, Tactical, Fixer Crew or Elite Pilots. Committed can't, since it collects 2 extra dice. It rolls nothing, so the player can undo it.
 - [Fire Rifles](https://buriedgiant.visnup.com/arcs/c/ARCS-L02) may roll fewer dice than it could.
 - Committed's 2 dice and Gatekeepers' are collected even when Railgun Arrays destroyed the last attacking ship. Their hits still count, and no raid is possible.
 - [Relic Fence](https://buriedgiant.visnup.com/arcs/c/ARCS-BC24) may discard a Relic: "1 resource" names no type. It may also discard with no Relic in supply, and gains nothing.

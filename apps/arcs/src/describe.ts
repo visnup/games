@@ -616,7 +616,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "battle": {
       const fleets = [c.imperial && "Imperial ships", c.judged && "the Judge's ships"].filter(Boolean).join(" and ");
       if (c.cadre) return `Strike ${whom(c.defender)} at ${at(c.system)} with the Cadre: ${c.skirmish} skirmish`;
-      return `Battle ${whom(c.defender)} at ${at(c.system)}${fleets ? ` with ${fleets}` : ""}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ")}`;
+      return `Battle ${whom(c.defender)} at ${at(c.system)}${fleets ? ` with ${fleets}` : ""}: ${[c.assault && `${c.assault} assault`, c.skirmish && `${c.skirmish} skirmish`, c.raid && `${c.raid} raid`].filter(Boolean).join(", ") || "no dice"}`;
     }
     case "influence":
       return `Influence ${courtTitle(g, g.court[c.card].card)}`;

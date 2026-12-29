@@ -114,7 +114,6 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 
 ### Missing rules
 
-- A battle with 0 dice, which 7.7.1.3 allows. A button for it is easy to press by mistake.
 - Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
 - Campaign Kit One's Recover can't use the Council in the round it was secured. The audit found this and nobody has fixed it.
 - Two Outlaw titles in one round with Campaign Kit One. The player with initiative orders them (22.1.2), and the last Regent to leave pays for the Trust. The engine goes in turn order (`flipTitles`).
@@ -251,6 +250,8 @@ Two claims agree with people: the B list's bottom two (the Planet Breaker and th
 ### Bots' sophistication
 
 On 2026-12-12 I rated the base game's Hard about 6 of 10 and the campaign bots about 4. The loop that works is `differ.ts`, then a hand-written step, then an A/B run. Learned gates add nothing at today's label noise (`history/ceiling.md`). Denial is dead as a rung (`history/campaign.md`, Denial).
+
+The bots never weigh a battle with 0 dice. Hard's models never trained on one.
 
 1. **Gates.** `scripts/gate.ts` forks a play on the same dice and fits LightGBM to the gains. For `leave` it rediscovered the hand trigger and didn't beat it. Open: Act II's `leave` gate, and labels quiet enough to say when a play pays in wins.
 2. **Plans.** A group of steps that start and stop together, with a gate on the whole. No kind kept for the rest of the Act paid the Magnate or the Admiral. What they miss is which option within a kind, so a plan needs a proposer that names the targets.

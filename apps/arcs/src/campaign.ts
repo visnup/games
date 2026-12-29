@@ -3143,10 +3143,11 @@ export class Campaign extends Game {
           for (const withJudge of ally ? [false, true] : [false]) {
             const dice = loyal + (withFleet ? imperial : 0) + (withJudge ? ally : 0) + extra;
             if (!withFleet && !withJudge && !loyal && !on) continue;
+            const none = this.drills(seat, s, defender);
             for (let x = 0; x <= Math.min(6, dice); x++)
               for (let y = 0; x + y <= dice && y <= 6; y++)
                 for (let z = 0; x + y + z <= dice && z <= raids; z++) {
-                  if (!x && !y && !z) continue;
+                  if (!x && !y && !z && !none) continue;
                   const c: Choice = { kind: "battle", system: s, defender, assault: x, skirmish: y, raid: z };
                   if (withFleet) c.imperial = true;
                   if (withJudge) c.judged = true;

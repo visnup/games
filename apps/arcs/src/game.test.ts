@@ -1478,6 +1478,64 @@ test("Repair Drones: after attacking, a Loyal attacking ship is repaired", () =>
   assert.deepEqual([g.fresh[x][0], g.damaged[x][0], g.damaged[x][1]], [1, 0, 1]);
 });
 
+test("a battle with no dice is offered only when something works after it", () => {
+  // 7.7.1.3: "For each attacking ship, you may collect 1 assault, skirmish, or raid die." The user ruled 2026-12-28 when to offer none.
+  const x = s("1.1");
+  const start = (vaults = false) => {
+    const g = vaults ? new Game({ players: 3, rng: mulberry32(1), vaults: true }) : blank(3);
+    if (vaults) Object.assign(g, { fresh: blank(3).fresh, damaged: blank(3).damaged, buildings: blank(3).buildings });
+    g.fresh[x] = [1, 1, 0];
+    g.damaged[x] = [1, 1, 0];
+    turn(g, 0);
+    return g;
+  };
+  const none = (g: Game) => g.actions(0, ["battle"]).some((c) => c.kind === "battle" && c.assault + c.skirmish + c.raid === 0);
+  assert.ok(!none(start()));
+
+  const drones = start();
+  learns(drones, 0, "L07");
+  assert.ok(none(drones), "Repair Drones");
+  leads(drones, 0, "LEAD05");
+  assert.ok(!none(drones), "Committed collects 2 extra dice");
+  const whole = start();
+  learns(whole, 0, "L07");
+  whole.damaged[x][0] = 0;
+  assert.ok(!none(whole), "nothing to repair");
+
+  for (const seat of [0, 1]) {
+    const g = start();
+    leads(g, seat, "LEAD16");
+    assert.ok(none(g), "Resilient, on either side");
+  }
+
+  const warrior = start();
+  leads(warrior, 0, "LEAD06");
+  assert.ok(!none(warrior), "Tactical needs a Copy or Pivot");
+  warrior.turn!.mode = "pivot";
+  assert.ok(none(warrior), "Tactical");
+
+  for (const id of ["KC04", "KC10"]) {
+    const g = start(true);
+    assert.ok(!none(g));
+    give(g, 0, id);
+    assert.ok(none(g), id);
+  }
+});
+
+test("a battle with no dice rolls none, harms nobody, and Repair Drones still work", () => {
+  const g = blank(3);
+  learns(g, 0, "L07");
+  const x = s("1.1");
+  g.fresh[x] = [1, 1, 0];
+  g.damaged[x] = [1, 0, 0];
+  turn(g, 0);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.rng = () => assert.fail("no dice, so nothing hidden stops an undo");
+  g.apply({ kind: "battle", system: x, defender: 1, assault: 0, skirmish: 0, raid: 0 });
+  g.decision();
+  assert.deepEqual([g.fresh[x], g.damaged[x], g.turn!.pips], [[2, 1, 0], [0, 0, 0], 2]);
+});
+
 test("Gate Ports: a starport on a gate, and Rivals moving in lose an agent", () => {
   const g = blank(3);
   learns(g, 0, "L08");

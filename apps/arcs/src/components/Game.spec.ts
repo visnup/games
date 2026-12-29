@@ -463,6 +463,15 @@ async function play(page: Page, until: Locator, order: Order, bots = 5e3) {
   }
 }
 
+test("the Warrior may battle with no dice", async ({ page }) => {
+  await page.goto("/-/test/game?leaders&seed=18&at=57&seat=0&take=LEAD06");
+  await page.locator('g[data-system="1.1"]').dispatchEvent("click");
+  const box = page.locator("[data-decision]");
+  await expect(box.getByRole("button", { name: "Battle with no dice" })).toBeEnabled();
+  await box.getByRole("button", { name: "More Skirmish dice" }).click();
+  await expect(box.getByRole("button", { name: "Battle", exact: true })).toBeEnabled();
+});
+
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await page.goto("/-/test/game?campaign&seed=58&at=412&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
