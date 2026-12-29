@@ -34,10 +34,22 @@ I classified 142 engine fixes through 2026-12-16 by what found them (from commit
 | The 12-10 setup audit             | 0             | 3     | 0     | 3     |
 | Online play                       | 0             | 0     | 0     | 0     |
 
+The comparison with open-arcs on 2026-12-28 found 28 more.
+
 The audits found most of them. The second audit's 36 counts bullets, so it's low. From now on, each fix here names its source.
 
 ## Engine fixes
 
+- 2026-12-28, a comparison with [open-arcs](https://github.com/willhaywood/open-arcs), another fan's engine (source: comparison with open-arcs). I checked each of its rules fixes against ours and found 28 bugs here. Scripts reproduced 23 of them. The other 5 came from rulings (`RULINGS.md`). The tests are in `src/comparison.test.ts` and `src/cards/BC17.test.ts`.
+  - Leaders & Lore and the base game had 1: Farseers skipped the look with an empty hand.
+  - Payments and frozen resources had 5. Steals and the Imperial Demand missed frozen resources. Arsenal Keepers' Weapons paid for Ceasefires. Rebuke of the Empaths spared the Pirate Hoard. Loyal Empaths and Loyal Marines couldn't pay for Blight Society, Ceasefires or Anger. The Pirate's Resolution spent Outraged resources.
+  - Counts and timing had 5. Objectives advanced after the Cartels and the cleanup. The Weapon Cartel's supply counted toward Warlord. A Liaison paid again on Faithful Disciples' pip. Sycophants worked once for the whole table. Two Relic Fences shared one use.
+  - Moves had 4: Blight beside Loyal ships, Slipstream Drive and Imperial Officers with Song of the Banner, Pilgrims at a new Passage, and the Gate Wraith's plain move into its own gate.
+  - Choices the engine made for the player had 4: which ships Imperial Defectors replace, which ship a setup or Seek the Portal scraps, the board or a ship for Repair Drones, and whose Flagship the Protector repairs.
+  - Harm and advances had 6. Break World advanced any Fate. A Regent hit Imperial ships with Navy Reprisal. Its Crisis gave the First Regent Trophies. The Caretaker's scraps kept a card's resources out of the supply. Breaking the Faith missed Break World and Flagships. The Pathfinder's free Upgrade was always fresh.
+  - Two more: forcing Forgive ran backwards, and Planet-Eater Loose offered no Empath's Vision reroll.
+- 2026-12-28, a second agent's review of those fixes (source: review). It found that Farseers never showed the hand it had just offered, that a second Relic Fence listed each option twice, and that Blight beside Witnesses could still Catapult. A second player freezing on the Green Vault took what the first had frozen. That one was a known gap.
+- 2026-12-28, the fuzz from seed 730000 at d008fc9f (source: fuzz). 6,000 base games and 800 campaigns were clean.
 - 2026-12-28, an audit of the base game, Leaders & Lore, Act I and Campaign Kit One (source: rules audits). Nine agents each read one area for two things: each choice the words give, and two effects that meet on one action. Judges ruled on 34 questions. 125 recent online games replayed clean, so reading the logs found nothing.
   - The base game and Leaders & Lore had 16 bugs fixed: returning cities' rearranging, turn order after a seize, two Mandates in hand, Irregular's Weapon, Fire Rifles' dice, two like buildings, Ruthless on the wrong city, an untyped gate city's ransack, Relic Fence, Outrage on a resource waiting for a slot, Tactical through empty systems, Farseers' order, Annex, Mythic, Empath's Bond with Ruthless, and Cloud Cities' cost.
   - Act I and the kit had 14 fixed: starting placements, Imperial Officers' Catapult and builds, raids by Imperial ships, Railgun Arrays on the last Imperial ship, spent Golems, the Magnate's trades, Merchant League's resources, Faithful Disciples, the Event card after a returned Council, its pips with the kit, the order of an Outlaw title and an Event card, Council Intrigue's refill, and Empath's Vision on the kit's Edicts.

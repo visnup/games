@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
+import { asks } from "../describe.ts";
 import { blank, card, fleet, give, ids, prelude } from "../test.ts";
 
 test("BC17 Prelude: discarding with no other cards draws 1 from the bottom of the action discard pile", () => {
@@ -81,4 +82,13 @@ test("BC17 declare: with no cards left in your own hand, you still look at a Riv
     { kind: "look", of: 1 },
     { kind: "look", of: 2 },
   ]);
+  g.apply({ kind: "look", of: 2 });
+  // nothing to swap, but the player sees the hand
+  assert.deepEqual(g.decision(), { seat: 0, options: [{ kind: "stop" }] });
+  assert.match(
+    asks(g, (x) => `seat ${x + 1}`)!,
+    /^Farseers: seat 3 has 5 mobilization/,
+  );
+  g.apply({ kind: "stop" });
+  assert.ok(!g.stack.some((t) => t.t === "farseers"));
 });

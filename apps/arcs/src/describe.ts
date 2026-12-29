@@ -69,7 +69,7 @@ const slotKeys = (g: Game, seat: number, slot: number) => {
 const onCard = (slot?: number) =>
   slot === undefined || slot < WELL
     ? ""
-    : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot === ARSENAL ? "Arsenal Keepers" : slot >= CELLS ? "my Captives" : slot >= LEAGUE ? "Merchant League" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
+    : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot === ARSENAL ? "Arsenal Keepers" : slot >= CELLS ? "the Captives box" : slot >= LEAGUE ? "Merchant League" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
 
 /** Which copy a choice pays with: its keys, or the card that holds it. */
 const from = (g: Game, seat: number, slot?: number) => (slot !== undefined && slot < CRATES ? slotKeys(g, seat, slot) : onCard(slot));
@@ -217,7 +217,10 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   uprising: ["Mass Uprising: choose a cluster", ""],
   landing: (t, g) => [`Place a ship in which systems? ${g.players[t.seat].ships} left`, ""],
   recasts: ["Which card rerolls dice first?", ""],
-  farseers: (t, g) => ["Farseers", t.early ? `Use ${{ LEAD04: "Ambitious", LEAD08: "Bold" }[g.players[t.seat].leader!] ?? "Connected"} first` : "Swap nothing"],
+  farseers: (t, g, who) => [
+    t.of !== undefined && !g.players[t.seat].hand.length ? `Farseers: ${who(t.of)} has ${g.players[t.of].hand.map(cardName).join(", ")}` : "Farseers",
+    t.early ? `Use ${{ LEAD04: "Ambitious", LEAD08: "Bold" }[g.players[t.seat].leader!] ?? "Connected"} first` : "Swap nothing",
+  ],
   toss: (t) => ["Farseers", `Discard no more and draw ${t.k} card${t.k === 1 ? "" : "s"}`],
   spreads: ["Outrage Spreads", "Choose no Outrage"],
   song: (_, g) => ((g as Partial<Campaign>).kit ? ["Free States Revolt: free a city?", "Free no city"] : ["Return a city?", "Return no city"]),
@@ -1357,7 +1360,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return c.card ? `Place the ${t.r} on the ${t.to === "hoard" ? "Pirate Hoard" : t.to === "well" ? "Well of Empathy" : "Arsenal Keepers"}` : `Keep the ${t.r} in ${t.trust ? "the Imperial Trust" : "my slots"}`;
     }
     case "extort": {
-      const { r, paid } = g.stack.at(-1) as { r?: string; paid?: true };
+      const { r: owed, paid } = g.stack.at(-1) as { r?: string; paid?: true };
+      const r = c.slot >= 0 ? g.loot(seat, c.slot) : owed;
       const verb = paid ? "Spend" : "Discard";
       return c.slot === undefined || c.slot < WELL
         ? `${verb} the ${r} in my slots${c.slot >= 0 ? slotKeys(g, seat, c.slot) : ""}`
@@ -1378,7 +1382,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "drift":
       return `Drift ${of([c.fresh, c.damaged], "Blight").filter(Boolean).join(", ")} from ${at(c.from)} to ${at(c.to)}`;
     case "society":
-      return "Spend psionic to spare my ships";
+      return `Spend ${g.loot(seat, c.slot)}${from(g, seat, c.slot)} to spare my ships`;
     case "dread":
       return `Provoke ${c.resource} Outrage for 2 ships at ${at(c.system)}`;
     case "scheme":

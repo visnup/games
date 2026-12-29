@@ -228,7 +228,7 @@ Campaign readings no ruling covers, not yet confirmed by the user:
 - An Outlaw who secures Command Chaos buries the attached Officers before they may become a Regent.
 - The Admiral's Act II counts a Trophy taken in any battle, attacking or defending. Every capture of a Regent's agent counts, Gate Ports and Abduct included (F712B: "for each Regent agent you capture").
 - Monopolies: the holder's own supply counts toward "more than half". The total in play is 5 minus the resources on the 2-player ambition boxes. A deal needs consent only from a third-party holder. The engine doesn't offer a forced resource deal that needs consent, unless Call to Order compelled it.
-- War Profiteering adds the Weapons the holder has. A Cartel's or a Monopoly's supply adds to its ambition.
+- War Profiteering adds the Weapons the holder has. A Cartel's or a Monopoly's supply adds to its ambition. The Weapon Cartel's adds to Warlord only with War Profiteering. The Weapon Monopoly prints Warlord, so its supply always adds there.
 - A scrapped Golem is nowhere. The Seeker moves the Flagship too. The Protector's Crisis repairs Rivals' and Imperial ships.
 - Lore under Librarians' attachment counts as securing lore, so the Caretaker advances 2.
 - A Liaison offers its resource on every Copy of its action. The player may decline it (F405: "you may gain 1 Material"). A Liaison's Prelude attaches to any Court card with no agents and no attached card, the Council included (13.2.1: "a card in the Court that does not have an attached card").

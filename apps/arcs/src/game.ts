@@ -2224,7 +2224,7 @@ export class Game {
       if (!out.slice(from).some((c) => c.kind === "spend" && c.card === undefined)) out.push({ kind: "spend", slot, as: r, empty: true });
     });
     const rivals = p.guild.length ? Array.from({ length: this.n }, (_, i) => i).filter((i) => i !== seat) : [];
-    for (const { id } of p.guild) {
+    for (const [i, { id }] of p.guild.entries()) {
       if (turn.secured.includes(id)) continue;
       const card = id;
       if (INTERESTS[id]) for (let count = 1; count <= this.capacity(seat, INTERESTS[id]); count++) out.push({ kind: "prelude", card, count });
@@ -2241,7 +2241,7 @@ export class Game {
       if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r))))) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
-      if (id === "BC24" && turn.fenced < p.guild.filter((c) => c.id === id).length) {
+      if (id === "BC24" && p.guild.findIndex((c) => c.id === id) === i && turn.fenced < p.guild.filter((c) => c.id === id).length) {
         for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
         // with no Relic to gain, the player can't rearrange, so which copy goes matters (FAQ on 9.2.1)
         if (!this.supply.relic)
@@ -3055,7 +3055,8 @@ export class Game {
       const t = this.stack.at(-1)!;
       const options = this.options(t);
       if (options === null) this.auto(t);
-      else if (options.length === 1) this.apply(options[0]);
+      // with an empty hand, Farseers still shows the Rival's
+      else if (options.length === 1 && !(t.t === "farseers" && t.of !== undefined)) this.apply(options[0]);
       else return { seat: seatOf(t, this), options };
     }
     return null;

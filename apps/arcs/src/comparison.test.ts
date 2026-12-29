@@ -140,6 +140,7 @@ test("F1904 and BC24 Relic Fence: each card works once a turn", () => {
   g.players[0].guild = [FATE_CARDS.F1904, court("BC24")];
   g.turn!.prelude = true;
   const fences = () => of(g.preludes(0), "prelude").filter((c) => c.card === "BC24" && !c.empty);
+  assert.equal(new Set(fences().map((c) => c.slot)).size, fences().length);
   for (const left of [true, true, false]) {
     assert.equal(fences().length > 0, left);
     if (!left) break;
@@ -171,6 +172,12 @@ test("BC19 Loyal Empaths and BC15 Loyal Marines pay for Blight Society, Anger an
   g.issued++;
   p.lore = ["F2102"];
   assert.deepEqual(g.options({ t: "society", seat: 0 }), [{ kind: "stop" }, { kind: "society", slot: 1 }, { kind: "society", slot: 0 }]);
+  p.slots[1] = "relic";
+  assert.deepEqual(
+    [0, 1].map((slot) => describe(g, 0, { kind: "society", slot })),
+    ["Spend fuel to spare my ships", "Spend relic to spare my ships"],
+  );
+  p.slots[1] = "fuel";
   p.lore = ["F1304"];
   assert.deepEqual(
     of(g.options({ t: "anger", seat: 0, rolled: 0 }), "angered").map((c) => c.cluster),
@@ -547,6 +554,21 @@ test("Frozen resources: the Imperial Demand takes them, but not the First Regent
   g.endChapter();
   assert.deepEqual([g.supply.fuel, g.owned(0, "fuel")], [fuel + 1, 0]);
 });
+test("F2002 Green Vault: when War's Demand takes from it, the rest stays with the Rival, thawed", () => {
+  // F2002 FAQ: "Your resources in your Captives box are still Captives, but they are no longer frozen."
+  const g = act(3);
+  clear(g);
+  [g.keeper, g.vault] = [1, ["fuel", "material"]];
+  g.supply.fuel--;
+  g.supply.material--;
+  // the First Regent learned it with Knowledge Set Free (F514)
+  g.players[0].lore = ["F2002"];
+  [g.regent, g.first] = [[true, true, true], 0];
+  g.govern = ["war", ...g.govern.filter((x) => x !== "war")];
+  g.stack = [{ t: "demand", seat: 0, from: 1 }];
+  g.apply(of(g.options(g.stack[0]), "demand").find((c) => c.resource === "fuel")!);
+  assert.deepEqual([g.owned(0, "fuel"), g.owned(0, "material"), g.owned(1, "fuel"), g.owned(1, "material")], [1, 0, 0, 1]);
+});
 test("F1503 Arsenal Keepers' Weapons can't pay for Ceasefires", () => {
   // 13.3.1: "The player holding the frozen resources cannot remove them from the freezing piece"
   const g = act(3);
@@ -623,6 +645,11 @@ test("F2102, F1304: Blight moves along with Loyal ships in one move, but never C
     const h = g.clone();
     g.apply(d.options[1]);
     assert.deepEqual([g.fresh[gate][0], g.fresh[gate][g.B], g.fresh[s][g.B], g.stack.at(-1)!.t], [2, 1, 0, "act"]);
+    // Witnesses choose after the Blight, and the Catapult still ends
+    const w = h.clone();
+    w.stack.splice(-1, 0, { t: "tag", seat: 0, from: s, to: gate, n: 1 });
+    w.apply(d.options[1]);
+    assert.deepEqual([w.stack.at(-1)!.t, w.stack.some((t) => t.t === "catapult")], ["tag", false]);
     // without Blight, the Catapult goes on
     h.apply({ kind: "stop" });
     assert.equal(h.stack.at(-1)!.t, "catapult");

@@ -1805,6 +1805,11 @@ export class Campaign extends Game {
     const vault = this.keeper === seat && !this.knows(seat, "F2002") ? this.vault.map((r, i) => ({ r, slot: VAULT + i })) : [];
     return [...vault, ...(this.cells[seat] ?? []).map((r, i) => ({ r, slot: CELLS + i }))];
   }
+  /** The Green Vault's next resource is `seat`'s. What another player froze stays in their Captives, thawed (F2002 FAQ). */
+  keep(seat: number) {
+    if (this.vault.length && this.keeper !== null && this.keeper !== seat) (this.cells[this.keeper] ??= []).push(...this.vault.splice(0));
+    this.keeper = seat;
+  }
   /** The slots `thawed` has, one per type. */
   thaws(seat: number) {
     return this.thawed(seat).flatMap(({ r, slot }, i, all) => (all.findIndex((x) => x.r === r) === i ? [slot] : []));
@@ -2661,7 +2666,7 @@ export class Campaign extends Game {
       else {
         row[i] = null;
         this.trophy(by, owner, PIECE[piece.kind]);
-        if (piece.kind === "city") this.apostatize(by, owner);
+        if (piece.kind === "city" && !struck) this.apostatize(by, owner);
       }
       return;
     }
@@ -6067,7 +6072,12 @@ export class Campaign extends Game {
         if (t.t !== "herd") break;
         this.stack.pop();
         this.drift(c);
-        if (this.stack.at(-1)?.t === "catapult") this.apply({ kind: "stop" });
+        {
+          // Witnesses may still choose to come along
+          const tag = this.stack.at(-1)?.t === "tag" ? this.stack.pop()! : null;
+          if (this.stack.at(-1)?.t === "catapult") this.apply({ kind: "stop" });
+          if (tag) this.stack.push(tag);
+        }
         return;
       case "defect": {
         const { of } = t as Extract<Task, { t: "replace" }>;
@@ -6598,8 +6608,8 @@ export class Campaign extends Game {
         this.stack.pop();
         if (trust) this.trust.splice(this.trust.lastIndexOf(r), 1);
         else this.part(seat, r);
+        this.keep(seat);
         this.vault.push(r);
-        this.keeper = seat;
         return;
       }
       case "rebuke": {
@@ -6773,7 +6783,7 @@ export class Campaign extends Game {
         // Trophies and Captives go in the First Regent's boxes (19.2.2)
         if (this.govern[0] === "war") {
           if (!this.knows(d.seat, "F2002")) return void (this.cells[d.seat] ??= []).push(c.resource);
-          this.keeper = d.seat;
+          this.keep(d.seat);
           return void this.vault.push(c.resource);
         }
         this.tithes[d.from] = c.resource;
@@ -8576,7 +8586,7 @@ export class Campaign extends Game {
       this.laws = this.laws.filter((id) => !HERALD_EDICTS.includes(id));
       if (chapter < 4) this.stack.push({ t: "proclaim", seat: this.fate.indexOf("F31") });
     }
-    if (!this.stack.some((t) => t.t === "wrap")) this.finale();
+    this.finale();
     this.victors = [];
     this.arbitrated = false;
     this.laughs = null;
@@ -9871,15 +9881,10 @@ export class Campaign extends Game {
   }
   /** Objectives advance right after the scoring, before the effects after it and the cleanup (rules FAQ on 6). */
   wrap() {
-    // Parade-Masters scores in tasks after `endChapter`, and this comes after them
-    const { scoring } = this;
     this.scoring = false;
     this.chapterEnd();
-    this.scoring = scoring;
+    this.scoring = true;
     super.wrap();
-    if (scoring) return;
-    this.finale();
-    this.victors = [];
   }
   /** After a chapter's scoring. An Outlaw Founder advances for each system they control. */
   chapterEnd() {

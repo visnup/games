@@ -1733,7 +1733,7 @@ function Spoils({ game, seat, who }: { game: Game; seat: number; who: (s: number
         ).filter(([k]) => k)
       : [];
   const cadres = game instanceof Campaign ? game.cadres.flatMap((c, i) => (c.by === seat ? [RESOURCES[i]] : [])) : [];
-  const crates = game.trove?.crates?.[seat] ?? [];
+  const crates = (game instanceof Campaign ? game.cells[seat] : game.trove?.crates?.[seat]) ?? [];
   const hosted = (game instanceof Campaign && game.hosts[seat]) || [];
   if (!game.jails(seat) && !crates.length && !favors.some(Boolean) && !trophies.length && !tokens.length && !cadres.length) return null;
   const tip = (label: string, by: [number, string[]][]) => [label, ...by.filter(([, ks]) => ks.length).map(([o, ks]) => `${who(o)}: ${ks.join(", ")}`)].join("\n");
