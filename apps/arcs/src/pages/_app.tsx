@@ -15,9 +15,11 @@ const convex = new ConvexReactClient(typeof window === "undefined" ? url : url.r
 const Unsupported = () => {
   useSky();
   return (
-    <main className="grid min-h-dvh place-content-center gap-2 p-4 text-center">
-      <h1 className="m-0 text-xl">This browser is unsupported</h1>
-      <p className="m-0">Update it, or open this page in another browser or on another device.</p>
+    <main className="grid min-h-dvh place-items-center p-4">
+      <section className="panel max-w-sm p-6 text-center text-balance">
+        <h1 className="m-0 mb-2 text-xl">This browser is unsupported</h1>
+        <p className="m-0">Update it, or open this page in another browser or on another device.</p>
+      </section>
     </main>
   );
 };
