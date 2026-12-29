@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
-import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
+import { Bots, unsettled } from "../../components/Bots";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
 import { key, subscribe } from "../../browser.ts";
 import { Kind, kind as lored, length } from "../../components/Kind";
@@ -305,58 +306,6 @@ const over = (g: Row) => g.winner !== undefined;
 const bySeats = (g: Row) => `${g.seats.length} seats`;
 const strongest = (g: Row) => (g.seats.some((s) => s.bot === "hard") ? "Hard" : g.seats.some((s) => s.bot === "default") ? "Medium" : g.seats.some((s) => s.bot) ? "Easy" : "No bots");
 
-/** Each level's games against bots, then the same games by how many seats: "Medium", "Medium, 2 seats", "Medium, 3 seats". */
-const byLevel = (games: Row[]) =>
-  Object.keys(SHADES).flatMap((level) => {
-    const gs = games.filter((g) => strongest(g) === level);
-    return [[level, gs] as const, ...[2, 3, 4, 5].map((n) => [`${level}, ${n} seats`, gs.filter((g) => g.seats.length === n)] as const)].filter(([, gs]) => gs.length);
-  });
-/** Each level's color at 2 to 5 seats. */
-const SHADES: Record<string, string[]> = { Easy: ["#2f5fa8", "#4c8ae0", "#93baf0", "#d3e3fa"], Medium: ["#237a35", "#3ca951", "#86d494", "#cdf0d3"], Hard: ["#c2407c", "#ff8ab7", "#ffb8d3", "#ffe0ec"] };
-
-/** Each finished base or Leaders & Lore game's best person's Power minus its best bot's, by the table's strongest bot and its seats: more seats play to less Power. */
-function Margins({ margins }: { margins: { level: string; seats: number; margin: number }[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const all = Object.entries(SHADES).flatMap(([level, shades]) => shades.map((color, i) => ({ key: `${level}, ${i + 2} seats`, color })));
-    const keyed = margins.map((d) => ({ key: `${d.level}, ${d.seats} seats`, level: d.level, margin: Math.max(-40, Math.min(d.margin, 39.9)) }));
-    const shown = all.filter(({ key }) => keyed.some((d) => d.key === key));
-    const levels = Object.keys(SHADES)
-      .filter((level) => keyed.some((d) => d.level === level))
-      .reverse();
-    const last = levels.at(-1);
-    ref.current!.replaceChildren(
-      Plot.plot({
-        width: 420,
-        height: 50 + 110 * levels.length,
-        marginBottom: 44,
-        marginRight: 60,
-        style: dark,
-        x: { label: null, domain: [-40, 40] },
-        y: { label: "games", grid: true, ticks: 4 },
-        fy: { label: null, domain: levels },
-        color: { domain: shown.map((x) => x.key), range: shown.map((x) => x.color) },
-        marks: [
-          Plot.rectY(
-            shown.flatMap(({ key }) => keyed.filter((d) => d.key === key)),
-            Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "margin", fy: "level", fill: "key", thresholds: Array.from({ length: 17 }, (_, i) => -40 + i * 5), inset: 0.5, tip: true }),
-          ),
-          Plot.ruleX([0], { stroke: "currentColor", strokeOpacity: 0.5 }),
-          Plot.ruleY([0], { strokeOpacity: 0.3 }),
-          Plot.text(["← Bot wins"], { x: -40, fy: [last], frameAnchor: "bottom", dy: 38, textAnchor: "start", fillOpacity: 0.6 }),
-          Plot.text(["Player wins →"], { x: 40, fy: [last], frameAnchor: "bottom", dy: 38, textAnchor: "end", fillOpacity: 0.6 }),
-        ],
-      }),
-    );
-  }, [margins]);
-  return (
-    <div hidden={!margins.length}>
-      <div className="label text-sm font-semibold">Power margin</div>
-      <div ref={ref} />
-    </div>
-  );
-}
-
 /** Games by how many people sat at them (rows) and how many seats they had (columns): started · finished. */
 function Seats({ games }: { games: Row[] }) {
   const cell = Map.groupBy(games, (g) => `${people(g)} ${g.seats.length}`);
@@ -409,8 +358,7 @@ type Tab = keyof typeof TABS;
 
 /** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
 function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
-  // a person against bots, decided by a winner
-  const contests = games.filter((g) => typeof g.winner === "number" && people(g) > 0 && people(g) < g.seats.length);
+  const router = useRouter();
   const devices = games.flatMap((g) => g.devices.map((d) => ({ ...d, over: over(g) })));
   const rates = (groups: Map<string, { over: boolean }[]>): [string, ...(string | number)[]][] =>
     [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ds]) => [k, ds.length, ds.filter((d) => d.over).length, pct(ds.filter((d) => d.over).length, ds.length)]);
@@ -481,26 +429,9 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
         </>
       )}
       {tab === "bots" && (
-        <>
-          <Counts
-            title="People against bots"
-            columns={["finished", "people won", "fair share"]}
-            rows={byLevel(contests).map(([level, gs]) => {
-              const won = gs.filter((g) => !g.seats[g.winner as number].bot).length;
-              const fair = gs.reduce((x, g) => x + people(g) / g.seats.length, 0) / gs.length;
-              return [level, gs.length, pct(won, gs.length), pct(fair * gs.length, gs.length)];
-            })}
-          />
-          <Counts
-            title="People's finishing place"
-            columns={["1st", "2nd", "3rd", "4th", "5th"]}
-            rows={byLevel(contests.filter((g) => g.power && !g.campaign)).map(([level, gs]) => {
-              const places = gs.flatMap((g) => g.seats.flatMap((s, i) => (s.bot ? [] : [i === g.winner ? 1 : 1 + g.power!.filter((p, j) => j !== i && (j === g.winner || p > g.power![i])).length])));
-              return [level, ...[1, 2, 3, 4, 5].map((n) => places.filter((p) => p === n).length || "")];
-            })}
-          />
-          <Margins margins={contests.filter((g) => !g.campaign && margin(g) !== undefined).map((g) => ({ level: strongest(g), seats: g.seats.length, margin: margin(g)! }))} />
-        </>
+        <Bots games={games} quick={router.query.quick !== undefined}>
+          <Toggle name="quick" label="With games left in round 1" />
+        </Bots>
       )}
       {tab === "devices" && (
         <>
@@ -879,6 +810,7 @@ function Dashboard({ who }: { who: string }) {
   }, [convex, who]);
   const counts: Partial<Record<string, number>> = { errors: errors?.filter((e) => e.resolved === undefined).length, feedback: chats?.filter(unanswered).length };
   const shown = games ?? [];
+  const alarm = useMemo(() => games && unsettled(games, now), [games, now]);
   const days = Map.groupBy(shown, (g) => day(g.created));
   // the busiest day's bars run the full width, and the others in proportion
   const most = Math.max(...[...days.values()].map((d) => d.length));
@@ -904,6 +836,7 @@ function Dashboard({ who }: { who: string }) {
           </Link>
         ))}
       </nav>
+      {alarm && <p className="m-0 mb-3 text-sm text-accent">{alarm}</p>}
       <section className={`panel min-h-0 flex-1 ${tab === "feedback" ? "overflow-hidden" : "overflow-auto p-4"}`}>
         {tab === "errors" ? (
           <Errors errors={errors} patch={(ids, change) => setErrors((all) => all?.map((e) => (ids.includes(e._id) ? { ...e, ...change } : e)))} />
