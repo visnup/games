@@ -7,9 +7,10 @@ import { owner } from "./owner.js";
 
 /** The games that weren't dropped, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. For the site's owner. */
 export const games = query({
-  args: { paginationOpts: paginationOptsValidator, k: v.string() },
-  handler: async ({ db }, { paginationOpts, k }) => {
-    owner(k);
+  args: { paginationOpts: paginationOptsValidator, key: v.string() },
+  handler: async (ctx, { paginationOpts, key }) => {
+    await owner(ctx, key);
+    const { db } = ctx;
     const page = await db
       .query("games")
       .order("desc")

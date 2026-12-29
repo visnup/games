@@ -70,7 +70,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## The dashboard
 
-`/-/dashboard?k=` lists every game that wasn't dropped, with summaries in tabs. The Feedback tab keeps a dropped game's chat.
+`/-/dashboard` lists every game that wasn't dropped, with summaries in tabs. The Feedback tab keeps a dropped game's chat.
 
 - Each day's game count shows its change from the same day last week. Today compares with last week up to the same time.
 - Each game saves its `progress` (its act in a campaign, its chapter and the chapter's round) and each seat's `power` whenever a pick changes them.
@@ -82,7 +82,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - The `chats` table holds one feedback chat per game. The people seated at the game share it with the site's owner. "Send feedback" at the table opens it, and so does "Your feedback" under the table on the home page. A gold dot on each means a message you haven't read, from the owner or from others at the table. Closing the chat at a table, or opening it on the home page, marks it read for your seat (`seen`). Someone watching has no chat.
 - Each message keeps the pick its sender had on screen. A 👍 or 👎 at a game's end saves on its click, as a message with no words.
 - The Feedback tab lists the chats, the latest first, and updates live. The names and devices load once. It counts those where a player had the last word. Resolve takes one off the count without a reply, until someone says more. Edit changes your newest message. `pnpm feedback` prints the chats waiting for a reply.
-- The dashboard's queries and mutations check `?k=` against Convex's own `SECRET` env var (`convex/owner.ts`). A local backend with no `SECRET` lets anyone in. Vercel's build copies its `SECRET` there before each deploy.
+- The dashboard's queries and mutations check that you signed in with a passkey to the account that Convex's `OWNER` env var names (`convex/owner.ts`). Anyone else sees only a sign-in line. The browser that made the account has to sign in too. A local backend with no `OWNER` lets anyone in. `localStorage.session` starts with a browser's account id, before the dot. `pnpm exec convex env set OWNER <id> --deployment visnup:arcs:prod` moves the dashboard to another account.
 
 ## Test pages
 

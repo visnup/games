@@ -46,7 +46,7 @@ People play at arcs.place since a Reddit post on 2026-12-18.
 - Before pushing an engine or rules change, run `pnpm preflight`. It has this checkout take over production's live games, with its bots playing any bot turn that's up. A game is live for 48 hours after its last pick, or 7 days with two or more people. It reads only those games, through `games:live`. Vercel's build runs it too, before `convex deploy`, and fails the deploy if a game breaks. `scripts/export.ts` checks a whole export the same way.
 - Convex is on a paid plan since 2026-12-19, after database I/O passed the free plan's 1 GB a month on 2026-12-18. I/O still costs money. `games:get` reruns for every viewer on every pick, and reads the game's whole log. Don't add reads to `games:get`, and keep admin pages off live queries.
 - Keep the Convex schema tight and idiomatic. Performance and database I/O come first. Next come plain meaning and simplicity. Before adding a table or a query, try to put the data on a document a query already reads. Names, for example, live on a game's seats.
-- `/-/dashboard?k=` lists the games, with summaries in tabs. Its Errors tab lists the errors from browsers, Next's server and the bots, each once with its count. Resolve one once it's fixed: a report from a newer build reopens it. `pnpm errors` prints the last day's open ones.
+- `/-/dashboard` lists the games for its owner, signed in with a passkey, with summaries in tabs. Its Errors tab lists the errors from browsers, Next's server and the bots, each once with its count. Resolve one once it's fixed: a report from a newer build reopens it. `pnpm errors` prints the last day's open ones.
 
 ## Conventions
 

@@ -64,18 +64,18 @@ async function about({ db }: QueryCtx, game: Id<"games">) {
 
 /** The newest chats, for the site's owner to watch. Like `get`, it doesn't read the games. */
 export const list = query({
-  args: { k: v.string() },
-  handler: (ctx, { k }) => {
-    owner(k);
+  args: { key: v.string() },
+  handler: async (ctx, { key }) => {
+    await owner(ctx, key);
     return newest(ctx);
   },
 });
 
 /** What `list` leaves out about `games`. Fetch it once: a subscription would rerun on each pick. */
 export const details = query({
-  args: { games: v.array(v.id("games")), k: v.string() },
-  handler: (ctx, { games, k }) => {
-    owner(k);
+  args: { games: v.array(v.id("games")), key: v.string() },
+  handler: async (ctx, { games, key }) => {
+    await owner(ctx, key);
     return Promise.all(games.slice(0, 200).map((g) => about(ctx, g)));
   },
 });
@@ -85,9 +85,10 @@ export const all = internalQuery({ args: {}, handler: async (ctx) => Promise.all
 
 /** Says `text` in chat `id` as the site's owner, or with `edit` changes the last thing they said. */
 export const reply = mutation({
-  args: { id: v.id("chats"), text: v.string(), edit: v.optional(v.boolean()), k: v.string() },
-  handler: async ({ db }, { id, text, edit, k }) => {
-    owner(k);
+  args: { id: v.id("chats"), text: v.string(), edit: v.optional(v.boolean()), key: v.string() },
+  handler: async (ctx, { id, text, edit, key }) => {
+    await owner(ctx, key);
+    const { db } = ctx;
     const { messages } = (await db.get("chats", id))!;
     const last = messages.findLastIndex((m) => m.seat === undefined);
     await db.patch("chats", id, { messages: edit && last >= 0 ? messages.with(last, { ...messages[last], text }) : [...messages, { text, at: Date.now() }] });
@@ -96,10 +97,10 @@ export const reply = mutation({
 
 /** Marks chat `id` as needing no reply, or undoes that, as the site's owner. */
 export const resolve = mutation({
-  args: { id: v.id("chats"), resolved: v.boolean(), k: v.string() },
-  handler: async ({ db }, { id, resolved, k }) => {
-    owner(k);
-    await db.patch("chats", id, { resolved: resolved ? Date.now() : undefined });
+  args: { id: v.id("chats"), resolved: v.boolean(), key: v.string() },
+  handler: async (ctx, { id, resolved, key }) => {
+    await owner(ctx, key);
+    await ctx.db.patch("chats", id, { resolved: resolved ? Date.now() : undefined });
   },
 });
 

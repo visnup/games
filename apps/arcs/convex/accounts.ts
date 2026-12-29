@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
+import { owns } from "./owner.js";
 import { speed } from "./schema.js";
 import { seatOf } from "./tables.js";
 
@@ -51,12 +52,12 @@ async function chatsOf(ctx: QueryCtx, { table, player }: Pick<Sat, "table" | "pl
   return seats.filter((_, i) => chats[i]);
 }
 
-/** `key`'s account: its id, name, speed and tables, the last visited first, and whether a passkey saves it. Null until it has one. */
+/** `key`'s account: its id, name, speed and tables, the last visited first, whether a passkey saves it, and whether it's the site's owner's. Null until it has one. */
 export const get = query({
   args: { key: v.string() },
   handler: async (ctx, { key }) => {
     const account = await accountOf(ctx, key);
-    return account && { id: account._id, saved: !!account.passkeys?.length, name: account.name, speed: account.speed, tables: account.tables.toSorted((a, b) => b.at - a.at) };
+    return account && { id: account._id, owner: owns(key, account), saved: !!account.passkeys?.length, name: account.name, speed: account.speed, tables: account.tables.toSorted((a, b) => b.at - a.at) };
   },
 });
 
