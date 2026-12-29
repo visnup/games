@@ -134,8 +134,10 @@ export default function Home() {
       </Head>
       <Share title="Arcs Online" description="Fleets, cities, and a fickle Court, for 2 to 5. Play the board game online with friends or bots, for free." image="/share.jpg" />
       <section className="panel h-fit w-full max-w-md px-6 pt-10 pb-6 text-center">
-        <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
-        <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>
+        <h1 className="font-display flex items-center justify-center gap-3 text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">
+          <Image src="/favicon.svg" alt="" width={56} height={56} className="size-14" />
+          Arcs
+        </h1>
         <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities, and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
         <button className="primary w-full py-2 text-lg" onClick={start}>
           Start a table
