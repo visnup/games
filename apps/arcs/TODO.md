@@ -261,7 +261,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
    - The kit Conspirator completes 60% against 64% off, and wins less. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
-   - A single game's menus say Original and New, as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
+   - A single game's menus say Original and New, as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Reach Feature" menu does the same.
    - A campaign's "Campaign Kit One" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates have a "Beyond the Reach & Halls of Power" switch.
 3. **5 players.** Medium's steps were tuned at 2 to 4. Hard's action model never trained on 5: action round 9 added 5-player data and lost. Campaigns stay at 2 to 4.
 4. **Bots for the seven new Fates.** They have no `WORTH` values. Medium completes the Boss's Act II objective in 0.4% of its campaigns, and never the Herald's (`history/kit.md`). It completes the Councilor's Act I in about 3% without proposing deals, and nobody has measured it with them. It never uses Reach Congress. Next: `WORTH` values and `fated` steps, and `redeal` for Spies and Dance Partners.
@@ -270,7 +270,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
    - Medium never uses Emperor's Writ or Glass Diadem, or the Profiteer's Calculating. The Profiteer loses 2 to 6 points in Hard's hands.
    - Medium never Shifts (Conniving Politics) and never gives a resource to keep its agents (Cordial Politics). Rules for both tied or lost.
    - Medium plays the Current and the Psionic Storm with no rule of its own. It doesn't move out of the Storm, or spend its Psionic before cleanup takes it.
-   - Hard's judge never saw a game with Politics or a map feature. Refit one judge on every option's games.
+   - Hard's judge never saw a game with Politics or a Reach Feature. Refit one judge on every option's games.
 
 ## Later
 

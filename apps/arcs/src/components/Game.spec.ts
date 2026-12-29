@@ -610,21 +610,21 @@ test("everyone at a table shares its settings", async ({ browser }) => {
 });
 
 test("a table can change its settings until someone picks", async ({ browser }) => {
-  test.setTimeout(15e3);
+  test.setTimeout(25e3);
   const url = `/${randomUUID()}`;
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
   await a.getByLabel("Leaders & Lore").selectOption("New");
   await b.goto(url);
   await a.getByRole("button", { name: "Start 4-player game" }).click();
-  await b.getByRole("button", { name: "Change settings" }).click();
+  await b.getByRole("button", { name: "Change game settings" }).click();
   await expect(a.getByLabel("Leaders & Lore")).toHaveValue("new");
   for (const left of [1, 0]) {
     await a.getByRole("button", { name: "Remove bot" }).first().click();
     await expect(a.getByRole("button", { name: "Remove bot" })).toHaveCount(left);
   }
   await b.getByRole("button", { name: "Start 2-player game" }).click();
-  const change = (page: Page) => page.getByRole("button", { name: "Change settings" });
+  const change = (page: Page) => page.getByRole("button", { name: "Change game settings" });
   await expect(change(a)).toBeVisible();
   await expect(change(b)).toBeVisible();
   const option = (page: Page) => page.locator("[data-decision] button.option").first();
@@ -638,6 +638,21 @@ test("a table can change its settings until someone picks", async ({ browser }) 
   await option(first).click();
   await expect(change(a)).toBeHidden();
   await expect(change(b)).toBeHidden();
+  await a.goto("/-/dashboard");
+  await expect(a.locator(`a[href^="${url}/"]`)).toHaveAttribute("href", `${url}/2`, { timeout: 10e3 });
+});
+
+test("a new table starts with the last one's settings", async ({ page }) => {
+  await page.goto(`/${randomUUID()}`);
+  await page.getByLabel("Leaders & Lore").selectOption("New");
+  await page.getByRole("button", { name: "Remove bot" }).first().click();
+  await page.getByRole("button", { name: "Start 2-player game" }).click();
+  await expect(page.getByRole("button", { name: "Change game settings" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your tables" })).toBeVisible();
+  await page.getByRole("button", { name: "Start a table" }).click();
+  await expect(page.getByLabel("Leaders & Lore")).toHaveValue("new");
+  await expect(page.getByRole("button", { name: "Start 2-player game" })).toBeVisible();
 });
 
 test("the home page lists a game's options", async ({ page }) => {
@@ -647,7 +662,7 @@ test("the home page lists a game's options", async ({ page }) => {
   await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByLabel("Lore cards each").selectOption("2");
   await page.getByLabel("Politics").selectOption("Bloody");
-  await page.getByLabel("Map feature").selectOption("Random");
+  await page.getByLabel("Reach Feature").selectOption("Random");
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(yourBoard(page)).toBeVisible();
   await page.goto(`/${campaign}`);
@@ -659,7 +674,7 @@ test("the home page lists a game's options", async ({ page }) => {
   await page.goto("/");
   const row = (table: string) => page.getByRole("link", { name: table });
   await expect(row(base)).toContainText("Leaders & 2 Lore");
-  for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random map feature"]) await expect(row(base)).toContainText(option);
+  for (const option of ["New Court deck", "New leaders", "Bloody Politics", "Random Reach Feature"]) await expect(row(base)).toContainText(option);
   for (const option of ["Kit One", "Beyond the Reach & Halls of Power"]) await expect(row(campaign)).toContainText(option);
 });
 
@@ -674,7 +689,11 @@ test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) 
   await page.goto(`/${randomUUID()}`);
   await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByRole("button", { name: /^Start/ }).click();
-  await expect(page.getByText(/Your artifact is/)).toBeVisible();
+  await page
+    .getByText(/Your artifact is/)
+    .locator("[data-card]")
+    .hover();
+  await expect(page.locator('img[src^="/kit/KA"]')).toBeVisible();
   const leaders = page.locator(".option");
   await expect(leaders).toHaveCount(2);
   await leaders.first().click();

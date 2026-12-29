@@ -293,7 +293,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </select>
             </label>
             <label className={FIELD} title="A Reach Feature card adds something to the map, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-              Map feature
+              Reach Feature
               <select className={`text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
                 <option value="">Off</option>
                 <option value="random">Random</option>

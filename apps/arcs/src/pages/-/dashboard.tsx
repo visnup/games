@@ -80,7 +80,7 @@ const extras = (g: Row) => [
   ...(g.artifacts ? ["new leaders"] : []),
   ...(g.vaults ? ["new Court"] : []),
   ...(g.politics ? ["Politics"] : []),
-  ...(g.feature ? ["map feature"] : []),
+  ...(g.feature ? ["Reach Feature"] : []),
   ...(g.kit ? ["Kit One"] : []),
   ...(g.halls ? ["new Fates"] : []),
 ];
@@ -360,7 +360,7 @@ function Margins({ margins }: { margins: { level: string; seats: number; margin:
 }
 
 /** Games by how many people sat at them (rows) and how many seats they had (columns): started · finished. */
-function Tables({ games }: { games: Row[] }) {
+function Seats({ games }: { games: Row[] }) {
   const cell = Map.groupBy(games, (g) => `${people(g)} ${g.seats.length}`);
   const seats = [2, 3, 4, 5];
   const most = Math.max(1, ...[...cell.values()].map((gs) => gs.length));
@@ -368,7 +368,7 @@ function Tables({ games }: { games: Row[] }) {
     <table className="text-sm whitespace-nowrap [&_td]:px-2 [&_td]:py-0.5 [&_td]:text-right [&_td]:tabular-nums [&_th]:px-2 [&_th]:py-0.5 [&_th]:text-right [&_th]:font-semibold">
       <thead>
         <tr>
-          <th className="label text-left!">Tables</th>
+          <th className="label text-left!">Games by seats</th>
           {seats.map((n) => (
             <th key={n}>{n} seats</th>
           ))}
@@ -444,7 +444,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
       {tab === "progress" && (
         <>
           <Progress games={games} />
-          <Tables games={games} />
+          <Seats games={games} />
           <Counts
             title="Options"
             columns={["games", "of their kind", "finished"]}
