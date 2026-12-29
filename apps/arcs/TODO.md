@@ -201,7 +201,7 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
    - The Believer: Teach needs an unattached Guild card of a city's planet type, there 16% of its influences. `pulpit` and `harvest`, toward Teaching early, changed nothing. Next: set the Doctrine to the Ideal on the ambition it leads alone.
    - The Caretaker: it holds a Golem at 66% of its turns. `beacon` lost. Next: hold them through chapter ends.
    - The Steward: the bots never pick it, since it ranks last on their list. People picked it 13% of the time on HRF, and one group in 21 of 31 campaigns, for Deal Makers. The forced Steward run is in `GUIDE-CAMPAIGN.md` (2026-12-17). Next: its place on the list.
-   - The Founder: it completes Act I 28.8% (2026-12-15, `history/kit.md`). Next: more ambitions won as an Outlaw, each worth 3. At 2 players `leave` keeps it in the Empire, and it never completes.
+   - The Founder: it completes Act I 9.8%, forced against Medium at 2 to 4 players (2026-12-29, `history/ceiling.md`). People complete it 37%. Next: more ambitions won as an Outlaw, each worth 3. Declaring more often didn't help. At 2 players `leave` keeps it in the Empire, and it never completes.
    - `scripts/differ.ts` for the Believer, Caretaker and Admiral, whose departures from `spaces16` were each under 2% of decisions: run `sources.ts` with `spaces16` beside `fated`, and compare.
 2. **Kept A Fates' Act II.** People complete them 48% to 100%.
    - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% to 68.4%. `riot` took a kept Partisan from 5.5% to 19.4%. Next: rerun the funnel with `riot`.

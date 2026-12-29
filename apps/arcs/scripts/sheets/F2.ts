@@ -5,7 +5,7 @@ import { declared, winning, type Link, type Sheets, leads } from "./links.ts";
 
 const controlled = (g: Campaign, seat: number) => {
   let k = 0;
-  for (let s = 0; s < SYSTEMS; s++) if (g.controller(s) === seat) k++;
+  for (let s = 0; s < g.fresh.length; s++) if (g.holds(s, seat)) k++;
   return k;
 };
 const common = (g: Campaign) => (g.commonwealth ? g.players.reduce((x, p, s) => x + (g.members[s] ? g.count(g.commonwealth!, p) : 0), 0) : 0);

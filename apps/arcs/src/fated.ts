@@ -937,7 +937,7 @@ export const TRY: Record<string, Step> = {
     if (c.era !== 1 || c.objective[d.seat] <= 0 || c.regent[d.seat]) return;
     const held = (x: Campaign) => {
       let k = 0;
-      for (let s = 0; s < SYSTEMS; s++) if (x.controller(s) === d.seat) k++;
+      for (let s = 0; s < x.fresh.length; s++) if (x.holds(s, d.seat)) k++;
       return k;
     };
     const now = held(c);
@@ -947,6 +947,12 @@ export const TRY: Record<string, Step> = {
       const k = held(after) - now;
       return k > 0 ? k : null;
     });
+  },
+  /** An Outlaw Founder in Act I battles Imperial ships where it would control the system without them, at the most dice. */
+  evict(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || c.regent[d.seat]) return;
+    return best(d, "battle", (o) => (o.defender === c.E && c.fresh[o.system][c.E] > 0 && c.controller(o.system) === d.seat ? 10 * (o.assault + o.skirmish) + o.skirmish - 20 * c.fresh[o.system][c.E] : null));
   },
   /** The Partisan in Act I passes its first leads of a chapter, with 5 cards or more and nobody passed yet, so it can retake the initiative. */
   waive(g, d) {
@@ -1225,6 +1231,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   lobby: ["influence"],
   waive: ["pass"],
   expand: ["move"],
+  evict: ["battle"],
   scheme: ["lead"],
   sail: ["slipstream"],
   merchant: ["gain", "lead", "secure"],
@@ -1664,6 +1671,7 @@ const TRY_OWN: Record<string, string> = {
   lobby: "F4",
   waive: "F6",
   expand: "F2",
+  evict: "F2",
   scheme: "F23",
   sail: "F10",
   corner: "F3",
@@ -1730,6 +1738,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * The Founder's `parade`, from `--picks`: Act I 9.5% complete to 20.2%, wins 59.5% to 60.0% (8,000 campaigns a side).
  * The Pathfinder's `lean` in place of `route`, from the funnel: Act II 31.5% complete to 35.9%, wins 25.6% to 24.3%
  * (`act.ts --force`, 4,000 campaigns a side).
+ * The Founder's `evict`, battling Imperial ships that keep it from control, with `expand` counting by the card again: Act I
+ * 3.8% complete to 9.8%, wins 55.5% to 58.0% (4,000 campaigns a side).
  * The Pirate's `maraud` and `prowl`, raiding Free buildings for the Hoard: Act II 2.6% complete to 29.9%, wins 24.9% to
  * 29.5% (`act.ts --force`, 4,000 campaigns a side).
  * The Pathfinder's `survey`, which plays for an Influence pip where the kit's Uncover works: with `KIT=1`, Act II 27.3%
@@ -1765,6 +1775,7 @@ export const PLAYER = [
   "ideal",
   "corner",
   "expand",
+  "evict",
   "sail",
   "scheme",
   "merchant",
