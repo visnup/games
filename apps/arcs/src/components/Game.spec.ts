@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { Campaign } from "../campaign.ts";
 import type { takeOver } from "../frozen.ts";
 import { type Decision, type Game, mulberry32 } from "../game.ts";
+import { name } from "../map.ts";
 import { replay } from "../replay.ts";
 import { ENGINE, FIRST } from "../stretches.ts";
 
@@ -468,6 +469,23 @@ test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
   await expect(page.locator("[data-decision]").getByText("Slipstream to")).toBeVisible();
+});
+
+test("a battle starts with no dice, and keeps them when the target changes", async ({ page }) => {
+  let system = -1;
+  await startAt(page, { bots: ["default", "default"] }, (_, d) => {
+    const twos = d.options.filter((c) => c.kind === "battle" && c.assault === 2);
+    system = twos.flatMap((c) => (c.kind === "battle" && twos.some((o) => o.kind === "battle" && o.system === c.system && o.defender !== c.defender) ? [c.system] : []))[0] ?? -1;
+    return d.seat === 0 && system >= 0;
+  });
+  await page.locator(`g[data-system="${name(system)}"]`).dispatchEvent("click");
+  const box = page.locator("[data-decision]");
+  await expect(box.getByRole("button", { name: "Pick your dice" })).toBeDisabled();
+  await box.getByRole("button", { name: "More Assault dice" }).click();
+  await box.getByRole("button", { name: "More Assault dice" }).click();
+  await box.locator("div:has(> button.primary) > button.quiet").first().click();
+  await expect(box.locator("label", { hasText: "Assault dice" }).locator(".font-numbers")).toHaveText("2");
+  await expect(box.getByRole("button", { name: "Battle", exact: true })).toBeEnabled();
 });
 
 test("on touch, a card's name in a pick shows the card first, and a second tap picks it", async ({ browser }) => {

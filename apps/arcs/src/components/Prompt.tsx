@@ -491,7 +491,7 @@ function Move({ options, verb = "Move", choose }: { options: { c: Of<"move">; i:
 
 export type Dice = Record<"assault" | "skirmish" | "raid", number>;
 
-/** Whom to battle here, and with which dice. It starts from the dice the default player would roll, or with hints off from the most dice. */
+/** Whom to battle here, and with which dice. It starts with no dice, against whom the default player would battle, or with hints off whom the most dice can. */
 function Battle({
   hints,
   game,
@@ -517,7 +517,7 @@ function Battle({
   });
   const [defender, setDefender] = useState(start.c.defender);
   const theirs = options.filter((o) => o.c.defender === defender);
-  const { match, steppers, counts, setCounts } = useCounts(theirs, DICE, start.c);
+  const { match, steppers, counts, setCounts } = useCounts(theirs, DICE, { ...start.c, assault: 0, skirmish: 0, raid: 0 });
   const [assault, skirmish, raid] = counts;
   const show = useEffectEvent((dice: Dice) => lay?.(dice));
   useEffect(() => show({ assault, skirmish, raid }), [assault, skirmish, raid]);
@@ -531,9 +531,8 @@ function Battle({
             key={d}
             className={d === defender ? "primary" : "quiet"}
             onClick={() => {
-              const o = options.filter((o) => o.c.defender === d).reduce((a, o) => (o.c.skirmish + o.c.raid > a.c.skirmish + a.c.raid ? o : a));
               setDefender(d);
-              setCounts(DICE.map(([, f]) => f(o.c)));
+              setCounts(DICE.map(([, f], k) => Math.min(counts[k], Math.max(...options.filter((o) => o.c.defender === d).map((o) => f(o.c))))));
             }}
           >
             {who(d)}
@@ -542,7 +541,7 @@ function Battle({
       </div>
       {steppers}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
-        {match ? "Battle" : "No such roll"}
+        {match ? "Battle" : assault + skirmish + raid ? "No such roll" : "Pick your dice"}
       </button>
     </div>
   );
