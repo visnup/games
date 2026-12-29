@@ -638,6 +638,8 @@ test("a table can change its settings until someone picks", async ({ browser }) 
   await option(first).click();
   await expect(change(a)).toBeHidden();
   await expect(change(b)).toBeHidden();
+  await a.goto("/-/dashboard");
+  await expect(a.locator(`a[href^="${url}/"]`)).toHaveAttribute("href", `${url}/2`);
 });
 
 test("the home page lists a game's options", async ({ page }) => {

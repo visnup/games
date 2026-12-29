@@ -65,7 +65,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 ## The dashboard
 
-`/-/dashboard?k=` lists every game, with summaries in tabs.
+`/-/dashboard?k=` lists every game that wasn't dropped, with summaries in tabs. The Feedback tab keeps a dropped game's chat.
 
 - Each day's game count shows its change from the same day last week. Today compares with last week up to the same time.
 - Each game saves its `progress` (its act in a campaign, its chapter and the chapter's round) and each seat's `power` whenever a pick changes them.

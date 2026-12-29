@@ -5,12 +5,16 @@ import { query } from "./_generated/server.js";
 import { numberOf } from "./tables.js";
 import { owner } from "./owner.js";
 
-/** The games, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. For the site's owner. */
+/** The games that weren't dropped, newest first, a page at a time, one row each: who sat where, its first and last, how far it got and its people's devices. For the site's owner. */
 export const games = query({
   args: { paginationOpts: paginationOptsValidator, k: v.string() },
   handler: async ({ db }, { paginationOpts, k }) => {
     owner(k);
-    const page = await db.query("games").order("desc").paginate(paginationOpts);
+    const page = await db
+      .query("games")
+      .order("desc")
+      .filter((q) => q.neq(q.field("dropped"), true))
+      .paginate(paginationOpts);
     const rows = await Promise.all(
       page.page.map(async (g) => {
         const seats = await Promise.all(
