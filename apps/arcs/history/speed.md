@@ -16,6 +16,7 @@
   - `plan` played the same 32 playouts twice, for the Rival's answer and for its own gain. Now it plays them once: 5% of `fated`.
   - Playouts listed every Summit offer, and no playout makes one. `outlook` now starts with every proposal spent: 12% of `fated`.
   - The Founder's `expand` copied the game for each move. It took 10% of Hard. Now it counts ships at the move's two ends.
+  - On `next-engine`, `tradeless` leaves a Summit's offers out of every playout. With the new Fates, marking the proposals spent would have dropped Policies and pardons too, so those campaigns still listed them. They now run about 8% faster (30 campaigns, side by side), and all 58 campaigns compared made the same picks.
   - `recall` runs before every task. On `next-engine`, plain loops in it and `shun` take `fated` from 2.51 s to 2.42 s a campaign (four runs of 40 each, side by side), with the same games.
   - Rejected: `node --no-maglev`. Campaign Hard went from 51.3 s to 54.7 s (three runs each, side by side).
 - 2026-12-13, `fated` in every seat took 2.2 s a campaign on one core. 93% was Summit planning: `plan`'s playouts 84% and `judge`'s 18%, overlapping. Each proposal plays out about 61 trades on 4 deals, 244 of its roughly 280 playouts. `heuristic`'s step loop was 12.7% of the time on its own, most of it checking every step's 6-word kind mask. Per-kind lists of steps, merged in step order, replayed 100 campaigns row for row: 190 s to 175 s on one core (8%).

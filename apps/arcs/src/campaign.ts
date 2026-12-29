@@ -867,6 +867,8 @@ export class Campaign extends Game {
   marked: Box[] = [];
   /** The Socialite's Grand Ball, once it's in play: the action cards tucked there, faceup. */
   ball: Card[] | null = null;
+  /** Whether Summits list no trades to propose, for a bot's playouts. Never set in a real game. */
+  tradeless = false;
   /** The Rival Dance Caller gave the initiative, whose lead takes the zero marker. */
   zeroed: number | null = null;
   /** With Dance Caller in play, who has passed since the last lead. */
@@ -4303,6 +4305,7 @@ export class Campaign extends Game {
           if (this.probate[t.seat]) out.push({ kind: "pardon" });
           else if (!this.senior[t.seat] && !t.pardoned?.includes(t.seat)) out.push({ kind: "honor" });
         }
+        if (this.tradeless) return out;
         for (let to = 0; to < n; to++) {
           if (to === t.seat) continue;
           out.push({ kind: "offer", to, deal: null });

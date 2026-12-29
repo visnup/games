@@ -1742,6 +1742,18 @@ test("CO09 Council Privilege: Forgive, then Honor in a later Summit, on their ow
   assert.ok(!forced().includes("honor"));
 });
 
+test("a tradeless Summit lists everything but offers, and copies stay tradeless", () => {
+  const g = start("F25", 2);
+  talk(g, 0);
+  const all = g.decision()!.options;
+  assert.ok(all.some((c) => c.kind === "honor") && all.some((c) => c.kind === "offer"));
+  g.tradeless = true;
+  assert.deepEqual(
+    g.clone().decision()!.options,
+    all.filter((c) => c.kind !== "offer"),
+  );
+});
+
 test("CO10 Institute Policy Regime: the last regime goes back, and the seat's player may place the one for the Policy now", () => {
   const g = start("F25", 2);
   g.govern = ["peace", "war", "escalation"];

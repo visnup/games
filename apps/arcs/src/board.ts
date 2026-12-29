@@ -11,7 +11,7 @@ import { VAULTS_COURT } from "./vaults.ts";
 const named = (c: { id?: unknown; print?: unknown }) => `${c.id} ${c.print}`;
 const OWN = new Map([...COURT, ...VAULTS_COURT, WEAPON_CARTEL, ...CAMPAIGN_CARDS.values()].map((c) => [named(c), c]));
 /** What a game is made with, which isn't part of its board. */
-const MADE = ["rng", "log", "policies"];
+const MADE = ["rng", "log", "policies", "tradeless"];
 
 type Saved = null | boolean | number | string | { a: Saved[] } | { o: Record<string, Saved> } | { r: number } | { hole: 1 } | { undefined: 1 };
 

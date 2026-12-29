@@ -1,5 +1,5 @@
 import { ACTIONS, AMBITIONS, type Ambition, type Card } from "./cards.ts";
-import { type Campaign, type Deal, PROPOSALS, proposal } from "./campaign.ts";
+import { type Campaign, type Deal, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { dealtIn } from "./fates.ts";
@@ -1272,8 +1272,7 @@ function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], 
   c.rng = mulberry32(seed);
   const me = (bot ??= fated(PLAYER));
   c.policies = c.policies.map(() => me);
-  // playouts never propose; past the limit the engine lists no offers, nor waltzes, Policies and pardons
-  if (!c.halls && !c.ball) c.stack = c.stack.map((t) => (t.t === "talks" ? { ...t, made: t.made.map(() => PROPOSALS) } : t));
+  c.tradeless = true;
   try {
     const d = c.decision();
     if (i !== null) c.apply(d!.options[i]);
