@@ -53,16 +53,17 @@ export function Canvas({
   const refit = useEffectEvent(fit);
   useLayoutEffect(() => refit(), [width, height]);
   useEffect(() => {
-    // iOS resizes the height as its toolbar shows and hides while you scroll
-    let w = innerWidth;
-    const resize = () => {
-      if (innerWidth === w) return;
-      w = innerWidth;
+    // only the width: iOS resizes the height as its toolbar shows and hides while you scroll
+    const box = frame?.current ?? ref.current!;
+    let w = box.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.offsetWidth === w) return;
+      w = box.offsetWidth;
       refit();
-    };
-    addEventListener("resize", resize);
-    return () => removeEventListener("resize", resize);
-  }, []);
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [frame]);
 
   const change = (to: (v: View) => View) => {
     const { cx, cy } = area(ref.current!.getBoundingClientRect());

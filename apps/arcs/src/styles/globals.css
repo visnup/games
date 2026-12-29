@@ -319,6 +319,6 @@ svg .animate-pulse {
   }
 
   @media (min-width: 900px) {
-    left: calc(50% + 1.25rem);
+    left: calc(50% + 10rem * var(--left-room, 1) - 8.75rem * var(--right-room, 1));
   }
 }

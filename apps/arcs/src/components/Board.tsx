@@ -164,6 +164,88 @@ const useMedia = (query: string) =>
     () => false,
   );
 
+/** How large `column` is drawn, as this browser remembers under `key`. It stops at the window's height, so growing never makes it scroll. `room` is the width to leave it: it doesn't change with the column's height, which would move the map. `steps` make it smaller or bigger. */
+function useSize(key: string, column: React.RefObject<HTMLElement | null>, seat: number) {
+  const [picked, setPicked] = useState(() => Number(typeof window !== "undefined" && localStorage.getItem(key)) || 1);
+  const [most, setMost] = useState({ high: 1, wide: 1 });
+  useLayoutEffect(() => {
+    const el = column.current!;
+    const measure = () => {
+      const { rowGap, paddingTop } = getComputedStyle(el);
+      const children = [...el.children] as HTMLElement[];
+      // the log can shrink to its min-height
+      const need = children.reduce((t, e) => t + Math.min(e.offsetHeight, parseFloat(getComputedStyle(e).minHeight) || Infinity), 2 * parseFloat(paddingTop) + (children.length - 1) * parseFloat(rowGap));
+      setMost({ high: Math.max(1, (innerHeight - 16) / need), wide: Math.min(2, Math.max(1, innerWidth / 1067)) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const e of [document.documentElement, ...el.children]) observer.observe(e);
+    addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      removeEventListener("resize", measure);
+    };
+  }, [column, seat]);
+  const room = Math.min(picked, most.wide);
+  const size = Math.min(room, most.high);
+  const pick = (to: number) => () => {
+    const next = Math.round(Math.max(1, to) * 10) / 10;
+    localStorage.setItem(key, String(next));
+    setPicked(next);
+  };
+  return { size, room, steps: { less: size > 1 ? pick(size - 0.1) : undefined, more: size < Math.min(most.high, most.wide) ? pick(size + 0.1) : undefined } };
+}
+
+/** A bare − and +, or + over − when `stacked`, each faint without its step. Without either, there's nothing. */
+const Steps = ({ less, more, tips, stacked }: { less?: () => void; more?: () => void; tips: [less: string, more: string]; stacked?: boolean }) =>
+  (less || more) && (
+    <div className={`flex shrink-0 ${stacked ? "flex-col-reverse" : ""}`}>
+      {[less, more].map((step, i) => (
+        <button
+          key={i}
+          className="size-5 rounded-sm bg-transparent p-0 text-base leading-none text-white opacity-60 enabled:hover:bg-white/10 enabled:hover:opacity-100 disabled:opacity-20"
+          disabled={!step}
+          onClick={step}
+          aria-label={tips[i]}
+          data-tip={tips[i]}
+        >
+          {"−+"[i]}
+        </button>
+      ))}
+    </div>
+  );
+
+/** A column's `Steps`, shown while the mouse is over the column. */
+const SIZER = "pointer-events-auto absolute hidden opacity-0 group-hover/column:opacity-100 has-focus-visible:opacity-100 min-[900px]:[@media(hover:hover)]:block";
+
+/** The right column's `Steps`, level with the left's beside your hand (`spot`). */
+function Beside({ spot, column, size, seat, children }: { spot: React.RefObject<HTMLElement | null>; column: React.RefObject<HTMLElement | null>; size: number; seat: number; children: ReactNode }) {
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    const el = column.current!;
+    const measure = () => {
+      const r = spot.current!.getBoundingClientRect();
+      setTop(r.top + r.height / 2 - el.getBoundingClientRect().top);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const e of [el, ...el.children]) observer.observe(e);
+    el.addEventListener("scroll", measure);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [spot, column, size, seat]);
+  return (
+    <div className={`${SIZER} right-full -translate-y-1/2 pr-2`} style={{ top: `min(${top}px, 100% - 1.25rem)` }}>
+      {children}
+    </div>
+  );
+}
+
+/** How much larger than its own px `e` is drawn, in a column that's sized up. */
+const sized = (e: HTMLElement) => e.getBoundingClientRect().width / e.offsetWidth;
+
 /** Orders chapters across a campaign's Acts. */
 const chapterOf = (g: Game) => (g instanceof Campaign ? g.era : 0) * 100 + g.chapter;
 const keyOf = (p: Pick) => p.act * 100 + p.chapter;
@@ -176,7 +258,7 @@ const same = (a: Pick, b: Pick) =>
 
 /** The width and place across the map that the decision and feedback boxes share. */
 const MIDDLE =
-  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+1.25rem)]";
+  "left-1/2 w-[calc(24rem-10px)] max-w-[calc(100vw-1rem)] -translate-x-1/2 min-[640px]:max-[900px]:left-[calc(50%+10.25rem)] min-[640px]:max-[900px]:max-w-[calc(100vw-21.5rem)] min-[900px]:left-[calc(50%+10rem*var(--left-room)-8.75rem*var(--right-room))]";
 
 type Props = { game: Saved; me?: Id<"players">; onNewGame?: () => void; at?: number; pace?: Speed };
 
@@ -460,6 +542,9 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const waiting = held !== undefined ? who(held) : decision ? who(decision.seat) : "…";
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLElement>(null);
+  const [leftColumn, rightColumn, handSpot] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const boards = useSize("leftSize", leftColumn, seat);
+  const others = useSize("rightSize", rightColumn, seat);
   const lying = !rolling && laid?.n === at && viewing === null && (mine ? picking.to === null && (picking.at ?? onward(mine)) === laid.at : at < end);
   const stays = useMemo(() => rolling && resting(rerun(people, saved.log.slice(0, at + 1), earlier)), [rolling, people, saved.log, at, earlier]);
   const landed = !rolling && viewing === null && resting(replayed);
@@ -504,8 +589,8 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   };
   return (
     <div
-      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[20rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_17.5rem]"
-      style={seat >= 0 ? { ["--accent" as string]: SEATS[seat] } : undefined}
+      className="mx-auto grid max-w-[max(56rem,calc(42rem+150svh))] grid-cols-[minmax(0,1fr)] gap-3 p-2 min-[640px]:grid-cols-[20rem_minmax(0,1fr)] min-[640px]:gap-2 min-[900px]:grid-cols-[minmax(0,1fr)_calc(17.5rem*var(--right-room))]"
+      style={{ ["--accent" as string]: SEATS[seat], ["--left" as string]: boards.size, ["--left-room" as string]: boards.room, ["--right" as string]: others.size, ["--right-room" as string]: others.room }}
     >
       {me && (
         <Head>
@@ -513,11 +598,19 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         </Head>
       )}
       <Tip kit={game instanceof Campaign && game.kit} />
-      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="relative flex flex-col gap-3 min-[640px]:max-[900px]:contents min-[900px]:pointer-events-none min-[900px]:gap-2 min-[900px]:sticky min-[900px]:top-2 min-[900px]:grid min-[900px]:h-[calc(100svh-1rem)] min-[900px]:grid-cols-[calc(20rem*var(--left-room))_minmax(0,1fr)]">
         {/* wider than its grid column: played cards overlap the map. iOS won't scroll a box with pointer-events: none, even from its children */}
-        <div className="relative z-10 flex flex-col gap-2 min-[640px]:w-90 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc(100svh-1rem)] min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto">
+        <div
+          ref={leftColumn}
+          className="group/column relative z-10 flex flex-col gap-2 min-[640px]:w-90 min-[640px]:pointer-events-none min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-1 min-[900px]:h-[calc((100svh-1rem)/var(--left))] min-[900px]:origin-top-left min-[900px]:scale-(--left) min-[900px]:overflow-y-auto min-[900px]:pointer-coarse:pointer-events-auto"
+        >
           <Seats {...seats} take={seat < 0 && me && !game.over ? (s) => take({ game: saved._id, player: me, seat: s }) : undefined} only={seat >= 0 ? "others" : undefined} />
-          {hand && <div className="glass pointer-events-auto mt-auto -mb-1 min-[640px]:w-70 min-[640px]:pb-1">{hand}</div>}
+          <div ref={handSpot} className={`relative mt-auto min-[640px]:w-70 ${hand ? "-mb-1" : "pt-10 max-[900px]:hidden"}`}>
+            {hand && <div className="glass pointer-events-auto min-[640px]:pb-1">{hand}</div>}
+            <div className={`${SIZER} top-1/2 left-full origin-left -translate-y-1/2 scale-[calc(1/var(--left))] pl-2`}>
+              <Steps stacked {...boards.steps} tips={["Smaller boards and hand", "Bigger boards and hand"]} />
+            </div>
+          </div>
           {seat >= 0 && <Seats {...seats} only="you" />}
         </div>
         {/* on a phone, the map takes a square under the seats, at most most of the screen's height */}
@@ -728,12 +821,20 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         />
       )}
       <div
-        className={`glass flex flex-col gap-3 min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-2 min-[640px]:max-[900px]:w-70 min-[900px]:sticky min-[900px]:top-2 min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc(100svh-1rem)] min-[900px]:self-start" : "min-[900px]:h-[calc(100svh-1rem)]"}`}
+        className={`group/column min-[640px]:max-[900px]:relative min-[640px]:max-[900px]:z-10 min-[640px]:max-[900px]:col-start-1 min-[640px]:max-[900px]:row-start-2 min-[640px]:max-[900px]:w-70 min-[900px]:sticky min-[900px]:top-2 min-[900px]:h-[calc(100svh-1rem)] ${logFolded ? "min-[900px]:pointer-events-none" : ""}`}
       >
-        <Ambitions game={game} you={seat} />
-        {game instanceof Campaign && <Empire game={game} who={who} />}
-        <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} />
-        {log}
+        <div
+          ref={rightColumn}
+          className={`glass pointer-events-auto flex flex-col gap-3 min-[900px]:w-70 min-[900px]:origin-top-left min-[900px]:scale-(--right) min-[900px]:overflow-y-auto ${logFolded ? "min-[900px]:max-h-[calc((100svh-1rem)/var(--right))]" : "min-[900px]:h-[calc((100svh-1rem)/var(--right))]"}`}
+        >
+          <Ambitions game={game} you={seat} />
+          {game instanceof Campaign && <Empire game={game} who={who} />}
+          <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} />
+          {log}
+        </div>
+        <Beside spot={handSpot} column={leftColumn} size={boards.size} seat={seat}>
+          <Steps stacked {...others.steps} tips={["Smaller Court and log", "Bigger Court and log"]} />
+        </Beside>
       </div>
     </div>
   );
@@ -1844,7 +1945,7 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
       return;
     }
     const to = face.current.getBoundingClientRect();
-    const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2];
+    const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2].map((v) => v / sized(face.current!));
     face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350, easing: "ease-out" });
   });
   const here = !!x;
@@ -2279,7 +2380,7 @@ function Court({ game, decision, choose, were }: { game: Game; decision: Decisio
       const [a, from] = [were[endOf(e)], were[endOf(card)]];
       if (!a || !from) continue;
       const [b, to] = [spotOf(e).getBoundingClientRect(), card.getBoundingClientRect()];
-      const [dx, dy] = [a.x - from.x - b.x + to.x, a.y - from.bottom - b.y + to.bottom];
+      const [dx, dy] = [a.x - from.x - b.x + to.x, a.y - from.bottom - b.y + to.bottom].map((v) => v / sized(e));
       if (Math.hypot(dx, dy) > 1) e.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration: 350, easing: "ease-in-out" });
     }
   }, [were]);
@@ -2330,23 +2431,11 @@ function Court({ game, decision, choose, were }: { game: Game; decision: Decisio
           )}
           {game.trove && <Rules trove={game.trove} />}
         </h2>
-        <div className="flex shrink-0">
-          {[
-            { sign: "−", n: columns + 1, tip: "Smaller Court cards, more in a row" },
-            { sign: "+", n: columns - 1, tip: "Bigger Court cards, fewer in a row" },
-          ].map(({ sign, n, tip }) => (
-            <button
-              key={sign}
-              className="size-5 rounded-sm bg-transparent p-0 text-base leading-none text-white opacity-60 enabled:hover:bg-white/10 enabled:hover:opacity-100 disabled:opacity-20"
-              disabled={n < 2 || n > most}
-              onClick={() => wrapAt(n)}
-              aria-label={tip}
-              data-tip={tip}
-            >
-              {sign}
-            </button>
-          ))}
-        </div>
+        <Steps
+          less={columns < most ? () => wrapAt(columns + 1) : undefined}
+          more={columns > 2 ? () => wrapAt(columns - 1) : undefined}
+          tips={["Smaller Court cards, more in a row", "Bigger Court cards, fewer in a row"]}
+        />
       </div>
       {discards && (
         <ul aria-label="Court discard pile" className="m-0 mb-2 flex list-none p-0">
@@ -2528,7 +2617,7 @@ function Hand({ n, seat, cards, decision, choose, were }: { n: number; seat: num
   useLayoutEffect(() => {
     if (!were) return;
     for (const e of row.current!.querySelectorAll<HTMLElement>("[data-in-hand]")) {
-      const dx = were[e.dataset.inHand!] - e.getBoundingClientRect().x;
+      const dx = (were[e.dataset.inHand!] - e.getBoundingClientRect().x) / sized(e);
       if (Math.abs(dx) > 1) e.animate({ transform: [`translateX(${dx}px)`, "none"] }, { duration: 350, easing: "ease-out" });
     }
   }, [were]);
