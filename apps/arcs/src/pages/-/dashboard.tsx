@@ -9,6 +9,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
+import { Kind, kind as lored, length } from "../../components/Kind";
 import { LEVELS, SEAT_NAMES, SEATS } from "../../components/seats";
 import { useSky } from "../../components/Sky";
 import { actName } from "../../describe.ts";
@@ -43,7 +44,6 @@ function Day({ day, children }: { day: string; children: React.ReactNode }) {
 const useKey = () => String(useRouter().query.k ?? "");
 /** A small button, for the lists' actions. */
 const Action = ({ className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={`px-2 py-0.5 text-xs ${className}`} {...props} />;
-const span = (ms: number) => (ms < 3600e3 ? `${Math.round(ms / 60e3)} min` : `${(ms / 3600e3).toFixed(1)} h`);
 
 type Row = FunctionReturnType<typeof api.usage.games>["page"][number];
 type Failure = FunctionReturnType<typeof api.errors.list>[number];
@@ -74,8 +74,7 @@ const weekly = (games: Row[], t: number, now: number, all: boolean) => {
   return before ? count(start, at(1, start)) / before - 1 : undefined;
 };
 const kind = (g: Row) => (g.campaign ? "Campaign" : g.leaders ? "Leaders & Lore" : "Base");
-/** A Leaders & Lore game's kind with its lore cards each, like "Leaders & 3 Lore". */
-const lored = (g: Row) => (g.lores > 1 ? `Leaders & ${g.lores} Lore` : kind(g));
+/** What a game was set to play with, by type, to count. */
 const extras = (g: Row) => [
   ...(g.artifacts ? ["new leaders"] : []),
   ...(g.vaults ? ["new Court"] : []),
@@ -450,7 +449,7 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
             columns={["games", "of their kind", "finished"]}
             rows={[
               ...Map.groupBy(
-                games.filter((g) => !g.idle).flatMap((g) => [...(g.lores ? [lored(g)] : []), ...extras(g).map((x) => `${kind(g)}, ${x}`)].map((k) => [k, g] as const)),
+                games.filter((g) => !g.idle).flatMap((g) => [...(g.leaders ? [lored(g)] : []), ...extras(g).map((x) => `${kind(g)}, ${x}`)].map((k) => [k, g] as const)),
                 ([k]) => k,
               ),
             ]
@@ -590,6 +589,16 @@ function Summary({ day, games, now, most, change }: { day: string; games: Row[];
       <th>
         <Chart
           plot={segments(
+            games.map((g) => (g.progress ? (g.campaign ? actName(g.progress.act!) : `ch ${g.progress.chapter}`) : "unknown")),
+            ["ch 1", "ch 2", "ch 3", "ch 4", "ch 5", "ch 6", ...[1, 2, 3].map(actName), "unknown"],
+            "reached",
+            most,
+          )}
+        />
+      </th>
+      <th>
+        <Chart
+          plot={segments(
             games.map((g) => `${people(g)} of ${g.seats.length}`),
             ["1 of 2", "1 of 3", "1 of 4", "1 of 5", "2 of 2", "2 of 3", "2 of 4", "2 of 5", "3 of 3", "3 of 4", "3 of 5", "4 of 4", "4 of 5", "5 of 5"],
             "people",
@@ -599,16 +608,6 @@ function Summary({ day, games, now, most, change }: { day: string; games: Row[];
       </th>
       <th>
         <Chart plot={histogram(games.map(minutes), [0, 120], "min")} />
-      </th>
-      <th>
-        <Chart
-          plot={segments(
-            games.map((g) => (g.progress ? (g.campaign ? actName(g.progress.act!) : `ch ${g.progress.chapter}`) : "unknown")),
-            ["ch 1", "ch 2", "ch 3", "ch 4", "ch 5", "ch 6", ...[1, 2, 3].map(actName), "unknown"],
-            "reached",
-            most,
-          )}
-        />
       </th>
       <th>
         <Chart
@@ -934,9 +933,9 @@ export default function Dashboard() {
                     <th className="w-px text-right!">Started</th>
                     <th>Table</th>
                     <th>Game</th>
+                    <th>Reached</th>
                     <th>Seats</th>
                     <th className="text-right!">Lasted</th>
-                    <th>Reached</th>
                     <th>Result</th>
                   </tr>
                 </thead>
@@ -952,10 +951,12 @@ export default function Dashboard() {
                             <Link href={`/${g.table}/${g.n}`}>{g.table}</Link>
                             {g.n > 1 && <span className="opacity-60"> #{g.n}</span>}
                           </td>
-                          <td>{[lored(g), ...extras(g)].join(", ")}</td>
-                          <td>{seated(g)}</td>
-                          <td className="text-right whitespace-nowrap tabular-nums">{g.last ? span(g.last - g.created) : "—"}</td>
+                          <td>
+                            <Kind game={g} />
+                          </td>
                           <td className="whitespace-nowrap">{reached(g)}</td>
+                          <td>{seated(g)}</td>
+                          <td className="text-right whitespace-nowrap tabular-nums">{length(g.time) || "—"}</td>
                           <td>
                             {result(g, gone)}
                             {margin(g) !== undefined && (

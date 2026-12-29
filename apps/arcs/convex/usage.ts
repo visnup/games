@@ -29,24 +29,14 @@ export const games = query({
           .withIndex("byGame", (q) => q.eq("game", g._id))
           .collect();
         return {
+          ...summary(g),
           id: g._id,
           table: g.table,
           n: await numberOf(db, g),
           created: g._creationTime,
           last: g.last ?? null,
           seats,
-          campaign: !!g.campaign,
-          leaders: !!g.leaders,
-          lores: g.leaders ? (g.lores ?? 1) : 0,
-          kit: !!g.kit,
-          halls: !!g.halls,
-          vaults: !!g.vaults,
-          artifacts: !!g.artifacts,
-          politics: g.politics ?? null,
-          feature: g.feature ?? null,
           idle: !!g.idle,
-          winner: g.winner,
-          progress: g.progress,
           power: g.power,
           devices: devices.map(({ seat, width, height, coarse, input, browser, reviewed }) => ({ seat, width, height, coarse, input, browser, reviewed })),
         };

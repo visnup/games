@@ -8,11 +8,10 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { Kind, length } from "../components/Kind";
 import { Share } from "../components/Share";
 import { LEVELS } from "../components/seats";
 import { actName } from "../describe.ts";
-import { FEATURES } from "../features.ts";
-import { POLITICS } from "../politics.ts";
 import { forget, snapshot, subscribe, visits } from "../tables.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
@@ -20,28 +19,9 @@ import { useSky } from "../components/Sky";
 type About = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
 type Table = Omit<About, "table" | "finished" | "games">;
 
-/** A length of `ms` in its two largest units: "42m", "1h 5m" or "2d 3h". */
-function length(ms: number) {
-  const m = Math.round(ms / 60e3);
-  if (!(m > 0)) return "";
-  const [d, h] = [Math.floor(m / 1440), Math.floor(m / 60) % 24];
-  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
-}
-
-/** What a game was set to play with beyond its kind, like "New leaders" or "Bloody Politics". */
-const extras = ({ kit, halls, vaults, artifacts, politics, feature, card }: Table) => [
-  ...(card ? [card.replace(/^\d Player /, "")] : []),
-  ...(vaults ? ["New Court deck"] : []),
-  ...(artifacts ? ["New leaders"] : []),
-  ...(politics ? [POLITICS.find((x) => x.id === politics)?.name ?? "Random Politics"] : []),
-  ...(feature ? [FEATURES.find((x) => x.id === feature)?.name ?? "Random Reach Feature"] : []),
-  ...(kit ? ["Kit One"] : []),
-  ...(halls ? ["Beyond the Reach & Halls of Power"] : []),
-];
-
-/** A table's columns as its player `me` sees it: "Leaders & Lore", "3p vs Hard", "Chapter 2", or "Campaign", "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
+/** A table's columns as its player `me` sees it: "3p vs Hard", "Chapter 2", or "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
 function summary(table: Table, me: string | null) {
-  const { campaign, leaders, lores = 1, seats, progress, winner, turn, time } = table;
+  const { seats, progress, winner, turn, time } = table;
   const seated = seats.filter((s) => s.id);
   // a table joined under an id this browser has since lost: its only person is you
   const you = seated.find((s) => s.id === me) ?? (seated.length === 1 ? seated[0] : undefined);
@@ -56,8 +36,7 @@ function summary(table: Table, me: string | null) {
   // a game against only bots always waits on you
   const yours = people.length > 0 && winner === undefined && !!you && turn !== undefined && seats[turn] === you;
   return {
-    kind: campaign ? "Campaign" : leaders ? (lores > 1 ? `Leaders & ${lores} Lore` : "Leaders & Lore") : "Base",
-    options: extras(table),
+    game: table,
     company: `${seats.length}p ${company}`,
     standing: yours ? "Your turn" : standing,
     yours,
@@ -70,7 +49,7 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
   const [chats, see] = useChats(rows.flatMap((r) => r.places ?? []));
   return (
     <ul className="m-0 animate-[fade_0.2s] list-none divide-y divide-white/10 p-0 text-left text-xs">
-      {rows.map(({ table, at, kind, options, company, standing, yours, time, places }) => {
+      {rows.map(({ table, at, game, company, standing, yours, time, places }) => {
         const here = chats.filter((c) => places?.some((p) => p.game === c.place.game));
         const last = here.at(-1);
         return (
@@ -81,14 +60,7 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
                 <span className="opacity-75">{company}</span>
               </span>
               <span className={`text-right ${yours ? "font-semibold" : "opacity-75"}`}>{standing}</span>
-              <span className="-mx-1.5 flex flex-wrap items-baseline gap-1">
-                <span className="px-1.5 opacity-75">{kind}</span>
-                {options?.map((o) => (
-                  <span key={o} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-2xs text-white/75">
-                    {o}
-                  </span>
-                ))}
-              </span>
+              {game ? <Kind game={game} /> : <span />}
               <span className="text-right whitespace-nowrap opacity-50">{[time, new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })].filter(Boolean).join(" · ")}</span>
             </Link>
             {remove && (
