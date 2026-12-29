@@ -404,7 +404,7 @@ function Seats({ games }: { games: Row[] }) {
 // observable10's first three, as the day rows' kind bars show them
 const COLORS: Record<string, string> = { Base: "#4269d0", "Leaders & Lore": "#efb118", Campaign: "#ff725c" };
 
-const TABS = { games: "Games", progress: "Progress", bots: "Bots", devices: "Devices", errors: "Errors", feedback: "Feedback" };
+const TABS = { games: "Games", errors: "Errors", feedback: "Feedback", progress: "Progress", bots: "Bots", devices: "Devices" };
 type Tab = keyof typeof TABS;
 
 /** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
@@ -858,7 +858,6 @@ function Dashboard({ who }: { who: string }) {
   const convex = useConvex();
   const router = useRouter();
   const [games, setGames] = useState<Row[]>();
-  useSky();
   const [cursor, setCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<"CanLoadMore" | "LoadingMore" | "Exhausted">("LoadingMore");
   const loadMore = useCallback(
@@ -984,13 +983,13 @@ function Dashboard({ who }: { who: string }) {
 export default function Owned() {
   const who = useSyncExternalStore(subscribe, key, () => null);
   const mine = useQuery(api.owner.mine, who ? { key: who } : "skip");
+  useSky();
   if (!who || mine === undefined) return null;
   if (mine) return <Dashboard key={who} who={who} />;
   return (
     <main className="grid min-h-dvh place-items-center p-4">
-      <section className="panel p-6 text-center">
-        <p className="m-0">This page is for the site&apos;s owner.</p>
-        <Passkey account={null} />
+      <section className="panel px-6 pb-6">
+        <Passkey account={null} ask="This page is for the site's owner." />
       </section>
     </main>
   );

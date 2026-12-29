@@ -153,23 +153,4 @@ export default defineSchema({
     /** When the owner marked it as needing no reply. A later message needs one again. */
     resolved: v.optional(v.number()),
   }).index("byGame", ["game"]),
-  // TODO: drop once `chats:migrate` has run on production.
-  feedback: defineTable({
-    text: v.string(),
-    rating: v.optional(v.union(v.literal("up"), v.literal("down"))),
-    game: v.optional(v.id("games")),
-    seat: v.optional(v.number()),
-    pick: v.optional(v.number()),
-    url: v.string(),
-    /** The sender's browser, a random id it keeps in localStorage, so a reply finds them on any page. */
-    from: v.optional(v.string()),
-    reply: v.optional(v.string()),
-    replied: v.optional(v.number()),
-    /** When an answer replaced `text`. */
-    sent: v.optional(v.number()),
-    /** Earlier words and their replies, oldest first. Answering a reply moves both here. */
-    thread: v.optional(v.array(v.object({ text: v.string(), sent: v.optional(v.number()), reply: v.string(), replied: v.number() }))),
-    /** When the sender dismissed the reply. */
-    seen: v.optional(v.number()),
-  }).index("byFrom", ["from"]),
 });

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test as base } from "@playwright/test"
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
+import { randomTable } from "kit/words.ts";
 import { Campaign } from "../campaign.ts";
 import type { takeOver } from "../frozen.ts";
 import { type Decision, type Game, mulberry32 } from "../game.ts";
@@ -29,6 +30,8 @@ const test = base.extend<object, { chapters: Map<string, Start> }>({
   ],
 });
 
+const testTable = () => `test-${randomTable()}`;
+
 /** Your board in a game. The lobby says "you" too. */
 const yourBoard = (page: Page) => page.locator("section.seat").getByText("you", { exact: true });
 
@@ -40,7 +43,7 @@ const speed = (page: Page, step: string) =>
   }, step);
 
 test("starts a game against two bots", async ({ page }) => {
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(yourBoard(page)).toBeVisible();
   await expect(page.locator("section.seat").filter({ hasText: "Medium" })).toHaveCount(2);
@@ -51,7 +54,7 @@ test("an unsupported browser says so, and one from 2023 plays", async ({ browser
   const without = async (names: [object: string, name: string][]) => {
     const page = await browser.newPage();
     await page.addInitScript((names) => names.forEach(([object, name]) => Reflect.deleteProperty(object === "Map" ? Map : object === "Object" ? Object : object === "Set" ? Set.prototype : Array.prototype, name)), names);
-    await page.goto(`/${randomUUID()}`);
+    await page.goto(`/${testTable()}`);
     return page;
   };
   const unsupported = await without([["Array", "toSorted"]]);
@@ -69,7 +72,7 @@ test("an unsupported browser says so, and one from 2023 plays", async ({ browser
 });
 
 test("a reload keeps your seat", async ({ page }) => {
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(yourBoard(page)).toBeVisible();
   await page.reload();
@@ -78,7 +81,7 @@ test("a reload keeps your seat", async ({ page }) => {
 
 test("a table can turn hints off", async ({ page }) => {
   for (const hints of [true, false]) {
-    await page.goto(`/${randomUUID()}`);
+    await page.goto(`/${testTable()}`);
     await page.getByLabel("Hints").setChecked(hints);
     await page.getByRole("button", { name: "Start 3-player game" }).click();
     await expect(page.locator("[data-decision]")).toBeVisible();
@@ -266,7 +269,7 @@ test("others' cards, builds and secured cards move, and none do with motion redu
 
 test("seizing waits behind an option", async ({ page }) => {
   test.setTimeout(10e3);
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   const box = page.locator("[data-decision]");
   const seize = box.getByRole("button", { name: "Seize the initiative…" });
@@ -281,7 +284,7 @@ test("seizing waits behind an option", async ({ page }) => {
 
 test("a double-clicked undo shows no error", async ({ page }) => {
   test.setTimeout(10e3);
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   const decision = page.locator("[data-decision]");
   const seize = decision.getByRole("button", { name: "Seize the initiative…" });
@@ -301,7 +304,7 @@ test("a double-clicked undo shows no error", async ({ page }) => {
 
 test("a viewed pick that's taken back gives way to the board", async ({ page }) => {
   test.setTimeout(10e3);
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   const seize = page.locator("[data-decision]").getByRole("button", { name: "Seize the initiative…" });
   const undo = page.getByTitle("Take back your last pick");
@@ -340,7 +343,7 @@ test("plays a last chapter against Hard, then starts a new game", async ({ page 
 
 test("plays a campaign's first chapter", async ({ page }) => {
   test.setTimeout(15e3);
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByLabel("The Blighted Reach").check();
   await page.getByRole("button", { name: "Start 3-player game" }).click();
   await expect(page.getByText("Act I", { exact: true }).first()).toBeVisible();
@@ -422,7 +425,7 @@ async function search(there: There, players: number, campaign?: boolean, engine?
 /** Seats `page`, and then `other`, at a game played for everyone until `there`. */
 async function startAt(page: Page, { bots, campaign, other, held, engine }: { bots: ("default" | "hard")[]; campaign?: boolean; other?: Page; held?: number; engine?: string }, there: Start | There) {
   const { seed, picks } = typeof there === "function" ? await search(there, bots.length + (other ? 2 : 1), campaign, engine) : there;
-  const table = randomUUID();
+  const table = testTable();
   // the last to arrive takes the first seat
   for (const p of other ? [other, page] : [page]) {
     await p.goto(`/${table}`);
@@ -559,7 +562,7 @@ test("a Summit proposal takes more than one thing from each side", async ({ page
 });
 
 test("two people at one table each see the game", async ({ browser }) => {
-  const table = randomUUID();
+  const table = testTable();
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(`/${table}`);
   await b.goto(`/${table}`);
@@ -571,7 +574,7 @@ test("two people at one table each see the game", async ({ browser }) => {
 
 test("everyone at a table shares its settings", async ({ browser }) => {
   test.setTimeout(15e3);
-  const url = `/${randomUUID()}`;
+  const url = `/${testTable()}`;
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
   await a.getByRole("group", { name: "Bot level" }).first().getByRole("button", { name: "Hard" }).click();
@@ -605,7 +608,7 @@ test("everyone at a table shares its settings", async ({ browser }) => {
 
 test("a table can change its settings until someone picks", async ({ browser }) => {
   test.setTimeout(25e3);
-  const url = `/${randomUUID()}`;
+  const url = `/${testTable()}`;
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
   await a.getByLabel("Leaders & Lore").selectOption("New");
@@ -637,7 +640,7 @@ test("a table can change its settings until someone picks", async ({ browser }) 
 });
 
 test("a new table starts with the last one's settings", async ({ page }) => {
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByRole("button", { name: "Remove bot" }).first().click();
   await page.getByRole("button", { name: "Start 2-player game" }).click();
@@ -650,7 +653,7 @@ test("a new table starts with the last one's settings", async ({ page }) => {
 });
 
 test("an archived table waits in its own list, and a visit brings it back", async ({ page }) => {
-  const table = randomUUID();
+  const table = testTable();
   const row = page.getByRole("link", { name: table });
   const list = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto(`/${table}`);
@@ -676,7 +679,7 @@ test("an archived table waits in its own list, and a visit brings it back", asyn
 // TODO: drop with `accounts:move`
 test("a browser's tables from before accounts move to its account", async ({ page }) => {
   test.setTimeout(8e3);
-  const [listed, removed, lost] = [randomUUID(), randomUUID(), randomUUID()];
+  const [listed, removed, lost] = [testTable(), testTable(), testTable()];
   for (const table of [listed, removed, lost]) {
     await page.goto(`/${table}`);
     await page.getByRole("button", { name: "Start 3-player game" }).click();
@@ -708,7 +711,7 @@ test("a browser's tables from before accounts move to its account", async ({ pag
 test("a passkey brings your tables and name to another browser, and signing out takes them back", async ({ page: a, browser }) => {
   test.setTimeout(10e3);
   const b = await (await browser.newContext()).newPage();
-  const [first, second] = [randomUUID(), randomUUID()];
+  const [first, second] = [testTable(), testTable()];
   const row = (page: Page, table: string) => page.getByRole("link", { name: table });
   const device = async (page: Page) => {
     const client = await page.context().newCDPSession(page);
@@ -731,7 +734,7 @@ test("a passkey brings your tables and name to another browser, and signing out 
   }
   await a.getByRole("button", { name: "Save your tables with a passkey" }).click();
   await expect(a.getByText("saved with your passkey")).toBeVisible();
-  await a.goto(`/${randomUUID()}`);
+  await a.goto(`/${testTable()}`);
   await a.getByPlaceholder("Player").fill("Bea");
   await expect.poll(async () => (await da.client.send("WebAuthn.getCredentials", { authenticatorId: da.authenticatorId })).credentials[0].userName).toBe("Bea");
   await a.goto("/");
@@ -762,7 +765,7 @@ test("a passkey brings your tables and name to another browser, and signing out 
 });
 
 test("the home page lists a game's options", async ({ page }) => {
-  const [base, campaign] = [randomUUID(), randomUUID()];
+  const [base, campaign] = [testTable(), testTable()];
   await page.goto(`/${base}`);
   await page.getByLabel("Court deck").selectOption("New");
   await page.getByLabel("Leaders & Lore").selectOption("New");
@@ -785,14 +788,14 @@ test("the home page lists a game's options", async ({ page }) => {
 });
 
 test("the new Court deck deals its own cards", async ({ page }) => {
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByLabel("Court deck").selectOption("New");
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.locator('img[src^="/kit/KC"]')).toHaveCount(4);
 });
 
 test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) => {
-  await page.goto(`/${randomUUID()}`);
+  await page.goto(`/${testTable()}`);
   await page.getByLabel("Leaders & Lore").selectOption("New");
   await page.getByRole("button", { name: /^Start/ }).click();
   await page
@@ -808,7 +811,7 @@ test("the new Leaders & Lore deals an artifact and 2 leaders", async ({ page }) 
 
 test("people take the bots' seats, and a sixth waits for one", async ({ browser }) => {
   test.setTimeout(10e3);
-  const url = `/${randomUUID()}`;
+  const url = `/${testTable()}`;
   const [first, ...rest] = await Promise.all(Array.from({ length: 6 }, async () => (await browser.newContext()).newPage()));
   await first.goto(url);
   const bots = first.getByRole("button", { name: "Remove bot" });
@@ -824,7 +827,7 @@ test("people take the bots' seats, and a sixth waits for one", async ({ browser 
 });
 
 test("closing a tab leaves the table at once", async ({ browser }) => {
-  const url = `/${randomUUID()}`;
+  const url = `/${testTable()}`;
   // browser.newPage()'s close would end its whole context before the page unloads
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   await a.goto(url);
@@ -837,7 +840,7 @@ test("closing a tab leaves the table at once", async ({ browser }) => {
 
 test("a table shares one feedback chat, and a reply badges it", async ({ browser }) => {
   test.setTimeout(20e3);
-  const table = `/${randomUUID()}`;
+  const table = `/${testTable()}`;
   const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
   await a.goto(table);
   await b.goto(table);

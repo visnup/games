@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel.js";
-import { internalMutation, internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
+import { internalQuery, mutation, type MutationCtx, query, type QueryCtx } from "./_generated/server.js";
 import { numberOf, seatOf } from "./tables.js";
 import { owner } from "./owner.js";
 import { message } from "./schema.js";
@@ -101,38 +101,5 @@ export const resolve = mutation({
   handler: async (ctx, { id, resolved, key }) => {
     await owner(ctx, key);
     await ctx.db.patch("chats", id, { resolved: resolved ? Date.now() : undefined });
-  },
-});
-
-// TODO: drop once it has run on production, with the `feedback` table. Copies each piece of feedback into its game's chat, and returns those it couldn't place.
-export const migrate = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const { db } = ctx;
-    const feedback = await db.query("feedback").collect();
-    const lost = [];
-    for (const f of feedback) {
-      // an answer to a reply had no game, and came just before its sender dismissed the reply
-      const to = f.game ? f : feedback.find((o) => o.game && o.from === f.from && o.seen && Math.abs(o.seen - f._creationTime) < 10e3);
-      const g = to?.game && (await db.get("games", to.game));
-      if (!to || !g || to.seat === undefined) {
-        lost.push({ text: f.text, url: f.url });
-        continue;
-      }
-      const messages: Message[] = [...(f.thread ?? []), f].flatMap(({ text, sent, reply, replied }, i) => [
-        ...(text || (i === 0 && f.rating) ? [{ text, seat: to.seat, at: sent ?? f._creationTime + i, pick: f.pick, rating: i === 0 ? f.rating : undefined }] : []),
-        ...(reply ? [{ text: reply, at: replied! }] : []),
-      ]);
-      const c = await chat(ctx, g._id);
-      const old = c?.messages ?? [];
-      const seen = c?.seen ?? g.seats.map(() => 0);
-      const next = {
-        messages: [...old, ...messages.filter((m) => !old.some((o) => o.at === m.at && o.seat === m.seat))].sort((a, b) => a.at - b.at),
-        seen: seen.with(to.seat, Math.max(seen[to.seat], f.seen ?? 0, f._creationTime)),
-      };
-      if (c) await db.patch("chats", c._id, next);
-      else await db.insert("chats", { game: g._id, ...next });
-    }
-    return lost;
   },
 });

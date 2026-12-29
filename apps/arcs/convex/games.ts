@@ -325,9 +325,3 @@ export const nth = query({
     return game ? { ...game, ...(await picksOf(db, game._id)) } : null;
   },
 });
-
-// TODO: drop after 2026-12-28. Pages loaded before 2026-12-21 still ask for it.
-export const names = query({
-  args: { game: v.id("games") },
-  handler: async ({ db }, { game }) => (await db.get("games", game))?.seats.map((s) => ("player" in s ? (s.name ?? null) : null)) ?? [],
-});
