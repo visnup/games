@@ -140,6 +140,85 @@
       no-repeat right 0.75rem center / 0.75rem;
   }
 
+  /* a menu of cards. Firefox shows a plain one */
+  @supports (appearance: base-select) {
+    select.cards {
+      --columns: 2;
+      --width: 11rem;
+
+      @media (width >= 48rem) {
+        &:has(:nth-child(6)) {
+          --columns: 3;
+        }
+
+        &.tall {
+          --columns: 4;
+          --width: 8.5rem;
+        }
+
+        &.tall:has(:nth-child(8)) {
+          --columns: 6;
+        }
+      }
+
+      &,
+      &::picker(select) {
+        appearance: base-select;
+      }
+
+      &::picker-icon,
+      option::checkmark {
+        display: none;
+      }
+
+      &::picker(select) {
+        position-area: block-end span-all;
+        position-try: most-height block-start span-all;
+        max-width: calc(100vw - 1rem);
+        margin: 0.25rem 0.5rem;
+        padding: 0.5rem;
+        border: 1px solid rgb(255 255 255 / 0.2);
+        border-radius: 0.75rem;
+        background: rgb(32 27 61);
+        color: white;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+      }
+
+      &:open::picker(select) {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, var(--width)));
+        gap: 0.25rem;
+      }
+
+      option {
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.375rem;
+        border-radius: 0.5rem;
+        text-align: center;
+
+        &:not(:has(img)) {
+          grid-column: 1 / -1;
+        }
+
+        &:hover,
+        &:focus-visible {
+          background: rgb(255 255 255 / 0.15);
+        }
+
+        &:checked {
+          background: white;
+          color: black;
+        }
+
+        img {
+          width: 100%;
+          border-radius: 0.375rem;
+        }
+      }
+    }
+  }
+
   button.primary {
     background: var(--accent);
     font-weight: 700;
