@@ -2,12 +2,6 @@
 
 ## The base game
 
-- 2026-12-29, campaigns had slowed since 2026-12-15. On one core `fated` went from 1.07 s to 2.40 s a campaign, and campaign Hard from 26.7 s to 44.0 s. `fated` decides 21 times a playout where it decided 16 times, and each decision costs about 1.35 times as much. Three changes to `fated.ts` won part of it back, with every decision the same in 360 campaigns, half with Campaign Kit One: `fated` 2.56 s to 2.1 s, Hard 44.1 s to 38.9 s.
-  - `plan` played the same 32 playouts twice, for the Rival's answer and for its own gain. Now it plays them once: 5% of `fated`.
-  - Playouts listed every Summit offer, and no playout makes one. `outlook` now starts with every proposal spent: 12% of `fated`.
-  - The Founder's `expand` copied the game for each move. It took 10% of Hard. Now it counts ships at the move's two ends.
-  - Left for an engine branch: `recall` runs before every task and takes 3% to 4.5% of both. Most of that is `shun`.
-  - Rejected: `node --no-maglev`. Campaign Hard went from 51.3 s to 54.7 s (three runs each, side by side).
 - 2026-12-04: caching `actions()` lists per task cost 6%, and indexing options by kind cost 15%. V8 scans these short arrays faster than it builds maps.
 - 2026-12-05: a 4-player Hard game took about 23 ms on one core, and a 2-player game 13 ms. Scoring trees was about 60% of that. Compiling the card model's 499 trees too made games slower, 29 ms against 23.
 - 2026-12-06: a 4-player game of Medium alone took 1.18 ms, and a Hard game 27 ms. Scoring was 77% of a Hard game. An online Hard game took 14.7 s, 92% of it in playouts.
@@ -18,6 +12,12 @@
 
 ## The campaign
 
+- 2026-12-29, campaigns had slowed since 2026-12-15. On one core `fated` went from 1.07 s to 2.40 s a campaign, and campaign Hard from 26.7 s to 44.0 s. `fated` decides 21 times a playout where it decided 16 times, and each decision costs about 1.35 times as much. Three changes to `fated.ts` won part of it back, with every decision the same in 360 campaigns, half with Campaign Kit One: `fated` 2.56 s to 2.1 s, Hard 44.1 s to 38.9 s.
+  - `plan` played the same 32 playouts twice, for the Rival's answer and for its own gain. Now it plays them once: 5% of `fated`.
+  - Playouts listed every Summit offer, and no playout makes one. `outlook` now starts with every proposal spent: 12% of `fated`.
+  - The Founder's `expand` copied the game for each move. It took 10% of Hard. Now it counts ships at the move's two ends.
+  - Left for an engine branch: `recall` runs before every task and takes 3% to 4.5% of both. Most of that is `shun`.
+  - Rejected: `node --no-maglev`. Campaign Hard went from 51.3 s to 54.7 s (three runs each, side by side).
 - 2026-12-13, `fated` in every seat took 2.2 s a campaign on one core. 93% was Summit planning: `plan`'s playouts 84% and `judge`'s 18%, overlapping. Each proposal plays out about 61 trades on 4 deals, 244 of its roughly 280 playouts. `heuristic`'s step loop was 12.7% of the time on its own, most of it checking every step's 6-word kind mask. Per-kind lists of steps, merged in step order, replayed 100 campaigns row for row: 190 s to 175 s on one core (8%).
 - 2026-12-13, `plan` screening each trade on 2 deals instead of 4 (2,000 campaigns, `fated` in every seat, 20 cores): 390 s to 267 s. The Magnate's Act I 74% complete to 73%, the Advocate's 30% to 37%, the rest within 3 points. Wins' mean gap to people 5.7 points to 4.9, completion's 21.2 to 20.4, kept Fates' 38.8 to 40.7. Adopted.
 - 2026-12-13, `plan` re-checking its top 3 trades on 8 deals instead of 16, for both the Rival's answer and our gain (2,000 campaigns): 267 s to 258 s. Wins' mean gap to people 4.9 points to 6.1. Too little time for the risk to the Rivals' acceptances. Rejected. The speed pass stopped there: no exact cost left above 6%.

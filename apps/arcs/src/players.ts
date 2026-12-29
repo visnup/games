@@ -61,10 +61,17 @@ const leader = (g: Game, seat: number) => g.players.filter((q) => q.seat !== sea
 const KEEP = ["mobilization", "construction", "administration", "aggression"];
 
 /** The Court card `c` secures and the agents it takes: none with Pragmatic Politics' other card. */
-export function prize(g: Game, c: Of<"secure">) {
+export function prize(g: Game, c: Pick<Of<"secure">, "card" | "instead">) {
   const at = c.instead ?? c.card;
   return at === c.card && at >= 0 ? g.court[at] : g.seated(at < 0 ? g.courtDeck[0] : g.court[at].card);
 }
+
+/** What `seat` gains by taking the Court card `c` takes: its Rivals' agents, and its suit where an ambition wants it. */
+const catches = (g: Game, seat: number, c: Pick<Of<"secure">, "card" | "instead">) => {
+  const { card, agents } = prize(g, c);
+  const rivals = agents.reduce((x, k, o) => x + (o === seat ? 0 : k), 0);
+  return rivals + (card.kind === "guild" && card.suit ? 5 * (want(g, card.suit) - 1) : 0);
+};
 
 /** The artifacts worth stealing, the best first. */
 const LOOT = ["KA10", "KA09", "KA01", "KA04", "KA07", "KA05", "KA06"];
@@ -496,11 +503,11 @@ export const STEPS = {
   },
   /** Secure a Court card: a Guild card of a suit a declared ambition counts first, then the one with the most Rival agents. */
   secure(g, d) {
-    return best(d, "secure", (c) => {
-      const { card, agents } = prize(g, c);
-      const rivals = agents.reduce((x, k, o) => x + (o === d.seat ? 0 : k), 0);
-      return rivals + (card.kind === "guild" && card.suit ? 5 * (want(g, card.suit) - 1) : 0);
-    });
+    return best(d, "secure", (c) => catches(g, d.seat, c));
+  },
+  /** Ransack the card we'd secure. */
+  ransack(g, d) {
+    return best(d, "ransack", (c) => catches(g, d.seat, c));
   },
   /**
    * Tyrant's Authority's Annex: replace a Rival's city we control with ours, a starport only when no
@@ -831,6 +838,7 @@ const PICKS: Record<StepName, Choice["kind"][]> = {
   corrupt: ["spend"],
   spend: ["spend"],
   secure: ["secure"],
+  ransack: ["ransack"],
   annex: ["annex"],
   unearth: ["unearth"],
   city: ["build"],

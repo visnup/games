@@ -3,7 +3,7 @@ import test from "node:test";
 import { Game, mulberry32 } from "./game.ts";
 import { hard } from "./hard.ts";
 import { defaultPolicy, heuristic, idle, picking, sensible } from "./players.ts";
-import { blank, learns, s, turn } from "./test.ts";
+import { blank, court, learns, s, turn } from "./test.ts";
 import type { Choice, Decision } from "./game.ts";
 
 test("a step runs only on decisions with a kind it picks, past 64 kinds", () => {
@@ -35,6 +35,16 @@ test("learned players finish every game, at 2 to 4 players", () => {
       const g = new Game({ players, rng: mulberry32(i), policies: hard }).run();
       assert.ok(g.over && g.winner !== null);
     }
+});
+
+test("the default ransacks the card with the most Rival agents, or of a suit a declared ambition wants", () => {
+  const g = blank();
+  g.court[0] = { card: court("BC05"), agents: [2, 1, 0] };
+  g.court[1] = { card: court("BC26"), agents: [0, 1, 1] };
+  const d: Decision = { seat: 0, options: [0, 1].map((card) => ({ kind: "ransack", card })) };
+  assert.equal(defaultPolicy.choose(g, d), 1);
+  g.markers[0].box = "tycoon";
+  assert.equal(defaultPolicy.choose(g, d), 0);
 });
 
 test("the site's bots skip a move straight back, but not after another action", () => {

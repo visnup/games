@@ -20,8 +20,7 @@ The user set this order on 2026-12-28.
    - Campaigns have 37%: about 23% in Act I, 8% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
    - Outside the default setup, 98% of started games had one person at the table. So a bug a bot sets off matters as much as one a person does.
 2. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
-   - Read the baselines: Hard against Medium for each Fate, both against people, and the playouts that threw.
-   - Speed, half a day at most. Earlier passes left little (`history/speed.md`). Time `--no-maglev` on `campbench.ts`.
+   - Speed: `recall` runs before every task and takes 3% to 4.5% of a campaign (`history/speed.md`). It changes the engine, so it goes with the next freeze.
    - The base game and Leaders & Lore need nothing now. Online, Medium and Hard are both a fair match for people (`history/online.md`). Medium's largest loss at 3 and 4 players is never seizing, and every simple rule for seizing has lost (2026-12-29, `history/medium.md`).
    - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
@@ -184,10 +183,9 @@ When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: e
 
 Every number below depends on these. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds.
 
-1. **Hard's baseline.** Run `search16` in every seat for 1,000 campaigns on engine 8d8cd704db96. The last number, 1.004× ±0.063, predates the fixes of 2026-12-28. A run on 78c6fcf4 was 10% done after 45 minutes. The run also prints how many playouts threw, and nobody has read that count yet.
-2. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in the guides from those runs, and rerun the ones a decision rests on.
-3. **Forced and every-seat numbers.** The forced bracket of 2026-12-13 (`history/ceiling.md`) put the Founder's completion at 21% and the Advocate's at 28%. That's near their every-seat numbers after the audit. The forced A Fates ran again on 2026-12-28 (`history/rulings.md`): the Caretaker and the Admiral on dda397f3, and the other six on 78c6fcf4, about 100 fixes earlier. Rerun those six, and say in `history/ceiling.md` which measure each claim uses.
-4. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-13, `fated` in every seat had 21 of 42 numbers past 2 standard errors. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
+1. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in the guides from those runs, and rerun the ones a decision rests on.
+2. **Forced and every-seat numbers.** The forced bracket of 2026-12-13 (`history/ceiling.md`) put the Founder's completion at 21% and the Advocate's at 28%. That's near their every-seat numbers after the audit. The forced A Fates ran again on 2026-12-28 (`history/rulings.md`): the Caretaker and the Admiral on dda397f3, and the other six on 78c6fcf4, about 100 fixes earlier. Rerun those six, and say in `history/ceiling.md` which measure each claim uses.
+3. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-29, Medium and Hard in every seat each had 19 of 43 numbers past 2 standard errors. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
 
 ### Each Fate
 
