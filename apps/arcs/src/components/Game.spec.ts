@@ -40,17 +40,17 @@ test("starts a game against two bots", async ({ page }) => {
   await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
 });
 
-test("a browser too old to play says so, and one from 2023 plays", async ({ browser }) => {
+test("an unsupported browser says so, and one from 2023 plays", async ({ browser }) => {
   const without = async (names: [object: string, name: string][]) => {
     const page = await browser.newPage();
     await page.addInitScript((names) => names.forEach(([object, name]) => Reflect.deleteProperty(object === "Map" ? Map : object === "Object" ? Object : object === "Set" ? Set.prototype : Array.prototype, name)), names);
     await page.goto(`/${randomUUID()}`);
     return page;
   };
-  const old = await without([["Array", "toSorted"]]);
-  await expect(old.getByText("This browser is too old to play Arcs")).toBeVisible();
-  await old.goto("/");
-  await expect(old.getByText("This browser is too old to play Arcs")).toBeVisible();
+  const unsupported = await without([["Array", "toSorted"]]);
+  await expect(unsupported.getByText("This browser is unsupported")).toBeVisible();
+  await unsupported.goto("/");
+  await expect(unsupported.getByText("This browser is unsupported")).toBeVisible();
   const chrome110 = await without([
     ["Set", "isSubsetOf"],
     ["Map", "groupBy"],
