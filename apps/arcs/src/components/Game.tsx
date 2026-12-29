@@ -7,6 +7,7 @@ import { key } from "../browser.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import { useAccount } from "./account";
+import { cardImage, kitImage } from "./Resource";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
@@ -23,6 +24,9 @@ const notice = "m-0 grid min-h-dvh place-items-center text-xl font-semibold trac
 const SETTING = "flex items-center justify-between gap-2 text-sm opacity-75";
 const SELECT = "rounded-lg bg-white/10 py-1 pr-8 pl-3 text-white";
 const FIELD = "grid gap-1 text-xs text-white/75";
+
+/** A card's face in a menu's option. Browsers without `base-select` show only the option's words. */
+const Face = ({ src }: { src?: string }) => <img src={src} alt="" loading="lazy" />;
 
 /** The most people at a table, as in `convex/players.ts`. */
 const most = 5;
@@ -279,10 +283,11 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               )}
               <label className={FIELD}>
                 Setup card
-                <select className={`text-sm ${SELECT}`} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
+                <select className={`cards text-sm ${SELECT}`} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
                   <option value="">Random</option>
-                  {cards.map(({ name }) => (
+                  {cards.map(({ name }, i) => (
                     <option key={name} value={name}>
+                      <Face src={cardImage({ id: `${total}SETUP0${i + 1}` })} />
                       {name.replace(/^\d Player /, "")}
                     </option>
                   ))}
@@ -297,11 +302,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </label>
               <label className={FIELD} title="A Reach Politics card shuffles in 5 or 6 cards from the other Court deck and gives the Court its own twist, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
                 Politics
-                <select className={`text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
+                <select className={`cards tall text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
                   <option value="">Off</option>
                   <option value="random">Random</option>
                   {POLITICS.map(({ id, name }) => (
                     <option key={id} value={id}>
+                      <Face src={kitImage(id)} />
                       {name.replace(" Politics", "")}
                     </option>
                   ))}
@@ -309,11 +315,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </label>
               <label className={FIELD} title="A Reach Feature card adds something to the map, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
                 Reach Feature
-                <select className={`text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
+                <select className={`cards tall text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
                   <option value="">Off</option>
                   <option value="random">Random</option>
                   {FEATURES.map(({ id, name }) => (
                     <option key={id} value={id}>
+                      <Face src={kitImage(id)} />
                       {name}
                     </option>
                   ))}

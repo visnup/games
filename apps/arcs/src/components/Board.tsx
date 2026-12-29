@@ -545,7 +545,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
               seed={saved.seed}
               seat={seat}
               who={who}
-              lit={lit(mine, picking)}
+              lit={lit(game, mine, picking)}
               picked={mine || !last ? [picking.at ?? onward(mine), picking.to] : systems(last.choice)}
               onPick={(s) => setPicking(pick(mine, picking, s))}
               flight={viewing === null ? flight : null}

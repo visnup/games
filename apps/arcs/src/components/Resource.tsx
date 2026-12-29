@@ -162,11 +162,11 @@ const PIECES = new RegExp(
     .join("|")})(?! Golem)|\\b(material|fuel|weapon|relic|psionic|(?<=\\d )gate)s?\\b|(?:(?<=^Build )a|^A) (city|starport|ship)\\b|([▲☾⬡])`,
 );
 
-/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none, and the CDN doesn't have the new Court deck's, the artifacts', their leaders', the Fated Leaders' support cards', the Politics cards', the Reach Features' or the new Fates'. */
+/** A card's face on Buried Giant's card CDN, by its printed id. The Council shows its In Session side. Faithful cards have none, and the CDN doesn't have the new Court deck's, the artifacts', their leaders', the Fated Leaders' support cards', the Politics cards', the Reach Features', the new Fates' or the 5-player setup cards'. */
 export const cardImage = (c: { id: string; print?: string }) =>
   c.id.startsWith("FAITH")
     ? undefined
-    : /^(K[AC]|FL|CO|RA|SO|BO|SP|HE|MA)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
+    : /^(5SETUP|K[AC]|FL|CO|RA|SO|BO|SP|HE|MA)|^LEAD(1[7-9]|2)|^FATE(2[5-9]|3)|^[a-z]/.test(c.id)
       ? kitImage(c.id)
       : `https://cardcdn.buriedgiant.com/cards/arcs/en-US/${c.id === "AID01" ? "AID01A" : (c.print ?? c.id)}.webp`;
 

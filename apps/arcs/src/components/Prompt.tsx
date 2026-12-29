@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -57,11 +57,11 @@ export function onward(d: Decision | null) {
 }
 
 /** The systems to light on the map: a picked system's move destinations, or else every system an option involves. */
-export function lit(d: Decision | null, { at }: Picking): Set<number> {
+export function lit(game: Game, d: Decision | null, { at }: Picking): Set<number> {
   if (!d) return new Set();
   at ??= onward(d);
   if (at !== null) return new Set(d.options.flatMap((c) => (c.kind === "move" && c.from === at ? [c.to] : [])));
-  return new Set(d.options.flatMap((c) => (c.kind === "move" || c.kind === "witness" ? [c.from] : "system" in c && c.system !== undefined ? [c.system] : [])));
+  return new Set(d.options.flatMap((c) => starts(game, d.seat, c)));
 }
 
 /** What a click on system `s` picks: a destination for the picked system's ships, or a new system. */
@@ -266,6 +266,15 @@ export function Prompt({
         ))}
       </>
     );
+  const slipping = (tos: number[]) => (
+    <Row label="Slipstream to">
+      {tos.map((to) => (
+        <button key={to} className="option px-2 py-1 text-sm" onClick={() => setPicking({ at: null, to })}>
+          <WithIcons text={`${place(to, game)}…`} color={SEATS[seat]} />
+        </button>
+      ))}
+    </Row>
+  );
   const gate = onward(decision);
   if (gate !== null && at === null)
     return (
@@ -316,15 +325,7 @@ export function Prompt({
                 ))}
               </Row>
             ))}
-          {slips.size > 0 && (
-            <Row label="Slipstream to">
-              {[...slips.keys()].map((to) => (
-                <button key={to} className="option px-2 py-1 text-sm" onClick={() => setPicking({ at: null, to })}>
-                  <WithIcons text={`${place(to, game)}…`} color={SEATS[seat]} />
-                </button>
-              ))}
-            </Row>
-          )}
+          {slips.size > 0 && slipping([...slips.keys()])}
           {list(
             rest,
             seize && (
@@ -342,11 +343,12 @@ export function Prompt({
   const from = of(options, "move").filter((o) => o.c.from === at);
   const into = of(options, "move").filter((o) => o.c.to === at);
   const battles = of(options, "battle").filter((o) => o.c.system === at && !o.c.cadre);
-  const rest = options.filter((o) => o.c.kind !== "move" && (o.c.kind !== "battle" || o.c.cadre) && (o.c.kind === "witness" ? o.c.from === at : "system" in o.c && o.c.system === at));
+  const rest = options.filter((o) => !["move", "slipstream"].includes(o.c.kind) && (o.c.kind !== "battle" || o.c.cadre) && starts(game, seat, o.c).includes(at));
+  const away = [...slips].flatMap(([to, slip]) => (slip.some((o) => starts(game, seat, o.c).includes(at)) ? [to] : []));
   const sources = [...new Set(into.map((o) => o.c.from))];
   const moves = from.filter((o) => o.c.to === to);
   const here = place(at, game);
-  const only = !battles.length && !rest.length;
+  const only = !battles.length && !rest.length && !away.length;
   return (
     <>
       <div className="mb-2 flex min-h-[1.9rem] items-center pr-14">
@@ -365,7 +367,12 @@ export function Prompt({
             </p>
           )}
           {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} lay={lay && ((dice) => lay(at, dice))} />}
-          {rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{list(rest)}</ul>}
+          {away.length + rest.length > 0 && (
+            <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
+              {away.length > 0 && slipping(away)}
+              {list(rest)}
+            </ul>
+          )}
           {sources.length > 0 && (
             <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
               <Row label="Move ships in from">
