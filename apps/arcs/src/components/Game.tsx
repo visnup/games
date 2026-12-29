@@ -1,7 +1,7 @@
 import { useConvex, useMutation, useQuery } from "convex/react";
 import Image from "next/image";
 import Link from "next/link";
-import type { FunctionReturnType } from "convex/server";
+import { type FunctionReference, type FunctionReturnType, getFunctionName } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { key } from "../browser.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
@@ -27,9 +27,17 @@ const FIELD = "grid gap-1 text-xs text-white/75";
 /** The most people at a table, as in `convex/players.ts`. */
 const most = 5;
 
+/** Runs `mutation` even if the page closes at once, which drops what it sent over Convex's WebSocket. */
+const outlive = <M extends FunctionReference<"mutation">>(url: string, mutation: M, args: M["_args"]) =>
+  void fetch(`${url}/api/mutation`, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: getFunctionName(mutation), args, format: "json" }),
+  });
+
 export function Game({ table }: { table: string }) {
   const account = useAccount();
-  const visit = useMutation(api.accounts.visit);
   const join = useMutation(api.players.join);
   const ping = useMutation(api.players.ping);
   const { url } = useConvex();
@@ -73,14 +81,7 @@ export function Game({ table }: { table: string }) {
 
   useEffect(() => {
     if (!player) return;
-    // a closing page drops what it sends over Convex's WebSocket
-    const left = () =>
-      void fetch(`${url}/api/mutation`, {
-        method: "POST",
-        keepalive: true,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: "players:leave", args: { id: player.id }, format: "json" }),
-      });
+    const left = () => outlive(url, api.players.leave, { id: player.id });
     addEventListener("pagehide", left);
     return () => removeEventListener("pagehide", left);
   }, [url, player]);
@@ -88,8 +89,8 @@ export function Game({ table }: { table: string }) {
   // the home page lists only the tables where you hold a seat
   const seat = game?.seats.some((s) => "player" in s && s.player === player?.id) ? player?.id : undefined;
   useEffect(() => {
-    if (seat) void visit({ key: key(), table, player: seat });
-  }, [seat, table, visit]);
+    if (seat) outlive(url, api.accounts.visit, { key: key(), table, player: seat });
+  }, [seat, table, url]);
 
   useSky(player === undefined || game === undefined || (player !== null && lobbying));
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
