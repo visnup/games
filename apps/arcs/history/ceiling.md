@@ -253,6 +253,7 @@
 - 2026-12-29, the Founder's Act I fell from 35% complete at 3 and 4 players to about 8% on 2026-12-16, and nobody noticed for two weeks. Reproduced: 34% just before `d7d677f0` and 12% at it (about 80 campaigns each). That commit fixed the objective, which had counted systems the Empire controls. `expand` and the funnel's sheet still counted them. Forced against Medium at 2 to 4 players (4,000 campaigns each):
   - Before: 3.8% complete, wins 1.537× a fair share (±0.047).
   - `expand` counting by the card, and `evict`, which battles Imperial ships that keep the Founder from control: 9.8%, 1.621×. Both joined.
+  - With the new bot in every seat, at 3 and 4 players: 6.1% complete (1,462 seats) to 20.9% (708), wins 0.74× a fair share to 0.77×. That run timed out before its 3,000 campaigns.
   - Adding moves toward systems nobody controls (`roam`) and in beside Imperial ships (`stalk`): 11.3%, 1.602×. Dropped.
   - Declaring while tied, or up to 1 or 2 behind (`avow`): 11.5% to 13.0%, against 12.5% without it (400 campaigns each). Dropped. `differ.ts` had found the objective search declaring where the bot led without.
 - 2026-12-29, the Advocate's dead link again: at 19% of its turns it holds a Guild card whose Prelude discards it. Forced against Medium (1,000 campaigns each), from 31.8% complete and 67.4% wins:
