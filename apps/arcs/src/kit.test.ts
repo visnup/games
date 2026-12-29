@@ -5,7 +5,7 @@ import { test } from "node:test";
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
 const { describe } = await import("./describe.ts");
-const { CAMPAIGN_COURT, COUNCIL, FATE_CARDS } = await import("./fates.ts");
+const { COUNCIL, FATE_CARDS } = await import("./fates.ts");
 const { AGENT, face, mulberry32, SHIP } = await import("./game.ts");
 
 test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
@@ -614,30 +614,4 @@ test("Campaign Kit One: with too few Imperial ships for Requisition Ships, the i
   assert.deepEqual(g.stack.at(-1), { t: "ships", seat: 0, regents: [2] });
   g.imperial = 5;
   assert.equal(g.edict(55).length, 1);
-});
-
-test("Guild cards discarded together: whoever is taking a turn orders them when something in the game takes the topmost", () => {
-  // 22.1.2: "the player taking their turn chooses their order"
-  const g = start();
-  const cards = CAMPAIGN_COURT.filter((c) => c.kind === "guild" && c.suit === "fuel" && !c.id.startsWith("F")).slice(0, 2);
-  assert.equal(cards.length, 2);
-  const shed = (turn: number) => {
-    g.players[1].guild = cards.slice();
-    g.players[1].outrage = [];
-    g.courtDiscard = [];
-    g.turn = { ...g.turn!, seat: turn };
-    g.stack = [];
-    g.outrage(1, "fuel", null);
-  };
-  shed(0);
-  const d = g.decision()!;
-  assert.equal(d.seat, 0);
-  assert.deepEqual(d.options.map((c) => describe(g, 0, c)).sort(), cards.map((c) => c.name).sort());
-  g.apply(d.options.find((c) => c.kind === "ditch" && c.id === cards[1].id)!);
-  assert.deepEqual(g.courtDiscard, [cards[1], cards[0]]);
-  g.kit = false;
-  g.courtDeck = g.courtDeck.filter((c) => c.id !== "CC12");
-  g.court = g.court.filter((c) => c.card.id !== "CC12");
-  shed(0);
-  assert.ok(!g.stack.some((t) => t.t === "ditch"));
 });

@@ -1459,7 +1459,6 @@ const kit: Step = (g, d) => {
     }
     case "short":
       return first(d, "anoint", (o) => o.seat !== d.seat);
-    case "ditch":
     case "laugh":
       return 0;
     case "dividends":

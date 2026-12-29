@@ -190,8 +190,6 @@ export type CampaignChoice =
   | { kind: "colors"; system: number }
   | { kind: "freeze" }
   | { kind: "relics"; k: number; /** How many from each of `reliquaries`, when more than one holds any. */ from?: number[]; /** Which of their board's, when the copies' raid costs differ. */ slots?: number[] }
-  /** Discards Guild card `id` before the others discarded with it. */
-  | { kind: "ditch"; id: string }
   | { kind: "guess"; system: number }
   | { kind: "alt" }
   | { kind: "seed" }
@@ -395,8 +393,6 @@ export type CampaignTask =
   /** Requisition Ships, with too few Imperial ships: the player with initiative picks which Regents' ships are replaced. */
   | { t: "manage"; seat: number; rival: number }
   | { t: "short"; seat: number; among: number[]; picked: number[] }
-  /** Guild cards discarded together, for whoever orders them. */
-  | { t: "ditch"; seat: number; cards: string[] }
   | { t: "dividends"; seat: number; gates: number[] }
   | { t: "laugh"; seat: number; can: [boolean, boolean] }
   | { t: "envoys" }
@@ -1592,9 +1588,7 @@ export class Campaign extends Game {
   /** Sycophants may place 2 ships once a turn. */
   outrage(seat: number, r: Resource, victim: number | null, spared = false) {
     const p = this.players[seat];
-    const before = this.courtDiscard.length;
     super.outrage(seat, r, victim, spared);
-    this.sort(this.courtDiscard.slice(before));
     if (p.ships) for (const c of p.guild) if (c.id === "F1102" && !this.fawned.includes(fawner(c))) this.stack.push({ t: "sycophants", seat, resource: r, card: fawner(c) });
   }
   /** Breaking Worlds, once the Planet Breaker controls the Hammer token's planet. */
@@ -2255,12 +2249,6 @@ export class Campaign extends Game {
         this.pinch(spy, seat, i);
       }
     this.recall();
-  }
-  /** Asks for the order of `cards`, just discarded together, while a card in the game takes the discard pile's topmost Guild card. */
-  sort(cards: Court[]) {
-    if (cards.length < 2) return;
-    const piles = [this.courtDeck, this.court.map((x) => x.card), this.attachments.map((x) => x.card), ...this.players.map((p) => p.guild)];
-    if (piles.some((pile) => pile.some((c) => c.id === "F402" || (this.kit && c.id === "CC12")))) this.stack.push({ t: "ditch", seat: this.turn?.seat ?? this.initiative, cards: cards.map((c) => c.id) });
   }
   /** A card with a Spy can't be discarded. */
   drop(seat: number, id: string) {
@@ -4092,8 +4080,6 @@ export class Campaign extends Game {
         return this.order().flatMap((seat): Choice[] => (this.rebels[seat] ? [{ kind: "anoint", seat }] : []));
       case "short":
         return t.among.map((seat): Choice => ({ kind: "anoint", seat }));
-      case "ditch":
-        return [...new Set(t.cards)].map((id): Choice => ({ kind: "ditch", id }));
       case "dividends":
         return t.gates.length && this.players[t.seat].ships ? [...new Set(t.gates)].map((system): Choice => ({ kind: "parade", system })) : null;
       case "laugh":
@@ -6654,22 +6640,6 @@ export class Campaign extends Game {
         if (given !== taken) this.glimpsed.push({ by: seat, of: rival, cards: [given] }, { by: rival, of: seat, cards: [taken] });
         return;
       }
-      case "ditch": {
-        const { seat, cards } = t as Extract<Task, { t: "ditch" }>;
-        this.stack.pop();
-        const left = cards.toSpliced(cards.indexOf(c.id), 1);
-        this.ditch(
-          ...[c.id, ...left].map(
-            (id) =>
-              this.courtDiscard.splice(
-                this.courtDiscard.findLastIndex((x) => x.id === id),
-                1,
-              )[0],
-          ),
-        );
-        if (left.length > 1) this.stack.push({ t: "ditch", seat, cards: left });
-        return;
-      }
       case "relics": {
         const { seat } = t as Extract<Task, { t: "relics" }>;
         this.stack.pop();
@@ -8414,11 +8384,9 @@ export class Campaign extends Game {
     const { returned } = this;
     this.returned = false;
     const lights = this.unions.filter((u) => LIGHTS.includes(u.card.id));
-    const ditched = this.courtDiscard.length;
     super.endRound();
     if (jammed) this.stack.push({ t: "crises", seat: this.initiative, rolled: false });
     for (const u of lights) this.players[u.seat].guild.push(...this.courtDiscard.splice(this.courtDiscard.indexOf(u.card), 1));
-    this.sort(this.courtDiscard.slice(ditched));
     this.handed(before);
     const next: Task | null = this.tucked !== null ? { t: "council", seat: this.tucked } : events && !returned ? { t: "event", seat: this.initiative } : null;
     if (next && this.rebels.some(Boolean)) this.stack.push({ t: "outlaws" }, next, { t: "titles", seat: this.initiative });

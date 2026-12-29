@@ -314,7 +314,6 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   manage: (t, g, who) => [g.players[t.seat].hand.length ? `Swap a card with ${who(t.rival)}` : `${who(t.rival)}'s hand: ${g.players[t.rival].hand.map(cardName).join(", ")}`, ""],
   leaving: ["Who becomes an Outlaw next?", ""],
   short: ["Requisition Ships: whose ship may be replaced?", ""],
-  ditch: ["Which is discarded next? The last ends on top", ""],
   dividends: ["Peace Dividends: place a ship at a gate", ""],
   laugh: ["Laugh at Your Rivals’ Folly", ""],
   rebuke: ["Who gains a Psionic from Rebuke of the Empaths?", ""],
@@ -1099,8 +1098,6 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "hush":
       if (g.kit) return "Roll the event die";
       return `End my turn and roll the event die${c.golems?.length ? `, taking ${new Intl.ListFormat("en").format(c.golems.map((x) => golem(g, x, at)))}` : ""}`;
-    case "ditch":
-      return g.courtDiscard.findLast((x) => x.id === c.id)!.name;
     case "recover":
       return `Recover a Guild card under ${c.card < 0 ? courtTitle(g, COUNCIL) : court(c.card)}`;
     case "fief":
