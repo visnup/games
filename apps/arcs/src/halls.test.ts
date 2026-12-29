@@ -2006,12 +2006,41 @@ test("RA03 Strike: 1 die and 1 for each icon, a Rival Regent with Imperial ships
   assert.deepEqual([g.players[0].trophies[1][0], g.fresh[s][0], g.objective[0]], [1, 2, 18]);
 });
 
+// 13.4: harm "means choosing as defender in battle", so Ceasefires' Weapon is back in the supply before the dice.
+test("RA03 Strike: the Weapon spent for Ceasefires isn't one of its icons", () => {
+  const s = PLANET("weapon");
+  for (const [guild, dice] of [
+    [["RA03"], 2],
+    [["RA03", "F1503"], 3],
+  ] as const) {
+    const g = radical(1, ["weapon", s]);
+    g.players[0].slots = ["weapon", "weapon", null, null, null, null];
+    g.players[0].guild = guild.map(card);
+    g.arsenal = guild.length - 1;
+    g.fresh[s][1] = 1;
+    g.peace = Array(6).fill(true);
+    turn(g, 0);
+    const icons = g.players[0].guild.filter((c) => c.suit === "weapon").length;
+    const mine = strikes(g).find((c) => c.defender === 1)!;
+    assert.equal(mine.skirmish, dice + icons);
+    g.apply(mine);
+    g.apply(g.decision()!.options[0]);
+    assert.equal(g.strike(0, s, 1), mine.skirmish, "the same after paying");
+  }
+  // a Monopoly counts the supply, where the Weapon goes
+  const g = radical(1, ["weapon", s]);
+  g.players[0].slots = ["weapon", null, null, null, null, null];
+  g.supply.weapon = 2;
+  g.monopolies[RESOURCES.indexOf("weapon")] = 0;
+  assert.deepEqual([g.strike(0, s, 1), (g.peace = Array(6).fill(true)) && g.strike(0, s, 1)], [4, 4]);
+});
+
 test("RA03 Strike: 6 dice at most, only a fresh Cadre, and a city it destroys Provokes no Outrage and ransacks nothing", () => {
   const s = PLANET("weapon");
   const g = radical(1, ["weapon", s]);
   g.players[0].slots = ["weapon", "weapon", "weapon", "weapon", "weapon", null];
   g.players[0].guild = [card("RA03"), card("KC19")];
-  assert.ok(g.strike(0, s) <= 6);
+  assert.ok(g.strike(0, s, 1) <= 6);
   g.buildings[s][0] = CITY_AT(1, true);
   g.players[1].cities--;
   turn(g, 0);

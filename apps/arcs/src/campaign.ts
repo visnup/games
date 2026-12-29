@@ -1280,7 +1280,7 @@ export class Campaign extends Game {
     if (a === "tyrant" && this.halls && this.laws.includes("BO10")) k += this.weapons(p);
     // War Profiteering: less the supply and the Hoard, which count above
     if (a === "warlord" && this.laws.includes("F320")) {
-      const held = this.monopolies[RESOURCES.indexOf("weapon")] === p.seat || p.guild.some((c) => (CARTELS[c.id] ?? BASE_CARTELS[c.id]) === "weapon");
+      const held = this.monopolizes(p.seat, "weapon");
       k += this.weapons(p) - (held ? this.supply.weapon : 0) - hoard;
     }
     if (a === "empath" && p.lore.includes("F1403")) k += this.well;
@@ -1453,15 +1453,18 @@ export class Campaign extends Game {
   reliquaries(seat: number) {
     const p = this.players[seat];
     const of = (x: readonly (Resource | null)[]) => x.filter((r) => r === "relic").length;
-    const held = this.monopolies[RESOURCES.indexOf("relic")] === seat || p.guild.some((x) => (CARTELS[x.id] ?? BASE_CARTELS[x.id]) === "relic");
+    const held = this.monopolizes(seat, "relic");
     return [this.first === seat ? of(this.trust) : 0, this.has(p, "F302") ? of(this.league) : 0, p.lore.includes("F1202") ? of(this.hoard) : 0, held ? this.supply.relic : 0, of(p.slots)];
+  }
+  /** Whether `seat` has the supply of `r`, on a Monopoly or Cartel. */
+  monopolizes(seat: number, r: Resource) {
+    return this.monopolies[RESOURCES.indexOf(r)] === seat || this.players[seat].guild.some((c) => (CARTELS[c.id] ?? BASE_CARTELS[c.id]) === r);
   }
   /** Resources of type `r` in `seat`'s play area, "including on cards and on tiles": their board, Merchant League, the Imperial Trust, the supply on their Monopoly or Cartel, the Hoard, Green Vault, the Arsenal and the Well. */
   owned(seat: number, r: Resource) {
     const p = this.players[seat];
     const of = (x: readonly (Resource | null)[]) => x.filter((y) => y === r).length;
-    const held = this.monopolies[RESOURCES.indexOf(r)] === seat || p.guild.some((c) => (CARTELS[c.id] ?? BASE_CARTELS[c.id]) === r);
-    let k = of(p.slots) + (this.has(p, "F302") ? of(this.league) : 0) + (this.first === seat ? of(this.trust) : 0) + (held ? this.supply[r] : 0);
+    let k = of(p.slots) + (this.has(p, "F302") ? of(this.league) : 0) + (this.first === seat ? of(this.trust) : 0) + (this.monopolizes(seat, r) ? this.supply[r] : 0);
     if (p.lore.includes("F1202")) k += of(this.hoard);
     if (this.keeper === seat) k += of(this.vault);
     if (r === "weapon" && this.has(p, "F1503")) k += this.arsenal;
@@ -2315,10 +2318,11 @@ export class Campaign extends Game {
   freestate(s: number) {
     return !!this.cadre(s) || this.buildings[s].some((b) => b?.owner === this.F);
   }
-  /** The dice Strike rolls at `s`: 1, and 1 for each of `seat`'s icons of the planet's type. */
-  strike(seat: number, s: number) {
+  /** The dice Strike rolls against `def` at `s`: 1, and 1 for each of `seat`'s icons of the planet's type once Ceasefires' Weapon is paid. */
+  strike(seat: number, s: number, def: number) {
     const r = TYPE[s]!;
-    return Math.min(6, 1 + this.owned(seat, r) + this.players[seat].guild.filter((c) => c.suit === r).length);
+    const spent = r === "weapon" && this.breaches(seat, s, [def]) && !this.monopolizes(seat, r);
+    return Math.min(6, 1 - +spent + this.owned(seat, r) + this.players[seat].guild.filter((c) => c.suit === r).length);
   }
   /** Whether the Radical's card `id` is where it's tucked, and can attach to a Council with no attached card. */
   tuckedAway(id: "RA05" | "RA20") {
@@ -3161,7 +3165,7 @@ export class Campaign extends Game {
         const defenders = this.players.flatMap((_, def) => (def !== seat && this.present(at, def) && !(armistice && this.members[def]) ? [def] : []));
         if (this.fleet(at)) defenders.push(this.E);
         if (this.ships(at, this.B)) defenders.push(this.B);
-        for (const defender of defenders) out.push({ kind: "battle", system: at, defender, assault: 0, skirmish: this.strike(seat, at), raid: 0, cadre: true });
+        for (const defender of defenders) out.push({ kind: "battle", system: at, defender, assault: 0, skirmish: this.strike(seat, at, defender), raid: 0, cadre: true });
       }
     // Feast Day: no player harms another in a Fief while one is in the Court
     const feast = this.court.some((c) => FEASTS.includes(c.card.id));
@@ -3256,7 +3260,7 @@ export class Campaign extends Game {
   }
   /** Whether harming `owners` in `s` breaks a peace. */
   breaches(seat: number, s: number, owners: number[]) {
-    return this.peace[cluster(s)] && owners.some((o) => o !== seat && o !== this.B);
+    return !!this.peace[cluster(s)] && owners.some((o) => o !== seat && o !== this.B);
   }
   /** Ceasefires: harming anything but Loyal pieces and Blight in a cluster at Peace spends a Weapon and flips it to War. */
   ceasefire(seat: number, s: number, owners: number[]) {

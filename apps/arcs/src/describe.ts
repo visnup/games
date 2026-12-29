@@ -320,6 +320,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   defect: ["Become an Outlaw?", "Stay a Regent"],
   league: ["Merchant League", "Gain no more resources"],
   foundries: ["Use Imperial Foundries", "Trade no more ships"],
+  extort: (t) => [t.then ? "Ceasefires: spend a Weapon" : t.paid ? "Blight Fury: spend a Psionic" : `Discard a ${t.r}`, ""],
 };
 
 function words(g: Game, who: (s: number) => string): Words | undefined {
