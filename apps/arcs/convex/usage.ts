@@ -38,12 +38,30 @@ export const games = query({
           last: g.last ?? null,
           seats,
           idle: !!g.idle,
+          step: g.step,
           power: g.power,
-          devices: devices.map(({ seat, width, height, coarse, input, browser, reviewed }) => ({ seat, width, height, coarse, input, browser, reviewed })),
+          devices: devices.map(({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed }) => ({ seat, width, height, ratio, coarse, hover, input, browser, paces, reviewed })),
         };
       }),
     );
     return { ...page, page: rows };
+  },
+});
+
+/** How many picks people made in each of `games`. For the site's owner. */
+export const picks = query({
+  args: { games: v.array(v.id("games")), key: v.string() },
+  handler: async (ctx, { games, key }) => {
+    await owner(ctx, key);
+    return Promise.all(
+      games.map(async (game) => {
+        const log = await ctx.db
+          .query("logs")
+          .withIndex("byGame", (q) => q.eq("game", game))
+          .unique();
+        return { game, picks: log?.bots.filter((b) => !b).length ?? 0 };
+      }),
+    );
   },
 });
 

@@ -7,7 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { window } from "kit/players.ts";
 import { api } from "../../../convex/_generated/api";
-import { Bots, unsettled } from "../../components/Bots";
+import { Bots, Devices, unsettled } from "../../components/Panels";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
 import { key, subscribe } from "../../browser.ts";
 import { Kind, kind as lored, length } from "../../components/Kind";
@@ -89,6 +89,28 @@ const margin = (g: Row) => {
   const best = (bot: boolean) => Math.max(...g.seats.flatMap((s, i) => (!!s.bot === bot ? [g.power![i]] : [])));
   return g.power && g.seats.some((s) => s.bot) && g.seats.some((s) => !s.bot) ? best(false) - best(true) : undefined;
 };
+/** What a game waits on, by its `step`. Others show as the engine names them. */
+const STEPS: Record<string, string> = {
+  lead: "a lead",
+  follow: "an action card",
+  seize: "seizing",
+  prelude: "the start of a turn",
+  pips: "pips to spend",
+  confirm: "ending the turn",
+  free: "a free action",
+  extra: "an extra action",
+  hits: "battle hits",
+  reroll: "a battle reroll",
+  raid: "raid keys",
+  arrange: "arranging resources",
+  mulligan: "a mulligan",
+  draft: "the draft",
+  fate: "picking a Fate",
+  settle: "placing starting pieces",
+  talks: "a Summit",
+  ask: "a Summit",
+  answer: "a Summit offer",
+};
 const result = (g: Row, gone: boolean) => (g.winner === undefined ? (gone ? "gone" : "playing") : g.winner === null ? "ended" : `${"bot" in g.seats[g.winner] ? "bot" : "person"} won`);
 const people = (g: Row) => g.seats.filter((s) => !("bot" in s)).length;
 const minutes = (g: Row) => (g.last ? (g.last - g.created) / 60e3 : 0);
@@ -121,35 +143,6 @@ function Counts({ title, columns, rows, heat }: { title: string; columns: string
         ))}
       </tbody>
     </table>
-  );
-}
-
-/** People's window sizes, as a heatmap of width by height in 100-pixel cells. */
-function Windows({ devices }: { devices: { width: number; height: number }[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const cells = Array.from({ length: 27 }, (_, i) => i * 100);
-    ref.current!.replaceChildren(
-      Plot.plot({
-        width: 320,
-        height: 240,
-        marginLeft: 40,
-        style: dark,
-        x: { label: "width", domain: [0, 2600] },
-        y: { label: "height", domain: [0, 1600] },
-        color: { scheme: "blues", type: "sqrt", legend: false },
-        marks: [
-          Plot.rect(devices, { ...Plot.bin({ fill: "count" }, { x: { value: "width", thresholds: cells }, y: { value: "height", thresholds: cells } }), inset: 0.5, tip: true }),
-          Plot.ruleX([640, 900], { stroke: "currentColor", strokeOpacity: 0.2 }),
-        ],
-      }),
-    );
-  }, [devices]);
-  return (
-    <div>
-      <div className="label text-sm font-semibold">Windows</div>
-      <div ref={ref} />
-    </div>
   );
 }
 
@@ -359,9 +352,17 @@ type Tab = keyof typeof TABS;
 /** The loaded games summed up: how far they got, how people fare against the bots, and on what devices. */
 function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   const router = useRouter();
-  const devices = games.flatMap((g) => g.devices.map((d) => ({ ...d, over: over(g) })));
-  const rates = (groups: Map<string, { over: boolean }[]>): [string, ...(string | number)[]][] =>
-    [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ds]) => [k, ds.length, ds.filter((d) => d.over).length, pct(ds.filter((d) => d.over).length, ds.length)]);
+  const panels = {
+    games,
+    quick: router.query.quick !== undefined,
+    single: router.query.single !== undefined,
+    children: (
+      <>
+        <Toggle name="single" label="Each person once a row" />
+        <Toggle name="quick" label="With games left in round 1" />
+      </>
+    ),
+  };
   // each person's games, by browser, or by seat where no device reported one
   const players = [
     ...Map.groupBy(
@@ -384,7 +385,6 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
   const age = (first: number) => Math.round((today - first) / 864e5);
   const span = cohorts.length ? age(Math.min(...cohorts.map((c) => c.first))) : 0;
   const finished = games.filter((g) => over(g) && !g.campaign && people(g) > 0 && (g.last ?? 0) >= Date.UTC(2026, 11, 24));
-  const byInput = Map.groupBy(devices, (d) => d.input ?? (d.coarse ? "touch screen, no taps yet" : "mouse, no clicks yet"));
   return (
     <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
       {tab === "progress" && (
@@ -428,22 +428,8 @@ function Overview({ games, tab }: { games: Row[]; tab: Tab }) {
           />
         </>
       )}
-      {tab === "bots" && (
-        <Bots games={games} quick={router.query.quick !== undefined}>
-          <Toggle name="quick" label="With games left in round 1" />
-        </Bots>
-      )}
-      {tab === "devices" && (
-        <>
-          {devices.length > 0 && <Windows devices={devices} />}
-          <Counts
-            title="Window"
-            columns={["people", "finished", "finish rate"]}
-            rows={rates(Map.groupBy(devices, (d) => (d.width < 640 ? "Phone, under 640" : d.width < 1024 ? "Tablet, 640 to 1024" : "Desktop, 1024 and up")))}
-          />
-          <Counts title="Pointer" columns={["people", "finished", "finish rate"]} rows={rates(byInput)} />
-        </>
-      )}
+      {tab === "bots" && <Bots {...panels} />}
+      {tab === "devices" && <Devices {...panels} />}
     </div>
   );
 }
@@ -884,6 +870,7 @@ function Dashboard({ who }: { who: string }) {
                           <td className="text-right whitespace-nowrap tabular-nums">{length(g.time) || "—"}</td>
                           <td>
                             {result(g, gone)}
+                            {gone && g.step && <span className="opacity-60"> at {STEPS[g.step] ?? g.step}</span>}
                             {margin(g) !== undefined && (
                               <span className="opacity-60 tabular-nums">
                                 {" "}

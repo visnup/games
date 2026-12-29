@@ -78,6 +78,8 @@ export default defineSchema({
     held: v.optional(v.number()),
     /** The seat the game waits on. */
     turn: v.optional(v.number()),
+    /** What the game waits on: the engine's task ("follow", "hits"), "prelude" or "pips" in a turn, or "confirm" when `held`. */
+    step: v.optional(v.string()),
     /** Until a person makes a pick. */
     idle: v.optional(v.boolean()),
     /** Its table went back to the lobby before anyone picked. */
@@ -115,6 +117,8 @@ export default defineSchema({
     input: v.optional(v.string()),
     /** The browser's id (`src/browser.ts`), to count a person's games across tables. */
     browser: v.optional(v.string()),
+    /** The seconds each of their picks took since the last pick by anyone, by the game's `step`. Off `logs`, which every viewer rereads on every pick. */
+    paces: v.optional(v.record(v.string(), v.array(v.number()))),
     /** Once they've opened a moment from the game's review. */
     reviewed: v.optional(v.boolean()),
   }).index("byGame", ["game", "seat"]),

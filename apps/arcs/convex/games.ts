@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { shuffle } from "../src/game.ts";
+import { type Game, shuffle } from "../src/game.ts";
 import { setups } from "../src/map.ts";
 import { FEATURES } from "../src/features.ts";
 import { POLITICS } from "../src/politics.ts";
@@ -15,6 +15,14 @@ import { seatOf } from "./tables.js";
 
 /** `game` after `picks`, with no bot playing on. */
 const after = (game: Doc<"games">, picks: number[], start?: Start) => replay({ ...setup(game), bots: [] }, picks, {}, undefined, start);
+
+/** What `g` waits on, for `step` in the schema. */
+const stepOf = (g: Game, held?: number) => {
+  if (g.over) return undefined;
+  if (held !== undefined) return "confirm";
+  const t = g.stack.at(-1)?.t;
+  return t === "act" ? (g.turn!.prelude ? "prelude" : "pips") : t;
+};
 
 /**
  * Checks `made`, picks by people or bots, by replaying with them, then saves them. When a bot is up
@@ -32,12 +40,14 @@ async function play({ db, scheduler }: MutationCtx, game: Doc<"games">, past: Lo
   if (made.length) await save(db, game._id, past, { picks: [...log, ...made], bots: [...past.bots, ...made.map(() => bot)], engines: extend(past.engines, log.length) });
   const { progress, power } = standing(g);
   const turn = held ?? decision?.seat;
+  const step = stepOf(g, held);
   const changes = {
     ...(made.length && { last: Date.now() }),
     ...(made.length && !bot && game.idle && { idle: undefined }),
     ...(g.over && { winner: g.winner }),
     ...(held !== game.held && { held }),
     ...(turn !== game.turn && { turn }),
+    ...(step !== game.step && { step }),
     ...(JSON.stringify(progress) !== JSON.stringify(game.progress) && { progress }),
     ...(String(power) !== String(game.power) && { power }),
   };
@@ -104,7 +114,7 @@ function sameEngine(engine: string = FIRST) {
   if (engine !== ENGINE) throw new ConvexError(UPDATED);
 }
 
-async function save(db: MutationCtx["db"], game: Id<"games">, { _id }: Log, log: { picks: number[]; bots: boolean[]; engines: Stretch[] }) {
+async function save(db: MutationCtx["db"], game: Id<"games">, { _id }: Log, log: Pick<Log, "picks" | "bots" | "engines">) {
   if (_id) await db.patch("logs", _id, log);
   else await db.insert("logs", { game, ...log });
 }
@@ -144,6 +154,17 @@ export const start = mutation({
   },
 });
 
+/** Saves how long `seat` took over the pick that `game`, as it was, waited on. */
+async function time({ db }: MutationCtx, { _id, _creationTime, last = _creationTime, step }: Doc<"games">, seat: number) {
+  const device = await db
+    .query("devices")
+    .withIndex("byGame", (q) => q.eq("game", _id).eq("seat", seat))
+    .unique();
+  if (!device || !step) return;
+  const { paces = {} } = device;
+  await db.patch("devices", device._id, { paces: { ...paces, [step]: [...(paces[step] ?? []), Math.round((Date.now() - last) / 100) / 10] } });
+}
+
 /** Makes `player`'s pick at decision `n`, which must be the one the game waits on. */
 export const decide = mutation({
   args: { game: v.id("games"), player: v.id("players"), n: v.number(), choice: v.number(), then: v.optional(v.array(v.number())), engine: v.optional(v.string()) },
@@ -181,6 +202,7 @@ export const decide = mutation({
       if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
     }
     await play(ctx, game, loaded, [choice, ...then], false, held);
+    await time(ctx, game, seat);
   },
 });
 
@@ -219,7 +241,20 @@ export const undo = mutation({
     if (n !== past.length || !undoTo(after(game, past, loaded.start), seat, bots).includes(to)) throw new ConvexError("that pick can't be taken back");
     const picks = past.slice(0, to);
     await save(db, id, loaded, { picks, bots: loaded.bots.slice(0, to), engines: loaded.engines });
-    await db.patch("games", id, { held: undefined, turn: seat, ...standing(after(game, picks, loaded.start).game) });
+    const { game: g } = after(game, picks, loaded.start);
+    await db.patch("games", id, { held: undefined, turn: seat, step: stepOf(g), ...standing(g) });
+  },
+});
+
+// TODO: drop once it has run on production
+/** Notes what games from before 2026-12-30 waited on, as a replay on this computer says. */
+export const stopped = internalMutation({
+  args: { steps: v.array(v.object({ game: v.id("games"), step: v.string() })) },
+  handler: async ({ db }, { steps }) => {
+    for (const { game: id, step } of steps) {
+      const game = await db.get("games", id);
+      if (game && !game.step && game.winner === undefined) await db.patch("games", id, { step });
+    }
   },
 });
 
