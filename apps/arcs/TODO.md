@@ -92,7 +92,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 
 - **Levels.** Easy is in the lobby since 2026-12-24, for new players who want a gentler first game. Nobody has tested it on new players.
   - Watch how many people pick it, and how many of those finish.
-  - Count finished online games by who won. Hard wins 2.9× a fair share against Medium in campaigns, and hasn't lost a finished game to a person yet. If people rarely beat Hard, add a level between. People playing alone beat two Medium bots in 22 of 43 finished 3-player games.
+  - Recount who wins online once about 30 more people have finished a game against Hard. On 2026-12-28, people playing alone won 6 of 24 against it (`history/online.md`). That's near a fair share, so a level between Medium and Hard can wait.
   - The default stays 3 seats, with two Medium bots. On 2026-12-21, solo people finished 9% of 227 games at 3 seats and 10% of 89 at 4. To test a default, deal new tables one or the other at random. Compare finish rates, and how often a person starts another game at the table. At about 30 solo games a day, telling 9% from 12% takes weeks.
 - **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium still moves ships out and back in 4.0% of its turns with moves, with another action between (`history/medium.md`). Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
 - **Spends with no effect.** The bots never make one. The Pacifist may want to: each Psionic spent while Empath is declared advances them.
