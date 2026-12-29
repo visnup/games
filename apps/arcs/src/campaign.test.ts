@@ -3416,8 +3416,8 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
     g.actions(0, ["influence"]).filter((c) => c.kind === "manipulate"),
     [{ kind: "manipulate", rival: 1 }],
   );
-  g.stack = [];
-  g.act(0, { kind: "manipulate", rival: 1 }, false);
+  g.stack = [{ t: "free", seat: 0, allowed: ["influence"] }];
+  g.apply(g.decision()!.options.find((c) => c.kind === "manipulate")!);
   assert.deepEqual(g.glimpsed.at(-1), { by: 0, of: 1, cards: g.players[1].hand });
   // giving back the card taken is one option, whichever it was
   const ways = g.options(g.stack.at(-1)!)!;

@@ -29,7 +29,6 @@ const SKIP: Record<string, string[]> = {
     "seeded",
     "passage",
     "break",
-    "manipulate",
     "sate",
     "flagship",
     "shelf",

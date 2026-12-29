@@ -40,8 +40,8 @@ const changes = (a: string, b: string) => {
     })
     .join("");
 };
-/** A board without the fields its engine alone has. */
-const shared = (g: Game, known: Set<string>) => text(Object.fromEntries(Object.entries(g).filter(([k]) => known.has(k))));
+/** A board without the fields its engine alone has, and with `false`, 0 and `[]` alike: a flag that became a count or a list starts out the same. */
+const shared = (g: Game, both: Set<string>) => text(Object.fromEntries(Object.entries(g).filter(([k]) => both.has(k)))).replaceAll(/:(false|\[\])(?=[,}])/g, ":0");
 const kindOf = (option: string) => (JSON.parse(option) as Choice).kind;
 
 export async function compare(engine: string, base: boolean, from: number, chunk: number, n: number): Promise<Result> {
@@ -59,6 +59,7 @@ export async function compare(engine: string, base: boolean, from: number, chunk
     const games = engines.map((e) => e.begin(setup, mulberry32(seed)));
     const fresh = JSON.parse(theirs.save(games[1])).o;
     const known = new Set(Object.keys(fresh));
+    const both = known.intersection(new Set(Object.keys(games[0])));
     const taken: Record<string, number> = {};
     let [step, last] = [0, "the start"];
     const note = (what: string, detail = "") => {
@@ -100,7 +101,7 @@ export async function compare(engine: string, base: boolean, from: number, chunk
       }
       const task = games[lead].stack.at(-1)?.t ?? "the end";
       const [a, b] = ds.map((x) => (typeof x === "string" ? [x] : (x?.options ?? []).map(text)));
-      const boards = games.map((g) => shared(g, known));
+      const boards = games.map((g) => shared(g, both));
       if (typeof ds[1 - lead] === "string") note(`${lead ? "mine" : "theirs"} throws: ${ds[1 - lead]}`);
       else {
         const asked = games.map((g) => g.stack.at(-1)?.t ?? "the end");

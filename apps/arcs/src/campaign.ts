@@ -6643,7 +6643,8 @@ export class Campaign extends Game {
         this.chosen = c.seat;
         return;
       case "manipulate": {
-        const { seat, rival } = t as Extract<Task, { t: "manage" }>;
+        if (t.t !== "manage") break;
+        const { seat, rival } = t;
         this.stack.pop();
         const [mine, theirs] = [this.players[seat].hand, this.players[rival].hand];
         const [taken] = theirs.splice(c.take!, 1);
