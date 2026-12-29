@@ -71,7 +71,7 @@ const summary = (g: Doc<"games">) => ({
   time: (g.last ?? g._creationTime) - g._creationTime,
 });
 
-/** Each table's newest game: what it's played with, who sits at it and how far it got, for the home page's list of your tables. `finished` is the table's games before it that a review can open, by number. `games` is each one's id and seats. */
+/** Each table's newest game that wasn't dropped, if it has one: what it's played with, who sits at it and how far it got, for the home page's list of your tables. `finished` is the table's games before it that a review can open, by number. `games` is each one's id and seats. */
 export const tables = query({
   args: { tables: v.array(v.string()) },
   handler: async ({ db }, { tables }) =>
@@ -82,8 +82,9 @@ export const tables = query({
           .withIndex("byTable", (q) => q.eq("table", table))
           .collect();
         if (!games.length) return null;
-        const finished = games.slice(0, -1).flatMap((g, i) => (g.winner !== undefined && !g.campaign ? [{ ...summary(g), n: i + 1, last: g.last ?? g._creationTime }] : []));
-        return { table, ...summary(games.at(-1)!), finished, games: games.map((g) => ({ id: g._id, seats: summary(g).seats })) };
+        const latest = games.findLast((g) => !g.dropped) ?? games.at(-1)!;
+        const finished = games.flatMap((g, i) => (g !== latest && g.winner !== undefined && !g.campaign ? [{ ...summary(g), n: i + 1, last: g.last ?? g._creationTime }] : []));
+        return { table, ...summary(latest), finished, games: games.map((g) => ({ id: g._id, seats: summary(g).seats })) };
       }),
     ),
 });
