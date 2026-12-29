@@ -96,8 +96,12 @@ for (const [name, setup, id] of setups.flatMap(([name, setup]) => [...new Set([F
         "tapping",
         "sympathy",
         "pledges",
+        "cells",
       ])
         if (!(added in then.o)) delete now.o[added]; // since 2026-12-26
+      // changed on 2026-12-28
+      delete then.o.vaulted;
+      if (typeof then.o.fawned === "boolean") (delete now.o.fawned, delete then.o.fawned);
       assert.deepEqual(now, then);
     }
   });

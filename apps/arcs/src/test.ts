@@ -29,7 +29,7 @@ export function finish(g: Game) {
 export const fleet = (g: Game) => g.players.forEach((_, seat) => (g.fresh[s("6.0")][seat] = 1));
 /** Starts `seat`'s turn with `pips` pips of `suit`, past the Prelude. */
 export function turn(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
-  g.turn = { seat, suit, pips, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat, suit, pips, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
 }
 /** Starts `seat`'s turn in its Prelude, waiting on its first choice. */
 export function prelude(g: Game, seat: number, suit: Suit = "aggression", pips = 3) {
@@ -126,7 +126,7 @@ export function campaignCensus(g: Campaign) {
       spent +
         g.supply[r] +
         players +
-        [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault].filter((x) => x === r).length +
+        [...g.boxed, ...g.trust, ...g.league, ...g.hoard, ...g.vault, ...g.cells.flat()].filter((x) => x === r).length +
         (g.discontent?.filter((x) => x === r).length ?? 0) +
         g.pledges.flat().filter((x) => x === r).length +
         (r === "psionic" ? g.well + g.sympathy - g.minted : r === "weapon" ? g.arsenal : 0) +

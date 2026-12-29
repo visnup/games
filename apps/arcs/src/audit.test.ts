@@ -333,7 +333,7 @@ const SHIP = (g: G, s: number, owner: number, fresh = 1, damaged = 0) => {
   g.damaged[s][owner] += damaged;
 };
 const options = (g: G, seat: number, action: Parameters<G["actions"]>[1][number]) => {
-  g.turn = { seat, suit: "aggression", pips: 2, mode: "surpass", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat, suit: "aggression", pips: 2, mode: "surpass", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   return g.actions(seat, [action]);
 };
 const outlaws = (g: G) => g.regent.fill(false);
@@ -961,6 +961,7 @@ test("LederCards/cards#176: a First Regent who takes a resource for the Trust ma
   // "The intended rearrange window is when you take a resource in any way"
   const g = start("F2", 2);
   g.first = 0;
+  g.govern = ["peace", "war", "escalation"];
   g.players[0].slots = ["fuel", "relic", null, null, null, null];
   g.players[1].slots[0] = "relic";
   g.stack = [{ t: "demand", seat: 0, from: 1 } as never];
@@ -1205,7 +1206,7 @@ test("F816 The Young Light: beside any face-up Faithful card, and only its playe
     { seat: 2, card: faithful(2), up: false },
     { seat: 0, card: faithful(3), up: false },
   ];
-  g.turn = { seat: 0, suit: "aggression", pips: 2, mode: "surpass", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "aggression", pips: 2, mode: "surpass", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   const targets = g.preludes(0).flatMap((c) => (c.kind === "prelude" && c.card === "F816" ? [c.target] : []));
   assert.deepEqual(targets, [0, 2]);
 });

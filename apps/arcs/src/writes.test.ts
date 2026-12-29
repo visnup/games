@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
-  ["Captives", /captives\[.+?\](\+\+|--| [+-]?= )/, ["imprison", "release", "take", "toll", "retain", "parole", "hand", "apply:trophies", "apply:captive"]],
+  ["Captives", /captives\[.+?\](\+\+|--| [+-]?= )/, ["imprison", "release", "take", "reap", "toll", "retain", "parole", "hand", "apply:trophies", "apply:captive"]],
   ["Trophies", /trophies\[.+?\]\[.+?\](\+\+|--| [+-]?= )/, ["mount", "relinquish", "hand", "infest", "apply:claim", "endChapter"]],
-  ["pieces in a supply", /\.(ships|agents|cities|starports)(\+\+| \+= )/, ["restore", "rehome", "calm", "take", "act:prune"]],
+  ["pieces in a supply", /\.(ships|agents|cities|starports)(\+\+| \+= )/, ["restore", "rehome", "calm", "take", "reap", "act:prune"]],
   ["a building", /\bb\.owner = |buildings\[.+?\]\[.+?\] = /, ["constructor", "found", "raze", "convert", "free", "apply:homestead"]],
   ["resources in slots", /(slots|\.extra)(\[[^\]]+\] = |\.push|\.splice)/, ["hold", "vacate", "strip", "fit", "arrangements", "receive", "surge", "apply", "settled", "unstable"]],
   [

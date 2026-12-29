@@ -16,7 +16,7 @@ function start(options: { kit?: boolean; halls?: boolean } = {}) {
   const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: ["F2", "F3", "F6"], ...options });
   for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
   g.stack = [{ t: "act", seat: 0 }];
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   for (const p of g.players) {
     p.guild = [];
     p.lore = [];
@@ -715,14 +715,15 @@ test("a payment offers each copy whose raid cost differs", () => {
 });
 
 test("Ceasefires and Blight Fury ask which copy pays before anything else happens", () => {
-  const war = (slots: (Resource | null)[], arsenal = 0) => {
+  const war = (slots: (Resource | null)[], hoard: Resource[] = []) => {
     const g = start();
     const s = planet(g, "fuel");
     g.fresh[s][0] = 4;
     g.fresh[s][1] = 2;
     g.players[0].slots = slots;
-    g.players[0].guild = [card("BC13"), ...(arsenal ? [CAMPAIGN_CARDS.get("F1503")!] : [])];
-    g.arsenal = arsenal;
+    g.players[0].guild = [card("BC13")];
+    if (hoard.length) g.players[0].lore = ["F1202"];
+    g.hoard = hoard;
     g.peace = Array(6).fill(true);
     g.turn = { ...g.turn!, seat: 0, suit: "aggression", pips: 2, prelude: false };
     g.stack = [{ t: "act", seat: 0 }];
@@ -739,11 +740,11 @@ test("Ceasefires and Blight Fury ask which copy pays before anything else happen
   w.apply(which.options[0]);
   assert.deepEqual([w.players[0].slots.slice(0, 2), w.turn!.pips, w.peace.filter((x) => !x).length], [["weapon", null], 1, 1]);
   assert.equal(w.stack.find((t) => t.t === "reroll")?.max ?? 0, 2, "Skirmishers counts the Weapon left");
-  // a copy on a card is a choice too
-  const { g: k, d: kept, labels: both } = war(["weapon", null, null, null, null, null], 1);
-  assert.deepEqual(both, ["Spend the weapon in my slots", "Spend a weapon on Arsenal Keepers"]);
+  // a copy on a card is a choice too. Arsenal Keepers' is frozen, so its holder "cannot remove" it (13.3.1)
+  const { g: k, d: kept, labels: both } = war(["weapon", null, null, null, null, null], ["weapon"]);
+  assert.deepEqual(both, ["Spend the weapon in my slots", "Spend the weapon on the Pirate Hoard"]);
   k.apply(kept.options[1]);
-  assert.deepEqual([k.arsenal, k.players[0].slots[0]], [0, "weapon"]);
+  assert.deepEqual([k.hoard, k.players[0].slots[0]], [[], "weapon"]);
   const g = start();
   let d;
   g.players[0].slots = ["psionic", "psionic", null, "psionic", null, null];

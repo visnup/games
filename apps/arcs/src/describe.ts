@@ -1,4 +1,27 @@
-import { type Also, ARSENAL, BANNER, BUNKER, CADRE, type Campaign, type Deal, type Flagship, GOLEMS, HOARD, hidden, LIGHTS, PROPOSALS, sides, SYMPATHY, TRUST, TWISTED, UPGRADES, VAULT, WELL } from "./campaign.ts";
+import {
+  type Also,
+  ARSENAL,
+  BANNER,
+  BUNKER,
+  CADRE,
+  type Campaign,
+  CELLS,
+  type Deal,
+  type Flagship,
+  GOLEMS,
+  HOARD,
+  hidden,
+  LEAGUE,
+  LIGHTS,
+  PROPOSALS,
+  sides,
+  SYMPATHY,
+  TRUST,
+  TWISTED,
+  UPGRADES,
+  VAULT,
+  WELL,
+} from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
@@ -46,7 +69,7 @@ const slotKeys = (g: Game, seat: number, slot: number) => {
 const onCard = (slot?: number) =>
   slot === undefined || slot < WELL
     ? ""
-    : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot === ARSENAL ? "Arsenal Keepers" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
+    : ` on ${slot === WELL ? "the Well of Empathy" : slot === SYMPATHY ? "Council Sympathizer" : slot === ARSENAL ? "Arsenal Keepers" : slot >= CELLS ? "my Captives" : slot >= LEAGUE ? "Merchant League" : slot >= VAULT ? "the Green Vault" : "the Pirate Hoard"}`;
 
 /** Which copy a choice pays with: its keys, or the card that holds it. */
 const from = (g: Game, seat: number, slot?: number) => (slot !== undefined && slot < CRATES ? slotKeys(g, seat, slot) : onCard(slot));
@@ -213,6 +236,8 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   boon: (t, _, who) => [t.seat === t.from ? `Give ${who(t.to)} a Favor` : `Take a Favor from ${who(t.from)}`, ""],
   clashed: (t) => [`Empath’s Vision: reroll your Clash dice? (${t.hits} hit${t.hits === 1 ? "" : "s"})`, "Don’t reroll"],
   exposed: (t, _, who) => [`Empath’s Vision: reroll the dice for ${who(t.of)}’s Spies? (${t.hits} hit${t.hits === 1 ? "" : "s"})`, "Don’t reroll"],
+  maul: (t) => [`Empath’s Vision: reroll your dice against the Planet-Eater? (${t.hits} hit${t.hits === 1 ? "" : "s"})`, "Don’t reroll"],
+  herd: ["Bring Blight along?", "Leave the Blight"],
   omen: (_, g) => {
     const { symbol, edict, cluster } = (g as Campaign).rolled;
     const alone = (g.stack as { t: string }[]).at(-2)?.t === "hushed";
@@ -474,7 +499,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   sate: /^(Scrap) (.*)$/,
   scatter: /^(Scatter the agents on) (.*)$/,
   scheme: /^(Refill the Court with .* to place a Conspiracy on) (.*)$/,
-  scrapShip: /^(Scrap a ship (?:at|from)) (.*)$/,
+  scrapShip: /^(Scrap a (?:damaged |fresh )?ship (?:at|from)) (.*)$/,
   search: [/^Take (.*) (from the Court .*)$/, "Take $2", "$1"],
   secure: /^(Secure|Instead of .*, secure) (.*)$/,
   seeded: /^(Seed the Blight at) (.*)$/,
@@ -618,7 +643,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "repair":
       return `Repair ${REPAIRS[c.piece] ?? `a ${c.piece}`} at ${at(c.system)}`;
     case "move":
-      return `Move ${ships(c)}${c.flagship ? " with my Flagship" : ""} from ${at(c.from)} to ${at(c.to)}`;
+      return `Move ${ships(c)}${c.flagship ? " with my Flagship" : ""} from ${at(c.from)} to ${at(c.to)}${c.plain ? " without a Catapult" : ""}`;
     case "battle": {
       const fleets = [c.imperial && "Imperial ships", c.judged && "the Judge's ships"].filter(Boolean).join(" and ");
       if (c.cadre) return `Strike ${whom(c.defender)} at ${at(c.system)} with the Cadre: ${c.skirmish} skirmish`;
@@ -629,7 +654,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
     case "secure":
       return `${c.instead === undefined || c.card < 0 ? "Secure" : `Instead of ${inCourt(g, c.card)}, secure`} ${inCourt(g, c.instead ?? c.card)}`;
     case "spend": {
-      const r = k && c.slot >= WELL ? (c.slot === WELL || c.slot === SYMPATHY ? "psionic" : c.slot >= VAULT ? k.vault[c.slot - VAULT] : k.hoard[c.slot - HOARD]) : g.players[seat].slots[c.slot];
+      const r = k && c.slot >= WELL ? k.loot(seat, c.slot) : g.players[seat].slots[c.slot];
       const from = c.slot < WELL ? slotKeys(g, seat, c.slot) : onCard(c.slot);
       if (c.empty) return `Spend ${r}${from} without an action`;
       return `Spend ${r}${from}${r !== c.as ? ` as ${c.as}` : ""} to ${c.card !== undefined ? `secure ${inCourt(g, c.card)}` : c.as === "weapon" ? "battle" : g.grants(c.as).join(" or ")}`;
@@ -658,6 +683,8 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (k && c.slot === ARSENAL) return `Steal a weapon from ${who(c.from)}'s Arsenal${keys(g, 2)}`;
       if (k && c.slot === SYMPATHY) return `Steal a psionic from ${who(c.from)}'s Council Sympathizer`;
       if (k && c.slot === WELL) return `Steal a psionic from ${who(c.from)}'s Well of Empathy${keys(g, 2)}`;
+      if (k && c.slot >= CELLS) return `Steal ${k.loot(c.from, c.slot)} from ${who(c.from)}'s Captives`;
+      if (k && c.slot >= LEAGUE) return `Steal ${k.league[c.slot - LEAGUE]} from ${who(c.from)}'s Merchant League`;
       if (k && c.slot >= TRUST) return `Steal ${k.trust[c.slot - TRUST]} from the Imperial Trust`;
       if (k && c.slot >= VAULT) return `Steal ${k.vault[c.slot - VAULT]} from ${who(c.from)}'s Green Vault`;
       if (k && c.slot >= HOARD) return `Steal ${k.hoard[c.slot - HOARD]} from ${who(c.from)}'s Hoard${keys(g, 2)}`;
@@ -995,6 +1022,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       const spies = c.spies?.map((i) => g.players[c.from].guild[i].name) ?? [];
       const favors = k - spies.length;
       const cost = [favors > 0 && `${favors} Favor${favors === 1 ? "" : "s"}`, spies.length && `the ${spies.length === 1 ? "Spy" : "Spies"} on ${spies.join(" and ")}`].filter(Boolean).join(" and ");
+      if (c.deal.a === "forgive") return `Return ${cost} to force ${who(c.from)} to forgive my ${c.deal.r} Outrage`;
       return `Return ${cost} to force ${who(c.from)} to give ${all ?? deal(g, c.from, c.deal, who, at)}`;
     }
     case "offer":
@@ -1072,12 +1100,14 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Incite revolt at ${at(c.system)}`;
     case "withdraw":
       return `Return ${guild(c.card)}`;
+    case "defect":
+      return `Replace a ${c.damaged ? "damaged" : "fresh"} Imperial ship at ${at(c.system)}`;
     case "apostasy":
       return `Remove the ${c.ambition} ideal`;
     case "pilgrimage":
       return `Go on pilgrimage with a ${c.suit} card`;
     case "scrapShip":
-      return c.system < 0 ? "Scrap a ship from your supply" : `Scrap a ship at ${at(c.system)}`;
+      return c.system < 0 ? "Scrap a ship from your supply" : `Scrap a ${c.damaged === undefined ? "" : c.damaged ? "damaged " : "fresh "}ship at ${at(c.system)}`;
     case "seek":
       return `Scrap a ship of ${who(c.owner)}'s at the Portal`;
     case "pilgrim":
@@ -1257,7 +1287,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "dismantle":
       return `Give up my city on ${slot(c.slot, c.armor)}`;
     case "refit":
-      return `Repair ${slot(c.slot, c.armor)}`;
+      return `Repair ${slot(c.slot, c.armor)}${c.owner === undefined ? "" : ` on ${who(c.owner)}'s Flagship`}`;
     case "salve":
       return `Repair ${who(c.owner)}'s ship at ${at(c.system)}`;
     case "slipstream":

@@ -453,6 +453,7 @@ const SHIPS: [string, (c: Of<"move">) => number][] = [
   ["Damaged Judge's ships", (c) => c.judged?.[1] ?? 0],
   ["Flagship", (c) => +!!c.flagship],
   ["Judge's Flagship", (c) => +!!c.judged?.[2]],
+  ["Without a Catapult", (c) => +!!c.plain],
 ];
 /** A battle's dice, then whether a campaign's Imperial ships and the Judge's ships join. */
 const DICE: [string, (c: Of<"battle">) => number][] = [

@@ -156,7 +156,17 @@ export type Choice =
   | { kind: "tax"; system: number; slot: number; as?: Resource; loyal?: true }
   | { kind: "build"; system: number; piece: "city" | "starport" | "ship"; summon?: true; cloud?: true; slot?: number; flagship?: true; judged?: true; /** Ruthless: the slot of the starport that built. */ yard?: number }
   | { kind: "repair"; system: number; piece: "ship" | "city" | "starport" | "imperial" | "judged" | "free city" | "free starport" | "blight" | "bunker" | "banner" | "cadre" }
-  | { kind: "move"; from: number; to: number; fresh: number; damaged: number; imperial?: [fresh: number, damaged: number]; judged?: [fresh: number, damaged: number, flagship?: true]; flagship?: true }
+  | {
+      kind: "move";
+      from: number;
+      to: number;
+      fresh: number;
+      damaged: number;
+      imperial?: [fresh: number, damaged: number];
+      judged?: [fresh: number, damaged: number, flagship?: true];
+      flagship?: true;
+      /** The Gate Wraith's, where a Catapult would place a Passage. */ plain?: true;
+    }
   | { kind: "battle"; system: number; defender: number; assault: number; skirmish: number; raid: number; imperial?: true; judged?: true; cadre?: true }
   | { kind: "influence"; card: number }
   // `instead`: Pragmatic Politics' other card, by index, or -1 for the top of the Court deck, which `card` can be too
@@ -414,7 +424,10 @@ export type Turn = {
   preludes: number;
   /** Court cards secured in this Prelude, whose Prelude actions wait. */
   secured: string[];
-  fenced: boolean;
+  /** Whether a Copy paid a Liaison. */
+  liaised?: true;
+  /** How many Relic Fences they used. */
+  fenced: number;
   /** Tool-Priests' Summon, once per turn. */
   summoned: boolean;
   /** Ruthless, once per turn. */
@@ -2228,7 +2241,7 @@ export class Game {
       if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
       if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r))))) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
-      if (id === "BC24" && !turn.fenced) {
+      if (id === "BC24" && turn.fenced < p.guild.filter((c) => c.id === id).length) {
         for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
         // with no Relic to gain, the player can't rearrange, so which copy goes matters (FAQ on 9.2.1)
         if (!this.supply.relic)
@@ -2525,7 +2538,7 @@ export class Game {
         if (!this.has(p, "BC17")) return null;
         if (of !== undefined) return [{ kind: "stop" }, ...this.distinct(p.hand).flatMap((give) => this.distinct(this.players[of].hand).map((take): Choice => ({ kind: "swap", seat: of, give, take })))];
         const rivals = this.players.filter((q) => q.seat !== t.seat && q.hand.length);
-        return p.hand.length && rivals.length ? [...(t.early ? [{ kind: "stop" } as const] : []), ...rivals.map((q): Choice => ({ kind: "look", of: q.seat }))] : null;
+        return rivals.length ? [...(t.early ? [{ kind: "stop" } as const] : []), ...rivals.map((q): Choice => ({ kind: "look", of: q.seat }))] : null;
       }
       case "toss":
         return [{ kind: "stop" }, ...this.distinct(this.players[t.seat].hand).map((card): Choice => ({ kind: "toss", card }))];
@@ -3088,7 +3101,7 @@ export class Game {
       case "lead":
         return this.yields(false);
       case "turn": {
-        this.turn = { seat: t.seat, suit: t.suit, pips: t.pips, mode: t.mode, prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: t.secured ?? [], fenced: false, summoned: false };
+        this.turn = { seat: t.seat, suit: t.suit, pips: t.pips, mode: t.mode, prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: t.secured ?? [], fenced: 0, summoned: false };
         this.stack.push({ t: "eliminated", seat: t.seat }, { t: "act", seat: t.seat });
         const ambitions = this.bards(t);
         if (ambitions.length) this.stack.push({ t: "declare", seat: t.seat, ambitions });
@@ -3959,7 +3972,7 @@ export class Game {
       this.award(seat, ["material", "fuel", "weapon"]);
     } else if (id === "BC24") {
       this.expend(this.vacate(seat, c.slot!));
-      this.turn!.fenced = true;
+      this.turn!.fenced++;
       this.gain(seat, "relic");
     }
   }

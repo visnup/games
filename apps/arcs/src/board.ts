@@ -69,9 +69,10 @@ const ADDED = [
   "tapping",
   "sympathy",
   "pledges",
+  "cells",
 ];
 /** Fields only an earlier engine has. */
-const DROPPED: string[] = [];
+const DROPPED = ["vaulted"];
 
 /** Puts a saved board on `game`, a new game with the same setup. */
 export function load<G extends Game>(game: G, board: string): G {
@@ -103,8 +104,15 @@ export function load<G extends Game>(game: G, board: string): G {
     old.hosts = [];
     old.hosts[seat < 0 ? (old.herald ?? 0) : seat] = row;
   }
+  // until 2026-12-28 `fawned` was one flag for both printings of Sycophants
+  const flag = fields as { fawned?: boolean | string[]; stack: { t: string; card?: string }[] };
+  if (typeof flag.fawned === "boolean") {
+    flag.fawned = flag.fawned ? ["F1102", "F1702"] : [];
+    for (const t of flag.stack) if (t.t === "sycophants") t.card = "F1102";
+  }
   const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
   const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
   if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);
+  for (const k of DROPPED) Reflect.deleteProperty(fields, k);
   return Object.assign(game, fields);
 }

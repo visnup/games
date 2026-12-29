@@ -64,3 +64,21 @@ test("BC17 declare: look at one Rival's hand, then swap 1 card with them or decl
   // ... and "may" means declining is possible too
   assert.ok(options.some((c) => c.kind !== "swap"));
 });
+
+test("BC17 declare: with no cards left in your own hand, you still look at a Rival's", () => {
+  const g = blank();
+  fleet(g);
+  give(g, 0, "BC17");
+  g.initiative = 0;
+  const led = card("administration", 2);
+  g.players[0].hand = [led];
+  g.players[1].hand = [card("construction", 4)];
+  g.players[2].hand = [card("mobilization", 5)];
+  g.stack = [{ t: "lead" }];
+  g.apply(g.decision()!.options.find((c) => c.kind === "lead" && c.card === led && c.declare !== null)!);
+  // "look at a Rival's hand. You may swap 1 card with them": the look has no condition
+  assert.deepEqual(g.decision()!.options, [
+    { kind: "look", of: 1 },
+    { kind: "look", of: 2 },
+  ]);
+});

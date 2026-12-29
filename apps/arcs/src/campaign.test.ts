@@ -36,7 +36,7 @@ function start(...fates: string[]) {
   const g = new Campaign({ players: 3, rng: mulberry32(7), first: 0, fates: [...fates, "F2", "F3", "F6"].slice(0, 3) });
   for (let d = g.decision()!; g.stack.at(-1)!.t !== "lead"; d = g.decision()!) g.apply(d.options[0]);
   g.stack = [{ t: "act", seat: 0 }];
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   return g;
 }
 /** Seat 0 wins a declared Tycoon. */
@@ -372,7 +372,7 @@ test("Advocate: a Guild card whose Prelude discards it may be discarded with no 
   const mining = CAMPAIGN_COURT.find((c) => c.name === "Mining Interest")!;
   g.players[0].guild.push(mining);
   tycoon(g);
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   const empty = g.preludes(0).filter((c) => c.kind === "prelude" && c.empty);
   assert.deepEqual(empty, [{ kind: "prelude", card: mining.id, empty: true }]);
   const before = g.objective[0];
@@ -539,6 +539,7 @@ test("Green Vault and Arsenal Keepers take from a Demand for the Imperial Trust"
   g.supply.fuel--;
   g.supply.weapon--;
   g.trust = [];
+  g.govern = ["escalation", "war", "peace"];
   g.stack = [{ t: "demand", seat: 0, from: 1 }];
   g.apply({ kind: "demand", resource: "fuel" });
   const freeze = g.stack.at(-1)!;
@@ -1437,7 +1438,7 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   g.regent = [true, true, false];
   g.players[1].guild.push(rogue);
   assert.ok(g.ignores(1, "truce") && !g.ignores(0, "truce"));
-  g.turn = { seat: 1, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 1, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   const muster = g.preludes(1).find((x) => x.kind === "prelude" && x.card === "F706" && !x.empty)!;
   const before = g.imperial;
   g.prelude(1, muster as Of<"prelude">);
@@ -1536,8 +1537,9 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
   f.supply.weapon = 3;
   p.slots[p.slots.findIndex((r) => !r)] = "weapon";
   p.slots[p.slots.findIndex((r) => !r)] = "weapon";
-  const warlord = f.count("warlord", p);
-  assert.equal(warlord, f.supply.weapon);
+  const { weapon } = f.supply;
+  // F320: "The Warlord ambition now counts the total of Trophies and Weapons". Without War Profiteering, Warlord counts Trophies
+  assert.equal(f.count("warlord", p), 0);
   // a player has the resources on Cartel cards (card FAQ, Keeper's Trust)
   assert.equal(f.owned(0, "weapon"), p.slots.filter((r) => r === "weapon").length + f.supply.weapon);
   f.players[1].slots[0] = "weapon";
@@ -1545,7 +1547,7 @@ test("Magnate's Resolution and Act II: a completed objective adds Elder Broker, 
   f.turn!.prelude = true;
   assert.ok(f.preludes(0).some((c) => c.kind === "prelude" && c.card === "F309"));
   f.endChapter();
-  assert.deepEqual([f.players[1].slots[0], f.supply.weapon], [null, warlord]);
+  assert.deepEqual([f.players[1].slots[0], f.supply.weapon], [null, weapon]);
 
   const g = start("F3");
   g.objective = [0, 5, 5];
@@ -1984,7 +1986,7 @@ test("Founder's Resolution and Act II: Book of Liberation builds Free buildings 
   const city = g.buildings.findIndex((bs, s) => bs.some((b) => b?.owner === g.F && b.kind === "city") && !g.fresh[s][0]);
   g.imperial += g.fresh[city][g.E];
   g.fresh[city][g.E] = 0;
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   assert.ok(g.actions(0, ["tax"]).some((c) => c.kind === "tax" && c.system === city));
   // Call for Armistice
   g.players.forEach((x, seat) => (x.power = 2 * seat));
@@ -2272,7 +2274,7 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
   assert.deepEqual([d.seat, kinds(d.options)], [0, ["stop", "fawn"]]);
   const ships = p.ships;
   g.apply(d.options[1]);
-  assert.deepEqual([p.ships, g.has(p, "F1102"), g.fawned], [ships - 2, true, true]);
+  assert.deepEqual([p.ships, g.has(p, "F1102"), g.fawned], [ships - 2, true, ["F1102"]]);
   // Refugees
   const q = g.players[1];
   const t = [...Array(SYSTEMS).keys()].find((x) => TYPE[x] === r && g.buildings[x].includes(null))!;
@@ -2598,7 +2600,7 @@ test("F503 Golem Hearth: a Summit that costs a player slots and brings them the 
   p.slots = p.slots.map(() => null);
   g.golems = [0, 1, 2, 3].map((kind) => ({ kind, awake: false, system: null, seat: kind < 3 ? 1 : 0, slot: kind < 3 ? kind : null }));
   g.stack = [{ t: "act", seat: 0 }];
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   g.fit(1);
   assert.equal(g.stack.at(-1)!.t, "shed");
   g.deal(0, 1, { a: "lore", id: "F503" });
@@ -2615,7 +2617,7 @@ test("Arsenal Keepers' Weapons are in the supply for the very next choice", () =
   const supply = g.supply.weapon;
   g.battle = { attacker: 0, defender: 1, system: 0, roll: face(""), razed: [["weapon"]], fresh: true, assaults: 0, assault: null };
   g.stack = [{ t: "act", seat: 0 }, { t: "outrage" }];
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   assert.ok(g.decision());
   assert.ok(!g.has(g.players[0], "F1503"));
   assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
@@ -2912,7 +2914,8 @@ test("Steward's Act II Resolution cards: Navy Reprisal hits an Outlaw's ships, f
   g.regent = [true, false, true];
   g.first = 0;
   g.reprisal(0, SYSTEMS);
-  assert.deepEqual([g.fresh[s][1], g.damaged[s][1], g.fresh[s][2], g.players[0].trophies[1][SHIP]], [0, 1, 1, 1]);
+  // 14.4.1.1 gives the First Regent Trophies "if the Empire is defending". Nobody defends in a Crisis
+  assert.deepEqual([g.fresh[s][1], g.damaged[s][1], g.fresh[s][2], g.players[0].trophies[1][SHIP]], [0, 1, 1, 0]);
   census(g);
   // When Secured: hit the Imperial ships of a cluster
   g.damaged[s][g.E] = 1;
@@ -3403,7 +3406,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   h.battle = null;
   h.fresh[s][0] = 1;
   h.players[0].ships--;
-  h.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  h.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   assert.ok(h.actions(0, ["repair"]).some((c) => c.kind === "repair" && c.piece === "banner" && c.system === s));
   h.act(0, { kind: "repair", system: s, piece: "banner" });
   assert.deepEqual(h.tattered, []);
@@ -3879,6 +3882,7 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   g.supply.relic -= 2;
   g.stack = [];
   g.thirdEnd();
+  g.finale();
   assert.deepEqual(
     g.options(g.stack.at(-1)!),
     [0, 1, 2].map((k) => ({ kind: "relics", k })),
@@ -5021,7 +5025,7 @@ test("Gate Wraith: a Catapult from a planet into its gate places a Passage and b
   // its cities are Psionic
   g.buildings[TWISTED].push({ owner: 0, kind: "city", damaged: false });
   p.cities--;
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   assert.ok(g.actions(0, ["tax"]).some((c) => c.kind === "tax" && c.system === TWISTED && c.as === "psionic"));
   census(g);
 });
@@ -5281,7 +5285,7 @@ test("no Prelude actions on an attached card or a lore card secured in the same 
   p.guild = [];
   p.lore = [];
   p.slots = p.slots.map((_, i) => (i ? null : "fuel"));
-  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: false, summoned: false };
+  g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: true, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   g.markers[0].box = "tycoon";
   const [top, under, charm] = [COURT.find((c) => c.id === "BC05")!, COURT.find((c) => c.id === "BC23")!, LORE_COURT.find((c) => c.id === "L28")!];
   g.court = [
@@ -5612,6 +5616,8 @@ test("Ceasefires and Feast Day bind every harm: Galactic Rifles, the Warrior Gol
   // Navy Reprisal: hitting Imperial ships in a cluster at Peace needs a Weapon
   const n = start();
   n.peace = Array(6).fill(true);
+  // 14.3.1: "Regents cannot harm Imperial ships"
+  n.regent[1] = false;
   n.players[1].slots = n.players[1].slots.map((r) => (r === "weapon" ? null : r));
   const navy = [0, 1, 2, 3, 4, 5].find((c) => n.navy(c))!;
   const card = FATE_CARDS.F115;
@@ -6018,7 +6024,7 @@ test("The Arbiter gives a thawed Green Vault's resources and Council Sympathizer
 });
 
 // RULINGS.md: "A steal outside battle can take them. A raid can't"
-test("F2002 Green Vault: once the card leaves, a steal outside battle reaches its resources", () => {
+test("F2002 Green Vault: a steal outside battle reaches its resources, frozen or not", () => {
   const g = start();
   g.era = 3;
   g.fate[0] = "F20";
@@ -6029,7 +6035,8 @@ test("F2002 Green Vault: once the card leaves, a steal outside battle reaches it
   g.apply({ kind: "freeze" });
   const rob = { t: "rob", seat: 1, what: "fuel", n: 1, optional: false } as const;
   const steals = () => (g.options({ ...rob }) ?? []).filter((c) => c.kind === "steal" && c.from === 0);
-  assert.deepEqual([steals(), g.stealable(0, "fuel")], [[], false]);
+  // the April 2024 campaign rulebook, p. 27: "Rivals can steal and take frozen resources, including for the Imperial Demand". The user ruled so on 2026-12-28
+  assert.deepEqual([steals(), g.stealable(0, "fuel")], [[{ kind: "steal", from: 0, slot: VAULT }], true]);
   p.lore = p.lore.filter((x) => x !== "F2002");
   assert.deepEqual([steals(), g.stealable(0, "fuel")], [[{ kind: "steal", from: 0, slot: VAULT }], true]);
   assert.equal(describe(g, 1, steals()[0]), "Steal fuel from seat 1's Green Vault");
