@@ -105,6 +105,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 
 - **A smoke test.** The user asked on 2026-12-25 to use `pnpm smoke` sparingly. Run it by hand, only after a push that changes how a game starts, saves or plays online. Decide later whether anything should run it on its own.
 - **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
+- **A flaky browser test.** "plays a last chapter against Hard" failed in 3 of 6 runs with a fresh server on 2026-12-29, and never in 8 repeats of it alone. A pick at decision 214 doesn't go through in 5 seconds. The cause is unknown: next, catch one with `--trace retain-on-failure`.
 - **Stuck games.** None so far: on 2026-12-20 no game in production's whole export had a bot turn nobody took. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron.
 - **Rules changes under live games** (`docs/online.md`, Engines). A field of `Game` that keeps its name and changes its meaning would carry over wrong, and nothing catches it. The `fixed` flag on Leaders & Lore games can go, once none of them is unfinished with its starting resources still to place.
 - **More on `/-/dashboard`.** Each needs data the page doesn't load yet.

@@ -59,6 +59,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 
 - `src/version.ts` names the engine, by its id in `engines/`. It also hashes each online bot's picks along seeded games. The dev server skips Hard's hashes, which take seconds.
 - `next.config.ts` bakes those and the git commit into both bundles. `/api/version` serves the live ones. Each new game saves them in `versions`.
+- The site plays on Chrome from 110, Safari from 16.4 and Firefox from 115. An older browser gets a message in place of every page (`_app.tsx`). `instrumentation-client.ts` fills in `groupBy` for the oldest of those.
 - `useUpdate` checks on focus and after each pick. A hidden tab reloads on any change, unless a feedback message is half written. When the engine changed under a visible game, a dialog stops the game until the player reloads. A finished game shows no dialog. A game that opens on an old page, like one left in the lobby, reloads at once.
 - Convex goes live before the site: 6 seconds before, in one engine deploy on 2026-12-27. A page whose pick was refused in that gap checks every 2 seconds, and its Reload button waits for the new site. A page that gets a pick from an engine it doesn't have says "Updating…" and reloads by itself.
 
