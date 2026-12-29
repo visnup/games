@@ -154,6 +154,33 @@ test("F702 Imperial Officers: Imperial ships keep moving alone by Catapult, and 
   assert.deepEqual([g.fresh[gate][0], g.fresh[on.to][g.E] >= 2], [1, true]);
 });
 
+test("F1402 Witnesses with F702 Imperial Officers: a Witness moves along with Imperial ships", () => {
+  // F1402: "You may move Witnesses you control. When you Catapult move ships, you may move Witnesses along with them."
+  const { g: from } = begin(["F7", "F3", "F6"]);
+  learns(from, 0, "F1402");
+  const s = planet(from);
+  const gate = s - 1;
+  for (const x of [s, gate]) clear(from, x);
+  from.fresh[s][from.E] = 1;
+  from.witnesses = [s];
+  const move: Extract<Choice, { kind: "move" }> = { kind: "move", from: s, to: gate, fresh: 0, damaged: 0, imperial: [1, 0] };
+  const rides = (g: Campaign, c: Choice) => {
+    g.apply(c);
+    assert.deepEqual(kindsOf(g), ["tag"]);
+    g.apply({ kind: "tag", k: 1 });
+    assert.deepEqual(g.witnesses, [gate]);
+  };
+  rides(from.clone(), move);
+  // control counts before the last Imperial ship leaves: without it, seats 0 and 1 tie
+  const tied = from.clone();
+  tied.fresh[s][0] = tied.fresh[s][1] = 1;
+  rides(tied, { ...move, fresh: 1 });
+  const port = from.clone();
+  port.buildings[s][0] = { owner: 0, kind: "starport", damaged: false };
+  rides(port, move);
+  assert.equal(port.stack.at(-1)!.t, "catapult");
+});
+
 test("LEAD08 Bold with BC17 Farseers: the player picks which comes first", () => {
   // 22.1.2
   const g = blank(3);

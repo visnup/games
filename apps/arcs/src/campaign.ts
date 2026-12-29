@@ -3426,6 +3426,8 @@ export class Campaign extends Game {
   }
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: [number, number][] | null = null) {
     if (c.plain) catapult = false;
+    // Witnesses ride along from where the Pacifist controls them before the ships leave
+    const riders = this.witnesses.length && this.knows(seat, "F1402") && this.controls(c.from, seat) ? this.witnesses.filter((s) => s === c.from).length : 0;
     const fleets: [number, [number, number, true?]][] = [];
     for (const [o, fleet] of [
       [this.E, c.imperial],
@@ -3437,8 +3439,6 @@ export class Campaign extends Game {
       if (o === this.E) this.moving = fleet[0] + fleet[1];
       fleets.push([o, fleet]);
     }
-    // Witnesses ride along with Loyal ships from where the Pacifist controls them
-    const riders = this.witnesses.length && this.knows(seat, "F1402") && this.controls(c.from, seat) ? this.witnesses.filter((s) => s === c.from).length : 0;
     // Breaking Gates & Placing Passages
     const breaking = catapult && seat === this.wraith() && c.from < SYSTEMS && !isGate(c.from) && c.to === c.from - (c.from % 4);
     const used = breaking ? this.launchers(seat, c.from) : [];
@@ -3450,7 +3450,7 @@ export class Campaign extends Game {
       this.damaged[c.to][o] += fleet[1];
       if (o < this.n && fleet[2]) this.flagship[o]!.system = c.to;
     }
-    if (riders && (c.fresh || c.damaged || c.flagship)) this.stack.push({ t: "tag", seat, from: c.from, to: c.to, n: riders });
+    if (riders) this.stack.push({ t: "tag", seat, from: c.from, to: c.to, n: riders });
     if (c.flagship) [this.flagship[seat]!.system, this.rode] = [c.to, true];
     // Passage Storms' moves aren't the movement rule's, so they don't reroll the event die (card FAQ)
     if (c.from === TWISTED && this.stack.at(-1)?.t !== "storm") this.twirl();

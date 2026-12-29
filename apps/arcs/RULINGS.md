@@ -164,7 +164,7 @@ In the engine:
 - The Armistice scatters its agents in When Secured, onto cards already in the Court, before the refill (rules, Secure).
 - Banners are harmed and repaired like buildings (F1003). A destroyed Banner is a Trophy (`tattered`, `spoils`). Breaking Worlds puts Bunkers and Banners on its card (card FAQ).
 - Break World harms every building on the planet with no hits. Its buildings go on the card, not to Trophies, and nobody ransacks (card errata).
-- Witnesses the Pacifist controls may ride along with any move of their Loyal ships, Catapults included (card FAQ). The Pacifist chooses for each move how many go (F1402: "You may **move** Witnesses you control").
+- Witnesses the Pacifist controls may ride along with any move of their Loyal ships, Catapults included (card FAQ). They may ride along with Imperial ships alone too, by the user's ruling of 2026-12-29: F1402 says "ships", and no text asks for a Loyal one. Control counts before the ships leave. The Pacifist chooses for each move how many go (F1402: "You may **move** Witnesses you control").
 - Claim Fief attaches only above a card with no attached card (rules, Attaching Cards). The Seat is mandatory when there's a city for it (card errata). A forced claim with no such card ignores that requirement (rules, Forced Attach).
 - Feudal Law: a Lord who chooses their Vassal as defender in the Fief harms them, even with no hits, and so does a Vassal who chooses their Lord (card FAQ).
 - Blight Society's Psionic is offered before Anger's Blight Crises too.
