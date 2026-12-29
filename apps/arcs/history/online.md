@@ -93,3 +93,10 @@ The site started on 2026-12-05: a Next and Convex table with original visuals, r
   - One person played 11 of the 17 base games against Hard and won 1. Six other people won 4 of 6.
   - The TODO said Hard hadn't lost a finished game to a person. It has lost 6.
   - These lean toward people: someone losing may quit, and most of these games had the Hint button on. I didn't check for people who took over a bot's seat partway.
+- 2026-12-29, how the bots fare from halfway on (production's export of late 2026-12-28, one person at the table, unfinished games included). Each position played out with Medium in every seat, 64 times in single games and 8 in campaigns.
+  - From chapter 3, a person's chance against Easy (18 games) was 38%, and 51% at the end or where the game stood. Against Medium (85) it was 46% and 52%. Against Hard (33) it was 26% and 24%. A fair share is 31% to 34%.
+  - People left games against Hard at 27%, about where the ones who finished stood (26%). They left games against Medium at 42%, and finishers stood at 47%.
+  - From Act II, a person's chance against Medium (14 campaigns) was 33% and then 45%, and against Hard (12) 23% and then 28%. A fair share is 31% and 26%.
+  - `review` flags a pick when another option adds 3 points or more to the chance of winning. It flagged 14% of Hard's picks (759), 19% of Medium's (600) and 29% of Easy's (129). It flagged 20% of people's in a smaller sample (395). Leads were the bots' worst: 22% of Hard's and 35% of Medium's. The review picks its options with Hard's models, so it likely flatters Hard.
+  - In turns with 2 or more moves, Medium sent ships out and straight back in 41% (348 turns), and people in 4% (275). In games started on 2026-12-28, after `sensible`, Medium did in 3 of 35.
+  - Easy ends 11% of its turns with an action unused, and people 2%. It turns down moves and battles its steps don't pick. I left it, since Easy is meant to be gentle.
