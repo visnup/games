@@ -22,7 +22,7 @@ The user set this order on 2026-12-28.
 2. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
    - Read the baselines: Hard against Medium for each Fate, both against people, and the playouts that threw.
    - Speed, half a day at most. Earlier passes left little (`history/speed.md`). Time `--no-maglev` on `campbench.ts`.
-   - The base game and Leaders & Lore: moves that look foolish, battles with 0 dice, then the leaders the bots play worst. Online, Medium and Hard are both a fair match for people (`history/online.md`).
+   - The base game and Leaders & Lore need nothing now. Online, Medium and Hard are both a fair match for people (`history/online.md`). Medium's largest loss at 3 and 4 players is never seizing, and every simple rule for seizing has lost (2026-12-29, `history/medium.md`).
    - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
    - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
    - Acts II and III come later.

@@ -118,3 +118,5 @@ I remeasured `WORTH` after the lore fixes with `scripts/lore.ts`: Hard in every 
 - 2026-12-28, the base game's baselines on engine c078c6c87b6e, after that day's rules fixes (80,000 games each, ±0.4). At 4, 3 and 2 players:
   - One Medium against the league wins 44.4%, 57.2% and 71.0%. The guide's table says 43.0%, 56.7% and 70.7%.
   - One Easy at a table of Medium wins 15.5%, 19.1% and 32.5%. One Medium at a table of Easy wins 40.1%, 52.5% and 67.4%. On 2026-12-24, over 12,000 games each, those were 14.9%, 19.0% and 32.2%, and 40.0%, 52.7% and 68.4%.
+- 2026-12-29, Medium's card plays against playouts (`decisions.ts --cards --every 6`, 160 games each at 4, 3 and 2 players). Playouts clearly prefer another card at 11.1%, 15.3% and 19.5% of them. Never seizing costs the most at 4 and 3 players, and leads at 2. `GUIDE-BASE.md` lists the seizing rules that lost, so I tried no new one.
+- 2026-12-29, the leaders worth the least: the Feastbringer, the Rebel and the Archivist. In 120 games at 3 players Medium never drafted the Feastbringer, because it drafts by `WORTH`. I measured only 56 and 59 decisions of the other two, and no pattern showed. I changed nothing.
