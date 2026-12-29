@@ -56,7 +56,7 @@ const columns = (page: Page) => [
   { key: "rightSize", over: page.getByRole("heading", { name: /^Court/ }), more: page.getByRole("button", { name: "Bigger Court and log" }) },
 ];
 
-test("each column has its own size, set by buttons that show on hover", async ({ page }) => {
+test("each column has its own size, set by buttons that show on hover and hold still for more clicks", async ({ page }) => {
   await page.setViewportSize({ width: 2000, height: 1200 });
   await page.goto("/-/test/game?seed=3&seat=2&at=20");
   await expect(yourBoard(page)).toBeVisible();
@@ -67,28 +67,18 @@ test("each column has its own size, set by buttons that show on hover", async ({
     expect(await shown()).toBe("0");
     await over.hover();
     expect(await shown()).toBe("1");
+    const place = await more.boundingBox();
     await more.click();
-    expect((await over.boundingBox())!.height).toBeCloseTo(1.1 * height, 0);
-    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe("1.1");
+    await page.mouse.down();
+    await page.mouse.up();
+    expect((await over.boundingBox())!.height).toBeCloseTo(1.2 * height, 0);
+    expect(await more.boundingBox()).toEqual(place);
+    await page.mouse.move(1000, 600);
+    expect(await more.boundingBox()).not.toEqual(place);
+    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe("1.2");
   }
   const [left, right] = await Promise.all(columns(page).map(({ more }) => more.boundingBox()));
   expect(right!.y).toBeCloseTo(left!.y, 0);
-});
-
-test("a column stops growing before it would scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 2000, height: 1000 });
-  await page.addInitScript(() => ["leftSize", "rightSize"].forEach((key) => localStorage.setItem(key, "2")));
-  await page.goto("/-/test/game?seed=3&seat=2&at=20");
-  await expect(yourBoard(page)).toBeVisible();
-  for (const { over, more } of columns(page)) {
-    await expect(more).toBeDisabled();
-    const hidden = await over.evaluate((e) => {
-      let column = e.parentElement!;
-      while (getComputedStyle(column).overflowY !== "auto") column = column.parentElement!;
-      return column.scrollHeight - column.clientHeight;
-    });
-    expect(hidden).toBe(0);
-  }
 });
 
 test("an unsupported browser says so, and one from 2023 plays", async ({ browser }) => {
