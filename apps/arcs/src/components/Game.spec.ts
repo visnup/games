@@ -333,7 +333,7 @@ test("a viewed pick that's taken back gives way to the board", async ({ page }) 
 test("plays a last chapter against Hard, then starts a new game", async ({ page }) => {
   test.setTimeout(20e3);
   await startAt(page, { bots: ["hard"] }, (g) => g.chapter === 5);
-  await playToTheEnd(page);
+  await playToTheEnd(page, 10e3); // one of Hard's turns takes up to 8 s
   await page.getByRole("button", { name: "Start a new game" }).click();
   await expect(page.getByRole("button", { name: "Start 3-player game" })).toBeVisible();
   await expect(page.getByRole("img", { name: "The map", exact: true })).toHaveCount(0);
@@ -444,8 +444,8 @@ const begins = (page: Page, act: string, chapter: number) => page.locator("h3.la
 /** Picks that end your turns soonest. */
 const ending: Order = (k) => [k.end, k.option, k.confirm, k.lit];
 
-async function playToTheEnd(page: Page) {
-  await play(page, page.getByText(/ won (with \d+ Power|as the )|The game ended/), ending);
+async function playToTheEnd(page: Page, bots?: number) {
+  await play(page, page.getByText(/ won (with \d+ Power|as the )|The game ended/), ending, bots);
   await expect(page.getByText(/wins with \d+ Power/)).toBeVisible();
 }
 
