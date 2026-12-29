@@ -262,3 +262,4 @@
   - The Outrage that costs least: 25.1%, wins 67.6%.
   - Only where that loses no Guild card: 23.4%, wins 67.5%.
   - Only from 2 spaces away: 24.6%, wins 67.9%. All three cost wins, so I dropped them.
+- 2026-12-29, why the Hegemon wins less since 2026-12-15. Reproduced: `dfb7c96c` did it (2,500 campaigns before and after, `fated` in every seat). Its Act III went from 54% wins to 42% (about 1,200 seats each), and its Act II from 51% to 41%. That commit made Banners in a Rival's Trophies count toward Warlord and pay 2 Power, as the card says. No bot broke. A kept Advocate's Act II went from 57% complete to 44% at the same commit, on only about 130 seats each.
