@@ -1453,6 +1453,10 @@ const kit: Step = (g, d) => {
     case "leaving":
       // the last Regent to go pays for the Trust
       return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "manage": {
+      const [mine, theirs] = [c.players[d.seat].hand, c.players[t.rival].hand];
+      return best(d, "manipulate", (o) => (o.give! < mine.length ? value(theirs[o.take!]) - value(mine[o.give!]) : 0));
+    }
     case "short":
       return first(d, "anoint", (o) => o.seat !== d.seat);
     case "ditch":

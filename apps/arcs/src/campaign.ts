@@ -212,7 +212,8 @@ export type CampaignChoice =
   | { kind: "balk"; cluster: number }
   | { kind: "angered"; cluster: number }
   | { kind: "harvest"; system: number; as: Resource }
-  | { kind: "manipulate"; rival: number; take: number; give: number }
+  /** Mind Managers peeks at `rival`'s hand, then takes and gives by place in each hand. */
+  | { kind: "manipulate"; rival: number; take?: number; give?: number }
   | { kind: "pacify" }
   | { kind: "worship"; system: number; slot: number }
   | { kind: "idol"; golem: number }
@@ -392,6 +393,7 @@ export type CampaignTask =
   /** Campaign Kit One: with more than one Outlaw title, the player with initiative picks who becomes an Outlaw next. */
   | { t: "leaving"; seat: number }
   /** Requisition Ships, with too few Imperial ships: the player with initiative picks which Regents' ships are replaced. */
+  | { t: "manage"; seat: number; rival: number }
   | { t: "short"; seat: number; among: number[]; picked: number[] }
   /** Guild cards discarded together, for whoever orders them. */
   | { t: "ditch"; seat: number; cards: string[] }
@@ -3038,8 +3040,7 @@ export class Campaign extends Game {
       // Mind Managers
       if (a === "influence" && this.has(p, "F1006"))
         this.players.forEach((_, rival) => {
-          if (p.captives[rival] || this.hosts[seat]?.[rival])
-            for (let take = 0; take < this.players[rival].hand.length; take++) for (let give = 0; give <= p.hand.length; give++) out.push({ kind: "manipulate", rival, take, give });
+          if ((p.captives[rival] || this.hosts[seat]?.[rival]) && this.players[rival].hand.length) out.push({ kind: "manipulate", rival });
         });
       // Happy Hosts
       if (a === "secure" && this.has(p, "F1012") && this.damaged.some((row, s) => this.controls(s, seat) && row.some((k, o) => k && o !== seat && o !== this.B))) out.push({ kind: "pacify" });
@@ -4923,6 +4924,14 @@ export class Campaign extends Game {
         if (t.n) for (const resource of RESOURCES) if (this.supply[resource]) out.push({ kind: "gain", resource });
         return out.length > 1 ? out : null;
       }
+      case "manage": {
+        const { hand } = this.players[t.seat];
+        const { length } = hand;
+        // giving back the card they took changes nothing, whichever it was
+        const out: Choice[] = [{ kind: "manipulate", rival: t.rival, take: 0, give: length }];
+        this.players[t.rival].hand.forEach((_, take) => hand.forEach((_, give) => out.push({ kind: "manipulate", rival: t.rival, take, give })));
+        return out;
+      }
       case "inform":
         return highest(this.players[t.seat].hand).map((card) => ({ kind: "hand", card }));
       case "foundries": {
@@ -6633,6 +6642,17 @@ export class Campaign extends Game {
         if (t.t === "tiebreak") return void this.stack.push({ t: "quorum", seat: c.seat, step: t.step });
         this.chosen = c.seat;
         return;
+      case "manipulate": {
+        const { seat, rival } = t as Extract<Task, { t: "manage" }>;
+        this.stack.pop();
+        const [mine, theirs] = [this.players[seat].hand, this.players[rival].hand];
+        const [taken] = theirs.splice(c.take!, 1);
+        mine.push(taken);
+        const [given] = mine.splice(c.give!, 1);
+        theirs.push(given);
+        if (given !== taken) this.glimpsed.push({ by: seat, of: rival, cards: [given] }, { by: rival, of: seat, cards: [taken] });
+        return;
+      }
       case "ditch": {
         const { seat, cards } = t as Extract<Task, { t: "ditch" }>;
         this.stack.pop();
@@ -7131,9 +7151,8 @@ export class Campaign extends Game {
       return this.gain(seat, c.as);
     }
     if (c.kind === "manipulate") {
-      const q = this.players[c.rival];
-      p.hand.push(...q.hand.splice(c.take, 1));
-      q.hand.push(...p.hand.splice(c.give, 1));
+      this.glimpsed.push({ by: seat, of: c.rival, cards: this.players[c.rival].hand.slice() });
+      this.stack.push({ t: "manage", seat, rival: c.rival });
       return;
     }
     if (c.kind === "pacify") {

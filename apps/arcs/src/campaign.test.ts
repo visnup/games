@@ -3410,10 +3410,25 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   // Mind Managers
   p.captives[1] = 1;
   g.players[1].agents--;
-  const [mine, theirs] = [p.hand[0], g.players[1].hand[0]];
-  assert.equal(g.actions(0, ["influence"]).filter((c) => c.kind === "manipulate").length, g.players[1].hand.length * (p.hand.length + 1));
-  g.act(0, { kind: "manipulate", rival: 1, take: 0, give: 0 }, false);
-  assert.deepEqual([p.hand.at(-1), g.players[1].hand.at(-1)], [theirs, mine]);
+  const [mine, theirs] = [p.hand[0], g.players[1].hand[1]];
+  // "Peek at their hand, take 1 card from it, then give any card from your hand", so the peek comes first
+  assert.deepEqual(
+    g.actions(0, ["influence"]).filter((c) => c.kind === "manipulate"),
+    [{ kind: "manipulate", rival: 1 }],
+  );
+  g.stack = [];
+  g.act(0, { kind: "manipulate", rival: 1 }, false);
+  assert.deepEqual(g.glimpsed.at(-1), { by: 0, of: 1, cards: g.players[1].hand });
+  // giving back the card taken is one option, whichever it was
+  const ways = g.options(g.stack.at(-1)!)!;
+  assert.equal(ways.length, g.players[1].hand.length * p.hand.length + 1);
+  assert.equal(new Set(ways.map((c) => describe(g, 0, c))).size, ways.length);
+  g.apply({ kind: "manipulate", rival: 1, take: 1, give: 0 });
+  assert.deepEqual([p.hand.at(-1), g.players[1].hand.at(-1), g.stack], [theirs, mine, []]);
+  assert.deepEqual(g.glimpsed.slice(-2), [
+    { by: 0, of: 1, cards: [mine] },
+    { by: 1, of: 0, cards: [theirs] },
+  ]);
   // Happy Hosts
   for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) if (!g.aboard(s, o) && o !== g.B) lift(g, s, o);
   const s = 1;
@@ -6193,7 +6208,7 @@ test("an action splits into its row and its button", () => {
   assert.deepEqual(row({ kind: "build", system: 1, piece: "city" }, "Build a cloud city at 5 relic, paying relic"), ["Build", "A cloud city at 5 relic, paying relic"]);
   assert.deepEqual(row({ kind: "captive", owner: 1, resource: null }, "Return a Captive of Teal"), ["Return a Captive of Teal for", "Nothing"]);
   assert.deepEqual(row({ kind: "bestow", to: 1, what: "resource", owner: 0, k: 0 }, "Give psionic to Teal"), ["Give psionic to", "Teal"]);
-  assert.equal(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take a card from Teal and give it back"), null);
+  assert.deepEqual(row({ kind: "manipulate", rival: 1, take: 0, give: 3 }, "Take 2 Mobilization from Teal for my 5 Aggression"), ["Take 2 Mobilization from Teal for my", "5 Aggression"]);
   assert.deepEqual(row({ kind: "secure", card: 0 }, "Secure Call to Action"), ["Secure", "Call to Action"]);
   assert.deepEqual(row({ kind: "anoint", seat: 1 }, "Name Teal the Judge's Chosen"), ["Name the Judge's Chosen", "Teal"]);
   assert.deepEqual(row({ kind: "spend", slot: 0, as: "relic", empty: true }, "Spend relic ⚷⚷⚷ without an action"), ["Spend without an action", "relic ⚷⚷⚷"]);

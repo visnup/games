@@ -92,7 +92,7 @@ export function faceDown(g: Game, c: Choice, viewer: number, who: (s: number) =>
   if (c.kind === "spread") return `Place a Rumor at ${place(c.system)}`;
   if (c.kind === "portal") return "Hide the Portal";
   if (c.kind === "swap" && c.seat !== viewer) return `Swap a card with ${who(c.seat)}`;
-  if (c.kind === "manipulate" && c.rival !== viewer) return `Take a card from ${who(c.rival)} and give one back`;
+  if (c.kind === "manipulate" && c.take !== undefined && c.rival !== viewer) return `Take a card from ${who(c.rival)} and give one back`;
   if (c.kind === "spy" && c.to !== viewer) return `Give a card to ${who(c.to)}`;
   if (c.kind === "hand") {
     const { to } = g.stack.at(-1) as Extract<Task, { t: "inform" }>;
@@ -311,6 +311,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   poach: (t, _, who) => [`Diplomatic Fiasco: a Favor from ${who(t.rivals[0])}`, ""],
   tiebreak: (t) => [t.step === "action" ? "Who may take the Imperial Action?" : "Who may change the policy?", ""],
   arms: ["Policy of War: who gains a Weapon next?", ""],
+  manage: (t, _, who) => [`Swap a card with ${who(t.rival)}`, ""],
   leaving: ["Who becomes an Outlaw next?", ""],
   short: ["Requisition Ships: whose ship may be replaced?", ""],
   ditch: ["Which is discarded next? The last ends on top", ""],
@@ -467,7 +468,7 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   liberate: /^((?:Return|Free) .* city at) (.*)$/,
   lodge: /^(Put the Golem on) (.*)$/,
   loot: [/^Steal (.*) from the Imperial Trust$/, "Steal from the Imperial Trust", "$1"],
-  manipulate: /^(Take a card from .* for my) (.*)$/,
+  manipulate: /^(Take .* from .* for my) (.*)$/,
   martyr: /^(.* at) (.*)$/,
   mythic: /^(Make the planet) (.*)$/,
   nurture: /^(Nurture my city at) (.*)$/,
@@ -1197,7 +1198,9 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "harvest":
       return `Harvest Blight at ${at(c.system)} for ${c.as}`;
     case "manipulate":
-      return `Take a card from ${who(c.rival)}${c.give < g.players[seat].hand.length ? ` for my ${cardName(g.players[seat].hand[c.give])}` : " and give it back"}`;
+      if (c.take === undefined || c.give === undefined) return `Look at ${who(c.rival)}'s hand and swap a card`;
+      if (c.give === g.players[seat].hand.length) return "Give back the card I take";
+      return `Take ${cardName(g.players[c.rival].hand[c.take])} from ${who(c.rival)} for my ${cardName(g.players[seat].hand[c.give])}`;
     case "clash":
       return `Clash at ${court(c.card)}`;
     case "infiltrate":
