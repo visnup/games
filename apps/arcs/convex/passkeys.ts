@@ -41,7 +41,7 @@ export const create = mutation({
       rpName: "Arcs",
       rpID: site().id,
       userID: new TextEncoder().encode(account._id),
-      userName: account.name ?? "Your tables",
+      userName: account.name ?? "Player",
       attestationType: "none",
       supportedAlgorithmIDs: [-7, -257], // ES256, and RS256 for some of Windows Hello
       excludeCredentials: account.passkeys?.map((p) => ({ id: p.id, transports: p.transports as AuthenticatorTransport[] })),
