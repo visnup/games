@@ -72,7 +72,7 @@ export const live = internalQuery({
       .query("games")
       .withIndex("byLast", (q) => q.gt("last", Math.min(since, Date.now() - 7 * 24 * 3600e3)))
       .collect();
-    const live = games.filter((g) => g.winner === undefined && (g.last! > since || g.seats.filter((s) => "player" in s).length > 1));
+    const live = games.filter((g) => g.winner === undefined && !g.dropped && (g.last! > since || g.seats.filter((s) => "player" in s).length > 1));
     return Promise.all(live.map(async (game) => ({ game, ...(await picksOf(db, game._id)) })));
   },
 });
@@ -151,7 +151,7 @@ export const decide = mutation({
     sameEngine(engine);
     const { db } = ctx;
     const game = (await db.get("games", id))!;
-    if (game.winner !== undefined) throw new ConvexError("the game is over");
+    if (game.winner !== undefined || game.dropped) throw new ConvexError("the game is over");
     const loaded = await load(ctx, game);
     const past = loaded.picks;
     if (n !== past.length) throw new ConvexError("that decision has been made");
@@ -181,6 +181,15 @@ export const decide = mutation({
       if (next.decision && next.decision.seat !== seat && next.game.turn?.seat !== seat) held = seat;
     }
     await play(ctx, game, loaded, [choice, ...then], false, held);
+  },
+});
+
+/** Sends `game`'s table back to its lobby at `player`'s asking, if no person has picked yet. */
+export const drop = mutation({
+  args: { game: v.id("games"), player: v.id("players") },
+  handler: async ({ db }, { game: id, player }) => {
+    const game = (await db.get("games", id))!;
+    if (game.idle && seatOf(game, player) >= 0) await db.patch("games", id, { dropped: true });
   },
 });
 
@@ -297,7 +306,7 @@ export const get = query({
       .withIndex("byTable", (q) => q.eq("table", table))
       .order("desc")
       .first();
-    if (!game) return game;
+    if (!game || game.dropped) return null;
     return { ...game, ...(await picksOf(db, game._id)) };
   },
 });

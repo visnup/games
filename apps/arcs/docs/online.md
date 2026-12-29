@@ -47,6 +47,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 ## The table
 
 - The lobby's settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
+- Until a person picks, a started game's decision box has a "Change settings" button. It takes everyone back to the lobby with the settings kept (`games:drop`). The game stays in the database, marked `dropped`, so feedback sent from it keeps its chat.
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.
 - Closing a tab leaves the table at once (`players:leave`). Otherwise a person is gone 30 seconds after their last ping.

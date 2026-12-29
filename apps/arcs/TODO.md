@@ -85,7 +85,6 @@ The user raised their priority on 2026-12-23: clean them up, then get more peopl
 The user asked on 2026-12-21. Grow how many people come back and finish a game, then how many find the site. Bug hunts, and the guide and bot research, wait for it.
 
 - **The return rate.** The Progress tab's retention triangle counts, by the day each browser first played, who played again on each later day. It's the number every step below moves. Games before 2026-12-21 can't count.
-- **Change settings.** A started game can't go back to its lobby until it ends, and a new table resets the settings. 6 of 38 browsers started another game within 2 minutes (2026-12-22). Add a "Change settings" button that shows until a person's first pick (`idle`). It returns the table to its lobby with the settings kept, and drops the unplayed game.
 - **Cheap clarity.** A link to `GUIDE-BASE.md` and `GUIDE-CAMPAIGN.md` beside the rules links.
 - **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.

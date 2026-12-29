@@ -362,6 +362,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const game = past ?? early?.game ?? replayed.game;
   const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
   const decide = useMutation(api.games.decide);
+  const drop = useMutation(api.games.drop);
   const nudge = useMutation(api.games.nudge);
   const replace = useMutation(api.games.replace);
   const take = useMutation(api.games.take);
@@ -699,6 +700,11 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         {open && !scoring && (folds || held === seat) && at < saved.log.length && (
           <button className="quiet mt-2 px-2 py-0.5 text-sm" onClick={() => setShown(saved.log.length)}>
             Skip ahead
+          </button>
+        )}
+        {open && saved.idle && seat >= 0 && viewing === null && (
+          <button className="quiet mt-2 px-2 py-0.5 text-sm" onClick={() => drop({ game: saved._id, player: me! })} title="Go back to the lobby. Nobody has picked yet, so this game is dropped.">
+            Change settings
           </button>
         )}
       </section>

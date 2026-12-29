@@ -54,6 +54,8 @@ export default defineSchema({
     turn: v.optional(v.number()),
     /** Until a person makes a pick. */
     idle: v.optional(v.boolean()),
+    /** Its table went back to the lobby before anyone picked. */
+    dropped: v.optional(v.boolean()),
     /** When the last pick came in. */
     last: v.optional(v.number()),
     /** How far the game got: its act in a campaign, its chapter, and the chapter's round. */

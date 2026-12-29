@@ -10,18 +10,20 @@ import { replay } from "../replay.ts";
 import { ENGINE, FIRST } from "../stretches.ts";
 
 const test = base.extend<object, { chapters: Map<string, Start> }>({
-  /** Where each chapter of a campaign among Medium bots starts, by its Act and number. */
+  /** Where each chapter of a campaign among Medium bots starts, by its Act and number, in the first campaign to reach Act III's fourth. */
   chapters: [
     async ({}, provide) => {
-      const seed = 1;
-      const made: number[] = [];
-      const at = new Map<string, number>();
-      replay({ players: 3, seed, bots: ["default", "default", "default"], campaign: true }, [], {}, (g, d, choice) => {
-        const key = `${(g as Campaign).era} ${g.chapter}`;
-        if (!at.has(key)) at.set(key, made.length);
-        made.push(d.options.indexOf(choice));
-      });
-      await provide(new Map([...at].map(([key, n]) => [key, { seed, picks: made.slice(0, n) }])));
+      const at = new Map<string, Start>();
+      for (let seed = 2; !at.has("3 4"); seed++) {
+        const made: number[] = [];
+        at.clear();
+        replay({ players: 3, seed, bots: ["default", "default", "default"], campaign: true }, [], {}, (g, d, choice) => {
+          const key = `${(g as Campaign).era} ${g.chapter}`;
+          if (!at.has(key)) at.set(key, { seed, picks: made.slice() });
+          made.push(d.options.indexOf(choice));
+        });
+      }
+      await provide(at);
     },
     { scope: "worker", timeout: 10e3 },
   ],
@@ -473,7 +475,7 @@ test("the Warrior may battle with no dice", async ({ page }) => {
 });
 
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
-  await page.goto("/-/test/game?campaign&seed=58&at=412&seat=0");
+  await page.goto("/-/test/game?campaign&seed=80&at=307&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
   await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
@@ -585,6 +587,37 @@ test("everyone at a table shares its settings", async ({ browser }) => {
   await b.getByRole("button", { name: /^Start/ }).click();
   await expect(a.getByRole("heading", { name: /^Court/ })).toBeVisible();
   await expect(a.locator('[data-tip^="Imperial Council in Session"]')).toBeVisible();
+});
+
+test("a table can change its settings until someone picks", async ({ browser }) => {
+  test.setTimeout(15e3);
+  const url = `/${randomUUID()}`;
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await a.goto(url);
+  await a.getByLabel("Leaders & Lore").selectOption("New");
+  await b.goto(url);
+  await a.getByRole("button", { name: "Start 4-player game" }).click();
+  await b.getByRole("button", { name: "Change settings" }).click();
+  await expect(a.getByLabel("Leaders & Lore")).toHaveValue("new");
+  for (const left of [1, 0]) {
+    await a.getByRole("button", { name: "Remove bot" }).first().click();
+    await expect(a.getByRole("button", { name: "Remove bot" })).toHaveCount(left);
+  }
+  await b.getByRole("button", { name: "Start 2-player game" }).click();
+  const change = (page: Page) => page.getByRole("button", { name: "Change settings" });
+  await expect(change(a)).toBeVisible();
+  await expect(change(b)).toBeVisible();
+  const option = (page: Page) => page.locator("[data-decision] button.option").first();
+  const first = await Promise.any(
+    [a, b].map((page) =>
+      option(page)
+        .waitFor()
+        .then(() => page),
+    ),
+  );
+  await option(first).click();
+  await expect(change(a)).toBeHidden();
+  await expect(change(b)).toBeHidden();
 });
 
 test("the home page lists a game's options", async ({ page }) => {
