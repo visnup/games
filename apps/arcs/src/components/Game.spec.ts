@@ -40,6 +40,26 @@ test("starts a game against two bots", async ({ page }) => {
   await expect(page.getByRole("img", { name: "The map", exact: true })).toBeVisible();
 });
 
+test("a browser too old to play says so, and one from 2023 plays", async ({ browser }) => {
+  const without = async (names: [object: string, name: string][]) => {
+    const page = await browser.newPage();
+    await page.addInitScript((names) => names.forEach(([object, name]) => Reflect.deleteProperty(object === "Map" ? Map : object === "Object" ? Object : object === "Set" ? Set.prototype : Array.prototype, name)), names);
+    await page.goto(`/${randomUUID()}`);
+    return page;
+  };
+  const old = await without([["Array", "toSorted"]]);
+  await expect(old.getByText("This browser is too old to play Arcs")).toBeVisible();
+  await old.goto("/");
+  await expect(old.getByText("This browser is too old to play Arcs")).toBeVisible();
+  const chrome110 = await without([
+    ["Set", "isSubsetOf"],
+    ["Map", "groupBy"],
+    ["Object", "groupBy"],
+  ]);
+  await chrome110.getByRole("button", { name: "Start 3-player game" }).click();
+  await expect(chrome110.locator("[data-decision]")).toBeVisible();
+});
+
 test("a reload keeps your seat", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
@@ -475,7 +495,7 @@ test("the Warrior may battle with no dice", async ({ page }) => {
 });
 
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
-  await page.goto("/-/test/game?campaign&seed=80&at=307&seat=0");
+  await page.goto("/-/test/game?campaign&seed=72&at=410&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();
   await expect(page.locator("[data-decision] .option")).toHaveText([/^Build .*as Control Array/, /^Build .*as Control Array/]);
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

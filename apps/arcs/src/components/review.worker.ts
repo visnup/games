@@ -1,3 +1,4 @@
+import "../instrumentation-client.ts";
 import type { Setup } from "../replay.ts";
 import { pastOf } from "../past.ts";
 import { decisions } from "../plays.ts";

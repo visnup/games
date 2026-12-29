@@ -1,3 +1,4 @@
+import "../instrumentation-client.ts";
 import type { Setup } from "../replay.ts";
 import { type Past, pastOf } from "../past.ts";
 import { decisions, type Point, type Reviewed } from "../plays.ts";

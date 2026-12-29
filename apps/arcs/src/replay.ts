@@ -115,7 +115,7 @@ export function replay(setup: Setup, log: number[], bots: Record<string, Policy>
     const now = people.map((seat) => (near() ? secrets(game, seat) : null));
     const plays = game.played.filter((x) => !played.has(x));
     played = new Set(game.played);
-    for (const [i, seat] of people.entries()) if (all || plays.some((x) => x.seat !== seat) || !now[i] || !unseen[i]?.isSubsetOf(now[i])) drawn[seat] = n - 1;
+    for (const [i, seat] of people.entries()) if (all || plays.some((x) => x.seat !== seat) || !now[i] || !unseen[i] || [...unseen[i]].some((x) => !now[i]!.has(x))) drawn[seat] = n - 1;
     unseen = now;
   };
   for (; d; d = game.decision(), n++) {
