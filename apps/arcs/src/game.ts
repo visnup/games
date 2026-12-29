@@ -219,6 +219,7 @@ export type Choice =
       instead?: number;
       count?: number;
       fuel?: number;
+      slots?: number[];
     }
   | { kind: "fetch"; card: string }
   // Artifacts and their leaders
@@ -1075,6 +1076,18 @@ export class Game {
   copies(seat: number, r: Resource) {
     const { slots } = this.players[seat];
     return slots.flatMap((x, i) => (x === r && slots.findIndex((y, j) => y === r && RAID[j] === RAID[i]) === i ? [i] : [])).sort((a, b) => RAID[a] - RAID[b]);
+  }
+  /** The ways to take `k` of `seat`'s `r` off their board, as slots: one for each mix of raid costs, the cheapest first. */
+  mixes(seat: number, r: Resource, k: number) {
+    const slots = this.players[seat].slots.flatMap((x, i) => (x === r ? [i] : [])).sort((a, b) => RAID[a] - RAID[b]);
+    const out = new Map<string, number[]>();
+    // the first slots first, so the first mix is the cheapest
+    for (let m = (1 << slots.length) - 1; m >= 0; m--) {
+      const mix = slots.filter((_, i) => m & (1 << (slots.length - 1 - i)));
+      const costs = mix.map((i) => RAID[i]).join("");
+      if (mix.length === k && !out.has(costs)) out.set(costs, mix);
+    }
+    return [...out.values()];
   }
   /** `usable`, with each of a resource's `copies`. */
   tender(seat: number) {
@@ -2794,7 +2807,11 @@ export class Game {
     if (t.on === "declare" && this.trove!.crates && !t.done.includes("FL14")) {
       const { slots } = this.players[seat];
       const [material, most] = (["material", "fuel"] as const).map((r) => slots.filter((x) => x === r).length);
-      for (let count = 0; count <= material; count++) for (let fuel = 0; fuel <= most; fuel++) if (count + fuel) out.push({ kind: "use", card: "FL14", count, fuel });
+      for (let count = 0; count <= material; count++)
+        for (let fuel = 0; fuel <= most; fuel++) {
+          const ways = this.mixes(seat, "material", count).flatMap((x) => this.mixes(seat, "fuel", fuel).map((y) => [...x, ...y]));
+          if (count + fuel) for (const way of ways) out.push({ kind: "use", card: "FL14", count, fuel, ...(ways.length > 1 && { slots: way }) });
+        }
     }
     // Calculating
     if (t.on === "seize" && this.is(seat, "LEAD26") && !t.done.includes("LEAD26")) this.players[seat].guild.forEach((_, target) => out.push({ kind: "use", card: "LEAD26", target }));
@@ -2942,6 +2959,7 @@ export class Game {
     this.log?.(`${seat} uses ${card}`);
     if (card.startsWith("KA")) return this.wonder(t, c);
     if (card === "FL14") {
+      if (c.slots) return void this.trove!.crates![seat].push(...c.slots.map((slot) => this.vacate(seat, slot)));
       for (const [r, k] of [
         ["material", c.count!],
         ["fuel", c.fuel!],

@@ -1117,8 +1117,8 @@ export const TRY: Record<string, Step> = {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
     return best(d, "recover", (o) => {
-      const card = c.court[o.card].card;
-      return card.kind !== "guild" ? 0 : /Prelude:\**\s*You may discard this/.test(card.text) ? 2 : 1;
+      const card = c.court[o.card]?.card;
+      return card?.kind !== "guild" ? 0 : /Prelude:\**\s*You may discard this/.test(card.text) ? 2 : 1;
     });
   },
   /** The Pacifist holding Psionic leads a card that declares Empath while it's undeclared, the fewest pips first. */
@@ -1450,6 +1450,12 @@ const kit: Step = (g, d) => {
       return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
     case "arms":
       return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "leaving":
+      // the last Regent to go pays for the Trust
+      return first(d, "anoint", (o) => o.seat === d.seat) ?? best(d, "anoint", (o) => -power(o.seat));
+    case "short":
+      return first(d, "anoint", (o) => o.seat !== d.seat);
+    case "ditch":
     case "laugh":
       return 0;
     case "dividends":

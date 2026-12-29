@@ -24,7 +24,7 @@ import {
 } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
-import { ALL_FATES, CAMPAIGN_CARDS, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
+import { ALL_FATES, CAMPAIGN_CARDS, COUNCIL, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
@@ -56,6 +56,9 @@ const inCourt = (g: Game, i: number) => (i < 0 ? `${courtTitle(g, g.courtDeck[0]
 
 /** In a raid, a key for each a steal costs. */
 const keys = (g: Game, cost: number) => (g.stack.at(-1)?.t === "raid" && cost ? ` ${"⚷".repeat(cost)}` : "");
+
+/** The raid cost of each of `slots`. */
+const costs = (slots?: number[]) => slots?.map((i) => ` ${"⚷".repeat(RAID[i])}`).join("") ?? "";
 
 /** The keys of the copy of `r` a choice takes from `seat`, the leftmost when it names no slot. */
 const copy = (g: Game, seat: number, r: Resource, slot = g.players[seat].slots.indexOf(r)) => (slot >= 0 && slot < CRATES ? slotKeys(g, seat, slot) : "");
@@ -173,6 +176,7 @@ const WHENS: Record<Extract<Task, { t: "when" }>["on"], Words> = {
 
 /** What each task that can be stopped asks, and what stopping does. */
 const STOPS: { [K in Task["t"]]?: Ask<K> } = {
+  replace: ["Pick an Imperial ship to replace", ""],
   heir: (t, g) => [`Pick a leader. Your artifact is ${cardTitle(g.trove!.offers[t.seat].artifact)}`, ""],
   archives: ["Search the archives", ""],
   gathering: ["Take an action card", ""],
@@ -307,6 +311,9 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   poach: (t, _, who) => [`Diplomatic Fiasco: a Favor from ${who(t.rivals[0])}`, ""],
   tiebreak: (t) => [t.step === "action" ? "Who may take the Imperial Action?" : "Who may change the policy?", ""],
   arms: ["Policy of War: who gains a Weapon next?", ""],
+  leaving: ["Who becomes an Outlaw next?", ""],
+  short: ["Requisition Ships: whose ship may be replaced?", ""],
+  ditch: ["Which is discarded next? The last ends on top", ""],
   dividends: ["Peace Dividends: place a ship at a gate", ""],
   laugh: ["Laugh at Your Rivals’ Folly", ""],
   rebuke: ["Who gains a Psionic from Rebuke of the Empaths?", ""],
@@ -827,7 +834,7 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
         case "KA11":
           return `Discard Glass Diadem to return pieces from ${who(c.target!)}`;
         case "FL14":
-          return `Put in my Captives: ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}`;
+          return `Put in my Captives: ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}${costs(c.slots)}`;
         case "LEAD26": {
           const { name, suit } = g.players[seat].guild[c.target!];
           return `Discard ${name} to gain 3 ${suit}`;
@@ -1091,8 +1098,10 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "hush":
       if (g.kit) return "Roll the event die";
       return `End my turn and roll the event die${c.golems?.length ? `, taking ${new Intl.ListFormat("en").format(c.golems.map((x) => golem(g, x, at)))}` : ""}`;
+    case "ditch":
+      return g.courtDiscard.findLast((x) => x.id === c.id)!.name;
     case "recover":
-      return `Recover a Guild card under ${court(c.card)}`;
+      return `Recover a Guild card under ${c.card < 0 ? courtTitle(g, COUNCIL) : court(c.card)}`;
     case "fief":
       return `Claim a Fief over ${court(c.card)}${c.system !== undefined ? ` with a Seat at ${at(c.system)}` : ""}`;
     case "reprisal":
@@ -1131,7 +1140,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return `Declare ${c.ambition} with marker ${c.marker + 1}`;
     case "anoint":
       if (g.stack.at(-1)?.t === "poach") return "Take their agent from their supply";
-      if (g.stack.at(-1)?.t === "tiebreak" || g.stack.at(-1)?.t === "arms") return who(c.seat);
+      if (["tiebreak", "arms", "leaving", "short"].includes(g.stack.at(-1)?.t ?? "")) return who(c.seat);
       if (g.stack.at(-1)?.t === "forfeit") return `Return a Favor of ${who(c.seat)}`;
       return `Name ${who(c.seat)} the Judge's Chosen`;
     case "stash":
@@ -1152,8 +1161,8 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
       return c.cartel ? "The Relic Cartel first" : "The Redeemer's Relics first";
     case "relics":
       if (c.from && c.k)
-        return `Return ${c.from.flatMap((k, i) => (k ? [`${k} relic${k > 1 ? "s" : ""} from ${["the Imperial Trust", "Merchant League", "the Pirate Hoard", "my Relic card", "my board"][i]}`] : [])).join(" and ")}`;
-      return c.k ? `Return ${c.k} relic${c.k > 1 ? "s" : ""}` : "Keep my relics";
+        return `Return ${c.from.flatMap((k, i) => (k ? [`${k} relic${k > 1 ? "s" : ""} from ${["the Imperial Trust", "Merchant League", "the Pirate Hoard", "my Relic card", "my board"][i]}`] : [])).join(" and ")}${costs(c.slots)}`;
+      return c.k ? `Return ${c.k} relic${c.k > 1 ? "s" : ""}${costs(c.slots)}` : "Keep my relics";
     case "guess":
       return `Guess the Haven is at ${at(c.system)}`;
     case "alt": {

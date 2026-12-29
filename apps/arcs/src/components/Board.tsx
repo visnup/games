@@ -1852,6 +1852,9 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
     ...(game instanceof Campaign && game.tucked === seat
       ? [{ card: { id: councilFace(game, false) }, seat, text: `${game.prime() ? "Prime" : "Imperial"} Council Decided`, caption: `Tucked under ${who(seat)}’s card until the round ends` }]
       : []),
+    ...(game instanceof Campaign && game.tucked === seat
+      ? game.attachments.filter((a) => a.under.kind === "council").map(({ card }) => ({ card, seat, text: `Attached: ${card.name}. ${card.text.replace(/\*/g, "")}`, caption: "Attached to the Imperial Council" }))
+      : []),
   ];
   return (
     <div className="pointer-events-auto z-10 col-start-1 row-start-1 w-max self-start justify-self-end max-[640px]:mx-2 max-[640px]:mb-2 min-[640px]:col-start-2">

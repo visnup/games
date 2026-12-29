@@ -348,7 +348,6 @@ test("Advocate: Guild Overseers allows Guild actions only in first or second pla
   assert.ok(!g.actions(0, ["build"]).some((c) => c.kind === "manufacture"));
   tycoon(g);
   assert.ok(g.actions(0, ["build"]).some((c) => c.kind === "manufacture"));
-  // F402 Recover: "to a card in the Court with no agents", which a Decided Council tucked under a played card isn't in
   const council = g.court.findIndex((c) => c.card.kind === "council");
   g.court[council].agents.fill(0);
   g.session = false;
@@ -585,7 +584,13 @@ test("Shatter the Relics and a Rival's Relic Cartel are simultaneous, so the ini
   g.apply({ kind: "precede", cartel: false });
   assert.deepEqual(
     g.options(g.stack.at(-1)!),
-    [0, 1, 2].map((k) => ({ kind: "relics", k })),
+    // two copies at different raid costs, so the Redeemer picks which goes (the user ruled 2026-12-28)
+    [
+      { kind: "relics", k: 0 },
+      { kind: "relics", k: 1, slots: [1] },
+      { kind: "relics", k: 1, slots: [0] },
+      { kind: "relics", k: 2 },
+    ],
   );
   g.apply({ kind: "relics", k: 1 });
   g.decision();
@@ -614,6 +619,57 @@ test("Shatter the Relics scraps Relics from the Trust too", () => {
   assert.equal(g.options(g.stack[0])!.length, 4);
   g.apply({ kind: "relics", k: 1, from: [1, 0, 0, 0, 0] });
   assert.deepEqual([g.trust, p.slots[0], g.removed[RESOURCES.indexOf("relic")]], [[], "relic", removed + 1]);
+});
+
+test("Shatter the Relics: the Redeemer picks which copy goes when their raid costs differ", () => {
+  // the user ruled on 2026-12-28 that the player picks the copy for every payment
+  const g = start();
+  const p = g.players[0];
+  g.first = null;
+  p.slots = ["relic", "relic", null, null, null, null];
+  g.supply.relic -= 2;
+  g.stack = [{ t: "relics", seat: 0 }];
+  const ways = g.options(g.stack[0])!.filter((c) => c.kind === "relics");
+  assert.deepEqual(
+    ways.map((c) => [c.k, c.slots]),
+    [
+      [0, undefined],
+      [1, [1]],
+      [1, [0]],
+      [2, undefined],
+    ],
+  );
+  assert.equal(new Set(ways.map((c) => describe(g, 0, c))).size, 4);
+  g.apply(ways[2]);
+  assert.deepEqual(p.slots.slice(0, 2), [null, "relic"]);
+});
+
+test("F402 Recover: a Guild card attaches to the Council tucked under a played card, and nothing slides out until it's secured again", () => {
+  // the FAQ on 13.2: "It's technically still there" (judged 2026-12-29)
+  const g = start("F4");
+  const mining = g.courtDeck.find((c) => c.kind === "guild")!;
+  g.courtDeck = g.courtDeck.filter((c) => c !== mining);
+  g.courtDiscard.push(mining);
+  g.players[0].guild.push(CAMPAIGN_COURT.find((c) => c.name === "Mining Interest")!);
+  const [{ card: council }] = g.court.splice(
+    g.court.findIndex((c) => c.card.kind === "council"),
+    1,
+  );
+  [g.session, g.tucked] = [false, 1];
+  const tucked = () => g.actions(0, ["move"]).find((c) => c.kind === "recover" && c.card === -1);
+  tycoon(g); // Guild Overseers
+  const c = tucked()!;
+  assert.equal(describe(g, 0, c), "Recover a Guild card under Imperial Council");
+  g.act(0, c);
+  assert.deepEqual(g.attachments, [{ under: council, card: mining }]);
+  assert.equal(tucked(), undefined);
+  // a refill meanwhile draws from the deck
+  const top = g.courtDeck[0];
+  g.court.splice(0, 1);
+  g.refill(0);
+  assert.equal(g.court[0].card, top);
+  g.convene();
+  assert.ok(g.attachments.some((x) => x.under === g.court[0].card && x.card === mining));
 });
 
 test("Judge Sets Agenda declares through declare: the chosen marker, and Edenguard's offer", () => {
@@ -3885,7 +3941,13 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
   g.finale();
   assert.deepEqual(
     g.options(g.stack.at(-1)!),
-    [0, 1, 2].map((k) => ({ kind: "relics", k })),
+    // two copies at different raid costs, so the Redeemer picks which goes (the user ruled 2026-12-28)
+    [
+      { kind: "relics", k: 0 },
+      { kind: "relics", k: 1, slots: [1] },
+      { kind: "relics", k: 1, slots: [0] },
+      { kind: "relics", k: 2 },
+    ],
   );
   g.apply({ kind: "relics", k: 2 });
   assert.equal(g.decision(), null);

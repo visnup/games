@@ -57,7 +57,8 @@ export async function compare(engine: string, base: boolean, from: number, chunk
     const lead = +(own() < 0.5);
     const engines = [mine, theirs];
     const games = engines.map((e) => e.begin(setup, mulberry32(seed)));
-    const known = new Set(Object.keys(JSON.parse(theirs.save(games[1])).o));
+    const fresh = JSON.parse(theirs.save(games[1])).o;
+    const known = new Set(Object.keys(fresh));
     const taken: Record<string, number> = {};
     let [step, last] = [0, "the start"];
     const note = (what: string, detail = "") => {
@@ -68,8 +69,14 @@ export async function compare(engine: string, base: boolean, from: number, chunk
     const level = () => {
       const board = JSON.parse(engines[lead].save(games[lead]));
       // the older engine refuses fields it doesn't know
-      if (!lead) for (const k of Object.keys(board.o)) if (!known.has(k)) delete board.o[k];
+      if (!lead) {
+        for (const k of Object.keys(board.o)) if (!known.has(k)) delete board.o[k];
+        // nor does it load a board without a field this one dropped
+        for (const k of known) if (!(k in board.o)) board.o[k] = fresh[k];
+      }
+      const { rng } = games[1 - lead];
       games[1 - lead] = engines[1 - lead].takeOver(setup, { board: JSON.stringify(board), draws: 0 }).game;
+      games[1 - lead].rng = rng;
     };
     const ask = (g: Game) => {
       try {

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type Artifact, CREED, ZEALOTS } from "./artifacts.ts";
 import { load, save } from "./board.ts";
 import { AMBITIONS, type Ambition } from "./cards.ts";
-import { say } from "./describe.ts";
+import { describe, say } from "./describe.ts";
 import type { Choice } from "./game.ts";
 import { AGENT, CITY, face, Game, mulberry32, SHIP } from "./game.ts";
 import { RESOURCES, type Resource } from "./map.ts";
@@ -373,7 +373,8 @@ test("Evergreen Vaults: any declaration lets its player put Material and Fuel in
   g.stack = [{ t: "endRound" }];
   g.declare(1, "keeper");
   assert.equal(g.markers.filter((m) => m.box === "keeper").length, 1);
-  assert.equal(find(g, { kind: "use", card: "FL14" }).length, 5);
+  // one Material may be either copy (the user ruled 2026-12-28)
+  assert.equal(find(g, { kind: "use", card: "FL14" }).length, 7);
   pick(g, { kind: "use", card: "FL14", count: 2, fuel: 1 });
   g.decision();
   assert.deepEqual(g.trove!.crates![1].toSorted(), ["fuel", "material", "material"]);
@@ -382,6 +383,24 @@ test("Evergreen Vaults: any declaration lets its player put Material and Fuel in
     ["relic"],
   );
   assert.equal(g.supply.material, 3);
+});
+
+test("Evergreen Vaults: the player picks which copy goes when their raid costs differ", () => {
+  // the user ruled on 2026-12-28 that the player picks the copy for every payment
+  const g = eden();
+  Object.assign(g.players[1], { cities: 2 });
+  holds(g, 1, "material", "material");
+  g.stack = [{ t: "endRound" }];
+  g.declare(1, "keeper");
+  const uses = find(g, { kind: "use", card: "FL14" });
+  // either Material, or both
+  assert.deepEqual(
+    uses.map((c) => (c as { slots?: number[] }).slots),
+    [[1], [0], undefined],
+  );
+  assert.equal(new Set(uses.map((c) => describe(g, 1, c))).size, 3);
+  g.apply(uses[1]);
+  assert.deepEqual([g.players[1].slots.slice(0, 2), g.trove!.crates![1]], [[null, "material"], ["material"]]);
 });
 
 test("Evergreen Vaults: with no Material or Fuel in slots, it asks nothing", () => {

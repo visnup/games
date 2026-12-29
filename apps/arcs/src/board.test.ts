@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load, save } from "./board.ts";
-import { Campaign } from "./campaign.ts";
+import { Campaign, TWISTED } from "./campaign.ts";
+import { FATE_CARDS } from "./fates.ts";
 import { Game, mulberry32 } from "./game.ts";
 
 const kinds = {
@@ -10,6 +11,21 @@ const kinds = {
   campaign: (rng: () => number) => new Campaign({ players: 4, rng, split: true }),
   kit: (rng: () => number) => new Campaign({ players: 4, rng, split: true, kit: true }),
 };
+
+/** `board` from an earlier engine, loaded. */
+const from = (g: Campaign, old: object) => {
+  const { o } = JSON.parse(save(g));
+  return load(new Campaign({ players: 3, rng: mulberry32(0) }), JSON.stringify({ o: { ...o, ...old } }));
+};
+
+test("a board from before 2026-12-29 keeps which Sycophants asks, and takes Pilgrims off broken gates", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1) });
+  g.players[1].guild = [FATE_CARDS.F1702];
+  g.stack = [{ t: "sycophants", seat: 1, resource: "fuel" } as never];
+  [g.passages, g.pilgrims] = [[4], [4, 9]];
+  const h = from(g, { fawned: false });
+  assert.deepEqual([(h.stack[0] as { card?: string }).card, h.pilgrims], ["F1702", [TWISTED, 9]]);
+});
 
 for (const [kind, make] of Object.entries(kinds))
   test(`a ${kind} game saved and loaded every 25 picks plays the same`, () => {

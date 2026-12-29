@@ -5,7 +5,7 @@ import { test } from "node:test";
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
 const { describe } = await import("./describe.ts");
-const { COUNCIL } = await import("./fates.ts");
+const { CAMPAIGN_COURT, COUNCIL, FATE_CARDS } = await import("./fates.ts");
 const { AGENT, face, mulberry32, SHIP } = await import("./game.ts");
 
 test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
@@ -567,4 +567,77 @@ test("Campaign Kit One: a power can't discard an Event card", () => {
   assert.equal(tosses(), 0);
   g.kit = false;
   assert.equal(tosses(), 1);
+});
+
+test("Campaign Kit One: with two Outlaw titles, the initiative holder picks who leaves first, and the last Regent to go pays for the Trust", () => {
+  // 22.1.2: "If no one is taking a turn, the player with initiative chooses"
+  for (const [last, paid] of [
+    [0, 1],
+    [1, 0],
+  ]) {
+    const g = start();
+    g.regent = [true, true, false];
+    g.first = 0;
+    g.trust = ["fuel", "fuel"];
+    g.supply.fuel -= 2;
+    g.rebels[0] = g.rebels[1] = true;
+    g.players[0].power = g.players[1].power = 10;
+    g.initiative = 2;
+    g.stack = [];
+    g.endRound();
+    const d = g.decision()!;
+    assert.deepEqual([d.seat, d.options], [2, [0, 1].map((seat) => ({ kind: "anoint", seat }))]);
+    assert.equal(
+      describe(g, 2, d.options[0], (s) => `P${s}`),
+      "P0",
+    );
+    g.apply({ kind: "anoint", seat: 1 - last });
+    assert.deepEqual([g.regent.slice(0, 2), g.first], [[false, false], null]);
+    assert.deepEqual([g.players[last].power, g.players[paid].power], [8, 10]);
+  }
+});
+
+test("Campaign Kit One: with too few Imperial ships for Requisition Ships, the initiative holder picks whose go", () => {
+  // 22.1.2: "If no one is taking a turn, the player with initiative chooses"
+  const g = start();
+  g.laws.push("F703");
+  g.players[0].guild.push(FATE_CARDS.F702);
+  g.winning = () => true;
+  g.regent = [true, true, true];
+  g.buildings.forEach((row, s) => row.forEach((b) => b && b.owner < 3 && ((b.kind = "starport"), g.fresh[s][b.owner]++)));
+  g.imperial = 1;
+  g.initiative = 1;
+  g.stack = [{ t: "lead" }, ...g.edict(55).reverse()];
+  const d = g.decision()!;
+  assert.deepEqual([d.seat, d.options.length], [1, 3]);
+  g.apply({ kind: "anoint", seat: 2 });
+  assert.deepEqual(g.stack.at(-1), { t: "ships", seat: 0, regents: [2] });
+  g.imperial = 5;
+  assert.equal(g.edict(55).length, 1);
+});
+
+test("Guild cards discarded together: whoever is taking a turn orders them when something in the game takes the topmost", () => {
+  // 22.1.2: "the player taking their turn chooses their order"
+  const g = start();
+  const cards = CAMPAIGN_COURT.filter((c) => c.kind === "guild" && c.suit === "fuel" && !c.id.startsWith("F")).slice(0, 2);
+  assert.equal(cards.length, 2);
+  const shed = (turn: number) => {
+    g.players[1].guild = cards.slice();
+    g.players[1].outrage = [];
+    g.courtDiscard = [];
+    g.turn = { ...g.turn!, seat: turn };
+    g.stack = [];
+    g.outrage(1, "fuel", null);
+  };
+  shed(0);
+  const d = g.decision()!;
+  assert.equal(d.seat, 0);
+  assert.deepEqual(d.options.map((c) => describe(g, 0, c)).sort(), cards.map((c) => c.name).sort());
+  g.apply(d.options.find((c) => c.kind === "ditch" && c.id === cards[1].id)!);
+  assert.deepEqual(g.courtDiscard, [cards[1], cards[0]]);
+  g.kit = false;
+  g.courtDeck = g.courtDeck.filter((c) => c.id !== "CC12");
+  g.court = g.court.filter((c) => c.card.id !== "CC12");
+  shed(0);
+  assert.ok(!g.stack.some((t) => t.t === "ditch"));
 });

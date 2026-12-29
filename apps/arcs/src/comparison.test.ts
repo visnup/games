@@ -422,6 +422,33 @@ test("F831 Breaking the Faith: Break World and a hit on a Flagship destroy the B
   assert.deepEqual([f.upgrades[0], h.stack], [null, [{ t: "apostasy", seat: 0 }]]);
 });
 
+test("F831 Breaking the Faith: a Rival's Strike with a Cadre destroys the Believer's city", () => {
+  // the player who takes the Strike destroys it (judged 2026-12-29)
+  const g = act(3, "F26", "F8");
+  g.laws.push("F831");
+  g.ideals = ["zeal", null, null, null, null];
+  const s = TYPE.indexOf("weapon");
+  g.buildings[s] = [{ owner: 1, kind: "city", damaged: true }];
+  g.battle = { attacker: 0, defender: 1, system: s, cadre: true } as never;
+  g.stack = [];
+  g.hit(s, 1, "damaged city", 0);
+  assert.deepEqual([g.buildings[s][0] ?? null, g.stack], [null, [{ t: "apostasy", seat: 0 }]]);
+});
+
+test("F2001B Give Back to the Land: the Guardian counts only their own Captives", () => {
+  // "advance 1 for each Material or Fuel in your Captives"
+  const advances = (keeper: number, cells: number) => {
+    const g = act(3, "F20");
+    g.objective[0] = 20;
+    [g.keeper, g.vault, g.cells] = [keeper, ["fuel", "material", "fuel"], [Array(cells).fill("fuel")]];
+    g.eden = [true, 2];
+    [g.called, g.champions] = [[], []];
+    g.thirdEnd();
+    return 20 - g.objective[0];
+  };
+  assert.deepEqual([advances(0, 0), advances(1, 0), advances(1, 1), advances(0, 1)], [3, 0, 1, 4]);
+});
+
 test("F2201 The Gate Wraith may move from a planet with a starport into its own gate without a Catapult", () => {
   // 7.3.2: "you may take Catapult moves". F2203: "When you Catapult move from a planet into the gate"
   const g = act(3, "F22");

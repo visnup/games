@@ -71,7 +71,7 @@ Readings of lore cards that meet. A judge that saw only the published texts rule
 
 Two readings from the rules, after a player's feedback on 2026-12-23:
 
-- A payment asks which copy of a resource goes, when the copies cost a raid different keys (the user ruled 2026-12-28). The player can't rearrange after losing one. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon and Blight Fury's Psionics. Ceasefires asks before the action starts, so before any dice. Blight Fury asks before the fury resolves. Both also offer a copy on a card, like Arsenal Keepers' Weapons. The cheapest copy is listed first.
+- A payment asks which copy of a resource goes, when the copies cost a raid different keys (the user ruled 2026-12-28). The player can't rearrange after losing one. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon and Blight Fury's Psionics. Ceasefires asks before the action starts, so before any dice. Blight Fury asks before the fury resolves. Both also offer a copy on a card, like Arsenal Keepers' Weapons. The cheapest copy is listed first. It covers Evergreen Vaults and the Relics that Shatter the Relics scraps too.
 - Starting resources go in the 2 leftmost slots "in the order shown", and nobody rearranges them. The FAQ on rule 3.1.2.4: "They always go in your two leftmost slots."
 - Players see the setup card before they take a leader or lore card. Leaders & Lore replaces only the Starting Placement and Starting Resources steps, and the setup card comes before both.
 
@@ -346,6 +346,7 @@ Rulings from the texts, 2026-12-25 (the `ruling` skill):
 - The Chosen who ties for first has won the ambition, for grand ambitions too. So a tied Chosen in Tyrant fails the Hegemon's "No Rival won the Tyrant ambition". Winning "means you get first place" (12.5.2), and cards supersede the rulebook (22.4.2).
 - Well of Empathy returns Trophies the Pacifist takes defending or outside battle, each for a Psionic.
 - When an Outlaw title and the Council both resolve at a round's end, the player with initiative picks their order: "If no one is taking a turn, the player with initiative chooses" (22.1.2). Flipping first makes the new Outlaw steal from the Trust at the Council. Resolving the Council first lets them still take the First Regent title.
+- With more than one Outlaw title, the player with initiative picks who becomes an Outlaw next (22.1.2). The last Regent to go pays for the Trust. The engine asks only when the First Regent is one of them, since no other order matters.
 
 Rulings from the texts, 2026-12-26, after an audit of Kit One (the `ruling` skill). These hold with the kit or without it:
 
@@ -733,7 +734,7 @@ The second audit added these readings. Nobody has confirmed them:
 
 ## Readings from the texts, 2026-12-21
 
-- A card can attach to the Council on its Decided side, even while it's tucked under a played card (rule 13.2). Recover offers only cards in the Court row (F402: "a card in the Court with no agents"). That includes a Decided Council with no agents (two judges, 2026-12-28).
+- A card can attach to the Council on its Decided side, even while it's tucked under a played card. The FAQ on 13.2 says "It's technically still there". So Recover may use the Council either way when it has no agents and no attached card (judges, 2026-12-28 and 2026-12-29).
 - Frozen resources and protected Guild cards can't be given, even when a returned Favor forces it (rule 17.2.1.4). Merchant League is the exception above. A forced deal offers only board-slot resources and Merchant League's, and a protected card's price is 0.
 - Judge's Chosen uses the Judge's Flagship's Upgrades on their own turn: building ships there (Ship Crane), Slipstream Drive and Control Array (F2404 FAQ: "You could use their Flagship to build ships, Catapult move, tax using Control Array, etc."). An attack with the Flagship collects its starports' dice (the user ruled 2026-12-21). The Chosen builds their own ships at the Judge's Flagship, up to 2 a turn there, apart from their own Ship Crane. With Control Array the Chosen taxes any city in the cluster and gains the resource. The Judge's Slipstream Drive has its own reading, 2026-12-27. The Chosen assigns the attacker's hits, and they may land on the Flagship's Armor and Upgrades (20.4: "When attacking with a Flagship, its Armor and Upgrades are hit like ships").
 - The Green Vault's resources, once the card changes hands or is scrapped, stay in the old holder's Captives unfrozen (card FAQ: "still Captives, but they are no longer frozen"). They still count toward Tyrant, and toward Tycoon as resources (6.2.1). A steal outside battle can take them. A raid can't: the Captives box has no raid cost (7.7.5). Discards like Outrage reach them, and Transfer Asset can give them. They return to the supply when Tyrant scores (6.2.2.1). The Vault comes out only in the third act, so no Intermission follows. Their holder may spend them in a Prelude (the user ruled 2026-12-21).
@@ -832,6 +833,8 @@ From the audits of the base game, leaders, lore and the second Court deck, 2026-
 
 - **The last pass** still hands the initiative on, and then the chapter ends. "When you pass the initiative, give the initiative marker to the next clockwise player who has any cards in their hand" (5.1.2). So that player leads the next chapter and wins ties (the user agreed, 2026-12-28). HRF leaves the marker with the last player to pass.
 - **Spending a resource with no effect** is allowed in the Prelude, an Outraged one included (FAQ on 9.1). A spent resource's action is optional: 9.1 says "to optionally use their actions".
+- Guild cards discarded together, by an Outrage or by Unions at a round's end, go in the order picked by the player taking a turn, or else by the player with initiative (22.1.2). The engine asks only while Guild Investigators or Guild Conspiracy is in the game, since only they take the topmost card.
+- **Breaking the Faith** pays for a Believer's city destroyed by a Cadre's Strike. The player who takes the Strike destroys the city. Free Cadres (RA02) lists what a Cadre's hits don't do, and Breaking the Faith isn't on it (a judge, 2026-12-29).
 - **A steal outside battle** takes any copy of the resource. The thief picks between slots that cost a raid different keys.
 - **Guild Struggle in a Ransack.** The card it steals survives the battle's later Outrage. The FAQ on 7.7.4 covers "anything I take from Ransacking the Court".
 - **Generous** is a cost the Feastbringer pays before the declaration. So a card they give does nothing for it: no Farseers, and no Secret Order.
@@ -902,7 +905,7 @@ Leaders & Lore:
 Act I and Campaign Kit One:
 
 - With the kit, starting placements follow the initiative the Steward or the Admiral took in setup. 3.2.2.3 comes before 3.2.2.7.
-- When Imperial ships run short for the kit's Escalation, the player with initiative picks which Regents' starports get them (22.1.2).
+- When Imperial ships run short for the kit's Escalation, the player with initiative picks which Regents' starports get them (22.1.2). The same goes for Requisition Ships.
 - An Event card doesn't resolve once the Council was secured that round, even if the Council flipped back (16.2.2).
 - A Vox card drawn during the Court Crises waits for the next Crises. Its space has already been passed (18.3, 18.3.3).
 - When an Outlaw title and an Event card both resolve at the end of a round, the player with initiative orders them (22.1.2).

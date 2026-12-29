@@ -119,20 +119,13 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 ### Missing rules
 
 - Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
-- Campaign Kit One's Recover can't use the Council in the round it was secured. The audit found this and nobody has fixed it.
-- Two Outlaw titles in one round with Campaign Kit One. The player with initiative orders them (22.1.2), and the last Regent to leave pays for the Trust. The engine goes in turn order (`flipTitles`).
 - War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
-- Requisition Ships with too few Imperial ships for every Regent. The player should pick whose go first (22.1.2). The engine goes in turn order (`ships`).
-- Two places still take the copy of a resource that's cheapest to raid without asking: Evergreen Vaults, and the Relics a Fate's objective removes. The player should pick, as they do for every payment (the user ruled 2026-12-28).
-- The order of Guild cards discarded together, by an Outrage or by two Unions at the end of a round. The player taking their turn, or with initiative, should order them (22.1.2). It matters when Guild Conspiracy or Guild Investigators takes the topmost one: 15 times in 5,356 campaigns with Campaign Kit One.
-- The order of two When Secured actions, like Guild Overseers' and Council Insiders'. The engine fixes it (`hired`).
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 
 The rest are in campaigns:
 
 - A Summit proposal is between two players. The rules let you agree "with any players" at once (17.2.2), so three can trade in a circle. Bots propose one thing from each side. They judge a bigger proposal like any other.
-- Breaking the Faith (F831) after a Cadre destroys the Believer's city. The engine pays nothing, on the map or on a Flagship (`hit`). F831 doesn't mention Cadres, so this needs a ruling. It takes the Radical and the Believer in one Act III.
 - Rogue Admirals: a Regent adds all or none of the Imperial ships against another Regent. The FAQ allows any number.
 - A shipless player places 3 gate ships in Intermission step D (FAQ on 20.1.1). The engine does it when their Flagship is placed, and `R33.a` pins that.
 - Mind Managers takes a random card. The rule lets you look at the Rival's hand first. That needs a second decision in the engine.

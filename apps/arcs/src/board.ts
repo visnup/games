@@ -1,7 +1,8 @@
 import { WEAPON_CARTEL } from "./artifacts.ts";
-import { COURT } from "./court.ts";
+import { COURT, type Court } from "./court.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
 import type { Game } from "./game.ts";
+import { SYSTEMS } from "./map.ts";
 import { VAULTS_COURT } from "./vaults.ts";
 
 // A board as text, to hand from one engine to another. The engines compare cards by identity, so
@@ -105,11 +106,18 @@ export function load<G extends Game>(game: G, board: string): G {
     old.hosts[seat < 0 ? (old.herald ?? 0) : seat] = row;
   }
   // until 2026-12-28 `fawned` was one flag for both printings of Sycophants
-  const flag = fields as { fawned?: boolean | string[]; stack: { t: string; card?: string }[] };
+  const flag = fields as { fawned?: boolean | string[]; stack: { t: string; seat: number; card?: string }[]; players: { guild: Court[] }[] };
   if (typeof flag.fawned === "boolean") {
     flag.fawned = flag.fawned ? ["F1102", "F1702"] : [];
-    for (const t of flag.stack) if (t.t === "sycophants") t.card = "F1102";
+    for (const t of flag.stack)
+      if (t.t === "sycophants") {
+        const c = flag.players[t.seat].guild.find((c) => c.id === "F1102")!;
+        t.card = c.print ?? c.id;
+      }
   }
+  // until 2026-12-29 Breaking Gates left a Pilgrim on the broken gate, and the Twisted Passage is system `SYSTEMS`
+  const broken = fields as { passages?: number[]; pilgrims?: number[] };
+  if (broken.passages?.length) broken.pilgrims = broken.pilgrims?.map((s) => (broken.passages!.includes(s) ? SYSTEMS : s));
   const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
   const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
   if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);
