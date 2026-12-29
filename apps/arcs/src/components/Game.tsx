@@ -155,221 +155,227 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const row = "flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3 py-1";
   return (
     <div className="grid min-h-dvh place-items-center p-4">
-      <section className="panel relative mx-auto w-full max-w-sm p-6">
-        <Link href="/" className="absolute left-6 text-sm leading-9 opacity-75 hover:opacity-100">
+      <section className="panel relative mx-auto w-full max-w-sm p-6 md:grid md:max-w-3xl md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-8">
+        <Link href="/" className="absolute top-6 left-6 text-sm leading-9 opacity-75 hover:opacity-100">
           ← Home
         </Link>
-        <h1 className="font-display mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
-        <ul className="flex flex-col gap-1.5">
-          {players.map((p) =>
-            p._id === me ? (
-              <li key={p._id} className={row}>
-                <input
-                  aria-label="Your name"
-                  className="-ml-2 min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-black"
-                  value={name}
-                  placeholder={players.length > 1 ? `Player ${p.seat + 1}` : "Player"}
-                  maxLength={24}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <span className="w-7 text-center text-sm opacity-75">you</span>
-              </li>
-            ) : (
-              <li key={p._id} className={row}>
-                {p.name ?? `Player ${p.seat + 1}`}
-              </li>
-            ),
-          )}
-          {bots.map((kind, i) => (
-            <li key={`bot${i}`} className={row}>
-              <span className="flex-1">Bot</span>
-              <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
-                {(Object.keys(LEVELS) as Level[])
-                  .filter((level) => !campaign || level !== "easy")
-                  .map((level) => (
-                    <button
-                      key={level}
-                      aria-pressed={level === kind}
-                      title={LEVELS[level].title}
-                      className={`rounded-md px-2 py-0.5 text-sm transition-colors ${level === kind ? "bg-white font-semibold text-black" : "bg-transparent text-white/70 hover:text-white"}`}
-                      onClick={() => set({ bots: bots.map((k, j) => (j === i ? level : k)) })}
-                    >
-                      {LEVELS[level].name}
-                    </button>
-                  ))}
-              </span>
-              <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Remove bot" title="Remove bot" onClick={() => set({ bots: bots.filter((_, j) => j !== i) })}>
-                ✕
-              </button>
-            </li>
-          ))}
-          {total < seats && (
-            <li>
-              <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-1.5 text-sm text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
-                + Add a bot
-              </button>
-            </li>
-          )}
-        </ul>
-        <p className="mt-3 mb-2 text-sm opacity-75">Send this link to add a player:</p>
-        <Share />
-        <h2 className="label mb-2">Game</h2>
-        <div role="radiogroup" aria-label="Game" className="mb-3 grid grid-cols-2 rounded-lg bg-white/10 p-0.5 text-center text-sm">
-          {[false, true].map((k) => (
-            <label
-              key={String(k)}
-              className="relative rounded-md py-1.5 text-white/70 transition-colors hover:text-white has-checked:bg-white has-checked:font-semibold has-checked:text-black has-disabled:opacity-50 has-focus-visible:outline-2"
-            >
-              <input
-                type="radio"
-                name="campaign"
-                className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
-                checked={campaign === k}
-                disabled={k && !campaign && players.length > 4}
-                onChange={() => set({ campaign: k, ...(k && { bots: settings.bots.map((b) => (b === "easy" ? "default" : b)) }) })}
-              />
-              {k ? "The Blighted Reach" : "Base"}
-            </label>
-          ))}
-        </div>
-        {campaign ? (
-          <>
-            <label className={SETTING} title="Campaign Kit One: the 2026 print-and-play update to the campaign's cards">
-              Kit One
-              <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
-            </label>
-            {kit && (
-              <label className={`mt-2 ${SETTING}`} title="7 new Fates from the 2026 print-and-play, dealt before the others">
-                Beyond the Reach &amp; Halls of Power
-                <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
-              </label>
+        <h1 className="font-display col-span-full mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
+        <div>
+          <ul className="flex flex-col gap-1.5">
+            {players.map((p) =>
+              p._id === me ? (
+                <li key={p._id} className={row}>
+                  <input
+                    aria-label="Your name"
+                    className="-ml-2 min-w-0 flex-1 rounded-lg bg-white px-2 py-1 text-black"
+                    value={name}
+                    placeholder={players.length > 1 ? `Player ${p.seat + 1}` : "Player"}
+                    maxLength={24}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <span className="w-7 text-center text-sm opacity-75">you</span>
+                </li>
+              ) : (
+                <li key={p._id} className={row}>
+                  {p.name ?? `Player ${p.seat + 1}`}
+                </li>
+              ),
             )}
-          </>
-        ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-            <label
-              className={`${FIELD} ${leaders ? "" : "col-span-full"}`}
-              title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
-            >
-              Leaders &amp; Lore
-              <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
-                <option value="off">Off</option>
-                <option value="original">Original</option>
-                <option value="new">New</option>
-              </select>
-            </label>
-            {leaders && (
+            {bots.map((kind, i) => (
+              <li key={`bot${i}`} className={row}>
+                <span className="flex-1">Bot</span>
+                <span role="group" aria-label="Bot level" className="flex rounded-lg bg-white/10 p-0.5">
+                  {(Object.keys(LEVELS) as Level[])
+                    .filter((level) => !campaign || level !== "easy")
+                    .map((level) => (
+                      <button
+                        key={level}
+                        aria-pressed={level === kind}
+                        title={LEVELS[level].title}
+                        className={`rounded-md px-2 py-0.5 text-sm transition-colors ${level === kind ? "bg-white font-semibold text-black" : "bg-transparent text-white/70 hover:text-white"}`}
+                        onClick={() => set({ bots: bots.map((k, j) => (j === i ? level : k)) })}
+                      >
+                        {LEVELS[level].name}
+                      </button>
+                    ))}
+                </span>
+                <button className="quiet size-7 rounded-full p-0 text-sm" aria-label="Remove bot" title="Remove bot" onClick={() => set({ bots: bots.filter((_, j) => j !== i) })}>
+                  ✕
+                </button>
+              </li>
+            ))}
+            {total < seats && (
+              <li>
+                <button className="w-full border-2 border-dashed border-white/30 bg-transparent py-1.5 text-sm text-white/80" onClick={() => set({ bots: [...bots, bots.at(-1) ?? "default"] })}>
+                  + Add a bot
+                </button>
+              </li>
+            )}
+          </ul>
+          <p className="mt-3 mb-2 text-sm opacity-75">Send this link to add a player:</p>
+          <Share />
+        </div>
+        <div className="md:row-span-2">
+          <h2 className="label mb-2 md:mt-0">Game</h2>
+          <div role="radiogroup" aria-label="Game" className="mb-3 grid grid-cols-2 rounded-lg bg-white/10 p-0.5 text-center text-sm">
+            {[false, true].map((k) => (
+              <label
+                key={String(k)}
+                className="relative rounded-md py-1.5 text-white/70 transition-colors hover:text-white has-checked:bg-white has-checked:font-semibold has-checked:text-black has-disabled:opacity-50 has-focus-visible:outline-2"
+              >
+                <input
+                  type="radio"
+                  name="campaign"
+                  className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+                  checked={campaign === k}
+                  disabled={k && !campaign && players.length > 4}
+                  onChange={() => set({ campaign: k, ...(k && { bots: settings.bots.map((b) => (b === "easy" ? "default" : b)) }) })}
+                />
+                {k ? "The Blighted Reach" : "Base"}
+              </label>
+            ))}
+          </div>
+          {campaign ? (
+            <>
+              <label className={SETTING} title="Campaign Kit One: the 2026 print-and-play update to the campaign's cards">
+                Kit One
+                <input type="checkbox" className="size-4" checked={!!kit} onChange={(e) => set({ kit: e.target.checked })} />
+              </label>
+              {kit && (
+                <label className={`mt-2 ${SETTING}`} title="7 new Fates from the 2026 print-and-play, dealt before the others">
+                  Beyond the Reach &amp; Halls of Power
+                  <input type="checkbox" className="size-4" checked={!!halls} onChange={(e) => set({ halls: e.target.checked })} />
+                </label>
+              )}
+            </>
+          ) : (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              <label
+                className={`${FIELD} ${leaders ? "" : "col-span-full"}`}
+                title="New: an artifact and a pick of 2 leaders each, 6 new ones among them, then a lore card or an extra action card, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders"
+              >
+                Leaders &amp; Lore
+                <select className={`text-sm ${SELECT}`} value={!leaders ? "off" : artifacts ? "new" : "original"} onChange={(e) => set({ leaders: e.target.value !== "off", artifacts: e.target.value === "new" })}>
+                  <option value="off">Off</option>
+                  <option value="original">Original</option>
+                  <option value="new">New</option>
+                </select>
+              </label>
+              {leaders && (
+                <label className={FIELD}>
+                  Lore cards each
+                  <select className={`text-sm ${SELECT}`} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
+                    {[1, 2, 3, 4, 5].map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className={FIELD}>
-                Lore cards each
-                <select className={`text-sm ${SELECT}`} value={lores} onChange={(e) => set({ lores: +e.target.value })}>
-                  {[1, 2, 3, 4, 5].map((k) => (
-                    <option key={k}>{k}</option>
+                Setup card
+                <select className={`text-sm ${SELECT}`} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
+                  <option value="">Random</option>
+                  {cards.map(({ name }) => (
+                    <option key={name} value={name}>
+                      {name.replace(/^\d Player /, "")}
+                    </option>
                   ))}
                 </select>
               </label>
-            )}
-            <label className={FIELD}>
-              Setup card
-              <select className={`text-sm ${SELECT}`} value={card ?? ""} disabled={!cards.length} onChange={(e) => set({ card: e.target.value })}>
-                <option value="">Random</option>
-                {cards.map(({ name }) => (
-                  <option key={name} value={name}>
-                    {name.replace(/^\d Player /, "")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={FIELD} title="New: 31 other Court cards in place of the original ones, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-              Court deck
-              <select className={`text-sm ${SELECT}`} value={vaults ? "new" : "original"} onChange={(e) => set({ vaults: e.target.value === "new" })}>
-                <option value="original">Original</option>
-                <option value="new">New</option>
-              </select>
-            </label>
-            <label className={FIELD} title="A Reach Politics card shuffles in 5 or 6 cards from the other Court deck and gives the Court its own twist, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-              Politics
-              <select className={`text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
-                <option value="">Off</option>
-                <option value="random">Random</option>
-                {POLITICS.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name.replace(" Politics", "")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={FIELD} title="A Reach Feature card adds something to the map, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
-              Reach Feature
-              <select className={`text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
-                <option value="">Off</option>
-                <option value="random">Random</option>
-                {FEATURES.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        )}
-        <h2 className="label mt-4 mb-2">Table</h2>
-        <label className={SETTING} title="Keeps face-up discards in their own pile">
-          Face-up discards
-          <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
-        </label>
-        <label className={`mt-2 ${SETTING}`} title="A button that shows what the Medium bot would do">
-          Hints
-          <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
-        </label>
-        <label className={`mt-2 ${SETTING}`}>
-          Show others&apos; plays one at a time
-          <select
-            className={SELECT}
-            value={step}
-            onChange={(e) => {
-              setStep(e.target.value as Speed);
-              setStepSpeed(e.target.value as Speed);
-              void keep({ key: key(), speed: e.target.value as Speed });
-            }}
+              <label className={FIELD} title="New: 31 other Court cards in place of the original ones, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+                Court deck
+                <select className={`text-sm ${SELECT}`} value={vaults ? "new" : "original"} onChange={(e) => set({ vaults: e.target.value === "new" })}>
+                  <option value="original">Original</option>
+                  <option value="new">New</option>
+                </select>
+              </label>
+              <label className={FIELD} title="A Reach Politics card shuffles in 5 or 6 cards from the other Court deck and gives the Court its own twist, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+                Politics
+                <select className={`text-sm ${SELECT}`} value={politics || ""} onChange={(e) => set({ politics: e.target.value })}>
+                  <option value="">Off</option>
+                  <option value="random">Random</option>
+                  {POLITICS.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name.replace(" Politics", "")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={FIELD} title="A Reach Feature card adds something to the map, from the 2026 print-and-play of Lost Vaults &amp; Fated Leaders">
+                Reach Feature
+                <select className={`text-sm ${SELECT}`} value={feature || ""} onChange={(e) => set({ feature: e.target.value })}>
+                  <option value="">Off</option>
+                  <option value="random">Random</option>
+                  {FEATURES.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <h2 className="label mt-4 mb-2">Table</h2>
+          <label className={SETTING} title="Keeps face-up discards in their own pile">
+            Face-up discards
+            <input type="checkbox" className="size-4" checked={split} onChange={(e) => set({ split: e.target.checked })} />
+          </label>
+          <label className={`mt-2 ${SETTING}`} title="A button that shows what the Medium bot would do">
+            Hints
+            <input type="checkbox" className="size-4" checked={hints} onChange={(e) => set({ hints: e.target.checked })} />
+          </label>
+          <label className={`mt-2 ${SETTING}`}>
+            Show others&apos; plays one at a time
+            <select
+              className={SELECT}
+              value={step}
+              onChange={(e) => {
+                setStep(e.target.value as Speed);
+                setStepSpeed(e.target.value as Speed);
+                void keep({ key: key(), speed: e.target.value as Speed });
+              }}
+            >
+              <option value="fast">Fast</option>
+              <option value="slow">Slow</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+        </div>
+        <div className="md:self-end">
+          <button
+            className="primary mt-5 w-full py-2 text-lg"
+            disabled={total < 2 || total > seats}
+            onClick={() =>
+              start({
+                table,
+                players: players.map((p) => p._id),
+                bots,
+                leaders,
+                lores: leaders && lores > 1 ? lores : undefined,
+                campaign,
+                kit: campaign && kit,
+                halls: campaign && kit && halls,
+                vaults: !campaign && vaults,
+                artifacts: !campaign && leaders && artifacts,
+                politics: campaign ? undefined : politics,
+                feature: campaign ? undefined : feature,
+                split,
+                card,
+                hints,
+                versions: JSON.parse(process.env.VERSIONS!),
+              })
+            }
           >
-            <option value="fast">Fast</option>
-            <option value="slow">Slow</option>
-            <option value="off">Off</option>
-          </select>
-        </label>
-        <button
-          className="primary mt-5 w-full py-2 text-lg"
-          disabled={total < 2 || total > seats}
-          onClick={() =>
-            start({
-              table,
-              players: players.map((p) => p._id),
-              bots,
-              leaders,
-              lores: leaders && lores > 1 ? lores : undefined,
-              campaign,
-              kit: campaign && kit,
-              halls: campaign && kit && halls,
-              vaults: !campaign && vaults,
-              artifacts: !campaign && leaders && artifacts,
-              politics: campaign ? undefined : politics,
-              feature: campaign ? undefined : feature,
-              split,
-              card,
-              hints,
-              versions: JSON.parse(process.env.VERSIONS!),
-            })
-          }
-        >
-          Start {total}-player game
-        </button>
-        <p className="mt-3 mb-0 text-center text-sm opacity-75">
-          New to Arcs? Read the{" "}
-          <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="underline">
-            rules
-          </a>
-          .
-        </p>
+            Start {total}-player game
+          </button>
+          <p className="mt-3 mb-0 text-center text-sm opacity-75">
+            New to Arcs? Read the{" "}
+            <a href="https://buriedgiant.visnup.com/arcs" target="_blank" rel="noopener" className="underline">
+              rules
+            </a>
+            .
+          </p>
+        </div>
       </section>
     </div>
   );
