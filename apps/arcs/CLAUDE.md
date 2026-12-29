@@ -36,7 +36,9 @@ People play at arcs.place since a Reddit post on 2026-12-18.
 - A saved game is its seed and the option index of each pick, in stretches by the engine that made them (`docs/online.md`, Engines). Each stretch replays on its own frozen engine in `engines/`. So a rules change can add, drop or reorder options without breaking a game. Never edit or delete a file in `engines/` or `convex/engines/`: saved games need it for good.
 - After committing a change to the engine, run `pnpm freeze` and commit what it writes. Vercel's build fails if the newest frozen engine isn't this checkout's. When a change adds, renames or drops a field of `Game` or `Campaign`, an older board won't load until `ADDED`, `DROPPED` or a conversion in `src/board.ts` covers it. A field that changes meaning needs a conversion too, and nothing catches that one.
 - Every engine that goes live uses up space for good. Convex caps a deployment's code at 230 MB, and we know no way to raise that. Each engine takes about 0.4 MB. At the cap, old games would have to stop opening. They should open for as long as possible, so freeze as rarely as you can:
-  - Batch engine changes. Hold them on a branch, and put as many as you can into one freeze. A bug that breaks live games can go alone.
+  - Batch engine changes on the `next-engine` branch, and put as many as you can into one freeze. A bug that breaks live games can go alone.
+  - Before the first engine change after a freeze goes live, start the branch: `git fetch origin`, then `git switch -c next-engine origin/main`. If `next-engine` exists, switch to it. Delete it once its engine is live on `main`.
+  - Changes that leave the engine alone go to `main`. Merge `main` into `next-engine` after each one.
   - Before the freeze, bring me every open ruling that could change the engine, and wait for my answers. Ask what else should go in.
   - When you ask to push, say whether the push adds an engine and what's in it.
   - A freeze replaces an engine that `origin/main` doesn't have. Refreeze as often as you like before a push.
