@@ -161,6 +161,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
         </Link>
         <h1 className="font-display col-span-full mt-0 mb-4 text-center text-3xl font-bold tracking-wide [font-variant-caps:small-caps]">Arcs</h1>
         <div>
+          <h2 className="label mt-0 mb-2">Players</h2>
           <ul className="flex flex-col gap-1.5">
             {players.map((p) =>
               p._id === me ? (
