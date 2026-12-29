@@ -9,8 +9,8 @@ import { browser, forget, key, random, signedIn } from "../browser.ts";
 
 const LINK = "bg-transparent p-0 text-inherit underline hover:opacity-100";
 
-/** Saves `account` with a passkey, signs in to one, or signs out. */
-export function Passkey({ account }: { account: FunctionReturnType<typeof api.accounts.get> }) {
+/** Saves `account` with a passkey, signs in to one after `ask`, or signs out. */
+export function Passkey({ account, ask = "Saved a game already?" }: { account: FunctionReturnType<typeof api.accounts.get>; ask?: string }) {
   const create = useMutation(api.passkeys.create);
   const save = useMutation(api.passkeys.save);
   const offer = useMutation(api.passkeys.offer);
@@ -78,7 +78,7 @@ export function Passkey({ account }: { account: FunctionReturnType<typeof api.ac
               to open them in other browsers.{" "}
             </>
           )}
-          Saved a game already?{" "}
+          {ask}{" "}
           <button className={LINK} disabled={busy} onClick={enter}>
             Sign in
           </button>
