@@ -390,8 +390,8 @@ export type CampaignTask =
   | { t: "arms"; seat: number; among: number[] }
   /** Campaign Kit One: with more than one Outlaw title, the player with initiative picks who becomes an Outlaw next. */
   | { t: "leaving"; seat: number }
-  /** Requisition Ships, with too few Imperial ships: the player with initiative picks which Regents' ships are replaced. */
   | { t: "manage"; seat: number; rival: number }
+  /** Requisition Ships, with too few Imperial ships: the player with initiative picks which Regents' ships are replaced. */
   | { t: "short"; seat: number; among: number[]; picked: number[] }
   | { t: "dividends"; seat: number; gates: number[] }
   | { t: "laugh"; seat: number; can: [boolean, boolean] }
