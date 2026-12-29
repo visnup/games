@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -122,6 +122,7 @@ export default function Home() {
   const router = useRouter();
   useSky();
   const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
+  const copy = useMutation(api.lobbies.copy);
   const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
   const rows = tables
     .map((t, i) => {
@@ -144,6 +145,11 @@ export default function Home() {
     })
     .toSorted((a, b) => b.at - a.at)
     .slice(0, 5);
+  const start = () => {
+    const table = randomTable();
+    if (tables.length) void copy({ from: tables[0].table, to: table });
+    void router.push(`/${table}`);
+  };
   return (
     <main className="grid min-h-dvh justify-items-center p-4 pt-[max(1rem,calc(50dvh-14rem))]">
       <Head>
@@ -159,7 +165,7 @@ export default function Home() {
         <Image src="/favicon.svg" alt="" width={80} height={80} className="mx-auto mb-3 size-20" />
         <h1 className="font-display text-5xl font-bold tracking-wider [font-variant-caps:small-caps]">Arcs</h1>
         <p className="mt-3 mb-7 leading-relaxed text-balance opacity-75">A game of fleets, cities, and a fickle Court, for 2 to 5. Play with friends online, with bots in the empty seats.</p>
-        <button className="primary w-full py-2 text-lg" onClick={() => router.push(`/${randomTable()}`)}>
+        <button className="primary w-full py-2 text-lg" onClick={start}>
           Start a table
         </button>
         <p className="mt-3 mb-0 text-sm opacity-75">

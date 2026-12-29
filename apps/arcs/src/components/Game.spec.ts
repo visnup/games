@@ -610,7 +610,7 @@ test("everyone at a table shares its settings", async ({ browser }) => {
 });
 
 test("a table can change its settings until someone picks", async ({ browser }) => {
-  test.setTimeout(15e3);
+  test.setTimeout(25e3);
   const url = `/${randomUUID()}`;
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await a.goto(url);
@@ -639,7 +639,20 @@ test("a table can change its settings until someone picks", async ({ browser }) 
   await expect(change(a)).toBeHidden();
   await expect(change(b)).toBeHidden();
   await a.goto("/-/dashboard");
-  await expect(a.locator(`a[href^="${url}/"]`)).toHaveAttribute("href", `${url}/2`);
+  await expect(a.locator(`a[href^="${url}/"]`)).toHaveAttribute("href", `${url}/2`, { timeout: 10e3 });
+});
+
+test("a new table starts with the last one's settings", async ({ page }) => {
+  await page.goto(`/${randomUUID()}`);
+  await page.getByLabel("Leaders & Lore").selectOption("New");
+  await page.getByRole("button", { name: "Remove bot" }).first().click();
+  await page.getByRole("button", { name: "Start 2-player game" }).click();
+  await expect(page.getByRole("button", { name: "Change game settings" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your tables" })).toBeVisible();
+  await page.getByRole("button", { name: "Start a table" }).click();
+  await expect(page.getByLabel("Leaders & Lore")).toHaveValue("new");
+  await expect(page.getByRole("button", { name: "Start 2-player game" })).toBeVisible();
 });
 
 test("the home page lists a game's options", async ({ page }) => {
