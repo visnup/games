@@ -32,6 +32,13 @@ const test = base.extend<object, { chapters: Map<string, Start> }>({
 /** Your board in a game. The lobby says "you" too. */
 const yourBoard = (page: Page) => page.locator("section.seat").getByText("you", { exact: true });
 
+/** Sets how fast others' plays show, from the next load, under an id whose account has no speed to put back. */
+const speed = (page: Page, step: string) =>
+  page.evaluate((step) => {
+    localStorage.setItem("id", crypto.randomUUID());
+    localStorage.setItem("step", step);
+  }, step);
+
 test("starts a game against two bots", async ({ page }) => {
   await page.goto(`/${randomUUID()}`);
   await page.getByRole("button", { name: "Start 3-player game" }).click();
@@ -92,8 +99,8 @@ test("a reopened game resumes where you left it, once", async ({ page }) => {
   await page.evaluate(() => {
     const key = Object.keys(localStorage).find((k) => k.startsWith("seen "))!;
     localStorage.setItem(key, String(Number(localStorage.getItem(key)) - 2));
-    localStorage.setItem("step", "slow");
   });
+  await speed(page, "slow");
   await page.reload();
   const skip = page.getByRole("button", { name: "Skip ahead" });
   await skip.click();
@@ -187,20 +194,6 @@ test("the home page says when a table waits on you", async ({ browser }) => {
   await expect(b.getByText("Your turn")).toBeVisible();
 });
 
-test("a table comes off your list until you open it again", async ({ page }) => {
-  const table = randomUUID();
-  await page.goto(`/${table}`);
-  await page.getByRole("button", { name: "Start 3-player game" }).click();
-  await expect(yourBoard(page)).toBeVisible();
-  await page.goto("/");
-  await page.getByRole("button", { name: `Remove ${table}` }).click();
-  await expect(page.getByRole("link", { name: table })).toHaveCount(0);
-  await page.goto(`/${table}`);
-  await expect(yourBoard(page)).toBeVisible();
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: table })).toBeVisible();
-});
-
 test("moves ships on the map", async ({ page }) => {
   test.setTimeout(8e3);
   await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
@@ -217,7 +210,7 @@ test("moves ships on the map", async ({ page }) => {
 test("your ships fly with your decision still up", async ({ page }) => {
   test.setTimeout(10e3);
   await startAt(page, { bots: ["default", "default"] }, (_, d) => d.seat === 0 && d.options.some((c) => c.kind === "move"));
-  await page.evaluate(() => localStorage.setItem("step", "fast"));
+  await speed(page, "fast");
   await page.reload();
   const decision = page.locator("[data-decision]");
   await expect(decision).toBeVisible();
@@ -654,6 +647,55 @@ test("a new table starts with the last one's settings", async ({ page }) => {
   await page.getByRole("button", { name: "Start a table" }).click();
   await expect(page.getByLabel("Leaders & Lore")).toHaveValue("new");
   await expect(page.getByRole("button", { name: "Start 2-player game" })).toBeVisible();
+});
+
+test("an archived table waits in its own list, and a visit brings it back", async ({ page }) => {
+  const table = randomUUID();
+  const row = page.getByRole("link", { name: table });
+  const list = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto(`/${table}`);
+  await page.getByRole("button", { name: "Start 3-player game" }).click();
+  await expect(yourBoard(page)).toBeVisible();
+  await page.goto("/");
+  await expect(list("Archived")).toBeHidden();
+  await page.getByRole("button", { name: `Archive ${table}` }).click();
+  await expect(row).toBeHidden();
+  await page.reload();
+  await list("Archived").click();
+  await page.getByRole("button", { name: `Bring back ${table}` }).click();
+  await expect(row).toBeHidden();
+  await list("Your tables").click();
+  await page.getByRole("button", { name: `Archive ${table}` }).click();
+  await expect(row).toBeHidden();
+  await page.goto(`/${table}`);
+  await expect(yourBoard(page)).toBeVisible();
+  await page.goto("/");
+  await expect(row).toBeVisible();
+});
+
+// TODO: drop with `accounts:move`
+test("a browser's tables from before accounts move to its account", async ({ page }) => {
+  const [listed, removed] = [randomUUID(), randomUUID()];
+  for (const table of [listed, removed]) {
+    await page.goto(`/${table}`);
+    await page.getByRole("button", { name: "Start 3-player game" }).click();
+    await expect(yourBoard(page)).toBeVisible();
+  }
+  // another id has no account yet, and the seats are as an old page left them
+  await page.evaluate((table) => {
+    localStorage.setItem("id", crypto.randomUUID());
+    localStorage.setItem("name", "Ann");
+    localStorage.setItem("tables", JSON.stringify([{ table, at: Date.now() }]));
+  }, listed);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: listed })).toBeVisible();
+  await expect(page.getByRole("link", { name: removed })).toBeHidden();
+  await page.getByRole("button", { name: "Archived", exact: true }).click();
+  await expect(page.getByRole("link", { name: removed })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("tables"))).toBeNull();
+  await page.evaluate(() => localStorage.removeItem("name"));
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("name"))).toBe("Ann");
 });
 
 test("the home page lists a game's options", async ({ page }) => {

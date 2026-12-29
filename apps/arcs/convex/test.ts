@@ -71,6 +71,7 @@ export const clear = internalMutation({
       .withIndex("byLastSeen", (q) => q.gte("table", PREFIX).lt("table", end))
       .collect();
     for (const { _id } of players) await db.delete("players", _id);
+    for (const { _id, tables } of await db.query("accounts").collect()) if (tables.length && tables.every((t) => t.table.startsWith(PREFIX))) await db.delete("accounts", _id);
     return games.length;
   },
 });

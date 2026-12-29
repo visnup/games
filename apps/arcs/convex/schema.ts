@@ -36,8 +36,29 @@ export const settings = { ...options, bots: v.array(bot), leaders: v.boolean(), 
 /** One thing said in a chat. With no `seat`, the site's owner said it. `pick` is the decision its sender had on screen. */
 export const message = { at: v.number(), text: v.string(), seat: v.optional(v.number()), pick: v.optional(v.number()), rating: v.optional(v.union(v.literal("up"), v.literal("down"))) };
 
+/** How fast others' plays show (`kit/speed.ts`). */
+export const speed = v.union(v.literal("off"), v.literal("fast"), v.literal("slow"));
+
 export default defineSchema({
   players: playersTable,
+  /** A person: what they set and where they've sat. A browser gets one once it has something to keep. */
+  accounts: defineTable({
+    /** The browser's id (`src/browser.ts`), which only it and the site's owner know. */
+    browser: v.string(),
+    name: v.optional(v.string()),
+    /** Unset until they pick one. */
+    speed: v.optional(speed),
+    tables: v.array(
+      v.object({
+        table: v.string(),
+        player: v.id("players"),
+        /** When they last opened it. */
+        at: v.number(),
+        /** Once they've archived it, with the chats they're in there, so a reply still reaches them. */
+        archived: v.optional(v.object({ chats: v.array(v.object({ game: v.id("games"), seat: v.number() })) })),
+      }),
+    ),
+  }).index("byBrowser", ["browser"]),
   lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
   games: defineTable({
     table: v.string(),

@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as accounts from "../accounts.js";
 import type * as bots from "../bots.js";
 import type * as chats from "../chats.js";
 import type * as engines_e0ef3d5f3aa2c from "../engines/e0ef3d5f3aa2c.js";
@@ -47,6 +48,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accounts: typeof accounts;
   bots: typeof bots;
   chats: typeof chats;
   "engines/e0ef3d5f3aa2c": typeof engines_e0ef3d5f3aa2c;

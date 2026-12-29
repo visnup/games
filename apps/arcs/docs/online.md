@@ -47,7 +47,9 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 ## The table
 
 - The lobby's settings are the table's (`convex/lobbies.ts`). Everyone at the table sees them and can change them. Each person has their own name and speed.
-- "Start a table" on the home page copies the settings of the last table you played at (`lobbies:copy`). "Last" is the newest on this browser's list of tables.
+- "Start a table" on the home page copies the settings of the last table you played at (`lobbies:copy`). "Last" is the newest of your tables that isn't archived.
+- Every browser that sits in a game, or sets a name or a speed, has an account (`convex/accounts.ts`), found by the random id it keeps (`src/browser.ts`). It holds the name, the speed and each table's seat. `useAccount` copies those to `localStorage`, where the board reads them as it first draws. Card sizes and how far you've watched a game stay in `localStorage`. A name or speed nobody set stays unset in Convex.
+- The ✕ on "Your tables" archives a table for you: it moves to the Archived list until you bring it back or open it. Nothing is deleted, and the dashboard still shows its games. A reply in a chat there puts a dot on "Archived".
 - Until a person picks, a started game's decision box has a "Change game settings" button. It takes everyone back to the lobby with the settings kept (`games:drop`). The game stays in the database, marked `dropped`, so feedback sent from it keeps its chat.
 - A picked setup card belongs to one player count. When the count changes, the lobby shows Random, and the pick comes back with the count.
 - People come before bots: a bot gives up its seat when a person needs it. A sixth person waits, and sits down once someone leaves.

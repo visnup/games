@@ -70,7 +70,7 @@ export const tables = query({
   args: { tables: v.array(v.string()) },
   handler: async ({ db }, { tables }) =>
     Promise.all(
-      tables.slice(0, 20).map(async (table) => {
+      tables.slice(0, 200).map(async (table) => {
         const games = await db
           .query("games")
           .withIndex("byTable", (q) => q.eq("table", table))

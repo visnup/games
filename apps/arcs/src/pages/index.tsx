@@ -3,28 +3,29 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import { randomTable } from "kit/words.ts";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { useAccount } from "../components/account";
 import { Kind, length } from "../components/Kind";
 import { Share } from "../components/Share";
 import { LEVELS } from "../components/seats";
 import { actName } from "../describe.ts";
-import { forget, snapshot, subscribe, visits } from "../tables.ts";
+import { browser } from "../browser.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
 type About = NonNullable<FunctionReturnType<typeof api.usage.tables>[number]>;
 type Table = Omit<About, "table" | "finished" | "games">;
 
-/** A table's columns as its player `me` sees it: "3p vs Hard", "Chapter 2", or "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
-function summary(table: Table, me: string | null) {
+/** A table's columns as its player sees it, by their ids there: "3p vs Hard", "Chapter 2", or "4p with Ann, a friend", "Act II". `yours` when it waits on you and not on another person. */
+function summary(table: Table, me: Set<string>) {
   const { seats, progress, winner, turn, time } = table;
   const seated = seats.filter((s) => s.id);
-  // a table joined under an id this browser has since lost: its only person is you
-  const you = seated.find((s) => s.id === me) ?? (seated.length === 1 ? seated[0] : undefined);
+  // a table joined under an id this account lost: its only person is you
+  const you = seated.find((s) => me.has(s.id!)) ?? (seated.length === 1 ? seated[0] : undefined);
   const others = seats.filter((s) => s !== you);
   const levels = [...new Set(others.flatMap((s) => (s.bot ? [LEVELS[s.bot].name] : [])))];
   const people = others.filter((s) => !s.bot);
@@ -45,7 +46,7 @@ function summary(table: Table, me: string | null) {
 }
 
 /** Tables or games, one a row, each a link to `/<table>`, with the chats of your games at it. */
-function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; remove?: (table: string) => void }) {
+function Tables({ rows, action }: { rows: ({ table: string; at: number; places?: Place[] } & Partial<ReturnType<typeof summary>>)[]; action?: { label: string; text: string; run: (table: string) => void } }) {
   const [chats, see] = useChats(rows.flatMap((r) => r.places ?? []));
   return (
     <ul className="m-0 animate-[fade_0.2s] list-none divide-y divide-white/10 p-0 text-left text-xs">
@@ -54,7 +55,7 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
         const last = here.at(-1);
         return (
           <li key={table} className="-mx-2 grid grid-cols-[1fr_auto] gap-x-3 px-2 hover:bg-white/10">
-            <Link href={`/${table}`} className={`${remove ? "" : "col-span-full"} grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2`}>
+            <Link href={`/${table}`} className={`${action ? "" : "col-span-full"} grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 py-2`}>
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                 <span className="max-w-full truncate text-sm font-semibold">{table}</span>
                 <span className="opacity-75">{company}</span>
@@ -63,9 +64,9 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
               {game ? <Kind game={game} /> : <span />}
               <span className="text-right whitespace-nowrap opacity-50">{[time, new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })].filter(Boolean).join(" · ")}</span>
             </Link>
-            {remove && (
-              <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => remove(table)} aria-label={`Remove ${table}`} title="Remove from this list">
-                ✕
+            {action && (
+              <button className="-mx-2 self-stretch bg-transparent px-2 text-white opacity-50 hover:opacity-100" onClick={() => action.run(table)} aria-label={`${action.label} ${table}`} title={action.label}>
+                {action.text}
               </button>
             )}
             {last && (
@@ -93,33 +94,46 @@ function Tables({ rows, remove }: { rows: ({ table: string; at: number; places?:
 export default function Home() {
   const router = useRouter();
   useSky();
-  const tables = visits(useSyncExternalStore(subscribe, snapshot, () => null));
+  const account = useAccount();
+  const [archive, setArchive] = useState(false);
+  const [most, setMost] = useState(20);
+  const all = account?.tables ?? [];
+  const archived = all.filter((t) => t.archived);
+  const active = all.filter((t) => !t.archived);
+  // two seats at one table, from two browsers, are one row
+  const listed = [...new Map((archive ? archived : active).toReversed().map((t) => [t.table, t])).values()].reverse();
+  const tables = listed.slice(0, most);
+  const mine = (table: string) => new Set<string>(all.filter((t) => t.table === table).map((t) => t.player));
   const copy = useMutation(api.lobbies.copy);
-  const about = useQuery(api.usage.tables, { tables: tables.slice(0, 20).map((t) => t.table) });
+  const move = useMutation(api.accounts.archive).withOptimisticUpdate((store, { browser, table, archived }) => {
+    const now = store.getQuery(api.accounts.get, { browser });
+    if (now) store.setQuery(api.accounts.get, { browser }, { ...now, tables: now.tables.map((t) => (t.table === table ? { ...t, archived: archived ? { chats: [] } : undefined } : t)) });
+  });
+  const put = (archived: boolean) => (table: string) => void move({ browser: browser(), table, archived });
+  const about = useQuery(api.usage.tables, tables.length ? { tables: tables.map((t) => t.table) } : "skip");
+  const [news] = useChats(archived.flatMap((t) => t.archived!.chats.map(({ game, seat }) => ({ game, player: t.player, seat, names: [], shared: false }))));
   const rows = tables
     .map((t, i) => {
       const g = about?.[i];
-      const me = localStorage.getItem(`player ${t.table}`) as Id<"players"> | null;
-      const places =
-        (me &&
-          g?.games
-            .map(({ id, seats }) => ({ game: id, player: me, seat: seats.findIndex((s) => s.id === me), names: seats.map((s) => s.name), shared: seats.filter((s) => s.id).length > 1 }))
-            .filter((p) => p.seat >= 0)) ||
-        [];
-      return { ...t, places, ...(g && summary(g, me)) };
+      const ids = mine(t.table);
+      const places = (g?.games ?? []).flatMap(({ id, seats }) => {
+        const seat = seats.findIndex((s) => s.id && ids.has(s.id));
+        return seat < 0 ? [] : [{ game: id, player: seats[seat].id as Id<"players">, seat, names: seats.map((s) => s.name), shared: seats.filter((s) => s.id).length > 1 }];
+      });
+      return { ...t, places, ...(g && summary(g, ids)) };
     })
     .toSorted((a, b) => +!!b.yours - +!!a.yours);
   // games you finished at a table that has started another since
   const finished = (about ?? [])
     .flatMap((t) => {
-      const me = t && localStorage.getItem(`player ${t.table}`);
-      return t ? t.finished.filter((g) => g.seats.some((s) => s.id === me)).map((g) => ({ ...summary(g, me), table: `${t.table}/${g.n}`, at: g.last })) : [];
+      const ids = mine(t?.table ?? "");
+      return t ? t.finished.filter((g) => g.seats.some((s) => s.id && ids.has(s.id))).map((g) => ({ ...summary(g, ids), table: `${t.table}/${g.n}`, at: g.last })) : [];
     })
     .toSorted((a, b) => b.at - a.at)
     .slice(0, 5);
   const start = () => {
     const table = randomTable();
-    if (tables.length) void copy({ from: tables[0].table, to: table });
+    if (all.length) void copy({ from: (active[0] ?? all[0]).table, to: table });
     void router.push(`/${table}`);
   };
   return (
@@ -149,11 +163,30 @@ export default function Home() {
           </a>
           .
         </p>
-        {tables.length > 0 && (
+        {all.length > 0 && (
           <>
-            <h2 className="label mt-8 mb-3">Your tables</h2>
-            <Tables rows={rows} remove={forget} />
-            {finished.length > 0 && (
+            <h2 className="label mt-8 mb-3 flex justify-center gap-4">
+              {[false, true].map((a) =>
+                archived.length || !a ? (
+                  <button
+                    key={String(a)}
+                    className={`bg-transparent p-0 text-inherit [font:inherit] [font-variant-caps:inherit] tracking-[inherit] ${a === archive ? "" : "opacity-50 hover:opacity-100"}`}
+                    aria-pressed={a === archive}
+                    onClick={() => setArchive(a)}
+                  >
+                    <Unread on={a && news.some((c) => c.unread)}>{a ? "Archived" : "Your tables"}</Unread>
+                  </button>
+                ) : null,
+              )}
+            </h2>
+            <Tables rows={rows} action={archive ? { label: "Bring back", text: "↩", run: put(false) } : { label: "Archive", text: "✕", run: put(true) }} />
+            {!rows.length && <p className="m-0 text-xs opacity-50">{archive ? "Nothing archived." : "All your tables are archived."}</p>}
+            {listed.length > most && (
+              <button className="quiet mt-3 text-xs" onClick={() => setMost(most + 20)}>
+                Older tables
+              </button>
+            )}
+            {!archive && finished.length > 0 && (
               <>
                 <h2 className="label mt-6 mb-3">Finished games to review</h2>
                 <Tables rows={finished} />

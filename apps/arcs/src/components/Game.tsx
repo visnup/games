@@ -2,9 +2,10 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { visit } from "../tables.ts";
+import { browser } from "../browser.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
+import { useAccount } from "./account";
 import { useActive } from "./active";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Board } from "./Board";
@@ -26,6 +27,8 @@ const FIELD = "grid gap-1 text-xs text-white/75";
 const most = 5;
 
 export function Game({ table }: { table: string }) {
+  const account = useAccount();
+  const visit = useMutation(api.accounts.visit);
   const join = useMutation(api.players.join);
   const ping = useMutation(api.players.ping);
   const { url } = useConvex();
@@ -52,11 +55,13 @@ export function Game({ table }: { table: string }) {
       setPlayer(p);
     });
   }, [join, rename, table]);
+  // the account may know your seat here, taken in another browser
+  const known = account !== undefined;
   useEffect(() => {
-    if (joining.current) return;
+    if (!known || joining.current) return;
     joining.current = true;
     sit();
-  }, [sit]);
+  }, [known, sit]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -80,10 +85,10 @@ export function Game({ table }: { table: string }) {
   }, [url, player]);
 
   // the home page lists only the tables where you hold a seat
-  const seated = !!player && !!game?.seats.some((s) => "player" in s && s.player === player.id);
+  const seat = game?.seats.some((s) => "player" in s && s.player === player?.id) ? player?.id : undefined;
   useEffect(() => {
-    if (seated) visit(table);
-  }, [seated, table]);
+    if (seat) void visit({ browser: browser(), table, player: seat });
+  }, [seat, table, visit]);
 
   useSky(player === undefined || game === undefined || (player !== null && lobbying));
   if (player === undefined || game === undefined) return <p className={`${notice} animate-pulse`}>Joining…</p>;
@@ -119,6 +124,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   const set = (changes: Partial<Settings>) => save({ table, changes });
   const start = useMutation(api.games.start);
   const rename = useMutation(api.players.rename);
+  const keep = useMutation(api.accounts.set);
   // remembered across tables in this browser, and saved shortly after typing stops
   const [name, setName] = useState(() => {
     try {
@@ -130,12 +136,12 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
   useEffect(() => {
     const timeout = setTimeout(() => {
       rename({ id: me, name });
-      try {
-        localStorage.setItem("name", name);
-      } catch {}
+      if (name === (localStorage.getItem("name") ?? "")) return;
+      localStorage.setItem("name", name);
+      void keep({ browser: browser(), name });
     }, 400);
     return () => clearTimeout(timeout);
-  }, [rename, me, name]);
+  }, [keep, rename, me, name]);
   const [step, setStep] = useState(stepSpeed);
   const players = useActive(table) ?? [];
   const hints = settings.hints ?? players.length < 2;
@@ -323,6 +329,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             onChange={(e) => {
               setStep(e.target.value as Speed);
               setStepSpeed(e.target.value as Speed);
+              void keep({ browser: browser(), speed: e.target.value as Speed });
             }}
           >
             <option value="fast">Fast</option>
