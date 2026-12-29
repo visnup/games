@@ -255,3 +255,6 @@
   - `expand` counting by the card, and `evict`, which battles Imperial ships that keep the Founder from control: 9.8%, 1.621×. Both joined.
   - Adding moves toward systems nobody controls (`roam`) and in beside Imperial ships (`stalk`): 11.3%, 1.602×. Dropped.
   - Declaring while tied, or up to 1 or 2 behind (`avow`): 11.5% to 13.0%, against 12.5% without it (400 campaigns each). Dropped. `differ.ts` had found the objective search declaring where the bot led without.
+- 2026-12-29, the Advocate's dead link again: at 19% of its turns it holds a Guild card whose Prelude discards it. Forced against Medium (1,000 campaigns each), from 31.8% complete and 67.4% wins:
+  - Securing the card that takes the most of those: 33.2%, wins 68.0%.
+  - Influencing those cards too, where it doesn't lead: 34.7%, wins 65.4%. Only where it's less than 2 agents behind: 35.7%, wins 65.8%. I dropped all three.
