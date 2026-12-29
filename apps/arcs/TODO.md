@@ -19,11 +19,12 @@ The user set this order on 2026-12-28.
    - The base game has 35% and Leaders & Lore 28%.
    - Campaigns have 37%: about 23% in Act I, 8% in Act II and 6% in Act III. 73 of 128 campaigns stopped in Act I's first chapter.
    - Outside the default setup, 98% of started games had one person at the table. So a bug a bot sets off matters as much as one a person does.
-   - Next, three new checks in random play (the user, 2026-12-28). We're trying them to see what they find. They come before the bots.
-     1. Play the same picks on the live engine and this one, and list every difference.
-     2. Flag each choice the engine makes for the player between things that aren't equal.
-     3. Check that what an option says, like its dice, cost and pieces, is what happens.
-2. **The bots,** from Hard's baseline on. It waits for the bug work, since each batch of rules fixes makes it stale.
+2. **The bots.** Each batch of rules fixes makes the baselines stale. The order, reviewed on 2026-12-28:
+   - Speed: `recall` runs before every task and takes 3% to 4.5% of a campaign (`history/speed.md`). It changes the engine, so it goes with the next freeze.
+   - The base game and Leaders & Lore need nothing now. Online, Medium and Hard are both a fair match for people (`history/online.md`). Medium's largest loss at 3 and 4 players is never seizing, and every simple rule for seizing has lost (2026-12-29, `history/medium.md`).
+   - The Act I Fates. The Founder's `evict` paid. The Advocate and the Partisan are stopped: their next steps moved completion little or cost wins (2026-12-29, `history/ceiling.md`). The Steward completes as often as people. Stop a Fate after two steps that move completion under 3 points, or any that costs wins. The Magnate, the Believer and the Caretaker wait. Skip the Admiral.
+   - Campaign Kit One's bots need nothing of their own. With the kit on, no Fate completes over 4 points less for Medium (2026-12-29, `history/kit.md`). Look again once Hard's kit baseline exists.
+   - Acts II and III come later.
 
 Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
 
@@ -96,7 +97,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 
 - **Levels.** Easy is in the lobby since 2026-12-24, for new players who want a gentler first game. Nobody has tested it on new players.
   - Watch how many people pick it, and how many of those finish.
-  - Count finished online games by who won. Hard wins 2.9× a fair share against Medium in campaigns, and hasn't lost a finished game to a person yet. If people rarely beat Hard, add a level between. People playing alone beat two Medium bots in 22 of 43 finished 3-player games.
+  - Recount who wins online once about 30 more people have finished a game against Hard. On 2026-12-28, people playing alone won 6 of 24 against it (`history/online.md`). That's near a fair share, so a level between Medium and Hard can wait.
   - The default stays 3 seats, with two Medium bots. On 2026-12-21, solo people finished 9% of 227 games at 3 seats and 10% of 89 at 4. To test a default, deal new tables one or the other at random. Compare finish rates, and how often a person starts another game at the table. At about 30 solo games a day, telling 9% from 12% takes weeks.
 - **Legibility.** Watch three recorded campaigns online and list each move that looks random. Medium still moves ships out and back in 4.0% of its turns with moves, with another action between (`history/medium.md`). Every bot picks Fates by one list, so each table sees the same Fates. Then pick Fates in proportion to their edge.
 - **Spends with no effect.** The bots never make one. The Pacifist may want to: each Psionic spent while Empath is declared advances them.
@@ -182,11 +183,9 @@ When all 24 are done, one Hard-in-every-seat run draws the guide's lead chart: e
 
 Every number below depends on these. Costs are rough core-hours. A campaign with Hard in every seat costs 118 core-seconds.
 
-1. **Hard's baseline.** Run `search16` in every seat for 1,000 campaigns on engine 8d8cd704db96. The last number, 1.004× ±0.063, predates the fixes of 2026-12-28. A run on 78c6fcf4 was 10% done after 45 minutes. The run also prints how many playouts threw, and nobody has read that count yet.
-2. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in the guides from those runs, and rerun the ones a decision rests on.
-3. **Forced and every-seat numbers.** The forced bracket of 2026-12-13 (`history/ceiling.md`) put the Founder's completion at 21% and the Advocate's at 28%. That's near their every-seat numbers after the audit. The forced A Fates ran again on 2026-12-28 (`history/rulings.md`): the Caretaker and the Admiral on dda397f3, and the other six on 78c6fcf4, about 100 fixes earlier. Rerun those six, and say in `history/ceiling.md` which measure each claim uses.
-4. **The Hegemon wins about 10 points less since the first audit,** while it completes as often. In the tested seat with the kit off, it won 54.7% before and 44.2% on 2026-12-28 (`history/rulings.md`). Find which fix moved it: count Banners lost to Blight and Banner Trophies taken by Rivals, before and after.
-5. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-13, `fated` in every seat had 21 of 42 numbers past 2 standard errors. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
+1. **Which standing numbers predate the sampling fix.** Before 2026-12-14, `act.ts` and `summits.ts` runs past 256 campaigns replayed the same campaigns (`history/campaign.md`, Sampling). List the numbers here and in the guides from those runs, and rerun the ones a decision rests on.
+2. **Forced and every-seat numbers.** The forced bracket of 2026-12-13 (`history/ceiling.md`) put the Founder's completion at 21% and the Advocate's at 28%. That's near their every-seat numbers after the audit. The forced A Fates ran again on 2026-12-28 (`history/rulings.md`): the Caretaker and the Admiral on dda397f3, and the other six on 78c6fcf4, about 100 fixes earlier. Rerun those six, and say in `history/ceiling.md` which measure each claim uses.
+3. **The scorecard and the ledger on every run.** `scripts/reality.ts` takes people's counts from HRF's pick rates (`PEOPLE`). On 2026-12-29, Medium and Hard in every seat each had 19 of 43 numbers past 2 standard errors. Chance alone gives about 2. `scripts/ledger.ts` runs after each new step. `fated` never holds the Admiral, the Pirate or the Survivalist, so they need forced runs.
 
 ### Each Fate
 
@@ -195,11 +194,11 @@ The method: the funnel finds where an engine breaks, `differ.ts` finds where the
 1. **The A Fates' Act I.** This is the biggest gap. People complete them 24% to 62%.
    - The Admiral: be winning an ambition when an Edict comes. It leads one at only 32% of Edicts. `escalate`, `navy` and `patrol` are in `PLAYER`. It takes every Imperial battle offered, about 6 a campaign. Leading aggression whenever it can (`vanguard`) lost. Next: more chances to battle, such as aggression beside Blight. From the Void Chroniclers' guide: move fresh Imperial ships off stacks first, repair them, and switch to Escalation as First Regent.
    - The Magnate: with every seat proposing and answering by `guard4`, it completed 46%. `guard4` came out: the user would rather Rivals help each other finish. Next: hold 3 resources going into each Summit it calls. From its guide: hoard toward the type nearest a majority, prefer Edicts when a Monopoly would come its way, and refuse consent for a monopolized type.
-   - The Advocate: a Guild card it needs is in reach at 93% of its turns, and it holds one at 17%. Next: spend influence on them first, secure them from the Court and from under cards, and Recover them again.
+   - The Advocate: a Guild card it needs is in reach at 93% of its turns, and it holds one at 17%. Influencing and securing them first cost wins (2026-12-29, `history/ceiling.md`).
    - The Believer: Teach needs an unattached Guild card of a city's planet type, there 16% of its influences. `pulpit` and `harvest`, toward Teaching early, changed nothing. Next: set the Doctrine to the Ideal on the ambition it leads alone.
    - The Caretaker: it holds a Golem at 66% of its turns. `beacon` lost. Next: hold them through chapter ends.
    - The Steward: the bots never pick it, since it ranks last on their list. People picked it 13% of the time on HRF, and one group in 21 of 31 campaigns, for Deal Makers. The forced Steward run is in `GUIDE-CAMPAIGN.md` (2026-12-17). Next: its place on the list.
-   - The Founder: it completes Act I 28.8% (2026-12-15, `history/kit.md`). Next: more ambitions won as an Outlaw, each worth 3. At 2 players `leave` keeps it in the Empire, and it never completes.
+   - The Founder: with the same bot in every seat it completes Act I 20.9% at 3 and 4 players (2026-12-29, `history/ceiling.md`). People complete it 37%. Next: more ambitions won as an Outlaw, each worth 3. Declaring more often didn't help. At 2 players `leave` keeps it in the Empire, and it never completes.
    - `scripts/differ.ts` for the Believer, Caretaker and Admiral, whose departures from `spaces16` were each under 2% of decisions: run `sources.ts` with `spaces16` beside `fated`, and compare.
 2. **Kept A Fates' Act II.** People complete them 48% to 100%.
    - The Partisan: hold more Guild cards of an Outrage suit than each Rival. The grant took it from 7.4% to 68.4%. `riot` took a kept Partisan from 5.5% to 19.4%. Next: rerun the funnel with `riot`.
@@ -269,8 +268,7 @@ The kits are four zips, 190 MB, outside the repo. Their Dropbox links are in the
 
 1. **Kit One.**
    - The kit Admiral never completes Act I. It ends 15.9 of 20 spaces short. Both placement sources need a Regent's starport, and bots build 0.05 a campaign. Next: spread Imperial ships over more clusters before ambitions score.
-   - The kit Advocate completes 32% against 40% off, mostly from Guild Envoys Convene burying Guild cards. `shield` didn't help.
-   - The kit Conspirator completes 59% against 63% off. Its funnel's links hold at the same rates, so the cause is unknown.
+   - The kit Conspirator completes 60% against 64% off, and wins less. Its funnel's links hold at the same rates, so the cause is unknown.
 2. **The lobby's names.** Options follow the boxes Buried Giant sells (the user, 2026-12-26). "Campaign Kit One" and "Kit Three" are only names of downloads.
    - A single game's menus say Original and New, as for the Court deck and Leaders & Lore. The Politics menu lists Random and each card by name. The "Map feature" menu does the same. The user hasn't confirmed its name.
    - A campaign's "Campaign Kit One" becomes "2026 Campaign Update", if its cards are that box's. That match is our inference. The new Fates have a "Beyond the Reach & Halls of Power" switch.

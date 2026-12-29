@@ -287,10 +287,10 @@ One player against the league (80,000 games each, ±0.3 points). The online Hard
 
 | player                    | 4 players (fair 25%) | 3 players (fair 33.3%) | 2 players (fair 50%) |
 | ------------------------- | -------------------: | ---------------------: | -------------------: |
-| Hard, online, with search |                97.6% |                  99.6% |                99.8% |
-| Hard, without search      |                67.1% |                  80.8% |                92.2% |
-| Medium                    |                43.0% |                  56.7% |                70.7% |
-| Medium's first version    |                 9.3% |                  12.5% |                26.1% |
+| Hard, online, with search |                97.3% |                  99.1% |                99.9% |
+| Hard, without search      |                66.8% |                  80.0% |                91.7% |
+| Medium                    |                44.4% |                  57.3% |                71.3% |
+| Medium's first version    |                 9.6% |                  12.6% |                25.8% |
 
 Medium wins 99.9% of 4-player games against random players, and all of them at 2 and 3 players (10,000 games each). At a table of Hard bots with card play only, Hard with action round 1 wins 35.1%, 48.8% and 68.5% at 4, 3 and 2 players. At a table of those, Hard with action round 2 wins 33.7%, 44.2% and 64.3%. At a table of those, today's Hard wins 27.1%, 35.4% and 53.5% (20,000 games).
 
@@ -304,7 +304,7 @@ Medium wins 99.9% of 4-player games against random players, and all of them at 2
 
 #### Versions
 
-Each version is the default after a round of changes, played in one seat against the league: a default from every version, in turn, in the other seats. A fair share is 25%, 33.3% and 50% at 4, 3 and 2 players, and the noise is about ±0.3 points (80,000 games each, `scripts/sim.ts --field league`).
+Each version is the default after a round of changes, played in one seat against the league: a default from every version, in turn, in the other seats. A fair share is 25%, 33.3% and 50% at 4, 3 and 2 players, and the noise is about ±0.3 points (80,000 games each, `scripts/sim.ts --field league`). These numbers predate Medium's rule for ransacking, worth 0.2 to 0.4 points here.
 
 | version | change                                                                                    | 4 players | 3 players | 2 players |
 | ------- | ----------------------------------------------------------------------------------------- | --------: | --------: | --------: |

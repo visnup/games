@@ -1,6 +1,6 @@
 /**
  * Plays the same picks and dice on an older frozen engine and this checkout's, and lists each
- * difference once: other options, or another board after the same pick. The two boards are made
+ * difference a player would see once: another question, other options, or another board after the same pick. The two boards are made
  * equal again after each one, so one change doesn't hide the next.
  * `node scripts/compare.ts --n 200`, `--base` for base games, `--engine <id>` for one that isn't the newest.
  */
@@ -14,6 +14,9 @@ import { defaultPolicy } from "../src/players.ts";
 import { setupOf } from "./fuzz.ts";
 
 type Result = { games: number; steps: number; found: Record<string, { n: number; examples: string[] }> };
+
+/** Fields that only say what the engine does next. */
+const INNER = ["stack", "turn"];
 
 /** What `x` holds, its keys in order. */
 const text = (x: unknown) =>
@@ -39,7 +42,7 @@ const changes = (a: string, b: string) => {
 };
 /** A board without the fields its engine alone has. */
 const shared = (g: Game, known: Set<string>) => text(Object.fromEntries(Object.entries(g).filter(([k]) => known.has(k))));
-const kinds = (options: string[]) => [...new Set(options.map((o) => (JSON.parse(o) as Choice).kind))].sort().join(" ") || "none";
+const kindOf = (option: string) => (JSON.parse(option) as Choice).kind;
 
 export async function compare(engine: string, base: boolean, from: number, chunk: number, n: number): Promise<Result> {
   const theirs = (await import(`../engines/${engine}.js`)) as typeof mine;
@@ -92,13 +95,21 @@ export async function compare(engine: string, base: boolean, from: number, chunk
       const [a, b] = ds.map((x) => (typeof x === "string" ? [x] : (x?.options ?? []).map(text)));
       const boards = games.map((g) => shared(g, known));
       if (typeof ds[1 - lead] === "string") note(`${lead ? "mine" : "theirs"} throws: ${ds[1 - lead]}`);
-      else if (boards[0] !== boards[1]) note(`after ${last.split(" ")[0]}, before ${task}: ${fields(boards[0], boards[1]).join(" ")}`, changes(boards[0], boards[1]));
-      else if (a.join() !== b.join()) {
+      else {
+        const asked = games.map((g) => g.stack.at(-1)?.t ?? "the end");
         const [gained, lost] = [a.filter((x) => !b.includes(x)), b.filter((x) => !a.includes(x))];
-        note(
-          `${task} options: ${gained.length || lost.length ? `new ${kinds(gained)}, gone ${kinds(lost)}` : "another order"}`,
-          [...gained.slice(0, 2).map((x) => `\n        + ${x}`), ...lost.slice(0, 2).map((x) => `\n        - ${x}`)].join(""),
-        );
+        const moved = fields(boards[0], boards[1]).filter((k) => !INNER.includes(k));
+        const cause = last.split(" ", 3).join(" ");
+        if (asked[0] !== asked[1]) note(`asks ${asked[0]}, was ${asked[1]}`);
+        else if (moved.length) note(`${cause}: changes ${moved.join(" ")}`, changes(boards[0], boards[1]));
+        else
+          for (const kind of new Set([...gained, ...lost].map(kindOf))) {
+            const [more, fewer] = [gained, lost].map((x) => x.filter((o) => kindOf(o) === kind));
+            note(
+              `${task} options: ${[more.length && "new", fewer.length && "gone"].filter(Boolean).join(" and ")} ${kind}`,
+              [more[0] && `\n        + ${more[0]}`, fewer[0] && `\n        - ${fewer[0]}`].filter(Boolean).join(""),
+            );
+          }
       }
       if (!d) break;
       if (typeof ds[1 - lead] === "string" || boards[0] !== boards[1]) level();

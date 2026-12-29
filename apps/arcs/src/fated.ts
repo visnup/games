@@ -1,5 +1,5 @@
 import { ACTIONS, AMBITIONS, type Ambition, type Card } from "./cards.ts";
-import { type Campaign, type Deal, proposal } from "./campaign.ts";
+import { type Campaign, type Deal, PROPOSALS, proposal } from "./campaign.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of, type Policy } from "./game.ts";
 import { cluster, isGate, RESOURCES, type Resource, SYSTEMS, TYPE } from "./map.ts";
 import { dealtIn } from "./fates.ts";
@@ -217,7 +217,12 @@ export const FATED: Record<string, Step> = {
    * accept only a proposal that asks nothing of us. The playouts never propose. Against random proposals it accepted 37% of trades, 2 of
    * 5 gifts and 3 of 19 asks, in 42 ms an answer.
    */
-  answer: (g, d) => judge(g as Campaign, d, 1),
+  answer(g, d) {
+    const [yes, no] = [true, false].map((k) => first(d, "answer", (o) => o.accept === k));
+    if (no === undefined || yes === undefined) return no;
+    const c = g as Campaign;
+    return agrees(c, swings(c, yes, no, [d.seat], 1).flat()) ? yes : no;
+  },
   /**
    * An Act's setup: a city before a starport, on the planet whose resource we want most, in the
    * cluster with the fewest buildings. Before `enforce`, `edicts` and `upgrade`, it took `fated` from
@@ -931,22 +936,25 @@ export const TRY: Record<string, Step> = {
       return 10 * lead + o.card.pips;
     });
   },
-  /** An Outlaw Founder in Act I makes the move that adds the most systems it controls, judged on a clone. */
+  /** An Outlaw Founder in Act I moves to control another system, keeping the one it leaves if it held that. */
   expand(g, d) {
     const c = g as Campaign;
     if (c.era !== 1 || c.objective[d.seat] <= 0 || c.regent[d.seat]) return;
-    const held = (x: Campaign) => {
+    const most = (s: number) => {
       let k = 0;
-      for (let s = 0; s < SYSTEMS; s++) if (x.controller(s) === d.seat) k++;
+      for (let p = 0; p < c.n; p++) if (p !== d.seat) k = Math.max(k, c.fresh[s][p]);
       return k;
     };
-    const now = held(c);
-    return best(d, "move", (o) => {
-      const after = c.clone();
-      after.apply(o);
-      const k = held(after) - now;
-      return k > 0 ? k : null;
+    return first(d, "move", (o) => {
+      if (c.fresh[o.to][c.E] || c.holds(o.to, d.seat) || c.fresh[o.to][d.seat] + o.fresh <= most(o.to)) return false;
+      return !c.holds(o.from, d.seat) || c.fresh[o.from][d.seat] - o.fresh > most(o.from);
     });
+  },
+  /** An Outlaw Founder in Act I battles Imperial ships where it would control the system without them, at the most dice. */
+  evict(g, d) {
+    const c = g as Campaign;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || c.regent[d.seat]) return;
+    return best(d, "battle", (o) => (o.defender === c.E && c.fresh[o.system][c.E] > 0 && c.controller(o.system) === d.seat ? 10 * (o.assault + o.skirmish) + o.skirmish - 20 * c.fresh[o.system][c.E] : null));
   },
   /** The Partisan in Act I passes its first leads of a chapter, with 5 cards or more and nobody passed yet, so it can retake the initiative. */
   waive(g, d) {
@@ -1225,6 +1233,7 @@ const TRY_KINDS: Record<string, Choice["kind"][]> = {
   lobby: ["influence"],
   waive: ["pass"],
   expand: ["move"],
+  evict: ["battle"],
   scheme: ["lead"],
   sail: ["slipstream"],
   merchant: ["gain", "lead", "secure"],
@@ -1263,6 +1272,8 @@ function outlook(c0: Campaign, i: number | null, seed: number, seats: number[], 
   c.rng = mulberry32(seed);
   const me = (bot ??= fated(PLAYER));
   c.policies = c.policies.map(() => me);
+  // playouts never propose; past the limit the engine lists no offers, nor waltzes, Policies and pardons
+  if (!c.halls && !c.ball) c.stack = c.stack.map((t) => (t.t === "talks" ? { ...t, made: t.made.map(() => PROPOSALS) } : t));
   try {
     const d = c.decision();
     if (i !== null) c.apply(d!.options[i]);
@@ -1312,9 +1323,10 @@ function plan(c0: Campaign, d: Decision): number | undefined {
     if (to === me) continue;
     const at = (seed: number) => outlook(c0, null, seed, [me, to], 0);
     base.set(to, [1, 2].map(at));
+    const wanted = tradable(c0, to, me);
     for (const give of tradable(c0, me, to)) {
       if (!offers.has(`${to} ${JSON.stringify(give)}`)) continue;
-      for (const get of tradable(c0, to, me)) {
+      for (const get of wanted) {
         // online, people accepted 1 of 10 bots' proposals that asked for something for nothing, and bots repeated refused ones
         if (!give || refused.includes(proposal(me, to, give, get)) || c0.consents(me, to, give, get).length) continue;
         const c = c0.clone() as Campaign;
@@ -1351,9 +1363,15 @@ function plan(c0: Campaign, d: Decision): number | undefined {
     if (!e || e.seat !== s.to) continue;
     const yes = first(e, "answer", (o) => o.accept)!;
     const no = first(e, "answer", (o) => !o.accept)!;
-    if (judge(c, e, 0) !== yes) continue;
-    let gain = 0;
-    for (let seed = 1; seed <= 16; seed++) gain += outlook(c, yes, seed, [me], 0)[0] - outlook(c, no, seed, [me], 0)[0];
+    const gains = swings(c, yes, no, [s.to, me], 0);
+    if (
+      !agrees(
+        c,
+        gains.map((x) => x[0]),
+      )
+    )
+      continue;
+    const gain = gains.reduce((x, y) => x + y[1], 0);
     if (gain > 0 && (!pick || gain > pick.gain)) pick = { i, gain, ...s };
   }
   if (!pick) return;
@@ -1666,6 +1684,7 @@ const TRY_OWN: Record<string, string> = {
   lobby: "F4",
   waive: "F6",
   expand: "F2",
+  evict: "F2",
   scheme: "F23",
   sail: "F10",
   corner: "F3",
@@ -1732,6 +1751,8 @@ for (const [name, fate] of Object.entries(TRY_OWN)) Object.assign(TRY[name], { f
  * The Founder's `parade`, from `--picks`: Act I 9.5% complete to 20.2%, wins 59.5% to 60.0% (8,000 campaigns a side).
  * The Pathfinder's `lean` in place of `route`, from the funnel: Act II 31.5% complete to 35.9%, wins 25.6% to 24.3%
  * (`act.ts --force`, 4,000 campaigns a side).
+ * The Founder's `evict`, battling Imperial ships that keep it from control, with `expand` counting by the card again: Act I
+ * 3.8% complete to 9.8%, wins 55.5% to 58.0% (4,000 campaigns a side).
  * The Pirate's `maraud` and `prowl`, raiding Free buildings for the Hoard: Act II 2.6% complete to 29.9%, wins 24.9% to
  * 29.5% (`act.ts --force`, 4,000 campaigns a side).
  * The Pathfinder's `survey`, which plays for an Influence pip where the kit's Uncover works: with `KIT=1`, Act II 27.3%
@@ -1767,6 +1788,7 @@ export const PLAYER = [
   "ideal",
   "corner",
   "expand",
+  "evict",
   "sail",
   "scheme",
   "merchant",
@@ -1821,17 +1843,20 @@ export const fated = (drop: string | string[] = [], add: string[] = []): Policy 
   return { choose: (g, d) => of((g as Campaign).fate[d.seat] ?? null).choose(g, d) };
 };
 
+/** What each of `seats` gains on 16 deals by option `yes` over option `no`, as `outlook` counts it. */
+const swings = (c: Campaign, yes: number, no: number, seats: number[], ahead: number) =>
+  Array.from({ length: 16 }, (_, i) => {
+    const [a, b] = [yes, no].map((o) => outlook(c, o, i + 1, seats, ahead));
+    return a.map((x, k) => x - b[k]);
+  });
+
 /**
- * `answer`, playing out to the end of the chapter `ahead` chapters on. It accepts only a gain past 2 standard
- * errors over the 16 deals. Accepting any gain above 0 took about half the deals worth nothing.
+ * Whether a seat takes the proposal on the stack, by its gains on 16 deals: only past 2 standard errors.
+ * Accepting any gain above 0 took about half the deals worth nothing.
  */
-function judge(c0: Campaign, d: Decision, ahead: number): number | undefined {
-  const no = first(d, "answer", (c) => !c.accept);
-  const yes = first(d, "answer", (c) => c.accept);
-  if (no === undefined || yes === undefined) return no;
-  const gains = Array.from({ length: 16 }, (_, i) => outlook(c0, yes, i + 1, [d.seat], ahead)[0] - outlook(c0, no, i + 1, [d.seat], ahead)[0]);
+function agrees(c: Campaign, gains: number[]): boolean {
   const mean = gains.reduce((a, b) => a + b) / 16;
   const se = Math.sqrt(gains.reduce((a, b) => a + (b - mean) ** 2, 0) / 15 / 16);
-  const asked = (c0.stack.at(-1) as { get?: unknown }).get;
-  return mean > 2 * se || (mean === 0 && se === 0 && !asked) ? yes : no;
+  const asked = (c.stack.at(-1) as { get?: unknown }).get;
+  return mean > 2 * se || (mean === 0 && se === 0 && !asked);
 }

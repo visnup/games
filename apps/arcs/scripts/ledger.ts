@@ -21,7 +21,9 @@ export function ledger(test: string, seed: number, n: number): Tally {
   const rng = mulberry32(seed);
   const bot = player(test);
   const t: Tally = {};
+  let live: Campaign | undefined;
   hook.on = (g, d, _i, by) => {
+    if (g !== live) return; // a playout's
     const c = g as Campaign;
     const kinds = [...new Set(d.options.map((o) => o.kind))].filter((k) => k !== "stop" && !DECLINED.has(k)).sort();
     if (!kinds.length) return;
@@ -32,7 +34,7 @@ export function ledger(test: string, seed: number, n: number): Tally {
   };
   for (let i = seed; i < seed + n; i++) {
     const players = 3 + (i % 2);
-    const g = new Campaign({ players, rng, fates: shuffle(READY.slice(), rng).slice(0, players), policies: Array.from({ length: players }, () => bot) });
+    const g = (live = new Campaign({ players, rng, fates: shuffle(READY.slice(), rng).slice(0, players), policies: Array.from({ length: players }, () => bot) }));
     try {
       g.run();
       t["|campaigns"] = (t["|campaigns"] ?? 0) + 1;

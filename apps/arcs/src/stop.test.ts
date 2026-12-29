@@ -11,7 +11,6 @@ const SKIP: Record<string, string[]> = {
   "never beside stop": [
     "shift",
     "done",
-    "ransack",
     "land",
     "gate",
     "manufacture",

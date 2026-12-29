@@ -250,3 +250,21 @@
   - Spore Ships' Spawn advanced whoever held the card. I made it advance only the Blight Speaker.
   - The Steward wins a declared ambition at 1.46 of its 3 chapter ends as First Regent. It needs about 2.7 at 5.9 spaces each.
   - The Conspirator, 49.4%, has no dead link. The Judge, 0%, has a declared ambition tied for first at 51% of scorings. Nobody found a cheap grant for ties.
+- 2026-12-29, the Founder's Act I fell from 35% complete at 3 and 4 players to about 8% on 2026-12-16, and nobody noticed for two weeks. Reproduced: 34% just before `d7d677f0` and 12% at it (about 80 campaigns each). That commit fixed the objective, which had counted systems the Empire controls. `expand` and the funnel's sheet still counted them. Forced against Medium at 2 to 4 players (4,000 campaigns each):
+  - Before: 3.8% complete, wins 1.537× a fair share (±0.047).
+  - `expand` counting by the card, and `evict`, which battles Imperial ships that keep the Founder from control: 9.8%, 1.621×. Both joined.
+  - With the new bot in every seat, at 3 and 4 players: 6.1% complete (1,462 seats) to 20.9% (708), wins 0.74× a fair share to 0.77×. That run timed out before its 3,000 campaigns.
+  - Adding moves toward systems nobody controls (`roam`) and in beside Imperial ships (`stalk`): 11.3%, 1.602×. Dropped.
+  - Declaring while tied, or up to 1 or 2 behind (`avow`): 11.5% to 13.0%, against 12.5% without it (400 campaigns each). Dropped. `differ.ts` had found the objective search declaring where the bot led without.
+- 2026-12-29, the Advocate's dead link again: at 19% of its turns it holds a Guild card whose Prelude discards it. Forced against Medium (1,000 campaigns each), from 31.8% complete and 67.4% wins:
+  - Securing the card that takes the most of those: 33.2%, wins 68.0%.
+  - Influencing those cards too, where it doesn't lead: 34.7%, wins 65.4%. Only where it's less than 2 agents behind: 35.7%, wins 65.8%. I dropped all three.
+- 2026-12-29, the Partisan's last spaces. 57% of its seats end Act I 1 to 4 spaces short (3,190 seats). So I had it seize with any Outrage once it had as many types without Outrage as spaces left. Forced against Medium (4,000 campaigns each), from 20.9% complete and 69.3% wins:
+  - The Outrage that costs least: 25.1%, wins 67.6%.
+  - Only where that loses no Guild card: 23.4%, wins 67.5%.
+  - Only from 2 spaces away: 24.6%, wins 67.9%. All three cost wins, so I dropped them.
+- 2026-12-29, why the Hegemon wins less since 2026-12-15. Reproduced: `dfb7c96c` did it (2,500 campaigns before and after, `fated` in every seat). Its Act III went from 54% wins to 42% (about 1,200 seats each), and its Act II from 51% to 41%. That commit made Banners in a Rival's Trophies count toward Warlord and pay 2 Power, as the card says. No bot broke. A kept Advocate's Act II went from 57% complete to 44% at the same commit, on only about 130 seats each.
+- 2026-12-29, Hard's baseline: `search16` in every seat, 1,000 campaigns on 9816c16a, before the Founder's `evict` (4.3 hours, `dataset/runs/20261229-081732-search16-search16`). 0.974× a fair share (±0.089). No campaign and no playout threw. Medium's run is `20261229-070807-fated-fated`, 5,000 campaigns on the same commit.
+  - Hard completes these less often than Medium, past 3 standard errors: the Magnate 51% to 59%, the Advocate 16% to 37%, the Caretaker 7% to 12%, the Pathfinder 11% to 36%, the Planet Breaker 4% to 14%, the Pacifist 9% to 22%, and the Warden in Act III 32% to 50%.
+  - It completes these more often: the Hegemon 90% to 82%, the Overlord 20% to 6% and the Naturalist 9% to 1%.
+  - Against people (`reality.ts`, 3 and 4 players), Medium and Hard each have 19 of 43 numbers past 2 standard errors. Wins sit near people's: a mean gap of 6.4 and 6.3 points. Completion doesn't: 19.6 and 25.5 points. The Conspirator wins 63% and 61%, and people's 39%.
