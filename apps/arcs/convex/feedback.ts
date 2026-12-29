@@ -6,7 +6,7 @@ import { message } from "./schema.js";
 
 export const send = mutation({
   args: {
-    id: v.optional(v.id("feedback")),
+    id: v.optional(v.string()),
     text: v.string(),
     rating: message.rating,
     game: v.optional(v.id("games")),
