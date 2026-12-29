@@ -213,7 +213,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
               </li>
             )}
           </ul>
-          <p className="mt-3 mb-2 text-sm opacity-75">Send this link to add a player:</p>
+          <p className="mt-3 mb-2 text-sm opacity-75">Send this link to add a friend:</p>
           <Share />
         </div>
         <div className="md:row-span-2">
