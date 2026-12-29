@@ -21,7 +21,7 @@ Online, Easy is `easy` (`easy.ts`), and campaigns don't offer it. Medium is `def
 - It's Medium without the 11 steps that act in the Prelude. It battles a fleet at most half the size of its own, or buildings no ship defends. It never raids past a ship.
 - It moves only to a planet with more Rival cities to tax or room to build, or from an idle planet to a gate. So its ships never move out and straight back in a turn. Medium's do in 13% to 14% of its turns with moves.
 - Medium picks at random when no step answers. Easy leaves battles, moves, Prelude actions and spending out of that.
-- At 4, 3 and 2 players, one Easy at a table of Medium wins 14.9%, 19.0% and 32.2%. One Medium at a table of Easy wins 40.0%, 52.7% and 68.4% (12,000 games each).
+- At 4, 3 and 2 players, one Easy at a table of Medium wins 15.5%, 19.1% and 32.5%. One Medium at a table of Easy wins 40.1%, 52.5% and 67.4% (80,000 games each on engine c078c6c87b6e, ±0.4).
 
 ## The league: `scripts/sim.ts` and `scripts/variants.ts`
 

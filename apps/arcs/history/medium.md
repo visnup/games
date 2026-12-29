@@ -115,3 +115,6 @@ I remeasured `WORTH` after the lore fixes with `scripts/lore.ts`: Hard in every 
 - Predictive Sensors fell from +1.7, +1.0 and +2.7 points at 4, 3 and 2 players to -0.7, -0.8 and -0.3. The attacker now picks dice after its moves. Railgun Arrays fell from +4.7, +5.1 and +9.1 to +4.1, +4.2 and +6.9.
 - The table had no column for 5 players, so bots drafted at random there. Medium drafting by the new column gained 7.1 points over drafting at random with 1 lore each, and 8.3 with 2 (±0.3).
 - One Medium drafting by the new values against a table on the old ones gained 0.2, 0.4 and 0.9 points at 4, 3 and 2 players with 1 lore each, and 0.4, -0.1 and 1.0 with 2 (100,000 games each, ±0.3).
+- 2026-12-28, the base game's baselines on engine c078c6c87b6e, after that day's rules fixes (80,000 games each, ±0.4). At 4, 3 and 2 players:
+  - One Medium against the league wins 44.4%, 57.2% and 71.0%. The guide's table says 43.0%, 56.7% and 70.7%.
+  - One Easy at a table of Medium wins 15.5%, 19.1% and 32.5%. One Medium at a table of Easy wins 40.1%, 52.5% and 67.4%. On 2026-12-24, over 12,000 games each, those were 14.9%, 19.0% and 32.2%, and 40.0%, 52.7% and 68.4%.
