@@ -1058,15 +1058,17 @@ export class Game {
     for (const slot of this.stores(seat)) out.push({ r: this.loot(seat, slot)!, slot });
     return out;
   }
-  /** The slot of `seat`'s `r` that costs a raid the fewest keys, or -1. */
-  cheapest(seat: number, r: Resource) {
+  /** `seat`'s slots with an `r`, one for each raid cost, the cheapest first. Which copy goes matters: losing one doesn't let the player rearrange. */
+  copies(seat: number, r: Resource) {
     const { slots } = this.players[seat];
-    let out = slots.indexOf(r);
-    for (let i = out + 1; i < slots.length && out >= 0; i++) if (slots[i] === r && RAID[i] < RAID[out]) out = i;
-    return out;
+    return slots.flatMap((x, i) => (x === r && slots.findIndex((y, j) => y === r && RAID[j] === RAID[i]) === i ? [i] : [])).sort((a, b) => RAID[a] - RAID[b]);
   }
-  /** Takes an `r` from `slot`, or else `seat`'s `cheapest` one. */
-  withdraw(seat: number, r: Resource, slot = this.cheapest(seat, r)) {
+  /** `usable`, with each of a resource's `copies`. */
+  tender(seat: number) {
+    return this.usable(seat).flatMap(({ r, slot }) => (slot === undefined ? this.copies(seat, r) : [slot]).map((slot) => ({ r, slot })));
+  }
+  /** Takes an `r` from `slot`, or else the cheapest of `seat`'s `copies`. */
+  withdraw(seat: number, r: Resource, slot = this.copies(seat, r)[0]) {
     return this.vacate(seat, slot);
   }
   /** Whether `seat` has an `r` a Rival could steal outside battle. */
@@ -1516,7 +1518,7 @@ export class Game {
     const { extra } = this.players[seat];
     const i = extra.indexOf(r);
     if (i >= 0) extra.splice(i, 1);
-    else this.vacate(seat, this.cheapest(seat, r));
+    else this.vacate(seat, this.copies(seat, r)[0]);
   }
   /** Takes the resource out of `seat`'s `slot`, numbered as `loot` does. */
   vacate(seat: number, slot: number) {
@@ -2674,8 +2676,8 @@ export class Game {
       case "keep":
         return [...new Set(this.artifact("KA01")!.resources)].map((resource) => ({ kind: "keep", resource }));
       case "tithe": {
-        const held = this.usable(t.seat);
-        return held.length ? held.map(({ r, slot }) => ({ kind: "discard", resource: r, ...(slot !== undefined && { slot }) })) : null;
+        const held = this.tender(t.seat);
+        return held.length ? held.map(({ r, slot }) => ({ kind: "discard", resource: r, ...((slot >= CRATES || this.copies(t.seat, r).length > 1) && { slot }) })) : null;
       }
       case "inquire": {
         const rivals = this.order().filter((of) => of !== t.seat);
@@ -3177,9 +3179,7 @@ export class Game {
       }
       case "resilient": {
         const s = this.battle!.system;
-        let k = 0;
-        for (let x = 0; x < this.systems; x++) if (this.controls(x, t.seat)) for (const b of this.buildings[x]) if (b?.kind === "starport") k++;
-        k = Math.min(k, this.damaged[s][t.seat]);
+        const k = Math.min(this.docks(t.seat), this.damaged[s][t.seat]);
         this.damaged[s][t.seat] -= k;
         this.fresh[s][t.seat] += k;
         if (k) this.log?.(`${t.seat} repairs ${k > 1 ? `${k} ships` : "ship"} at ${name(s)}`);
@@ -4357,10 +4357,24 @@ export class Game {
     const hurt = this.damaged[s][seat] > 0;
     return (
       (hurt && this.knows(seat, "L07")) ||
-      [seat, def].some((q) => this.players[q]?.leader === "LEAD16" && this.damaged[s][q] > 0) ||
-      (p.leader === "LEAD06" && !!this.turn && copyOrPivot(this.turn.mode)) ||
+      [seat, def].some((q) => this.players[q]?.leader === "LEAD16" && this.damaged[s][q] > 0 && this.docks(q) > 0) ||
+      (p.leader === "LEAD06" && this.tactical()) ||
       (p.guild.length > 0 && ((hurt && this.has(p, "KC04")) || (this.fresh[s][seat] > 0 && this.has(p, "KC10"))))
     );
+  }
+  /** Whether Tactical's move follows a battle: one a pip pays for, on a Copy or Pivot. */
+  tactical() {
+    if (!this.turn || !copyOrPivot(this.turn.mode)) return false;
+    const t = this.stack.at(-1);
+    if (t?.t !== "railgun") return t?.t !== "free" && t?.t !== "extra";
+    const next = this.stack.at(-2);
+    return next?.t === "extra" && next.allowed[0] === "move";
+  }
+  /** The starports `seat` controls. */
+  docks(seat: number) {
+    let k = 0;
+    for (let x = 0; x < this.systems; x++) if (this.controls(x, seat)) for (const b of this.buildings[x]) if (b?.kind === "starport") k++;
+    return k;
   }
   /** Battle dice beyond one a ship: Gatekeepers' at a gate, and Committed's. */
   extraDice(seat: number, s: number) {

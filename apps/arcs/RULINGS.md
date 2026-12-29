@@ -71,7 +71,7 @@ Readings of lore cards that meet. A judge that saw only the published texts rule
 
 Two readings from the rules, after a player's feedback on 2026-12-23:
 
-- A payment with no choice of copy takes the one that's cheapest to raid, the leftmost on a tie (the user ruled 2026-12-28). The player can't rearrange after losing a resource, so this keeps the safer copy. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon, Blight Fury's Psionics, and other automatic payments (`cheapest`). It's an exception to offering every choice: nobody can pay with a safer copy on purpose. Preludes, Cloud Cities and steals still offer each copy whose raid cost differs.
+- A payment asks which copy of a resource goes, when the copies cost a raid different keys (the user ruled 2026-12-28). The player can't rearrange after losing one. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon and Blight Fury's Psionics. The last two come partway through an action, so the question comes before anything else happens. The cheapest copy is listed first.
 - Starting resources go in the 2 leftmost slots "in the order shown", and nobody rearranges them. The FAQ on rule 3.1.2.4: "They always go in your two leftmost slots."
 - Players see the setup card before they take a leader or lore card. Leaders & Lore replaces only the Starting Placement and Starting Resources steps, and the setup card comes before both.
 
@@ -372,7 +372,7 @@ And these hold with the kit:
 
 The user ruled on 2026-12-28:
 
-- A forced Cede System or Delegate Authority replaces as many pieces as it can, for a Favor each. "You cannot replace your last ship on the map" is absolute (22.4.2), so that ship stays. A piece the caller has no replacement for stays too (22.3.4, and the FAQ on 22.3.5). The caller picks which pieces stay (17.1.1), and must afford every piece that can be replaced. On Discord, YggdrasilsYeoman says a force names a whole system and needs "enough to flip every single piece" (2026-12-12). Nobody there answers for a piece that can't be replaced. The other reading is that the force then fails.
+- A forced Cede System or Delegate Authority replaces as many pieces as it can, for a Favor each. "You cannot replace your last ship on the map" is absolute (22.4.2), so that ship stays. A piece the caller has no replacement for stays too (22.3.4, and the FAQ on 22.3.5). A Spy returned to pay goes home first, so it can replace an agent. The caller picks which pieces stay (17.1.1), and must afford every piece that can be replaced. On Discord, YggdrasilsYeoman says a force names a whole system and needs "enough to flip every single piece" (2026-12-12). Nobody there answers for a piece that can't be replaced. The other reading is that the force then fails.
 
 When Guild Envoys buries a card from the Court, its replacement takes the same spot, as after a secure. No text says where it goes. It's our choice, and the user hasn't ruled on it.
 

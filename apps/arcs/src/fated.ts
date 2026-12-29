@@ -738,7 +738,7 @@ export const TRY: Record<string, Step> = {
   siege(g, d) {
     const c = g as Campaign;
     if (c.era !== 2) return;
-    return first(d, "battle", (o) => c.fragments.includes(o.system) && !c.controls(o.system, d.seat) && o.defender < c.n);
+    return first(d, "battle", (o) => c.fragments.includes(o.system) && !c.controls(o.system, d.seat) && o.defender < c.n && o.assault + o.skirmish + o.raid > 0);
   },
   /** It plays the suit its plan needs next: Construction on a Fragment it controls or to Prepare, Aggression to Break, Mobilization otherwise. */
   suit(g, d) {

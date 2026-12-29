@@ -634,6 +634,23 @@ test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards 
   assert.ok(summit().every((c) => c.from === 1 && c.deal.a !== "favor" && c.deal.a !== "owed"));
 });
 
+test("SP11 Info Dealer: with Campaign Kit One, a Spy returned to force Delegate Authority replaces an agent", () => {
+  const g = spymaster(3);
+  spy(g, 0, 1, "BC13");
+  g.court.forEach((c) => (c.agents[1] = 0));
+  g.court[0].agents[1] = 2;
+  g.favors[0][1] = 1;
+  const forced = (agents: number) => {
+    g.players[0].agents = agents;
+    return g.options({ t: "order", seat: 0, left: false, revived: false })!.flatMap((c) => (c.kind === "force" && c.deal.a === "delegate" ? [[c.deal.forced, c.spies?.length ?? 0]] : []));
+  };
+  assert.deepEqual(forced(1).toSorted(), [
+    [1, 0],
+    [2, 1],
+  ]);
+  assert.deepEqual(forced(0), [[1, 1]]);
+});
+
 // F414: "This requires the Advocate's consent if they are in play."
 test("SP11 Info Dealer: a Summit goes on under Guild Negotiations with no Advocate in play", () => {
   const g = spymaster(3);
@@ -2451,12 +2468,12 @@ test("RA21 Reach Congress: declaring an ambition they're winning, untied, puts r
   };
   assert.deepEqual(board(3).stack, []);
   const g = board(2);
-  // the Fuel that's cheapest to raid goes (the user ruled 2026-12-28)
+  // either Fuel, since they cost a raid 3 keys and 1 (the user ruled 2026-12-28)
   assert.deepEqual(
     g.decision()!.options.map((c) => (c.kind === "pledge" ? c.slot : c.kind)),
-    ["stop", 1, 2],
+    ["stop", 1, 0, 2],
   );
-  pick(g, "pledge", (c) => c.slot === 1);
+  pick(g, "pledge", (c) => c.slot === 0);
   pick(g, "stop");
   assert.deepEqual([g.count("tycoon", g.players[0]), g.pledged("tycoon")], [2, ["fuel"]]);
   assert.deepEqual(g.places("tycoon").slice(0, 2), [2, 2]);

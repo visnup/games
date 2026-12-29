@@ -5,7 +5,7 @@ import { Campaign, HOARD, TWISTED, WELL } from "./campaign.ts";
 import { COURT, type Court } from "./court.ts";
 import { describe } from "./describe.ts";
 import { CAMPAIGN_CARDS } from "./fates.ts";
-import { type Choice, face, Game, mulberry32 } from "./game.ts";
+import { type Choice, face, Game, mulberry32, type Task } from "./game.ts";
 import { HALLS_CARDS } from "./halls.ts";
 import { type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -681,41 +681,65 @@ test("Uncover, Endow and the Machine's Expand spend resources held on cards", ()
   assert.deepEqual([g.trust, g.hoard], [["fuel"], []]);
 });
 
-// The user ruled on 2026-12-28: a payment that doesn't offer a pick takes the copy that's cheapest to raid
-test("a payment takes the copy that's cheapest to raid, and keeps the safer one", () => {
-  // slots 0, 1 and 3 cost 3 keys, 1 key and 2 keys
+// The user ruled on 2026-12-28: the player picks which copy a payment takes, when the copies cost a raid different keys
+test("a payment offers each copy whose raid cost differs", () => {
+  // slots 0 to 3 cost 3 keys, 1, 1 and 2
   const paying = (r: Resource) => {
-    const g = stocked();
-    g.players[0].slots = [r, r, null, r, null, null];
+    const g = start();
+    g.players[0].slots = [r, r, r, r, null, null];
     return g;
   };
-  const kept = (g: Campaign) => g.players[0].slots.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
-  const spends: Record<string, [Resource, (g: Campaign) => void]> = {
-    "Imperial Sponsor": ["fuel", (g) => ((g.stack = [{ t: "endow", seat: 0 }]), g.apply({ kind: "endow", resource: "fuel" }))],
-    Ceasefires: ["weapon", (g) => ((g.peace = Array(6).fill(true)), g.ceasefire(0, 1, [1]))],
-    "an effect's discard": ["fuel", (g) => g.part(0, "fuel")],
-  };
-  for (const [name, [r, spend]] of Object.entries(spends)) {
-    const g = paying(r);
-    spend(g);
-    assert.deepEqual(kept(g), [0, 3], name);
-  }
-  const g = paying("psionic");
-  assert.equal(g.givable(0).find(([, r]) => r === "psionic")![0], 1);
+  let g = paying("fuel");
+  g.stack = [{ t: "endow", seat: 0 }];
+  const endow = g.decision()!.options.filter((c) => c.kind === "endow");
   assert.deepEqual(
-    g
-      .items(0)
-      .flat()
-      .filter((c) => c.what === "resource" && c.k < 6)
-      .map((c) => c.k),
-    [1],
+    endow.map((c) => describe(g, 0, c)),
+    ["Endow fuel ⚷", "Endow fuel ⚷⚷", "Endow fuel ⚷⚷⚷"],
+  );
+  g.apply(endow[1]);
+  assert.deepEqual(g.players[0].slots, ["fuel", "fuel", "fuel", null, null, null]);
+  g = paying("psionic");
+  assert.deepEqual(
+    g.givable(0).map(([k]) => k),
+    [1, 3, 0],
+  );
+  assert.deepEqual(
+    g.items(0).map((group) => group.map((c) => c.k)),
+    [[1, 3, 0]],
   );
   g.laws.push("F1411");
   g.players[1].outrage = ["fuel"];
-  const absolve = g.options({ t: "order", seat: 0, left: false, revived: false })!.find((c) => c.kind === "absolve");
-  assert.equal(absolve?.kind === "absolve" && absolve.slot, 1);
-  const pledges = g.options({ t: "pledge", seat: 0, a: "empath" })!.flatMap((c) => (c.kind === "pledge" ? [c.slot] : []));
-  assert.equal(pledges[0], 1);
+  const slots = (t: Task) => g.options(t)!.flatMap((c) => (c.kind === "absolve" || c.kind === "pledge" ? [c.slot] : []));
+  assert.deepEqual(slots({ t: "order", seat: 0, left: false, revived: false }), [1, 3, 0]);
+  assert.deepEqual(slots({ t: "pledge", seat: 0, a: "empath" }), [1, 3, 0]);
+});
+
+test("Ceasefires and Blight Fury ask which copy pays before anything else happens", () => {
+  let g = start();
+  g.players[0].slots = ["weapon", "weapon", null, null, null, null];
+  g.peace = Array(6).fill(true);
+  g.stack = [{ t: "act", seat: 0 }];
+  g.ceasefire(0, 1, [1]);
+  g.stack.push({ t: "endow", seat: 0 });
+  let d = g.decision()!;
+  assert.deepEqual(
+    d.options.map((c) => describe(g, 0, c)),
+    ["Spend the weapon in my slots ⚷", "Spend the weapon in my slots ⚷⚷⚷"],
+  );
+  g.apply(d.options[0]);
+  assert.deepEqual([g.players[0].slots.slice(0, 2), g.stack.at(-1)!.t], [["weapon", null], "endow"]);
+  g = start();
+  g.players[0].slots = ["psionic", "psionic", null, "psionic", null, null];
+  g.stack = [
+    { t: "act", seat: 0 },
+    { t: "anger", seat: 0, rolled: 0 },
+  ];
+  g.apply({ kind: "angered", cluster: 2 });
+  for (const slot of [1, 3]) {
+    d = g.decision()!;
+    g.apply(d.options.find((c) => c.kind === "extort" && c.slot === slot)!);
+  }
+  assert.deepEqual([g.players[0].slots, g.stack.at(-1)!.t], [["psionic", null, null, null, null, null], "fury"]);
 });
 
 test("a raid's steal from a card leaves the rest of its keys to spend", () => {

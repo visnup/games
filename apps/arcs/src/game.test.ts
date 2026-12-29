@@ -1505,6 +1505,10 @@ test("a battle with no dice is offered only when something works after it", () =
   for (const seat of [0, 1]) {
     const g = start();
     leads(g, seat, "LEAD16");
+    assert.ok(!none(g), "Resilient repairs a ship for each starport it controls");
+    const y = s("2.1");
+    g.fresh[y] = seat ? [0, 1, 0] : [1, 0, 0];
+    g.buildings[y] = [{ owner: seat, kind: "starport", damaged: false }];
     assert.ok(none(g), "Resilient, on either side");
   }
 
@@ -1513,6 +1517,11 @@ test("a battle with no dice is offered only when something works after it", () =
   assert.ok(!none(warrior), "Tactical needs a Copy or Pivot");
   warrior.turn!.mode = "pivot";
   assert.ok(none(warrior), "Tactical");
+  warrior.stack = [
+    { t: "act", seat: 0 },
+    { t: "free", seat: 0, allowed: ["battle"], paired: true },
+  ];
+  assert.ok(!none(warrior), "Tactical moved first");
 
   for (const id of ["KC04", "KC10"]) {
     const g = start(true);

@@ -82,7 +82,8 @@ test("MA03 Expand: each item spent is a different one", () => {
   const p = g.players[0];
   p.slots = p.slots.map((_, i) => (i === 1 ? "relic" : i < 3 ? "fuel" : null));
   const rows = g.items(0).map((group) => group.map((c) => (c.kind === "fee" ? `${c.what} ${c.what === "resource" ? p.slots[c.k] : `${c.owner} ${c.k}`}` : "")));
-  assert.deepEqual(rows, [["resource fuel"], ["resource relic"], [`captive 1 ${AGENT}`, `captive 1 ${SHIP}`], [`captive ${g.E} ${SHIP}`], [`trophy 2 ${BANNER}`], [`trophy 3 ${BUNKER}`]]);
+  // each Fuel is offered, since they cost a raid 3 keys and 1 (the user ruled 2026-12-28)
+  assert.deepEqual(rows, [["resource fuel", "resource fuel"], ["resource relic"], [`captive 1 ${AGENT}`, `captive 1 ${SHIP}`], [`captive ${g.E} ${SHIP}`], [`trophy 2 ${BANNER}`], [`trophy 3 ${BUNKER}`]]);
   g.stack = [{ t: "fee", seat: 0, left: 3, from: 0 }];
   g.turn = null;
   const spend = (what: string) => {
