@@ -311,7 +311,7 @@ const STOPS: { [K in Task["t"]]?: Ask<K> } = {
   poach: (t, _, who) => [`Diplomatic Fiasco: a Favor from ${who(t.rivals[0])}`, ""],
   tiebreak: (t) => [t.step === "action" ? "Who may take the Imperial Action?" : "Who may change the policy?", ""],
   arms: ["Policy of War: who gains a Weapon next?", ""],
-  manage: (t, _, who) => [`Swap a card with ${who(t.rival)}`, ""],
+  manage: (t, g, who) => [g.players[t.seat].hand.length ? `Swap a card with ${who(t.rival)}` : `${who(t.rival)}'s hand: ${g.players[t.rival].hand.map(cardName).join(", ")}`, ""],
   leaving: ["Who becomes an Outlaw next?", ""],
   short: ["Requisition Ships: whose ship may be replaced?", ""],
   ditch: ["Which is discarded next? The last ends on top", ""],
@@ -1200,7 +1200,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "manipulate":
       if (c.take === undefined || c.give === undefined) return `Look at ${who(c.rival)}'s hand and swap a card`;
       if (c.give === g.players[seat].hand.length) return "Give back the card I take";
-      return `Take ${cardName(g.players[c.rival].hand[c.take])} from ${who(c.rival)} for my ${cardName(g.players[seat].hand[c.give])}`;
+      return `Take ${cardName(g.players[c.rival].hand[c.take])} from ${who(c.rival)} for my ${cardName(g.players[seat].hand[c.give]).replace(/^(an|the) /, "")}`;
     case "clash":
       return `Clash at ${court(c.card)}`;
     case "infiltrate":

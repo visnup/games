@@ -3429,6 +3429,22 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
     { by: 0, of: 1, cards: [mine] },
     { by: 1, of: 0, cards: [theirs] },
   ]);
+  // with an empty hand they still see the Rival's cards, and only then give one back
+  const hand = p.hand.splice(0);
+  g.stack = [{ t: "manage", seat: 0, rival: 1 }];
+  assert.deepEqual(g.decision()!.options, [{ kind: "manipulate", rival: 1, take: 0, give: 0 }]);
+  assert.match(
+    asks(g, (s) => `P${s}`)!,
+    /^P1's hand: \w/,
+  );
+  g.stack = [];
+  p.hand.push(...hand);
+  // a new chapter deals new hands, so nobody knows them
+  assert.ok(g.glimpsed.length);
+  const later = g.clone();
+  later.stack = [{ t: "chapter" }];
+  later.decision();
+  assert.deepEqual(later.glimpsed, []);
   // Happy Hosts
   for (let s = 0; s < 24; s++) for (let o = 0; o <= g.E; o++) if (!g.aboard(s, o) && o !== g.B) lift(g, s, o);
   const s = 1;

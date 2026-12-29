@@ -5022,9 +5022,9 @@ export class Campaign extends Game {
         else if (this.kit) this.stack.push({ t: "speak", seat: t.seat });
         return;
       case "chapter": {
+        this.glimpsed = [];
         if (!this.halls) break;
         super.auto(t);
-        this.glimpsed = [];
         if (this.ball) {
           this.ball = this.discard.splice(0, 2);
           this.seen.push(...this.ball);

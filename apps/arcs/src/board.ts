@@ -111,8 +111,8 @@ export function load<G extends Game>(game: G, board: string): G {
     flag.fawned = flag.fawned ? ["F1102", "F1702"] : [];
     for (const t of flag.stack)
       if (t.t === "sycophants") {
-        const c = flag.players[t.seat].guild.find((c) => c.id === "F1102")!;
-        t.card = c.print ?? c.id;
+        const c = flag.players[t.seat].guild.find((c) => c.id === "F1102");
+        t.card = c?.print ?? "F1102";
       }
   }
   // until 2026-12-29 Breaking Gates left a Pilgrim on the broken gate, and the Twisted Passage is system `SYSTEMS`

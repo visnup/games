@@ -3073,8 +3073,8 @@ export class Game {
       const t = this.stack.at(-1)!;
       const options = this.options(t);
       if (options === null) this.auto(t);
-      // with an empty hand, Farseers still shows the Rival's
-      else if (options.length === 1 && !(t.t === "farseers" && t.of !== undefined)) this.apply(options[0]);
+      // with an empty hand, Farseers and Mind Managers still show the Rival's
+      else if (options.length === 1 && !(t.t === "farseers" && t.of !== undefined) && (t.t as string) !== "manage") this.apply(options[0]);
       else return { seat: seatOf(t, this), options };
     }
     return null;
