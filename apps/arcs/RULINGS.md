@@ -41,10 +41,10 @@ Five players follow the Beyond the Reach print-and-play's fifth-player kit: all 
 - The Court row stays at 4 cards (the user's ruling, 2026-12-29). The rules give 3 cards at 2 players and 4 at 3 or 4 (3.1.1.8: "Draw **3 cards (2 players)** or **4 cards (3–4 players)**"). No text gives a count for 5 players. The kit lists what changes, then says "That's it!"
 - 5 Player Mix Up 2 prints a second "5C" on planet 6.2. It's 5B. Both the April kit and Kit Two print the typo.
 
-Five-player readings not yet confirmed by the user:
+Five-player readings from the texts, 2026-12-29. The user hasn't confirmed them:
 
-- A Mandate that leads takes any action and may declare any ambition.
-- Any card may Surpass a Mandate lead. Among Surpassers the highest number takes the initiative, and a tie goes to the tied player nearest the leader clockwise. A following Mandate never Surpasses.
+- A Mandate that leads takes any action and may declare any ambition. The card prints "Any Action", and the "?" in its corner is the 7s' mark for any ambition.
+- Any card may Surpass a Mandate lead. Among Surpassers the highest number takes the initiative, and a tie goes to the tied player nearest the leader clockwise. A following Mandate never Surpasses: it has no number to be "higher than the lead card" (5.2.2.1).
 
 ## Leaders & Lore
 

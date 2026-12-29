@@ -12,7 +12,7 @@ Instructions for the mandate card are on that card. Play till the 4p victory thr
 
 ## Mandate cards (5: Yellow, Red, Blue, White, Pink)
 
-Each player color has one Mandate card. All five carry the same text. The back reads "<Color> Mandate Card". The face shows a large "M" in place of a number. The suit is "?". The side band reads "MANDATE — Any Action, but any card Surpasses".
+Each player color has one Mandate card. All five carry the same text. The back reads "<Color> Mandate Card". The face shows a large "M" in place of a number, with 1 action pip under it. A "?" is in the bottom left corner, the mark the base game's "7" cards have there. The side band reads "MANDATE — Any Action, but any card Surpasses".
 
 If you lead with this card, **any card may Surpass it.** If there is a tie, the tied player closest to you clockwise takes the initiative.
 
