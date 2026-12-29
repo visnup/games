@@ -1,5 +1,5 @@
 import { byHand } from "../cards.ts";
-import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
@@ -178,16 +178,23 @@ export function Prompt({
         </Row>
       );
     };
-    const [idle, useful] = [true, false].map((w) => [...rows].filter(([, [o]]) => wasted(o.c) === w));
-    return (
-      <>
-        {useful.map(rowed)}
-        {lines.filter((o) => !ends(o)).map(button)}
-        {more}
-        {idle.map(rowed)}
-        {lines.filter(ends).map(button)}
-      </>
-    );
+    const area = (o: Option) => (ends(o) ? "end" : wasted(o.c) ? "idle" : PRELUDE.has(o.c.kind) ? "prelude" : "action");
+    const areas = (["prelude", "action", "idle", "end"] as const)
+      .map((a) => ({
+        a,
+        items: [...[...rows].filter(([, [o]]) => area(o) === a).map(rowed), ...lines.filter((o) => area(o) === a).map(button), ...(more && a === "action" ? [<Fragment key="more">{more}</Fragment>] : [])],
+      }))
+      .filter(({ items }) => items.length);
+    // a turn past its Prelude has only actions
+    const named = options.some((o) => o.c.kind === "done") && areas.some(({ a }) => a === "prelude" || a === "idle");
+    return areas.map(({ a, items }, i) => (
+      <Fragment key={a}>
+        {named && (
+          <li className={`label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30 ${i ? "mt-1.5" : ""} ${AREAS[a] ? "" : "mb-1.5"}`}>{AREAS[a]}</li>
+        )}
+        {items}
+      </Fragment>
+    ));
   };
   const header = (title: string) => (
     <>
@@ -325,16 +332,20 @@ export function Prompt({
                 ))}
               </Row>
             ))}
-          {slips.size > 0 && slipping([...slips.keys()])}
           {list(
             rest,
-            seize && (
-              <li>
-                <button className="option w-full px-2 text-left" onClick={seize}>
-                  Seize the initiative…
-                </button>
-              </li>
-            ),
+            slips.size > 0 || seize ? (
+              <>
+                {slips.size > 0 && slipping([...slips.keys()])}
+                {seize && (
+                  <li>
+                    <button className="option w-full px-2 text-left" onClick={seize}>
+                      Seize the initiative…
+                    </button>
+                  </li>
+                )}
+              </>
+            ) : null,
           )}
         </ul>
       </>
@@ -367,12 +378,7 @@ export function Prompt({
             </p>
           )}
           {battles.length > 0 && <Battle key={at} hints={hints} game={game} who={who} decision={decision} options={battles} choose={choose} lay={lay && ((dice) => lay(at, dice))} />}
-          {away.length + rest.length > 0 && (
-            <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
-              {away.length > 0 && slipping(away)}
-              {list(rest)}
-            </ul>
-          )}
+          {away.length + rest.length > 0 && <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">{list(rest, away.length > 0 && slipping(away))}</ul>}
           {sources.length > 0 && (
             <ul className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
               <Row label="Move ships in from">
@@ -390,6 +396,10 @@ export function Prompt({
     </>
   );
 }
+
+const AREAS = { prelude: "Prelude", action: "Actions", idle: "No effect", end: null };
+/** What only a Prelude offers in a turn. */
+const PRELUDE = new Set<Choice["kind"]>(["spend", "prelude", "golem", "banner", "flip", "pilgrim"]);
 
 /** An action: its words, then its buttons. */
 const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
