@@ -2109,8 +2109,12 @@ export class Campaign extends Game {
   /** Spies go home from cards that left a Rival's play area (`RULINGS.md`). */
   recall() {
     // a payment made partway through an action comes first
-    const due = this.stack.findLastIndex((t) => t.t === "extort" && t.paid);
-    if (due >= 0 && due < this.stack.length - 1) this.stack.push(...this.stack.splice(due, 1));
+    for (let i = this.stack.length - 1; i >= 0; i--) {
+      const t = this.stack[i];
+      if (t.t !== "extort" || !t.paid) continue;
+      this.stack.push(...this.stack.splice(i, 1));
+      break;
+    }
     if (this.spies) this.exfiltrate();
     if (this.duty) this.tuck();
     this.shun();
@@ -2130,8 +2134,8 @@ export class Campaign extends Game {
   }
   /** Buries and scraps the cards whose text sends them away from the player who has them, however they came. */
   shun() {
-    for (let i = this.court.findIndex((c) => this.moot(c.card)); i >= 0; i = this.court.findIndex((c) => this.moot(c.card))) this.scrapped.push(this.remove(i));
-    for (let i = this.attachments.findIndex((x) => this.moot(x.card)); i >= 0; i = this.attachments.findIndex((x) => this.moot(x.card))) this.scrapped.push(this.attachments.splice(i, 1)[0].card);
+    for (let i = 0; i < this.court.length; i++) if (this.moot(this.court[i].card)) (this.scrapped.push(this.remove(i)), (i = -1));
+    for (let i = 0; i < this.attachments.length; i++) if (this.moot(this.attachments[i].card)) this.scrapped.push(this.attachments.splice(i--, 1)[0].card);
     for (const p of this.players) {
       const { seat, guild, lore } = p;
       if (!this.regent[seat] && (guild.length || lore.length)) this.repent(seat);
