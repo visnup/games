@@ -1131,8 +1131,14 @@ test("Elder: Beloved influences after a battle that took Trophies, and stops ran
   g.apply({ kind: "influence", card: 0 });
   assert.equal(g.court[0].agents[1], 1);
   g.stack = [{ t: "beloved", seat: 1, trophies: 0 }];
+  const lines: string[] = [];
+  g.log = (line) => lines.push(line);
   g.outrage(0, "fuel", 1);
   assert.ok(!g.stack.some((t) => t.t === "ransack"));
+  assert.deepEqual(lines, ["0 provokes fuel outrage", "LEAD01 stops 0's ransack of the Court"]);
+  g.court[0].agents[1] = 0;
+  g.outrage(0, "fuel", 1);
+  assert.equal(lines.length, 3, "nothing to ransack");
 
   const h = blank(3);
   leads(h, 0, "LEAD01");

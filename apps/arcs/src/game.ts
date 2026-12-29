@@ -1593,6 +1593,7 @@ export class Game {
   /** Asks `seat` to ransack `victim`, after Beloved, which a battle pushes and Fire Rifles doesn't. */
   plunder(seat: number, victim: number) {
     if (!this.stack.some((t) => t.t === "beloved" && t.seat === victim)) this.stack.push({ t: "ransack", seat, victim });
+    else if (this.court.some(({ agents }) => agents[victim])) this.log?.(`LEAD01 stops ${seat}'s ransack of the Court`);
   }
   /** Whether `owner` is the Vaults. */
   ownerless(owner: number) {
