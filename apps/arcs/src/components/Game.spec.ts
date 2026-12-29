@@ -50,6 +50,7 @@ test("an unsupported browser says so, and one from 2023 plays", async ({ browser
   const unsupported = await without([["Array", "toSorted"]]);
   await expect(unsupported.getByText("This browser is unsupported")).toBeVisible();
   await unsupported.goto("/");
+  await expect(unsupported.locator("#sky-fuel")).toBeAttached();
   await expect(unsupported.getByText("This browser is unsupported")).toBeVisible();
   const chrome110 = await without([
     ["Set", "isSubsetOf"],
