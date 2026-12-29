@@ -11,5 +11,27 @@ export function browser() {
   return id;
 }
 
+/** Names this browser's account to `convex/accounts.ts`: its id, or what it signed in with. */
+export const key = () => localStorage.getItem("session") ?? browser();
+
+export const subscribe = (changed: () => void) => {
+  addEventListener("storage", changed);
+  return () => removeEventListener("storage", changed);
+};
+const changed = () => dispatchEvent(new Event("storage")); // the browser tells only other tabs
+
+export function signedIn(account: string, secret: string) {
+  localStorage.setItem("session", `${account}.${secret}`);
+  changed();
+}
+
+/** Signs this browser out of `who`, unless another tab has, and drops what it copied from the account. One that never signed in gets a new id, and so a new account. */
+export function forget(who: string) {
+  if (key() !== who) return;
+  localStorage.removeItem(localStorage.getItem("session") ? "session" : "id");
+  for (const k of Object.keys(localStorage)) if (k.startsWith("player ") || k === "name" || k === "step") localStorage.removeItem(k);
+  changed();
+}
+
 // not randomUUID: it needs https, and the dev server on the LAN is http. 18 bytes, so base64 has no padding.
-const random = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
+export const random = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));

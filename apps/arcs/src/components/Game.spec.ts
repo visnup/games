@@ -675,20 +675,27 @@ test("an archived table waits in its own list, and a visit brings it back", asyn
 
 // TODO: drop with `accounts:move`
 test("a browser's tables from before accounts move to its account", async ({ page }) => {
-  const [listed, removed] = [randomUUID(), randomUUID()];
-  for (const table of [listed, removed]) {
+  test.setTimeout(8e3);
+  const [listed, removed, lost] = [randomUUID(), randomUUID(), randomUUID()];
+  for (const table of [listed, removed, lost]) {
     await page.goto(`/${table}`);
     await page.getByRole("button", { name: "Start 3-player game" }).click();
     await expect(yourBoard(page)).toBeVisible();
   }
-  // another id has no account yet, and the seats are as an old page left them
-  await page.evaluate((table) => {
-    localStorage.setItem("id", crypto.randomUUID());
-    localStorage.setItem("name", "Ann");
-    localStorage.setItem("tables", JSON.stringify([{ table, at: Date.now() }]));
-  }, listed);
+  // another id has no account yet, and the seats are as an old page left them. A page of ours would move them at once
+  await page.goto("/favicon.svg");
+  await page.evaluate(
+    (tables) => {
+      localStorage.setItem("id", crypto.randomUUID());
+      localStorage.setItem("name", "Ann");
+      localStorage.setItem("tables", JSON.stringify(tables.map((table) => ({ table, at: Date.now() }))));
+      localStorage.removeItem(`player ${tables[1]}`);
+    },
+    [listed, lost],
+  );
   await page.goto("/");
   await expect(page.getByRole("link", { name: listed })).toBeVisible();
+  await expect(page.getByRole("link", { name: lost })).toBeVisible();
   await expect(page.getByRole("link", { name: removed })).toBeHidden();
   await page.getByRole("button", { name: "Archived", exact: true }).click();
   await expect(page.getByRole("link", { name: removed })).toBeVisible();
@@ -696,6 +703,58 @@ test("a browser's tables from before accounts move to its account", async ({ pag
   await page.evaluate(() => localStorage.removeItem("name"));
   await page.reload();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("name"))).toBe("Ann");
+});
+
+test("a passkey brings your tables and name to another browser, and signing out takes them back", async ({ page: a, browser }) => {
+  test.setTimeout(10e3);
+  const b = await (await browser.newContext()).newPage();
+  const [first, second] = [randomUUID(), randomUUID()];
+  const row = (page: Page, table: string) => page.getByRole("link", { name: table });
+  const device = async (page: Page) => {
+    const client = await page.context().newCDPSession(page);
+    await client.send("WebAuthn.enable");
+    const options = { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } as const;
+    return { client, ...(await client.send("WebAuthn.addVirtualAuthenticator", { options })) };
+  };
+  const [da, db] = [await device(a), await device(b)];
+  for (const [page, table] of [
+    [a, first],
+    [b, second],
+  ] as const) {
+    await page.goto(`/${table}`);
+    if (page === a) await page.getByPlaceholder("Player").fill("Ann");
+    if (page === a) await expect.poll(() => page.evaluate(() => localStorage.getItem("name"))).toBe("Ann");
+    await page.getByRole("button", { name: "Start 3-player game" }).click();
+    await expect(yourBoard(page)).toBeVisible();
+    await page.goto("/");
+    await expect(row(page, table)).toBeVisible();
+  }
+  await a.getByRole("button", { name: "Save your tables with a passkey" }).click();
+  await expect(a.getByText("saved with your passkey")).toBeVisible();
+  // as iCloud or a password manager would carry it over
+  const { credentials } = await da.client.send("WebAuthn.getCredentials", { authenticatorId: da.authenticatorId });
+  await db.client.send("WebAuthn.addCredential", { authenticatorId: db.authenticatorId, credential: credentials[0] });
+  await b.getByRole("button", { name: "Sign in" }).click();
+  await expect(row(b, first)).toBeVisible();
+  await expect(row(b, second)).toBeVisible();
+  await expect(row(a, second)).toBeVisible();
+  await b.goto(`/${first}`);
+  await expect(yourBoard(b)).toBeVisible();
+  expect(await b.evaluate(() => localStorage.getItem("name"))).toBe("Ann");
+  await b.goto("/");
+  await b.getByRole("button", { name: "Sign out" }).click();
+  await expect(row(b, first)).toBeHidden();
+  await expect(row(b, second)).toBeVisible();
+  await expect(row(a, first)).toBeVisible();
+  // the browser that made the account can sign out too, and back in
+  await a.getByRole("button", { name: "Sign out" }).click();
+  await expect(a.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(row(a, first)).toBeHidden();
+  // a synced passkey always counts 0 uses, and these two count their own
+  await da.client.send("WebAuthn.clearCredentials", { authenticatorId: da.authenticatorId });
+  await da.client.send("WebAuthn.addCredential", { authenticatorId: da.authenticatorId, credential: { ...credentials[0], signCount: 10 } });
+  await a.getByRole("button", { name: "Sign in" }).click();
+  await expect(row(a, first)).toBeVisible();
 });
 
 test("the home page lists a game's options", async ({ page }) => {

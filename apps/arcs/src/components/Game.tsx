@@ -2,7 +2,7 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { browser } from "../browser.ts";
+import { key } from "../browser.ts";
 import { setStepSpeed, type Speed, stepSpeed } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
 import { useAccount } from "./account";
@@ -87,7 +87,7 @@ export function Game({ table }: { table: string }) {
   // the home page lists only the tables where you hold a seat
   const seat = game?.seats.some((s) => "player" in s && s.player === player?.id) ? player?.id : undefined;
   useEffect(() => {
-    if (seat) void visit({ browser: browser(), table, player: seat });
+    if (seat) void visit({ key: key(), table, player: seat });
   }, [seat, table, visit]);
 
   useSky(player === undefined || game === undefined || (player !== null && lobbying));
@@ -138,7 +138,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
       rename({ id: me, name });
       if (name === (localStorage.getItem("name") ?? "")) return;
       localStorage.setItem("name", name);
-      void keep({ browser: browser(), name });
+      void keep({ key: key(), name });
     }, 400);
     return () => clearTimeout(timeout);
   }, [keep, rename, me, name]);
@@ -329,7 +329,7 @@ function Lobby({ table, me, settings }: { table: string; me: Id<"players">; sett
             onChange={(e) => {
               setStep(e.target.value as Speed);
               setStepSpeed(e.target.value as Speed);
-              void keep({ browser: browser(), speed: e.target.value as Speed });
+              void keep({ key: key(), speed: e.target.value as Speed });
             }}
           >
             <option value="fast">Fast</option>

@@ -41,7 +41,7 @@ export const speed = v.union(v.literal("off"), v.literal("fast"), v.literal("slo
 
 export default defineSchema({
   players: playersTable,
-  /** A person: what they set and where they've sat. A browser gets one once it has something to keep. */
+  /** A person: what they set and where they've sat. A browser gets one once it has something to keep. A passkey signs other browsers in to it. */
   accounts: defineTable({
     /** The browser's id (`src/browser.ts`), which only it and the site's owner know. */
     browser: v.string(),
@@ -58,7 +58,12 @@ export default defineSchema({
         archived: v.optional(v.object({ chats: v.array(v.object({ game: v.id("games"), seat: v.number() })) })),
       }),
     ),
+    passkeys: v.optional(v.array(v.object({ id: v.string(), publicKey: v.bytes(), counter: v.number(), transports: v.optional(v.array(v.string())) }))),
+    /** The hash of each signed-in browser's secret. */
+    sessions: v.optional(v.array(v.string())),
   }).index("byBrowser", ["browser"]),
+  /** What a passkey is being asked to sign. Its answer deletes it, or 5 minutes do. */
+  challenges: defineTable({ value: v.string() }),
   lobbies: defineTable({ table: v.string(), ...settings }).index("byTable", ["table"]),
   games: defineTable({
     table: v.string(),

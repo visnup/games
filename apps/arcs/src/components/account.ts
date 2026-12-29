@@ -1,9 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { setStepSpeed, type Speed, SPEEDS } from "kit/speed.ts";
 import { api } from "../../convex/_generated/api";
-import { browser } from "../browser.ts";
-import { useHydrated } from "./hydrated";
+import { browser, forget, key, subscribe } from "../browser.ts";
 
 const SEAT = "player ";
 
@@ -27,21 +26,24 @@ function kept() {
  * seats are copied to `localStorage`, where the board reads them as it first draws.
  */
 export function useAccount() {
-  const hydrated = useHydrated();
-  const account = useQuery(api.accounts.get, hydrated ? { browser: browser() } : "skip");
+  const who = useSyncExternalStore(subscribe, key, () => null);
+  const account = useQuery(api.accounts.get, who ? { key: who } : "skip");
   const move = useMutation(api.accounts.move);
   useEffect(() => {
-    if (account === undefined) return;
+    if (!who || account === undefined) return;
+    // signed out from elsewhere, by ten newer sign-ins
+    if (!account && who !== browser()) return forget(who);
     // TODO: drop after 2027-03-31, with `accounts:move`
     const old = kept();
     if (localStorage.getItem("tables") || (!account && (old.name || old.speed))) {
-      void move({ browser: browser(), ...old }).then(() => localStorage.removeItem("tables"));
+      void move({ key: who, ...old }).then(() => localStorage.removeItem("tables"));
       return;
     }
     if (!account) return;
     localStorage.setItem("name", account.name ?? "");
     if (account.speed) setStepSpeed(account.speed);
-    for (const { table, player } of account.tables) if (!localStorage.getItem(SEAT + table)) localStorage.setItem(SEAT + table, player);
-  }, [account, move]);
+    const ids = new Set<string | null>(account.tables.map((t) => t.player));
+    for (const { table, player } of account.tables) if (!ids.has(localStorage.getItem(SEAT + table))) localStorage.setItem(SEAT + table, player);
+  }, [who, account, move]);
   return account;
 }

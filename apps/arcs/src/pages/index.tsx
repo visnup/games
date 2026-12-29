@@ -10,10 +10,11 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useAccount } from "../components/account";
 import { Kind, length } from "../components/Kind";
+import { Passkey } from "../components/Passkey";
 import { Share } from "../components/Share";
 import { LEVELS } from "../components/seats";
 import { actName } from "../describe.ts";
-import { browser } from "../browser.ts";
+import { key } from "../browser.ts";
 import { Bubbles, Chat, type Place, Unread, useChats } from "../components/Feedback";
 import { useSky } from "../components/Sky";
 
@@ -105,11 +106,11 @@ export default function Home() {
   const tables = listed.slice(0, most);
   const mine = (table: string) => new Set<string>(all.filter((t) => t.table === table).map((t) => t.player));
   const copy = useMutation(api.lobbies.copy);
-  const move = useMutation(api.accounts.archive).withOptimisticUpdate((store, { browser, table, archived }) => {
-    const now = store.getQuery(api.accounts.get, { browser });
-    if (now) store.setQuery(api.accounts.get, { browser }, { ...now, tables: now.tables.map((t) => (t.table === table ? { ...t, archived: archived ? { chats: [] } : undefined } : t)) });
+  const move = useMutation(api.accounts.archive).withOptimisticUpdate((store, { key, table, archived }) => {
+    const now = store.getQuery(api.accounts.get, { key });
+    if (now) store.setQuery(api.accounts.get, { key }, { ...now, tables: now.tables.map((t) => (t.table === table ? { ...t, archived: archived ? { chats: [] } : undefined } : t)) });
   });
-  const put = (archived: boolean) => (table: string) => void move({ browser: browser(), table, archived });
+  const put = (archived: boolean) => (table: string) => void move({ key: key(), table, archived });
   const about = useQuery(api.usage.tables, tables.length ? { tables: tables.map((t) => t.table) } : "skip");
   const [news] = useChats(archived.flatMap((t) => t.archived!.chats.map(({ game, seat }) => ({ game, player: t.player, seat, names: [], shared: false }))));
   const rows = tables
@@ -194,6 +195,7 @@ export default function Home() {
             )}
           </>
         )}
+        {account !== undefined && <Passkey account={account} />}
         <p className="mt-8 mb-0 text-2xs leading-snug text-balance opacity-40">
           A{" "}
           <a className="underline" href="https://github.com/visnup/games/tree/main/apps/arcs">

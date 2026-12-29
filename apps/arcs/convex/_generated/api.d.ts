@@ -35,6 +35,7 @@ import type * as games from "../games.js";
 import type * as handoff from "../handoff.js";
 import type * as lobbies from "../lobbies.js";
 import type * as owner from "../owner.js";
+import type * as passkeys from "../passkeys.js";
 import type * as players from "../players.js";
 import type * as reviews from "../reviews.js";
 import type * as tables from "../tables.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   handoff: typeof handoff;
   lobbies: typeof lobbies;
   owner: typeof owner;
+  passkeys: typeof passkeys;
   players: typeof players;
   reviews: typeof reviews;
   tables: typeof tables;

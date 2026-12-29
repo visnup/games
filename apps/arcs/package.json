@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@observablehq/plot": "^0.6.19",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@vercel/analytics": "^2.0.1",
     "convex": "^1.52.0",
     "kit": "workspace:*",
