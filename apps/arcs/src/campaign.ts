@@ -1801,7 +1801,7 @@ export class Campaign extends Game {
   givable(seat: number): [number, Resource][] {
     const p = this.players[seat];
     const out: [number, Resource][] = [];
-    p.slots.forEach((r, k) => r && p.slots.indexOf(r) === k && out.push([k, r]));
+    p.slots.forEach((r, k) => r && this.cheapest(seat, r) === k && out.push([k, r]));
     return [...out, ...this.stores(seat).map((k): [number, Resource] => [k, this.loot(seat, k)!])];
   }
   /** The Well of Empathy, Council Sympathizer, the Pirate Hoard and a thawed Green Vault. Frozen resources stay out. */
@@ -1994,11 +1994,10 @@ export class Campaign extends Game {
   }
   /** The different items `seat` could spend to Expand, in groups to spend one from: a resource of each type, a Captive of each player, and a Trophy of each piece of each owner. */
   items(seat: number): Of<"fee">[][] {
-    const { slots } = this.players[seat];
     const usable = this.usable(seat);
     const jailed = this.jailed(seat);
     return [
-      ...RESOURCES.map((r) => usable.filter((x) => x.r === r).map(({ slot: k = slots.indexOf(r) }): Of<"fee"> => ({ kind: "fee", what: "resource", owner: seat, k }))),
+      ...RESOURCES.map((r) => usable.filter((x) => x.r === r).map(({ slot: k = this.cheapest(seat, r) }): Of<"fee"> => ({ kind: "fee", what: "resource", owner: seat, k }))),
       ...Array.from({ length: this.E + 1 }, (_, o) => jailed.filter((x) => x.owner === o).map(({ owner, k }): Of<"fee"> => ({ kind: "fee", what: "captive", owner, k }))),
       ...this.taken(seat).map(({ owner, k }): Of<"fee">[] => [{ kind: "fee", what: "trophy", owner, k }]),
     ].filter((x) => x.length);
@@ -4101,9 +4100,8 @@ export class Campaign extends Game {
             for (const spies of this.bribes(t.seat, holder)) if (spies.length === 1) out.push({ kind: "compel", holder, spies });
           }
         // Reconcile with the Outraged: the caller forces a Forgive by giving a Psionic
-        const { slots } = this.players[t.seat];
         const paid = this.laws.includes("F1411") ? this.usable(t.seat).filter((x) => x.r === "psionic") : [];
-        for (const { slot = slots.indexOf("psionic") } of paid)
+        for (const { slot = this.cheapest(t.seat, "psionic") } of paid)
           this.players.forEach((q, from) => {
             if (from === t.seat || this.consents(t.seat, from, { a: "resource", slot }, null).length) return;
             for (const r of q.outrage) out.push({ kind: "absolve", from, r, slot });
@@ -4331,8 +4329,7 @@ export class Campaign extends Game {
         return out.length > 1 ? out : null;
       }
       case "pledge": {
-        const p = this.players[t.seat];
-        const out = this.usable(t.seat).flatMap(({ r, slot = p.slots.indexOf(r) }): Choice[] => (this.holders(r).includes(t.a) ? [{ kind: "pledge", slot }] : []));
+        const out = this.usable(t.seat).flatMap(({ r, slot = this.cheapest(t.seat, r) }): Choice[] => (this.holders(r).includes(t.a) ? [{ kind: "pledge", slot }] : []));
         return out.length ? [{ kind: "stop" }, ...out] : null;
       }
       case "unpledge": {
@@ -6391,13 +6388,12 @@ export class Campaign extends Game {
       case "relics": {
         const { seat } = t as Extract<Task, { t: "relics" }>;
         this.stack.pop();
-        const p = this.players[seat];
         const from = c.from ?? this.reliquaries(seat).map((n) => n && c.k);
         [this.trust, this.league, this.hoard].forEach((pile, i) => {
           for (let k = from[i]; k > 0; k--) pile.splice(pile.lastIndexOf("relic"), 1);
         });
         this.supply.relic -= from[3];
-        for (let k = from[4]; k > 0; k--) this.vacate(seat, p.slots.lastIndexOf("relic"));
+        for (let k = from[4]; k > 0; k--) this.vacate(seat, this.cheapest(seat, "relic"));
         this.removed[RESOURCES.indexOf("relic")] += c.k;
         return this.advance(seat, 2 * c.k, 3);
       }

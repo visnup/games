@@ -2451,11 +2451,12 @@ test("RA21 Reach Congress: declaring an ambition they're winning, untied, puts r
   };
   assert.deepEqual(board(3).stack, []);
   const g = board(2);
+  // the Fuel that's cheapest to raid goes (the user ruled 2026-12-28)
   assert.deepEqual(
     g.decision()!.options.map((c) => (c.kind === "pledge" ? c.slot : c.kind)),
-    ["stop", 0, 2],
+    ["stop", 1, 2],
   );
-  pick(g, "pledge", (c) => c.slot === 0);
+  pick(g, "pledge", (c) => c.slot === 1);
   pick(g, "stop");
   assert.deepEqual([g.count("tycoon", g.players[0]), g.pledged("tycoon")], [2, ["fuel"]]);
   assert.deepEqual(g.places("tycoon").slice(0, 2), [2, 2]);

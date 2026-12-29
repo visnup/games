@@ -71,6 +71,7 @@ Readings of lore cards that meet. A judge that saw only the published texts rule
 
 Two readings from the rules, after a player's feedback on 2026-12-23:
 
+- A payment with no choice of copy takes the one that's cheapest to raid, the leftmost on a tie (the user ruled 2026-12-28). The player can't rearrange after losing a resource, so this keeps the safer copy. It covers Reach Congress, the Machine Mind, the Arbiter, Imperial Sponsor, Reconcile with the Outraged, Ceasefires' Weapon, Blight Fury's Psionics, and other automatic payments (`cheapest`). It's an exception to offering every choice: nobody can pay with a safer copy on purpose. Preludes, Cloud Cities and steals still offer each copy whose raid cost differs.
 - Starting resources go in the 2 leftmost slots "in the order shown", and nobody rearranges them. The FAQ on rule 3.1.2.4: "They always go in your two leftmost slots."
 - Players see the setup card before they take a leader or lore card. Leaders & Lore replaces only the Starting Placement and Starting Resources steps, and the setup card comes before both.
 

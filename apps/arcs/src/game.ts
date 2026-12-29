@@ -1058,8 +1058,15 @@ export class Game {
     for (const slot of this.stores(seat)) out.push({ r: this.loot(seat, slot)!, slot });
     return out;
   }
-  /** Takes an `r` from `slot`, or else from the first slot on `seat`'s board that has one. */
-  withdraw(seat: number, r: Resource, slot = this.players[seat].slots.indexOf(r)) {
+  /** The slot of `seat`'s `r` that costs a raid the fewest keys, or -1. */
+  cheapest(seat: number, r: Resource) {
+    const { slots } = this.players[seat];
+    let out = slots.indexOf(r);
+    for (let i = out + 1; i < slots.length && out >= 0; i++) if (slots[i] === r && RAID[i] < RAID[out]) out = i;
+    return out;
+  }
+  /** Takes an `r` from `slot`, or else `seat`'s `cheapest` one. */
+  withdraw(seat: number, r: Resource, slot = this.cheapest(seat, r)) {
     return this.vacate(seat, slot);
   }
   /** Whether `seat` has an `r` a Rival could steal outside battle. */
@@ -1506,10 +1513,10 @@ export class Game {
   }
   /** Takes an `r` off `seat`'s board, one waiting for a slot first. */
   part(seat: number, r: Resource) {
-    const { extra, slots } = this.players[seat];
+    const { extra } = this.players[seat];
     const i = extra.indexOf(r);
     if (i >= 0) extra.splice(i, 1);
-    else this.vacate(seat, slots.indexOf(r));
+    else this.vacate(seat, this.cheapest(seat, r));
   }
   /** Takes the resource out of `seat`'s `slot`, numbered as `loot` does. */
   vacate(seat: number, slot: number) {

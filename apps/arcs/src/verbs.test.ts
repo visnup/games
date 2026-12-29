@@ -681,6 +681,43 @@ test("Uncover, Endow and the Machine's Expand spend resources held on cards", ()
   assert.deepEqual([g.trust, g.hoard], [["fuel"], []]);
 });
 
+// The user ruled on 2026-12-28: a payment that doesn't offer a pick takes the copy that's cheapest to raid
+test("a payment takes the copy that's cheapest to raid, and keeps the safer one", () => {
+  // slots 0, 1 and 3 cost 3 keys, 1 key and 2 keys
+  const paying = (r: Resource) => {
+    const g = stocked();
+    g.players[0].slots = [r, r, null, r, null, null];
+    return g;
+  };
+  const kept = (g: Campaign) => g.players[0].slots.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+  const spends: Record<string, [Resource, (g: Campaign) => void]> = {
+    "Imperial Sponsor": ["fuel", (g) => ((g.stack = [{ t: "endow", seat: 0 }]), g.apply({ kind: "endow", resource: "fuel" }))],
+    Ceasefires: ["weapon", (g) => ((g.peace = Array(6).fill(true)), g.ceasefire(0, 1, [1]))],
+    "an effect's discard": ["fuel", (g) => g.part(0, "fuel")],
+  };
+  for (const [name, [r, spend]] of Object.entries(spends)) {
+    const g = paying(r);
+    spend(g);
+    assert.deepEqual(kept(g), [0, 3], name);
+  }
+  const g = paying("psionic");
+  assert.equal(g.givable(0).find(([, r]) => r === "psionic")![0], 1);
+  assert.deepEqual(
+    g
+      .items(0)
+      .flat()
+      .filter((c) => c.what === "resource" && c.k < 6)
+      .map((c) => c.k),
+    [1],
+  );
+  g.laws.push("F1411");
+  g.players[1].outrage = ["fuel"];
+  const absolve = g.options({ t: "order", seat: 0, left: false, revived: false })!.find((c) => c.kind === "absolve");
+  assert.equal(absolve?.kind === "absolve" && absolve.slot, 1);
+  const pledges = g.options({ t: "pledge", seat: 0, a: "empath" })!.flatMap((c) => (c.kind === "pledge" ? [c.slot] : []));
+  assert.equal(pledges[0], 1);
+});
+
 test("a raid's steal from a card leaves the rest of its keys to spend", () => {
   for (const card of ["F1403", "F1202", "F1503"]) {
     const g = start();
