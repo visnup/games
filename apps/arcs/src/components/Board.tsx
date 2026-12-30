@@ -2013,7 +2013,7 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
             </button>
           )}
           {game.turn?.seat === seat && game.turn.spent.length > 0 && (
-            <div className="absolute -right-1.5 bottom-1 flex flex-col-reverse">
+            <div className="absolute right-0.5 bottom-1 flex flex-col-reverse">
               {game.turn.spent.map((r, i) => (
                 <span key={i} className="-mt-1 flex" data-end={spentAt(i)} data-tip={`Spent ${r}. It leaves when the Prelude ends.`}>
                   <Resource r={r} className="size-5" />
