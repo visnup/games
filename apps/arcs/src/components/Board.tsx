@@ -119,10 +119,10 @@ function Rules({ trove }: { trove: Trove }) {
 const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
 
 /** `SPEEDS`, with a slower Slow: a play here can change more than in the other games. */
-const STEPS = { ...SPEEDS, slow: 3000 };
+const STEPS = { ...SPEEDS, slow: 2400 };
 /** On Slow, how long each line that followed from a pick, like a crisis or a round's end, holds the next pick, and the most they hold it, in ms. */
-const LINE = 1000;
-const LINES = 10000;
+const LINE = 800;
+const LINES = 8000;
 
 /** How long to wait before a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
 const showFor = ({ kind, card }: { kind: Choice["kind"]; card?: unknown }, speed: Speed) => {
