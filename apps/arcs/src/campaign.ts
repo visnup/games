@@ -53,7 +53,7 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, box, CAPTIVE, CELLS, type Goes, HOARD, LEAGUE, type Rule, type Store, SYMPATHY, TRUST, TWISTED, VAULT, WELL } from "./cards/rule.ts";
 import { RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -606,6 +606,8 @@ const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
 const ARMS = ["F1505", "F1506"];
+/** The Preludes that write no "uses" line and never advance an Advocate with Guild Overseers. Arms Interest's choices also come ahead of the spends. */
+const UNSUNG = [...ARMS, ...ROGUES, "F1102", ...LIGHTS];
 /** The Steward's prints of Imperial Defectors. */
 const STEWARD = ["F118", "F119"];
 /** Each printing of Sycophants. Both have id `F1102`. */
@@ -623,12 +625,12 @@ export const CADRE = 6;
 /** The Court cards that can say to scrap them: `moot`. */
 type Rumor = { system: number; says: "cluster" | "symbol" | "false"; up: boolean; agents: number[] };
 /** What each Liaisons card's Copy acts as, what it gains, and what its Prelude declares. */
-const LIAISON: Record<string, [kind: string, gains: Resource, declares: Ambition]> = {
-  F405: ["build", "material", "tycoon"],
-  F406: ["move", "fuel", "tycoon"],
-  F407: ["battle", "weapon", "warlord"],
-  F408: ["secure", "relic", "keeper"],
-  F409: ["influence", "psionic", "empath"],
+const LIAISON: Record<string, [kind: string, gains: Resource]> = {
+  F405: ["build", "material"],
+  F406: ["move", "fuel"],
+  F407: ["battle", "weapon"],
+  F408: ["secure", "relic"],
+  F409: ["influence", "psionic"],
 };
 /** The options that are a standard action under another name: building Upgrades, Free buildings and Bunkers, and moving Blight. */
 const STANDARD: Partial<Record<Choice["kind"], string>> = { upgrade: "build", raise: "build", bunker: "build", resettle: "build", drift: "move", bargain: "secure" };
@@ -7466,9 +7468,10 @@ export class Campaign extends Game {
       this.pilgrims.forEach((from, token) => {
         if (!this.walked[token]) for (const to of this.adj[from]) if (this.controls(to, seat) || this.aboard(to, seat)) out.push({ kind: "pilgrim", token, to });
       });
-    // Arms Interest
-    for (const { id } of this.players[seat].guild)
-      if (ARMS.includes(id) && !this.turn!.secured.includes(id)) for (let count = 1; count <= this.capacity(seat, "weapon"); count++) out.push({ kind: "prelude", card: id, count });
+    const guild = (which: (id: string) => boolean) => {
+      for (const [i, card] of this.players[seat].guild.entries()) if (which(card.id) && !this.turn!.secured.includes(card.id)) this.print(card.id)?.prelude?.offers(this, seat, card, i, out);
+    };
+    guild((id) => ARMS.includes(id));
     // Witnesses
     if (this.knows(seat, "F1402")) for (const s of new Set(this.witnesses)) if (TYPE[s] === "psionic" && this.controls(s, seat)) out.push({ kind: "flip", system: s });
     // Well of Empathy
@@ -7491,21 +7494,7 @@ export class Campaign extends Game {
     this.slips(seat, seat, out);
     if (this.judge(seat) >= 0) this.slips(seat, this.judge(seat), out);
     const p = this.players[seat];
-    for (const [i, { id }] of p.guild.entries()) {
-      if (this.turn!.secured.includes(id)) continue;
-      if (id === "F107" && p.ships) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
-      if ((id === "F110" || id === "F111") && this.markers.some((m) => !m.box)) out.push({ kind: "prelude", card: id });
-      if (LIGHTS.includes(id))
-        this.played.forEach((x, target) => {
-          if (x.card.faithful && (x.up || x.seat === seat) && !this.unions.some((u) => u.target === target && LIGHTS.includes(u.card.id)))
-            p.hand.forEach((h, slot) => !h.event && out.push({ kind: "prelude", card: id, target, slot }));
-        });
-      if (LIAISON[id] && !this.barred(seat, LIAISON[id][2]) && this.markers.some((m) => !m.box))
-        this.court.forEach((x, target) => !x.agents.some(Boolean) && !this.attachments.some((a) => a.under === x.card) && out.push({ kind: "prelude", card: id, target }));
-      if (CARTELS[id] && this.players.some((q) => q !== p && !this.guarded(q.seat) && this.stealable(q.seat, CARTELS[id])) && this.robs(seat, i, CARTELS[id])) out.push({ kind: "prelude", card: id });
-      if (id === "F1102" && p.ships) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
-      if (!this.kit && ROGUES.includes(id) && this.imperial) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
-    }
+    guild((id) => !ARMS.includes(id));
     // Guild Overseers, which spares lore
     const barred = this.has(p.seat, "F403") && !this.placing(seat);
     if (this.laws.includes("SP03") && !this.infiltrated) this.infiltrable(seat, out);
@@ -7518,48 +7507,14 @@ export class Campaign extends Game {
       if (this.plays(seat, "F4") && this.has(seat, "F403")) this.advance(seat, 3);
       return super.prelude(seat, c);
     }
-    if (ROGUES.includes(c.card)) {
-      this.drop(seat, c.card);
-      const k = Math.min(3, this.imperial);
-      this.imperial -= k;
-      this.fresh[c.system!][this.E] += k;
-      return this.placed(k, seat);
+    const own = this.print(c.card)?.prelude;
+    if (!own) super.prelude(seat, c);
+    else if (UNSUNG.includes(c.card)) return own.does(this, seat, c);
+    else {
+      this.log?.(`${seat} uses ${c.card}`);
+      own.does(this, seat, c);
     }
-    const p = this.players[seat];
-    if (ARMS.includes(c.card)) {
-      this.drop(seat, c.card);
-      return this.interest(seat, "weapon", c.count!);
-    }
-    if (c.card === "F1102") {
-      this.drop(seat, c.card);
-      return this.place(seat, c.system!, Math.min(3, p.ships));
-    }
-    if (LIGHTS.includes(c.card)) {
-      this.discard.push(...p.hand.splice(c.slot!, 1));
-      this.unions.push({
-        seat,
-        card: pull(p.guild, (x) => x.id === c.card)[0],
-        target: c.target!,
-      });
-      return;
-    }
-    super.prelude(seat, c);
-    if (LIAISON[c.card]) {
-      this.attachments.push({
-        under: this.court[c.target!].card,
-        card: pull(p.guild, (x) => x.id === c.card)[0],
-      });
-      this.declare(seat, LIAISON[c.card][2]);
-    }
-    if (CARTELS[c.card]) {
-      this.drop(seat, c.card);
-      this.stack.push({ t: "rob", seat, what: CARTELS[c.card], n: 1, optional: false });
-    }
-    if (c.card === "F110" || c.card === "F111") {
-      this.drop(seat, c.card);
-      this.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
-    }
-    if (this.plays(seat, "F4") && this.has(p.seat, "F403") && !this.has(p.seat, c.card)) this.advance(seat, 3);
+    if (this.plays(seat, "F4") && this.has(seat, "F403") && !this.has(seat, c.card)) this.advance(seat, 3);
   }
   /** The Conspirator declares with a Conspiracy token left. */
   canDeclare(seat: number) {
@@ -7857,9 +7812,14 @@ export class Campaign extends Game {
         });
     }
   }
+  /** Card `id`'s record, as this game's print has it. */
+  print(id: string): Rule | undefined {
+    const rule = RULES[id];
+    return this.kit && rule?.kit ? { ...rule, ...rule.kit } : rule;
+  }
   /** A campaign Vox card's When Secured. */
   secured(seat: number, card: Court, loyal: number) {
-    const steps = (this.kit && RULES[card.id]?.kit?.secured) || RULES[card.id]?.secured;
+    const steps = this.print(card.id)?.secured;
     if (!steps) return this.bury(card);
     for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, loyal);
   }
@@ -7868,7 +7828,7 @@ export class Campaign extends Game {
     const i = this.court.findIndex((c) => c.card === card);
     const attached = this.attachments.findIndex((x) => x.card === card);
     if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
-    const steps = (this.kit && RULES[card.id]?.kit?.crisis) || RULES[card.id]?.crisis;
+    const steps = this.print(card.id)?.crisis;
     for (const step of steps ?? []) "goes" in step ? this.send(card, step.goes) : step.does(this, card);
   }
 

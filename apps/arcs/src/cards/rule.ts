@@ -1,6 +1,7 @@
 import type { Campaign } from "../campaign.ts";
 import type { Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
+import type { Choice, Of } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
 
 /** Where each store's `steal` and `spend` slots start. A player board's slots come first. */
@@ -55,7 +56,15 @@ export type Secured = Quote & ({ does(g: Campaign, seat: number, card: Court, lo
 export type Crisis = Quote & ({ does(g: Campaign, card: Court): unknown } | { goes: Goes });
 /** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. */
 export type Cannot = Quote & ({ declare(g: Campaign, seat: number, a: Ambition): boolean } | { tax(g: Campaign, seat: number, s: number): boolean });
+/** A Guild card's Prelude action. */
+export type Prelude = Quote & {
+  /** Adds its choices to `out`, for Guild card `i` of `seat`'s. */
+  offers(g: Campaign, seat: number, card: Court, i: number, out: Choice[]): void;
+  does(g: Campaign, seat: number, c: Of<"prelude">): void;
+};
 type Print = {
+  /** Null on a print that has none. */
+  prelude?: Prelude | null;
   /** When Secured, a step at a time. */
   secured?: Secured[];
   /** Crisis, while the card is in the Court, a step at a time. */

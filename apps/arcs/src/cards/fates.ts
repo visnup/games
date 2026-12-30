@@ -1,12 +1,45 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
 import { ROGUES } from "../fates.ts";
-import { SHIP, type Target } from "../game.ts";
-import { cluster, name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
+import { AMBITIONS, type Ambition } from "../cards.ts";
+import { type Choice, pull, SHIP, type Target } from "../game.ts";
+import { cluster, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
 import { ARSENAL, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
+
+/** A system `seat` controls, for each of card `id`'s choices. */
+const muster = (g: Campaign, seat: number, id: string, out: Choice[]) => {
+  for (let s = 0; s < g.fresh.length; s++) if (g.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
+};
+/** A Guild Liaison, whose Prelude declares `a`. */
+const liaison = (a: Ambition, says: string): Rule => ({
+  prelude: {
+    says,
+    offers(g, seat, { id }, i, out) {
+      if (g.barred(seat, a) || !g.markers.some((m) => !m.box)) return;
+      for (const [target, x] of g.court.entries()) if (!x.agents.some(Boolean) && !g.attachments.some((y) => y.under === x.card)) out.push({ kind: "prelude", card: id, target });
+    },
+    does(g, seat, c) {
+      g.attachments.push({ under: g.court[c.target!].card, card: pull(g.players[seat].guild, (x) => x.id === c.card)[0] });
+      g.declare(seat, a);
+    },
+  },
+});
+/** A Cartel, whose Prelude steals an `r`. */
+const cartel = (r: Resource, says: string): Rule => ({
+  prelude: {
+    says,
+    offers(g, seat, { id }, i, out) {
+      if (g.players.some((q) => q.seat !== seat && !g.guarded(q.seat) && g.stealable(q.seat, r)) && g.robs(seat, i, r)) out.push({ kind: "prelude", card: id });
+    },
+    does(g, seat, c) {
+      g.drop(seat, c.card);
+      g.stack.push({ t: "rob", seat, what: r, n: 1, optional: false });
+    },
+  },
+});
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
@@ -52,6 +85,91 @@ export const FATE_RULES: Record<string, Rule> = {
       counts: CAPTIVE,
     },
   },
+  // Imperial Officers
+  F107: {
+    prelude: {
+      says: "You may discard this to place 3 ships in a system you control.",
+      offers: (g, seat, { id }, i, out) => g.players[seat].ships && muster(g, seat, id, out),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.place(seat, c.system!, 3);
+      },
+    },
+  },
+  // Populist Demands
+  ...copies(["F110", "F111"], {
+    prelude: {
+      says: "You may discard this to declare any ambition.",
+      offers: (g, seat, { id }, i, out) => g.markers.some((m) => !m.box) && out.push({ kind: "prelude", card: id }),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
+      },
+    },
+  }),
+  F309: cartel("weapon", "You may discard this to steal 1 Weapon."),
+  F310: cartel("psionic", "You may discard this to steal 1 Psionic."),
+  F311: cartel("relic", "You may discard this to steal 1 Relic."),
+  F405: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition."),
+  F406: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition."),
+  F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition."),
+  F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition."),
+  F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition."),
+  // Rogue Admirals
+  ...copies(ROGUES, {
+    prelude: {
+      says: "You may discard this to place 3 Imperial ships in a system you control.",
+      offers: (g, seat, { id }, i, out) => g.imperial && muster(g, seat, id, out),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        const k = Math.min(3, g.imperial);
+        g.imperial -= k;
+        g.fresh[c.system!][g.E] += k;
+        g.placed(k, seat);
+      },
+    },
+    kit: { prelude: null },
+  }),
+  // The Young Light, The Prodigal One and The Prophet
+  ...copies(["F816", "F818", "F825"], {
+    prelude: {
+      says: "You may discard 1 non-Event action card to place this card next to a played Faithful card.",
+      offers(g, seat, { id }, i, out) {
+        for (const [target, x] of g.played.entries())
+          if (x.card.faithful && (x.up || x.seat === seat) && !g.unions.some((u) => u.target === target && ["F816", "F818", "F825"].includes(u.card.id)))
+            for (const [slot, h] of g.players[seat].hand.entries()) if (!h.event) out.push({ kind: "prelude", card: id, target, slot });
+      },
+      does(g, seat, c) {
+        const p = g.players[seat];
+        g.discard.push(...p.hand.splice(c.slot!, 1));
+        g.unions.push({ seat, card: pull(p.guild, (x) => x.id === c.card)[0], target: c.target! });
+      },
+    },
+  }),
+  // Sycophants
+  F1102: {
+    prelude: {
+      says: "You may discard this to place 3 ships in a system you control.",
+      offers: (g, seat, { id }, i, out) => g.players[seat].ships && muster(g, seat, id, out),
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.place(seat, c.system!, Math.min(3, g.players[seat].ships));
+      },
+    },
+  },
+  // Arms Interest
+  ...copies(["F1505", "F1506"], {
+    prelude: {
+      says: "You may discard this to gain Weapons up to your number of empty resource slots. If the Weapon supply empties, steal the Weapon instead.",
+      offers(g, seat, { id }, i, out) {
+        for (let count = 1; count <= g.capacity(seat, "weapon"); count++) out.push({ kind: "prelude", card: id, count });
+      },
+      does(g, seat, c) {
+        g.drop(seat, c.card);
+        g.interest(seat, "weapon", c.count!);
+      },
+    },
+  }),
   // Oath of Peace
   F1502: { cannot: [{ says: "You cannot declare Warlord", declare: (g, seat, a) => a === "warlord" }] },
   // Vow of Survival
