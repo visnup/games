@@ -1,6 +1,6 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
 import { COUNCIL, FAITH, ROGUES } from "../fates.ts";
-import { AMBITIONS, type Ambition, highest } from "../cards.ts";
+import { type Action, AMBITIONS, type Ambition, highest } from "../cards.ts";
 import { type Choice, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
@@ -13,8 +13,9 @@ const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind ===
 const muster = (g: Campaign, seat: number, id: string, out: Choice[]) => {
   for (let s = 0; s < g.fresh.length; s++) if (g.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
 };
-/** A Guild Liaison, whose Prelude declares `a`. */
-const liaison = (a: Ambition, says: string): Rule => ({
+/** A Guild Liaison, whose Prelude declares `a`, and whose holder may gain an `r` on a Copy to `action`. */
+const liaison = (a: Ambition, says: string, action: Action, r: Resource, copy: string): Rule => ({
+  copied: { says: copy, does: (g, seat, taken) => taken === action && g.stack.push({ t: "liaison", seat, resource: r }) },
   prelude: {
     says,
     offers(g, seat, { id }, i, out) {
@@ -548,11 +549,11 @@ export const FATE_RULES: Record<string, Rule> = {
   F309: cartel("weapon", "You may discard this to steal 1 Weapon."),
   F310: cartel("psionic", "You may discard this to steal 1 Psionic."),
   F311: cartel("relic", "You may discard this to steal 1 Relic."),
-  F405: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition."),
-  F406: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition."),
-  F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition."),
-  F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition."),
-  F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition."),
+  F405: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition.", "build", "material", "When you Copy to build, you may gain 1 Material."),
+  F406: liaison("tycoon", "You may attach this to a Court card with no agents to declare the Tycoon ambition.", "move", "fuel", "When you Copy to move, you may gain 1 Fuel."),
+  F407: liaison("warlord", "You may attach this to a Court card with no agents to declare the Warlord ambition.", "battle", "weapon", "When you Copy to battle, you may gain 1 Weapon."),
+  F408: liaison("keeper", "You may attach this to a Court card with no agents to declare the Keeper ambition.", "secure", "relic", "When you Copy to secure, you may gain 1 Relic."),
+  F409: liaison("empath", "You may attach this to a Court card with no agents to declare the Empath ambition.", "influence", "psionic", "When you Copy to influence, you may gain 1 Psionic."),
   // Rogue Admirals
   ...copies(["F706", "F707"], {
     prelude: {

@@ -109,6 +109,8 @@ type Print = {
   crisis?: Crisis[];
   /** While in the Court. */
   court?: Sitting;
+  /** When its holder Copies to take the standard action `taken`. */
+  copied?: Quote & { does(g: Campaign, seat: number, taken: Action): unknown };
   /** The actions it adds for its holder. A Law adds them for every player. */
   actions?: Act[];
 };

@@ -613,16 +613,8 @@ export const CADRE = 6;
 /** The Twisted Passage, a gate past the map's 24 systems once a Gate Wraith sets up. */
 /** The Court cards that can say to scrap them: `moot`. */
 type Rumor = { system: number; says: "cluster" | "symbol" | "false"; up: boolean; agents: number[] };
-/** What each Liaisons card's Copy acts as, what it gains, and what its Prelude declares. */
-const LIAISON: Record<string, [kind: string, gains: Resource]> = {
-  F405: ["build", "material"],
-  F406: ["move", "fuel"],
-  F407: ["battle", "weapon"],
-  F408: ["secure", "relic"],
-  F409: ["influence", "psionic"],
-};
 /** The options that are a standard action under another name: building Upgrades, Free buildings and Bunkers, and moving Blight. */
-const STANDARD: Partial<Record<Choice["kind"], string>> = { upgrade: "build", raise: "build", bunker: "build", resettle: "build", drift: "move", bargain: "secure" };
+const STANDARD: Partial<Record<Choice["kind"], Action>> = { upgrade: "build", raise: "build", bunker: "build", resettle: "build", drift: "move", bargain: "secure" };
 export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 /** Whether a Golem token hides its kind: Sleeping, on the map. */
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
@@ -7032,8 +7024,7 @@ export class Campaign extends Game {
     if (this.turn) this.turn.went = undefined;
     if (c.kind === "influence") this.annex(seat, c.card);
     // Liaisons: a new action counts only if it contains the standard action (rules FAQ on 5.2.2), so Bargain and Resettle do, and Nurture and Fire Rifles don't
-    if (pip && this.turn?.mode === "copy" && !this.turn.liaised)
-      for (const x of this.players[seat].guild) if (LIAISON[x.id]?.[0] === (STANDARD[c.kind] ?? c.kind)) this.stack.push({ t: "liaison", seat, resource: LIAISON[x.id][1] });
+    if (pip && this.turn?.mode === "copy" && !this.turn.liaised) for (const [, rule] of this.records(seat)) rule.copied?.does(this, seat, (STANDARD[c.kind] ?? c.kind) as Action);
     if (c.kind === "rifles") {
       this.ceasefire(seat, c.target, [c.defender]);
       const feud = c.defender < this.n ? this.feud(c.target, c.defender, seat) : [];

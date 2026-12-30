@@ -28,7 +28,7 @@ export function quotes(id: string) {
       ["Kit ", rule.kit],
     ];
     for (const [print, r] of prints)
-      for (const part of ["store", "cannot", "prelude", "declared", "scored", "drawn", "moot", "secured", "crisis", "court", "actions"] as const)
+      for (const part of ["store", "cannot", "prelude", "declared", "scored", "drawn", "moot", "secured", "crisis", "court", "copied", "actions"] as const)
         for (const x of [r?.[part] ?? []].flat())
           for (const says of [x.says].flat()) {
             const line = lines.findIndex((l, i) => i >= from && l.includes(JSON.stringify(says)));
