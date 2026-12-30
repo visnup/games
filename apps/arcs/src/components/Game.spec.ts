@@ -552,6 +552,19 @@ test("the Warrior may battle with no dice", async ({ page }) => {
   await expect(box.getByRole("button", { name: "Battle", exact: true })).toBeEnabled();
 });
 
+test("No effect stays open for later decisions once it's opened", async ({ page }) => {
+  const idle = page.locator("[data-decision] details");
+  await page.goto("/-/test/game?players=3&seed=2&at=175&seat=2");
+  await expect(idle).toHaveJSProperty("open", false);
+  await idle.locator("summary").click();
+  await expect(idle.getByText("is Outraged")).toBeVisible();
+  await page.goto("/-/test/game?players=3&seed=12&at=125&seat=2");
+  await expect(idle).toHaveJSProperty("open", true);
+  await idle.locator("summary").click();
+  await page.reload();
+  await expect(idle).toHaveJSProperty("open", false);
+});
+
 test("a Flagship's lit slot offers its builds", async ({ page }) => {
   await page.goto("/-/test/game?campaign&seed=72&at=410&seat=0");
   await page.getByRole("button", { name: "Build Control Array", exact: true }).click();

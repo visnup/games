@@ -9,6 +9,7 @@ import { fated } from "../fated.ts";
 import { defaultPolicy } from "../players.ts";
 import { DieFace, faceName } from "./Dice";
 import { SEATS, tint } from "./seats";
+import { useStored } from "./stored.ts";
 import { AmbitionIcon, CourtName, objectiveImage, WithIcons, WithPips } from "./Resource";
 
 type Option = { c: Choice; i: number };
@@ -133,6 +134,7 @@ export function Prompt({
       </li>
     );
   };
+  const [idling, setIdling] = useStored("showNoEffect");
   const gone = useMemo(() => blocked(game, seat, game.stack.at(-1)!), [game, seat]);
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
   const list = (from: Option[], more?: ReactNode, notes: Note[] = []) => {
@@ -205,8 +207,8 @@ export function Prompt({
     return areas.map(({ a, items }, i) =>
       named && a === "idle" ? (
         <li key={a} className={`has-[details:not([open])]:mb-1.5 ${i ? "mt-1.5" : ""}`}>
-          <details className="group">
-            <summary className={`${rule} cursor-pointer hover:opacity-100 [&::-webkit-details-marker]:hidden`}>
+          <details className="group" open={idling}>
+            <summary className={`${rule} cursor-pointer hover:opacity-100 [&::-webkit-details-marker]:hidden`} onClick={(e) => (e.preventDefault(), setIdling(!idling))}>
               {AREAS[a]}
               <svg viewBox="0 0 10 10" className="size-2 fill-none stroke-current stroke-2 group-open:rotate-180" aria-hidden>
                 <path d="M1 3L5 7L9 3" />

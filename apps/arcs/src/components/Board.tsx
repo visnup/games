@@ -35,6 +35,7 @@ import { loadDice } from "./throw.ts";
 import { Moment, Review, useIdleReview, useReview } from "./Review";
 import { Tip } from "./Tip";
 import { usePast } from "./past.ts";
+import { useStored } from "./stored.ts";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
 import { useSky } from "./Sky";
@@ -139,28 +140,6 @@ const FEW = 40;
 
 /** Picks that start a turn. */
 const TURN = new Set<Choice["kind"]>(["lead", "play", "pass"]);
-
-/** A preference this browser remembers, `initial` until it's changed. */
-function useStored(key: string, initial = false) {
-  const value = useSyncExternalStore(
-    (changed) => {
-      stored.add(changed);
-      addEventListener("storage", changed);
-      return () => {
-        stored.delete(changed);
-        removeEventListener("storage", changed);
-      };
-    },
-    () => (localStorage.getItem(key) ?? String(initial)) === "true",
-    () => initial,
-  );
-  const save = (v: boolean) => {
-    localStorage.setItem(key, String(v));
-    for (const changed of stored) changed();
-  };
-  return [value, save] as const;
-}
-const stored = new Set<() => void>();
 
 /** Whether the screen matches `query`. */
 const useMedia = (query: string) =>
