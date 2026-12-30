@@ -54,9 +54,11 @@ function owes(g: Game) {
 }
 /** Whether the pick `c` for `task`, or another one like it, says which copy of a resource goes. */
 const names = (task: unknown, options: Choice[], c: Choice) => c.kind === "arrange" || /"(slots?|what)":/.test(JSON.stringify([task, options.filter((o) => o.kind === c.kind)]));
-/** Whether a resource in one of the `open` slots went from `was`, while `now` keeps a copy that's cheaper to raid. */
+/** Whether a resource in one of the `open` slots went from `was`, while `now` keeps a copy that's cheaper to raid. Ancient Holdings' slot can go with its card. */
 const copied = (was: Slots, now: Slots, open: number) =>
-  was.some((r, i) => r && (i < open || i > 5) && now[i] !== r && now.filter((x) => x === r).length < was.filter((x) => x === r).length && was.some((x, k) => x === r && now[k] === r && RAID[k] < RAID[i]));
+  was.some(
+    (r, i) => r && (i < open || (i > 5 && i < now.length)) && now[i] !== r && now.filter((x) => x === r).length < was.filter((x) => x === r).length && was.some((x, k) => x === r && now[k] === r && RAID[k] < RAID[i]),
+  );
 /** The first field where two boards differ. */
 function differs(a: string, b: string) {
   const [x, y] = [JSON.parse(a), JSON.parse(b)];
