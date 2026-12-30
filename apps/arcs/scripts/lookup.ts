@@ -8,6 +8,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { BLOCKS } from "../src/blocks.ts";
 import { cardTitle } from "../src/describe.ts";
 import { courtName } from "../src/court.ts";
+import { HALLS_CARDS } from "../src/halls.ts";
+import KIT from "../src/kit.json" with { type: "json" };
+import { VAULTS_COURT } from "../src/vaults.ts";
 import { quotes } from "./quotes.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -24,6 +27,16 @@ const idsOf = (part: string) =>
     .split(", ") ?? [];
 const rule = /^\d+(\.\d+)*$/.test(asked);
 const own = parts.filter((p) => (rule ? title(p).startsWith(`${asked} `) || title(p).startsWith(`${asked}.`) : idsOf(p).includes(asked.toUpperCase()) || title(p).toLowerCase().startsWith(`${asked.toLowerCase()} (`)));
+// the corpus has no heading for Lost Vaults' Court cards or Campaign Kit One's: their words are the repo's own
+if (!own.length && !rule) {
+  const held: [id: string, name: string, text: string][] = [
+    ...[...VAULTS_COURT, ...Object.values(HALLS_CARDS)].map((c): [string, string, string] => [c.id, c.name, c.text]),
+    ...Object.entries(KIT as Record<string, { name: string; text: string }>).map(([id, c]): [string, string, string] => [id, c.name, `Campaign Kit One: ${c.text}`]),
+  ];
+  const id = held.find(([id, name]) => id === asked.toUpperCase() || name.toLowerCase() === asked.toLowerCase())?.[0];
+  const prints = held.filter((c) => c[0] === id);
+  if (id) own.push(`## ${prints[0][1]} (${id})\n\n${[...new Set(prints.map((c) => c[2]))].join("\n\n")}`);
+}
 const ids = rule ? [] : [...new Set(own.flatMap(idsOf))];
 if (!own.length) throw new Error(`Nothing called ${asked}`);
 const name = rule ? null : (courtName(ids[0]) ?? (cardTitle(ids[0]) === ids[0] ? title(own[0]).replace(/ \(.*/, "") : cardTitle(ids[0])));
