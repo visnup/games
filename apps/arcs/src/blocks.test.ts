@@ -98,7 +98,7 @@ test("no raid dice without a building here, or against Hidden Harbors", () => {
   const g = blank(3);
   assert.equal(noRaid(g, x, 1), null);
   g.buildings[s("2.1")][0] = city(1);
-  assert.match(noRaid(g, x, 1)!.text, /none here/);
+  assert.match(noRaid(g, x, 1)!.text, /no building here/);
   g.buildings[x][0] = { owner: 1, kind: "starport", damaged: false };
   assert.equal(noRaid(g, x, 1), null);
   learns(g, 1, "L05");

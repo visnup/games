@@ -427,6 +427,21 @@ export function Prompt({
   );
 }
 
+/** A note's words, with each `{1}` as seat 1's name. */
+const Named = ({ game, who, text }: { game: Game; who: (s: number) => string; text: string }) => (
+  <>
+    {text.split(/\{(\d)\}/).map((x, i) =>
+      i % 2 ? (
+        <span key={i} style={{ color: tint(game, +x) }}>
+          {capitalize(who(+x))}
+        </span>
+      ) : (
+        <WithIcons key={i} text={x} />
+      ),
+    )}
+  </>
+);
+
 /** Why something can't be done or brings less, under what it's about. */
 function Notes({ game, who, notes }: { game: Game; who: (s: number) => string; notes: Note[] }) {
   const lines = [...new Set(notes.map((n) => n.text))];
@@ -435,15 +450,7 @@ function Notes({ game, who, notes }: { game: Game; who: (s: number) => string; n
     <span className="block w-full px-2 pb-1 text-xs opacity-75">
       {lines.map((line) => (
         <Fragment key={line}>
-          {line.split(/\{(\d)\}/).map((x, i) =>
-            i % 2 ? (
-              <span key={i} style={{ color: tint(game, +x) }}>
-                {capitalize(who(+x))}
-              </span>
-            ) : (
-              <WithIcons key={i} text={x} />
-            ),
-          )}{" "}
+          <Named game={game} who={who} text={line} />{" "}
         </Fragment>
       ))}
     </span>
@@ -492,7 +499,14 @@ function Hint({ game, seat, who, decision }: { game: Game; seat: number; who: (s
   );
 }
 
-function Stepper({ label, icon, value, max, onChange }: { label: string; icon?: ReactNode; value: number; max: number; onChange: (n: number) => void }) {
+function Stepper({ label, icon, value, max, none, onChange }: { label: string; icon?: ReactNode; value: number; max: number; none?: ReactNode; onChange: (n: number) => void }) {
+  if (!max && none)
+    return (
+      <div className="flex min-h-7 items-center justify-between gap-2 text-sm">
+        {label}
+        <span className="text-right opacity-75">{none}</span>
+      </div>
+    );
   return (
     <label className="flex items-center justify-between gap-2 text-sm">
       <span className="flex items-center gap-2">
@@ -535,15 +549,15 @@ const DICE: [string, (c: Of<"battle">) => number][] = [
   ["With the Judge's ships", (c) => +!!c.judged],
 ];
 
-/** Counts to step for `options`, `dims` of each: those any option has, starting from `start`'s, and the option they match. */
-function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => number][], start: C) {
+/** Counts to step for `options`, `dims` of each: those any option has, starting from `start`'s, and the option they match. `none` says why a label's count can only be 0. */
+function useCounts<C>(options: { c: C; i: number }[], dims: [string, (c: C) => number][], start: C, none: Record<string, ReactNode> = {}) {
   const [counts, setCounts] = useState(() => dims.map(([, f]) => f(start)));
   const shown = dims.flatMap(([label, f], k) => {
     const max = Math.max(...options.map((o) => f(o.c)));
-    return k === 0 || max > 0 ? [{ label, k, max }] : [];
+    return k === 0 || max > 0 || none[label] ? [{ label, k, max }] : [];
   });
   const match = options.find((o) => dims.every(([, f], k) => f(o.c) === counts[k]));
-  const steppers = shown.map(({ label, k, max }) => <Stepper key={label} label={label} value={counts[k]} max={max} onChange={(v) => setCounts(counts.map((x, j) => (j === k ? v : x)))} />);
+  const steppers = shown.map(({ label, k, max }) => <Stepper key={label} label={label} none={none[label]} value={counts[k]} max={max} onChange={(v) => setCounts(counts.map((x, j) => (j === k ? v : x)))} />);
   return { match, steppers, counts, setCounts };
 }
 
@@ -589,12 +603,12 @@ function Battle({
   });
   const [defender, setDefender] = useState(start.c.defender);
   const theirs = options.filter((o) => o.c.defender === defender);
-  const { match, steppers, counts, setCounts } = useCounts(theirs, DICE, { ...start.c, assault: 0, skirmish: 0, raid: 0 });
+  const bare = theirs.some((o) => o.c.raid) ? null : noRaid(game, start.c.system, defender);
+  const { match, steppers, counts, setCounts } = useCounts(theirs, DICE, { ...start.c, assault: 0, skirmish: 0, raid: 0 }, { "Raid dice": bare ? <Named game={game} who={who} text={bare.text} /> : "None" });
   const [assault, skirmish, raid] = counts;
   const show = useEffectEvent((dice: Dice) => lay?.(dice));
   useEffect(() => show({ assault, skirmish, raid }), [assault, skirmish, raid]);
   const defenders = [...new Set(options.map((o) => o.c.defender))];
-  const bare = theirs.some((o) => o.c.raid) ? null : noRaid(game, start.c.system, defender);
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-white/5 p-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -613,7 +627,6 @@ function Battle({
         ))}
       </div>
       {steppers}
-      {bare && <Notes game={game} who={who} notes={[bare]} />}
       <button className="primary" disabled={!match} onClick={() => match && choose(match.i)}>
         {assault + skirmish + raid
           ? match

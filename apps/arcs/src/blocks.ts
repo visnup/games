@@ -182,8 +182,8 @@ export function why(g: Game, seat: number, c: Choice): Note[] {
 /** Why no raid dice can go at `defender` in `system`. */
 export function noRaid(g: Game, system: number, defender: number): Note | null {
   const here = g.buildings[system].filter((b) => b && (b.owner === defender || g.ownerless(b.owner)));
-  if (g.knows(defender, "L05") && here.some((b) => b!.owner === defender && b!.kind === "starport" && !b!.damaged)) return { id: "L05", text: `No raid dice: {${defender}} has a fresh starport and Hidden Harbors.` };
-  if (!here.length && g.buildings.some((bs) => bs.some((b) => b?.owner === defender))) return { id: "7.7.1.3.1", text: `No raid dice: {${defender}} has a building elsewhere, but none here.` };
+  if (g.knows(defender, "L05") && here.some((b) => b!.owner === defender && b!.kind === "starport" && !b!.damaged)) return { id: "L05", text: `{${defender}} has Hidden Harbors` };
+  if (!here.length && g.buildings.some((bs) => bs.some((b) => b?.owner === defender))) return { id: "7.7.1.3.1", text: `{${defender}} has no building here` };
   return null;
 }
 
