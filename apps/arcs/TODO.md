@@ -43,14 +43,15 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
 - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, notes, and chat.
 
-### Undo to any point
+### An undo setting
 
-The user asked on 2026-12-30 for a game setting that allows it. Today you can take back only your own last picks, and only if they drew nothing hidden (`undoTo`). The user decided the rest:
+The user asked for it on 2026-12-30, and decided how it works. A game setting has three levels:
 
-- It's off unless you turn it on.
-- It's for one person against bots. With a second person at the table, the setting is disabled and undo works as it does today.
-- Dice and hidden draws come out the same after an undo. That lets you cheat, and turning the setting on is how you choose to.
-- These games stay in the statistics.
+1. Off: no undo.
+2. Your turn: you can take back your own picks, as far as the last one that revealed something. That's how undo works today (`undoTo`), so it's the default.
+3. Any point: you can go back to any pick in the game. Dice and hidden draws come out the same again. That lets you cheat, and turning it on is how you choose to.
+
+With a second person at the table, "Any point" is disabled, and a game set to it uses "Your turn". Every level stays in the statistics.
 
 ### The board
 
