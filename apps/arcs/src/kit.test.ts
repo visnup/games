@@ -5,7 +5,7 @@ import { test } from "node:test";
 process.env.KIT = "1";
 const { Campaign } = await import("./campaign.ts");
 const { describe } = await import("./describe.ts");
-const { COUNCIL, FATE_CARDS } = await import("./fates.ts");
+const { CAMPAIGN_CARDS, COUNCIL, FATE_CARDS } = await import("./fates.ts");
 const { AGENT, face, mulberry32, SHIP } = await import("./game.ts");
 
 test("Campaign Kit One: random campaigns play all three Acts, and every piece stays accounted for", () => {
@@ -614,4 +614,19 @@ test("Campaign Kit One: with too few Imperial ships for Requisition Ships, the i
   assert.deepEqual(g.stack.at(-1), { t: "ships", seat: 0, regents: [2] });
   g.imperial = 5;
   assert.equal(g.edict(55).length, 1);
+});
+
+test("Campaign Kit One: Rogue Admirals' Crisis has its holder bury a Guild card they hold", () => {
+  // F706, Campaign Kit One: "Crisis: Bury any Guild card you hold."
+  const g = start();
+  const rogue = g.cards().find((c) => c.id === "F706") ?? CAMPAIGN_CARDS.get("F706")!;
+  const other = g.courtDeck.find((c) => c.kind === "guild" && c.keys !== 0)!;
+  g.courtDeck = g.courtDeck.filter((c) => c !== other);
+  const before = [...g.players[1].guild, rogue];
+  g.players[1].guild.push(rogue, other);
+  g.stack = [{ t: "lead" }, ...g.fateCrises().toReversed()];
+  const d = g.decision()!;
+  assert.equal(d.seat, 1);
+  g.apply(d.options.find((c) => c.kind === "drop" && g.players[1].guild[c.card] === other)!);
+  assert.deepEqual([g.players[1].guild, g.courtDeck.at(-1)], [before, other]);
 });
