@@ -14,17 +14,18 @@ const error = {
 };
 const clip = (s: string | undefined, n: number) => s?.slice(0, n);
 
-/** Counts a repeat of an error, or saves a new one. */
+/** Counts a repeat of an error and keeps its latest details, or saves a new one. */
 async function add({ db }: MutationCtx, where: "client" | "server" | "bot", e: ObjectType<typeof error>) {
   const message = clip(e.message, 500)!;
+  const latest = Object.fromEntries(Object.entries({ stack: clip(e.stack, 4000), url: clip(e.url, 300), agent: clip(e.agent, 300) }).filter(([, x]) => x));
   const seen = await db
     .query("errors")
     .withIndex("byMessage", (q) => q.eq("where", where).eq("message", message).eq("game", e.game))
     .first();
   // a page left open on a build from before the fix doesn't reopen it
   const again = seen?.resolved !== undefined && (e.built ?? Date.now()) > seen.resolved;
-  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...(e.agent && { agent: clip(e.agent, 300) }), ...(again && { resolved: undefined, reopened: Date.now() }) });
-  await db.insert("errors", { where, message, stack: clip(e.stack, 4000), url: clip(e.url, 300), game: e.game, agent: clip(e.agent, 300), count: 1, last: Date.now() });
+  if (seen) return await db.patch("errors", seen._id, { count: seen.count + 1, last: Date.now(), ...latest, ...(again && { resolved: undefined, reopened: Date.now() }) });
+  await db.insert("errors", { where, message, game: e.game, ...latest, count: 1, last: Date.now() });
 }
 
 export const report = mutation({

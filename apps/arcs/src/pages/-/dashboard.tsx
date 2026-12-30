@@ -6,6 +6,7 @@ import * as Plot from "@observablehq/plot";
 import type { FunctionReturnType } from "convex/server";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { window } from "kit/players.ts";
+import { describeAgent } from "../../agent.ts";
 import { api } from "../../../convex/_generated/api";
 import { Bots, Devices, unsettled } from "../../components/Panels";
 import { Bubbles, Composer, THUMBS } from "../../components/Feedback";
@@ -37,7 +38,7 @@ function Day({ day, children }: { day: string; children: React.ReactNode }) {
     <tr className={STICKY}>
       <th />
       <th className="label text-right! whitespace-nowrap">{day}</th>
-      <th colSpan={4} className="font-normal! opacity-75">
+      <th colSpan={5} className="font-normal! opacity-75">
         {children}
       </th>
     </tr>
@@ -273,6 +274,7 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
             <th className="max-sm:hidden">Where</th>
             <th className="text-right! max-sm:hidden">Count</th>
             <th>Error</th>
+            <th className="max-sm:hidden">Browser</th>
             <th className="max-sm:hidden">Game</th>
           </tr>
         </thead>
@@ -296,9 +298,11 @@ function Errors({ errors, patch }: { errors?: Failure[]; patch: (ids: string[], 
                       <b>{e.message}</b>
                     </summary>
                     {e.url && <p className="m-0 text-xs break-all opacity-60">{e.url}</p>}
+                    {e.agent && <p className="m-0 text-xs break-words opacity-60">{e.agent}</p>}
                     {e.stack && <pre className="overflow-x-auto text-xs opacity-75">{e.stack}</pre>}
                   </details>
                 </td>
+                <td className="whitespace-nowrap">{e.agent && describeAgent(e.agent)}</td>
                 <td className={LINK}>{e.link && <Link href={e.link}>{e.link}</Link>}</td>
               </tr>
             ))}
