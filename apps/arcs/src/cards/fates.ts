@@ -460,6 +460,7 @@ export const FATE_RULES: Record<string, Rule> = {
       },
     ],
     secured: [{ says: "You may replace 1 Rival city that has a Seat token with a Loyal city.", does: (g, seat) => g.stack.push({ t: "feast", seat }) }, BURY],
+    court: { says: "While this is in the Court, players cannot harm each other in Fiefs.", calm: (g, s) => !!g.seats[cluster(s)] },
   }),
   // Blight Purge
   ...copies(["F1307", "F1308", "F1309"], {

@@ -62,6 +62,23 @@ export type Prelude = Quote & {
   offers(g: Campaign, seat: number, card: Court, i: number, out: Choice[]): void;
   does(g: Campaign, seat: number, c: Of<"prelude">): void;
 };
+/** What a card changes for every player while it's in the Court. */
+export type Sitting = Quote & {
+  /** The ambitions a player may declare with any card number. */
+  declare?: readonly Ambition[];
+  /** The Available marker a declaring player places. */
+  marker?: "lowest";
+  /** How starports build ships. */
+  build?: "damaged";
+  /** What taxing a Loyal city costs: a Loyal agent, into the taxer's own Captives. */
+  tax?: "agent";
+  /** What the Power of ambition `a`'s markers is multiplied by when it scores. */
+  scores?(a: Ambition): number;
+  /** What infiltrating costs. */
+  infiltrate?: "free";
+  /** Whether players cannot harm each other in system `s`. */
+  calm?(g: Campaign, s: number): boolean;
+};
 /** A card's rules as one print has them. */
 type Print = {
   store?: Store & Quote;
@@ -80,6 +97,8 @@ type Print = {
   secured?: Secured[];
   /** Crisis, while the card is in the Court, a step at a time. */
   crisis?: Crisis[];
+  /** While in the Court. */
+  court?: Sitting;
 };
 /** A card's rules. */
 export type Rule = Print & {
@@ -89,4 +108,12 @@ export type Rule = Print & {
 /** The same rules for each id a card is printed under. */
 export const copies = (ids: string[], rule: Rule): Record<string, Rule> => Object.fromEntries(ids.map((id) => [id, rule]));
 export const BURY = { says: "Bury this card.", goes: "bury" } as const;
+/** Tax Riots, in both Court decks that have it. */
+export const RIOTS: Sitting = {
+  says: ["Tyrant scores negative Power for its ambition markers.", "To tax a Loyal city, you must place a Loyal agent in your own Captives."],
+  tax: "agent",
+  scores: (a) => (a === "tyrant" ? -1 : 1),
+};
+/** Starport Strikes, in both. */
+export const STRIKES: Sitting = { says: "Starports always build damaged ships.", build: "damaged" };
 export const DISCARD = { says: "Discard this card.", goes: "discard" } as const;

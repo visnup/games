@@ -3,6 +3,8 @@ import { type Artifact, ARTIFACTS, CREED, type Side, type Trove, VAULTS_LEADERS,
 import type { CampaignChoice, CampaignTask } from "./campaign.ts";
 import { ACTIONS, type Action, AMBITIONS, type Ambition, type Card, declarable, deck, label, MANDATE, type Suit, SUITS } from "./cards.ts";
 import { COURT, type Court } from "./court.ts";
+import type { Rule, Sitting } from "./cards/rule.ts";
+import { RULES } from "./cards/rules.ts";
 import { FEATURES } from "./features.ts";
 import { POLITICS } from "./politics.ts";
 import { VAULTS_COURT } from "./vaults.ts";
@@ -98,7 +100,6 @@ const SLIPPERY = ["KC01", "KC06", "KC11"];
 /** "Discard this if you declare" this ambition. */
 const SHUNS: Record<string, Ambition> = { KC02: "tycoon", KC07: "tycoon", KC16: "tyrant", KC19: "warlord", KC22: "empath", KC24: "empath" };
 /** The Vox that let any card number declare an ambition while they're in the Court. */
-const PERMITS: Record<string, readonly Ambition[]> = { KC26: ["warlord"], KC27: ["empath"], KC31: ["keeper"], BO05: ["warlord", "tyrant"] };
 
 type Building = { owner: number; kind: "city" | "starport"; damaged: boolean };
 
@@ -1282,7 +1283,7 @@ export class Game {
   }
   /** Logistics Chief builds a ship in `s`. */
   launch(seat: number, s: number) {
-    this.place(seat, s, 1, (this.hostile(s, seat) && !this.knows(seat, "L05")) || this.sits("KC29"));
+    this.place(seat, s, 1, (this.hostile(s, seat) && !this.knows(seat, "L05")) || this.sitting("build") === "damaged");
   }
   /** Places a ship in each of `systems`. A player short of ships picks where theirs go (22.3.4). */
   land(seat: number, systems: number[]) {
@@ -1496,13 +1497,20 @@ export class Game {
         this.restore(b.owner, PIECE[kind]);
       }
   }
-  /** Whether the second Court deck's `id` is in the Court. */
-  sits(id: string) {
-    return this.vaults && this.court.some((c) => c.card.id === id);
+  /** Card `id`'s record. */
+  print(id: string): Rule | undefined {
+    return RULES[id];
+  }
+  /** What a card in the Court says about `key` while it's there. */
+  sitting<K extends keyof Sitting>(key: K): Sitting[K] | undefined {
+    for (const { card } of this.court) {
+      const said = this.print(card.id)?.court?.[key];
+      if (said !== undefined) return said;
+    }
   }
   /** Whether `seat` can tax a Loyal city: Tax Riots asks for an agent. */
   taxable(seat: number) {
-    return this.players[seat].agents > 0 || !this.sits("KC28");
+    return this.players[seat].agents > 0 || this.sitting("tax") !== "agent";
   }
   /** `seat` takes the initiative marker, if nobody has this round. */
   seizes(seat: number) {
@@ -1941,7 +1949,7 @@ export class Game {
   /** Declares `a` with the highest available marker. */
   declare(seat: number, a: Ambition) {
     const free = this.markers.filter((m) => this.canPlace(m, seat)).sort((a, b) => b.first - a.first);
-    const low = this.sits("KC30") || this.trove?.artifacts.some((x) => x.seat !== seat && HUMBLES[x.id]?.includes(a));
+    const low = this.sitting("marker") === "lowest" || this.trove?.artifacts.some((x) => x.seat !== seat && HUMBLES[x.id]?.includes(a));
     if (!low && free.length > 1 && this.crowned(free[0]) === seat) {
       this.stack.push({ t: "placing", seat, a });
       return;
@@ -2386,7 +2394,7 @@ export class Game {
         const p = this.players[this.initiative];
         if (!p.hand.length) return null;
         const free = this.placeable(this.initiative) && this.canDeclare(this.initiative);
-        const permits = this.vaults ? this.court.flatMap((c) => PERMITS[c.card.id] ?? []) : [];
+        const permits = this.court.flatMap((c) => this.print(c.card.id)?.court?.declare ?? []);
         const side = (card: Card) => (card.faithful ? card.suit : undefined);
         const choices = (card: Card) => (permits.length ? [...new Set([...this.declarables(card, side(card)), ...permits])] : this.declarables(card, side(card)));
         return [
@@ -2749,7 +2757,7 @@ export class Game {
         if (t.left) {
           // each tax takes an agent while Tax Riots is in the Court, so a player short of them picks the cities
           if (!t.left.length || !this.taxable(t.seat)) return null;
-          const short = this.sits("KC28") && this.players[t.seat].agents < t.left.length;
+          const short = this.sitting("tax") === "agent" && this.players[t.seat].agents < t.left.length;
           return t.left.slice(0, short ? undefined : 1).flatMap(([system, slot]): Choice[] => {
             const types = TYPE[system] ? [] : this.gateTypes(system);
             return types.length ? types.map((as): Choice => ({ kind: "tax", system, slot, as })) : [{ kind: "tax", system, slot }];
@@ -4201,7 +4209,7 @@ export class Game {
           if (c.summon) turn.summoned = true;
           else turn?.built.push(c.system);
           // Hidden Harbors, then Starport Strikes
-          this.place(seat, c.system, 1, (damaged && !this.knows(p.seat, "L05")) || (!c.summon && this.sits("KC29")));
+          this.place(seat, c.system, 1, (damaged && !this.knows(p.seat, "L05")) || (!c.summon && this.sitting("build") === "damaged"));
           // Ruthless
           if (this.is(p.seat, "LEAD10") && !c.summon && !c.flagship && turn && !turn.ruthless) this.stack.push({ t: "ruthless", seat, c });
         } else {
@@ -4431,7 +4439,7 @@ export class Game {
   /** Tax Riots: taxing a Loyal city puts an agent in the taxer's own Captives. */
   toll(seat: number) {
     const p = this.players[seat];
-    if (!this.sits("KC28") || !p.agents) return;
+    if (this.sitting("tax") !== "agent" || !p.agents) return;
     p.agents--;
     p.captives[seat]++;
   }
@@ -4744,8 +4752,7 @@ export class Game {
     if (!place.some(Boolean)) return;
     if (parade !== null) this.drop(parade, "KC22");
     const before = this.players.map((p) => p.power);
-    // Tax Riots
-    const sign = a === "tyrant" && this.sits("KC28") ? -1 : 1;
+    const sign = this.sitting("scores")?.(a) ?? 1;
     const first = sign * ms.reduce((x, m) => x + m.first, 0);
     const second = sign * ms.reduce((x, m) => x + m.second, 0);
     const third = sign * ms.reduce((x, m) => x + m.third, 0);

@@ -2245,7 +2245,7 @@ test("RA07 and RA08 Crises: every city or starport at a Cadre is damaged, and a 
     g.buildings[s][1] = { owner: 0, kind, damaged: false };
     g.crisis(g.court[1].card);
     assert.equal(g.buildings[s][1]!.damaged, false);
-    assert.ok(g.sits(id === "RA07" ? "KC28" : "KC29"));
+    assert.ok(g.court.some((c) => c.card.id === id));
   }
 });
 

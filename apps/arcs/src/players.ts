@@ -636,9 +636,9 @@ export const STEPS = {
           case "KC18":
             return want(g, g.planet(c.system!) ?? "weapon");
           case "KC20":
-            return ahead(g, d.seat, c.ambition!) && !(c.ambition === "tyrant" && g.sits("KC28")) ? 1 : null;
+            return ahead(g, d.seat, c.ambition!) && (g.sitting("scores")?.(c.ambition!) ?? 1) > 0 ? 1 : null;
           case "KC22":
-            return t.t === "scoring" && second(t.a) > 0 && !(t.a === "tyrant" && g.sits("KC28")) ? 1 : null;
+            return t.t === "scoring" && second(t.a) > 0 && (g.sitting("scores")?.(t.a) ?? 1) > 0 ? 1 : null;
           case "KC23":
             return null;
           default:

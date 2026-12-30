@@ -365,8 +365,8 @@ test("Pragmatic Politics / Tax Riots: revealed once on top of the deck, and in t
   acts(g, 0);
   g.apply({ kind: "secure", card: 0 });
   g.decision();
-  assert.deepEqual([g.shown, g.buildings[at][0]!.damaged, g.sits("KC28")], ["KC28", true, false]);
+  assert.deepEqual([g.shown, g.buildings[at][0]!.damaged, g.court.some((c) => c.card.id === "KC28")], ["KC28", true, false]);
   g.apply({ kind: "secure", card: 1 });
   g.decision();
-  assert.deepEqual([g.buildings[at][0], g.sits("KC28")], [city(1, true), true]);
+  assert.deepEqual([g.buildings[at][0], g.court.some((c) => c.card.id === "KC28")], [city(1, true), true]);
 });

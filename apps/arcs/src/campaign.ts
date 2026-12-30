@@ -611,7 +611,6 @@ const SYCOPHANTS = ["F1102", "F1702"];
 /** Whether `slot` is in a Captives box. */
 const captive = (slot: number) => slot >= CELLS || (slot >= VAULT && slot < TRUST);
 const fawner = (c: Court) => c.print ?? c.id;
-const FEASTS = ["F1613", "F1614"];
 /** Trophies past a building, a ship or an agent, numbered after them. */
 export const BANNER = 4;
 export const BUNKER = 5;
@@ -2136,7 +2135,7 @@ export class Campaign extends Game {
     }
     this.turn?.built.push(at);
     this.log?.(`${t.seat} builds a ship at ${name(at)}`);
-    this.place(t.seat, at, 1, (this.hostile(at, t.seat) && !this.knows(p.seat, "L05")) || this.sits("KC29"));
+    this.place(t.seat, at, 1, (this.hostile(at, t.seat) && !this.knows(p.seat, "L05")) || this.sitting("build") === "damaged");
   }
   /** Spies go home from cards that left a Rival's play area (`RULINGS.md`). */
   recall() {
@@ -2207,15 +2206,11 @@ export class Campaign extends Game {
   moles(seat: number, from?: number) {
     return this.spies ? this.players.reduce((x, { seat: s, guild }) => x + ((from ?? s) === s ? guild.filter((c) => c.spy === seat).length : 0), 0) : 0;
   }
-  /** Whether Secret War is in the Court. */
-  warring() {
-    return this.court.some(({ card }) => card.id === "SP05" || card.id === "SP06");
-  }
   /** Where `seat` may infiltrate in their Prelude: a Rival's card with no Spy, of the suit they spend, or of any suit for free under Secret War. */
   infiltrable(seat: number, out: Choice[]) {
     const p = this.players[seat];
     if (!p.agents) return;
-    const free = this.warring();
+    const free = this.sitting("infiltrate") === "free";
     const loyal = p.guild.flatMap((c) => LOYAL[c.id] ?? []);
     const stores = this.stores(seat);
     for (const { seat: from, guild } of this.players) {
@@ -2468,9 +2463,6 @@ export class Campaign extends Game {
     else this.boxed.splice(this.boxed.indexOf(r), 1);
     this.restock(r);
     this.neutral![a]--;
-  }
-  sits(id: string) {
-    return super.sits(id) || (id === "KC28" ? super.sits("RA07") : id === "KC29" && super.sits("RA08"));
   }
   /** Rolls the event die by the Twisted Passage. Ships leave the Passage for the planets with its symbol. */
   twirl() {
@@ -3316,12 +3308,9 @@ export class Campaign extends Game {
         if (this.ships(at, this.B)) defenders.push(this.B);
         for (const defender of defenders) out.push({ kind: "battle", system: at, defender, assault: 0, skirmish: this.strike(seat, at, defender), raid: 0, cadre: true });
       }
-    // Feast Day: no player harms another in a Fief while one is in the Court
-    const feast = this.court.some((c) => FEASTS.includes(c.card.id));
     // Ceasefires: harm in a cluster at Peace, except to Blight, costs a Weapon
     const peace = this.peace.some(Boolean) && !this.funds(seat, "weapon");
-    if (!feast && !peace) return;
-    keep(out, from, (c) => c.kind !== "battle" || !((feast && c.defender < this.n && this.seats[cluster(c.system)]) || (peace && c.defender !== this.B && this.peace[cluster(c.system)])));
+    keep(out, from, (c) => c.kind !== "battle" || !((c.defender < this.n && this.feasting(c.system)) || (peace && c.defender !== this.B && this.peace[cluster(c.system)])));
   }
   /** Whether a Loyal Guild card lets `seat` spend any resource as `r`. */
   loyal(seat: number, r: Resource) {
@@ -3363,7 +3352,7 @@ export class Campaign extends Game {
   }
   /** Feast Day: while one is in the Court, `s` is in a Fief where players can't harm each other. */
   feasting(s: number) {
-    return !!this.seats[cluster(s)] && this.court.some((c) => FEASTS.includes(c.card.id));
+    return !!this.sitting("calm")?.(this, s);
   }
   /** Incite Revolt's targets in `s`: the owners of damaged Rival and Imperial ships. */
   revolted(seat: number, s: number) {
@@ -7791,7 +7780,7 @@ export class Campaign extends Game {
     }
   }
   /** Card `id`'s record, as this game's print has it. */
-  print(id: string): Rule | undefined {
+  print(id: string) {
     const rule = RULES[id];
     return this.kit && rule?.kit ? { ...rule, ...rule.kit } : rule;
   }
@@ -9122,7 +9111,7 @@ export class Campaign extends Game {
     // Council Inquisitor
     for (const seat of this.order()) if (this.has(seat, "CO03")) out.push({ t: "tribute", seat });
     // Spies, unless Secret War exposes them instead
-    if (this.spies && !this.warring()) out.push({ t: "heist", seat: this.initiative });
+    if (this.spies && !this.court.some(({ card }) => card.id === "SP05" || card.id === "SP06")) out.push({ t: "heist", seat: this.initiative });
     // Claims of Nobility
     const claimant = this.players.findIndex((_, seat) => this.knows(seat, "F1602"));
     if (claimant >= 0) out.push({ t: "fief", seat: claimant });

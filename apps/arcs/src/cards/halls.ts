@@ -1,4 +1,4 @@
-import { BURY, copies, type Rule, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
+import { BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 
@@ -35,6 +35,7 @@ export const HALLS_RULES: Record<string, Rule> = {
         },
       },
     ],
+    court: RIOTS,
   },
   // Starport Strikes
   RA08: {
@@ -54,6 +55,7 @@ export const HALLS_RULES: Record<string, Rule> = {
         },
       },
     ],
+    court: STRIKES,
   },
   // Council Sympathizer
   RA12: { store: { says: "You may spend Psionic on this card.", at: SYMPATHY, in: "sympathy", of: "psionic", counts: TYPED } },
@@ -97,6 +99,7 @@ export const HALLS_RULES: Record<string, Rule> = {
       BURY,
     ],
     secured: [{ says: "You seize the initiative.", does: (g, seat) => g.seizes(seat) }, BURY],
+    court: { says: "Players may infiltrate without spending a resource.", infiltrate: "free" },
   }),
   // An Invitation
   SO06: {
@@ -118,5 +121,6 @@ export const HALLS_RULES: Record<string, Rule> = {
       { says: "Steal a Weapon card, take one from the discard pile, or search and take one from the Court deck.", does: (g, seat) => g.stack.push({ t: "propaganda", seat, search: true }) },
       { says: "Shuffle this into the Court deck.", goes: "shuffle" },
     ],
+    court: { says: "Players may declare Warlord or Tyrant with any card number.", declare: ["warlord", "tyrant"] },
   },
 };
