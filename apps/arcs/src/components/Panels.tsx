@@ -327,7 +327,7 @@ export function Drawn({ draw, className }: { draw: (width: number) => Element[];
     resized.observe(el);
     return () => (cancelAnimationFrame(frame), resized.disconnect());
   }, [draw]);
-  return <div ref={ref} className={`grid justify-start overflow-x-auto [&_figure]:m-0 [&_svg]:max-w-none! ${className}`} />;
+  return <div ref={ref} className={`grid justify-start overflow-x-auto [&_figure]:m-0 [&>:hover]:z-10 [&_svg]:max-w-none! ${className}`} />;
 }
 
 /** `quick` keeps games left in the first round, and `single` counts each person once a row. */

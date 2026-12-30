@@ -1,6 +1,9 @@
 import * as Plot from "@observablehq/plot";
+import { useQuery } from "convex/react";
 import { useRouter } from "next/router";
 import { useMemo } from "react";
+import { api } from "../../convex/_generated/api";
+import { key } from "../browser";
 import { actName } from "../describe.ts";
 import { length } from "./Kind";
 import { chapters, COLOR, DAY, type Device, Drawn, early, form, reach, type Row } from "./Panels";
@@ -25,15 +28,25 @@ type Play = Row & {
   /** When its first person started their next game. */
   next?: number;
 };
-type Person = { id: string; known: boolean; games: Play[]; y: number };
+type Person = { id: string; name?: string; known: boolean; games: Play[]; y: number };
 
 const LEVEL = { domain: [...COLOR.domain, "People"], range: [...COLOR.range, "#e24d8b"] };
 const SYMBOL = { domain: ["Base", "Leaders & Lore", "Campaign"], range: ["circle", "diamond", "triangle"] };
 const STYLE = "background: transparent; font-size: 10px; overflow: visible; --plot-background: var(--table)";
 const HEAT = "#8b66e8";
 const LEFT = 116;
+/** How solid a game's part of a total is: won, lost, then unfinished. */
+const ENDS: [(g: Play) => boolean, number][] = [
+  [(g) => g.won, 1],
+  [(g) => g.over && !g.won, 0.62],
+  [(g) => !g.over, 0.32],
+];
 /** The most people the Players chart gives a row. */
 const MOST = 150;
+/** The first day people played live. */
+const LIVE = new Date(2026, 11, 18).getTime();
+/** When devices started to carry their browser's id. */
+const KNOWN = new Date(2026, 11, 21).getTime();
 /** What a game waits on, by its `step`. Others show as the engine names them. */
 export const STEPS: Record<string, string> = {
   lead: "a lead",
@@ -83,15 +96,15 @@ const opens = <T extends Element>(chart: T) => {
   return chart;
 };
 
-/** Every game a person made a pick in, oldest first, and everyone who did. */
+/** Every live game a person made a pick in, oldest first, and everyone who did. */
 function played(rows: Row[], errors: Failure[], now: number): { games: Play[]; people: Person[] } {
   const people = new Map<string, Person>();
   const failed = new Map(errors.map((e) => [e.game, e.last]));
   const games = rows
-    .filter((g) => !g.idle && g.progress)
+    .filter((g) => !g.idle && g.progress && g.created >= LIVE)
     .toSorted((a, b) => a.created - b.created)
     .flatMap((g): Play[] => {
-      const seats = g.seats.flatMap((s, i) => (s.id ? [{ i, browser: g.devices.find((d) => d.seat === i)?.browser, id: s.id as string }] : []));
+      const seats = g.seats.flatMap((s, i) => (s.id ? [{ i, browser: g.devices.find((d) => d.seat === i)?.browser, id: s.id as string, name: s.name }] : []));
       if (!seats.length) return [];
       const levels = [...new Set(g.seats.flatMap((s) => (s.bot ? [LEVELS[s.bot].name] : [])))];
       const who = [...new Set(seats.map((s) => s.browser ?? s.id))];
@@ -116,6 +129,7 @@ function played(rows: Row[], errors: Failure[], now: number): { games: Play[]; p
         if (before === game) continue;
         if (before && before.who[0] === id) before.next = game.created;
         p.games.push(game);
+        p.name = s.name || p.name;
         people.set(id, p);
       }
       return [game];
@@ -123,14 +137,16 @@ function played(rows: Row[], errors: Failure[], now: number): { games: Play[]; p
   return { games, people: [...people.values()] };
 }
 
-/** The days on the x axis that Players and Features share. */
+/** The days on the x axis that Players and Features share, the newest first. */
 function timeline(games: Play[], now: number, width: number) {
   const start = midnight(games[0].created);
   const days = Math.round((midnight(now) - start) / DAY) + 1;
   const every = Math.ceil((days * 44) / (width - LEFT));
   const at = (i: number) => new Date(start).setDate(new Date(start).getDate() + i);
-  const x: Plot.ScaleOptions = { domain: [start, at(days)] };
-  return { start, days, at, x, axis: { ...x, ticks: range(Math.ceil(days / every)).map((i) => at(i * every)), tickFormat: weekday, label: null, grid: true } as Plot.ScaleOptions };
+  const x: Plot.ScaleOptions = { domain: [at(days), start] };
+  const shown = range(Math.ceil(days / every)).map((i) => at(i * every));
+  // a day's name goes under its middle, between the lines at midnight
+  return { days, at, x, axis: { ...x, ticks: shown.map((t) => t + DAY / 2), tickSize: 0, tickFormat: weekday, label: null } as Plot.ScaleOptions, lines: Plot.gridX(shown) };
 }
 
 type Build = { build: string; t: number; games: number };
@@ -139,9 +155,10 @@ const builds = (games: Play[]): Build[] => [...Map.groupBy(games, (g) => g.build
 
 /** Everyone with 2 games or a shared one, a row each, under the days' games and over each first day's returns. */
 function players({ games, people }: ReturnType<typeof played>, now: number, cut: number | undefined, onCut: (t: number) => void, width: number) {
-  const side = 118;
-  const w = width - side * 3;
-  const { x, axis, at, days } = timeline(games, now, w);
+  const side = 84;
+  const naming = 100;
+  const w = width - naming - side * 3;
+  const { x, axis, lines, at, days } = timeline(games, now, w);
   const frame = { width: w, marginLeft: LEFT, marginRight: 4 };
   const shared = games.filter((g) => g.who.length > 1);
   const rows = people
@@ -157,29 +174,65 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
     return ys.length > 1 ? [{ created: g.created, y1: Math.min(...ys), y2: Math.max(...ys) }] : [];
   });
   const height = rows.length * 9 + 26;
-  const y: Plot.ScaleOptions = { domain: [rows.length, -1], axis: null };
+  const y: Plot.ScaleOptions = { domain: [-1, rows.length], axis: null };
   const cuts = cut ? [Plot.ruleX([cut], { stroke: "white", strokeDasharray: "3,2" })] : [];
   const starts = people.flatMap((p) => p.games.map((g, i) => ({ t: g.created, which: i ? "another game" : "first game" })));
-  const made = builds(games);
+  const edges = range(days * 4 + 1).map((i) => at(0) + (i * DAY) / 4);
+  type Bin = { t: number; firsts: number; more: number };
+  const bins = edges.slice(1).flatMap((to, i): Bin[] => {
+    const within = starts.filter((s) => s.t >= edges[i] && s.t < to);
+    const firsts = within.filter((s) => s.which === "first game").length;
+    return within.length ? [{ t: edges[i], firsts, more: within.length - firsts }] : [];
+  });
+  const hour = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric" });
   const top = plot({
     ...frame,
-    height: 92,
+    height: 80,
     marginTop: 8,
-    marginBottom: 12,
+    marginBottom: 0,
     x: { ...x, axis: null },
     y: { ticks: 3, label: null },
     color: { domain: ["first game", "another game"], range: ["#6b659b", "#f2cf63"] },
     marks: [
-      Plot.rectY(starts, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "t", fill: "which", thresholds: range(days * 4 + 1).map((i) => at(0) + (i * DAY) / 4), inset: 0.4 })),
-      Plot.tickX(made, { x: "t", stroke: "white", strokeOpacity: 0.6, insetTop: 74, insetBottom: -10 }),
-      Plot.text(["builds"], { frameAnchor: "bottom-left", dx: -6, dy: 10, textAnchor: "end", fillOpacity: 0.7 }),
+      Plot.rectY(starts, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x: "t", fill: "which", thresholds: edges, inset: 0.4 })),
       ...cuts,
-      Plot.tip(made, Plot.pointerX({ x: "t", frameAnchor: "top", title: (b: Build) => `${b.build.slice(0, 8)}, first played ${clock(b.t)}\n${b.games} games started on it\nClick to compare games before and after` })),
+      Plot.tip(
+        bins,
+        Plot.pointerX({
+          x: (b: Bin) => b.t + DAY / 8,
+          frameAnchor: "bottom",
+          anchor: "top",
+          title: (b: Bin) => `${hour(b.t)} to ${hour(b.t + DAY / 4)}\n${b.firsts} played their first game\n${b.more} played another`,
+        }),
+      ),
     ],
   });
-  top.style.cursor = "pointer";
-  top.addEventListener("click", () => {
-    const b = (top as unknown as { value?: Build | null }).value;
+  const made = builds(games);
+  const deployed = plot({
+    ...frame,
+    height: 32,
+    marginTop: 2,
+    marginBottom: 20,
+    x: axis,
+    marks: [
+      Plot.tickX(made, { x: "t", stroke: "white", strokeOpacity: 0.6 }),
+      Plot.text(["builds"], { frameAnchor: "left", dx: -6, textAnchor: "end", fillOpacity: 0.7 }),
+      ...cuts,
+      Plot.tip(
+        made,
+        Plot.pointerX({
+          x: "t",
+          frameAnchor: "bottom",
+          anchor: "top",
+          lineWidth: 40,
+          title: (b: Build) => `${b.build.slice(0, 8)}, first played ${clock(b.t)}\n${b.games} games started on it\nClick to compare games before and after`,
+        }),
+      ),
+    ],
+  });
+  deployed.style.cursor = "pointer";
+  deployed.addEventListener("click", () => {
+    const b = (deployed as unknown as { value?: Build | null }).value;
     if (b) onCut(b.t);
   });
   const main = opens(
@@ -193,51 +246,85 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
       color: LEVEL,
       symbol: SYMBOL,
       marks: [
+        lines,
         Plot.link(rows, { x1: (p: Person) => p.games[0].created, x2: (p: Person) => p.games.at(-1)!.last ?? p.games.at(-1)!.created, y1: "y", y2: "y", stroke: "white", strokeOpacity: 0.16 }),
         Plot.link(marks, { x1: "created", x2: (g: Play) => g.last ?? g.created, y1: "y", y2: "y", stroke: "level", strokeOpacity: 0.55, strokeWidth: 1.6 }),
         Plot.link(joins, { x1: "created", x2: "created", y1: "y1", y2: "y2", stroke: "#e24d8b", strokeWidth: 1.5 }),
         ...cuts,
-        Plot.dot(marks, { x: "created", y: "y", symbol: "kind", r: 3, stroke: "level", fill: "level", fillOpacity: (g: Play) => (g.won ? 1 : g.over ? 0.3 : 0), strokeWidth: 1.2 }),
+        Plot.dot(marks, { x: "created", y: "y", symbol: "kind", r: 2, stroke: "level", fill: "level", fillOpacity: (g: Play) => (g.won ? 1 : g.over ? 0.3 : 0), strokeWidth: 1.2 }),
         Plot.text(rows, {
-          x: at(0),
+          x: at(days),
           y: "y",
-          text: (p: Person) => (p.y && midnight(rows[p.y - 1].games[0].created) === midnight(p.games[0].created) ? "" : date(p.games[0].created)),
+          text: (p: Person) => (rows[p.y + 1] && midnight(rows[p.y + 1].games[0].created) === midnight(p.games[0].created) ? "" : date(p.games[0].created)),
           textAnchor: "end",
           dx: -6,
           fontSize: 8,
           fillOpacity: 0.6,
         }),
+        Plot.text(rows, { x: (p: Person) => p.games[0].created, y: "y", text: "name", textAnchor: "start", dx: 6, fontSize: 8, fillOpacity: 0.8 }),
         Plot.tip(marks, Plot.pointer({ x: "created", y: "y", title })),
       ],
     }),
   );
-  const totals: [string, (p: Person) => number][] = [
-    ["games", (p) => p.games.length],
-    ["days", (p) => new Set(p.games.flatMap((g) => [midnight(g.created), midnight(g.last ?? g.created)])).size],
-    ["chapters", (p) => Math.round(p.games.reduce((t, g) => t + g.far, 0) / 6)],
+  const daysOf = (g: Play) => new Set([midnight(g.created), midnight(g.last ?? g.created)]);
+  // what each game adds. Games share the days they were played on
+  const totals: [string, (g: Play, p: Person) => number][] = [
+    ["games", () => 1],
+    ["days", (g, p) => [...daysOf(g)].reduce((t, d) => t + 1 / p.games.filter((o) => daysOf(o).has(d)).length, 0)],
+    ["chapters", (g) => g.far / 6],
   ];
-  const bars = totals.map(([name, of]) =>
-    plot({
+  const bars = totals.map(([name, adds]) => {
+    const parts = rows.map((p) => {
+      let end = 0;
+      const segments = LEVEL.domain.flatMap((level) =>
+        ENDS.flatMap(([ended, opacity]) => {
+          const k = p.games.filter((g) => g.level === level && ended(g)).reduce((t, g) => t + adds(g, p), 0);
+          return k ? [{ y: p.y, level, opacity, from: end, to: (end += k) }] : [];
+        }),
+      );
+      // the bar's length is the root of its total, and its parts share that length
+      const scale = Math.sqrt(end) / end;
+      return { y: p.y, segments: segments.map((s) => ({ ...s, from: s.from * scale, to: s.to * scale })), length: Math.sqrt(end), total: end };
+    });
+    return plot({
       width: side,
       height,
       marginLeft: 6,
       marginRight: 22,
       marginTop: 4,
       marginBottom: 20,
-      x: { domain: [0, Math.max(...rows.map(of))], label: name, labelAnchor: "center", labelArrow: "none", ticks: [] },
+      x: { domain: [0, Math.max(...parts.map((p) => p.length))], label: name, labelAnchor: "center", labelArrow: "none", ticks: [] },
       y,
-      marks: [Plot.link(rows, { x1: 0, x2: of, y1: "y", y2: "y", stroke: "#8f89c4", strokeWidth: 5 }), Plot.text(rows, { x: of, y: "y", text: (p: Person) => String(of(p)), dx: 3, textAnchor: "start", fontSize: 8 })],
-    }),
-  );
+      color: LEVEL,
+      marks: [
+        Plot.link(
+          parts.flatMap((p) => p.segments),
+          { x1: "from", x2: "to", y1: "y", y2: "y", stroke: "level", strokeOpacity: "opacity", strokeWidth: 5 },
+        ),
+        Plot.text(parts, { x: "length", y: "y", text: (p: { total: number }) => String(Math.round(p.total)), dx: 3, textAnchor: "start", fontSize: 8 }),
+      ],
+    });
+  });
+  const names = plot({
+    width: naming,
+    height,
+    marginLeft: 8,
+    marginRight: 0,
+    marginTop: 4,
+    marginBottom: 20,
+    x: { domain: [0, 1], axis: null },
+    y,
+    marks: [Plot.text(rows, { x: 0.5, y: "y", text: "name", lineWidth: 11, textOverflow: "ellipsis", fontSize: 8, fillOpacity: 0.8 })],
+  });
   const cohorts = [
     ...Map.groupBy(
-      people.filter((p) => p.known),
+      people.filter((p) => p.known && p.games[0].created >= KNOWN),
       (p) => midnight(p.games[0].created),
     ),
-  ].sort(([a], [b]) => a - b);
+  ].sort(([a], [b]) => b - a);
   type Cell = { from: number; day: number; to: number; n: number; of: number };
   const cells = cohorts.flatMap(([from, ps]) => {
-    const on = ps.map((p) => new Set(p.games.flatMap((g) => [midnight(g.created), midnight(g.last ?? g.created)])));
+    const on = ps.map((p) => new Set(p.games.flatMap((g) => [...daysOf(g)])));
     return range(days).flatMap((i): Cell[] => (at(i) < from ? [] : [{ from, day: at(i), to: at(i + 1), n: on.filter((s) => s.has(at(i))).length, of: ps.length }]));
   });
   const returns = plot({
@@ -246,7 +333,7 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
     marginTop: 4,
     marginBottom: 4,
     x: { ...x, axis: null },
-    y: { type: "band", domain: cohorts.map(([t]) => t), tickFormat: (t: number) => `new ${date(t)}`, label: null, tickSize: 0 },
+    y: { type: "band", domain: cohorts.map(([t]) => t), tickFormat: date, label: null, tickSize: 0 },
     marks: [
       Plot.barX(cells, {
         x1: "day",
@@ -261,22 +348,24 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
       Plot.text(cells, {
         x: (c: Cell) => (c.day + c.to) / 2,
         y: "from",
-        text: (c: Cell) => (c.day === c.from ? `${c.n} new` : !c.n ? "·" : (w - LEFT) / days > 50 ? `${c.n}, ${percent(c.n, c.of)}` : String(c.n)),
+        text: (c: Cell) => (c.day === c.from ? String(c.n) : !c.n ? "·" : (w - LEFT) / days > 50 ? `${c.n}, ${percent(c.n, c.of)}` : String(c.n)),
         fill: "white",
         fillOpacity: (c: Cell) => (c.n ? 0.95 : 0.3),
       }),
     ],
   });
+  const ids = new Set(people.map((p) => p.id));
+  const others = games.filter((g) => g.who.some((w) => ids.has(w)));
   type Seats = { k: string; n: string; games: number; over: number };
   const seats = [1, 2, 3, 4, 5].flatMap((k) =>
     [2, 3, 4, 5].flatMap((n): Seats[] => {
-      const gs = games.filter((g) => g.seats.length === n && g.seats.filter((s) => s.id).length === k);
+      const gs = others.filter((g) => g.seats.length === n && g.seats.filter((s) => s.id).length === k);
       return k > n ? [] : [{ k: k === 1 ? "1 person" : `${k} people`, n: `${n} seats`, games: gs.length, over: gs.filter((g) => g.over).length }];
     }),
   );
   const most = Math.max(...seats.map((s) => s.games));
   const table = plot({
-    width: side * 3,
+    width: naming + side * 3,
     height: 160,
     marginLeft: 60,
     marginRight: 4,
@@ -291,9 +380,9 @@ function players({ games, people }: ReturnType<typeof played>, now: number, cut:
     ],
   });
   const wide = blank();
-  wide.className = "col-span-3";
+  wide.className = "col-span-4";
   wide.append(table);
-  return [top, blank(), blank(), blank(), main, ...bars, returns, wide];
+  return [top, ...range(4).map(() => blank()), deployed, ...range(4).map(() => blank()), main, names, ...bars, returns, wide];
 }
 
 /** A share's 95% range, from Wilson's interval, which holds for a few people too. */
@@ -604,7 +693,7 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
   const names = shown.map(([f]) => f);
   const [counts, pairs] = [290, names.length * 24 + 28];
   const w = Math.max(480, width - counts - pairs);
-  const { x, axis, at, days } = timeline(everyone, now, w);
+  const { x, axis, lines, at, days } = timeline(everyone, now, w);
   const frame = { width: w, marginLeft: LEFT, marginRight: 4 };
   const height = names.length * 25 + 22;
   const marks = shown.flatMap(([f, has]) => games.flatMap((g, i) => (has(g) ? [{ ...g, f, jitter: ((i * 0.618) % 1) * 0.8 - 0.4 }] : [])));
@@ -671,6 +760,7 @@ function features(games: Play[], everyone: Play[], now: number, cut: number | un
         fy: { domain: names, label: null, tickSize: 0, axis: "left", padding: 0.08 },
         color: LEVEL,
         marks: [
+          lines,
           Plot.frame({ strokeOpacity: 0.06 }),
           Plot.dot(marks, { x: "created", y: "jitter", fy: "f", r: 1.9, stroke: "level", strokeWidth: 0.8, fill: "level", fillOpacity: (g: Play) => (g.over ? 1 : 0) }),
           ...cuts,
@@ -737,6 +827,11 @@ function Section({
 export function Progress({ rows, errors, now, quick, single, children }: { rows: Row[]; errors: Failure[]; now: number; quick: boolean; single: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const all = useMemo(() => played(rows, errors, now), [rows, errors, now]);
+  const tables = useQuery(api.accounts.get, { key: key() })?.tables;
+  const people = useMemo(() => {
+    const mine = new Set<string>(tables?.map((t) => t.player));
+    return all.people.filter((p) => !p.games.some((g) => g.seats.some((s, i) => s.id && mine.has(s.id) && (g.devices.find((d) => d.seat === i)?.browser ?? s.id) === p.id)));
+  }, [all, tables]);
   const cut = Number(router.query.cut) || undefined;
   const made = cut ? builds(all.games).find((b) => b.t === cut) : undefined;
   const asked = String(router.query.group);
@@ -751,7 +846,7 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
     const furthest = (by: (g: Play) => string | undefined) => (single ? [...Map.groupBy(kept, (g) => `${g.who} ${g.campaign} ${by(g)}`).values()].map((gs) => gs.reduce((a, b) => (b.far >= a.far ? b : a))) : kept);
     const none = () => [];
     return {
-      players: all.games.length ? (width: number) => players(all, now, cut, onCut, width) : none,
+      players: all.games.length ? (width: number) => players({ games: all.games, people }, now, cut, onCut, width) : none,
       returning: (width: number) => returning(all, now, width),
       stops: kept.length
         ? (width: number) =>
@@ -764,7 +859,7 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
         : none,
       features: kept.length ? (width: number) => features(kept, all.games, now, cut, width) : none,
     };
-  }, [all, now, cut, quick, single, group]); // eslint-disable-line react-hooks/exhaustive-deps -- onCut only changes the URL
+  }, [all, people, now, cut, quick, single, group]); // eslint-disable-line react-hooks/exhaustive-deps -- onCut only changes the URL
   const failed = all.games.filter((g) => g.failed && !g.over && !g.going && (g.last ?? g.created) > now - 7 * DAY);
   return (
     <div className="flex w-full min-w-0 flex-col gap-10">
@@ -783,9 +878,9 @@ export function Progress({ rows, errors, now, quick, single, children }: { rows:
       <Section
         title="Players"
         color={LEVEL}
-        note="A row for each person with 2 games or a shared one, by their first day. Filled won, tinted finished. ● base, ◆ Leaders & Lore, ▲ campaign. Pink joins people at one table. Above, everyone's games. Below, how many of each day's new people played on each later day. Before Dec 21 we couldn't tell who was the same person at another table."
+        note="Everyone but you. A row for each person with 2 games or a shared one, by their first game, the newest at the top. Filled won, tinted finished. ● base, ◆ Leaders & Lore, ▲ campaign. Pink joins people at one table. The totals split by bot: solid won, dimmer lost, faint unfinished. Their lengths are square roots. Above, everyone's games. Below, how many of each day's new people played on each later day. Before Dec 21, people only link up within one table."
         draw={draws.players}
-        className="grid-cols-[repeat(4,auto)]"
+        className="grid-cols-[repeat(5,auto)]"
       />
       <Section
         title="What brings people back"
