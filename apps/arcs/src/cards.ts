@@ -57,3 +57,9 @@ export const MACHINES: readonly Card[] = [
 ];
 
 export const label = (c: Card) => (c.mandate ? "M" : `${c.number}${c.suit[0].toUpperCase()}${c.suit.slice(1, 3)}`);
+/** The cards tied for the highest number in `hand`. Event cards have no number. */
+export function highest(hand: readonly Card[]) {
+  const cards = hand.filter((c) => !c.event);
+  const top = Math.max(...cards.map((c) => c.number));
+  return cards.filter((c) => c.number === top);
+}

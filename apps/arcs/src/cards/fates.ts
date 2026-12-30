@@ -1,10 +1,10 @@
 import type { Campaign, CampaignTask } from "../campaign.ts";
-import { ROGUES } from "../fates.ts";
-import { AMBITIONS, type Ambition } from "../cards.ts";
-import { type Choice, pull, SHIP, type Target, type Task } from "../game.ts";
+import { COUNCIL, FAITH, ROGUES } from "../fates.ts";
+import { AMBITIONS, type Ambition, highest } from "../cards.ts";
+import { type Choice, pull, same, SHIP, type Target, type Task } from "../game.ts";
 import { cluster, name, type Resource, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
 import { shuffle } from "kit/rng.ts";
-import { ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
+import { act, ARSENAL, box, BURY, CAPTIVE, copies, DISCARD, HOARD, LEAGUE, type Rule, TWISTED, TYPED, VAULT, WELL } from "./rule.ts";
 
 /** Whether Golem `kind` is out of play: no player has it, and it isn't on the map. */
 const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind === kind && (x.seat !== null || x.system !== null));
@@ -42,6 +42,31 @@ const cartel = (r: Resource, says: string): Rule => ({
     },
   },
 });
+
+/** Spreading the Faith's Teach, as either print words it. */
+const teach = (says: string) =>
+  act({
+    says,
+    as: "influence",
+    kind: "teach",
+    offers(g, seat, out) {
+      if (!g.faith.length) return;
+      const types = new Set<Resource | null>();
+      // Campaign Kit One: or a city they control
+      g.buildings.forEach((bs, s) => bs.some((b) => b?.kind === "city" && (b.owner === seat || (g.kit && g.controls(s, seat)))) && types.add(TYPE[s]));
+      g.court.forEach(({ card }, i) => card.kind === "guild" && types.has(card.suit!) && !g.attachments.some((x) => x.under === card) && out.push({ kind: "teach", card: i }));
+    },
+    does(g, seat, c) {
+      const k = g.faith.pop()!;
+      g.attachments.push({ under: g.court[c.card].card, card: FAITH(k) });
+      g.issued++;
+      const i = g.facedown(1).findIndex((x) => !x.event && !(g.kit && x.faithful));
+      if (i < 0) return;
+      const [x] = g.discard.splice(i, 1);
+      if (x.faithful) g.joined = g.joined.filter((n) => n !== x.number);
+      g.burned.push(x);
+    },
+  });
 
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
@@ -97,6 +122,323 @@ export const FATE_RULES: Record<string, Rule> = {
       takes: ["material", "fuel"],
       counts: CAPTIVE,
     },
+  },
+  // Dealmakers
+  F103: {
+    actions: [
+      act({
+        says: "Bargain (Secure): Choose a Court card that a Rival could secure. They secure it but return agents they would capture. You influence once for each agent they had on the card, then you secure once.",
+        as: "secure",
+        kind: "bargain",
+        offers(g, seat, out) {
+          g.court.forEach(({ agents }, card) => {
+            const rival = agents.findIndex((k, o) => o !== seat && k > 0 && agents.every((x, other) => other === o || x < k));
+            if (rival >= 0) out.push({ kind: "bargain", card, rival });
+          });
+        },
+        // the Rival secures and captures nobody. The Court refills before the influences and the secure.
+        does(g, seat, c) {
+          const { agents } = g.court[c.card];
+          g.log?.(`${seat} bargains with ${c.rival}`);
+          g.stack.push({ t: "bargain", seat, n: agents[c.rival] });
+          g.disperse(agents, (o) => o !== c.rival);
+          g.secure(c.rival, c.card, "captives");
+        },
+      }),
+    ],
+  },
+  // Freedom Fighters
+  F227: {
+    actions: [
+      act({
+        says: "Incite Revolt (Battle): In a system with a fresh Free city, destroy all damaged Rival and Imperial ships, ignoring the Imperial Truce Law. Don't take Trophies.",
+        as: "battle",
+        kind: "revolt",
+        offers(g, seat, out) {
+          for (let s = 0; s < SYSTEMS; s++)
+            if (g.buildings[s].some((b) => b?.owner === g.F && b.kind === "city" && !b.damaged) && g.revolted(seat, s).length && g.mayHarm(seat, s, g.revolted(seat, s))) out.push({ kind: "revolt", system: s });
+        },
+        does(g, seat, c) {
+          const revolted = g.revolted(seat, c.system);
+          g.ceasefire(seat, c.system, revolted);
+          for (const o of revolted) {
+            g.harm(c.system, o, seat);
+            g.scrap(c.system, o);
+          }
+        },
+      }),
+    ],
+  },
+  // Guild Investigators
+  F402: {
+    actions: [
+      act({
+        says: "Recover (Move): Attach the topmost Guild card from the Court discard pile to a card in the Court with no agents.",
+        as: "move",
+        kind: "recover",
+        offers(g, seat, out) {
+          if (!g.courtDiscard.some((c) => c.kind === "guild")) return;
+          // a tucked Council is "technically still" in the Court (FAQ on 13.2)
+          if (g.tucked !== null && !g.attachments.some((x) => x.under.kind === "council")) out.push({ kind: "recover", card: -1 });
+          g.court.forEach(({ card, agents }, i) => !agents.some(Boolean) && !g.attachments.some((x) => x.under === card) && out.push({ kind: "recover", card: i }));
+        },
+        does(g, seat, c) {
+          const i = g.courtDiscard.findLastIndex((x) => x.kind === "guild");
+          g.attachments.push({ under: c.card < 0 ? COUNCIL : g.court[c.card].card, card: g.courtDiscard.splice(i, 1)[0] });
+          if (g.plays(seat, "F4") && g.has(seat, "F403")) g.advance(seat, 2);
+        },
+      }),
+    ],
+  },
+  // Golem Beacon
+  F502: {
+    actions: [
+      act({
+        says: "Awaken (Influence): Take any Golems you control from the map and place them on your Golem Hearth card. Flip these Golems to Awake if you are winning a declared ambition.",
+        as: "influence",
+        kind: "awaken",
+        offers: (g, seat, out) => g.golems.some((x) => x.system !== null && g.controls(x.system, seat)) && out.push({ kind: "awaken" }),
+        does(g, seat) {
+          const awake = g.winning(seat);
+          g.golems.forEach((x, k) => {
+            if (x.system === null || !g.controls(x.system, seat)) return;
+            g.receive(seat, k);
+            x.awake ||= awake;
+          });
+        },
+      }),
+    ],
+  },
+  // Informants
+  F602: {
+    actions: [
+      act({
+        says: "Spy (Influence): Once per turn, give your action card of highest number to a Rival. After you do, they must give you their action card of highest number.",
+        as: "influence",
+        kind: "spy",
+        offers(g, seat, out) {
+          if (!g.spied) for (const card of highest(g.players[seat].hand)) for (let to = 0; to < g.n; to++) if (to !== seat) out.push({ kind: "spy", to, card });
+        },
+        does(g, seat, c) {
+          const [p, q] = [g.players[seat], g.players[c.to]];
+          p.hand = p.hand.filter((x) => !same(x, c.card));
+          q.hand = [...q.hand, c.card];
+          g.spied = true;
+          g.stack.push({ t: "inform", seat: c.to, to: seat });
+        },
+      }),
+    ],
+  },
+  // Spreading the Faith
+  F803: {
+    actions: [
+      teach(
+        "Teach (Influence): Attach the top Faithful action card from its stack to a Guild card in the Court whose suit matches a planet with a Loyal city. If you do, scrap the bottom non-Event action card from the discard pile.",
+      ),
+    ],
+    kit: {
+      actions: [
+        teach(
+          "Teach (Influence): Attach the top Faithful action card from its stack to a Guild card in the Court whose suit matches a planet with a Loyal city or a city you control. If you do, scrap the bottommost action card from the discard pile that's not an event or Faithful card.",
+        ),
+      ],
+    },
+  },
+  // Song of the Banner
+  F1004: {
+    actions: [
+      act({
+        says: "Call Spirits (Tax): Once per turn, gain 2 resources of a planet with a Banner.",
+        as: "tax",
+        kind: "spirits",
+        offers(g, seat, out) {
+          if (!g.spirited) for (const s of g.banners) if (g.stocked(TYPE[s]!)) out.push({ kind: "spirits", system: s });
+        },
+        does(g, seat, c) {
+          g.spirited = true;
+          for (let i = 0; i < 2; i++) g.gain(seat, TYPE[c.system]!);
+        },
+      }),
+      act({
+        says: "Call Bodies (Build): Once per turn, place 2 fresh ships at a Banner.",
+        as: "build",
+        kind: "bodies",
+        offers(g, seat, out) {
+          if (g.players[seat].ships && !g.bodied) for (const s of g.banners) out.push({ kind: "bodies", system: s });
+        },
+        does(g, seat, c) {
+          g.bodied = true;
+          g.place(seat, c.system, Math.min(2, g.players[seat].ships));
+        },
+      }),
+    ],
+  },
+  // Mind Managers
+  F1006: {
+    actions: [
+      act({
+        says: "Manipulate (Influence): Choose a Rival that you have a Captive of. Peek at their hand, take 1 card from it, then give any card from your hand.",
+        as: "influence",
+        kind: "manipulate",
+        offers(g, seat, out) {
+          g.players.forEach((_, rival) => {
+            if ((g.players[seat].captives[rival] || g.hosts[seat]?.[rival]) && g.players[rival].hand.length) out.push({ kind: "manipulate", rival });
+          });
+        },
+        does(g, seat, c) {
+          g.glimpsed.push({ by: seat, of: c.rival, cards: g.players[c.rival].hand.slice() });
+          g.stack.push({ t: "manage", seat, rival: c.rival });
+        },
+      }),
+    ],
+  },
+  // Happy Hosts
+  F1012: {
+    actions: [
+      act({
+        says: "Pacify (Secure): Capture all damaged ships you control except Loyal ones.",
+        as: "secure",
+        kind: "pacify",
+        offers: (g, seat, out) => g.damaged.some((row, s) => g.controls(s, seat) && row.some((k, o) => k && o !== seat && o !== g.B)) && out.push({ kind: "pacify" }),
+        does(g, seat) {
+          g.damaged.forEach((row, s) => {
+            if (!g.controls(s, seat)) return;
+            row.forEach((k, o) => {
+              if (!k || o === seat || o === g.B) return;
+              g.impound(seat, o, k);
+              row[o] = 0;
+            });
+          });
+        },
+      }),
+    ],
+  },
+  // Planet Hammer
+  F1104: {
+    actions: [
+      act({
+        says: "Break World (Battle): If you did not Prepare this turn, resolve the Breaking Worlds card.",
+        as: "battle",
+        kind: "breakWorld",
+        offers: (g, seat, out) => g.hammer !== null && !g.prepared && g.breakable(seat, g.hammer) && out.push({ kind: "breakWorld" }),
+        // "This action harms all buildings on the planet", with no hits. Then each Rival may battle, in turn order.
+        does(g, seat) {
+          const s = g.hammer!;
+          g.ceasefire(seat, s, g.smashed(s));
+          for (const b of g.buildings[s]) if (b && !g.spares(seat, b.owner)) g.harm(s, b.owner, seat);
+          g.stack.push({ t: "shatter", seat });
+          g.each((o) => o !== seat && { t: "resist", seat: o, against: seat });
+        },
+      }),
+      act({
+        says: ["Prepare (Build): Place a Hammer token at a planet you control.", "If one is already on the map, return it to your supply first."],
+        as: "build",
+        kind: "prepare",
+        // 6 Hammer tokens
+        offers(g, seat, out) {
+          if (g.broken.length < 6) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && s !== g.hammer && g.controls(s, seat)) out.push({ kind: "prepare", system: s });
+        },
+        does(g, seat, c) {
+          g.hammer = c.system;
+          g.prepared = true;
+        },
+      }),
+    ],
+  },
+  // Spore Ships
+  F1302: {
+    actions: [
+      act({
+        says: "Spawn (Build): Damage 1 fresh Blight you control to place 1 damaged Blight in the same system.",
+        as: "build",
+        kind: "spawn",
+        offers(g, seat, out) {
+          for (let s = 0; s < g.fresh.length; s++) if (g.fresh[s][g.B] && g.controls(s, seat)) out.push({ kind: "spawn", system: s });
+        },
+        does(g, seat, c) {
+          g.cull(seat);
+          g.harm(c.system, g.B, seat);
+          const before = g.damaged[c.system][g.B];
+          g.fresh[c.system][g.B]--;
+          g.damaged[c.system][g.B]++;
+          g.infest(c.system, 1, true);
+          if (g.plays(seat, "F13")) g.advance(seat, g.damaged[c.system][g.B] - before - 1, 2);
+        },
+      }),
+    ],
+  },
+  // Blight Reapers
+  F1306: {
+    actions: [
+      act({
+        says: ["Harvest (Tax): Destroy 1 damaged Blight from a system you control.", "Gain 1 resource of the planet in that system, or gain any 1 resource if it is a gate."],
+        as: "tax",
+        kind: "harvest",
+        offers(g, seat, out) {
+          for (let s = 0; s < g.fresh.length; s++)
+            if (g.damaged[s][g.B] && g.controls(s, seat)) {
+              // with an empty supply, it gains nothing
+              const types = TYPE[s] ? [TYPE[s]!] : RESOURCES.filter((as) => g.supply[as]);
+              for (const as of types.length ? types : [RESOURCES[0]]) out.push({ kind: "harvest", system: s, as });
+            }
+        },
+        does(g, seat, c) {
+          g.damaged[c.system][g.B]--;
+          g.blight++;
+          g.cull(seat);
+          g.harm(c.system, g.B, seat);
+          g.gain(seat, c.as);
+        },
+      }),
+    ],
+  },
+  // Witnesses
+  F1402: {
+    actions: [
+      act({
+        says: "You may move Witnesses you control.",
+        as: "move",
+        kind: "witness",
+        offers(g, seat, out) {
+          for (const from of new Set(g.witnesses))
+            if (g.controls(from, seat)) for (const to of g.adj[from]) for (let k = g.witnesses.filter((s) => s === from).length; k > 0; k--) out.push({ kind: "witness", from, to, k });
+        },
+        does(g, seat, c) {
+          for (let k = 0; k < c.k; k++) g.witnesses[g.witnesses.indexOf(c.from)] = c.to;
+        },
+      }),
+    ],
+  },
+  // Warden's Levy
+  F1612: {
+    actions: [
+      act({
+        says: ["Levy (Tax): Place 1 ship here from a Vassal's supply.", "This card can hold a max of 1 ship of a Vassal for each Fief where you are their Lord."],
+        as: "tax",
+        kind: "levy",
+        offers(g, seat, out) {
+          g.players.forEach((q, vassal) => {
+            if (q.ships && (g.levy[vassal] ?? 0) < g.levies(seat, vassal)) out.push({ kind: "levy", vassal });
+          });
+        },
+        does(g, seat, c) {
+          g.players[c.vassal].ships--;
+          g.levy[c.vassal] = (g.levy[c.vassal] ?? 0) + 1;
+        },
+      }),
+    ],
+  },
+  // Spore Guides
+  F2103: {
+    actions: [
+      act({
+        says: "Seed (Build): Roll the number die. For each Loyal agent you choose to return from the Court, change the roll by 1—“6” wraps to “1” and vice versa. In the rolled cluster, place 1 damaged Blight in a system with no Blight.",
+        as: "build",
+        kind: "seed",
+        offers: (g, seat, out) => out.push({ kind: "seed" }),
+        does: (g, seat) => g.stack.push({ t: "seed", seat, rolled: Math.floor(g.rng() * 6) }),
+      }),
+    ],
   },
   // Golem Hearth
   F503: {
@@ -255,6 +597,7 @@ export const FATE_RULES: Record<string, Rule> = {
   },
   // Arms Interest
   ...copies(["F1505", "F1506"], {
+    actions: [act({ says: "Assemble (Build): Gain 1 Weapon.", as: "build", kind: "assemble", offers: (g, seat, out) => g.supply.weapon && out.push({ kind: "assemble" }), does: (g, seat) => g.gain(seat, "weapon") })],
     prelude: {
       says: "You may discard this to gain Weapons up to your number of empty resource slots. If the Weapon supply empties, steal the Weapon instead.",
       offers(g, seat, { id }, i, out) {

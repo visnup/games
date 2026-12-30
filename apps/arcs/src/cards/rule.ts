@@ -1,5 +1,5 @@
 import type { Campaign } from "../campaign.ts";
-import type { Ambition } from "../cards.ts";
+import type { Action, Ambition } from "../cards.ts";
 import type { Court } from "../court.ts";
 import type { Box, Choice, Of } from "../game.ts";
 import { type Resource, SYSTEMS } from "../map.ts";
@@ -62,6 +62,16 @@ export type Prelude = Quote & {
   offers(g: Campaign, seat: number, card: Court, i: number, out: Choice[]): void;
   does(g: Campaign, seat: number, c: Of<"prelude">): void;
 };
+/** An action a card adds: its choices for the standard action it's taken as, and what one of them does. */
+export type Act = Quote & {
+  as: Action;
+  /** The kind of choice it adds. */
+  kind: Choice["kind"];
+  offers(g: Campaign, seat: number, out: Choice[]): unknown;
+  does(g: Campaign, seat: number, c: Choice): unknown;
+};
+/** An `Act` whose `does` takes its own kind of choice. */
+export const act = <K extends Choice["kind"]>(x: Quote & { as: Action; kind: K; offers(g: Campaign, seat: number, out: Choice[]): unknown; does(g: Campaign, seat: number, c: Of<K>): unknown }) => x as unknown as Act;
 /** What a card changes for every player while it's in the Court. */
 export type Sitting = Quote & {
   /** The ambitions a player may declare with any card number. */
@@ -99,6 +109,8 @@ type Print = {
   crisis?: Crisis[];
   /** While in the Court. */
   court?: Sitting;
+  /** The actions it adds for its holder. A Law adds them for every player. */
+  actions?: Act[];
 };
 /** A card's rules. */
 export type Rule = Print & {

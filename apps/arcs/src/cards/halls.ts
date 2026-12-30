@@ -1,4 +1,7 @@
-import { BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
+import { name, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
+import { label, MACHINES } from "../cards.ts";
+import { same } from "../game.ts";
+import { act, BURY, copies, RIOTS, type Rule, STRIKES, SYMPATHY, TWISTED, TYPED } from "./rule.ts";
 
 const TUCK = { says: "Tuck this card.", goes: "tuck" } as const;
 
@@ -11,6 +14,47 @@ export const HALLS_RULES: Record<string, Rule> = {
         says: "When you declare or win an ambition, you may attach Free Cities Revolt to the Imperial Council and flip it to In Session.",
         does: (g, seat) => g.stack.push({ t: "solidarity", seat }),
       },
+      actions: [
+        act({
+          says: "Rally (Influence): Place a damaged Cadre at its matching planet.",
+          as: "influence",
+          kind: "rally",
+          offers(g, seat, out) {
+            if (!g.cadres.length) return;
+            for (let s = 0; s < SYSTEMS; s++) {
+              const c = TYPE[s] && g.cadres[RESOURCES.indexOf(TYPE[s]!)];
+              if (c && c.by === null && !(c.at === s && c.worn >= 2)) out.push({ kind: "rally", system: s });
+            }
+          },
+          does(g, seat, c) {
+            const cadre = g.cadres[RESOURCES.indexOf(TYPE[c.system]!)];
+            [cadre.at, cadre.worn] = [c.system, 2];
+            g.log?.(`${seat} places a damaged Cadre at ${name(c.system)}`);
+          },
+        }),
+      ],
+    },
+  },
+  // Machine Age
+  MA03: {
+    kit: {
+      actions: [
+        act({
+          says: "Expand the Machine Mind (Build): Tuck a action card from your hand, except an event, into this card, keeping its suit and number visible, then spend a number of different resources, Captives, and Trophies equal to the number of cards tucked here. Draw a Machine action card of your choice.",
+          as: "build",
+          kind: "expand",
+          offers(g, seat, out) {
+            if (g.mind && g.forged.length < MACHINES.length && g.items(seat).length > g.mind.length) for (const card of g.players[seat].hand) if (!card.event) out.push({ kind: "expand", card });
+          },
+          does(g, seat, c) {
+            const p = g.players[seat];
+            p.hand = p.hand.filter((x) => !same(x, c.card));
+            g.mind!.push(c.card);
+            g.log?.(`${seat} expands the Machine Mind with ${label(c.card)}`);
+            g.stack.push({ t: "forge", seat }, { t: "fee", seat, left: g.mind!.length, from: 0 });
+          },
+        }),
+      ],
     },
   },
   // Reach Congress
