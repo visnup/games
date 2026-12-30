@@ -63,42 +63,60 @@ export function Sky() {
   if (key === null || !on) return null;
   const [w, h] = key.split(" ").map(Number);
   const { planets, stars, clouds } = sky(w, h);
+  // Safari repaints a whole SVG for each frame of anything that moves in it, so what moves gets an SVG of its own
+  const part = (x: number, y: number, r: number) => ({
+    viewBox: [x - r, y - r, 2 * r, 2 * r].join(" "),
+    style: { left: `${((x - r) / w) * 100}%`, top: `${((y - r) / h) * 100}%`, width: `${((2 * r) / w) * 100}%` },
+  });
+  const star = ([x, y, size]: number[], i: number) => {
+    const hollow = i % 3 === 0;
+    return (
+      <path
+        key={i}
+        d={STAR}
+        transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 176).toFixed(3)}) translate(-112 -144)`}
+        fill={hollow ? "none" : "white"}
+        stroke={hollow ? "white" : undefined}
+        strokeWidth={0.8}
+        vectorEffect="non-scaling-stroke"
+        opacity={0.5}
+      />
+    );
+  };
+  // the planets are see-through
+  const clear = stars.map((s, i) => [s, i] as const).filter(([[x, y, size]]) => !planets.some(([, px, py, r]) => Math.hypot(x - px, y - py) < r + size));
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid slice" className={`pointer-events-none fixed inset-0 -z-10 size-full animate-[fade_1.5s]`} aria-hidden>
-      <defs>
-        {planets.map(([r]) => (
-          <radialGradient key={r} id={`sky-${r}`}>
-            <stop offset={0} stopColor={mix(FIELDS[r], RESOURCE_COLORS[r], 0.5)} stopOpacity={0.45} />
-            <stop offset={0.4} stopColor={RESOURCE_COLORS[r]} stopOpacity={0.15} />
-            <stop offset={1} stopColor={RESOURCE_COLORS[r]} stopOpacity={0} />
-          </radialGradient>
-        ))}
-      </defs>
-      <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} k={1} />
-      {stars.map(([x, y, size], i) => {
-        if (planets.some(([, px, py, r]) => Math.hypot(x - px, y - py) < r + size)) return null; // the planets are see-through
-        const hollow = i % 3 === 0;
-        return (
-          <path
-            key={i}
-            d={STAR}
-            transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 176).toFixed(3)}) translate(-112 -144)`}
-            fill={hollow ? "none" : "white"}
-            stroke={hollow ? "white" : undefined}
-            strokeWidth={0.8}
-            vectorEffect="non-scaling-stroke"
-            opacity={0.5}
-            className={i % 7 === 0 ? "motion-safe:animate-pulse" : undefined}
-            style={i % 7 === 0 ? { animationDelay: `${-hash(i, 6) * 2}s` } : undefined}
-          />
-        );
-      })}
-      {planets.map(([r, x, y, size, seed], i) => (
-        <g key={r} className="motion-safe:animate-[drift_24s_ease-in-out_infinite]" style={{ animationDelay: `${-i * 5}s` }}>
-          <circle cx={x} cy={y} r={size * 3.2} fill={`url(#sky-${r})`} />
-          <PlanetImage seed={seed} cx={x} cy={y} r={size} color={RESOURCE_COLORS[r]} accent={FIELDS[r]} />
-        </g>
-      ))}
-    </svg>
+    <div className="pointer-events-none fixed inset-0 -z-10 animate-[fade_1.5s] overflow-hidden [container-type:size]" aria-hidden>
+      <div className="absolute top-1/2 left-1/2 -translate-1/2" style={{ width: `max(100cqw, ${(100 * w) / h}cqh)`, aspectRatio: `${w} / ${h}` }}>
+        <svg viewBox={`0 0 ${w} ${h}`} className="absolute size-full">
+          <Wash id={`sky ${key}`} clip={`M0,0H${w}V${h}H0Z`} blots={clouds} k={1} />
+          {clear.filter(([, i]) => i % 7).map(([s, i]) => star(s, i))}
+        </svg>
+        {clear
+          .filter(([, i]) => i % 7 === 0)
+          .map(([s, i]) => {
+            const { viewBox, style } = part(s[0], s[1], s[2]);
+            return (
+              <svg key={i} viewBox={viewBox} className="absolute motion-safe:animate-pulse" style={{ ...style, animationDelay: `${-hash(i, 6) * 2}s` }}>
+                {star(s, i)}
+              </svg>
+            );
+          })}
+        {planets.map(([r, x, y, size, seed], i) => {
+          const { viewBox, style } = part(x, y, size * 3.2);
+          return (
+            <svg key={r} viewBox={viewBox} className="absolute motion-safe:animate-[drift_24s_ease-in-out_infinite]" style={{ ...style, animationDelay: `${-i * 5}s` }}>
+              <radialGradient id={`sky-${r}`}>
+                <stop offset={0} stopColor={mix(FIELDS[r], RESOURCE_COLORS[r], 0.5)} stopOpacity={0.45} />
+                <stop offset={0.4} stopColor={RESOURCE_COLORS[r]} stopOpacity={0.15} />
+                <stop offset={1} stopColor={RESOURCE_COLORS[r]} stopOpacity={0} />
+              </radialGradient>
+              <circle cx={x} cy={y} r={size * 3.2} fill={`url(#sky-${r})`} />
+              <PlanetImage seed={seed} cx={x} cy={y} r={size} color={RESOURCE_COLORS[r]} accent={FIELDS[r]} />
+            </svg>
+          );
+        })}
+      </div>
+    </div>
   );
 }
