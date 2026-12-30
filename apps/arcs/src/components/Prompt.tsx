@@ -207,20 +207,20 @@ export function Prompt({
     const rule = "label flex shrink-0 items-center gap-2 px-2 text-xs opacity-60 after:h-px after:flex-1 after:bg-current after:opacity-30";
     return areas.map(({ a, items }, i) =>
       named && a === "idle" ? (
-        <li key={a} className={i ? "mt-1.5" : ""}>
+        <li key={a} className={`has-[details:not([open])]:mb-1.5 ${i ? "mt-1.5" : ""}`}>
           <details className="group">
             <summary className={`${rule} cursor-pointer hover:opacity-100 [&::-webkit-details-marker]:hidden`}>
-              <svg viewBox="0 0 10 10" className="size-2 fill-none stroke-current stroke-2 group-open:rotate-90" aria-hidden>
-                <path d="M3 1L7 5L3 9" />
-              </svg>
               {AREAS[a]}
+              <svg viewBox="0 0 10 10" className="size-2 fill-none stroke-current stroke-2 group-open:rotate-180" aria-hidden>
+                <path d="M1 3L5 7L9 3" />
+              </svg>
             </summary>
             <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0">{items}</ul>
           </details>
         </li>
       ) : (
         <Fragment key={a}>
-          {named && <li className={`${rule} ${i ? "mt-1.5" : ""} ${AREAS[a] ? "" : "mb-1.5"}`}>{AREAS[a]}</li>}
+          {named && <li className={`${rule} ${i ? "mt-1.5" : ""} ${AREAS[a] ? "" : "mb-1.5 [li:has(>details:not([open]))+&]:hidden"}`}>{AREAS[a]}</li>}
           {items}
         </Fragment>
       ),
