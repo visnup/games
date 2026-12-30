@@ -448,15 +448,20 @@ const Named = ({ game, who, text }: { game: Game; who: (s: number) => string; te
 
 /** Why something can't be done or brings less, under what it's about. */
 function Notes({ game, who, notes }: { game: Game; who: (s: number) => string; notes: Note[] }) {
-  const lines = [...new Set(notes.map((n) => n.text))];
-  if (!lines.length) return null;
+  const lines = new globalThis.Map(notes.map((n) => [n.text, n.id]));
+  if (!lines.size) return null;
   return (
     <span className="block w-full px-2 pb-1 text-xs opacity-75">
-      {lines.map((line) => (
-        <Fragment key={line}>
-          <Named game={game} who={who} text={line} />{" "}
-        </Fragment>
-      ))}
+      {[...lines].map(([line, id]) => {
+        // a leader's ability, which isn't the card's name
+        const [, ability, rest] = (id.startsWith("LEAD") && line.match(/^(\w+)(:.*)$/)) || [null, null, line];
+        return (
+          <Fragment key={line}>
+            {ability && <CourtName name={ability} id={id} />}
+            <Named game={game} who={who} text={rest} />{" "}
+          </Fragment>
+        );
+      })}
     </span>
   );
 }
