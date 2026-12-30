@@ -60,6 +60,14 @@ export const FATE_RULES: Record<string, Rule> = {
   // Merchant League
   F302: {
     store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true },
+    crisis: [
+      {
+        says: "Discard all resources from here.",
+        holder(g) {
+          for (const r of g.league.splice(0)) g.expend(r);
+        },
+      },
+    ],
     declared: { says: "When you declare an ambition, you may gain any 2 resources onto here.", does: (g, seat) => g.stack.push({ t: "league", seat, n: 2 }) },
   },
   // Arsenal Keepers
@@ -88,6 +96,38 @@ export const FATE_RULES: Record<string, Rule> = {
       frozen: (g, seat) => g.knows(seat, "F2002"),
       takes: ["material", "fuel"],
       counts: CAPTIVE,
+    },
+  },
+  // Golem Hearth
+  F503: {
+    crisis: [
+      {
+        says: "Flip all Sleeping Golems that are not on the map to Awake.",
+        holder(g) {
+          for (const x of g.golems) if (x.seat !== null) x.awake = true;
+        },
+      },
+    ],
+  },
+  // Guild Librarians
+  F513: { crisis: [{ says: "The player holding this card must attach it to a card in the Court.", holder: (g, seat) => g.stack.push({ t: "shelf", seat }) }] },
+  // Claims of Nobility
+  F1602: { crisis: [{ says: "The player holding this card must take the Claim Fief action.", holder: (g, seat) => g.stack.push({ t: "fief", seat }) }] },
+  // Monopolies
+  F319: {
+    kit: {
+      crisis: [
+        {
+          says: ["Return the Monopoly with the fewest resources to the supply.", "The player with initiative breaks ties."],
+          holder(g, seat) {
+            const held = RESOURCES.flatMap((_, i) => (g.monopolies[i] !== null && g.monopolies[i] !== undefined ? [i] : []));
+            const low = Math.min(...held.map((i) => g.supply[RESOURCES[i]]));
+            const tied = held.filter((i) => g.supply[RESOURCES[i]] === low);
+            if (tied.length === 1) g.monopolies[tied[0]] = null;
+            else if (tied.length) g.stack.push({ t: "unmonopoly", seat, tied });
+          },
+        },
+      ],
     },
   },
   // Parade Fleets
@@ -184,7 +224,7 @@ export const FATE_RULES: Record<string, Rule> = {
         g.placed(k, seat);
       },
     },
-    kit: { prelude: null },
+    kit: { prelude: null, crisis: [{ says: "Bury any Guild card you hold.", holder: (g, seat) => g.stack.push({ t: "rogue", seat }) }] },
   }),
   // The Young Light, The Prodigal One and The Prophet
   ...copies(["F816", "F818", "F825"], {

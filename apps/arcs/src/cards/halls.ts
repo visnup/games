@@ -114,6 +114,20 @@ export const HALLS_RULES: Record<string, Rule> = {
       },
     ],
   },
+  // Council Inquisitor
+  CO03: { crisis: [{ says: "Take 1 Favor from a Regent's supply.", holder: (g, seat) => g.stack.push({ t: "tribute", seat }) }] },
+  // Spies
+  SP03: {
+    kit: {
+      crisis: [
+        {
+          says: "Players steal Guild cards (unless Protected) with spies, returning them.",
+          // Secret War exposes them instead
+          holder: (g, seat) => g.spies && !g.court.some(({ card }) => card.id === "SP05" || card.id === "SP06") && g.stack.push({ t: "heist", seat }),
+        },
+      ],
+    },
+  },
   // Violent Rhetoric
   BO05: {
     crisis: [{ says: "The player with initiative must declare Warlord or Tyrant.", does: (g) => g.stack.push({ t: "declare", seat: g.initiative, ambitions: ["warlord", "tyrant"], must: true }) }],

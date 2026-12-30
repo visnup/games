@@ -634,6 +634,16 @@ export const GOLEMS = ["Warrior", "Protector", "Seeker", "Harvester"];
 export const hidden = (g: { awake: boolean; system: number | null }) => !g.awake && g.system !== null;
 /** Guild cards' new actions, which Guild Overseers limits. */
 const GUILD_ACTIONS = ["manufacture", "synthesize", "pressgang", "execute", "abduct", "trade", "bargain", "revolt", "recover", "spy", "manipulate", "pacify", "resettle", "spawn", "harvest", "assemble", "seed"];
+/**
+ * The order held cards' and Laws' Crises resolve in, before the Court's. A card this doesn't name comes last, in turn order.
+ * The order shows in play: Merchant League's discards change which Monopoly has the fewest, and the steps after that are choices by different players.
+ */
+const CRISES: (string | string[])[] = ["F302", "F503", "F513", "F319", ROGUES, "CO03", "SP03", "F1602"];
+/** Where `id` comes in `order`, or past its end. */
+const rank = (order: (string | string[])[], id: string) => {
+  const i = order.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
+  return i < 0 ? order.length : i;
+};
 /** The order cards answer a declared ambition in. Each queues a step, and the last one queued goes first. Guildmasters keep their holder's order. A card this doesn't name comes last. */
 const DECLARED: (string | string[])[] = ["RA04", "RA21", "F617", "F214", "F202", "F302", ["F417", "F418", "F419", "F420", "F421"], "F504", "F802"];
 /** The resources an ambition counts, for the Partisan. */
@@ -7549,12 +7559,8 @@ export class Campaign extends Game {
       this.stack.push({ t: "stipend", seat });
     }
     if (this.doctrine && (this.turn?.seat ?? seat) === seat && this.played.some((x) => x.seat === seat && x.card.faithful) && this.ideals.filter(Boolean).length < IDEALS) this.ideals[BOXES.indexOf(a)] ??= this.doctrine;
-    const rank = (id: string) => {
-      const i = DECLARED.findIndex((x) => x === id || (typeof x !== "string" && x.includes(id)));
-      return i < 0 ? DECLARED.length : i;
-    };
     const cards = [...this.records(seat)].filter(([, rule]) => rule.declared);
-    for (const [, rule] of cards.sort(([x], [y]) => rank(x) - rank(y))) rule.declared!.does(this, seat, a);
+    for (const [, rule] of cards.sort(([x], [y]) => rank(DECLARED, x) - rank(DECLARED, y))) rule.declared!.does(this, seat, a);
     if (plot) this.stack.push({ t: "plot", seat, box: a });
   }
   passInitiative(chose: boolean) {
@@ -7796,7 +7802,7 @@ export class Campaign extends Game {
     const attached = this.attachments.findIndex((x) => x.card === card);
     if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
     const steps = this.print(card.id)?.crisis;
-    for (const step of steps ?? []) "goes" in step ? this.send(card, step.goes) : step.does(this, card);
+    for (const step of steps ?? []) "goes" in step ? this.send(card, step.goes) : "does" in step && step.does(this, card);
   }
 
   /** Blight Crises: each fresh Blight deals 3 hits and each damaged one 1, to Imperial ships first, then to every player's Loyal ships. */
@@ -9091,31 +9097,13 @@ export class Campaign extends Game {
     const seats = [...order, ...order.toReversed()];
     this.stack = this.stack.map((t) => (t.t === "settle" ? { t: "settle", seat: seats.shift()! } : t));
   }
-  /** Fate cards' Crises. Merchant League discards its resources. */
+  /** The Crises of the cards in play areas and of the Laws, as the steps they queue, first to last. */
   fateCrises(): Task[] {
-    for (const r of this.league.splice(0)) this.expend(r);
-    // Golem Hearth
-    if (this.hearth() >= 0) for (const g of this.golems) if (g.seat !== null) g.awake = true;
-    const librarian = this.players.findIndex((p) => this.has(p.seat, "F513"));
-    const out: Task[] = librarian < 0 ? [] : [{ t: "shelf", seat: librarian }];
-    // Campaign Kit One's Monopolies: the Monopoly with the fewest resources returns to the supply
-    if (this.kit && this.laws.includes("F319")) {
-      const held = RESOURCES.flatMap((_, i) => (this.monopolies[i] !== null && this.monopolies[i] !== undefined ? [i] : []));
-      const low = Math.min(...held.map((i) => this.supply[RESOURCES[i]]));
-      const tied = held.filter((i) => this.supply[RESOURCES[i]] === low);
-      if (tied.length === 1) this.monopolies[tied[0]] = null;
-      else if (tied.length) out.push({ t: "unmonopoly", seat: this.initiative, tied });
-    }
-    // Campaign Kit One's Rogue Admirals: each holder buries a Guild card, in turn order
-    if (this.kit) for (const seat of this.order()) for (const c of this.players[seat].guild) if (ROGUES.includes(c.id)) out.push({ t: "rogue", seat });
-    // Council Inquisitor
-    for (const seat of this.order()) if (this.has(seat, "CO03")) out.push({ t: "tribute", seat });
-    // Spies, unless Secret War exposes them instead
-    if (this.spies && !this.court.some(({ card }) => card.id === "SP05" || card.id === "SP06")) out.push({ t: "heist", seat: this.initiative });
-    // Claims of Nobility
-    const claimant = this.players.findIndex((_, seat) => this.knows(seat, "F1602"));
-    if (claimant >= 0) out.push({ t: "fief", seat: claimant });
-    return out;
+    const at = this.stack.length;
+    const held = this.order().flatMap((seat) => [...this.players[seat].lore, ...this.players[seat].guild.map((c) => c.id)].map((id): [string, number] => [id, seat]));
+    for (const id of this.laws) held.push([id, this.initiative]);
+    for (const [id, seat] of held.sort(([x], [y]) => rank(CRISES, x) - rank(CRISES, y))) for (const step of this.print(id)?.crisis ?? []) if ("holder" in step) step.holder(this, seat);
+    return this.stack.splice(at);
   }
   /** What the Edict cards numbered `no` do now. */
   edict(no: number): Task[] {

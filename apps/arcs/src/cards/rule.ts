@@ -52,8 +52,8 @@ export type Goes = "bury" | "discard" | "shuffle" | "scrap" | "conspire" | "tuck
 type Quote = { says: string | string[] };
 /** A step of a When Secured, for `seat`, who had `loyal` agents on the card. */
 export type Secured = Quote & ({ does(g: Campaign, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
-/** A step of a Crisis. */
-export type Crisis = Quote & ({ does(g: Campaign, card: Court): unknown } | { goes: Goes });
+/** A step of a Crisis: `does` for a card in the Court, `holder` for a card in a play area. A Law's holder is the player with initiative. */
+export type Crisis = Quote & ({ does(g: Campaign, card: Court): unknown } | { goes: Goes } | { holder(g: Campaign, seat: number): unknown });
 /** Something a card's holder cannot do: declare `a`, or tax their Loyal cities in `s`. */
 export type Cannot = Quote & ({ declare(g: Campaign, seat: number, a: Ambition): boolean } | { tax(g: Campaign, seat: number, s: number): boolean });
 /** A Guild card's Prelude action. */
@@ -95,7 +95,7 @@ type Print = {
   moot?: Quote & { if(g: Campaign): boolean };
   /** When Secured, a step at a time. */
   secured?: Secured[];
-  /** Crisis, while the card is in the Court, a step at a time. */
+  /** Crisis, a step at a time. */
   crisis?: Crisis[];
   /** While in the Court. */
   court?: Sitting;
