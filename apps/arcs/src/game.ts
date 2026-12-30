@@ -1012,6 +1012,19 @@ export class Game {
     const built = this.uncovered(p);
     return built >= 5 ? 5 : built >= 4 ? 2 : 0;
   }
+  /** Repairs `owner`'s ships in `s`. */
+  mend(s: number, owner: number) {
+    [this.fresh[s][owner], this.damaged[s][owner]] = [this.ships(s, owner), 0];
+  }
+  /** Damages `k` of `owner`'s fresh ships in `s`: all of them, unless `k` says. */
+  maim(s: number, owner: number, k = this.fresh[s][owner]) {
+    [this.fresh[s][owner], this.damaged[s][owner]] = [this.fresh[s][owner] - k, this.damaged[s][owner] + k];
+  }
+  /** Destroys `owner`'s damaged ships in `s`. */
+  scrap(s: number, owner: number) {
+    this.perish(owner, this.damaged[s][owner]);
+    this.damaged[s][owner] = 0;
+  }
   ships(s: number, seat: number) {
     return this.fresh[s][seat] + this.damaged[s][seat];
   }
@@ -3081,8 +3094,7 @@ export class Game {
       case "KC04": {
         this.drop(seat, card);
         const s = t.system!;
-        this.fresh[s][seat] += this.damaged[s][seat];
-        this.damaged[s][seat] = 0;
+        this.mend(s, seat);
         return;
       }
       case "KC09":
@@ -3364,8 +3376,7 @@ export class Game {
         const p = this.players[t.seat];
         const ports = this.berths(t.seat);
         for (const s of ports) {
-          this.fresh[s][t.seat] += this.damaged[s][t.seat];
-          this.damaged[s][t.seat] = 0;
+          this.mend(s, t.seat);
         }
         const yards = ports.flatMap((s) => Array<number>(this.idle(t.seat, s, [])).fill(s));
         if (p.ships && p.ships < yards.length) this.stack.push({ t: "landing", seat: t.seat, systems: yards, built: true });

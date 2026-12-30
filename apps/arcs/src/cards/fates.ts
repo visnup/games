@@ -144,8 +144,8 @@ export const FATE_RULES: Record<string, Rule> = {
         g.fresh.map((x) => x[g.E]),
       );
       for (let s = 0; s < g.fresh.length; s++) {
-        g.perish(g.E, g.damaged[s][g.E]);
-        [g.fresh[s][g.E], g.damaged[s][g.E]] = [0, g.fresh[s][g.E]];
+        g.scrap(s, g.E);
+        g.maim(s, g.E);
       }
       g.ditch(g.leave(card));
     },
@@ -191,9 +191,8 @@ export const FATE_RULES: Record<string, Rule> = {
   ...copies(["F1307", "F1308", "F1309"], {
     secured(g, seat, card) {
       g.players.forEach((q, o) => {
-        const t = q.trophies[g.B];
-        if (o === seat) q.power += 2 * t[SHIP];
-        else [g.blight, t[SHIP]] = [g.blight + t[SHIP], 0];
+        if (o === seat) q.power += 2 * q.trophies[g.B][SHIP];
+        else while (q.trophies[g.B][SHIP]) g.relinquish(o, g.B, SHIP);
       });
       g.ditch(card);
     },

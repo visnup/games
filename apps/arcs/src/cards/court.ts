@@ -20,8 +20,7 @@ export const COURT_RULES: Record<string, Rule> = {
         );
       for (let s = 0; s < g.fresh.length; s++)
         for (let o = 0; o <= g.E; o++) {
-          g.perish(o, g.damaged[s][o]);
-          g.damaged[s][o] = 0;
+          g.scrap(s, o);
         }
       g.bury(g.leave(card));
     },
@@ -159,7 +158,7 @@ export const COURT_RULES: Record<string, Rule> = {
         g.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[g.B] : 0)),
       );
       const before = g.damaged.map((x) => x[g.B]);
-      for (let s = c * 4; s < c * 4 + 4; s++) [g.fresh[s][g.B], g.damaged[s][g.B]] = [g.ships(s, g.B), 0];
+      for (let s = c * 4; s < c * 4 + 4; s++) g.mend(s, g.B);
       for (let s = g.rolled.symbol; s < SYSTEMS; s += 4) if (!g.fresh[s][g.B] && !g.damaged[s][g.B]) g.infest(s, 1, true);
       g.report(
         `${card.id} places ${g.B}'s damaged ships`,

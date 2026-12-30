@@ -1968,8 +1968,7 @@ export class Campaign extends Game {
       if (!TYPE[s] || !types.has(TYPE[s]!)) continue;
       for (let o = 0; o <= this.E; o++) {
         if (o === spare) continue;
-        this.perish(o, this.damaged[s][o]);
-        this.damaged[s][o] = 0;
+        this.scrap(s, o);
       }
       this.blight += this.damaged[s][this.B];
       this.damaged[s][this.B] = 0;
@@ -7212,8 +7211,7 @@ export class Campaign extends Game {
       this.ceasefire(seat, c.system, revolted);
       for (const o of revolted) {
         this.harm(c.system, o, seat);
-        this.perish(o, this.damaged[c.system][o]);
-        this.damaged[c.system][o] = 0;
+        this.scrap(c.system, o);
       }
       return;
     }
@@ -7826,10 +7824,9 @@ export class Campaign extends Game {
           );
     if (golem === 0)
       for (let s = 0; s < this.fresh.length; s++) {
-        this.perish(seat, this.damaged[s][seat]);
-        this.damaged[s][seat] = 0;
+        this.scrap(s, seat);
       }
-    if (golem === 1) for (let s = 0; s < this.fresh.length; s++) for (let o = 0; o <= this.n; o++) if (o !== seat) [this.fresh[s][o], this.damaged[s][o]] = [this.ships(s, o), 0];
+    if (golem === 1) for (let s = 0; s < this.fresh.length; s++) for (let o = 0; o <= this.n; o++) if (o !== seat) this.mend(s, o);
     if (golem === 2) {
       const gate = this.passages.includes(this.rolled.cluster * 4) ? TWISTED : this.rolled.cluster * 4;
       const f = this.flagship[seat];
@@ -7880,11 +7877,11 @@ export class Campaign extends Game {
             for (let o = 0; o < this.n; o++) {
               const f = this.aboard(s, o);
               if (!this.buildings[s].some((b) => b?.owner === o && b.kind === "starport") && !(f && [...f.upgrades, ...f.armor].some((x) => x?.kind === "starport"))) continue;
-              if (o === seat) [this.fresh[s][o], this.damaged[s][o]] = [this.ships(s, o), 0];
+              if (o === seat) this.mend(s, o);
               else {
                 // the Twisted Passage: only a Crisis harms Rivals there
                 const k = s === TWISTED ? 0 : this.loose(s, o);
-                [this.fresh[s][o], this.damaged[s][o]] = [this.fresh[s][o] - k, this.damaged[s][o] + k];
+                this.maim(s, o, k);
               }
             }
           return;
@@ -8441,7 +8438,7 @@ export class Campaign extends Game {
         });
     });
     for (let s = 0; s < SYSTEMS; s++) {
-      [this.fresh[s][this.B], this.damaged[s][this.B]] = [this.ships(s, this.B), 0];
+      this.mend(s, this.B);
       for (let seat = 0; seat <= n; seat++) {
         this.restore(seat, SHIP, this.damaged[s][seat]);
         this.damaged[s][seat] = 0;

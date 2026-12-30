@@ -1,6 +1,6 @@
 // Changes of hands go through the methods that carry their triggers. Each list names the methods that may write directly.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
@@ -14,6 +14,7 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
     /\bthis\.((well|arsenal|sympathy)(\+\+|--| [+-]= )|(hoard|vault)\.(push|splice\((?!0\))))/,
     ["vacate", "auto:imperial", "apply:flip", "apply:stow", "apply:freeze", "apply:stash", "apply:demand"],
   ],
+  ["a field picked by name", /\bthis\[[^\]]+\](\+\+|--| [+-]?= |\.push|\.splice)/, ["put", "clear", "vacate", "breach"]],
   ["the supply", /supply(\[.+?\]|\.\w+)(\+\+| \+= )/, ["restock"]],
   ["the Court discard pile", /courtDiscard(\.push|\.unshift| = \[)/, ["ditch", "constructor"]],
   ["the bottom of the Court deck", /courtDeck(\.push| = (?!shuffle))/, ["bury", "issue", "intermission", "clone"]],
@@ -22,13 +23,14 @@ const WRITERS: [what: string, write: RegExp, methods: string[]][] = [
 
 test("only these methods write what has triggers", () => {
   const found: string[] = [];
-  for (const file of ["game.ts", "campaign.ts"]) {
+  for (const file of ["game.ts", "campaign.ts", ...readdirSync(new URL("cards", import.meta.url)).flatMap((f) => (f.endsWith(".test.ts") ? [] : [`cards/${f}`]))]) {
     let method = "",
       kind = "";
     readFileSync(new URL(file, import.meta.url), "utf8")
       .split("\n")
       .forEach((line, i) => {
         method = /^  (?:static )?(\w+)(?:<\w+>)?\(/.exec(line)?.[1] ?? method;
+        if (file.startsWith("cards/")) method = "a record";
         if (/^  \w/.test(line)) kind = "";
         kind = /^\s+case "(\w+)"/.exec(line)?.[1] ?? kind;
         const at = kind ? `${method}:${kind}` : method;
