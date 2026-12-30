@@ -24,6 +24,13 @@ function start(options: { kit?: boolean; halls?: boolean } = {}) {
   }
   return g;
 }
+/** Card `id`'s Crisis, as if it were in the Court. */
+function crisis(g: Campaign, id: string) {
+  const c = card(id);
+  g.court.push({ card: c, agents: g.players.map(() => 0) });
+  g.crisis(c);
+  if (g.court.at(-1)!.card === c) g.court.pop();
+}
 /** Runs the engine to its next choice. */
 const run = (g: Campaign) => g.decision();
 const ids = (g: Campaign, seat: number) => g.players[seat].guild.map((c) => c.id);
@@ -190,7 +197,7 @@ test('"All" resources reaches the Hoard and the Well', () => {
   g.well = 1;
   g.players[0].slots[0] = "weapon";
   g.golems = [{ kind: 3, system: null, awake: true, seat: 0, slot: 1 } as never];
-  g.unstable(3);
+  crisis(g, "F508");
   assert.deepEqual([g.hoard, g.well, g.players[0].slots[0]], [[], 0, null]);
 });
 
@@ -263,7 +270,7 @@ test("destroyed ships go to The Dead Live, on the Twisted Passage too", () => {
   g.damaged[TWISTED][0] = 2;
   const { ships } = g.players[0];
   g.golems = [{ kind: 0, system: null, awake: true, seat: 0, slot: 1 } as never];
-  g.unstable(0);
+  crisis(g, "F511");
   assert.deepEqual([g.damaged[TWISTED][0], g.dead[0], g.players[0].ships], [0, 2, ships]);
 });
 
@@ -533,6 +540,28 @@ test("F508 Unstable Harvester leaves the Court as soon as the Harvester is out o
   assert.equal(g.court[i].agents[1], 0);
   assert.notEqual(g.court[i].card.id, "F508");
   assert.deepEqual([g.scrapped.at(-1)!.id, g.players[1].agents], ["F508", agents + 1]);
+});
+
+test("An Unstable card takes its Golem off the map, and its Crisis does nothing with the Golem there", () => {
+  // F511: "Flip the Warrior to Awake and take it. Discard this card." Its Crisis names "the player with the Warrior".
+  const g = start();
+  g.golems = [{ kind: 0, system: 4, seat: null, slot: null, awake: false }] as typeof g.golems;
+  g.damaged[4][1] = 2;
+  g.court[1] = { card: card("F511"), agents: [0, 0, 0] };
+  g.crisis(card("F511"));
+  assert.equal(g.damaged[4][1], 2);
+  g.secured(1, card("F511"), 1);
+  assert.deepEqual([g.golems[0].seat, g.golems[0].system, g.golems[0].awake, g.courtDiscard.at(-1)!.id], [1, null, true, "F511"]);
+});
+
+test("F508 Unstable Harvester discards a resource waiting for a slot", () => {
+  // "The player with the Harvester discards all of their resources."
+  const g = start();
+  g.golems = [{ kind: 3, system: null, awake: true, seat: 0, slot: 1 }] as typeof g.golems;
+  g.players[0].extra = ["fuel"];
+  const { fuel } = g.supply;
+  crisis(g, "F508");
+  assert.deepEqual([g.players[0].extra, g.supply.fuel], [[], fuel + 1]);
 });
 
 test("F2204 The Dead Live: ships on Blight Hunger go fresh to the Twisted Passage after scoring", () => {

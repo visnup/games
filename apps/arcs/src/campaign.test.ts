@@ -39,6 +39,13 @@ function start(...fates: string[]) {
   g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   return g;
 }
+/** Card `id`'s Crisis, as if it were in the Court. */
+function crisis(g: Campaign, id: string) {
+  const card = CAMPAIGN_CARDS.get(id)!;
+  g.court.push({ card, agents: g.players.map(() => 0) });
+  g.crisis(card);
+  if (g.court.at(-1)!.card === card) g.court.pop();
+}
 /** Seat 0 wins a declared Tycoon. */
 function tycoon(g: Campaign) {
   g.markers[0].box = "tycoon";
@@ -706,6 +713,35 @@ test("Plot to Kidnap attaches The Prophet", () => {
   g.court[1] = { card: plot, agents: [0, 0, 0] };
   g.crisis(plot);
   assert.deepEqual([g.has(1, "F825"), g.attachments.at(-1)], [false, { under: plot, card: FATE_CARDS.F825 }]);
+});
+
+test("Plot to Kidnap attaches The Young Light from the card play area", () => {
+  // F817 FAQ: "It *does* work if the card is in the card play area."
+  const g = start();
+  g.unions.push({ seat: 1, card: FATE_CARDS.F816, target: 0 });
+  const plot = CAMPAIGN_CARDS.get("F817")!;
+  g.court[1] = { card: plot, agents: [0, 0, 0] };
+  g.crisis(plot);
+  assert.deepEqual([g.unions, g.attachments.at(-1)], [[], { under: plot, card: FATE_CARDS.F816 }]);
+});
+
+test("Passage Storms destroys a damaged building in the Twisted Passage, and damages a fresh one", () => {
+  // F2206: "Hit each piece in the Twisted Passage." RULINGS.md: "Nobody takes Trophies."
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  g.buildings[TWISTED] = [
+    { owner: 1, kind: "city", damaged: true },
+    { owner: 2, kind: "starport", damaged: false },
+  ];
+  g.players[1].cities--;
+  g.players[2].starports--;
+  const [cities, trophies] = [g.players[1].cities, JSON.stringify(g.players.map((p) => p.trophies))];
+  g.court[0] = { card: FATE_CARDS.F2206, agents: [0, 0, 0] };
+  g.crisis(FATE_CARDS.F2206);
+  assert.deepEqual([g.buildings[TWISTED].filter(Boolean), g.players[1].cities], [[{ owner: 2, kind: "starport", damaged: true }], cities + 1]);
+  assert.equal(JSON.stringify(g.players.map((p) => p.trophies)), trophies);
 });
 
 test("Act III setup turns the Doctrine to the Ideal with more markers whoever holds it", () => {
@@ -1690,12 +1726,12 @@ test("Caretaker's Resolution and Act II: a completed objective takes the map's G
   // Unstable Warrior and Seeker
   g.damaged[1][0] = 2;
   p.ships -= 2;
-  g.unstable(0);
+  crisis(g, "F511");
   assert.equal(g.damaged[1][0], 0);
   g.rolled = { symbol: 2, edict: false, cluster: 3 };
   const there = g.fresh.reduce((k, x, s) => k + (s % 4 === 2 ? x[0] : 0), 0);
   const gate = g.fresh[12][0];
-  g.unstable(2);
+  crisis(g, "F509");
   assert.equal(g.fresh[12][0], gate + there);
   census(g);
   // Librarians

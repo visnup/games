@@ -2284,6 +2284,19 @@ test("RA08 When Secured: Loyal ships at Loyal starports are repaired, Rivals' at
   assert.deepEqual([g.fresh[a][0], g.damaged[b][1], g.fresh[b][g.E], g.courtDeck.at(-1)!.id], [2, 2, 1, "RA08"]);
 });
 
+test("RA08 When Secured counts a starport on a Flagship, as an Upgrade or as Armor", () => {
+  // RULINGS.md: "When Starport Strikes is secured, damaged starports count, and so does a starport on a Flagship." (rule 20.6.1)
+  const [a, b] = [PLANET("fuel"), PLANET("weapon")];
+  const g = radical();
+  const slots = (...xs: ("starport" | null)[]) => Array.from({ length: 6 }, (_, i) => (xs[i] ? { kind: xs[i], damaged: false } : null));
+  g.flagship[0] = { system: a, upgrades: slots("starport"), armor: slots() } as (typeof g.flagship)[number];
+  g.flagship[1] = { system: b, upgrades: slots(null), armor: slots("starport") } as (typeof g.flagship)[number];
+  [g.fresh[a][0], g.damaged[a][0]] = [1, 2];
+  g.fresh[b][1] = 3;
+  g.secured(0, card("RA08"), 0);
+  assert.deepEqual([g.damaged[a][0], g.damaged[b][1]], [0, 2]);
+});
+
 test("RA06: a completed objective repairs Cadres and picks a Vox card, a failed one destroys damaged Cadres, and a new Fate scraps the rest", () => {
   const g = radical(1, ["fuel", PLANET("fuel"), 2], ["material", PLANET("material")]);
   g.objective[0] = 0;
