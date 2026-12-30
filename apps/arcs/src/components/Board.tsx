@@ -443,12 +443,18 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   // a pick's ships fly while it waits to show, and the board follows as they land
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
+  /** Whether pick `k` shows together with the rearrange after it. Yours don't: you rearrange once you've seen what you took. */
+  const joined = (k: number) => {
+    const [p, q] = [picks[k], picks[k + 1]];
+    return k + 1 < end && q.choice.kind === "arrange" && p.seat === q.seat && !p.roll && (p.seat !== seat || saved._id === "test");
+  };
   const advance = (p: Pick) => {
+    const n = at + (joined(at) ? 2 : 1);
     setStepped(
       calm
         ? null
         : {
-            n: at + 1,
+            n,
             from: dealt(p, seat),
             hand: handNow(),
             before: replayed.game,
@@ -459,11 +465,12 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
             pace: speed === "slow" && (p.seat !== seat || saved._id === "test") ? DRAWN : 1,
           },
     );
-    setShown(at + 1);
+    setShown(n);
   };
   const stepOn = useEffectEvent(advance);
   // a roll already took its time
-  const news = speed === "slow" && at && !picks[at - 1].roll ? picks[at - 1].lines.filter((l) => say(l, who)).length : 0;
+  const latest = picks.slice(Math.max(0, at - (at > 1 && joined(at - 2) ? 2 : 1)), at);
+  const news = speed === "slow" ? latest.flatMap((p) => (p.roll ? [] : p.lines)).filter((l) => say(l, who)).length : 0;
   const hold = Math.min(LINES, news * LINE);
   const own = pending?.seat === seat && saved._id !== "test";
   const flight = useMemo((): Flight | null => {
@@ -487,7 +494,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const unseize = useMemo(() => unseized(replayed.game, replayed.decision), [replayed]);
   const early = caught && decision?.seat === seat && seizing !== n ? unseize : null;
   const game = past ?? early?.game ?? replayed.game;
-  const last = viewing !== null ? picks[viewing] : at ? picks[at - 1] : null;
+  const last = viewing !== null ? picks[viewing] : (latest[0] ?? null);
   const decide = useMutation(api.games.decide);
   const drop = useMutation(api.games.drop);
   const nudge = useMutation(api.games.nudge);

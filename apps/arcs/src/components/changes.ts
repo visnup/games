@@ -47,12 +47,12 @@ export const bankOf = (r: Resource) => `supply ${r}`;
 
 export type Crossing = { from: string; to: string; piece: { agent: number } | { resource: Resource } | { card: Player["guild"][number] } };
 
-/** What `seat`'s pick carried across the page: an agent to the Court, a card to its new owner, a resource to a slot, resources that were spent, and rearranged ones. */
+/** What `seat`'s pick carried across the page: an agent to the Court, a card to its new owner, a resource to a slot, resources that were spent, and rearranged ones. `after` may be past the rearrange that followed. */
 export function crossing(before: Game, after: Game, seat: number, c: Choice): Crossing[] {
-  if (c.kind === "arrange") return arranging(before.players[seat].slots, after.players[seat].slots, seat);
-  const gained = gain(before, after, seat, c);
+  const slid = arranging(before.players[seat].slots, after.players[seat].slots, seat);
+  const gained = gain(before, after, seat, c, slid);
   const paid = spending(before, after);
-  return [...(gained ? [gained] : []), ...(paid.length > MOST ? [] : paid)];
+  return [...(gained ? [gained] : []), ...slid, ...(paid.length > MOST ? [] : paid)];
 }
 
 function arranging(was: Player["slots"], is: Player["slots"], seat: number): Crossing[] {
@@ -84,7 +84,7 @@ function spending(before: Game, after: Game): Crossing[] {
   return out;
 }
 
-function gain(before: Game, after: Game, seat: number, c: Choice): Crossing | null {
+function gain(before: Game, after: Game, seat: number, c: Choice, slid: Crossing[]): Crossing | null {
   if (c.kind === "influence") {
     const [a, b] = [before.court[c.card], after.court[c.card]];
     return a && a.card.id === b?.card.id && b.agents[seat] > a.agents[seat] ? { from: supplyOf(seat), to: agentsOn(b.card.id, seat), piece: { agent: seat } } : null;
@@ -96,7 +96,7 @@ function gain(before: Game, after: Game, seat: number, c: Choice): Crossing | nu
     return card ? { from: (c.kind === "take" ? guildAt : courtAt)(card.id), to: guildAt(card.id), piece: { card } } : null;
   }
   if (c.kind === "tax" || c.kind === "steal") {
-    const slot = q.slots.findIndex((r, i) => r && !p.slots[i]);
+    const slot = q.slots.findIndex((r, i) => r && r !== p.slots[i] && !slid.some((x) => x.to === resourceAt(seat, i)));
     return slot < 0 ? null : { from: c.kind === "tax" ? slotAt(c.system, c.slot) : resourceAt(c.from, c.slot), to: resourceAt(seat, slot), piece: { resource: q.slots[slot]! } };
   }
   return null;
