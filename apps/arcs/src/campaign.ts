@@ -2968,44 +2968,17 @@ export class Campaign extends Game {
         };
         keep(out, start, lawful);
         // Imperial Authority
-        if (this.knows(seat, "F102"))
-          for (let s = 0; s < this.fresh.length; s++)
-            if (this.fresh[s][this.E])
-              this.buildings[s].forEach((b, slot) => {
-                if (b?.kind !== "city" || this.tapped(seat, s, slot)) return;
-                if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
-                if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
-                else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
-              });
+        if (this.knows(seat, "F102")) for (let s = 0; s < this.fresh.length; s++) if (this.fresh[s][this.E]) this.buildings[s].forEach((_, slot) => this.taxing(seat, s, slot, out, start));
         // Commonwealth Membership
-        if (this.members[seat])
-          for (let s = 0; s < SYSTEMS; s++)
-            if (TYPE[s] && !this.fresh[s][this.E])
-              this.buildings[s].forEach((b, slot) => {
-                if (b?.kind !== "city" || b.owner !== this.F || this.tapped(seat, s, slot)) return;
-                if (!out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) out.push({ kind: "tax", system: s, slot });
-              });
+        if (this.members[seat]) for (let s = 0; s < SYSTEMS; s++) if (TYPE[s] && !this.fresh[s][this.E]) this.buildings[s].forEach((b, slot) => b?.owner === this.F && this.taxing(seat, s, slot, out, start));
         offer(a, "F1612", "F1306");
         // Pirate Smugglers
         if (this.has(p.seat, "F1205"))
-          for (let s = 0; s < this.fresh.length; s++)
-            if (this.ships(s, seat))
-              this.buildings[s].forEach((b, slot) => {
-                if (b?.kind !== "city" || b.owner === seat || b.owner >= this.n || this.tapped(seat, s, slot)) return;
-                if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
-                if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
-                else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
-              });
+          for (let s = 0; s < this.fresh.length; s++) if (this.ships(s, seat)) this.buildings[s].forEach((b, slot) => b && b.owner !== seat && b.owner < this.n && this.taxing(seat, s, slot, out, start));
         offer(a, "F1004");
         // Control Array
         const every = (gate: number) => {
-          for (let s = gate; s < gate + 4; s++)
-            this.buildings[s].forEach((b, slot) => {
-              if (b?.kind !== "city" || this.tapped(seat, s, slot)) return;
-              if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
-              if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
-              else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
-            });
+          for (let s = gate; s < gate + 4; s++) this.buildings[s].forEach((_, slot) => this.taxing(seat, s, slot, out, start));
         };
         for (const f of [flag, this.judge(seat) >= 0 ? this.flagship[this.judge(seat)] : null]) if (f?.upgrades[CONTROL] && isGate(f.system) && f.system < SYSTEMS) every(f.system);
         // a Lord taxes any city in their Fief
@@ -3150,6 +3123,13 @@ export class Campaign extends Game {
     return out;
   }
 
+  /** Adds taxing the city in `s`'s `slot`, once for each type a gate's city gives. Adds nothing if `out` lists it from `start` on, or if `seat` taxed it this turn. */
+  taxing(seat: number, s: number, slot: number, out: Choice[], start: number) {
+    if (this.buildings[s][slot]?.kind !== "city" || this.tapped(seat, s, slot)) return;
+    if (out.some((c, i) => i >= start && c.kind === "tax" && c.system === s && c.slot === slot)) return;
+    if (TYPE[s] || !this.gateTypes(s).length) out.push({ kind: "tax", system: s, slot });
+    else for (const as of this.gateTypes(s)) out.push({ kind: "tax", system: s, slot, as });
+  }
   /** Whether the `imperial` ships in `s` join an attack on `defender`: none, all, or which against another Regent (the FAQ on Rogue Admirals). */
   escorts(s: number, imperial: number, defender: number, on: boolean): (boolean | [fresh: number, damaged: number])[] {
     if (!imperial || defender === this.E) return [false];
