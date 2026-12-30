@@ -1438,9 +1438,10 @@ export class Campaign extends Game {
     else this.on(s, seat).splice(slot - s.at, 1);
     return r;
   }
-  /** The Pirate may place what they steal on the Hoard. */
+  /** A card that holds what its holder steals takes it. */
   stolen(seat: number, r: Resource) {
-    if (this.knows(seat, "F1202")) this.stack.push({ t: "stow", seat, r, to: "hoard" });
+    const s = STORES.find((s) => s.id && s.steals && this.wields(seat, s.id));
+    if (s) this.stack.push({ t: "stow", seat, r, to: s.in as "hoard" });
     else this.hold(seat, r);
   }
   /** The Lord of cluster `c`'s Fief: the player whose city has its Seat. */

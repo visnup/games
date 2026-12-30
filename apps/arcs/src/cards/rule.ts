@@ -30,6 +30,8 @@ export type Store = {
   frozen?(g: Campaign, seat: number): boolean;
   /** The types its holder may place here as they get them, any number of them. */
   takes?: readonly Resource[];
+  /** Whether its holder may place here what they steal. */
+  steals?: true;
   /** The keys a raid pays for one, and the Favors that force one in a Summit. Without it, no raid reaches the store. */
   keys?: number;
   /** Whether an `r` here adds to what its holder has for ambition `a`. */

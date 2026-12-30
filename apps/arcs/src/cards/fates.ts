@@ -78,6 +78,7 @@ export const FATE_RULES: Record<string, Rule> = {
     store: {
       says: ["You may place resources you steal here.", "Their raid cost is key key each.", "(You can spend them and add them to ambitions. Remember, you can raid Free buildings!)"],
       at: HOARD,
+      steals: true,
       keys: 2,
       in: "hoard",
       counts: TYPED,
