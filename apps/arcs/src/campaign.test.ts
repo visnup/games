@@ -522,7 +522,7 @@ test("Passage Storms: When Drawn, the player with initiative attaches it to a Co
   const [k, next] = [g.court.length, g.courtDeck[1]];
   g.stack = [];
   g.refill(k);
-  assert.deepEqual([g.court.length, g.court[k].card, g.attachments.at(-1)!.card.id, g.stack], [k + 1, next, "F2206", [{ t: "storms", seat: g.initiative }]]);
+  assert.deepEqual([g.court.length, g.court[k].card, g.attachments.at(-1)!.card.id, g.stack], [k + 1, next, "F2206", [{ t: "storms", seat: g.initiative, cause: "F2206" }]]);
   const options = g.options(g.stack[0])!;
   assert.ok(options.length === k + 1 - g.attachments.filter((x) => x.card.id !== "F2206").length && options.every((c) => c.kind === "shelf"));
   g.apply({ kind: "shelf", card: 0 });

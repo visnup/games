@@ -269,7 +269,7 @@ export interface Policy {
 export const randomPolicy: Policy = { choose: (g, d) => Math.floor(g.rng() * d.options.length) };
 
 /** Work still to do, innermost last. Each either asks its seat for a choice or runs on its own. */
-export type Task =
+export type Task = { /** The card or leader whose words opened this. */ cause?: string } & (
   | CampaignTask
   | { t: "chapter" }
   | { t: "mulligan"; seat: number }
@@ -410,7 +410,8 @@ export type Task =
   | { t: "initiative"; seat: number }
   | { t: "struggle" }
   | { t: "endRound" }
-  | { t: "endChapter" };
+  | { t: "endChapter" }
+);
 
 export type Turn = {
   seat: number;
@@ -1460,6 +1461,17 @@ export class Game {
       if (ransacked && this.battle) (this.battle.kept ??= []).push(card.id);
       return;
     }
+    this.because(card.id, () => this.vox(seat, card));
+  }
+  /** Runs `f`, and marks the tasks it adds as `cause`'s. */
+  because(cause: string | undefined, f: () => void) {
+    const had = new Set(this.stack);
+    f();
+    if (cause) for (const t of this.stack) if (!had.has(t)) t.cause ??= cause;
+  }
+  /** A Vox card's When Secured. */
+  vox(seat: number, card: Court) {
+    const p = this.players[seat];
     switch (card.id) {
       case "BC26":
         this.stack.push({ t: "uprising", seat });
@@ -3768,10 +3780,8 @@ export class Game {
       case "cluster": {
         const { seat } = t as { seat: number };
         this.stack.pop();
-        return this.land(
-          seat,
-          [0, 1, 2, 3].flatMap((k) => this.spot(c.cluster * 4 + k) ?? []),
-        );
+        const systems = [0, 1, 2, 3].flatMap((k) => this.spot(c.cluster * 4 + k) ?? []);
+        return this.because(t.cause, () => this.land(seat, systems));
       }
       case "land": {
         const landing = t as Extract<Task, { t: "landing" }>;
@@ -3796,7 +3806,7 @@ export class Game {
         const b = this.buildings[c.system][c.slot]!;
         this.raze(c.system, c.slot);
         this.restore(b.owner, CITY);
-        this.stack.push({ t: "initiative", seat });
+        this.stack.push({ t: "initiative", seat, cause: t.cause });
         return;
       }
       case "initiative": {
@@ -3849,14 +3859,15 @@ export class Game {
       turn.pips--;
       // Tactical and Charismatic, after
       const pair = PAIRS[this.players[turn.seat].leader!];
-      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]], bare: true });
+      if (pair && c.kind === pair[1] && copyOrPivot(turn.mode)) this.stack.push({ t: "extra", seat: turn.seat, allowed: [pair[0]], bare: true, cause: this.players[turn.seat].leader! });
       // Efficient
       if (turn.mode === "copy" && !turn.doubled && this.players[turn.seat].leader === "LEAD21") {
         turn.doubled = true;
-        this.stack.push({ t: "extra", seat: turn.seat, allowed: this.allowed(turn), like: c });
+        this.stack.push({ t: "extra", seat: turn.seat, allowed: this.allowed(turn), like: c, cause: "LEAD21" });
       }
       // Influential
-      if ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) && this.players[turn.seat].leader === "LEAD12") this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"], bare: true });
+      if ((c.kind === "influence" || c.kind === "shift") && copyOrPivot(turn.mode) && this.players[turn.seat].leader === "LEAD12")
+        this.stack.push({ t: "extra", seat: turn.seat, allowed: ["influence"], bare: true, cause: "LEAD12" });
     }
     this.act(turn.seat, c, pip);
   }

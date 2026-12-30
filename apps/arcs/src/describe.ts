@@ -24,7 +24,7 @@ import {
 } from "./campaign.ts";
 import { type Card, FAITHFUL, label, SUITS } from "./cards.ts";
 import { courtName } from "./court.ts";
-import { ALL_FATES, CAMPAIGN_CARDS, COUNCIL, dealtIn, FATE_CARDS, LIAISONS } from "./fates.ts";
+import { ALL_FATES, CAMPAIGN_CARDS, COUNCIL, dealtIn, LIAISONS } from "./fates.ts";
 import KIT from "./kit.json" with { type: "json" };
 import NAMES from "./names.json" with { type: "json" };
 import { type Choice, CRATES, type Face, type Game, keysOf, RAID, SHIP, TARGET, type Target, type Task, TROPHIES } from "./game.ts";
@@ -145,7 +145,7 @@ export const cardTitle = (id: string) => [...LEADERS, ...VAULTS_LEADERS, ...ZEAL
 
 /** A Court card's name by id, from wherever it is in `g`. */
 export const named = (g: Game, id: string) =>
-  faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? FATE_CARDS[id]?.name ?? cardTitle(id);
+  faithTitle(id) ?? [...g.court.map((c) => c.card), ...g.players.flatMap((p) => p.guild)].find((c) => c.id === id)?.name ?? courtName(id) ?? CAMPAIGN_CARDS.get(id)?.name ?? cardTitle(id);
 
 /** A Trophy of kind `k` taken from seat `of`. The Blight's are Blight. */
 const trophy = (g: Game, k: number, of: number, who: (s: number) => string) =>
@@ -382,6 +382,16 @@ function words(g: Game, who: (s: number) => string): Words | undefined {
   const t = g.stack.at(-1);
   const ask = t && (STOPS[t.t] as Ask<Task["t"]> | undefined);
   return typeof ask === "function" ? ask(t as never, g, who) : ask;
+}
+
+/** The abilities that give another action. */
+const ANOTHER: Record<string, string> = { LEAD06: "Tactical", LEAD07: "Charismatic", LEAD12: "Influential", LEAD21: "Efficient" };
+/** What opened the current decision, unless its title says so. */
+export function cause(g: Game, who: (s: number) => string) {
+  const id = g.stack.at(-1)?.cause;
+  if (!id) return null;
+  const name = ANOTHER[id] ?? courtTitle(g, { id, name: named(g, id) });
+  return asks(g, who)?.includes(name) ? null : { id, name };
 }
 
 type Split = RegExp | [RegExp, row: string, button: string];

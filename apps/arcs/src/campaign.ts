@@ -5222,7 +5222,7 @@ export class Campaign extends Game {
       }
       case "vox":
         this.stack.pop();
-        return this.crisis(t.card);
+        return this.because(t.card.id, () => this.crisis(t.card));
       case "edicts": {
         const { at = 0, rolled } = t;
         this.stack.pop();
@@ -5538,7 +5538,7 @@ export class Campaign extends Game {
           for (const r of TYPE[c.system] ? [TYPE[c.system]!] : this.gateTypes(c.system)) this.stack.push({ t: "revolt", seat, r, left: this.supply[r] });
           return;
         }
-        if (t.t === "song") this.stack.push({ t: "initiative", seat });
+        if (t.t === "song") this.stack.push({ t: "initiative", seat, cause: t.cause });
         return;
       }
       case "summit": {
@@ -7372,7 +7372,7 @@ export class Campaign extends Game {
       this.refill(i);
       if (!this.court.length) return void this.court.splice(i, 0, this.seated(storms));
       this.attachments.push({ under: this.court[Math.min(i, this.court.length - 1)].card, card: storms });
-      this.stack.push({ t: "storms", seat: this.initiative });
+      this.stack.push({ t: "storms", seat: this.initiative, cause: "F2206" });
       return;
     } else super.refill(i);
     // Feudal Courts: a Vassal's secure leaves the Court token on the refilled card
@@ -7683,7 +7683,7 @@ export class Campaign extends Game {
         if (agents.some(Boolean)) scatter = { t: "scatter", seat, agents: agents.slice() };
         agents.fill(0);
       } else if (attached.kind === "lore") this.learn(seat, attached);
-      else if (attached.kind === "vox") this.secured(seat, attached, 0);
+      else if (attached.kind === "vox") this.because(attached.id, () => this.secured(seat, attached, 0));
       else {
         p.guild.push(attached);
         if (as === "trophies" && this.battle) (this.battle.kept ??= []).push(attached.id);
@@ -7724,7 +7724,7 @@ export class Campaign extends Game {
     }
     if (card.kind === "faithful") return this.draw(seat, card);
     if (card.kind === "lore") return this.learn(seat, card);
-    this.secured(seat, card, agents[seat]);
+    this.because(card.id, () => this.secured(seat, card, agents[seat]));
   }
   /** `seat` secured Guild card `card`, and may have had Council Insiders then. */
   hired(seat: number, card: Court, insiders: boolean) {
