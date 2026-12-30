@@ -642,7 +642,7 @@ function Battle({
               setCounts(DICE.map(([, f], k) => Math.min(counts[k], Math.max(...options.filter((o) => o.c.defender === d).map((o) => f(o.c))))));
             }}
           >
-            {who(d)}
+            {d < game.players.length ? who(d) : capitalize(who(d))}
           </button>
         ))}
       </div>

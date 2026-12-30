@@ -392,7 +392,7 @@ type Split = RegExp | [RegExp, row: string, button: string];
  */
 const ROWS: { [K in Choice["kind"]]?: Split } = {
   abduct: /^(Capture agents from) (.*)$/,
-  agenda: /^(Declare .* with marker) (.*)$/,
+  agenda: /^(Declare .* for) (.*)$/,
   angered: /^(Unleash the Blight on) (.*)$/,
   annex: /^(Annex .* at) (.*)$/,
   anoint: [/^(?:(Take their agent from|Return a Favor of) (.*)|(Name) (.*)( the Judge's Chosen))$/, "$1$3$5", "$2$4"],
@@ -1180,7 +1180,7 @@ function campaign(g: Campaign, seat: number, c: Choice, who: (s: number) => stri
     case "feast":
       return `Hold a Feast Day in ${ordinal(c.cluster)}`;
     case "agenda":
-      return `Declare ${c.ambition} with marker ${c.marker + 1}`;
+      return `Declare ${c.ambition} for ${g.markers[c.marker].first}/${g.markers[c.marker].second}`;
     case "anoint":
       if (g.stack.at(-1)?.t === "poach") return "Take their agent from their supply";
       if (["tiebreak", "arms", "leaving", "short"].includes(g.stack.at(-1)?.t ?? "")) return who(c.seat);

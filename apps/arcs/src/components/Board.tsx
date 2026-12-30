@@ -1469,7 +1469,7 @@ function Seats({
               {p.guild.length > 0 && (
                 <div className="mt-1 text-xs opacity-75">
                   {p.guild.map((c, i) => (
-                    <span key={c.id} data-end={guildAt(c.id)}>
+                    <span key={`${c.id} ${p.guild.filter((x, k) => k < i && x.id === c.id).length}`} data-end={guildAt(c.id)}>
                       {i > 0 && ", "}
                       <CourtName name={c.name} suitless={c.spy !== undefined} />
                       {c.spy !== undefined && (
