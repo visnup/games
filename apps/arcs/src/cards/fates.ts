@@ -227,9 +227,23 @@ export const FATE_RULES: Record<string, Rule> = {
     },
   }),
   // Oath of Peace
-  F1502: { cannot: [{ says: "You cannot declare Warlord", declare: (g, seat, a) => a === "warlord" }] },
+  F1502: {
+    cannot: [{ says: "You cannot declare Warlord or gain Power from scoring it.", declare: (g, seat, a) => a === "warlord" }],
+    scored: { says: "You cannot declare Warlord or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "warlord" && (g.players[seat].power = before[seat]) },
+  },
   // Vow of Survival
-  F1802: { cannot: [{ says: "You cannot declare the Tyrant ambition.", declare: (g, seat, a) => a === "tyrant" }] },
+  F1802: {
+    cannot: [{ says: "You cannot declare the Tyrant ambition.", declare: (g, seat, a) => a === "tyrant" }],
+    scored: {
+      says: "In scoring, when you win any ambition, you only gain Power for second place.",
+      does(g, seat, a, place, before) {
+        // a Member's share of the Commonwealth's win stays
+        if (place[seat] !== 1 || (a === g.commonwealth && g.members[seat])) return;
+        const second = g.markers.filter((m) => m.box === a).reduce((x, m) => x + m.second, 0);
+        g.players[seat].power = Math.min(g.players[seat].power, before[seat] + second);
+      },
+    },
+  },
   // Ire of the Keepers
   F1902: {
     cannot: [
@@ -241,9 +255,10 @@ export const FATE_RULES: Record<string, Rule> = {
   F2003: {
     cannot: [
       // with Edenguard, they may declare it in Tycoon's place
-      { says: "You cannot declare Tycoon", declare: (g, seat, a) => a === "tycoon" && !g.laws.includes("F2004") },
+      { says: "You cannot declare Tycoon or gain Power from scoring it.", declare: (g, seat, a) => a === "tycoon" && !g.laws.includes("F2004") },
       { says: "You cannot tax Loyal cities on Material and Fuel planets that you do not control.", tax: (g, seat, s) => (TYPE[s] === "material" || TYPE[s] === "fuel") && !g.controls(s, seat) },
     ],
+    scored: { says: "You cannot declare Tycoon or gain Power from scoring it.", does: (g, seat, a, place, before) => a === "tycoon" && (g.players[seat].power = before[seat]) },
   },
   // Guild Struggle
   F411: {

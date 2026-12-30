@@ -70,6 +70,8 @@ type Print = {
   prelude?: Prelude | null;
   /** When its holder declares an ambition, in box `a`. A Law's holder is every player. */
   declared?: Quote & { does(g: Campaign, seat: number, a: Box): unknown };
+  /** After ambition `a` scores, for its holder: `place` is each seat's place, and `before` each seat's Power before it scored. */
+  scored?: Quote & { does(g: Campaign, seat: number, a: Ambition, place: number[], before: number[]): unknown };
   /** When Drawn, for the Court's slot `i`. */
   drawn?: Quote & { does(g: Campaign, card: Court, i: number): unknown };
   /** "Scrap this if": whether it leaves the Court now. */

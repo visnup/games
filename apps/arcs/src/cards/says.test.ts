@@ -7,7 +7,8 @@ import { plain, words } from "./text.ts";
 /** Each quote in `print`, with the part of the record it's on. */
 export function quotes(print: (typeof RULES)[string]) {
   const out: [part: string, says: string][] = [];
-  for (const part of ["store", "cannot", "prelude", "declared", "drawn", "moot", "secured", "crisis"] as const) for (const x of [print[part] ?? []].flat()) for (const says of [x.says].flat()) out.push([part, says]);
+  for (const part of ["store", "cannot", "prelude", "declared", "scored", "drawn", "moot", "secured", "crisis"] as const)
+    for (const x of [print[part] ?? []].flat()) for (const says of [x.says].flat()) out.push([part, says]);
   return out;
 }
 

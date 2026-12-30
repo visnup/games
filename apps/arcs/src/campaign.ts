@@ -7913,13 +7913,8 @@ export class Campaign extends Game {
     if (a === this.commonwealth) this.share(a, before);
     // the Boss
     this.racket(a, place);
-    // Oath of Peace
-    if (a === "warlord") this.players.forEach((p, seat) => this.knows(seat, "F1502") && (p.power = before[seat]));
-    // Ire of the Tycoons
-    if (a === "tycoon") this.players.forEach((p, seat) => this.knows(seat, "F2003") && (p.power = before[seat]));
-    // Vow of Survival: second place's Power for a win
-    const second = this.markers.filter((m) => m.box === a).reduce((x, m) => x + m.second, 0);
-    this.players.forEach((p, seat) => place[seat] === 1 && this.knows(seat, "F1802") && !(a === this.commonwealth && this.members[seat]) && (p.power = Math.min(p.power, before[seat] + second)));
+    // each changes only its holder's Power, so the order is free
+    for (const { seat } of this.players) for (const [, rule] of this.records(seat)) rule.scored?.does(this, seat, a, place, before);
     this.players.forEach((p, seat) => place[seat] === 1 && this.won(seat, a, p.power - before[seat]));
     // Banners of Hegemony: 2 Power for each Banner in a player's Trophies, placed or not
     if (a === "warlord" && this.laws.includes("F1003")) this.players.forEach((p, seat) => (p.power += 2 * (this.spoils[seat] ?? 0)));
