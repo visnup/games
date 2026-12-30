@@ -161,7 +161,7 @@ export const ROGUES = ["F706", "F707"];
 export const UNSTABLE: readonly Court[] = [
   unstable("F511", "Warrior", "Destroy all damaged Loyal ships of the player with the Warrior."),
   unstable("F510", "Protector", "Repair all ships except those of the player with the Protector."),
-  unstable("F509", "Seeker", "The player with the Seeker moves their Loyal ships from planets of the rolled symbol to the gate in the rolled cluster."),
+  unstable("F509", "Seeker", "The player with the Seeker places their Loyal ships from planets of the rolled symbol onto the gate in the rolled cluster."),
   unstable("F508", "Harvester", "The player with the Harvester discards all of their resources."),
 ];
 const ROGUE = (id: string) =>
@@ -208,7 +208,7 @@ export const REFUGEES: Record<string, Court> = Object.fromEntries(
       ["F1105", "Forgeworld", "material", "Material"],
       ["F1106", "Blazeworld", "fuel", "Fuel"],
       ["F1107", "Deadworld", "weapon", "Weapons"],
-      ["F1108", "Lostworld", "relic", "Relics"],
+      ["F1108", "Lostworld", "relic", "Relic"],
       ["F1109", "Heartworld", "psionic", "Psionic"],
     ] as const
   ).map(([id, world, suit, gains]) => [
@@ -217,7 +217,7 @@ export const REFUGEES: Record<string, Court> = Object.fromEntries(
       id,
       `${world} Refugees`,
       suit,
-      `***Scrap this if you have the Planet Hammer.***\n \n**Resettle (Build):** Build a Free city on a ${suit[0].toUpperCase()}${suit.slice(1)} planet you control. Clear your ${suit[0].toUpperCase()}${suit.slice(1)} Outrage and gain ${gains} up to your number of empty resource slots. Tuck this card under the Breaking Worlds card.`,
+      `***Scrap this if you have the Planet Hammer.***\n \n**Resettle (Build):** Build a Free city on a ${suit[0].toUpperCase()}${suit.slice(1)} planet you control. If you do, clear your ${suit[0].toUpperCase()}${suit.slice(1)} Outrage, gain ${gains} up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.`,
       2,
     ),
   ]),
@@ -503,7 +503,7 @@ export const FATE_CARDS: Record<string, Court> = Object.fromEntries(
       vox(
         id,
         "Feast Day",
-        "***While this is in the Court,*** players cannot **harm** each other in Fiefs.\n \n**Crisis:** Scrap this card and agents on it.\n \n**When Secured:** You may replace 1 Rival city that has a Seat token with a Loyal city. Bury this card.",
+        "***While this is in the Court,*** players cannot **harm** each other in Fiefs.\n \n**Crisis:** Scrap this card and agents on it.\n \n**When Secured:** You may replace 1 Rival city that has a Seat token with a Loyal city, keeping its Seat. Bury this card.",
       ),
     ),
     ...["F1505", "F1506"].map((id) =>

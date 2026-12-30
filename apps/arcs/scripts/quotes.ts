@@ -58,7 +58,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       let rest = plain(text.replace(/^(Type|Act): .*$/gm, ""));
       for (const says of said.sort((a, b) => b.length - a.length)) rest = rest.replaceAll(says, " ");
       const left = rest
-        .replace(/(Crisis|When Secured|When Drawn|While in the Court|Prelude):?/g, " ")
+        .replace(/(Crisis|When Secured|When Revealed|When Drawn|While in the Court|Prelude):?/g, " ")
         .split(/(?<=[.)])\s+/)
         .map((s) => s.trim())
         .filter((s) => /[a-z]{3}/i.test(s));

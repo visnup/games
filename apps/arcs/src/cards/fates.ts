@@ -73,7 +73,7 @@ const teach = (says: string) =>
 const refugees = (id: string, r: Resource, gains: string): Rule => ({
   actions: [
     act({
-      says: `Resettle (Build): Build a Free city on a ${r[0].toUpperCase()}${r.slice(1)} planet you control. Clear your ${r[0].toUpperCase()}${r.slice(1)} Outrage and gain ${gains} up to your number of empty resource slots. Tuck this card under the Breaking Worlds card.`,
+      says: `Resettle (Build): Build a Free city on a ${r[0].toUpperCase()}${r.slice(1)} planet you control. If you do, clear your ${r[0].toUpperCase()}${r.slice(1)} Outrage, gain ${gains} up to your number of empty resource slots, and tuck this card under the Breaking Worlds card.`,
       as: "build",
       kind: "resettle",
       offers(g, seat, out) {
@@ -99,7 +99,7 @@ export const FATE_RULES: Record<string, Rule> = {
   F1105: refugees("F1105", "material", "Material"),
   F1106: refugees("F1106", "fuel", "Fuel"),
   F1107: refugees("F1107", "weapon", "Weapons"),
-  F1108: refugees("F1108", "relic", "Relics"),
+  F1108: refugees("F1108", "relic", "Relic"),
   F1109: refugees("F1109", "psionic", "Psionic"),
   // Well of Empathy
   F1403: { store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED } },
@@ -891,7 +891,7 @@ export const FATE_RULES: Record<string, Rule> = {
         },
       },
     ],
-    secured: [{ says: "You may replace 1 Rival city that has a Seat token with a Loyal city.", does: (g, seat) => g.stack.push({ t: "feast", seat }) }, BURY],
+    secured: [{ says: "You may replace 1 Rival city that has a Seat token with a Loyal city, keeping its Seat.", does: (g, seat) => g.stack.push({ t: "feast", seat }) }, BURY],
     court: { says: "While this is in the Court, players cannot harm each other in Fiefs.", calm: (g, s) => !!g.seats[cluster(s)] },
   }),
   // Blight Purge
@@ -1029,7 +1029,7 @@ export const FATE_RULES: Record<string, Rule> = {
     moot: { says: "Scrap this if the Seeker is not in play.", if: gone(2) },
     crisis: [
       {
-        says: "The player with the Seeker moves their Loyal ships from planets of the rolled symbol to the gate in the rolled cluster.",
+        says: "The player with the Seeker places their Loyal ships from planets of the rolled symbol onto the gate in the rolled cluster.",
         does(g, card) {
           const seat = g.golemed(2);
           if (seat === null) return;
