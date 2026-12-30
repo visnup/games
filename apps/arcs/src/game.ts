@@ -501,6 +501,53 @@ export type Battle = {
 
 const MAX_STEPS = 100_000;
 
+/** Steps that deal out what an Act or game starts with, which needs no log. */
+const SETUP = new Set<string>(["fill", "fateSetup"]);
+type Holdings = ReturnType<Game["holdings"]>;
+const tally = (xs: string[]) => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
+/** The log lines for what changed between `a` and `b`. Seat `free` is the Free States. */
+function changes(a: Holdings, b: Holdings, free: number): string[] {
+  const out: string[] = [];
+  b.players.forEach((q, seat) => {
+    const p = a.players[seat];
+    const lines: Record<string, string[]> = { loses: [], gains: [] };
+    const add = (d: number, what: string) => d && lines[d < 0 ? "loses" : "gains"].push(what);
+    add(q.power - p.power, `${Math.abs(q.power - p.power)} Power`);
+    for (const key of ["resources", "cards"] as const) {
+      const [was, now] = [tally(p[key]), tally(q[key])];
+      for (const x of new Set([...was.keys(), ...now.keys()])) {
+        const d = (now.get(x) ?? 0) - (was.get(x) ?? 0);
+        add(d, key === "cards" ? x : `${Math.abs(d)} ${x}`);
+      }
+    }
+    for (const [verb, what] of Object.entries(lines)) if (what.length) out.push(`${seat} ${verb} ${what.join(", ")}`);
+  });
+  b.buildings.forEach((now, s) => {
+    const [was, is] = [a.buildings[s], now].map((bs) => bs.filter((x) => x !== null));
+    for (const kind of ["city", "starport"] as const) {
+      const count = (bs: Building[], owner: number, damaged?: true) => bs.filter((x) => x.kind === kind && x.owner === owner && (!damaged || x.damaged)).length;
+      let freed = count(is, free) - count(was, free);
+      for (const owner of new Set([...was, ...is].map((x) => x.owner))) {
+        const [d, hurt] = [count(is, owner) - count(was, owner), count(is, owner, true) - count(was, owner, true)];
+        if (owner === free) continue;
+        if (d < 0) out.push(freed-- > 0 ? `${owner}'s ${kind} at ${name(s)} is freed` : `${owner} loses a ${kind} at ${name(s)}`);
+        else if (d > 0) out.push(`${owner} gains a ${kind} at ${name(s)}`);
+        else if (hurt) out.push(`${owner}'s ${kind} at ${name(s)} is ${hurt > 0 ? "damaged" : "repaired"}`);
+      }
+    }
+  });
+  for (let owner = 0; owner < b.fresh[0].length; owner++) {
+    const at: Record<string, string[]> = {};
+    b.fresh.forEach((x, s) => {
+      const hurt = b.damaged[s][owner] - (a.damaged[s]?.[owner] ?? 0);
+      const d = x[owner] - (a.fresh[s]?.[owner] ?? 0) + hurt;
+      if (d || hurt) (at[d < 0 ? "loses ships" : d > 0 ? "gains ships" : hurt > 0 ? "has ships damaged" : "has ships repaired"] ??= []).push(`${Math.abs(d || hurt)} at ${name(s)}`);
+    });
+    for (const [verb, where] of Object.entries(at)) out.push(`${owner} ${verb}: ${where.join(", ")}`);
+  }
+  return out;
+}
+
 /** Whether a constructor runs for `clone`, which needs only the class fields. */
 export let copying = false;
 
@@ -3098,12 +3145,29 @@ export class Game {
       this.surface();
       const t = this.stack.at(-1)!;
       const options = this.options(t);
-      if (options === null) this.auto(t);
+      if (options === null) this.unpicked(t, () => this.auto(t));
       // with an empty hand, Farseers and Mind Managers still show the Rival's
-      else if (options.length === 1 && !(t.t === "farseers" && t.of !== undefined) && (t.t as string) !== "manage") this.apply(options[0]);
+      else if (options.length === 1 && !(t.t === "farseers" && t.of !== undefined) && (t.t as string) !== "manage") this.unpicked(t, () => this.apply(options[0]));
       else return { seat: seatOf(t, this), options };
     }
     return null;
+  }
+
+  /** Runs a step nobody picked. If it changes what someone has without a word, the log says how. */
+  unpicked(t: Task, run: () => void) {
+    const { log } = this;
+    if (!log || SETUP.has(t.t)) return run();
+    let said = false;
+    this.log = (line) => ((said = true), log(line));
+    const before = this.holdings();
+    run();
+    this.log = log;
+    if (!said) changes(before, this.holdings(), this.n + 2).forEach((line) => log(line));
+  }
+  /** What `unpicked` compares: everything here is public. */
+  holdings() {
+    const { players, buildings, fresh, damaged } = this;
+    return structuredClone({ players: players.map((p) => ({ power: p.power, resources: [...p.slots.filter((r) => r !== null), ...p.extra], cards: p.guild.map((c) => c.id) })), buildings, fresh, damaged });
   }
 
   /** Plays the game out, or from the next decision after making `choice`. */

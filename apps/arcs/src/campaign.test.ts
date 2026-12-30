@@ -6488,6 +6488,36 @@ test("a Crisis that changes the map says what it did", () => {
   assert.match(looms[1], /^Blight Looms places damaged Blight: 1 at 1 \w+, 1 at 3 /);
 });
 
+test("a step nobody picked says what it changed", () => {
+  const who = (s: number) => ["Red", "Teal", "Gold", "the Empire", "the Blight", "the Free States"][s];
+  const said = (set: (g: Campaign) => void) => {
+    const g = start();
+    g.buildings.forEach((bs) => bs.forEach((b, i) => b?.owner === 0 && b.kind === "city" && (bs[i] = null)));
+    g.buildings[5] = [{ owner: 0, kind: "city", damaged: false }, null];
+    g.players[0].slots = ["fuel", null, null, null, null, null];
+    g.govern = ["escalation", "war", "peace"];
+    g.stack = [{ t: "act", seat: 0 }];
+    set(g);
+    const lines: string[] = [];
+    g.log = (line) => lines.push(line);
+    g.decision();
+    return lines.flatMap((l) => say(l, who) ?? []);
+  };
+  // Song of Freedom's Crisis, with one city to free
+  assert.deepEqual(
+    said((g) => g.stack.push({ t: "anthem", seat: 0 })),
+    [`Red's city at 2 ${TYPE[5]} is freed`],
+  );
+  assert.deepEqual(
+    said((g) => g.stack.push({ t: "demand", seat: 1, from: 0 })),
+    ["Red loses 1 fuel"],
+  );
+  assert.deepEqual(
+    said((g) => g.stack.push({ t: "vox", seat: 0, card: CAMPAIGN_CARDS.get("F1307")! }) && (g.players[1].trophies[g.B][SHIP] = 2) && g.court.push({ card: CAMPAIGN_CARDS.get("F1307")!, agents: [0, 0, 0] })),
+    ["Teal gains 4 Power"],
+  );
+});
+
 test("the log counts ships repaired and agents captured", () => {
   const who = (s: number) => ["Red", "Teal", "Gold"][s];
   assert.equal(say("1 repairs 2 ships at 1.1", who), "Teal repairs 2 ships at 1 weapon");
