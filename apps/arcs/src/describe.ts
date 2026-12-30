@@ -4,7 +4,7 @@ import {
   BANNER,
   BUNKER,
   CADRE,
-  type Campaign,
+  Campaign,
   CELLS,
   type Deal,
   type Flagship,
@@ -567,6 +567,30 @@ const ROWS: { [K in Choice["kind"]]?: Split } = {
   worship: /^(Give up my city at) (.*)$/,
 };
 
+const INTERESTS: Record<string, Resource> = { BC02: "material", BC09: "fuel" };
+
+/** What an Interest can bring `seat`: `got` from the supply, `stolen` once that runs out, and what Rivals' cards keep safe. */
+export function interest(g: Game, seat: number, card: string) {
+  const r = INTERESTS[card];
+  if (!r) return null;
+  const open = new Set(g.options({ t: "rob", seat, what: r, n: 1, optional: false })?.map((c) => (c.kind === "steal" ? c.from : -1)));
+  const held = (s: number) => g.purse(s, r) + g.crated(s, r) + (g instanceof Campaign ? g.iced(s, r) + (g.first === s ? g.trust.filter((x) => x === r).length : 0) : 0);
+  const rivals = g.players.filter((p) => p.seat !== seat && held(p.seat));
+  const most = g.capacity(seat, r);
+  const got = Math.min(most, g.supply[r]);
+  const stolen = Math.min(
+    most - got,
+    rivals.reduce((k, p) => k + (open.has(p.seat) ? held(p.seat) : 0), 0),
+  );
+  const safe = rivals.filter((p) => !open.has(p.seat)).map((p) => ({ seat: p.seat, k: held(p.seat), card: named(g, g.guarded(p.seat) ? "BC22" : "L21") }));
+  return { r, got, stolen, safe, scarce: got + stolen < most };
+}
+/** Whether an Interest's count brings no more than a smaller one. */
+export function surplus(g: Game, seat: number, c: Choice) {
+  const most = c.kind === "prelude" && interest(g, seat, c.card);
+  return !!most && c.count! > Math.max(1, most.got + most.stolen);
+}
+
 /** Whether an option spends a resource or discards a card for nothing. */
 export const wasted = (c: Choice) => (c.kind === "spend" || c.kind === "prelude") && !!c.empty;
 
@@ -771,9 +795,13 @@ export function describe(g: Game, seat: number, c: Choice, who = (s: number) => 
       if (c.card === "L25") return `Spend ${captive(c.target!, c.slot === SHIP, whom)} to secure`;
       const by = (x: Game["played"][number]) => (x.up || x.seat === seat ? cardName(x.card) : `${who(x.seat)}'s face-down card`);
       const target = c.target === undefined ? null : LIAISONS.some((x) => x.id === c.card) ? `on ${courtTitle(g, g.court[c.target].card)}` : `by ${by(g.played[c.target])}`;
+      const most = interest(g, seat, c.card);
+      const count = most ? Math.min(c.count!, Math.max(1, most.got + most.stolen)) : c.count;
       const what = [
         c.system !== undefined && `at ${at(c.system)}`,
-        c.count !== undefined && (c.fuel === undefined ? `×${c.count}` : `for ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}`),
+        most && count! > most.got && most.stolen
+          ? `×${count}, stealing ${count! - most.got}`
+          : count !== undefined && (c.fuel === undefined ? `×${count}` : `for ${[c.count && `${c.count} material`, c.fuel && `${c.fuel} fuel`].filter(Boolean).join(" and ")}`),
         target,
       ]
         .filter(Boolean)

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MANDATE } from "./cards.ts";
-import { describe } from "./describe.ts";
+import { describe, interest, surplus } from "./describe.ts";
 import { AGENT, type Choice, Game, mulberry32 } from "./game.ts";
 import { blank, card, city, dice, fleet, give, ids, leads, learns, prelude, s, turn, settle } from "./test.ts";
 
@@ -424,4 +424,31 @@ test("LEAD12 Connected: with an empty Court deck there is no card for Pragmatic 
   g.politics = "pragmatic";
   g.courtDeck = [];
   assert.equal(g.options({ t: "connected", seat: 0 }), null);
+});
+
+test("an Interest's counts stop at what the supply and unguarded Rivals have", () => {
+  const g = blank(3);
+  give(g, 0, "BC09");
+  give(g, 1, "BC22");
+  g.players[1].slots = ["fuel", "fuel", null, null, null, null];
+  g.players[2].slots = ["fuel", null, null, null, null, null];
+  g.supply.fuel = 2;
+  g.players[0].cities = 0;
+  const uses = (count: number): Choice => ({ kind: "prelude", card: "BC09", count });
+  const who = (k: number) => `seat ${k}`;
+  assert.deepEqual(interest(g, 0, "BC09"), { r: "fuel", got: 2, stolen: 1, safe: [{ seat: 1, k: 2, card: "Sworn Guardians" }], scarce: true });
+  assert.deepEqual(
+    [2, 3, 4].map((k) => surplus(g, 0, uses(k))),
+    [false, false, true],
+  );
+  assert.deepEqual(
+    [2, 3, 6].map((k) => describe(g, 0, uses(k), who)),
+    ["Use Shipping Interest ×2", "Use Shipping Interest ×3, stealing 1", "Use Shipping Interest ×3, stealing 1"],
+  );
+  g.supply.fuel = 0;
+  g.players[2].slots[0] = null;
+  assert.deepEqual(
+    [1, 2].map((k) => surplus(g, 0, uses(k))),
+    [false, true],
+  );
 });

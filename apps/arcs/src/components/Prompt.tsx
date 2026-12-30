@@ -1,6 +1,6 @@
 import { byHand } from "../cards.ts";
 import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
-import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, place, row, starts, wasted } from "../describe.ts";
+import { asks, capitalize, cardName, cardTitle, describe, FATE_NAMES, interest, place, row, starts, surplus, wasted } from "../describe.ts";
 import { objective, title } from "./goals.ts";
 import { type Choice, type Decision, type Game, mulberry32, type Of } from "../game.ts";
 import { Campaign } from "../campaign.ts";
@@ -106,7 +106,7 @@ export function Prompt({
   /** Shows the dice a battle at `at` would roll. */
   lay?: (at: number, dice: Dice) => void;
 }) {
-  const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card));
+  const options = decision.options.map((c, i) => ({ c, i })).filter(({ c }) => !(seizing && c.kind === "seize" && !c.card) && !surplus(game, seat, c));
   const { at, to } = picking;
   const groups = useMemo(() => (chooseAll ? batches(game, decision) : null), [chooseAll, game, decision]);
   const turn = game.turn?.seat === seat ? game.turn : null;
@@ -130,6 +130,22 @@ export function Prompt({
           )}
         </button>
       </li>
+    );
+  };
+  /** Why an Interest's counts stop short of your free slots. */
+  const limits = (c: Choice) => {
+    const most = c.kind === "prelude" && !c.empty && interest(game, seat, c.card);
+    if (!most || !most.scarce) return null;
+    return (
+      <span className="w-full px-2 pb-1 text-xs opacity-75">
+        {most.got ? `Only ${most.got} ${most.r} left in the supply.` : `No ${most.r} left in the supply.`}
+        {most.safe.map((s) => (
+          <Fragment key={s.seat}>
+            {" "}
+            <span style={{ color: tint(game, s.seat) }}>{capitalize(who(s.seat))}</span>&apos;s {s.k} {s.k === 1 ? "is" : "are"} safe with <WithIcons text={s.card} />.
+          </Fragment>
+        ))}
+      </span>
     );
   };
   // each action a row: its words, then a button for each thing to do it to. Lines with nothing to pick come after, and those that end or decline last.
@@ -175,6 +191,7 @@ export function Prompt({
           ) : (
             buttons.map((b) => b.button)
           )}
+          {limits(shared[0].c)}
         </Row>
       );
     };
