@@ -11,14 +11,30 @@ const gone = (kind: number) => (g: Campaign) => !g.golems.some((x) => x.kind ===
 /** The Fate cards' rules, by id. */
 export const FATE_RULES: Record<string, Rule> = {
   // Well of Empathy
-  F1403: { store: { says: "You may hold any number of Psionic here.", at: WELL, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED } },
+  F1403: { store: { says: ["You may hold any number of Psionic here.", "Their raid cost is key key each."], at: WELL, keys: 2, in: "well", of: "psionic", takes: ["psionic"], counts: TYPED } },
   // Pirate Hoard
-  F1202: { store: { says: ["You may place resources you steal here.", "(You can spend them and add them to ambitions. Remember, you can raid Free buildings!)"], at: HOARD, in: "hoard", counts: TYPED } },
+  F1202: {
+    store: {
+      says: ["You may place resources you steal here.", "Their raid cost is key key each.", "(You can spend them and add them to ambitions. Remember, you can raid Free buildings!)"],
+      at: HOARD,
+      keys: 2,
+      in: "hoard",
+      counts: TYPED,
+    },
+  },
   // Merchant League
   F302: { store: { says: "These resources are frozen except for the Transfer Asset action in Summits.", at: LEAGUE, in: "league", frozen: () => true } },
   // Arsenal Keepers
   F1503: {
-    store: { says: ["When you take a Weapon, you may place it here instead.", "Weapons on this card are frozen."], at: ARSENAL, in: "arsenal", of: "weapon", frozen: () => true, takes: ["weapon"] },
+    store: {
+      says: ["When you take a Weapon, you may place it here instead.", "Weapons on this card are frozen.", "Their raid cost is key key each."],
+      at: ARSENAL,
+      keys: 2,
+      in: "arsenal",
+      of: "weapon",
+      frozen: () => true,
+      takes: ["weapon"],
+    },
   },
   // Green Vault: what its holder froze stays with them, thawed, once the card leaves (F2002 FAQ)
   F2002: {

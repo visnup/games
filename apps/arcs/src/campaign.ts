@@ -588,6 +588,8 @@ export { ARSENAL, CELLS, HOARD, LEAGUE, SYMPATHY, TRUST, TWISTED, VAULT, WELL };
 /** A store, and the card it's on. The Trust and the Captives box are on none. */
 type Shelf = Store & { id?: string };
 const CARDED = Object.entries(RULES).flatMap(([id, { store }]): Shelf[] => (store ? [{ id, ...store }] : []));
+/** The stores a raid lists first, in this order, ahead of Vow of Fairness's Trophies and Captives. */
+const RAIDED = [ARSENAL, WELL];
 /** The stores whose slots a choice lists first, in this order. */
 const FIRST = [WELL, SYMPATHY];
 /** Every store, in the order a choice lists their slots. */
@@ -4239,17 +4241,19 @@ export class Campaign extends Game {
           let out = (super.options(t) ?? []).filter((c) => c.kind !== "stop" && !this.honored(b.attacker, c));
           // Sworn Guardians: no resource steals
           const guarded = this.guarded(b.defender);
-          // Arsenal Keepers' Weapons cost 2 keys
-          if (!guarded && this.has(b.defender, "F1503") && this.arsenal && t.keys >= 2 && this.raiders()) out.push({ kind: "steal", from: b.defender, slot: ARSENAL });
-          // Well of Empathy's Psionic cost 2 keys
-          if (!guarded && this.knows(b.defender, "F1403") && this.well && t.keys >= 2 && this.raiders()) out.push({ kind: "steal", from: b.defender, slot: WELL });
+          // a card's resources, one of each type, at its raid cost
+          const shelves = (which: (s: Shelf) => boolean) => {
+            if (guarded || !this.raiders()) return;
+            for (const s of this.kept(b.defender))
+              if (s.keys && s.keys <= t.keys && which(s)) this.on(s, b.defender).forEach((r, i, pile) => pile.indexOf(r) === i && out.push({ kind: "steal", from: b.defender, slot: s.at + i }));
+          };
+          for (const at of RAIDED) shelves((s) => s.at === at);
           // Vow of Fairness: Trophies and Captives cost 1 key each
           if (this.knows(b.defender, "F2402") && t.keys >= 1 && this.raiders()) {
             for (const { owner, k } of this.taken(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "trophy", owner, k });
             for (const { owner, k } of this.jailed(b.defender)) out.push({ kind: "fairness", from: b.defender, what: "captive", owner, k });
           }
-          // the Pirate Hoard's resources cost 2 keys
-          if (!guarded && this.knows(b.defender, "F1202") && t.keys >= 2 && this.raiders()) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && out.push({ kind: "steal", from: b.defender, slot: HOARD + i }));
+          shelves((s) => !RAIDED.includes(s.at));
           // Keeper's Trust on the Arsenal, the Well and the Hoard
           if (this.players[b.defender].lore.length) out = out.filter((c) => !this.honored(b.attacker, c));
           // Pirate Fleet: only resources, 1 for each damaged defending ship
@@ -5045,7 +5049,17 @@ export class Campaign extends Game {
     // Campaign Kit One: forced Cede System and Delegate Authority cost a Favor for each piece
     if (d.a === "cede") return d.forced?.length ?? 1;
     if (d.a === "delegate") return d.forced ?? 1;
-    return d.a === "guild" ? this.players[from].guild[d.card].keys! : d.a === "resource" ? (d.slot < WELL ? RAID[d.slot] : d.slot < SYMPATHY ? 2 : 0) : d.a === "golem" ? this.ransom(d.golem) : 1;
+    return d.a === "guild"
+      ? this.players[from].guild[d.card].keys!
+      : d.a === "resource"
+        ? d.slot < WELL
+          ? RAID[d.slot]
+          : this.ices(shelf(d.slot), from)
+            ? 0
+            : (shelf(d.slot).keys ?? 0)
+        : d.a === "golem"
+          ? this.ransom(d.golem)
+          : 1;
   }
   /** Campaign Kit One's forced Cede System: the ways to replace as many of `from`'s pieces in system `s` as `to`'s supply and `from`'s last ship allow. */
   cedes(from: number, to: number, s: number): Target[][] {
