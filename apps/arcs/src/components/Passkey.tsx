@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { browser, forget, key, random, signedIn } from "../browser.ts";
+import { labeled } from "./account.ts";
 
 const LINK = "bg-transparent p-0 text-inherit underline hover:opacity-100";
 
@@ -39,7 +40,9 @@ export function Passkey({ account, ask = "Saved a game already?" }: { account: F
   const keep = run(async () => {
     const who = key(); // another tab may sign in while the dialog is up
     const { options, challenge } = await create({ key: who });
-    await save({ key: who, challenge, response: await startRegistration({ optionsJSON: options }) });
+    const response = await startRegistration({ optionsJSON: options });
+    labeled(options.user);
+    await save({ key: who, challenge, response });
   });
   const enter = run(async () => {
     const { options, challenge } = await offer({});

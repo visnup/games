@@ -21,6 +21,14 @@ function kept() {
   };
 }
 
+/** Notes the name `user`'s passkey shows, and whether that's new here: browsers tell you about each update, even to the same name. */
+export function labeled({ id, name }: { id: string; name: string }) {
+  const label = `${id} ${name}`;
+  if (localStorage.getItem("passkey") === label) return false;
+  localStorage.setItem("passkey", label);
+  return true;
+}
+
 /**
  * This browser's account: undefined while it loads, null when it has none yet. Its name, speed and
  * seats are copied to `localStorage`, where the board reads them as it first draws.
@@ -47,9 +55,11 @@ export function useAccount() {
   }, [who, account, move]);
   const { id, name, saved } = account ?? {};
   useEffect(() => {
+    if (!id || !saved || typeof PublicKeyCredential === "undefined") return;
+    const user = { id: btoa(id).replace(/=+$/, ""), name: name ?? "Player" };
+    if (!labeled(user)) return;
     // Chrome and Safari update the name a passkey shows. Firefox doesn't have this
-    if (id && saved && typeof PublicKeyCredential !== "undefined")
-      void PublicKeyCredential.signalCurrentUserDetails?.({ rpId: location.hostname, userId: btoa(id).replace(/=+$/, ""), name: name ?? "Player", displayName: "" }).catch(() => {});
+    void PublicKeyCredential.signalCurrentUserDetails?.({ rpId: location.hostname, userId: user.id, name: user.name, displayName: "" }).catch(() => {});
   }, [id, name, saved]);
   return account;
 }

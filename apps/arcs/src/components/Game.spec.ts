@@ -773,6 +773,13 @@ test("a passkey brings your tables and name to another browser, and signing out 
     return { client, ...(await client.send("WebAuthn.addVirtualAuthenticator", { options })) };
   };
   const [da, db] = [await device(a), await device(b)];
+  // Safari and Chrome tell you about each one
+  const labels: string[] = [];
+  await a.exposeFunction("labeled", (name: string) => labels.push(name));
+  await a.addInitScript(() => {
+    const signal = PublicKeyCredential.signalCurrentUserDetails.bind(PublicKeyCredential);
+    PublicKeyCredential.signalCurrentUserDetails = (o) => ((window as unknown as { labeled: (name: string) => void }).labeled(o.name), signal(o));
+  });
   for (const [page, table] of [
     [a, first],
     [b, second],
@@ -791,6 +798,11 @@ test("a passkey brings your tables and name to another browser, and signing out 
   await a.getByPlaceholder("Player").fill("Bea");
   await expect.poll(async () => (await da.client.send("WebAuthn.getCredentials", { authenticatorId: da.authenticatorId })).credentials[0].userName).toBe("Bea");
   await a.goto("/");
+  await expect(a.getByText("saved with your passkey")).toBeVisible();
+  await a.reload();
+  await expect(a.getByText("saved with your passkey")).toBeVisible();
+  expect(labels).not.toContain("Ann");
+  expect(labels.filter((l) => l === "Bea")).toHaveLength(1);
   // as iCloud or a password manager would carry it over
   const { credentials } = await da.client.send("WebAuthn.getCredentials", { authenticatorId: da.authenticatorId });
   await db.client.send("WebAuthn.addCredential", { authenticatorId: db.authenticatorId, credential: credentials[0] });
