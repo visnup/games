@@ -5078,6 +5078,34 @@ test("L03 Sprinter Drives follows a Seeker's Catapult and a Slipstream Drive's",
   }
 });
 
+test("L03 Sprinter Drives follows each of Passage Storms' moves", () => {
+  // F2206 FAQ: "When you secure Passage Storms and take moves, do you reroll the event die?" "No, you only reroll the die when you use the normal movement rule"
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  lift(g, TWISTED, 0);
+  g.players[0].lore.push("L03");
+  g.fresh[TWISTED][0] = 4;
+  g.players[0].ships -= 3;
+  g.flagship[0] = { system: TWISTED, upgrades: Array(6).fill(null), armor: Array(6).fill(null) };
+  g.stack = [{ t: "storm", seat: 0 }];
+  const symbol = g.rolled.symbol;
+  for (const left of [2, 0]) {
+    const c = g.decision()!.options.find((c) => c.kind === "move" && c.from === TWISTED && c.fresh === 2 && !c.damaged && !!c.flagship === !left)! as Of<"move">;
+    g.apply(c);
+    assert.deepEqual([g.stack.at(-1)!.t, g.fresh[TWISTED][0], g.rolled.symbol], ["sprint", left, symbol]);
+    const onward = g.decision()!.options.filter((x) => x.kind === "move");
+    assert.ok(onward.every((x) => x.from === c.to));
+    assert.equal(
+      onward.some((x) => x.flagship),
+      !left,
+    );
+    g.apply(onward[0]);
+    assert.ok(g.stack.every((t) => t.t !== "sprint"));
+  }
+});
+
 test("F115 Navy Reprisal", () => {
   // Terror Strike FAQ: securing "triggers the Crisis itself, which means you are not harming anyone". 13.4: harm is "choosing as defender in battle, damaging, destroying, or hitting"
   const g = start();

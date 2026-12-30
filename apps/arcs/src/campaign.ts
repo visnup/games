@@ -3468,6 +3468,7 @@ export class Campaign extends Game {
     // Breaking Gates & Placing Passages
     const breaking = catapult && seat === this.wraith() && c.from < SYSTEMS && !isGate(c.from) && c.to === c.from - (c.from % 4);
     const used = breaking ? this.launchers(seat, c.from) : [];
+    const storm = this.stack.at(-1)?.t === "storm";
     super.hop(seat, c, catapult, hops, sprint);
     this.moving = 0;
     // they arrive only now: control of a gate counts before the ships move in (FAQ)
@@ -3482,7 +3483,7 @@ export class Campaign extends Game {
     if (riders) this.stack.push({ t: "tag", seat, from: c.from, to: c.to, n: riders });
     if (c.flagship) [this.flagship[seat]!.system, this.rode] = [c.to, true];
     // Passage Storms' moves aren't the movement rule's, so they don't reroll the event die (card FAQ)
-    if (c.from === TWISTED && top?.t !== "storm") this.twirl();
+    if (c.from === TWISTED && !storm) this.twirl();
     if (breaking) {
       this.breach(c.to);
       if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used, ...(this.drive && { owner: this.turn!.drives!.at(-1)! }) });
@@ -5644,11 +5645,10 @@ export class Campaign extends Game {
         this.stack.pop();
         return this.breach(c.system);
       case "move": {
-        if (t.t === "storm") return this.hop(t.seat, c, false, 0);
-        if (t.t !== "golemAct") break;
-        this.stack.pop();
+        if (t.t !== "golemAct" && t.t !== "storm") break;
+        if (t.t === "golemAct") this.stack.pop();
         this.rode = false;
-        return this.hop(t.seat, c, true, 0, this.drives(t.seat, c));
+        return this.hop(t.seat, c, t.t === "golemAct", 0, this.drives(t.seat, c));
       }
       case "salve":
         if (t.t === "drones") this.stack.pop();
