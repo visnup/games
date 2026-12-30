@@ -71,7 +71,7 @@ test("a resource spent for nothing says why", () => {
   prelude(g, 0, "aggression");
   const spend = (as: "fuel" | "relic" | "weapon"): Choice => ({ kind: "spend", slot: 0, as, empty: true });
   g.players[0].outrage = ["fuel"];
-  assert.deepEqual(texts(why(g, 0, spend("fuel"))), ["Your fuel is Outraged."]);
+  assert.deepEqual(texts(why(g, 0, spend("fuel"))), ["fuel is Outraged."]);
   assert.deepEqual(texts(why(g, 0, spend("weapon"))), ["Aggression already lets you battle."]);
   assert.deepEqual(texts(why(g, 0, spend("relic"))), ["A relic needs you to have the most agents on a Court card."]);
 });
