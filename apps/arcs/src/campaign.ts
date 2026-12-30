@@ -3478,13 +3478,13 @@ export class Campaign extends Game {
     }
     const top = this.stack.at(-1);
     if (breaking && ["catapult", "sprint"].includes(top!.t)) this.stack.pop();
+    if (breaking && sprint && c.fresh) this.sprint(seat, [...sprint, [TWISTED, c.fresh]]);
     if (riders) this.stack.push({ t: "tag", seat, from: c.from, to: c.to, n: riders });
     if (c.flagship) [this.flagship[seat]!.system, this.rode] = [c.to, true];
     // Passage Storms' moves aren't the movement rule's, so they don't reroll the event die (card FAQ)
     if (c.from === TWISTED && top?.t !== "storm") this.twirl();
     if (breaking) {
       this.breach(c.to);
-      if (sprint && c.fresh) this.sprint(seat, [...sprint, [TWISTED, c.fresh]]);
       if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used, ...(this.drive && { owner: this.turn!.drives!.at(-1)! }) });
       else if (used.length) this.smash(used[0] === null ? this.turn!.drives!.at(-1)! : seat, c.from, used[0]);
       return;

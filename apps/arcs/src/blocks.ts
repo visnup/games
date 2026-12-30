@@ -172,7 +172,7 @@ export function blocked(g: Game, seat: number, task: Task): Note[] {
 
 const rob = (seat: number, what: Extract<Task, { t: "rob" }>["what"]): Task => ({ t: "rob", seat, what, n: 1, optional: false });
 
-/** Whether discarding `card` steals nothing, and why. The engine offers it whenever a Rival has something. */
+/** Whether discarding `card` steals nothing, and why. Engines until 2026-12-29 offer it whenever a Rival has something. */
 function robbed(g: Game, seat: number, card: string): Note[] | null {
   const what = card === "BC20" ? "any" : CARTELS[card];
   if (!what) return null;

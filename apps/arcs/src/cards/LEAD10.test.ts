@@ -72,7 +72,8 @@ test("LEAD10 Ruthless: a destroyed Rival city ransacks the Court before the tax 
   const held = () => g.players[0].slots.filter((x) => x === r).length;
   assert.equal(held(), 1);
   g.apply(g.decision()!.options.find((c) => c.kind === "tax")!);
-  // the ransack is next, with the first tax's resource already lost
+  // the ransack is next, with the first tax's resource already lost and the second's Captive still to come
+  assert.equal(g.players[0].captives[1], 1);
   assert.ok(g.decision()!.options.every((c) => c.kind === "ransack" || c.kind === "outrage" || c.kind === "stop"));
   assert.equal(held(), 0);
   while (g.stack.some((t) => t.t === "retake")) g.apply(g.decision()!.options.find((c) => c.kind === "outrage" && c.resource === r) ?? g.decision()!.options[0]);

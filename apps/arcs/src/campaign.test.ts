@@ -5034,6 +5034,24 @@ test("L03 Sprinter Drives follows a gate the ships broke", () => {
   assert.equal(g.stack.at(-1)!.t, "act");
 });
 
+test("L03 Sprinter Drives waits for the Witnesses that went through a broken gate", () => {
+  // F1402: "When you Catapult move ships, you may move Witnesses along with them". L03: "Resolve this after all Catapult moves"
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+  g.players[0].lore.push("L03", "F1402");
+  g.buildings[1] = [{ owner: 0, kind: "starport", damaged: false }, null];
+  g.fresh[1][0] = 2;
+  g.witnesses = [1];
+  g.apply({ kind: "move", from: 1, to: 0, fresh: 2, damaged: 0 });
+  assert.ok(g.decision()!.options.some((c) => c.kind === "tag"));
+  g.apply(g.decision()!.options.find((c) => c.kind === "tag" && c.k)!);
+  assert.deepEqual(g.witnesses, [TWISTED]);
+  assert.equal(g.decision() && g.stack.at(-1)!.t, "sprint");
+});
+
 test("L03 Sprinter Drives follows a Seeker's Catapult and a Slipstream Drive's", () => {
   // L03: "When you move fresh Loyal ships but not with Sprinter Drives, you may move any of them one more time"
   for (const how of ["seeker", "slipstream"]) {

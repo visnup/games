@@ -307,8 +307,8 @@ export type Task =
   | { t: "vision"; assault?: number[]; skirmish?: [hits: number, blanks: number]; raid?: number[] }
   | { t: "learned"; seat: number; cards: string[]; keep: number }
   | { t: "ruthless"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build"> }
-  /** Ruthless' action again, once the hit's Outrage and ransack are done. */
-  | { t: "retake"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build"> }
+  /** Ruthless' action again, once the hit's Outrage and ransack are done. `of` is the destroyed Rival city's owner, whom a tax captures from. */
+  | { t: "retake"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build">; of?: number }
   | { t: "mythic"; seat: number; system: number }
   | { t: "resilient"; seat: number }
   | { t: "sensors"; seat: number; system: number; done: number[] }
@@ -3350,12 +3350,12 @@ export class Game {
       this.turn!.ruthless = true;
       const under = this.stack.length;
       const gone = this.wreck(t.seat, c as typeof t.c);
-      if (gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
+      const of = gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal ? gone.owner : undefined;
       // a build needs the starport, which the hit destroyed (the user's ruling)
       if (gone && c.kind === "build") return;
       // a destroyed gate city leaves its place to the next building there
       if (gone && (c.kind === "tax" || c.kind === "nurture") && c.slot >= SLOTS[c.system]) c = { ...c, slot: this.buildings[c.system].length };
-      const again = { t: "retake" as const, seat: t.seat, c: c as typeof t.c };
+      const again = { t: "retake" as const, seat: t.seat, c: c as typeof t.c, ...(of !== undefined && { of }) };
       if (this.stack.length === under) return this.retake(again);
       this.stack.splice(under, 0, again);
       return;
@@ -4335,7 +4335,8 @@ export class Game {
     p.captives[seat]++;
   }
   /** Takes the action again that Ruthless repeats. */
-  retake({ seat, c }: Extract<Task, { t: "retake" }>) {
+  retake({ seat, c, of }: Extract<Task, { t: "retake" }>) {
+    if (of !== undefined) this.capture(seat, of);
     this.act(seat, c, false);
     // the same starport built again
     if (c.kind === "build") this.turn!.built.splice(this.turn!.built.lastIndexOf(c.system), 1);

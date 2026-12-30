@@ -27,6 +27,15 @@ test("a board from before 2026-12-29 keeps which Sycophants asks, and takes Pilg
   assert.deepEqual([(h.stack[0] as { card?: string }).card, h.pilgrims], ["F1702", [TWISTED, 9]]);
 });
 
+test("a board from before 2026-12-29 finishes giving out War's Weapons", () => {
+  const g = new Campaign({ players: 3, rng: mulberry32(1) });
+  [g.supply.weapon, g.trust] = [1, []];
+  g.stack = [{ t: "arms", seat: 0, among: [1, 2] } as never];
+  const h = from(g, {});
+  h.apply({ kind: "anoint", seat: 2 });
+  assert.equal(h.supply.weapon, 0);
+});
+
 for (const [kind, make] of Object.entries(kinds))
   test(`a ${kind} game saved and loaded every 25 picks plays the same`, () => {
     for (let seed = 1; seed <= 12; seed++) {

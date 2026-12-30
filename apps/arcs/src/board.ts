@@ -118,6 +118,8 @@ export function load<G extends Game>(game: G, board: string): G {
   // until 2026-12-29 Breaking Gates left a Pilgrim on the broken gate, and the Twisted Passage is system `SYSTEMS`
   const broken = fields as { passages?: number[]; pilgrims?: number[] };
   if (broken.passages?.length) broken.pilgrims = broken.pilgrims?.map((s) => (broken.passages!.includes(s) ? SYSTEMS : s));
+  // until 2026-12-29 the Weapons War ran short of went out one at a time
+  for (const t of (fields as { stack: { t: string; picked?: number[] }[] }).stack) if (t.t === "arms") t.picked ??= [];
   const lacks = Object.keys(game).filter((k) => !(k in fields) && !MADE.includes(k) && !ADDED.includes(k));
   const extra = Object.keys(fields).filter((k) => !(k in game) && !DROPPED.includes(k));
   if (lacks.length + extra.length) throw new Error(`the board lacks [${lacks}] and this engine lacks [${extra}]: list them in ADDED or DROPPED, or convert them`);
