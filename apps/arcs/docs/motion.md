@@ -4,7 +4,7 @@ How the board shows each play as it happens. The dice have their own (`Dice.tsx`
 
 ## What it's for
 
-Others' plays show one at a time. On Fast, a big one waits 400 ms before it shows. On Slow, it waits 900 ms. Motion should answer "what just happened?" without the log. It must never hide a decision or show something secret.
+Others' plays show one at a time. On Fast, a big one waits 400 ms before it shows. On Slow, it waits 2.4 seconds. Motion should answer "what just happened?" without the log. It must never hide a decision or show something secret.
 
 ## What moves
 
@@ -14,7 +14,7 @@ Others' plays show one at a time. On Fast, a big one waits 400 ms before it show
 - **Pieces cross the page.** An agent goes to its place under its Court card, and the agents there make room. A secured or taken card goes to its new owner. A taxed or stolen resource goes to its slot.
 - **Spent resources wait on the played card.** One spent in the Prelude goes to its player's action card. When the Prelude ends, they all go to the supply. A resource spent or discarded at any other time goes straight there.
 
-Ships move before the board updates. The others move just after, for 350 to 450 ms. On Fast, a small pick waits only 120 ms, so it can cut them short.
+Ships move before the board updates. The others move just after, for 350 to 450 ms. After others' picks on Slow, they take 2.5 times as long (`DRAWN`), and ships fly for up to 1.2 seconds. On Fast, a small pick waits only 120 ms, so it can cut them short.
 
 ## Rules
 

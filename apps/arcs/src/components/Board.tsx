@@ -123,11 +123,13 @@ const STEPS = { ...SPEEDS, slow: 2400 };
 /** On Slow, how long each line that followed from a pick, like a crisis or a round's end, holds the next pick, and the most they hold it, in ms. */
 const LINE = 800;
 const LINES = 8000;
+/** How many times as long the motion after others' picks takes on Slow, and the dice. */
+const DRAWN = 2.5;
 
 /** How long to wait before a pick shows, in ms. Slow gives small ones that change something, like a hit, longer than Fast's third of a step. */
 const showFor = ({ kind, card }: { kind: Choice["kind"]; card?: unknown }, speed: Speed) => {
   const idle = kind === "stop" || kind === "done" || (kind === "seize" && !card);
-  return STEPS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed === "slow" && !idle ? 2 / 3 : 0.3);
+  return STEPS[speed] * (MAJOR.has(kind) && !idle ? 1 : speed !== "slow" ? 0.3 : idle ? 0.4 : 2 / 3);
 };
 
 /** The most decisions a phone reviews on its own at a game's end. More take a click, since they run hot. */
@@ -403,9 +405,17 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const viewing = viewed !== null && picks[viewed] ? viewed : null;
   if (viewing !== viewed) setViewing(null);
   // the last pick that showed by itself: the board before it, and where its card and the map's pieces were
-  const [stepped, setStepped] = useState<{ n: number; from: Dealt; hand: Record<string, number>; before: Game; move: Move | null; spots: Record<string, number[]>; pick: Pick; ends: Record<string, DOMRect> } | null>(
-    null,
-  );
+  const [stepped, setStepped] = useState<{
+    n: number;
+    from: Dealt;
+    hand: Record<string, number>;
+    before: Game;
+    move: Move | null;
+    spots: Record<string, number[]>;
+    pick: Pick;
+    ends: Record<string, DOMRect>;
+    pace: number;
+  } | null>(null);
   // back from the log, its motion doesn't play again
   if (viewing !== null && stepped) setStepped(null);
   // the board waits at the pick before a roll until the dice land
@@ -434,7 +444,21 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const pending = at < end ? picks[at] : undefined;
   const advance = (p: Pick) => {
-    setStepped(calm ? null : { n: at + 1, from: dealt(p, seat), hand: handNow(), before: replayed.game, move: moving(replayed.game, p.seat, p.choice), spots: spotsNow(), pick: p, ends: endsNow() });
+    setStepped(
+      calm
+        ? null
+        : {
+            n: at + 1,
+            from: dealt(p, seat),
+            hand: handNow(),
+            before: replayed.game,
+            move: moving(replayed.game, p.seat, p.choice),
+            spots: spotsNow(),
+            pick: p,
+            ends: endsNow(),
+            pace: speed === "slow" && (p.seat !== seat || saved._id === "test") ? DRAWN : 1,
+          },
+    );
     setShown(at + 1);
   };
   const stepOn = useEffectEvent(advance);
@@ -446,7 +470,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     const move = pending && !calm && moving(replayed.game, pending.seat, pending.choice);
     if (!move) return null;
     const wait = own ? 300 : hold + showFor(pending.choice, speed);
-    const duration = Math.min(wait, 600);
+    const duration = Math.min(wait, speed === "slow" ? 1200 : 600);
     return { ...move, duration, delay: wait - duration };
   }, [pending, calm, own, speed, hold]); // eslint-disable-line react-hooks/exhaustive-deps -- a new replay of the same picks mustn't restart it
   useEffect(() => {
@@ -605,6 +629,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
     pass: seizing === n ? -1 : (mine?.options.findIndex((c) => c.kind === "seize" && !c.card) ?? -1),
     choose,
     dealt: arrived?.from ?? null,
+    pace: arrived?.pace ?? 1,
     aboard: picking.aboard,
     setAboard: (aboard?: Slot) => setPicking({ at: null, to: null, aboard }),
   };
@@ -665,11 +690,11 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
               flight={viewing === null ? flight : null}
               step={arrived?.move ? null : arrived}
             />
-            {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} />}
+            {arrived && <Marks key={at} before={arrived.before} game={replayed.game} move={arrived.move} spots={arrived.spots} pace={arrived.pace} />}
           </Canvas>
         </div>
       </div>
-      {arrived && <Crossings key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} />}
+      {arrived && <Crossings key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} pace={arrived.pace} />}
       {feedback && place && (
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
@@ -837,7 +862,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           center={middle}
           stays={stays}
           landed={landed}
-          pace={speed === "slow" ? 2.5 : 1}
+          pace={speed === "slow" ? DRAWN : 1}
           onDone={() => advance(picks[at])}
         />
       )}
@@ -849,7 +874,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
         >
           <Ambitions game={game} you={seat} />
           {game instanceof Campaign && <Empire game={game} who={who} />}
-          <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} />
+          <Court game={game} decision={mine} choose={choose} were={arrived?.ends ?? null} pace={arrived?.pace ?? 1} />
           {log}
         </div>
         <Sizer spot={spot} column={column} size={boards.size} seat={seat} className="right-full">
@@ -1276,6 +1301,7 @@ function Seats({
   pass,
   choose,
   dealt,
+  pace,
   aboard,
   setAboard,
   take,
@@ -1293,6 +1319,7 @@ function Seats({
   choose: (i: number) => void;
   /** Where the card just played came from. */
   dealt: Dealt;
+  pace: number;
   /** The slot picked on your Flagship board. */
   aboard?: Slot;
   setAboard: (s?: Slot) => void;
@@ -1440,7 +1467,7 @@ function Seats({
                 </div>
               )}
             </section>
-            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} dealt={dealt} />
+            <Played game={game} seat={p.seat} who={who} pass={pass} choose={choose} dealt={dealt} pace={pace} />
           </div>
         ))}
     </div>
@@ -1953,7 +1980,7 @@ const faceup = (cards: CardType[]) => {
 };
 
 /** The card `seat` played this round, beside its board, or inside its right end on a phone. */
-function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: Dealt }) {
+function Played({ game, seat, who, pass, choose, dealt, pace }: { game: Game; seat: number; who: (s: number) => string; pass: number; choose: (i: number) => void; dealt: Dealt; pace: number }) {
   // a seizer's extra face-down card follows its played card
   const [x, ...extra] = game.played.filter((y) => y.seat === seat);
   const face = useRef<HTMLDivElement>(null);
@@ -1961,12 +1988,12 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
     if (!dealt || !face.current || game.played.at(-1) !== x) return;
     if (dealt === "board") {
       // clipped where it starts, so it comes out from under the board
-      face.current.animate({ transform: ["translateX(-50%)", "none"], clipPath: ["inset(0 0 0 50%)", "inset(0)"], opacity: [0, 1] }, { duration: 350, easing: "ease-out" });
+      face.current.animate({ transform: ["translateX(-50%)", "none"], clipPath: ["inset(0 0 0 50%)", "inset(0)"], opacity: [0, 1] }, { duration: 350 * pace, easing: "ease-out" });
       return;
     }
     const to = face.current.getBoundingClientRect();
     const [dx, dy] = [dealt.x + dealt.width / 2 - to.x - to.width / 2, dealt.y + dealt.height / 2 - to.y - to.height / 2].map((v) => v / sized(face.current!));
-    face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350, easing: "ease-out" });
+    face.current.animate({ transform: [`translate(${dx}px, ${dy}px) scale(${dealt.width / to.width})`, "none"] }, { duration: 350 * pace, easing: "ease-out" });
   });
   const here = !!x;
   useLayoutEffect(() => arrive(), [dealt, here]);
@@ -2013,9 +2040,9 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
             </button>
           )}
           {game.turn?.seat === seat && game.turn.spent.length > 0 && (
-            <div className="absolute right-0.5 bottom-1 flex flex-col-reverse">
+            <div className="pointer-events-none absolute inset-y-1 right-0.5 flex flex-col-reverse">
               {game.turn.spent.map((r, i) => (
-                <span key={i} className="-mt-1 flex" data-end={spentAt(i)} data-tip={`Spent ${r}. It leaves when the Prelude ends.`}>
+                <span key={i} className="pointer-events-auto flex min-h-0 items-center" data-end={spentAt(i)} data-tip={`Spent ${r}. It leaves when the Prelude ends.`}>
                   <Resource r={r} className="size-5" />
                 </span>
               ))}
@@ -2400,7 +2427,7 @@ function Empire({ game, who }: { game: Campaign; who: (s: number) => string }) {
   );
 }
 
-function Court({ game, decision, choose, were }: { game: Game; decision: Decision | null; choose: (i: number) => void; were: Record<string, DOMRect> | null }) {
+function Court({ game, decision, choose, were, pace }: { game: Game; decision: Decision | null; choose: (i: number) => void; were: Record<string, DOMRect> | null; pace: number }) {
   const list = useRef<HTMLUListElement>(null);
   // a card's agents make room for a new seat's, or close up
   useLayoutEffect(() => {
@@ -2411,9 +2438,9 @@ function Court({ game, decision, choose, were }: { game: Game; decision: Decisio
       if (!a || !from) continue;
       const [b, to] = [spotOf(e).getBoundingClientRect(), card.getBoundingClientRect()];
       const [dx, dy] = [a.x - from.x - b.x + to.x, a.y - from.bottom - b.y + to.bottom].map((v) => v / sized(e));
-      if (Math.hypot(dx, dy) > 1) e.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration: 350, easing: "ease-in-out" });
+      if (Math.hypot(dx, dy) > 1) e.animate({ transform: [`translate(${dx}px, ${dy}px)`, "none"] }, { duration: 350 * pace, easing: "ease-in-out" });
     }
-  }, [were]);
+  }, [were, pace]);
   const picks = (decision?.options ?? []).flatMap((c, i) => (c.kind === "influence" || (c.kind === "secure" && c.instead === undefined) ? [{ card: c.card, kind: c.kind, i }] : []));
   const extras = [POLITICS.find((x) => x.id === game.politics), FEATURES.find((x) => x.id === game.feature?.id)];
   const row = game.feature?.row ?? [];
@@ -2593,13 +2620,13 @@ const endsNow = () =>
   );
 
 /** The pieces a pick carried across the page. */
-function Crossings({ before, game, pick, ends }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect> }) {
+function Crossings({ before, game, pick, ends, pace }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect>; pace: number }) {
   const [crossed] = useState(() => crossing(before, game, pick.seat, pick.choice));
-  return crossed.map((cross, i) => <Crosses key={i} cross={cross} game={game} ends={ends} />);
+  return crossed.map((cross, i) => <Crosses key={i} cross={cross} game={game} ends={ends} pace={pace} />);
 }
 
 /** A piece crossing the page, over everything else. Its place stays empty until it lands. */
-function Crosses({ cross, game, ends }: { cross: Crossing; game: Game; ends: Record<string, DOMRect> }) {
+function Crosses({ cross, game, ends, pace }: { cross: Crossing; game: Game; ends: Record<string, DOMRect>; pace: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const fly = useEffectEvent(() => {
     const from = ends[cross.from];
@@ -2609,7 +2636,7 @@ function Crosses({ cross, game, ends }: { cross: Crossing; game: Game; ends: Rec
     const own = ref.current.getBoundingClientRect();
     const at = (r: DOMRect, scale: number) => `translate(${r.x + r.width / 2 - own.width / 2}px, ${r.y + r.height / 2 - own.height / 2}px) scale(${scale})`;
     const card = "card" in cross.piece;
-    const timing = { duration: 350, easing: "ease-in-out" };
+    const timing = { duration: 350 * pace, easing: "ease-in-out" };
     const moves = [
       ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : counted(cross.to) ? to.width / own.width : 1)], opacity: [1, 1] }, timing),
     ];

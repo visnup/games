@@ -507,7 +507,7 @@ export function Map({
   /** Ships to fly to their new system, before the game moves them. */
   flight?: Flight | null;
   /** The pick that just showed, unless its ships flew: what it repacks glides. */
-  step?: object | null;
+  step?: { pace: number } | null;
 }) {
   const [flying, setFlying] = useState<Flying | null>(null);
   const inAir = flight && flying?.flight === flight ? flying : null;
@@ -589,7 +589,7 @@ export function Map({
   });
   useLayoutEffect(() => {
     settle();
-    const timeout = setTimeout(() => setShifting(null), SHIFT);
+    const timeout = setTimeout(() => setShifting(null), SHIFT * (step?.pace ?? 1));
     return () => clearTimeout(timeout);
   }, [step]);
   // after settle, which needs the last board's
@@ -950,18 +950,18 @@ export function Map({
         <div key={inAir ? "flight" : "shift"} className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
           {slides((inAir ?? shift!).tokensAt, tokensAt).map(({ system, key, path, art }) =>
             aloft(system) ? (
-              <Glide key={key} path={path} duration={inAir?.flight.duration ?? SHIFT}>
+              <Glide key={key} path={path} duration={inAir?.flight.duration ?? SHIFT * (step?.pace ?? 1)}>
                 {art}
               </Glide>
             ) : null,
           )}
           {(inAir ? routes(inAir, berths, (f) => fleet(game, f, counts)) : shifts(shift!.berths, berths).filter((x) => aloft(x.system))).map(({ ship, path }, i) => (
             <Fragment key={i}>
-              <Glide path={path.map(hull(ship))} duration={inAir?.flight.duration ?? SHIFT} flying>
+              <Glide path={path.map(hull(ship))} duration={inAir?.flight.duration ?? SHIFT * (step?.pace ?? 1)} flying>
                 <Hull game={game} ship={ship} />
               </Glide>
               {ship.k !== undefined && (
-                <Glide path={path.map(count)} duration={inAir?.flight.duration ?? SHIFT}>
+                <Glide path={path.map(count)} duration={inAir?.flight.duration ?? SHIFT * (step?.pace ?? 1)}>
                   <Count game={game} ship={ship} />
                 </Glide>
               )}
@@ -983,7 +983,7 @@ type Flying = { flight: Flight; berths: Berths; tokensAt: Tokens };
 /** Each system's tokens, by where they're drawn. */
 type Tokens = Record<number, { system: number; title: string; at: number[]; art: React.ReactNode }[]>;
 /** The systems that `step` repacked, and where everything was before it. */
-type Shift = { step: object; systems: number[]; berths: Berths; tokensAt: Tokens };
+type Shift = { step: { pace: number }; systems: number[]; berths: Berths; tokensAt: Tokens };
 /** How long a repacked system takes to settle, in ms. */
 const SHIFT = 350;
 
@@ -1085,7 +1085,7 @@ export function spotsNow() {
 }
 
 /** Marks what a pick changed on the map: a ring closes on a new or repaired piece, one opens from a piece that's hit, and a lost piece's copy swells and fades. `spots` are where pieces were before it. */
-export function Marks({ before, game, move, spots }: { before: Game; game: Game; move: Move | null; spots: Record<string, number[]> }) {
+export function Marks({ before, game, move, spots, pace }: { before: Game; game: Game; move: Move | null; spots: Record<string, number[]>; pace: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [found, setFound] = useState<Record<string, number[]> | null>(null);
   const [marks] = useState(() => changes(before, game, move));
@@ -1097,9 +1097,9 @@ export function Marks({ before, game, move, spots }: { before: Game; game: Game;
     for (const e of ref.current!.children) {
       const what = (e as HTMLElement).dataset.mark;
       const [from, to] = what === "gain" ? [2, 0.8] : what === "hit" ? [0.6, 1.8] : [1, 1.9];
-      e.animate({ transform: [`scale(${from})`, `scale(${to})`], opacity: what === "gain" ? [0, 1, 0] : [1, 0] }, { duration: 450, easing: "ease-out", fill: "both" });
+      e.animate({ transform: [`scale(${from})`, `scale(${to})`], opacity: what === "gain" ? [0, 1, 0] : [1, 0] }, { duration: 450 * pace, easing: "ease-out", fill: "both" });
     }
-  }, [found]);
+  }, [found, pace]);
   if (!found) return null;
   return (
     <div ref={ref} className="pointer-events-none absolute top-1/2 left-1/2" aria-hidden>
