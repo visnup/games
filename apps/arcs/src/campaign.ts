@@ -19,6 +19,7 @@ import {
   REFUGEES,
   RESOLUTION,
   RESOLUTION2,
+  ROGUES,
   UNSTABLE,
   UPGRADE_CARDS,
 } from "./fates.ts";
@@ -571,7 +572,6 @@ function highest(hand: readonly Card[]) {
 }
 /** Guild cards that read "Bury this if you're an Outlaw." */
 const BURIED = ["F702", "F106", "F706", "F707"];
-const ROGUES = ["F706", "F707"];
 /** Summit actions that give and replace no piece. */
 const PIECELESS: Deal["a"][] = ["petition", "invite", "peace", "share", "ball", "shape", "audit", "pardon"];
 /** Campaign Kit One: the Summit actions no Favor can force. Honor replaces a piece. */
@@ -7855,7 +7855,6 @@ export class Campaign extends Game {
   secured(seat: number, card: Court, loyal: number) {
     const rule = RULES[card.id];
     if (rule?.secured) return rule.secured(this, seat, card, loyal);
-    const order = this.order();
     const kind = UNSTABLE.findIndex((c) => c.id === card.id);
     if (kind >= 0) {
       const golem = this.golems.findIndex((g) => g.kind === kind);
@@ -7867,42 +7866,8 @@ export class Campaign extends Game {
       this.ditch(card);
       return;
     }
-    // Mass Uprising and Call to Action, the Admiral's and the Pirate's prints
-    if (card.id === "BC26" || card.id === "BC31") {
-      if (card.id === "BC26") this.stack.push({ t: "uprising", seat });
-      else this.players[seat].hand.push(...this.facedown(1).splice(0, 1));
-      this.ditch(card);
-      return;
-    }
     if (this.kit)
       switch (card.id) {
-        // Guild Conspiracy: seize the initiative, then the Crisis, in place of the secure's refill
-        case "CC12": {
-          if (this.canSeize(seat)) {
-            this.seizes(seat);
-          }
-          const k = this.stack.findLastIndex((x) => x.t === "refill");
-          const [{ i }] = this.stack.splice(k, 1) as Extract<Task, { t: "refill" }>[];
-          this.conspire(i, card);
-          return;
-        }
-        case "CC13": {
-          const rivals = order.filter((s) => s !== seat && (this.players[s].agents || this.court.some((c) => c.agents[s])));
-          if (rivals.length) this.stack.push({ t: "poach", seat, rivals });
-          break;
-        }
-        // Free States Revolt: free a city they control for its resources
-        case "CC14":
-          this.stack.push({ t: "song", seat });
-          break;
-        case "RA05":
-          this.issued--;
-          this.stack.push({ t: "song", seat });
-          return;
-        case "RA20":
-          this.issued--;
-          this.stack.push({ t: "canvass", seat, left: this.congress(), mine: true });
-          return;
         case "RA07": {
           this.bury(card);
           const left = this.dues(seat);
@@ -7923,104 +7888,12 @@ export class Campaign extends Game {
               }
             }
           return;
-        case "SP05":
-        case "SP06":
-          this.bury(card);
-          return this.seizes(seat);
-        case "SO06":
-          // it says nothing of where it goes, so it stays with its player and does nothing
-          this.scrapped.push(card);
-          this.stack.push({ t: "beckon", seat });
-          return;
-        case "BO05":
-          this.shuffleIn(card);
-          this.stack.push({ t: "propaganda", seat, search: true });
-          return;
-      }
-    else
-      switch (card.id) {
-        case "CC12":
-          this.convene();
-          this.stack.push({ t: "agents", seat, n: loyal });
-          break;
-        case "CC13":
-          this.stack.push(
-            ...order
-              .filter((s) => s !== seat)
-              .reverse()
-              .map((s): Task => ({ t: "fiasco", seat: s })),
-          );
-          break;
-        case "CC14":
-          this.shuffleIn(card);
-          this.stack.push({ t: "song", seat });
-          return;
       }
     switch (card.id) {
-      // Blight Looms: ships in a system, 1 for each Blight in its cluster
-      case "CC15":
-        this.stack.push({ t: "looms", seat });
-        break;
-      case "CC11":
-        if (this.markers.some((m) => !m.box)) this.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
-        break;
-      case "F109":
-        this.stack.push({ t: "agents", seat, n: loyal });
-        break;
-      case "BC28":
-        this.stack.push({ t: "spreads", seat });
-        this.ditch(card);
-        return;
-      case "F115":
-        this.stack.push({ t: "reprisal", seat, card });
-        return;
-      case "F1209":
-      case "F1210":
-        this.ditch(card);
-        this.stack.push({ t: "rumor", seat });
-        return;
-      case "F1613":
-      case "F1614":
-        this.bury(card);
-        this.stack.push({ t: "feast", seat });
-        return;
-      case "F1307":
-      case "F1308":
-      case "F1309":
-        // Blight Purge
-        this.players.forEach((q, o) => {
-          const t = q.trophies[this.B];
-          if (o === seat) q.power += 2 * t[SHIP];
-          else [this.blight, t[SHIP]] = [this.blight + t[SHIP], 0];
-        });
-        this.ditch(card);
-        return;
-      case "F1310":
-        this.bury(card);
-        this.stack.push({ t: "looms", seat, keep: true });
-        return;
       case "F2206":
         // Passage Storms stays in the Court
         this.attachments.push({ under: card, card }); // slides into the spot instead of a refill
         this.stack.push({ t: "storm", seat });
-        return;
-      case "F1111": {
-        // Planet-Eater Loose: take() rolled its 3 hits
-        this.players[seat].power += 3;
-        if (this.facedown(1).length) this.players[seat].hand.push(this.discard.shift()!);
-        this.bury(card);
-        return;
-      }
-      case "F1009":
-      case "F1010":
-        // Against Hegemony: a Rival takes the Banners they control as Trophies
-        if (!this.banners.length) return void this.scrapped.push(card);
-        this.ditch(card);
-        if (seat !== this.herald) this.stack.push({ t: "colors", seat });
-        return;
-      case "F710":
-      case "F711":
-        this.stack.push({ t: "defectors", seat, card });
         return;
       case "F817": {
         this.discard.push(...this.faceup.splice(0));
@@ -8030,10 +7903,6 @@ export class Campaign extends Game {
         this.ditch(card);
         return;
       }
-      case "F713":
-        this.shuffleIn(card);
-        this.stack.push({ t: "enlist", seat }, { t: "sway", seat });
-        return;
     }
     this.bury(card);
   }
@@ -8042,20 +7911,10 @@ export class Campaign extends Game {
     const i = this.court.findIndex((c) => c.card === card);
     const attached = this.attachments.findIndex((x) => x.card === card);
     if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
-    const bury = () => this.bury(i < 0 ? this.attachments.splice(attached, 1)[0].card : this.remove(i));
     const rule = RULES[card.id];
     if (rule?.crisis) return void rule.crisis(this, card);
     const golem = UNSTABLE.findIndex((c) => c.id === card.id);
     if (golem >= 0) return this.unstable(golem);
-    // the Radical's cards go back where they were tucked
-    if (card.id === "RA05" || card.id === "RA20") {
-      if (i < 0) this.attachments.splice(attached, 1);
-      else this.remove(i);
-      this.issued--;
-      if (card.id === "RA20") this.stack.push({ t: "canvass", seat: this.fated("F26"), left: this.congress(), mine: false });
-      else if (this.comrade() >= 0) this.stack.push({ t: "freeing", seat: this.comrade() });
-      return;
-    }
     if (card.id === "RA07" || card.id === "RA08") {
       const kind = card.id === "RA07" ? "city" : "starport";
       const spared = this.comrade();
@@ -8088,134 +7947,7 @@ export class Campaign extends Game {
       }
       return;
     }
-    if (this.kit)
-      switch (card.id) {
-        case "CC12": {
-          // an attached card slides down with the agents (rule 13.2.4)
-          if (this.attachments.some((x) => x.under === card)) return this.shuffleIn(this.remove(i));
-          const [{ agents }] = this.court.splice(i, 1);
-          this.disperse(agents);
-          return this.conspire(i, card);
-        }
-        case "CC13":
-          this.stack.push(
-            ...this.order()
-              .reverse()
-              .filter((seat) => this.favors[seat].some(Boolean))
-              .map((seat): Task => ({ t: "forfeit", seat })),
-          );
-          return;
-        case "CC14":
-          if (this.first !== null) this.stack.push({ t: "anthem", seat: this.first });
-          return;
-        // Secret War: every holder exposes the Spies on their cards
-        case "SP05":
-        case "SP06":
-          for (const seat of this.order()) this.expose(seat);
-          return void bury();
-        // Violent Rhetoric
-        case "BO05":
-          this.stack.push({ t: "declare", seat: this.initiative, ambitions: ["warlord", "tyrant"], must: true });
-          return;
-      }
     switch (card.id) {
-      case "CC11": {
-        const m = this.markers.filter((m) => m.box).sort((a, b) => b.first - a.first)[0];
-        if (!m) return;
-        this.log?.(`the ${m.first}/${m.second} marker on ${m.box} returns to the Available Ambitions`);
-        m.box = null;
-        return;
-      }
-      case "CC12": {
-        const back = +(this.tucked !== null);
-        this.convene();
-        const [{ agents }] = this.court.splice(
-          this.court.findIndex((c) => c.card === card),
-          1,
-        );
-        const council = this.court.find((c) => c.card.kind === "council")!;
-        agents.forEach((k, owner) => (council.agents[owner] += k));
-        this.bury(card);
-        this.refill(i + back);
-        return;
-      }
-      case "CC13":
-        bury();
-        this.stack.push(
-          ...this.order()
-            .reverse()
-            .map((seat): Task => ({ t: "fiasco", seat })),
-        );
-        return;
-      case "CC14":
-        this.stack.push({ t: "anthem", seat: this.ahead()[0] });
-        return;
-      case "F115":
-        this.reprisal(0, this.fresh.length);
-        bury();
-        return;
-      case "BC26":
-        // Mass Uprising: every damaged ship
-        for (let o = 0; o <= this.E; o++)
-          this.report(
-            `${card.id} destroys ${o}'s damaged ships`,
-            this.damaged.map((x) => x[o]),
-          );
-        for (let s = 0; s < this.fresh.length; s++) {
-          for (let o = 0; o <= this.E; o++) {
-            this.perish(o, this.damaged[s][o]);
-            this.damaged[s][o] = 0;
-          }
-        }
-        bury();
-        return;
-      case "BC31": {
-        // Call to Action: the most resources, first in turn order on a tie
-        const wealth = (seat: number) => RESOURCES.reduce((x, r) => x + this.owned(seat, r), 0);
-        const seat = this.order().reduce((a, b) => (wealth(b) > wealth(a) ? b : a));
-        this.players[seat].hand.push(...this.facedown(1).splice(0, 1));
-        this.ditch(this.remove(i));
-        return;
-      }
-      case "F1613":
-      case "F1614":
-        // Feast Day: scrapped with the agents on it
-        this.court[i].agents.forEach((k, owner) => (this.eaten[owner] = (this.eaten[owner] ?? 0) + k));
-        this.court[i].agents.fill(0);
-        this.scrapped.push(this.remove(i));
-        return;
-      case "F1307":
-      case "F1308":
-      case "F1309":
-        for (const q of this.players) q.power += 2 * q.trophies[this.B][SHIP];
-        bury();
-        return;
-      case "F1310":
-        // Blight Panic: each player returns a Loyal agent of their choice from the Court for each Blight at a Loyal building or Flagship, then it's buried
-        const panics = this.order().flatMap((seat): Extract<Task, { t: "panic" }>[] => {
-          let k = 0;
-          for (let s = 0; s < this.fresh.length; s++) if (this.aboard(s, seat) || this.buildings[s].some((b) => b?.owner === seat)) k += this.ships(s, this.B);
-          k = Math.min(
-            k,
-            this.court.reduce((x, { agents }) => x + agents[seat], 0),
-          );
-          return k ? [{ t: "panic", seat, k }] : [];
-        });
-        if (!panics.length) return bury();
-        panics[panics.length - 1].card = card;
-        this.stack.push(...panics.reverse());
-        return;
-      case "F1209":
-      case "F1210": {
-        // Rumors Spread
-        const hidden = this.rumors.filter((r) => !r.up && cluster(r.system) === this.rolled.cluster);
-        for (const r of hidden) {
-          r.up = true;
-          this.disperse(r.agents);
-        }
-        if (hidden.length) this.ditch(this.remove(i));
-        return;
-      }
       case "F2206": {
         // Passage Storms: a hit on each piece in the Twisted Passage, which Blight shrugs off, and a Flagship takes on its rightmost Armor, then Upgrade. Nobody takes Trophies.
         const [fresh, damaged] = [this.fresh[TWISTED], this.damaged[TWISTED]];
@@ -8235,33 +7967,6 @@ export class Campaign extends Game {
         this.courtDeck.splice(1, 0, i >= 0 ? this.remove(i) : this.attachments.splice(attached, 1)[0].card);
         return;
       }
-      case "F1111": {
-        // only the event die rerolls, and the planet the first roll named breaks
-        const { symbol } = this.rolled;
-        const again = 1 + (Math.floor(this.rng() * 6) % 3);
-        this.log?.(`Planet-Eater Loose rolls ${["arrow", "moon", "hex"][again - 1]}`);
-        const s = this.rolled.cluster * 4 + symbol;
-        if (again !== symbol || this.broken.length >= 6) return;
-        this.hammer = s;
-        this.shatter();
-        return;
-      }
-      case "F1009":
-      case "F1010":
-        if (this.banners.length) bury();
-        else this.scrapped.push(this.remove(i));
-        return;
-      case "BC28": {
-        const r = TYPE[this.rolled.cluster * 4 + this.rolled.symbol]!;
-        this.ditch(this.remove(i));
-        for (const seat of this.order()) this.outrage(seat, r, null);
-        return;
-      }
-      case "F710":
-      case "F711":
-        this.defect(this.rolled.cluster);
-        bury();
-        return;
       case "F817": {
         for (const pile of this.players.map((p) => p.guild)) {
           const k = pile.findIndex((c) => c.id === "F816" || c.id === "F825");
@@ -8274,52 +7979,6 @@ export class Campaign extends Game {
           const top = p.hand.reduce((best, x, k) => (x.faithful && (best < 0 || x.number > p.hand[best].number) ? k : best), -1);
           if (top >= 0) this.discard.push(...p.hand.splice(top, 1));
         }
-        return;
-      }
-      case "F713": {
-        for (const pile of this.players.map((p) => p.guild)) {
-          const k = pile.findIndex((c) => c.id === "F702");
-          if (k >= 0) this.attachments.push({ under: card, card: pile.splice(k, 1)[0] });
-        }
-        this.kidnap(card, "F702");
-        const rogues = this.dredge((c) => ROGUES.includes(c.id));
-        if (rogues.length) this.shuffleIn(...rogues);
-        return;
-      }
-      case "F109":
-        if (this.rolled.symbol !== 1) return;
-        // all at once, so the title passes to nobody
-        const regents = this.order().filter((seat) => this.regent[seat]);
-        for (const seat of regents) this.regent[seat] = false;
-        for (const seat of regents) this.outlaw(seat);
-        this.report(
-          `${card.id} destroys ${this.E}'s damaged ships`,
-          this.damaged.map((x) => x[this.E]),
-        );
-        this.report(
-          `${card.id} damages ${this.E}'s ships`,
-          this.fresh.map((x) => x[this.E]),
-        );
-        for (let s = 0; s < this.fresh.length; s++) {
-          this.perish(this.E, this.damaged[s][this.E]);
-          [this.fresh[s][this.E], this.damaged[s][this.E]] = [0, this.fresh[s][this.E]];
-        }
-        this.ditch(this.remove(i));
-        return;
-      case "CC15": {
-        const c = this.rolled.cluster;
-        this.report(
-          `${card.id} repairs ${this.B}'s ships`,
-          this.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[this.B] : 0)),
-        );
-        const before = this.damaged.map((x) => x[this.B]);
-        for (let s = c * 4; s < c * 4 + 4; s++) [this.fresh[s][this.B], this.damaged[s][this.B]] = [this.ships(s, this.B), 0];
-        for (let s = this.rolled.symbol; s < SYSTEMS; s += 4) if (!this.fresh[s][this.B] && !this.damaged[s][this.B]) this.infest(s, 1, true);
-        this.report(
-          `${card.id} places ${this.B}'s damaged ships`,
-          this.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[this.B] : x[this.B] - before[s])),
-        );
-        bury();
         return;
       }
     }

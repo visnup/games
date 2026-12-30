@@ -1,4 +1,7 @@
-import { RESOURCES } from "../map.ts";
+import type { CampaignTask } from "../campaign.ts";
+import { ROGUES } from "../fates.ts";
+import { SHIP } from "../game.ts";
+import { cluster, RESOURCES } from "../map.ts";
 import { ARSENAL, copies, HOARD, LEAGUE, type Rule, VAULT, WELL } from "./rule.ts";
 
 /** The Fate cards' rules, by id. */
@@ -120,4 +123,160 @@ export const FATE_RULES: Record<string, Rule> = {
       g.boons(g.order().flatMap((from) => [...(symbol < 3 ? [{ from, to: (from + 1) % g.n, by: from }] : []), ...(symbol > 1 ? [{ from, to: (from + g.n - 1) % g.n, by: from }] : [])]));
     },
   }),
+  // Empire Falls
+  F109: {
+    secured(g, seat, card, loyal) {
+      g.stack.push({ t: "agents", seat, n: loyal });
+      g.bury(card);
+    },
+    crisis(g, card) {
+      if (g.rolled.symbol !== 1) return;
+      // all at once, so the title passes to nobody
+      const regents = g.order().filter((seat) => g.regent[seat]);
+      for (const seat of regents) g.regent[seat] = false;
+      for (const seat of regents) g.outlaw(seat);
+      g.report(
+        `${card.id} destroys ${g.E}'s damaged ships`,
+        g.damaged.map((x) => x[g.E]),
+      );
+      g.report(
+        `${card.id} damages ${g.E}'s ships`,
+        g.fresh.map((x) => x[g.E]),
+      );
+      for (let s = 0; s < g.fresh.length; s++) {
+        g.perish(g.E, g.damaged[s][g.E]);
+        [g.fresh[s][g.E], g.damaged[s][g.E]] = [0, g.fresh[s][g.E]];
+      }
+      g.ditch(g.leave(card));
+    },
+  },
+  // Navy Reprisal
+  F115: {
+    secured: (g, seat, card) => void g.stack.push({ t: "reprisal", seat, card }),
+    crisis(g, card) {
+      g.reprisal(0, g.fresh.length);
+      g.bury(g.leave(card));
+    },
+  },
+  // Rumors Spread
+  ...copies(["F1209", "F1210"], {
+    secured(g, seat, card) {
+      g.ditch(card);
+      g.stack.push({ t: "rumor", seat });
+    },
+    crisis(g, card) {
+      const hidden = g.rumors.filter((r) => !r.up && cluster(r.system) === g.rolled.cluster);
+      for (const r of hidden) {
+        r.up = true;
+        g.disperse(r.agents);
+      }
+      if (hidden.length) g.ditch(g.leave(card));
+    },
+  }),
+  // Feast Day
+  ...copies(["F1613", "F1614"], {
+    secured(g, seat, card) {
+      g.bury(card);
+      g.stack.push({ t: "feast", seat });
+    },
+    crisis(g, card) {
+      // scrapped with the agents on it
+      const { agents } = g.court.find((c) => c.card === card)!;
+      agents.forEach((k, owner) => (g.eaten[owner] = (g.eaten[owner] ?? 0) + k));
+      agents.fill(0);
+      g.scrapped.push(g.leave(card));
+    },
+  }),
+  // Blight Purge
+  ...copies(["F1307", "F1308", "F1309"], {
+    secured(g, seat, card) {
+      g.players.forEach((q, o) => {
+        const t = q.trophies[g.B];
+        if (o === seat) q.power += 2 * t[SHIP];
+        else [g.blight, t[SHIP]] = [g.blight + t[SHIP], 0];
+      });
+      g.ditch(card);
+    },
+    crisis(g, card) {
+      for (const q of g.players) q.power += 2 * q.trophies[g.B][SHIP];
+      g.bury(g.leave(card));
+    },
+  }),
+  // Blight Panic
+  F1310: {
+    secured(g, seat, card) {
+      g.bury(card);
+      g.stack.push({ t: "looms", seat, keep: true });
+    },
+    crisis(g, card) {
+      // each player returns a Loyal agent of their choice from the Court for each Blight at a Loyal building or Flagship, then it's buried
+      const panics = g.order().flatMap((seat): Extract<CampaignTask, { t: "panic" }>[] => {
+        let k = 0;
+        for (let s = 0; s < g.fresh.length; s++) if (g.aboard(s, seat) || g.buildings[s].some((b) => b?.owner === seat)) k += g.ships(s, g.B);
+        k = Math.min(
+          k,
+          g.court.reduce((x, { agents }) => x + agents[seat], 0),
+        );
+        return k ? [{ t: "panic", seat, k }] : [];
+      });
+      if (!panics.length) return g.bury(g.leave(card));
+      panics[panics.length - 1].card = card;
+      g.stack.push(...panics.reverse());
+    },
+  },
+  // Planet-Eater Loose
+  F1111: {
+    secured(g, seat, card) {
+      // take() rolled its 3 hits
+      g.players[seat].power += 3;
+      if (g.facedown(1).length) g.players[seat].hand.push(g.discard.shift()!);
+      g.bury(card);
+    },
+    crisis(g) {
+      // only the event die rerolls, and the planet the first roll named breaks
+      const { symbol } = g.rolled;
+      const again = 1 + (Math.floor(g.rng() * 6) % 3);
+      g.log?.(`Planet-Eater Loose rolls ${["arrow", "moon", "hex"][again - 1]}`);
+      if (again !== symbol || g.broken.length >= 6) return;
+      g.hammer = g.rolled.cluster * 4 + symbol;
+      g.shatter();
+    },
+  },
+  // Against Hegemony: "Scrap this if no Banners are on the map."
+  ...copies(["F1009", "F1010"], {
+    secured(g, seat, card) {
+      if (!g.banners.length) return void g.scrapped.push(card);
+      g.ditch(card);
+      // a Rival takes the Banners they control as Trophies
+      if (seat !== g.herald) g.stack.push({ t: "colors", seat });
+    },
+    crisis(g, card) {
+      if (g.banners.length) g.bury(g.leave(card));
+      else g.scrapped.push(g.leave(card));
+    },
+  }),
+  // Imperial Defectors
+  ...copies(["F710", "F711"], {
+    secured: (g, seat, card) => void g.stack.push({ t: "defectors", seat, card }),
+    crisis(g, card) {
+      g.defect(g.rolled.cluster);
+      g.bury(g.leave(card));
+    },
+  }),
+  // Command Chaos
+  F713: {
+    secured(g, seat, card) {
+      g.shuffleIn(card);
+      g.stack.push({ t: "enlist", seat }, { t: "sway", seat });
+    },
+    crisis(g, card) {
+      for (const pile of g.players.map((p) => p.guild)) {
+        const k = pile.findIndex((c) => c.id === "F702");
+        if (k >= 0) g.attachments.push({ under: card, card: pile.splice(k, 1)[0] });
+      }
+      g.kidnap(card, "F702");
+      const rogues = g.dredge((c) => ROGUES.includes(c.id));
+      if (rogues.length) g.shuffleIn(...rogues);
+    },
+  },
 };

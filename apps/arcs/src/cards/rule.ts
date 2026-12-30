@@ -40,3 +40,8 @@ export type Rule = {
 };
 /** The same rules for each id a card is printed under. */
 export const copies = (ids: string[], rule: Rule): Record<string, Rule> => Object.fromEntries(ids.map((id) => [id, rule]));
+/** A card with two printings: the campaign's, and Campaign Kit One's. */
+export const prints = (campaign: Rule, kit: Rule): Rule => ({
+  secured: (g, ...rest) => (g.kit ? kit : campaign).secured!(g, ...rest),
+  crisis: (g, ...rest) => (g.kit ? kit : campaign).crisis!(g, ...rest),
+});
