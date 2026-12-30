@@ -218,7 +218,7 @@ test("Edicts resolve by their printed numbers, and each checks its condition whe
   // Requisition Ships, 55: "If you're winning a declared ambition"
   const g = start();
   g.laws.push("F703");
-  g.has = (p, id) => id === "F702" && p === g.players[0];
+  g.has = (seat, id) => id === "F702" && seat === 0;
   let wins = false;
   g.winning = () => wins;
   const from = EDICTS.indexOf(45);

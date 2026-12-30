@@ -122,7 +122,7 @@ function idle(g: Game, seat: number, task: Task): Note[] {
   const notes: Note[] = [];
   const allowed = task.t === "free" && !task.bare && !task.paired ? task.allowed : task.t === "act" && turn.pips > 0 ? g.allowed(turn) : [];
   const after = (a: Action) => allowed.slice(allowed.indexOf(a) + 1);
-  if (g.has(p, "BC25") && task.t === "act" && (turn.mode === "surpass" || turn.mode === "pivot") && turn.prelude && !turn.spent.length && !turn.preludes && !turn.secured.length) {
+  if (g.has(p.seat, "BC25") && task.t === "act" && (turn.mode === "surpass" || turn.mode === "pivot") && turn.prelude && !turn.spent.length && !turn.preludes && !turn.secured.length) {
     const card = g.played.findLast((x) => x.seat === seat && x.up)?.card;
     // a declaration from the Bards themselves leaves the lead card's number alone
     const text = g.declared
@@ -132,14 +132,14 @@ function idle(g: Game, seat: number, task: Task): Note[] {
         : !g.placeable(seat) && "no ambition markers left to declare with.";
     if (text) notes.push({ id: "BC25", text: `Galactic Bards: ${text}`, before: (g.options(task) ?? []).map((c) => c.kind) });
   }
-  if (g.has(p, "BC14") && allowed.includes("battle")) {
+  if (g.has(p.seat, "BC14") && allowed.includes("battle")) {
     const weapons = g.weapons(p);
     const short = g.court.map(({ card, agents }) => ({ card, rivals: agents.reduce((k, x, o) => (o === seat ? k : k + x), 0) })).filter(({ rivals }) => rivals && rivals >= weapons);
     const least = Math.min(...short.map(({ rivals }) => rivals));
     const cards = each(short.flatMap(({ card, rivals }) => (rivals === least ? [courtTitle(g, card)] : [])));
     if (short.length) notes.push({ id: "BC14", text: `Court Enforcers: you need ${least + 1} weapon to capture agents from ${cards}. You have ${weapons}.`, before: after("battle") });
   }
-  if (g.has(p, "BC23") && allowed.includes("tax")) {
+  if (g.has(p.seat, "BC23") && allowed.includes("tax")) {
     const trades = (g.options(task) ?? []).filter((c) => c.kind === "trade");
     g.buildings.forEach((bs, system) => {
       const r = g.planet(system);

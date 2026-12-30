@@ -60,7 +60,7 @@ test("Fates: each player chooses secretly, and the choices reveal together", () 
 test("Steward: the First Regent advances by the Power an ambition wins, and Imperial Authority taxes a Rival Regent's city without a Captive", () => {
   const g = start("F1");
   assert.equal(g.first, 0);
-  assert.deepEqual([g.objective[0], g.knows(0, "F102"), g.has(g.players[0], "F103")], [17, true, true]);
+  assert.deepEqual([g.objective[0], g.knows(0, "F102"), g.has(0, "F103")], [17, true, true]);
   g.won(0, "tycoon", 5);
   assert.equal(g.objective[0], 12);
   const s = g.buildings.findIndex((bs, s) => g.fresh[s][g.E] && bs.some((b) => b?.owner === 1 && b.kind === "city"));
@@ -362,7 +362,7 @@ test("Advocate: Guild Overseers allows Guild actions only in first or second pla
   g.court[i].agents[0] = 1;
   g.players[0].agents--;
   g.act(0, { kind: "secure", card: i });
-  assert.ok(g.has(g.players[0], under.id) && g.has(g.players[0], mining.id));
+  assert.ok(g.has(0, under.id) && g.has(0, mining.id));
   assert.equal(g.attachments.length, 0);
 });
 
@@ -376,7 +376,7 @@ test("Advocate: a Guild card whose Prelude discards it may be discarded with no 
   assert.deepEqual(empty, [{ kind: "prelude", card: mining.id, empty: true }]);
   const before = g.objective[0];
   g.prelude(0, empty[0] as Of<"prelude">);
-  assert.deepEqual([g.objective[0], g.has(g.players[0], mining.id), g.courtDiscard.at(-1)?.id], [before - 3, false, mining.id]);
+  assert.deepEqual([g.objective[0], g.has(0, mining.id), g.courtDiscard.at(-1)?.id], [before - 3, false, mining.id]);
 });
 
 test("Guild Envoys Depart refills a 2-player Court to 4", () => {
@@ -692,7 +692,7 @@ test("Council Insiders and Librarians don't trigger on their own secure (card FA
   p.agents--;
   g.stack = [];
   g.take(0, 1, "captives");
-  assert.ok(g.has(p, "F116") && g.has(p, "F513") && !g.stack.some((t) => t.t === "insiders" || t.t === "librarians"));
+  assert.ok(g.has(p.seat, "F116") && g.has(p.seat, "F513") && !g.stack.some((t) => t.t === "insiders" || t.t === "librarians"));
   g.court[1] = { card: guild, agents: [1, 0, 0] };
   p.agents--;
   g.take(0, 1, "captives");
@@ -705,7 +705,7 @@ test("Plot to Kidnap attaches The Prophet", () => {
   const plot = CAMPAIGN_CARDS.get("F817")!;
   g.court[1] = { card: plot, agents: [0, 0, 0] };
   g.crisis(plot);
-  assert.deepEqual([g.has(g.players[1], "F825"), g.attachments.at(-1)], [false, { under: plot, card: FATE_CARDS.F825 }]);
+  assert.deepEqual([g.has(1, "F825"), g.attachments.at(-1)], [false, { under: plot, card: FATE_CARDS.F825 }]);
 });
 
 test("Act III setup turns the Doctrine to the Ideal with more markers whoever holds it", () => {
@@ -781,7 +781,7 @@ test("Advocate's Demand: a protected Guild card's holder gives a Favor (card FAQ
   g.players[1].agents = 0;
   g.stack = [task];
   g.decision();
-  assert.ok(g.has(g.players[1], card.id) && !g.has(g.players[0], card.id));
+  assert.ok(g.has(1, card.id) && !g.has(0, card.id));
 });
 
 test("The Steward's Imperial Defectors resolves in any cluster, then is buried or discarded", () => {
@@ -905,7 +905,7 @@ test("Admiral: Imperial Officers ignores the Presence and Movement Laws; Imperia
   g.take(0, i, "trophies");
   assert.deepEqual([g.objective[0], g.players[0].trophies[1][AGENT]], [8, 2]);
   g.outlaw(0);
-  assert.ok(!g.has(g.players[0], "F702") && !g.controls(s, 0));
+  assert.ok(!g.has(0, "F702") && !g.controls(s, 0));
 });
 
 test("F830 Dominant Faith: a declaration no ambition is open to is skipped", () => {
@@ -1257,7 +1257,7 @@ test("Steward: Dealmakers' Bargain has a Rival secure a card without Captives, t
     [bargain],
   );
   g.apply(bargain);
-  assert.ok(g.has(g.players[1], theirs.id));
+  assert.ok(g.has(1, theirs.id));
   assert.deepEqual([g.players[1].captives, g.players[1].agents, g.players[2].agents, g.turn!.pips], [[0, 0, 0], 10, 10, 2]);
   const d = g.decision()!;
   assert.deepEqual([d.seat, kinds(d.options), g.court.length], [0, ["influence"], 5]);
@@ -1265,7 +1265,7 @@ test("Steward: Dealmakers' Bargain has a Rival secure a card without Captives, t
   g.apply({ kind: "influence", card: card() });
   g.apply({ kind: "influence", card: card() });
   g.decision();
-  assert.ok(g.has(g.players[0], mine.id));
+  assert.ok(g.has(0, mine.id));
   assert.deepEqual([g.players[0].agents, g.turn!.pips, g.stack.some((t) => t.t === "bargain")], [10, 2, false]);
 });
 
@@ -1290,7 +1290,7 @@ test("Steward's Resolution: a completed objective adds Council Intrigue, Tax Col
     g.courtDeck.slice(-3).map((c) => c.print ?? c.id),
     ["F105", "F106", "F107"],
   );
-  assert.ok(g.has(g.players[0], "F103"));
+  assert.ok(g.has(0, "F103"));
   // Imperial Protectors
   const s = g.fresh.findIndex((x) => x[g.E]);
   g.fresh[s][g.B]++;
@@ -1329,7 +1329,7 @@ test("Steward's Resolution: a completed objective adds Council Intrigue, Tax Col
   g.turn!.prelude = true;
   assert.ok(g.preludes(0).some((c) => c.kind === "prelude" && c.card === "F107" && c.system !== undefined));
   g.outlaw(0);
-  assert.ok(!g.has(p, "F106") && g.has(p, "F107") && g.courtDeck.includes(collectors));
+  assert.ok(!g.has(p.seat, "F106") && g.has(p.seat, "F107") && g.courtDeck.includes(collectors));
 
   const f = start("F1");
   f.resolve(0);
@@ -1337,7 +1337,7 @@ test("Steward's Resolution: a completed objective adds Council Intrigue, Tax Col
     f.courtDeck.slice(-4).map((c) => c.id),
     ["F109", "F110", "F111", "F103"],
   );
-  assert.ok(!f.has(f.players[0], "F103") && !f.laws.length);
+  assert.ok(!f.has(0, "F103") && !f.laws.length);
   const [falls, lesser] = f.courtDeck.slice(-4);
   // Empire Falls
   f.court.push({ card: falls, agents: [0, 0, 0] });
@@ -1352,7 +1352,7 @@ test("Steward's Resolution: a completed objective adds Council Intrigue, Tax Col
   f.players[0].guild.push(lesser);
   f.turn!.prelude = true;
   f.apply({ kind: "prelude", card: "F110" });
-  assert.deepEqual([f.stack.at(-1)!.t, f.has(f.players[0], "F110")], ["declare", false]);
+  assert.deepEqual([f.stack.at(-1)!.t, f.has(0, "F110")], ["declare", false]);
 });
 
 test("Steward's Act II: Imperial Quorum splits Edict 03 among the First Regent and the Regents with the most starports and cities; the objective advances for Empire clusters and the Imperial Trust", () => {
@@ -1421,7 +1421,7 @@ test("Partisan's Resolution and Act II: a completed objective adds the Loyal car
   g.objective = [0, 5, 5];
   second(g);
   const q = g.players[0];
-  assert.deepEqual([g.objective[0], g.laws, q.lore.includes("F617"), g.has(q, "BC25")], [12 + 2, ["F616"], true, true]);
+  assert.deepEqual([g.objective[0], g.laws, q.lore.includes("F617"), g.has(q.seat, "BC25")], [12 + 2, ["F616"], true, true]);
   assert.deepEqual(
     g.courtDeck
       .concat(g.court.map((c) => c.card))
@@ -1476,7 +1476,7 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   g.objective = [0, 5, 5];
   second(g);
   const p = g.players[0];
-  assert.deepEqual([g.objective[0], g.laws, g.has(p, "F705")], [30, ["F703"], true]);
+  assert.deepEqual([g.objective[0], g.laws, g.has(p.seat, "F705")], [30, ["F703"], true]);
   census(g);
   // Honor Guard
   p.guild = p.guild.filter((x) => x.suit === "weapon");
@@ -1498,12 +1498,12 @@ test("Admiral's Resolution and Act II: a completed objective gains Honor Guard a
   const muster = g.preludes(1).find((x) => x.kind === "prelude" && x.card === "F706" && !x.empty)!;
   const before = g.imperial;
   g.prelude(1, muster as Of<"prelude">);
-  assert.deepEqual([g.imperial, g.has(g.players[1], "F706")], [before - 3, false]);
+  assert.deepEqual([g.imperial, g.has(1, "F706")], [before - 3, false]);
   // Command Chaos
   const chaos = [...g.courtDeck, ...g.court.map((x) => x.card)].find((x) => x.id === "F713")!;
   if (!g.court.some((x) => x.card === chaos)) g.court.push({ card: g.courtDeck.splice(g.courtDeck.indexOf(chaos), 1)[0], agents: [0, 0, 0] });
   g.crisis(chaos);
-  assert.ok(!g.has(p, "F702") && g.attachments.some((x) => x.under === chaos && x.card.id === "F702"));
+  assert.ok(!g.has(p.seat, "F702") && g.attachments.some((x) => x.under === chaos && x.card.id === "F702"));
   // the objective
   const planets = g.fresh.filter((x, s) => s % 4 && x[g.E]).length;
   g.chapterEnd();
@@ -1665,7 +1665,7 @@ test("Caretaker's Resolution and Act II: a completed objective takes the map's G
     f.courtDeck.slice(-2).map((c) => c.id),
     ["F504", "F508"],
   );
-  assert.ok(!f.knows(0, "F502") && !f.has(f.players[0], "F504"));
+  assert.ok(!f.knows(0, "F502") && !f.has(0, "F504"));
   census(f);
   // Unstable Harvester
   const harvester = f.courtDeck.pop()!;
@@ -1682,7 +1682,7 @@ test("Caretaker's Resolution and Act II: a completed objective takes the map's G
   g.objective = [0, 5, 5];
   second(g);
   const p = g.players[0];
-  assert.deepEqual([g.objective[0], g.laws, g.has(p, "F513"), g.knows(0, "F502")], [8, ["F514", "F515"], true, false]);
+  assert.deepEqual([g.objective[0], g.laws, g.has(p.seat, "F513"), g.knows(0, "F502")], [8, ["F514", "F515"], true, false]);
   assert.ok(g.golems.every((x) => x.seat === 0 && x.slot === null));
   assert.equal([...g.courtDeck, ...g.court.map((c) => c.card)].filter((c) => c.kind === "lore").length, 6);
   assert.equal(g.cards().filter((c) => c.event).length, 3);
@@ -1739,7 +1739,7 @@ test("Caretaker's Resolution and Act II: a completed objective takes the map's G
   d = g.decision()!;
   assert.deepEqual([d.seat, kinds(d.options)], [0, ["shelf"]]);
   g.apply(d.options[0]);
-  assert.ok(!g.has(p, "F513") && g.attachments.some((x) => x.card.id === "F513"));
+  assert.ok(!g.has(p.seat, "F513") && g.attachments.some((x) => x.card.id === "F513"));
 });
 
 test("Caretaker's grand ambitions: with a Golem, scrapping a lore card other than the Golem Hearth fulfills one, and scrapping a Golem the other", () => {
@@ -1816,7 +1816,7 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
     f.courtDeck.slice(-3).map((c) => c.id),
     ["F411", "F403", "F409"],
   );
-  assert.ok(!f.has(p, "F403"));
+  assert.ok(!f.has(p.seat, "F403"));
   census(f);
   // Guild Struggle
   const struggle = f.courtDeck.splice(-3, 1)[0];
@@ -1856,7 +1856,7 @@ test("Advocate's Resolution and Act II: Guild Overseers goes to the Court deck w
   g.objective = [0, 5, 5];
   second(g);
   const q = g.players[0];
-  assert.deepEqual([g.objective[0], g.laws, g.has(q, "F403")], [12, ["F413", "F414"], false]);
+  assert.deepEqual([g.objective[0], g.laws, g.has(q.seat, "F403")], [12, ["F413", "F414"], false]);
   assert.equal([...g.courtDeck, ...g.court.map((c) => c.card)].filter((c) => /^F40[3-9]$/.test(c.id) || c.print === "F410").length, 7);
   census(g);
   // Guild Overseers' When Secured
@@ -1897,7 +1897,7 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
     f.courtDeck.slice(-10).map((c) => c.id),
     ["F817", ...FAITHFUL.map((c) => `FAITH${c.number}`)],
   );
-  assert.deepEqual([f.has(p, "F816"), f.knows(0, "F803"), f.faith], [true, false, []]);
+  assert.deepEqual([f.has(p.seat, "F816"), f.knows(0, "F803"), f.faith], [true, false, []]);
   census(f);
   const h = start("F8");
   h.resolve(0);
@@ -1905,7 +1905,7 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
     h.courtDeck.slice(-11).map((c) => c.print ?? c.id),
     ["F818", "F819", ...FAITHFUL.map((c) => `FAITH${c.number}`)],
   );
-  assert.ok(!h.has(h.players[0], "F816"));
+  assert.ok(!h.has(0, "F816"));
   census(h);
   // The Young Light
   const [spare, event] = [p.hand[0], { ...p.hand[0], event: true as const }];
@@ -1915,9 +1915,9 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
   const light = f.preludes(0).filter((c) => c.kind === "prelude" && c.card === "F816");
   assert.deepEqual(light, [{ kind: "prelude", card: "F816", target: 0, slot: 1 }]);
   f.prelude(0, light[0] as Of<"prelude">);
-  assert.deepEqual([p.hand, f.discard.at(-1), f.has(p, "F816")], [[event], spare, false]);
+  assert.deepEqual([p.hand, f.discard.at(-1), f.has(p.seat, "F816")], [[event], spare, false]);
   f.endRound();
-  assert.deepEqual([p.hand, f.has(p, "F816"), f.courtDiscard.some((c) => c.id === "F816")], [[event, FAITHFUL[8]], true, false]);
+  assert.deepEqual([p.hand, f.has(p.seat, "F816"), f.courtDiscard.some((c) => c.id === "F816")], [[event, FAITHFUL[8]], true, false]);
   // Plot to Kidnap
   const plot = f.courtDeck.splice(-10, 1)[0];
   f.court.push({ card: plot, agents: [0, 0, 1] });
@@ -1927,13 +1927,13 @@ test("Believer's Resolution and Act II: the Faithful stack joins the Court deck 
   f.crisis(plot);
   assert.deepEqual([f.players[1].hand, f.discard.includes(FAITHFUL[6]), f.attachments.map((x) => [x.under, x.card.id])], [[FAITHFUL[4]], true, [[plot, "F816"]]]);
   f.take(2, f.court.length - 1, "captives");
-  assert.deepEqual([f.players[2].hand.includes(FAITHFUL[6]), f.has(f.players[2], "F816"), f.courtDiscard.includes(plot)], [true, true, true]);
+  assert.deepEqual([f.players[2].hand.includes(FAITHFUL[6]), f.has(2, "F816"), f.courtDiscard.includes(plot)], [true, true, true]);
 
   const g = start("F8");
   g.objective = [0, 5, 5];
   second(g);
   const q = g.players[0];
-  assert.deepEqual([g.objective[0], g.doctrine, g.ideals, g.has(q, "F816")], [18, g.initiative === 0 ? "zeal" : "wisdom", [null, null, null, null, null], true]);
+  assert.deepEqual([g.objective[0], g.doctrine, g.ideals, g.has(q.seat, "F816")], [18, g.initiative === 0 ? "zeal" : "wisdom", [null, null, null, null, null], true]);
   census(g);
   // Set Doctrine
   g.doctrine = "wisdom";
@@ -2235,7 +2235,7 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
   const home = g.buildings.findIndex((bs) => bs.some((b) => b?.owner === 0));
   g.stack.push({ t: "flagship", seat: 0 });
   g.apply({ kind: "flagship", system: home });
-  assert.deepEqual([g.objective[0], g.fragments.length, new Set(g.fragments.map((s) => s % 4)).size, g.has(p, "F1102"), g.flagship[0]!.upgrades[0]?.kind], [12, 6, 1, true, "starport"]);
+  assert.deepEqual([g.objective[0], g.fragments.length, new Set(g.fragments.map((s) => s % 4)).size, g.has(p.seat, "F1102"), g.flagship[0]!.upgrades[0]?.kind], [12, 6, 1, true, "starport"]);
   census(g);
   // Repair Hammer
   const own = (s: number) => {
@@ -2291,7 +2291,7 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
   g.act(0, { kind: "breakWorld" }, false);
   for (d = g.decision()!; d; d = g.decision()!) g.apply(d.options[0]);
   assert.deepEqual([g.broken, g.hammer, g.buildings[s], g.objective[0], g.players.map((x) => x.outrage.includes(r))], [[s], null, [], 0, [true, true, true]]);
-  assert.deepEqual([g.scrapped.includes(card), g.rubble.length > 0, g.has(p, "F1102")], [true, true, true]);
+  assert.deepEqual([g.scrapped.includes(card), g.rubble.length > 0, g.has(p.seat, "F1102")], [true, true, true]);
   assert.ok([...g.courtDeck, ...g.court.map((c) => c.card)].some((c) => c.name.endsWith("Refugees") && c.suit === r));
   census(g);
   // F1104: "Place a Hammer token at a planet you control." A Broken World is one.
@@ -2330,7 +2330,7 @@ test("Planet Breaker: Fragments lie on the rolled symbol's planets; Repair Hamme
   assert.deepEqual([d.seat, kinds(d.options)], [0, ["stop", "fawn"]]);
   const ships = p.ships;
   g.apply(d.options[1]);
-  assert.deepEqual([p.ships, g.has(p, "F1102"), g.fawned], [ships - 2, true, ["F1102"]]);
+  assert.deepEqual([p.ships, g.has(p.seat, "F1102"), g.fawned], [ships - 2, true, ["F1102"]]);
   // Refugees
   const q = g.players[1];
   const t = [...Array(SYSTEMS).keys()].find((x) => TYPE[x] === r && g.buildings[x].includes(null))!;
@@ -2367,7 +2367,7 @@ test("Pirate: a ship goes to each cluster without one; stolen resources go to th
   g.stack.push({ t: "flagship", seat: 0 });
   g.apply({ kind: "flagship", system: home });
   const f = g.flagship[0]!;
-  assert.deepEqual([g.objective[0], f.upgrades.map((x) => x?.kind ?? null), g.knows(0, "F1202"), g.has(p, "F1203")], [21, [null, "starport", null, "starport", null, null], true, true]);
+  assert.deepEqual([g.objective[0], f.upgrades.map((x) => x?.kind ?? null), g.knows(0, "F1202"), g.has(p.seat, "F1203")], [21, [null, "starport", null, "starport", null, null], true, true]);
   for (let gate = 0; gate < SYSTEMS; gate += 4) assert.ok([0, 1, 2, 3].some((k) => g.ships(gate + k, 0) > 0));
   census(g);
   // Pirate Fleet: seat 1 has ships and no building where the Flagship is
@@ -2403,7 +2403,7 @@ test("Pirate: a ship goes to each cluster without one; stolen resources go to th
 test("Blight Speaker: 2 ships are scrapped and the fleet refills to 8, a ship a system; Spawn damages a Blight to place another and advances; a won ambition advances by the Blight beside Loyal ships; Blight doesn't end a Catapult", () => {
   const g = fated("F13");
   const p = g.players[0];
-  assert.deepEqual([g.objective[0], g.has(p, "F1302")], [16, true]);
+  assert.deepEqual([g.objective[0], g.has(p.seat, "F1302")], [16, true]);
   const loyal = () => g.fresh.reduce((x, r, s) => x + r[0] + g.damaged[s][0], 0);
   const [supply, map] = [p.ships, loyal()];
   g.stack = [
@@ -2602,7 +2602,7 @@ test("F1503 Arsenal Keepers", () => {
 test("Peacekeeper: Weapon Outrage, Oath of Peace and Arsenal Keepers; Weapons go to the Arsenal and cost 2 keys; Trophies return; Warlord scores nothing; no War policy; Weapons and Weapon planets advance", () => {
   const g = fated("F15");
   const p = g.players[0];
-  assert.deepEqual([g.objective[0], p.outrage, g.knows(0, "F1502"), g.has(p, "F1503")], [16, ["weapon"], true, true]);
+  assert.deepEqual([g.objective[0], p.outrage, g.knows(0, "F1502"), g.has(p.seat, "F1503")], [16, ["weapon"], true, true]);
   // Arsenal Keepers
   g.gain(0, "weapon");
   // F1503: "When you take a Weapon, you may place it here instead."
@@ -2642,7 +2642,7 @@ test("Peacekeeper: Arsenal Keepers' Weapons return to the supply with the card",
   g.apply({ kind: "stow", card: true });
   const supply = g.supply.weapon;
   g.outrage(0, "weapon", null);
-  assert.ok(!g.has(g.players[0], "F1503"));
+  assert.ok(!g.has(0, "F1503"));
   g.decision();
   assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
 });
@@ -2675,7 +2675,7 @@ test("Arsenal Keepers' Weapons are in the supply for the very next choice", () =
   g.stack = [{ t: "act", seat: 0 }, { t: "outrage" }];
   g.turn = { seat: 0, suit: "administration", pips: 3, mode: "lead", prelude: false, weapon: false, taxed: [], built: [], spent: [], preludes: 0, secured: [], fenced: 0, summoned: false };
   assert.ok(g.decision());
-  assert.ok(!g.has(g.players[0], "F1503"));
+  assert.ok(!g.has(0, "F1503"));
   assert.deepEqual([g.arsenal, g.supply.weapon], [0, supply + 1]);
 });
 
@@ -2878,7 +2878,7 @@ test("Act II Resolutions: the cards a completed or failed objective adds, and wh
     g.hoard = ["fuel"];
     g.supply.fuel--;
     g.conclude(0);
-    assert.deepEqual([g.hoard, g.has(g.players[0], "F1203"), ids(g, 4)], [[], false, ["F1203", "F1206", "F1207", "F1205"]]);
+    assert.deepEqual([g.hoard, g.has(0, "F1203"), ids(g, 4)], [[], false, ["F1203", "F1206", "F1207", "F1205"]]);
     census(g);
   }
   // a completed Pathfinder builds an Upgrade or Armor on their Flagship at any planet
@@ -3073,7 +3073,7 @@ test("Founder's Act III: Spirit of Freedom secures on a tie with a non-Member; t
   g.era = 3;
   g.thirdSetup(0);
   const p = g.players[0];
-  assert.deepEqual([g.knows(0, "F224"), g.laws.includes("F226"), g.has(p, "F227")], [true, true, true]);
+  assert.deepEqual([g.knows(0, "F224"), g.laws.includes("F226"), g.has(p.seat, "F227")], [true, true, true]);
   census(g);
   // Spirit of Freedom
   g.stack = [{ t: "act", seat: 0 }];
@@ -3114,7 +3114,7 @@ test("Magnate's Act III: Prospectors builds a city on any planet without its Mon
   g.era = 3;
   g.thirdSetup(0);
   const p = g.players[0];
-  assert.deepEqual([g.has(p, "F322"), g.laws.includes("F327")], [true, true]);
+  assert.deepEqual([g.has(p.seat, "F322"), g.laws.includes("F327")], [true, true]);
   // Prospectors
   g.stack = [{ t: "act", seat: 0 }];
   const far = Array.from({ length: SYSTEMS }, (_, s) => s).find((s) => TYPE[s] && g.buildings[s].includes(null) && !g.present(s, 0))!;
@@ -3403,7 +3403,7 @@ test("Hegemon's Act III: Mind Managers swaps cards with a Captive's owner, Again
   const g = fated("F10");
   g.objective[0] = 0;
   g.conclude(0);
-  assert.ok(g.has(g.players[0], "F1006"));
+  assert.ok(g.has(0, "F1006"));
   g.era = 3;
   g.thirdSetup(0);
   const p = g.players[0];
@@ -3578,7 +3578,7 @@ test("Pirate's Act III: Rumors point at the Haven, Rumors Spread flips a cluster
   g.objective[0] = 0;
   g.conclude(0);
   const p = g.players[0];
-  assert.ok(g.has(p, "F1205"));
+  assert.ok(g.has(p.seat, "F1205"));
   g.era = 3;
   g.thirdSetup(0);
   g.stack.push({ t: "rumors", seat: 0 });
@@ -3944,7 +3944,7 @@ test("Overlord and Redeemer: Reach Rejects Overlord takes Power for Outrage; the
     return g;
   };
   const o = third("F17");
-  assert.ok(o.has(o.players[0], "F1102"));
+  assert.ok(o.has(0, "F1102"));
   // setup step 4: Provoke Outrage once to place 2 ships at a planet of its type, without Sycophants
   const fuel = TYPE.indexOf("fuel");
   const [ships, there] = [o.players[0].ships, o.fresh[fuel][0]];
@@ -4116,7 +4116,7 @@ test("Conspirator and Judge: a declared ambition takes a Conspiracy and no marke
     return g;
   };
   const g = third("F23");
-  assert.deepEqual([g.has(g.players[0], "BC17"), g.objective[0]], [true, 9]);
+  assert.deepEqual([g.has(0, "BC17"), g.objective[0]], [true, 9]);
   g.stack = [];
   g.declare(0, "tycoon");
   assert.ok(g.markers.every((m) => !m.box));
@@ -4554,7 +4554,7 @@ test("Guardian and Naturalist: Green Vault freezes Material and Fuel for Tyrant 
   assert.deepEqual([p.power - power, g.eden, g.objective[0], g.vault], [first + g.bonus(p), [true, 0], 18 - 1 - 2, ["fuel"]]);
 
   const n = third("F21");
-  assert.ok(n.has(n.players[0], "F2103"));
+  assert.ok(n.has(0, "F2103"));
   n.court[1].agents[0] = 1;
   n.court[2].agents[0] = 1;
   n.players[0].agents -= 2;
@@ -5257,7 +5257,7 @@ test("Believer's Act III: The Prophet replaces The Young Light; a failed Believe
   g.players[0].guild.push({ ...REFUGEES.fuel, id: "F816" });
   g.issued++;
   g.conclude(0);
-  assert.deepEqual([g.has(g.players[0], "F816"), g.has(g.players[0], "F825"), g.scrapped.at(-1)!.id], [false, true, "F816"]);
+  assert.deepEqual([g.has(0, "F816"), g.has(0, "F825"), g.scrapped.at(-1)!.id], [false, true, "F816"]);
   g.ideals = ["zeal", "zeal", "wisdom", null, null];
   g.era = 3;
   g.thirdSetup(0);
@@ -5955,7 +5955,7 @@ test("13.1.1 Cannot Remove: Guild Struggle, Guilds Withdraw, Call to Pilgrimage 
   g.players[0].guild = [COURT.find((c) => c.suit === fleets.suit && c.id !== "BC13")!];
   g.stack = [{ t: "pilgrimage", seat: 0, card: FATE_CARDS.F905 }];
   g.apply({ kind: "pilgrimage", suit: fleets.suit! });
-  assert.ok(g.has(g.players[1], "F202"));
+  assert.ok(g.has(1, "F202"));
 });
 
 test("Call to Pilgrimage: a player with a Guild card must choose a suit", () => {

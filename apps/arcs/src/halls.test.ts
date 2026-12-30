@@ -271,10 +271,10 @@ test("SP03 Spies: a card with a Spy keeps its powers and raid cost, loses its su
   assert.equal(g.players[0].agents, agents - 1);
   assert.equal(g.holding(q, "weapon"), weapons - 1);
   assert.equal(spied.keys, card("BC13").keys);
-  assert.ok(g.has(q, "BC13"));
+  assert.ok(g.has(q.seat, "BC13"));
   // Outrage discards the suit's cards
   g.outrage(1, "weapon", null);
-  assert.ok(g.has(q, "BC13"));
+  assert.ok(g.has(q.seat, "BC13"));
   // "you may discard this"
   q.guild = [card("BC08")];
   q.ships = 5;
@@ -368,7 +368,7 @@ test("SP03 Spies' Crisis: with a Spy on Sworn Guardians, the player with initiat
     assert.equal(g.decision()!.seat, 2);
     pick(g, "heist", (c) => c.first === first);
     g.decision();
-    assert.deepEqual([g.has(g.players[0], "BC13"), g.has(g.players[1], "BC22"), g.courtDeck.at(-1)!.id], [first, false, "BC22"]);
+    assert.deepEqual([g.has(0, "BC13"), g.has(1, "BC22"), g.courtDeck.at(-1)!.id], [first, false, "BC22"]);
   }
 });
 
@@ -381,7 +381,7 @@ test("SP04 the Spymaster's Resolution steals Sworn Guardians first, which bares 
     spy(g, 0, 1, "BC13");
     g.initiative = 1;
     g.heist(0);
-    assert.deepEqual([g.has(g.players[0], "BC13"), g.has(g.players[1], "BC22"), g.has(g.players[0], "BC22")], [both, !both, false]);
+    assert.deepEqual([g.has(0, "BC13"), g.has(1, "BC22"), g.has(0, "BC22")], [both, !both, false]);
     assert.equal(g.courtDeck.at(-1)!.id === "BC22", both);
   }
 });
@@ -593,8 +593,8 @@ test("SP08 Finder: declaring may secure the deck's bottom Guild card, and a suit
     g.stack = [{ t: "endChapter" }];
     g.declares(0, "keeper");
     pick(g, "use", (c) => c.card === "SP08");
-    assert.ok(g.has(g.players[0], bottom));
-    assert.equal(g.has(g.players[0], "SP08"), !buried);
+    assert.ok(g.has(0, bottom));
+    assert.equal(g.has(0, "SP08"), !buried);
     assert.equal(g.courtDeck.at(-1)!.id, buried ? "SP08" : "SP05");
   }
   // a card with a Spy has no suit
@@ -605,7 +605,7 @@ test("SP08 Finder: declaring may secure the deck's bottom Guild card, and a suit
   g.stack = [{ t: "endChapter" }];
   g.declares(0, "keeper");
   pick(g, "use", (c) => c.card === "SP08");
-  assert.ok(g.has(g.players[0], "SP08"));
+  assert.ok(g.has(0, "SP08"));
 });
 
 test("SP11 Info Dealer: a Summit's caller spends Loyal Spies on a Rival's cards like that Rival's Favors", () => {
@@ -757,7 +757,7 @@ test("HE06 Herald of the Founders: the Herald takes the card, and its When taken
   assert.deepEqual(heirs(g), [0]);
   g.stack.pop();
   proclaim(g, "HE12", 0);
-  assert.ok(g.has(g.players[0], "HE12"));
+  assert.ok(g.has(0, "HE12"));
   assert.equal(g.supply.relic, had - 1);
 });
 
@@ -1148,7 +1148,7 @@ function deal(g: G) {
 
 test("SO01 Socialite Act II setup: Dance Caller, the Grand Ball, one more Event card, and 12 to go", () => {
   const g = start("F27", 2);
-  assert.deepEqual([g.objective[0], g.has(g.players[0], "SO02"), g.laws.includes("SO03"), g.ball], [12, true, true, []]);
+  assert.deepEqual([g.objective[0], g.has(0, "SO02"), g.laws.includes("SO03"), g.ball], [12, true, true, []]);
   assert.equal(g.cards().filter((c) => c.event).length, 3);
   const two = new Campaign({ players: 2, rng: mulberry32(1), first: 0, halls: true });
   assert.ok(!two.arrivals(2).includes("F27"), "not for 2 players");
@@ -1305,7 +1305,7 @@ test("SO05 the Socialite's Act II Resolution: what it adds, and Dance Caller and
     g.conclude(0);
     const ids = ["SO06", "SO07", "KC17", "KC24", "KC25"].filter((id) => g.courtDeck.some((c) => c.id === id));
     assert.deepEqual(ids, done ? ["SO06", "SO07", "KC24"] : ["SO06", "KC17", "KC25"]);
-    assert.ok(g.has(g.players[0], "SO02") && g.laws.includes("SO03") && g.ball);
+    assert.ok(g.has(0, "SO02") && g.laws.includes("SO03") && g.ball);
   }
 });
 
@@ -1521,7 +1521,7 @@ test("CO01 Councilor Act I setup: a Senior Regent with both cards picks the Firs
   const d = g.decision()!;
   assert.deepEqual([d.seat, d.options], [0, [1, 2].map((to) => ({ kind: "endorse", to }))]);
   pick(g, "endorse", (c) => c.to === 2);
-  assert.deepEqual([g.first, g.initiative, g.senior[0], g.has(g.players[0], "CO03"), g.knows(0, "CO02"), g.agreed, g.objective[0]], [2, 2, true, true, true, false, 18]);
+  assert.deepEqual([g.first, g.initiative, g.senior[0], g.has(0, "CO03"), g.knows(0, "CO02"), g.agreed, g.objective[0]], [2, 2, true, true, true, false, 18]);
   for (const x of ["F1", "F7"]) {
     const h = council(["F25", x, "F6"]);
     assert.notEqual(h.decision()!.options[0].kind, "endorse");
@@ -2609,7 +2609,7 @@ test("KC04 and KC10: a Strike isn't the player attacking, so neither works after
   const s = PLANET("weapon");
   const g = radical(1, ["weapon", s]);
   g.players[0].guild.push(card("KC04"), card("KC10"));
-  if (!g.has(g.players[0], "RA03")) g.players[0].guild.push(card("RA03"));
+  if (!g.has(0, "RA03")) g.players[0].guild.push(card("RA03"));
   [g.fresh[s][0], g.damaged[s][0], g.fresh[s][1]] = [2, 1, 3];
   turn(g, 0);
   const uses: string[] = [];

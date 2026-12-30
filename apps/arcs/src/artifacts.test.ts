@@ -258,7 +258,7 @@ test("The Monolith: declaring must tuck the Court deck's bottom Guild card, or s
   );
   // its suit counts, and its ability does nothing
   assert.equal(g.count("tycoon", g.players[1]), 1);
-  assert.ok(!g.has(g.players[1], "BC01"));
+  assert.ok(!g.has(1, "BC01"));
   declare(g, 1, "keeper");
   g.apply(options(g)[1]);
   assert.deepEqual(ids(g.players[1]), ["BC01"]);

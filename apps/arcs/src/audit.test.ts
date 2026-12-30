@@ -1319,7 +1319,7 @@ for (const [fate, id, era] of [
       if (id === "F1503") [g.arsenal, g.supply.weapon] = [1, g.supply.weapon - 1];
       if (era === 1) g.resolve(0);
       else g.conclude(0);
-      assert.deepEqual([g.has(g.players[holder], id), g.courtDeck.some((c) => c.id === id)], holder ? [true, false] : [false, true]);
+      assert.deepEqual([g.has(holder, id), g.courtDeck.some((c) => c.id === id)], holder ? [true, false] : [false, true]);
       if (id === "F1503") assert.equal(g.arsenal, holder);
     }
   });

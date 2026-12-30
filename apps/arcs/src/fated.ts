@@ -560,13 +560,13 @@ export const FATED: Record<string, Step> = {
    */
   recover(g, d) {
     const c = g as Campaign;
-    return c.era === 1 && c.objective[d.seat] > 0 && c.has(c.players[d.seat], "F403") ? first(d, "recover") : undefined;
+    return c.era === 1 && c.objective[d.seat] > 0 && c.has(d.seat, "F403") ? first(d, "recover") : undefined;
   },
   /** The Advocate holding Guild Overseers discards a Guild card with no effect whenever it can in Act I. */
   shed: Object.assign(
     (g: Game, d: Decision) => {
       const c = g as Campaign;
-      if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+      if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(d.seat, "F403")) return;
       return first(d, "prelude", (o) => !!o.empty);
     },
     { empty: true },
@@ -910,7 +910,7 @@ export const TRY: Record<string, Step> = {
    */
   merchant(g, d) {
     const c = g as Campaign;
-    if (c.era !== 2 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F302")) return;
+    if (c.era !== 2 || c.fate[d.seat] !== "F3" || c.objective[d.seat] <= 0 || !c.has(d.seat, "F302")) return;
     if (c.stack.at(-1)?.t === "league") return best(d, "gain", (o) => (c.monopolies[RESOURCES.indexOf(o.resource)] === d.seat ? null : c.owned(d.seat, o.resource)));
     const ready = RESOURCES.some((r, i) => c.monopolies[i] !== d.seat && !c.retired.includes(i) && 2 * c.owned(d.seat, r) > 5 - c.boxed.filter((x) => x === r).length);
     if (ready) {
@@ -1115,7 +1115,7 @@ export const TRY: Record<string, Step> = {
    */
   recover2(g, d) {
     const c = g as Campaign;
-    if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(c.players[d.seat], "F403")) return;
+    if (c.era !== 1 || c.objective[d.seat] <= 0 || !c.has(d.seat, "F403")) return;
     return best(d, "recover", (o) => {
       const card = c.court[o.card]?.card;
       return card?.kind !== "guild" ? 0 : /Prelude:\**\s*You may discard this/.test(card.text) ? 2 : 1;
@@ -1380,7 +1380,7 @@ function plan(c0: Campaign, d: Decision): number | undefined {
 }
 
 /** The Advocate holding Guild Overseers in Act I, its objective not done. */
-const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(c.players[seat], "F403");
+const advocating = (c: Campaign, seat: number) => c.era === 1 && c.fate[seat] === "F4" && c.objective[seat] > 0 && c.has(seat, "F403");
 
 /** Each system's cheapest way from any of `from`, paying `cost(t)` to enter `t`. */
 function reach(c: Campaign, from: number[], cost: (s: number) => number): number[] {
