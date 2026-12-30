@@ -49,6 +49,7 @@ import {
   type Target,
   type Task,
   standard,
+  pull,
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
@@ -2886,12 +2887,7 @@ export class Campaign extends Game {
   /** Takes `card` out of the Court, or off the card it's attached to. */
   leave(card: Court) {
     const i = this.court.findIndex((c) => c.card === card);
-    return i < 0
-      ? this.attachments.splice(
-          this.attachments.findIndex((x) => x.card === card),
-          1,
-        )[0].card
-      : this.remove(i);
+    return i < 0 ? pull(this.attachments, (x) => x.card === card)[0].card : this.remove(i);
   }
   /** `card` is done: it leaves the Court, if it's there, and goes where its words say. */
   send(card: Court, where: Goes) {
@@ -5872,12 +5868,7 @@ export class Campaign extends Game {
       case "entrust":
         this.stack.pop();
         this.log?.(`${(t as { seat: number }).seat} gives ${c.card} to ${c.to}`);
-        this.players[c.to].guild.push(
-          ...this.duty!.splice(
-            this.duty!.findIndex((x) => x.id === c.card),
-            1,
-          ),
-        );
+        this.players[c.to].guild.push(...pull(this.duty!, (x) => x.id === c.card));
         return;
       case "endorse":
         this.stack.pop();
@@ -5996,10 +5987,7 @@ export class Campaign extends Game {
         const holder = this.order().find((s) => s !== seat && this.players[s].hand.some((x) => (c.card.event ? x.event : twin(x, c.card))));
         if (holder !== undefined) {
           const { hand } = this.players[holder];
-          const [card] = hand.splice(
-            hand.findIndex((x) => (c.card.event ? x.event : twin(x, c.card))),
-            1,
-          );
+          const [card] = pull(hand, (x) => (c.card.event ? x.event : twin(x, c.card)));
           this.players[seat].hand.push(card);
           this.glimpsed.push({ by: -1, of: seat, cards: [card] });
           this.log?.(`${holder} gives it to ${seat}`);
@@ -6230,10 +6218,7 @@ export class Campaign extends Game {
         const p = this.players[seat];
         this.attachments.push({
           under: this.court[c.card].card,
-          card: p.guild.splice(
-            p.guild.findIndex((x) => x.id === "F513"),
-            1,
-          )[0],
+          card: pull(p.guild, (x) => x.id === "F513")[0],
         });
         return;
       }
@@ -7279,10 +7264,7 @@ export class Campaign extends Game {
       this.free(c.system, "city", seat);
       this.calm(seat, r);
       // tucked back under Breaking Worlds
-      p.guild.splice(
-        p.guild.findIndex((x) => x.id === c.card),
-        1,
-      );
+      pull(p.guild, (x) => x.id === c.card);
       this.issued--;
       this.untucked = this.untucked.filter((x) => x !== r);
       for (let k = this.empty(p); k > 0; k--) this.gain(seat, r);
@@ -7543,10 +7525,7 @@ export class Campaign extends Game {
       this.discard.push(...p.hand.splice(c.slot!, 1));
       this.unions.push({
         seat,
-        card: p.guild.splice(
-          p.guild.findIndex((x) => x.id === c.card),
-          1,
-        )[0],
+        card: pull(p.guild, (x) => x.id === c.card)[0],
         target: c.target!,
       });
       return;
@@ -7555,10 +7534,7 @@ export class Campaign extends Game {
     if (LIAISON[c.card]) {
       this.attachments.push({
         under: this.court[c.target!].card,
-        card: p.guild.splice(
-          p.guild.findIndex((x) => x.id === c.card),
-          1,
-        )[0],
+        card: pull(p.guild, (x) => x.id === c.card)[0],
       });
       this.declare(seat, LIAISON[c.card][2]);
     }

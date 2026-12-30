@@ -269,6 +269,12 @@ export interface Policy {
 export const randomPolicy: Policy = { choose: (g, d) => Math.floor(g.rng() * d.options.length) };
 
 /** Work still to do, innermost last. Each either asks its seat for a choice or runs on its own. */
+/** Takes the one item that passes `which` out of `pile`, in a list as `splice` gives it. */
+export function pull<T>(pile: T[], which: (x: T) => unknown) {
+  const i = pile.findIndex(which);
+  if (i < 0) throw new Error("pull: nothing to take");
+  return pile.splice(i, 1);
+}
 export type Task = { /** The card or leader whose words opened this. */ cause?: string } & (
   | CampaignTask
   | { t: "chapter" }
@@ -1607,22 +1613,12 @@ export class Game {
   /** `seat` discards Guild card `id`. */
   drop(seat: number, id: string) {
     const { guild } = this.players[seat];
-    this.ditch(
-      ...guild.splice(
-        guild.findIndex((c) => c.id === id),
-        1,
-      ),
-    );
+    this.ditch(...pull(guild, (c) => c.id === id));
   }
   /** `seat` buries Guild card `id`. */
   inter(seat: number, id: string) {
     const { guild } = this.players[seat];
-    this.bury(
-      ...guild.splice(
-        guild.findIndex((c) => c.id === id),
-        1,
-      ),
-    );
+    this.bury(...pull(guild, (c) => c.id === id));
   }
   steal(seat: number, from: number, slot: number) {
     const r = this.vacate(from, slot);
@@ -3148,10 +3144,7 @@ export class Game {
         return;
       }
       case "KC23":
-        [this.truce] = p.guild.splice(
-          p.guild.findIndex((x) => x.id === card),
-          1,
-        );
+        [this.truce] = pull(p.guild, (x) => x.id === card);
         return;
       case "KC24":
         this.drop(seat, card);
@@ -3915,10 +3908,7 @@ export class Game {
         const { seat } = t as { seat: number };
         this.stack.pop();
         const from = this.courtDiscard.some((x) => x.id === c.card) ? this.courtDiscard : this.courtDeck;
-        const [card] = from.splice(
-          from.findIndex((x) => x.id === c.card),
-          1,
-        );
+        const [card] = pull(from, (x) => x.id === c.card);
         this.players[seat].guild.push(card);
         this.log?.(`${seat} takes ${card.id}`);
         if (from === this.courtDeck) this.shuffleIn();
