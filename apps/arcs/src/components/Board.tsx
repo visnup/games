@@ -116,7 +116,7 @@ function Rules({ trove }: { trove: Trove }) {
 }
 
 /** Picks that show for a full step. */
-const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare"]);
+const MAJOR = new Set<Choice["kind"]>(["lead", "play", "pass", "seize", "tax", "build", "repair", "move", "battle", "influence", "secure", "prelude", "declare", "arrange"]);
 
 /** `SPEEDS`, with a slower Slow: a play here can change more than in the other games. */
 const STEPS = { ...SPEEDS, slow: 2400 };
@@ -1829,6 +1829,8 @@ function Slots({ game, seat, spend, choose }: { game: Game; seat: number; spend:
       {p.slots.slice(0, 6).map((r, i) =>
         r ? (
           <g key={i} data-end={resourceAt(seat, i)}>
+            {/* the slot's size, for a narrow resource crossing the page */}
+            <rect x={col(i) + 2} y={16} width={20} height={20} fill="none" />
             <Resource r={r} x={col(i) + 2} y={16} width={20} height={20} />
             {spend
               .filter((o) => o.slot === i)
@@ -2636,10 +2638,9 @@ function Crosses({ cross, game, ends, pace }: { cross: Crossing; game: Game; end
     const own = ref.current.getBoundingClientRect();
     const at = (r: DOMRect, scale: number) => `translate(${r.x + r.width / 2 - own.width / 2}px, ${r.y + r.height / 2 - own.height / 2}px) scale(${scale})`;
     const card = "card" in cross.piece;
+    const fits = (r: DOMRect) => ("agent" in cross.piece ? 1 : Math.min(1, r.width / own.width));
     const timing = { duration: 350 * pace, easing: "ease-in-out" };
-    const moves = [
-      ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : counted(cross.to) ? to.width / own.width : 1)], opacity: [1, 1] }, timing),
-    ];
+    const moves = [ref.current.animate({ transform: [at(from, card ? Math.max(0.3, fits(from)) : fits(from)), at(to, card ? 0.3 : counted(cross.to) ? to.width / own.width : fits(to))], opacity: [1, 1] }, timing)];
     // what's already there only counts one more
     if (!counted(cross.to) || !ends[cross.to]) moves.push(place!.animate({ opacity: [0, 0] }, timing));
     return () => moves.forEach((m) => m.cancel());

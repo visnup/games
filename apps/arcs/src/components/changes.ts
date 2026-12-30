@@ -47,11 +47,22 @@ export const bankOf = (r: Resource) => `supply ${r}`;
 
 export type Crossing = { from: string; to: string; piece: { agent: number } | { resource: Resource } | { card: Player["guild"][number] } };
 
-/** What `seat`'s pick carried across the page: an agent to the Court, a card to its new owner, a resource to a slot, and resources that were spent. */
+/** What `seat`'s pick carried across the page: an agent to the Court, a card to its new owner, a resource to a slot, resources that were spent, and rearranged ones. */
 export function crossing(before: Game, after: Game, seat: number, c: Choice): Crossing[] {
+  if (c.kind === "arrange") return arranging(before.players[seat].slots, after.players[seat].slots, seat);
   const gained = gain(before, after, seat, c);
   const paid = spending(before, after);
   return [...(gained ? [gained] : []), ...(paid.length > MOST ? [] : paid)];
+}
+
+function arranging(was: Player["slots"], is: Player["slots"], seat: number): Crossing[] {
+  const left = was.map((r, i) => (r === is[i] ? null : r));
+  return is.flatMap((r, i) => {
+    const from = r && r !== was[i] ? left.indexOf(r) : -1;
+    if (from < 0) return [];
+    left[from] = null;
+    return [{ from: resourceAt(seat, from), to: resourceAt(seat, i), piece: { resource: r! } }];
+  });
 }
 
 /** Resources go to the played card until the Prelude ends, then to the supply. Others go straight to the supply. */

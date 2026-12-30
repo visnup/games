@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mulberry32 } from "kit/rng.ts";
 import { type Choice, Game } from "../game.ts";
+import type { Resource } from "../map.ts";
 import { changes, crossing } from "./changes.ts";
 import { moving } from "./moving.ts";
 
@@ -75,7 +76,7 @@ test("a tax, an influence, a secure and a steal each cross the page", () => {
       const before = structuredClone({ court: g.court, players: g.players, supply: g.supply, turn: g.turn }) as Game;
       g.apply(c);
       const x = crossing(before, g, d.seat, c).find((x) => !x.to.startsWith("spent") && !x.to.startsWith("supply"));
-      if (!x) continue;
+      if (!x || c.kind === "arrange") continue;
       seen[c.kind] = (seen[c.kind] ?? 0) + 1;
       assert.equal("resource" in x.piece, c.kind === "tax" || c.kind === "steal");
       if ("card" in x.piece) assert.ok(g.players[d.seat].guild.includes(x.piece.card));
@@ -118,4 +119,25 @@ test("a resource spent in the Prelude waits on the played card, then returns to 
     }
   }
   assert.ok(spent > 50 && returned > 50 && straight > 0, `${spent} ${returned} ${straight}`);
+});
+
+test("a rearranged resource crosses from its old slot to its new one", () => {
+  const g = new Game({ players: 3, rng: mulberry32(1) });
+  const does = (from: (Resource | null)[], to: (Resource | null)[]) => {
+    g.players[1].slots = from;
+    const before = structuredClone({ court: g.court, players: g.players, supply: g.supply, turn: g.turn }) as Game;
+    g.players[1].slots = to;
+    return crossing(before, g, 1, { kind: "arrange", slots: to }).map((x) => [x.from, x.to, "resource" in x.piece && x.piece.resource]);
+  };
+  assert.deepEqual(does(["fuel", "relic", null], ["relic", "fuel", null]), [
+    ["resource 1 1", "resource 1 0", "relic"],
+    ["resource 1 0", "resource 1 1", "fuel"],
+  ]);
+  // like resources stay put
+  assert.deepEqual(does(["fuel", "fuel", null, "relic"], ["fuel", "relic", "fuel", null]), [
+    ["resource 1 3", "resource 1 1", "relic"],
+    ["resource 1 1", "resource 1 2", "fuel"],
+  ]);
+  // one that had no slot has nowhere to cross from
+  assert.deepEqual(does(["fuel"], ["relic"]), []);
 });
