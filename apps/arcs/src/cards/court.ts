@@ -1,170 +1,175 @@
 // The Court cards of the base game and the campaign, as the campaign plays them.
 import { AMBITIONS } from "../cards.ts";
-import type { CampaignTask } from "../campaign.ts";
 import { cluster, RESOURCES, SYSTEMS, TYPE } from "../map.ts";
-import { prints, type Rule } from "./rule.ts";
+import { BURY, DISCARD, type Rule } from "./rule.ts";
 
 export const COURT_RULES: Record<string, Rule> = {
   // Mass Uprising
   BC26: {
-    secured(g, seat, card) {
-      g.stack.push({ t: "uprising", seat });
-      g.ditch(card);
-    },
-    crisis(g, card) {
-      // every damaged ship
-      for (let o = 0; o <= g.E; o++)
-        g.report(
-          `${card.id} destroys ${o}'s damaged ships`,
-          g.damaged.map((x) => x[o]),
-        );
-      for (let s = 0; s < g.fresh.length; s++)
-        for (let o = 0; o <= g.E; o++) {
-          g.scrap(s, o);
-        }
-      g.bury(g.leave(card));
-    },
+    crisis: [
+      {
+        says: "Destroy every damaged ship.",
+        does(g, card) {
+          for (let o = 0; o <= g.E; o++)
+            g.report(
+              `${card.id} destroys ${o}'s damaged ships`,
+              g.damaged.map((x) => x[o]),
+            );
+          for (let s = 0; s < g.fresh.length; s++) for (let o = 0; o <= g.E; o++) g.scrap(s, o);
+        },
+      },
+      BURY,
+    ],
+    secured: [{ says: "Choose a cluster on the map. You place 1 ship in each system of that cluster.", does: (g, seat) => g.stack.push({ t: "uprising", seat }) }, DISCARD],
   },
   // Outrage Spreads
   BC28: {
-    secured(g, seat, card) {
-      g.stack.push({ t: "spreads", seat });
-      g.ditch(card);
-    },
-    crisis(g, card) {
-      const r = TYPE[g.rolled.cluster * 4 + g.rolled.symbol]!;
-      g.ditch(g.leave(card));
-      for (const seat of g.order()) g.outrage(seat, r, null);
-    },
+    crisis: [
+      DISCARD,
+      {
+        says: "Each player Provokes Outrage of the rolled planet.",
+        does(g) {
+          const r = TYPE[g.rolled.cluster * 4 + g.rolled.symbol]!;
+          for (const seat of g.order()) g.outrage(seat, r, null);
+        },
+      },
+    ],
+    secured: [{ says: "You may choose an Outrage type. Each player (even you) must Provoke Outrage of that type.", does: (g, seat) => g.stack.push({ t: "spreads", seat }) }, DISCARD],
   },
   // Call to Action
   BC31: {
-    secured(g, seat, card) {
-      g.players[seat].hand.push(...g.facedown(1).splice(0, 1));
-      g.ditch(card);
-    },
-    crisis(g, card) {
-      // the most resources, first in turn order on a tie
-      const wealth = (seat: number) => RESOURCES.reduce((x, r) => x + g.owned(seat, r), 0);
-      const seat = g.order().reduce((a, b) => (wealth(b) > wealth(a) ? b : a));
-      g.players[seat].hand.push(...g.facedown(1).splice(0, 1));
-      g.ditch(g.leave(card));
-    },
+    crisis: [
+      {
+        says: "The player with the most resources takes the When Secured action.",
+        does(g) {
+          // first in turn order on a tie
+          const wealth = (seat: number) => RESOURCES.reduce((x, r) => x + g.owned(seat, r), 0);
+          const seat = g.order().reduce((a, b) => (wealth(b) > wealth(a) ? b : a));
+          g.players[seat].hand.push(...g.facedown(1).splice(0, 1));
+        },
+      },
+      { says: "Discard Call to Action.", goes: "discard" },
+    ],
+    secured: [
+      { says: "Draw 1 action card from the bottom of the action discard pile.", does: (g, seat) => g.players[seat].hand.push(...g.facedown(1).splice(0, 1)) },
+      { says: "Discard Call to Action.", goes: "discard" },
+    ],
   },
   // Populist Demands
   CC11: {
-    secured(g, seat, card) {
-      if (g.markers.some((m) => !m.box)) g.stack.push({ t: "declare", seat, ambitions: AMBITIONS });
-      g.bury(card);
-    },
-    crisis(g) {
-      const m = g.markers.filter((m) => m.box).sort((a, b) => b.first - a.first)[0];
-      if (!m) return;
-      g.log?.(`the ${m.first}/${m.second} marker on ${m.box} returns to the Available Ambitions`);
-      m.box = null;
+    crisis: [
+      {
+        says: "Return the declared ambition marker of highest Power to Available Ambitions.",
+        does(g) {
+          const m = g.markers.filter((m) => m.box).sort((a, b) => b.first - a.first)[0];
+          if (!m) return;
+          g.log?.(`the ${m.first}/${m.second} marker on ${m.box} returns to the Available Ambitions`);
+          m.box = null;
+        },
+      },
+    ],
+    secured: [{ says: "You may declare any ambition. (An ambition marker must be Available.)", does: (g, seat) => g.markers.some((m) => !m.box) && g.stack.push({ t: "declare", seat, ambitions: AMBITIONS }) }, BURY],
+  },
+  // Council Intrigue
+  CC12: {
+    crisis: [
+      {
+        says: "Flip the Imperial Council to In Session. Move agents from here to it. Bury this card.",
+        does(g, card) {
+          const i = g.court.findIndex((c) => c.card === card) + +(g.tucked !== null);
+          g.convene();
+          const [{ agents }] = g.court.splice(
+            g.court.findIndex((c) => c.card === card),
+            1,
+          );
+          const council = g.court.find((c) => c.card.kind === "council")!;
+          agents.forEach((k, owner) => (council.agents[owner] += k));
+          g.bury(card);
+          g.refill(i);
+        },
+      },
+    ],
+    secured: [
+      { says: "Flip the Imperial Council to In Session.", does: (g) => g.convene() },
+      { says: "You may move any Loyal agents from here to other Court cards (even the Council).", does: (g, seat, card, loyal) => g.stack.push({ t: "agents", seat, n: loyal }) },
+      BURY,
+    ],
+    // Guild Conspiracy
+    kit: {
+      crisis: [{ says: "Bury this card, and refill the Court using the topmost Guild card from the discard pile if possible. Shuffle the Court deck.", goes: "conspire" }],
+      secured: [
+        { says: "Seize the initiative,", does: (g, seat) => g.canSeize(seat) && g.seizes(seat) },
+        { says: "then resolve this card's Crisis.", goes: "conspire" },
+      ],
     },
   },
-  CC12: prints(
-    // Council Intrigue
-    {
-      secured(g, seat, card, loyal) {
-        g.convene();
-        g.stack.push({ t: "agents", seat, n: loyal });
-        g.bury(card);
+  // Diplomatic Fiasco
+  CC13: {
+    crisis: [
+      BURY,
+      {
+        says: "In turn order, each player with more Guild cards than agents in their supply must discard Guild cards until their Guild cards equal their agents.",
+        does: (g) => g.each((seat) => ({ t: "fiasco", seat })),
       },
-      crisis(g, card) {
-        // its agents go to the Imperial Council, and its spot refills
-        const i = g.court.findIndex((c) => c.card === card) + +(g.tucked !== null);
-        g.convene();
-        const [{ agents }] = g.court.splice(
-          g.court.findIndex((c) => c.card === card),
-          1,
-        );
-        const council = g.court.find((c) => c.card.kind === "council")!;
-        agents.forEach((k, owner) => (council.agents[owner] += k));
-        g.bury(card);
-        g.refill(i);
-      },
+    ],
+    secured: [{ says: "Rivals resolve the Crisis.", does: (g, seat) => g.each((rival) => rival !== seat && { t: "fiasco", seat: rival }) }, BURY],
+    kit: {
+      crisis: [{ says: "In turn order, each player must return 1 Favor.", does: (g) => g.each((seat) => g.favors[seat].some(Boolean) && { t: "forfeit", seat }) }],
+      secured: [
+        {
+          says: "Take 1 agent of each Rival as a Favor from their supply or a card in the Court.",
+          does(g, seat) {
+            const rivals = g.order().filter((s) => s !== seat && (g.players[s].agents || g.court.some((c) => c.agents[s])));
+            if (rivals.length) g.stack.push({ t: "poach", seat, rivals });
+          },
+        },
+        BURY,
+      ],
     },
-    // Guild Conspiracy
-    {
-      secured(g, seat, card) {
-        if (g.canSeize(seat)) g.seizes(seat);
-        // in place of the secure's refill
-        const k = g.stack.findLastIndex((x) => x.t === "refill");
-        const [{ i }] = g.stack.splice(k, 1) as Extract<CampaignTask, { t: "refill" }>[];
-        g.conspire(i, card);
-      },
-      crisis(g, card) {
-        const i = g.court.findIndex((c) => c.card === card);
-        // an attached card slides down with the agents (rule 13.2.4)
-        if (g.attachments.some((x) => x.under === card)) return g.shuffleIn(g.remove(i));
-        const [{ agents }] = g.court.splice(i, 1);
-        g.disperse(agents);
-        g.conspire(i, card);
-      },
+  },
+  // Song of Freedom
+  CC14: {
+    crisis: [{ says: "The player with the most Power must replace a Loyal city with a Free city.", does: (g) => g.stack.push({ t: "anthem", seat: g.ahead()[0] }) }],
+    secured: [
+      { says: "You may replace any Loyal or Rival city you control with a Free city. If you do, you may seize the initiative.", does: (g, seat) => g.stack.push({ t: "song", seat }) },
+      { says: "Shuffle this card into the Court deck.", goes: "shuffle" },
+    ],
+    // Free States Revolt
+    kit: {
+      crisis: [{ says: "The First Regent must replace a Loyal city with a Free city.", does: (g) => g.first !== null && g.stack.push({ t: "anthem", seat: g.first }) }],
+      secured: [{ says: "You may replace any city you control with a Free city to gain any number of matching resources.", does: (g, seat) => g.stack.push({ t: "song", seat }) }, BURY],
     },
-  ),
-  CC13: prints(
-    // Diplomatic Fiasco
-    {
-      secured(g, seat, card) {
-        g.each((rival) => rival !== seat && { t: "fiasco", seat: rival });
-        g.bury(card);
-      },
-      crisis(g, card) {
-        g.bury(g.leave(card));
-        g.each((seat) => ({ t: "fiasco", seat }));
-      },
-    },
-    // Campaign Kit One's print
-    {
-      secured(g, seat, card) {
-        const rivals = g.order().filter((s) => s !== seat && (g.players[s].agents || g.court.some((c) => c.agents[s])));
-        if (rivals.length) g.stack.push({ t: "poach", seat, rivals });
-        g.bury(card);
-      },
-      crisis: (g) => g.each((seat) => g.favors[seat].some(Boolean) && { t: "forfeit", seat }),
-    },
-  ),
-  CC14: prints(
-    // Song of Freedom
-    {
-      secured(g, seat, card) {
-        g.shuffleIn(card);
-        g.stack.push({ t: "song", seat });
-      },
-      crisis: (g) => void g.stack.push({ t: "anthem", seat: g.ahead()[0] }),
-    },
-    // Free States Revolt: free a city they control for its resources
-    {
-      secured(g, seat, card) {
-        g.stack.push({ t: "song", seat });
-        g.bury(card);
-      },
-      crisis: (g) => void (g.first !== null && g.stack.push({ t: "anthem", seat: g.first })),
-    },
-  ),
-  // Blight Looms: ships in a system, 1 for each Blight in its cluster
+  },
+  // Blight Looms
   CC15: {
-    secured(g, seat, card) {
-      g.stack.push({ t: "looms", seat });
-      g.bury(card);
-    },
-    crisis(g, card) {
-      const c = g.rolled.cluster;
-      g.report(
-        `${card.id} repairs ${g.B}'s ships`,
-        g.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[g.B] : 0)),
-      );
-      const before = g.damaged.map((x) => x[g.B]);
-      for (let s = c * 4; s < c * 4 + 4; s++) g.mend(s, g.B);
-      for (let s = g.rolled.symbol; s < SYSTEMS; s += 4) if (!g.fresh[s][g.B] && !g.damaged[s][g.B]) g.infest(s, 1, true);
-      g.report(
-        `${card.id} places ${g.B}'s damaged ships`,
-        g.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[g.B] : x[g.B] - before[s])),
-      );
-      g.bury(g.leave(card));
+    crisis: [
+      {
+        says: "Repair all Blight in the rolled cluster.",
+        does(g, card) {
+          const c = g.rolled.cluster;
+          g.report(
+            `${card.id} repairs ${g.B}'s ships`,
+            g.damaged.map((x, s) => (s < SYSTEMS && cluster(s) === c ? x[g.B] : 0)),
+          );
+          for (let s = c * 4; s < c * 4 + 4; s++) g.mend(s, g.B);
+        },
+      },
+      {
+        says: "Place 1 damaged Blight at each planet of the rolled symbol with no Blight.",
+        does(g, card) {
+          const before = g.damaged.map((x) => x[g.B]);
+          for (let s = g.rolled.symbol; s < SYSTEMS; s += 4) if (!g.fresh[s][g.B] && !g.damaged[s][g.B]) g.infest(s, 1, true);
+          g.report(
+            `${card.id} places ${g.B}'s damaged ships`,
+            g.damaged.map((x, s) => x[g.B] - before[s]),
+          );
+        },
+      },
+      BURY,
+    ],
+    secured: [{ says: "You may destroy all damaged Blight in a cluster with Loyal pieces.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
+    kit: {
+      secured: [{ says: "Choose a system. Place 1 fresh ship there for each Blight in its cluster.", does: (g, seat) => g.stack.push({ t: "looms", seat }) }, BURY],
     },
   },
 };

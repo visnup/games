@@ -52,7 +52,7 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
-import { ARSENAL, CELLS, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, VAULT, WELL } from "./cards/rule.ts";
+import { ARSENAL, CELLS, type Goes, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, VAULT, WELL } from "./cards/rule.ts";
 import { RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
@@ -2892,6 +2892,27 @@ export class Campaign extends Game {
           1,
         )[0].card
       : this.remove(i);
+  }
+  /** `card` is done: it leaves the Court, if it's there, and goes where its words say. */
+  send(card: Court, where: Goes) {
+    const i = this.court.findIndex((c) => c.card === card);
+    if (where === "conspire") {
+      if (i < 0) {
+        // secured: in place of the secure's refill
+        const k = this.stack.findLastIndex((x) => x.t === "refill");
+        return this.conspire((this.stack.splice(k, 1)[0] as Extract<Task, { t: "refill" }>).i, card);
+      }
+      // an attached card slides down with the agents (rule 13.2.4)
+      if (this.attachments.some((x) => x.under === card)) return this.shuffleIn(this.remove(i));
+      this.disperse(this.court.splice(i, 1)[0].agents);
+      return this.conspire(i, card);
+    }
+    if (i >= 0 || this.attachments.some((x) => x.card === card)) this.leave(card);
+    if (where === "bury") this.bury(card);
+    else if (where === "discard") this.ditch(card);
+    else if (where === "shuffle") this.shuffleIn(card);
+    else if (where === "scrap") this.scrapped.push(card);
+    else this.issued--;
   }
   /** `seat` gains `r` up to their empty slots. */
   fill(seat: number, r: Resource) {
@@ -7850,8 +7871,11 @@ export class Campaign extends Game {
   }
   /** A campaign Vox card's When Secured. */
   secured(seat: number, card: Court, loyal: number) {
-    const rule = RULES[card.id];
-    if (rule?.secured) return rule.secured(this, seat, card, loyal);
+    const steps = (this.kit && RULES[card.id]?.kit?.secured) || RULES[card.id]?.secured;
+    if (steps) {
+      for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, seat, card, loyal);
+      return;
+    }
     const kind = UNSTABLE.findIndex((c) => c.id === card.id);
     if (kind >= 0) {
       const golem = this.golems.findIndex((g) => g.kind === kind);
@@ -7908,8 +7932,11 @@ export class Campaign extends Game {
     const i = this.court.findIndex((c) => c.card === card);
     const attached = this.attachments.findIndex((x) => x.card === card);
     if (i < 0 && (attached < 0 || !["F2206", "CC13", "RA05", "RA20"].includes(card.id))) return;
-    const rule = RULES[card.id];
-    if (rule?.crisis) return void rule.crisis(this, card);
+    const steps = (this.kit && RULES[card.id]?.kit?.crisis) || RULES[card.id]?.crisis;
+    if (steps) {
+      for (const step of steps) "goes" in step ? this.send(card, step.goes) : step.does(this, card);
+      return;
+    }
     const golem = UNSTABLE.findIndex((c) => c.id === card.id);
     if (golem >= 0) return this.unstable(golem);
     if (card.id === "RA07" || card.id === "RA08") {

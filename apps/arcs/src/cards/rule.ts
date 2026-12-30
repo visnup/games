@@ -30,18 +30,27 @@ export type Store = {
   | { /** The field of the game with the pile. */ in: "hoard" | "vault" | "league" | "trust" | "cells"; of?: undefined }
 );
 
+/** Where a card goes when it's done. "conspire" is Guild Conspiracy's: the Court refills from the discard pile, and the Court deck is shuffled with the card in it. "tuck" is the Radical's. */
+export type Goes = "bury" | "discard" | "shuffle" | "scrap" | "conspire" | "tuck";
+/** The card's own words that a part of its record carries out, without their markup. A test holds each to the card's text. */
+type Quote = { says: string | string[] };
+/** A step of a When Secured, for `seat`, who had `loyal` agents on the card. */
+export type Secured = Quote & ({ does(g: Campaign, seat: number, card: Court, loyal: number): unknown } | { goes: Goes });
+/** A step of a Crisis. */
+export type Crisis = Quote & ({ does(g: Campaign, card: Court): unknown } | { goes: Goes });
+type Print = {
+  /** When Secured, a step at a time. */
+  secured?: Secured[];
+  /** Crisis, while the card is in the Court, a step at a time. */
+  crisis?: Crisis[];
+};
 /** A card's rules. */
-export type Rule = {
-  store?: Store;
-  /** When Secured, by `seat`, who had `loyal` agents on it. It says where the card goes. */
-  secured?(g: Campaign, seat: number, card: Court, loyal: number): void;
-  /** Crisis, while the card is in the Court. */
-  crisis?(g: Campaign, card: Court): void;
+export type Rule = Print & {
+  store?: Store & Quote;
+  /** Campaign Kit One's print, where its words differ. */
+  kit?: Print;
 };
 /** The same rules for each id a card is printed under. */
 export const copies = (ids: string[], rule: Rule): Record<string, Rule> => Object.fromEntries(ids.map((id) => [id, rule]));
-/** A card with two printings: the campaign's, and Campaign Kit One's. */
-export const prints = (campaign: Rule, kit: Rule): Rule => ({
-  secured: (g, ...rest) => (g.kit ? kit : campaign).secured!(g, ...rest),
-  crisis: (g, ...rest) => (g.kit ? kit : campaign).crisis!(g, ...rest),
-});
+export const BURY = { says: "Bury this card.", goes: "bury" } as const;
+export const DISCARD = { says: "Discard this card.", goes: "discard" } as const;

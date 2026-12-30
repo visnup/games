@@ -1,0 +1,26 @@
+import { readFileSync } from "node:fs";
+import { COURT } from "../court.ts";
+import { CAMPAIGN_CARDS, FATE_CARDS } from "../fates.ts";
+import { HALLS_CARDS } from "../halls.ts";
+import KIT from "../kit.json" with { type: "json" };
+import { LORE } from "../leaders.ts";
+
+/** The words on card `id` as the repo holds them: the campaign's print, or Campaign Kit One's. */
+export function words(id: string, kit = false): string | undefined {
+  if (kit) return (KIT as Record<string, { text: string } | undefined>)[id]?.text;
+  return (CAMPAIGN_CARDS.get(id) ?? FATE_CARDS[id] ?? HALLS_CARDS[id] ?? COURT.find((c) => c.id === id) ?? LORE.find((c) => c.id === id))?.text ?? corpus(id);
+}
+let parts: string[] | undefined;
+/** A Fate's lore card has its words only in `rules/corpus.md`, under a heading that ends with its ids. */
+function corpus(id: string) {
+  parts ??= readFileSync(new URL("../../rules/corpus.md", import.meta.url), "utf8").split(/\n(?=#{1,6} )/);
+  const part = parts.find((p) => new RegExp(`^#+ .*\\((?:[A-Z0-9]+, )*${id}(?:, [A-Z0-9]+)*\\)\n`).test(p));
+  return part?.slice(part.indexOf("\n") + 1).split(/\nFAQ:|\n## /)[0];
+}
+/** Text without its markup, so that a quote matches however the card sets it. */
+export const plain = (text: string) =>
+  text
+    .replace(/`symbol:(\w+)`/g, "$1")
+    .replace(/[*_`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
