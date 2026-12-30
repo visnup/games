@@ -1,0 +1,5 @@
+import { FATE_RULES } from "./fates.ts";
+import { HALLS_RULES } from "./halls.ts";
+import type { Rule } from "./rule.ts";
+
+export const RULES: Record<string, Rule> = { ...FATE_RULES, ...HALLS_RULES };

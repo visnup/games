@@ -51,6 +51,8 @@ import {
 } from "./game.ts";
 import { HALLS_CARDS, HALLS_RESOLUTION, HALLS_RESOLUTION2, HERALD_EDICTS, HERALDS, NEW_FATES } from "./halls.ts";
 import { cluster, isGate, name, RESOURCES, type Resource, SLOTS, SYSTEMS, TYPE } from "./map.ts";
+import { ARSENAL, CELLS, HOARD, LEAGUE, type Store, SYMPATHY, TRUST, VAULT, WELL } from "./cards/rule.ts";
+import { RULES } from "./cards/rules.ts";
 
 type Piece = { kind: "city" | "starport"; damaged: boolean };
 /** A Flagship: the system its piece is in, and its board's 6 Upgrade slots with an Armor slot above each. */
@@ -581,17 +583,22 @@ export const EDICTS = [0, 2, 3, 5, 6, 10, 15, 20, 25, 34, 35, 45, 55, 60, 65, 70
 /** The campaign's Cartels. The Material and Fuel ones are the base game's. */
 export const CARTELS: Record<string, Resource> = { F309: "weapon", F310: "psionic", F311: "relic" };
 const ARMISTICES = ["F216", "F217"];
-export const HOARD = 8;
-export const WELL = 7;
-export const ARSENAL = 99;
-/** Council Sympathizer's Psionic, as a `steal` or `spend` slot. */
-export const SYMPATHY = 98;
-export const VAULT = 100;
-export const TRUST = 200;
-/** Merchant League, as a `steal` slot. */
-export const LEAGUE = 300;
-/** Unfrozen resources in a player's Captives, from War's Demand. */
-export const CELLS = 400;
+export { ARSENAL, CELLS, HOARD, LEAGUE, SYMPATHY, TRUST, VAULT, WELL };
+/** A store, and the card it's on. The Trust and the Captives box are on none. */
+type Shelf = Store & { id?: string };
+const CARDED = Object.entries(RULES).flatMap(([id, { store }]): Shelf[] => (store ? [{ id, ...store }] : []));
+/** The stores whose slots a choice lists first, in this order. */
+const FIRST = [WELL, SYMPATHY];
+/** Every store, in the order a choice lists their slots. */
+const STORES: readonly Shelf[] = [
+  ...FIRST.map((at) => CARDED.find((s) => s.at === at)!),
+  ...CARDED.filter((s) => !FIRST.includes(s.at)),
+  { at: CELLS, in: "cells" },
+  // "Resources in the Imperial Trust are frozen except for Imperial Actions" (19.2.1.1)
+  { at: TRUST, in: "trust", held: (g, seat) => g.first === seat, frozen: () => true },
+];
+/** The store with `slot`. */
+const shelf = (slot: number) => STORES.reduce((best, s) => (s.at <= slot && s.at > best.at ? s : best));
 /** The Young Light and The Prodigal One. */
 export const LIGHTS = ["F816", "F818", "F825"];
 const SEEKS = ["F909", "F910", "F911"];
@@ -1312,7 +1319,7 @@ export class Campaign extends Game {
   }
   /** Merchant League's frozen resources, and the First Regent's Imperial Trust, count as resources their holder has. */
   holding(p: Player, r: Resource) {
-    return super.holding(p, r) + (this.has(p.seat, "F302") ? this.league.filter((x) => x === r).length : 0) + (this.first === p.seat ? this.trust.filter((x) => x === r).length : 0);
+    return super.holding(p, r) + this.stored(p.seat, r, (s) => s.at === LEAGUE || s.at === TRUST);
   }
   /** "Weapons resources and cards": every Weapon the player has (Counting covers the Trust), and their Weapon Guild cards. */
   weapons(p: Player) {
@@ -1347,20 +1354,63 @@ export class Campaign extends Game {
       k += p.guild.filter((c) => COUNTS[a as Ambition]?.includes(c.suit!) || (a === "tyrant" && c.suit === "weapon" && this.halls && this.laws.includes("BO10"))).length;
     return k;
   }
-  /** Whether a card of `seat`'s may hold the `r` they get. */
-  stows(seat: number, r: Resource) {
-    return ((r === "material" || r === "fuel") && this.knows(seat, "F2002")) || (r === "psionic" && this.knows(seat, "F1403")) || (r === "weapon" && this.has(seat, "F1503"));
+  /** The stores in `seat`'s play area. A card's store is its holder's. */
+  kept(seat: number) {
+    return STORES.filter((s) => (s.held ? s.held(this, seat) : !s.id || this.wields(seat, s.id)));
   }
-  /** Well of Empathy holds the Psionic its holder gains. */
+  /** What's on `seat`'s store `s`. */
+  on(s: Store, seat: number): Resource[] {
+    return s.of ? Array<Resource>(this[s.in]).fill(s.of) : s.in === "cells" ? (this.cells[seat] ?? []) : this[s.in];
+  }
+  /** How many `r` are on `seat`'s stores, those that `which` picks. */
+  stored(seat: number, r: Resource, which?: (s: Shelf) => boolean) {
+    let k = 0;
+    for (const s of this.kept(seat)) if (!which || which(s)) for (const x of this.on(s, seat)) if (x === r) k++;
+    return k;
+  }
+  /** The slots of `seat`'s stores that `which` picks, one for each type on each store. */
+  shelves(seat: number, which: (s: Shelf) => boolean) {
+    const out: number[] = [];
+    for (const s of this.kept(seat)) if (which(s)) this.on(s, seat).forEach((r, i, pile) => pile.indexOf(r) === i && out.push(s.at + i));
+    return out;
+  }
+  /** Whether only Rivals take from `seat`'s store `s` (13.3.1). */
+  ices(s: Store, seat: number) {
+    return !!s.frozen?.(this, seat);
+  }
+  /** Puts an `r` on `seat`'s store `s`. */
+  put(s: Store, seat: number, r: Resource) {
+    if (s.of) this[s.in]++;
+    else if (s.in === "cells") (this.cells[seat] ??= []).push(r);
+    else this[s.in].push(r);
+  }
+  /** Takes every `r` off `seat`'s store `s`, and says how many. */
+  clear(s: Store, seat: number, r: Resource) {
+    const pile = this.on(s, seat);
+    const k = pile.filter((x) => x === r).length;
+    if (s.of) this[s.in] -= k;
+    else for (let i = pile.length - 1; i >= 0; i--) if (pile[i] === r) pile.splice(i, 1);
+    return k;
+  }
+  /** Whether `seat` has card `id`, as lore or as a Guild card. */
+  wields(seat: number, id: string) {
+    return this.knows(seat, id) || this.has(seat, id);
+  }
+  /** The store of `seat`'s cards that may hold the `r` they get, any number of them (card FAQ, The Arbiter). */
+  stows(seat: number, r: Resource) {
+    return STORES.find((s) => s.id && s.takes?.includes(r) && this.wields(seat, s.id));
+  }
+  /** A card that holds a type takes what its holder gets. */
   hold(seat: number, r: Resource) {
+    const s = this.stows(seat, r);
+    if (!s) return super.hold(seat, r);
     // Green Vault: the Guardian's Material and Fuel go to their Captives
-    if ((r === "material" || r === "fuel") && this.knows(seat, "F2002")) {
+    if (s.at === VAULT) {
       super.hold(seat, r);
       this.stack.push({ t: "freeze", seat, r });
-    } else if (r === "psionic" && this.knows(seat, "F1403")) this.stack.push({ t: "stow", seat, r, to: "well" });
+    }
     // Arsenal Keepers: "When you take a Weapon, you may place it here instead."
-    else if (r === "weapon" && this.has(seat, "F1503")) this.stack.push({ t: "stow", seat, r, to: "arsenal" });
-    else super.hold(seat, r);
+    else this.stack.push({ t: "stow", seat, r, to: s.in as "well" | "arsenal" });
   }
   /** Rumors of the Haven: stealing anything from the Pirate in battle may place an agent on a Rumor. */
   rumored(seat: number, from: number) {
@@ -1381,14 +1431,9 @@ export class Campaign extends Game {
   vacate(seat: number, slot: number) {
     if (slot < WELL) return super.vacate(seat, slot);
     const r = this.loot(seat, slot)!;
-    if (slot === WELL) this.well--;
-    else if (slot === ARSENAL) this.arsenal--;
-    else if (slot === SYMPATHY) this.sympathy--;
-    else if (slot >= CELLS) this.cells[seat].splice(slot - CELLS, 1);
-    else if (slot >= LEAGUE) this.league.splice(slot - LEAGUE, 1);
-    else if (slot >= TRUST) this.trust.splice(slot - TRUST, 1);
-    else if (slot >= VAULT) this.vault.splice(slot - VAULT, 1);
-    else this.hoard.splice(slot - HOARD, 1);
+    const s = shelf(slot);
+    if (s.of) this[s.in]--;
+    else this.on(s, seat).splice(slot - s.at, 1);
     return r;
   }
   /** The Pirate may place what they steal on the Hoard. */
@@ -1514,16 +1559,7 @@ export class Campaign extends Game {
   }
   /** Resources of type `r` in `seat`'s play area, "including on cards and on tiles": their board, Merchant League, the Imperial Trust, the supply on their Monopoly or Cartel, the Hoard, Green Vault, the Arsenal and the Well. */
   owned(seat: number, r: Resource) {
-    const p = this.players[seat];
-    const of = (x: readonly (Resource | null)[]) => x.filter((y) => y === r).length;
-    let k = of(p.slots) + (this.has(p.seat, "F302") ? of(this.league) : 0) + (this.first === seat ? of(this.trust) : 0) + (this.monopolizes(seat, r) ? this.supply[r] : 0);
-    if (this.knows(p.seat, "F1202")) k += of(this.hoard);
-    if (this.keeper === seat) k += of(this.vault);
-    if (this.cells[seat]) k += of(this.cells[seat]);
-    if (r === "weapon" && this.has(p.seat, "F1503")) k += this.arsenal;
-    if (r === "psionic" && this.knows(p.seat, "F1403")) k += this.well;
-    if (r === "psionic" && this.sympathy && this.has(p.seat, "RA12")) k += this.sympathy;
-    return k;
+    return this.players[seat].slots.filter((x) => x === r).length + (this.monopolizes(seat, r) ? this.supply[r] : 0) + this.stored(seat, r);
   }
   /** Gain Monopolies: a player with more than half of a type's resources in play takes its Monopoly. */
   monopolize() {
@@ -1843,37 +1879,16 @@ export class Campaign extends Game {
   }
   /** The slots of `seat`'s frozen resources, one per type on each card. Only their Rivals can take one off (13.3.1). */
   frozen(seat: number) {
-    const p = this.players[seat];
-    const out: number[] = [];
-    if (this.league.length && this.has(p.seat, "F302")) this.league.forEach((r, i) => this.league.indexOf(r) === i && out.push(LEAGUE + i));
-    if (this.arsenal && this.has(p.seat, "F1503")) out.push(ARSENAL);
-    if (this.vault.length && this.keeper === seat && this.knows(seat, "F2002")) this.vault.forEach((r, i) => this.vault.indexOf(r) === i && out.push(VAULT + i));
-    return out;
+    return this.shelves(seat, (s) => !!s.id && this.ices(s, seat));
   }
   /** How many of `seat`'s frozen resources are `r`. */
   iced(seat: number, r: Resource) {
-    const p = this.players[seat];
-    const of = (pile: Resource[]) => pile.filter((x) => x === r).length;
-    return (this.has(p.seat, "F302") ? of(this.league) : 0) + (r === "weapon" && this.has(p.seat, "F1503") ? this.arsenal : 0) + (this.keeper === seat && this.knows(seat, "F2002") ? of(this.vault) : 0);
+    return this.stored(seat, r, (s) => !!s.id && this.ices(s, seat));
   }
   loot(from: number, slot: number): Resource | null {
-    return slot < WELL
-      ? super.loot(from, slot)
-      : slot === WELL
-        ? "psionic"
-        : slot === ARSENAL
-          ? "weapon"
-          : slot === SYMPATHY
-            ? "psionic"
-            : slot >= CELLS
-              ? this.cells[from][slot - CELLS]
-              : slot >= LEAGUE
-                ? this.league[slot - LEAGUE]
-                : slot >= TRUST
-                  ? this.trust[slot - TRUST]
-                  : slot >= VAULT
-                    ? this.vault[slot - VAULT]
-                    : this.hoard[slot - HOARD];
+    if (slot < WELL) return super.loot(from, slot);
+    const s = shelf(slot);
+    return s.of ?? this.on(s, from)[slot - s.at];
   }
   /** A discarded lore card goes to the Court discard pile. */
   unlearn(seat: number, id: string) {
@@ -1895,21 +1910,10 @@ export class Campaign extends Game {
   }
   /** The Well of Empathy, Council Sympathizer, the Pirate Hoard and a thawed Green Vault. Frozen resources stay out. */
   stores(seat: number) {
-    const p = this.players[seat];
-    const out: number[] = [];
-    if (this.well && this.knows(seat, "F1403")) out.push(WELL);
-    if (this.sympathy && this.has(p.seat, "RA12")) out.push(SYMPATHY);
-    if (this.hoard.length && this.knows(seat, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && out.push(HOARD + i));
-    out.push(...this.thaws(seat));
-    return out;
+    return [...this.shelves(seat, (s) => !this.ices(s, seat) && !captive(s.at)), ...this.thaws(seat)];
   }
   purse(seat: number, r: Resource) {
-    let k = super.purse(seat, r);
-    if (r === "psionic" && this.knows(seat, "F1403")) k += this.well;
-    if (r === "psionic" && this.has(seat, "RA12")) k += this.sympathy;
-    if (this.knows(seat, "F1202")) for (const x of this.hoard) if (x === r) k++;
-    for (const x of this.thawed(seat)) if (x.r === r) k++;
-    return k;
+    return super.purse(seat, r) + this.stored(seat, r, (s) => !this.ices(s, seat));
   }
   /** The Pirate Hoard holds any number of stolen resources, once the supply runs out. */
   capacity(seat: number, r: Resource) {
@@ -1920,12 +1924,6 @@ export class Campaign extends Game {
       0,
     );
     return Math.max(room, this.supply[r] + theirs);
-  }
-  /** Whether a card of `seat`'s holds any number of `r` (card FAQ, The Arbiter). */
-  unlimited(seat: number, r: Resource) {
-    if (r === "psionic") return this.knows(seat, "F1403");
-    if (r === "weapon") return this.has(seat, "F1503");
-    return (r === "material" || r === "fuel") && this.knows(seat, "F2002");
   }
   /** Imperial Defectors: in cluster `c`, ships of the Outlaw earliest in turn order replace the Imperial ships. When their supply runs short, whoever orders things (22.1.2) picks which. */
   defect(c: number) {
@@ -3916,7 +3914,7 @@ export class Campaign extends Game {
           if (to === t.seat) return;
           for (const { owner, k } of this.taken(t.seat)) out.push({ kind: "bestow", to, what: "trophy", owner, k });
           for (const { owner, k } of this.jailed(t.seat)) out.push({ kind: "bestow", to, what: "captive", owner, k });
-          for (const [k, r] of this.givable(t.seat)) if (t.room[to] || this.unlimited(to, r)) out.push({ kind: "bestow", to, what: "resource", owner: t.seat, k });
+          for (const [k, r] of this.givable(t.seat)) if (t.room[to] || this.stows(to, r)) out.push({ kind: "bestow", to, what: "resource", owner: t.seat, k });
         });
         return out.length > 1 ? out : null;
       }
@@ -4432,11 +4430,7 @@ export class Campaign extends Game {
               const c: Choice = { kind: "steal", from, slot };
               if (!honored(c)) out.push(c);
             };
-            if (this.knows(from, "F1403") && this.well && (t.what === "any" || t.what === "psionic")) steal(WELL);
-            if (this.sympathy && this.has(from, "RA12") && (t.what === "any" || t.what === "psionic")) steal(SYMPATHY);
-            if (this.knows(from, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(HOARD + i));
-            for (const slot of [...this.thaws(from), ...this.frozen(from)]) if (t.what === "any" || this.loot(from, slot) === t.what) steal(slot);
-            if (this.first === from) this.trust.forEach((r, i) => this.trust.indexOf(r) === i && (t.what === "any" || r === t.what) && steal(TRUST + i));
+            for (const slot of [...this.stores(from), ...this.frozen(from), ...this.shelves(from, (s) => s.at === TRUST)]) if (t.what === "any" || this.loot(from, slot) === t.what) steal(slot);
           }
         return out.length ? (t.optional ? [{ kind: "stop" }, ...out] : out) : null;
       }
@@ -6123,7 +6117,7 @@ export class Campaign extends Game {
         const a = t as Extract<Task, { t: "arbiter" }>;
         if (c.what !== "resource") return this.hand(a.seat, c.to, c.what, c.owner, c.k);
         const r = this.vacate(a.seat, c.k);
-        if (!this.unlimited(c.to, r)) a.room = a.room.map((k, o) => (o === c.to ? k - 1 : k));
+        if (!this.stows(c.to, r)) a.room = a.room.map((k, o) => (o === c.to ? k - 1 : k));
         return this.hold(c.to, r);
       }
       case "fairness": {
@@ -6356,9 +6350,11 @@ export class Campaign extends Game {
         if (s.trust && c.card) this.trust.splice(this.trust.lastIndexOf(s.r), 1);
         else if (s.trust) return;
         if (!c.card) return s.to === "hoard" ? this.hold(s.seat, s.r) : super.hold(s.seat, s.r);
-        if (s.to === "hoard") this.hoard.push(s.r);
-        else if (s.to === "well") this.well++;
-        else this.arsenal++;
+        this.put(
+          STORES.find((x) => x.in === s.to)!,
+          s.seat,
+          s.r,
+        );
         return this.tidy(s.seat);
       }
       case "haven":
@@ -7454,13 +7450,8 @@ export class Campaign extends Game {
       const works = !taboo.has(as) && (as === "weapon" ? !turn.weapon && turn.pips > 0 && !ACTIONS[turn.suit].includes("battle") : this.actions(seat, this.grants(as), true).length);
       out.push({ kind: "spend", slot, as, ...(!works && { empty: true }) });
     };
-    if (this.knows(seat, "F1403") && this.well) spend(WELL, "psionic");
-    // Council Sympathizer
-    if (this.sympathy && this.has(seat, "RA12") && !this.turn!.secured.includes("RA12")) spend(SYMPATHY, "psionic");
-    // Pirate Hoard
-    if (this.knows(seat, "F1202")) this.hoard.forEach((r, i) => this.hoard.indexOf(r) === i && spend(HOARD + i, r));
-    // the Green Vault's resources thaw once the card leaves its keeper (RULINGS.md)
-    for (const slot of this.thaws(seat)) spend(slot, this.loot(seat, slot)!);
+    // Council Sympathizer waits when it was secured this Prelude
+    for (const slot of this.stores(seat)) if (slot !== SYMPATHY || !this.turn!.secured.includes("RA12")) spend(slot, this.loot(seat, slot)!);
     // Planting Banners
     if (f && this.knows(seat, "F1002") && TYPE[f.system] && this.banners.length + this.spoils.reduce((x, k) => x + (k ?? 0), 0) < this.flags && !this.banners.includes(f.system)) {
       const s = f.system;
@@ -8754,34 +8745,13 @@ export class Campaign extends Game {
   }
 
   stealable(seat: number, r: Resource) {
-    return (
-      super.stealable(seat, r) ||
-      (r === "psionic" && this.knows(seat, "F1403") && this.well > 0) ||
-      (r === "psionic" && this.sympathy > 0 && this.has(seat, "RA12")) ||
-      (this.knows(seat, "F1202") && this.hoard.includes(r)) ||
-      this.thawed(seat).some((x) => x.r === r) ||
-      this.iced(seat, r) > 0 ||
-      (this.first === seat && this.trust.includes(r))
-    );
+    return super.stealable(seat, r) || this.stored(seat, r) > 0;
   }
   /** From the Pirate Hoard and the Well of Empathy too: cards that hold resources have slots for them. */
   strip(p: Player, r: Resource, stored = true) {
     let k = 0;
-    if (p.lore.includes("F1202") && stored) {
-      k += this.hoard.filter((x) => x === r).length;
-      this.hoard = this.hoard.filter((x) => x !== r);
-    }
-    if (r === "psionic" && p.lore.includes("F1403")) [k, this.well] = [k + this.well, 0];
-    if (r === "psionic" && this.has(p.seat, "RA12")) [k, this.sympathy] = [k + this.sympathy, 0];
-    // the Green Vault's, once thawed
-    if (this.keeper === p.seat && !this.knows(p.seat, "F2002")) {
-      k += this.vault.filter((x) => x === r).length;
-      this.vault = this.vault.filter((x) => x !== r);
-    }
-    if (this.cells[p.seat]) {
-      k += this.cells[p.seat].filter((x) => x === r).length;
-      this.cells[p.seat] = this.cells[p.seat].filter((x) => x !== r);
-    }
+    // the Green Vault's too, once thawed. Outrage's discard leaves the Hoard
+    for (const s of this.kept(p.seat)) if (!this.ices(s, p.seat) && (stored || s.at !== HOARD)) k += this.clear(s, p.seat, r);
     this.expend(r, k);
     return super.strip(p, r, stored) + k;
   }
@@ -8814,23 +8784,7 @@ export class Campaign extends Game {
     this.supply[r] = 0;
     p.slots = p.slots.map((x) => (x === r ? null : x));
     p.extra = p.extra.filter((x) => x !== r);
-    for (const [has, pile] of [
-      [this.has(p.seat, "F302"), "league"],
-      [this.first === seat, "trust"],
-      [this.knows(p.seat, "F1202"), "hoard"],
-      [this.keeper === seat, "vault"],
-    ] as const) {
-      if (!has) continue;
-      k += of(this[pile]);
-      this[pile] = this[pile].filter((x) => x !== r);
-    }
-    if (this.cells[seat]) {
-      k += of(this.cells[seat]);
-      this.cells[seat] = this.cells[seat].filter((x) => x !== r);
-    }
-    if (r === "weapon" && this.has(p.seat, "F1503")) [k, this.arsenal] = [k + this.arsenal, 0];
-    if (r === "psionic" && this.knows(p.seat, "F1403")) [k, this.well] = [k + this.well, 0];
-    if (r === "psionic" && this.has(p.seat, "RA12")) [k, this.sympathy] = [k + this.sympathy, 0];
+    for (const s of this.kept(seat)) k += this.clear(s, seat, r);
     this.removed[i] += k;
     this.monopolies[i] = null;
     this.retired.push(i);
