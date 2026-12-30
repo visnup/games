@@ -72,9 +72,9 @@ test("a tax, an influence, a secure and a steal each cross the page", () => {
     const rng = mulberry32(seed);
     for (let d = g.decision(), i = 0; d && i < 2000; d = g.decision(), i++) {
       const c = d.options[Math.floor(rng() * d.options.length)];
-      const before = structuredClone({ court: g.court, players: g.players }) as Game;
+      const before = structuredClone({ court: g.court, players: g.players, supply: g.supply, turn: g.turn }) as Game;
       g.apply(c);
-      const x = crossing(before, g, d.seat, c);
+      const x = crossing(before, g, d.seat, c).find((x) => !x.to.startsWith("spent") && !x.to.startsWith("supply"));
       if (!x) continue;
       seen[c.kind] = (seen[c.kind] ?? 0) + 1;
       assert.equal("resource" in x.piece, c.kind === "tax" || c.kind === "steal");
@@ -89,7 +89,33 @@ test("a taken card crosses to its new owner", () => {
   const g = new Game({ players: 3, rng: mulberry32(1) });
   const card = g.court.find((x) => x.card.id.startsWith("BC"))!.card;
   g.players[1].guild.push(card);
-  const before = structuredClone({ court: g.court, players: g.players }) as Game;
+  const before = structuredClone({ court: g.court, players: g.players, supply: g.supply, turn: g.turn }) as Game;
   g.players[0].guild.push(g.players[1].guild.pop()!);
-  assert.deepEqual(crossing(before, g, 0, { kind: "take", from: 1, card: 0 }), { from: `guild ${card.id}`, to: `guild ${card.id}`, piece: { card } });
+  assert.deepEqual(crossing(before, g, 0, { kind: "take", from: 1, card: 0 }), [{ from: `guild ${card.id}`, to: `guild ${card.id}`, piece: { card } }]);
+});
+
+test("a resource spent in the Prelude waits on the played card, then returns to the supply", () => {
+  let [spent, returned, straight] = [0, 0, 0];
+  for (let seed = 1; seed <= 12; seed++) {
+    const g = new Game({ players: 3, rng: mulberry32(seed) });
+    const rng = mulberry32(seed);
+    for (let d = g.decision(), i = 0; d && i < 2000; d = g.decision(), i++) {
+      const c = d.options[Math.floor(rng() * d.options.length)];
+      const before = structuredClone({ court: g.court, players: g.players, supply: g.supply, turn: g.turn }) as Game;
+      g.apply(c);
+      const xs = crossing(before, g, d.seat, c);
+      const [was, is] = [before.turn?.spent ?? [], g.turn?.spent ?? []];
+      const carried = (to: string, from: string) => xs.filter((x) => x.to.startsWith(to) && x.from.startsWith(from)).map((x) => "resource" in x.piece && x.piece.resource);
+      if (c.kind === "spend") {
+        spent++;
+        assert.deepEqual(xs, [{ from: `resource ${d.seat} ${c.slot}`, to: `spent ${was.length}`, piece: { resource: before.players[d.seat].slots[c.slot] } }]);
+      }
+      if (was.length && !is.length) {
+        returned++;
+        assert.deepEqual(carried("supply", "spent"), was);
+      } else assert.deepEqual(carried("supply", "spent"), []);
+      straight += carried("supply", "resource").length;
+    }
+  }
+  assert.ok(spent > 50 && returned > 50 && straight > 0, `${spent} ${returned} ${straight}`);
 });

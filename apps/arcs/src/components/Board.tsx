@@ -25,7 +25,7 @@ import { replay, setup, undoTo, unseized } from "../replay.ts";
 import { ENGINE, type Stretch, UPDATED } from "../stretches.ts";
 import { Canvas } from "./Canvas";
 import { type Flight, Map, MAP_SIZE, MapMenu, Marks, spotsNow } from "./Map";
-import { agentsOn, courtAt, crossing, guildAt, resourceAt, supplyOf } from "./changes.ts";
+import { agentsOn, bankOf, courtAt, type Crossing, crossing, guildAt, resourceAt, spentAt, supplyOf } from "./changes.ts";
 import { type Move, moving } from "./moving.ts";
 import { CAMPAIGN_NAMES, type Level, LEVELS, SEAT_NAMES, SEATS, shape, SUIT_COLORS, tint, VAULTS_NAME } from "./seats";
 import { aboard, type Dice, hitting, how, lit, onward, pick, type Picking, type Pieces as Snapshot, pieces, played, Prompt, type Slot, unpick } from "./Prompt";
@@ -669,7 +669,7 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           </Canvas>
         </div>
       </div>
-      {arrived && <Crossing key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} />}
+      {arrived && <Crossings key={at} before={arrived.before} game={replayed.game} pick={arrived.pick} ends={arrived.ends} />}
       {feedback && place && (
         <div className={`panel fixed top-1/2 z-30 ${MIDDLE} -translate-y-1/2 p-4 shadow-2xl`} onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && closeFeedback()}>
           <div className="mb-2 flex items-center justify-between">
@@ -2012,6 +2012,15 @@ function Played({ game, seat, who, pass, choose, dealt }: { game: Game; seat: nu
               Don’t seize
             </button>
           )}
+          {game.turn?.seat === seat && game.turn.spent.length > 0 && (
+            <div className="absolute -right-1.5 bottom-1 flex flex-col-reverse">
+              {game.turn.spent.map((r, i) => (
+                <span key={i} className="-mt-1 flex" data-end={spentAt(i)} data-tip={`Spent ${r}. It leaves when the Prelude ends.`}>
+                  <Resource r={r} className="size-5" />
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -2052,6 +2061,7 @@ function Ambitions({ game, you }: { game: Game; you: number }) {
             <span
               key={r}
               className={`count ${game.supply[r] ? "" : "opacity-40"}`}
+              data-end={bankOf(r)}
               data-tip={`${game.supply[r]} ${r} in the supply${r === "psionic" && game instanceof Campaign && game.minted ? `. ${game.minted} flipped ${game.minted === 1 ? "Witness is" : "Witnesses are"} Psionic now, for ${5 - game.boxed.filter((x) => x === "psionic").length + game.minted} in play` : ""}`}
             >
               <Resource r={r} className="size-4" />
@@ -2568,8 +2578,10 @@ function onScreen(e: Element | null) {
 }
 
 const endOf = (e: HTMLElement | SVGElement) => e.dataset.end ?? e.dataset.spot!;
-/** What a piece crosses to or from: agents' icon, beside their count. */
-const spotOf = (e: HTMLElement | SVGElement) => (e.dataset.end?.startsWith("agents") && e.querySelector("svg")) || e;
+/** Agents and the supply show an icon beside a count. */
+const counted = (end: string) => /^(agents|supply)/.test(end);
+/** What a piece crosses to or from. */
+const spotOf = (e: HTMLElement | SVGElement) => (e.dataset.end && counted(e.dataset.end) && e.querySelector("svg")) || e;
 
 /** Every place on the screen that a piece can cross from. */
 const endsNow = () =>
@@ -2580,13 +2592,18 @@ const endsNow = () =>
     }),
   );
 
-/** The piece a pick carried across the page, over everything else. Its place stays empty until it lands. */
-function Crossing({ before, game, pick, ends }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect> }) {
+/** The pieces a pick carried across the page. */
+function Crossings({ before, game, pick, ends }: { before: Game; game: Game; pick: Pick; ends: Record<string, DOMRect> }) {
+  const [crossed] = useState(() => crossing(before, game, pick.seat, pick.choice));
+  return crossed.map((cross, i) => <Crosses key={i} cross={cross} game={game} ends={ends} />);
+}
+
+/** A piece crossing the page, over everything else. Its place stays empty until it lands. */
+function Crosses({ cross, game, ends }: { cross: Crossing; game: Game; ends: Record<string, DOMRect> }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [cross] = useState(() => crossing(before, game, pick.seat, pick.choice));
   const fly = useEffectEvent(() => {
-    const from = cross && ends[cross.from];
-    const place = cross && [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end]")].find((e) => endOf(e) === cross.to);
+    const from = ends[cross.from];
+    const place = [...document.querySelectorAll<HTMLElement | SVGElement>("[data-end]")].find((e) => endOf(e) === cross.to);
     const to = onScreen(place ? spotOf(place) : null);
     if (!from || !to || !ref.current) return;
     const own = ref.current.getBoundingClientRect();
@@ -2594,14 +2611,13 @@ function Crossing({ before, game, pick, ends }: { before: Game; game: Game; pick
     const card = "card" in cross.piece;
     const timing = { duration: 350, easing: "ease-in-out" };
     const moves = [
-      ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : "agent" in cross.piece ? to.width / own.width : 1)], opacity: [1, 1] }, timing),
+      ref.current.animate({ transform: [at(from, card ? Math.max(0.3, Math.min(1, from.width / own.width)) : 1), at(to, card ? 0.3 : counted(cross.to) ? to.width / own.width : 1)], opacity: [1, 1] }, timing),
     ];
-    // agents already there only count one more
-    if (!("agent" in cross.piece) || !ends[cross.to]) moves.push(place!.animate({ opacity: [0, 0] }, timing));
+    // what's already there only counts one more
+    if (!counted(cross.to) || !ends[cross.to]) moves.push(place!.animate({ opacity: [0, 0] }, timing));
     return () => moves.forEach((m) => m.cancel());
   });
   useLayoutEffect(() => fly(), []);
-  if (!cross) return null;
   const { piece } = cross;
   const image = "card" in piece ? printed(game, piece.card).image : undefined;
   return createPortal(
