@@ -30,7 +30,7 @@ test("a raid names what Sworn Guardians, Keeper's Trust and Keeper's Solidarity 
   assert.deepEqual(texts(blocked(g, 0, raid)), ["{1}'s relic protected by Keeper's Trust.", "{1}'s Shipping Interest protected by Keeper's Solidarity."]);
   learns(g, 1);
   give(g, 1, "BC22");
-  assert.deepEqual(texts(blocked(g, 0, raid)), ["{1}'s relic, fuel and Shipping Interest protected by Sworn Guardians."]);
+  assert.deepEqual(texts(blocked(g, 0, raid)), ["{1}'s relic, fuel, and Shipping Interest protected by Sworn Guardians."]);
 });
 
 test("a roll whose keys steal nothing says so", () => {

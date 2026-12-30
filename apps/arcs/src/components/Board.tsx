@@ -2858,7 +2858,7 @@ export function Card({ card, seat = 0, declared, second }: { card: CardType; sea
       <div
         className="card relative flex overflow-hidden"
         style={face("event")}
-        data-tip={`${card.machine ? "The Machine's Event card" : "Event card"}: trigger an event and take actions like the lead card. You can't lead it, copy with it or seize with it.${card.machine ? " You can't play it if an event or the Council will resolve this round. Playing it seizes the initiative." : ""}`}
+        data-tip={`${card.machine ? "The Machine's Event card" : "Event card"}: trigger an event and take actions like the lead card. You can't lead it, copy with it, or seize with it.${card.machine ? " You can't play it if an event or the Council will resolve this round. Playing it seizes the initiative." : ""}`}
       >
         <span className="flex rotate-180 justify-center px-[0.6em] py-[0.6em] text-[0.6em] leading-none font-bold whitespace-nowrap text-white uppercase [writing-mode:vertical-rl]">Event</span>
         <span className={`flex min-w-0 flex-1 flex-col gap-[0.5em] px-[0.4em] py-[0.5em] text-[0.55em] leading-tight text-black ${second ? "line-through" : ""}`}>
