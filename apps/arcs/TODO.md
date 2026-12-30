@@ -27,10 +27,6 @@ The user set this order on 2026-12-28.
 
 Turn notifications are a good idea and not urgent. Flagship totals and the map's auto-zoom are low priority.
 
-One thing has a date:
-
-- **Convex I/O.** On 2026-12-30, check the daily database I/O by function again. It averaged 117 MB a day from 2026-12-21 to 12-25, about $0.55 a month (`history/online.md`). Two of those days were holidays.
-
 ## Online play
 
 People play live since the Reddit post on 2026-12-18.
@@ -88,7 +84,7 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 - **New players bounce.** Arcs takes dedicated time to play, so much of this is natural. `history/online.md` has where they stop (2026-12-22). Watch those first picks on replays, read `/-/dashboard`'s Feedback tab, then write the guide for new players.
 - **Phones.** Phones lost more games early than desktops did, but 34 phone games can't settle it. Recount at about 90 phone games.
 - **Recount multiplayer.** 0 of 72 tables with 2 people finished. A reopened tab used to join as a second person, so that number is suspect. Recount after a week of browser ids. Count games that ran past 12 hours too.
-- **Tables strangers can join.** The user raised it on 2026-12-29. An "Open to anyone" setting in the lobby would list the table on the home page. Bots fill the empty seats, so a host never waits to start. Start with that, and add matchmaking only if open tables fill. Few people may be on at once: count how many are at tables in the same hour first. To decide: what happens when a stranger leaves mid-game, whether someone can take over a bot's seat after the start, and which names strangers see. Keep reads down: the home page's list is one small query.
+- **Tables strangers can join.** The user raised it on 2026-12-29. An "Open to anyone" setting in the lobby would list the table on the home page. Bots fill the empty seats, so a host never waits to start. Start with that, and add matchmaking only if open tables fill. About 4 people have a game going in the same afternoon hour, and 1 or 2 overnight (`history/online.md`). That's too few to match. To decide: what happens when a stranger leaves mid-game, whether someone can take over a bot's seat after the start, and which names strangers see. Keep reads down: the home page's list is one small query.
 - **Ask Buried Giant.** The site shows their art and loads their card images from their CDN. More traffic means more exposure. Ask for their blessing before any push for new players. It's the user's call.
 - **Post to Reddit and BGG again,** once a moment can be shared.
 
@@ -105,7 +101,6 @@ The user asked on 2026-12-21. Grow how many people come back and finish a game, 
 
 - **A smoke test.** The user asked on 2026-12-25 to use `pnpm smoke` sparingly. Run it by hand, only after a push that changes how a game starts, saves or plays online. Decide later whether anything should run it on its own.
 - **Errors alerting.** The Errors tab on `/-/dashboard` and `pnpm errors` list them, but nothing alerts us yet. Until then, run `pnpm errors` after each deploy. Nobody has tested the reports from a bot or from Next's server.
-- **Stuck games.** None so far: on 2026-12-20 no game in production's whole export had a bot turn nobody took. Three failures stay silent: the action dies past Convex's limits before its `catch` runs, `record` fails after the bot picks, or the scheduled run never comes. Next: list games where a bot has been up over 5 minutes in `pnpm errors`, about 15 lines with no cron.
 - **Rules changes under live games** (`docs/online.md`, Engines). A field of `Game` that keeps its name and changes its meaning would carry over wrong, and nothing catches it. The `fixed` flag on Leaders & Lore games can go, once none of them is unfinished with its starting resources still to place.
 - **More on `/-/dashboard`.** Each needs data the page doesn't load yet.
   - Progress: the time each game takes to reach each chapter, and time per turn. It needs a timestamp each time `progress` changes. Also when people leave, by hour of day.
@@ -136,7 +131,7 @@ A Fable review on 2026-12-28 counted about 250 engine fixes since 2026-12-17. Ag
 - **Audit passes, in two lenses.** One lens is each choice the words give: "may", "up to", "any", "choose". The other is two effects that meet on one action. A test of one card alone misses both.
 - **The number to watch** is how many bugs a pass finds, at about the same size each time. An area is quiet after two passes in a row under 3. The second pass on 2026-12-28 found 1 in the base game, 4 in Leaders & Lore, 1 in Act I and 4 in Campaign Kit One. Nearly all were rare, or only wording. The third pass found 1 in the base game, 2 in Leaders & Lore and 1 in the kit. Act I had 1. So the base game and Act I are quiet, and so are Leaders & Lore and the kit. Leaders & Lore's fourth pass found none. The kit's fifth and sixth found 2 each.
 - **What a card blocks.** `src/blocks.ts` has the base game's and Leaders & Lore's blocks. The campaign's Laws, Fates and Kit One cards aren't in it, so the board doesn't say what they stop. Add them once people have used the base game's notes.
-- **Notes the board still lacks.** Someone already seized this round. No ambition markers are left to declare with. Anything from The Lost Vaults. The Corsair's and Rebel's reasons, on the Battle and Move buttons, need a look on the board.
+- **Notes the board still lacks.** Someone already seized this round. No ambition markers are left to declare with. Anything from The Lost Vaults.
 - **A second agent reviews each engine change** before a freeze.
 
 The steps below come after those passes. The review found that steps 2, 4 and 5 pay off mostly in Acts II and III.

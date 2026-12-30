@@ -67,3 +67,23 @@ export const list = query({
 
 /** `newest`, for `scripts/errors.ts`. */
 export const all = internalQuery({ args: {}, handler: newest });
+
+/** The last day's games that have waited on a bot for over 5 minutes, which its action's `catch` can't report. */
+export const stuck = internalQuery({
+  args: {},
+  handler: async ({ db }) => {
+    const day = Date.now() - 24 * 3600e3;
+    const picked = await db
+      .query("games")
+      .withIndex("byLast", (q) => q.gt("last", day))
+      .collect();
+    const fresh = await db
+      .query("games")
+      .withIndex("byLast", (q) => q.eq("last", undefined).gt("_creationTime", day))
+      .collect();
+    return [...picked, ...fresh].flatMap((g) => {
+      const since = g.last ?? g._creationTime;
+      return g.winner === undefined && !g.dropped && g.turn !== undefined && "bot" in g.seats[g.turn] && since < Date.now() - 5 * 60e3 ? [{ table: g.table, step: g.step, since }] : [];
+    });
+  },
+});
