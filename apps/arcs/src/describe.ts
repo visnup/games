@@ -612,6 +612,10 @@ const FINALS: Record<string, string> = {
   F31: "ambitions won with the Herald's Guild cards",
 };
 
+/** "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain". A campaign's Power can be below 0. */
+export const SCORED = /^(\w+): ([-\d ]+?)(?: \((\d+)\))? → ([-\d ]+?)(?: \+([-\d ]+))?$/;
+export const ACT_ENDS = /^Act \d ends: Power ([-\d ]+), objectives ([\d ]+), then ([-\d ]+)$/;
+
 /** Who won a finished game, and why. */
 export function ended(g: Game, who: (s: number) => string): [result: string, why: string] | null {
   if (!g.over || g.winner === null) return null;
@@ -1534,7 +1538,7 @@ export function say(line: string, who: (seat: number) => string, kit = false, ho
   if (winner) return `${who(+winner[1])} wins with ${winner[2]} Power`;
   const chapter = line.match(/^chapter (\d+)/);
   if (chapter) return `Chapter ${chapter[1]} begins`;
-  const scored = line.match(/^(\w+): ([-\d ]+?)(?: \((\d+)\))? → ([-\d ]+?)(?: \+([-\d ]+))?$/);
+  const scored = line.match(SCORED);
   if (scored) {
     const gains = (scored[5] ?? "").split(" ").flatMap((k, s) => (+k ? [`${who(s)} ${+k > 0 ? "+" : "−"}${Math.abs(+k)}`] : []));
     return `${capitalize(scored[1])} scores${gains.length ? `: ${gains.join(", ")}` : " nothing"}`;

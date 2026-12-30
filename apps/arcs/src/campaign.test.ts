@@ -4,7 +4,7 @@ import { ARSENAL, BUNKER, Campaign, type Deal, EDICTS, GOLEMS, HOARD, proposal, 
 import { TRY } from "./fated.ts";
 import { AMBITIONS, deck, FAITHFUL, type Suit } from "./cards.ts";
 import { COURT } from "./court.ts";
-import { asks, describe, ended, faceDown, row, say, unsaid } from "./describe.ts";
+import { ACT_ENDS, asks, describe, ended, faceDown, row, say, SCORED, unsaid } from "./describe.ts";
 import { ALL_FATES, CAMPAIGN_CARDS, CAMPAIGN_COURT, dealtIn, FAITH, FATE_CARDS, LIAISONS, LORE_COURT, lores, REFUGEES } from "./fates.ts";
 import { AGENT, CITY, type Choice, face, mulberry32, type Of, PIECE, RAID, randomPolicy, SHIP, STARPORT } from "./game.ts";
 import { HALLS_CARDS } from "./halls.ts";
@@ -6399,4 +6399,9 @@ test("F706 Rogue Admirals: a Regent attacks the Empire with Loyal ships alone", 
   g.players[0].guild.push(CAMPAIGN_CARDS.get("F706")!);
   assert.ok(attacks().length);
   assert.ok(attacks().every((c) => c.kind === "battle" && !c.imperial && c.assault + c.skirmish + c.raid <= g.ships(s, 0) + g.extraDice(0, s)));
+});
+
+test("the log's scoring reads the same with a player below 0 Power", () => {
+  assert.deepEqual("warlord: 1 0 3 → -18 29 15 +0 8 0".match(SCORED)?.slice(1), ["warlord", "1 0 3", undefined, "-18 29 15", "0 8 0"]);
+  assert.deepEqual("Act 1 ends: Power 0 34 -3, objectives 18 2 3, then -18 16 -6".match(ACT_ENDS)?.slice(1), ["0 34 -3", "18 2 3", "-18 16 -6"]);
 });

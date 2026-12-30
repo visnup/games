@@ -16,7 +16,7 @@ import { asleep, unpaid } from "../blocks.ts";
 import type { Side, Trove } from "../artifacts.ts";
 import { ACTIONS, type Ambition, AMBITIONS, byHand, type Card as CardType, FAITHFUL, SUITS } from "../cards.ts";
 import { dice, type Tally as Rolled, tally } from "../dice.ts";
-import { actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, systems, unsaid } from "../describe.ts";
+import { ACT_ENDS, actName, asks, capitalize, cardName, cardTitle, describe, ended, faceDown, faithTitle, FATE_NAMES, kitCard, place, REGIMES, say, SCORED, systems, unsaid } from "../describe.ts";
 import { type Box, CARTELS as BASE_CARTELS, type Choice, type Decision, type Face, type Game, RAID, TARGET, TROPHIES } from "../game.ts";
 import { cluster, RESOURCES, type Resource as ResourceType, SYSTEMS, TYPE } from "../map.ts";
 import { FEATURES } from "../features.ts";
@@ -924,16 +924,15 @@ function scores(picks: Pick[]): Scoring {
     .flatMap((l) => {
       const g = l.match(/^(\d) fulfills (a|both) grand/);
       if (g) grand[+g[1]] = GRAND[last.chapter - 1][g[2] === "both" ? 1 : 0];
-      // "tycoon: each seat's count (the neutral's) → each seat's Power after +each seat's gain"
-      const m = l.match(/^(\w+): [\d ]+(?: \(\d+\))? → ([\d ]+?)(?: \+([-\d ]+))?$/);
-      return m ? [{ of: m[1] as Scoring[number]["of"], after: m[2].split(" ").map(Number), gain: (m[3] ?? "").split(" ").map(Number) }] : [];
+      const m = l.match(SCORED);
+      return m ? [{ of: m[1] as Scoring[number]["of"], after: m[4].split(" ").map(Number), gain: (m[5] ?? "").split(" ").map(Number) }] : [];
     });
   return grand.length ? [...out, { of: "grand", gain: grand }] : out;
 }
 
 /** Act I or II's end after `p`: everyone's Power, what their objectives had left, and their Power once those are paid and the rest is halved. */
 function act(p: Pick) {
-  const m = p.lines.map((l) => l.match(/^Act \d ends: Power ([\d ]+), objectives ([\d ]+), then ([\d ]+)$/)).find(Boolean);
+  const m = p.lines.map((l) => l.match(ACT_ENDS)).find(Boolean);
   if (!m) return null;
   const [power, left, then] = m.slice(1).map((x) => x.split(" ").map(Number));
   return { power, left, then };
