@@ -12,12 +12,19 @@ export type Past = { stretches: Stretch[]; engines: Record<string, Frozen>; star
 /** Whether this checkout has every engine a game needs. A page from before a deploy doesn't. */
 export const knows = (stretches: Stretch[]) => stretches.every((s) => s.engine in ENGINES);
 
+/** An engine loaded and couldn't play a game's picks: a rules fix took away an option someone picked. */
+export class Unplayable extends Error {}
+
 /** A game's past on earlier engines, or nothing when this one plays it all. */
 export async function pastOf(setup: Setup, log: number[], stretches: Stretch[]): Promise<Past | undefined> {
   const engines: Past["engines"] = {};
   const start = await startOf(setup, log, stretches, async (engine, setup, picks, from) => {
     engines[engine] ??= (await ENGINES[engine]()) as Frozen;
-    return engines[engine].play(setup, picks, from).leave();
+    try {
+      return engines[engine].play(setup, picks, from).leave();
+    } catch (e) {
+      throw new Unplayable(e instanceof Error ? e.message : String(e), { cause: e });
+    }
   });
   return start && { stretches: stretches.at(-1)!.engine === ENGINE ? stretches.slice(0, -1) : stretches, engines, start };
 }

@@ -407,6 +407,15 @@ test("a game begun before a rules change plays on, and is reviewed", async ({ pa
   await expect(page.getByText(/^After .*’s pick$/)).toBeVisible();
 });
 
+test("a game no engine can replay says so", async ({ page }) => {
+  test.setTimeout(10e3);
+  await startAt(page, { bots: ["default", "default"], engine: FIRST }, { seed: 1, picks: [99] });
+  await expect(page.getByRole("heading", { name: "This game can’t be opened anymore" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start a new game" })).toBeHidden(); // it never finished
+  await page.getByRole("button", { name: "Home" }).dispatchEvent("click"); // under Next's error dialog, in development
+  await expect(page.getByRole("heading", { name: "Your tables" })).toBeVisible();
+});
+
 for (const chapter of [1, 2, 3])
   test(`a campaign begun before a rules change plays on from Act II, chapter ${chapter}`, async ({ page }) => {
     test.setTimeout(20e3);

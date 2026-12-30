@@ -20,7 +20,7 @@ The site is a Next.js (pages router) and Convex app like `../hilt`'s, at arcs.pl
 - To load a game, each earlier engine plays its stretch and hands on its board and its count of dice drawn. The live engine loads the board (`src/board.ts`), skips that many dice, and goes on (`src/stretches.ts`). So a game is still only its seed and its picks.
 - A game changes engines at its first pick after a deploy. Until then its log stays as it was. Nobody can take back a pick made on an earlier engine.
 - Convex can't `import()` in a mutation. So each earlier engine is an internal query in its own file, and a call loads only those its game needs. On the local backend, a 529-pick campaign took 31 ms a call with an earlier engine and 23 without.
-- The page loads earlier engines the same way (`src/past.ts`), and draws their boards as the live engine's games. A long campaign's log takes about a second to build, once.
+- The page loads earlier engines the same way (`src/past.ts`), and draws their boards as the live engine's games. When an engine can't replay a game's picks, the page says the game can't be opened and shows how it ended. A long campaign's log takes about a second to build, once.
 - A review skips a decision whose options the live engine would offer differently.
 - `decide` and `undo` refuse a page built with another engine, and the page asks for a reload. Bots caught mid-turn by a deploy pick again.
 

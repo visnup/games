@@ -36,6 +36,7 @@ import { Tip } from "./Tip";
 import { usePast } from "./past.ts";
 import { useUpdate } from "./update";
 import { useDevice } from "./device";
+import { useSky } from "./Sky";
 import { showing } from "./Errors";
 import { Chat, Rate, Unread, useChats } from "./Feedback";
 import { AmbitionIcon, Building, cardImage, Chevron, Pieces, CourtName, CourtSuit, fateImage, Icon, kitImage, Initiative, KeyIcon, literal, objectiveImage, Piece, Pip, Resource, Token, WithIcons } from "./Resource";
@@ -293,11 +294,49 @@ export function Board(props: Props) {
     if (lost && updated) location.reload();
   }, [lost, updated]);
   if (earlier === null) return <p className="m-0 grid min-h-dvh animate-pulse place-items-center text-xl font-semibold tracking-wide opacity-80">{lost ? "Updating…" : "Loading…"}</p>;
+  if (earlier === "unplayable") return <Closed {...props} />;
   return (
     <>
       <Table {...props} earlier={earlier} onRefused={() => setRefused(true)} />
       {(refused || (updated && props.game.winner === undefined)) && <Updated ready={updated} refused={refused} />}
     </>
+  );
+}
+
+/** What's left of a game that no engine can replay: how it ended. */
+function Closed({ game: { seats, winner, power }, onNewGame }: Props) {
+  useSky();
+  const router = useRouter();
+  const name = (s: number) => <span style={{ color: SEATS[s] }}>{("name" in seats[s] && seats[s].name) || SEAT_NAMES[s]}</span>;
+  return (
+    <div className="grid min-h-dvh place-items-center p-4">
+      <section className="panel w-96 max-w-full p-5 text-center">
+        <h1 className="m-0 text-lg">This game can’t be opened anymore</h1>
+        <p className="mt-2 mb-0 text-sm">A rules fix changed one of its moves.</p>
+        {winner !== undefined && (
+          <p className="mt-2 mb-0 text-sm">
+            {winner === null ? "Nobody" : name(winner)} won.
+            {power && " Power: "}
+            {power?.map((p, s) => (
+              <Fragment key={s}>
+                {s > 0 && ", "}
+                {name(s)} {p}
+              </Fragment>
+            ))}
+          </p>
+        )}
+        <div className="mt-4 flex gap-2">
+          {onNewGame && winner !== undefined && (
+            <button className="primary flex-1 py-1.5" onClick={onNewGame}>
+              Start a new game
+            </button>
+          )}
+          <button className="quiet flex-1 py-1.5" onClick={() => router.push("/")}>
+            Home
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
