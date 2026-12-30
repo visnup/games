@@ -619,7 +619,7 @@ test("Campaign Kit One: with too few Imperial ships for Requisition Ships, the i
 test("Campaign Kit One: Rogue Admirals' Crisis has its holder bury a Guild card they hold", () => {
   // F706, Campaign Kit One: "Crisis: Bury any Guild card you hold."
   const g = start();
-  const rogue = g.cards().find((c) => c.id === "F706") ?? CAMPAIGN_CARDS.get("F706")!;
+  const rogue = CAMPAIGN_CARDS.get("F706")!;
   const other = g.courtDeck.find((c) => c.kind === "guild" && c.keys !== 0)!;
   g.courtDeck = g.courtDeck.filter((c) => c !== other);
   const before = [...g.players[1].guild, rogue];
