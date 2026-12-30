@@ -842,7 +842,13 @@ function Table({ game: saved, me, onNewGame, at: opened, pace, earlier, onRefuse
           <>
             <h2 className={`label m-0 mb-2 flex min-h-[1.9rem] items-center text-accent opacity-100 ${pad}`}>{heading(picks[at - 1])}</h2>
             <Scored picks={picks.slice(0, at)} starts={starts} game={game} who={who} />
-            <button className="primary mt-3 w-full py-1.5" onClick={() => setStarted(after(at))}>
+            <button
+              className="primary mt-3 w-full py-1.5"
+              onClick={() => {
+                setStarted(after(at));
+                if (held === seat) void confirm({ game: saved._id, player: me! });
+              }}
+            >
               {act(picks[at - 1]) ? "Continue" : "Start the next chapter"}
             </button>
           </>

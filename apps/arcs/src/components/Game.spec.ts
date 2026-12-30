@@ -434,6 +434,23 @@ test("a bot for someone who left mid-turn moves the game on", async ({ browser }
   await expect(b.locator("[data-decision]")).toBeVisible();
 });
 
+test("starting the next chapter ends the turn that finished the last one", async ({ page }) => {
+  test.setTimeout(15e3);
+  // your last action ends the chapter, and a bot leads the next
+  await startAt(page, { bots: ["default", "default"] }, (g, d) => {
+    const last = d.seat === 0 && g.turn?.pips === 1 && g.played.length === 3 && g.players.every((p) => !p.hand.length) && d.options.find((c) => c.kind === "influence");
+    if (!last) return false;
+    const h = g.clone();
+    h.apply(last);
+    return h.decision()?.seat !== 0 && h.chapter > g.chapter;
+  });
+  const next = page.getByRole("button", { name: "Start the next chapter" });
+  await play(page, next, (k) => [k.option, k.confirm, k.lit]);
+  await next.click();
+  await expect(page.locator("li", { hasText: /Chapter \d begins/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "End my turn" })).toBeHidden();
+});
+
 type Start = { seed: number; picks: number[] };
 type There = (g: Game, d: Decision) => boolean;
 
