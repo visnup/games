@@ -307,6 +307,8 @@ export type Task =
   | { t: "vision"; assault?: number[]; skirmish?: [hits: number, blanks: number]; raid?: number[] }
   | { t: "learned"; seat: number; cards: string[]; keep: number }
   | { t: "ruthless"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build"> }
+  /** Ruthless' action again, once the hit's Outrage and ransack are done. */
+  | { t: "retake"; seat: number; c: Of<"tax"> | Of<"nurture"> | Of<"build"> }
   | { t: "mythic"; seat: number; system: number }
   | { t: "resilient"; seat: number }
   | { t: "sensors"; seat: number; system: number; done: number[] }
@@ -1782,6 +1784,16 @@ export class Game {
   capacity(seat: number, _r: Resource) {
     return this.empty(this.players[seat]);
   }
+  /** Whether Keeper's Trust, Solidarity and Honor Guard leave `seat` a `what` to steal once Guild card `i` is discarded. A discarded Cartel's supply goes first (rule 9.3.1). */
+  robs(seat: number, i: number, what: Resource | "any") {
+    if (!this.players.some((q) => q.seat !== seat && (q.lore.includes("L21") || q.lore.includes("L22") || this.has(q, "F705")))) return true;
+    const p = this.players[seat];
+    const { guild } = p;
+    p.guild = guild.filter((_, j) => j !== i);
+    const left = this.options({ t: "rob", seat, what, n: 1, optional: false });
+    p.guild = guild;
+    return !!left;
+  }
   /** Keeper's Trust and Solidarity: whether `c` would steal what its holder keeps from `thief`. */
   honored(thief: number, c: Choice) {
     if (c.kind !== "steal" && c.kind !== "take") return false;
@@ -2244,7 +2256,7 @@ export class Game {
       if (turn.secured.includes(id)) continue;
       const card = id;
       if (INTERESTS[id]) for (let count = 1; count <= this.capacity(seat, INTERESTS[id]); count++) out.push({ kind: "prelude", card, count });
-      else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.stealable(v, CARTELS[id]))) out.push({ kind: "prelude", card });
+      else if (CARTELS[id] && rivals.some((v) => !this.guarded(v) && this.stealable(v, CARTELS[id])) && this.robs(seat, i, CARTELS[id])) out.push({ kind: "prelude", card });
       else if (UNIONS[id])
         this.played.forEach((x, target) => x.up && !x.card.event && x.card.suit === UNIONS[id] && !this.unions.some((u) => u.target === target && UNIONS[u.card.id]) && out.push({ kind: "prelude", card, target }));
       else if (id === "BC08" && p.ships) out.push({ kind: "prelude", card });
@@ -2255,7 +2267,7 @@ export class Game {
       if (AUDITORS[id] && this.options({ t: "rob", seat, what: AUDITORS[id], n: 1, optional: false, cards: true })) out.push({ kind: "prelude", card });
       if (id === "BC16" && !turn.preludes && this.canSeize(seat)) out.push({ kind: "prelude", card });
       if (id === "BC17" && this.discard.length + this.faceup.length) out.push({ kind: "prelude", card });
-      if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r))))) out.push({ kind: "prelude", card });
+      if (id === "BC20" && rivals.some((v) => this.players[v].guild.length || (!this.guarded(v) && RESOURCES.some((r) => this.stealable(v, r)))) && this.robs(seat, i, "any")) out.push({ kind: "prelude", card });
       if (id === "BC23" && (this.supply.material || this.supply.fuel || this.supply.weapon)) out.push({ kind: "prelude", card });
       if (id === "BC24" && p.guild.findIndex((c) => c.id === id) === i && turn.fenced < p.guild.filter((c) => c.id === id).length) {
         for (const { r, slot = p.slots.indexOf(r) } of this.usable(seat)) out.push({ kind: "prelude", card, slot });
@@ -3097,6 +3109,8 @@ export class Game {
   auto(t: Task) {
     this.stack.pop();
     switch (t.t) {
+      case "retake":
+        return this.retake(t);
       case "chapter": {
         let cards = shuffle(this.cards(), this.rng);
         const { trove } = this;
@@ -3334,15 +3348,16 @@ export class Game {
     if (t.t === "ruthless" && c.kind !== "stop") {
       this.stack.pop();
       this.turn!.ruthless = true;
+      const under = this.stack.length;
       const gone = this.wreck(t.seat, c as typeof t.c);
       if (gone && gone.owner !== t.seat && c.kind === "tax" && !c.loyal) this.capture(t.seat, gone.owner);
       // a build needs the starport, which the hit destroyed (the user's ruling)
       if (gone && c.kind === "build") return;
       // a destroyed gate city leaves its place to the next building there
       if (gone && (c.kind === "tax" || c.kind === "nurture") && c.slot >= SLOTS[c.system]) c = { ...c, slot: this.buildings[c.system].length };
-      this.act(t.seat, c, false);
-      // the same starport built again
-      if (c.kind === "build") this.turn!.built.splice(this.turn!.built.lastIndexOf(c.system), 1);
+      const again = { t: "retake" as const, seat: t.seat, c: c as typeof t.c };
+      if (this.stack.length === under) return this.retake(again);
+      this.stack.splice(under, 0, again);
       return;
     }
     if (t.t === "when" && c.kind !== "stop") return this.power(t, c);
@@ -4319,6 +4334,12 @@ export class Game {
     p.agents--;
     p.captives[seat]++;
   }
+  /** Takes the action again that Ruthless repeats. */
+  retake({ seat, c }: Extract<Task, { t: "retake" }>) {
+    this.act(seat, c, false);
+    // the same starport built again
+    if (c.kind === "build") this.turn!.built.splice(this.turn!.built.lastIndexOf(c.system), 1);
+  }
   /** Ruthless: hits the city `c` taxed, or the starport it built at. A destroyed Loyal city Provokes Outrage. Returns a destroyed Rival's building. */
   wreck(seat: number, c: Of<"tax"> | Of<"nurture"> | Of<"build">): Building | undefined {
     const s = c.system;
@@ -4350,8 +4371,11 @@ export class Game {
   }
   /** A move's first hop. */
   embark(seat: number, c: Of<"move">) {
-    // Sprinter Drives
-    this.hop(seat, c, this.catapults(seat, c.from), 0, c.fresh > 0 && this.players[seat].lore.includes("L03") ? [] : null);
+    this.hop(seat, c, this.catapults(seat, c.from), 0, this.drives(seat, c));
+  }
+  /** Sprinter Drives: starts the list of ships `c` moves that may move once more. */
+  drives(seat: number, c: { fresh: number }): Moved | null {
+    return c.fresh > 0 && this.players[seat].lore.includes("L03") ? [] : null;
   }
   /** Moves ships one hop; from a Loyal starport they keep going through gates nobody else controls. Then Sprinter Drives' move, with `sprint`, the ships dropped so far. */
   hop(seat: number, c: Of<"move">, catapult: boolean, hops: number, sprint: Moved | null = null) {

@@ -387,7 +387,7 @@ export type CampaignTask =
   | { t: "foil"; seat: number }
   | { t: "edicts"; rolled?: boolean; at?: number }
   | { t: "tops"; step: "action" | "policy" }
-  | { t: "arms"; seat: number; among: number[] }
+  | { t: "arms"; seat: number; among: number[]; picked: number[] }
   /** Campaign Kit One: with more than one Outlaw title, the player with initiative picks who becomes an Outlaw next. */
   | { t: "leaving"; seat: number }
   | { t: "manage"; seat: number; rival: number }
@@ -3484,6 +3484,7 @@ export class Campaign extends Game {
     if (c.from === TWISTED && top?.t !== "storm") this.twirl();
     if (breaking) {
       this.breach(c.to);
+      if (sprint && c.fresh) this.sprint(seat, [...sprint, [TWISTED, c.fresh]]);
       if (used.length > 1) this.stack.push({ t: "break", seat, system: c.from, slots: used, ...(this.drive && { owner: this.turn!.drives!.at(-1)! }) });
       else if (used.length) this.smash(used[0] === null ? this.turn!.drives!.at(-1)! : seat, c.from, used[0]);
       return;
@@ -5283,8 +5284,8 @@ export class Campaign extends Game {
         else if (policy === "escalation") this.stack.push({ t: "requisition", seat: t.seat });
         else {
           if (authority) for (const s of regents.toReversed()) this.stack.push({ t: "grant", seat: t.seat, to: s });
-          // with too few to go around, the player with initiative picks the order (rule 22.1.2)
-          if (this.supply.weapon + this.trust.filter((r) => r === "weapon").length < regents.length) this.stack.push({ t: "arms", seat: this.initiative, among: regents });
+          // with too few to go around: "you choose which Regents get them" (campaign rulebook of April 2024, p. 21). The kit's card gives nobody the choice (rule 22.1.2)
+          if (this.supply.weapon + this.trust.filter((r) => r === "weapon").length < regents.length) this.stack.push({ t: "arms", seat: kit ? this.initiative : t.seat, among: regents, picked: [] });
           else for (const s of regents.toReversed()) this.arm(s);
         }
         return;
@@ -5640,7 +5641,7 @@ export class Campaign extends Game {
         if (t.t !== "golemAct") break;
         this.stack.pop();
         this.rode = false;
-        return this.hop(t.seat, c, true, 0);
+        return this.hop(t.seat, c, true, 0, this.drives(t.seat, c));
       }
       case "salve":
         if (t.t === "drones") this.stack.pop();
@@ -5716,7 +5717,7 @@ export class Campaign extends Game {
         this.turn!.drives = [...(this.turn!.drives ?? []), owner];
         const move = { kind: "move" as const, from: this.flagship[owner]!.system, to: c.to, fresh: c.fresh, damaged: c.damaged, ...(c.imperial && { imperial: c.imperial }), ...(c.judged && { judged: c.judged }) };
         this.drive = true;
-        this.hop(seat, c.flagship ? { ...move, flagship: true } : move, true, 0);
+        this.hop(seat, c.flagship ? { ...move, flagship: true } : move, true, 0, this.drives(seat, c));
         this.drive = false;
         return;
       }
@@ -6649,8 +6650,11 @@ export class Campaign extends Game {
           return;
         }
         if (t.t === "arms") {
-          this.stack.push({ ...t, among: t.among.filter((s) => s !== c.seat) });
-          return this.arm(c.seat);
+          const [among, picked] = [t.among.filter((s) => s !== c.seat), [...t.picked, c.seat]];
+          // all gain at once, so a Weapon one discards isn't the next one's
+          if (picked.length < this.supply.weapon + this.trust.filter((r) => r === "weapon").length) this.stack.push({ ...t, among, picked });
+          else for (const s of picked) this.arm(s);
+          return;
         }
         if (t.t === "tiebreak") return void this.stack.push({ t: "quorum", seat: c.seat, step: t.step });
         this.chosen = c.seat;
@@ -7447,7 +7451,7 @@ export class Campaign extends Game {
     this.slips(seat, seat, out);
     if (this.judge(seat) >= 0) this.slips(seat, this.judge(seat), out);
     const p = this.players[seat];
-    for (const { id } of p.guild) {
+    for (const [i, { id }] of p.guild.entries()) {
       if (this.turn!.secured.includes(id)) continue;
       if (id === "F107" && p.ships) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
       if ((id === "F110" || id === "F111") && this.markers.some((m) => !m.box)) out.push({ kind: "prelude", card: id });
@@ -7458,7 +7462,7 @@ export class Campaign extends Game {
         });
       if (LIAISON[id] && !this.barred(seat, LIAISON[id][2]) && this.markers.some((m) => !m.box))
         this.court.forEach((x, target) => !x.agents.some(Boolean) && !this.attachments.some((a) => a.under === x.card) && out.push({ kind: "prelude", card: id, target }));
-      if (CARTELS[id] && this.players.some((q) => q !== p && !this.guarded(q.seat) && this.stealable(q.seat, CARTELS[id]))) out.push({ kind: "prelude", card: id });
+      if (CARTELS[id] && this.players.some((q) => q !== p && !this.guarded(q.seat) && this.stealable(q.seat, CARTELS[id])) && this.robs(seat, i, CARTELS[id])) out.push({ kind: "prelude", card: id });
       if (id === "F1102" && p.ships) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
       if (!this.kit && ROGUES.includes(id) && this.imperial) for (let s = 0; s < this.fresh.length; s++) if (this.controls(s, seat)) out.push({ kind: "prelude", card: id, system: s });
     }

@@ -54,6 +54,7 @@ Leaders & Lore follows Leder's FAQ and errata, in `../../../buriedgiantstudios/c
 - Tactical and Charismatic: the engine offers only a move or influence that leaves a legal battle or secure. The FAQ undoes any other. The Tactical move may catapult.
 - Committed's 2 dice are mandatory.
 - Sprinter Drives moves any group of the fresh ships that just moved, from a gate they were dropped in too. It catapults from a Loyal starport. It isn't recursive.
+- Sprinter Drives follows a Catapult move from a Seeker or a Slipstream Drive: "When you **move** fresh Loyal ships". It also follows a gate the ships broke. F2203 says they "end their Catapult move", and Sprinter Drives comes "after all Catapult moves". It doesn't follow Passage Storms' moves. A judge read "Move" there as the card's own effect, since it isn't bold.
 - Gate Stations: a gate city with no other city in its cluster has no type. Taxing it gains nothing but still takes a Captive. Destroying it Provokes no Outrage.
 - A gate holds at most one starport and one city. Cloud Cities holds one per planet, and is offered even when a slot is free.
 - Signal Breaker ignores a rolled intercept. Mirror Plating's added intercept still counts.
@@ -85,7 +86,7 @@ The user confirmed these Leaders & Lore readings on 2026-12-07:
 
 The Leaders & Lore pack's cards follow these FAQ answers:
 
-- Overseer: Ruthless works once a turn, on a tax or a build. The hit and its Outrage come before the action again. The action again needs no pip, and it may yield nothing.
+- Overseer: Ruthless works once a turn, on a tax or a build. The hit, its Outrage and its ransack come before the action again (7.7.4). The action again needs no pip, and it may yield nothing.
 - Corsair: Tricky rerolls once.
 - Noble: Connected triggers again on Populist Demands' declaration. No card drawn by Connected triggers on that declaration.
 - Shaper: Mythic may place a Cartel's resource. The Shaper catapults from any gate, a gate with a Gate Ports starport too.
@@ -351,7 +352,7 @@ Rulings from the texts, 2026-12-25 (the `ruling` skill):
 Rulings from the texts, 2026-12-26, after an audit of Kit One (the `ruling` skill). These hold with the kit or without it:
 
 - Edicts resolve by the number printed on each card, and each checks its condition when it comes up: "Resolve all Edicts in order from lowest number to highest" (rule 19). The Imperial Quorum's Action and Policy go to the Regents with the most built after the Demand.
-- War's Imperial Action with too few Weapons: the player with initiative picks the order the Regents gain them (22.1.2).
+- War's Imperial Action with too few Weapons: the First Regent picks who gets them. The campaign rulebook of April 2024, p. 21: "In War, if there aren't enough Weapons to give out, you choose which Regents get them." Campaign Kit One's War card says only "Each Regent gains 1 Weapon". There the player with initiative picks (22.1.2). All gain at once, so a Weapon one Regent discards isn't the next one's.
 - The Pirate may declare either statement, both or neither: "You **choose** to declare truthfully". Each one declared is a grand ambition.
 - Control of a gate counts before the ships move in. So an Outlaw's gate ends a Catapult that brings Imperial ships, and Gate Ports captures nothing where the Empire has control.
 - Fire Rifles needs 2 hits to damage a Blight, and 2 to destroy a damaged one. An odd hit is lost (15.1.1: "One hit does nothing").

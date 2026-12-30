@@ -4978,6 +4978,88 @@ test("F2203 Breaking Gates & Placing Passages", () => {
   assert.deepEqual([g.passages.includes(0), g.fresh[TWISTED][0], g.buildings[1][0], g.players[1].starports, g.players[0].trophies[1][STARPORT]], [true, 3, null, ports + 1, 0]);
 });
 
+test("War: the First Regent picks who gets the Weapons when they run short", () => {
+  // campaign rulebook of April 2024, p. 21, on the Imperial Action the First Regent takes: "In War, if there aren't enough Weapons to give out, you choose which Regents get them."
+  const g = start();
+  g.regent = [true, true, true];
+  g.govern = ["war", ...g.govern.filter((x) => x !== "war")];
+  g.supply.weapon = 1;
+  g.trust = [];
+  g.initiative = 1;
+  g.stack = [{ t: "imperial", seat: 0 }];
+  g.auto(g.stack.at(-1)!);
+  assert.deepEqual([g.stack.at(-1)!.t, (g.stack.at(-1) as { seat: number }).seat], ["arms", 0]);
+});
+
+test("War: a Weapon one Regent discards isn't the next one's", () => {
+  // Campaign Kit One's War: "Each Regent gains 1 Weapon. If the supply is empty, they gain it from the Imperial Trust"
+  const g = start();
+  g.regent = [true, true, true];
+  g.govern = ["war", ...g.govern.filter((x) => x !== "war")];
+  g.supply.weapon = 1;
+  g.trust = ["weapon"];
+  g.players[1].slots = g.players[1].slots.map((_, i) => (i < g.open(g.players[1]) ? "relic" : null));
+  g.stack = [{ t: "imperial", seat: 0 }];
+  g.auto(g.stack.at(-1)!);
+  g.apply({ kind: "anoint", seat: 1 });
+  g.apply({ kind: "anoint", seat: 2 });
+  assert.deepEqual(g.trust, []);
+  for (let d = g.decision(); d?.options.some((c) => c.kind === "discard"); d = g.decision()) g.apply(d.options.find((c) => c.kind === "discard" && c.resource === "weapon") ?? d.options[0]);
+  assert.deepEqual([g.supply.weapon, g.trust.length], [1, 0]);
+  assert.ok(!g.stack.some((t) => t.t === "arms"));
+});
+
+test("L03 Sprinter Drives follows a gate the ships broke", () => {
+  // F2203: "The ships end their Catapult move." L03: "Resolve this after all Catapult moves"
+  const g = start();
+  g.era = 3;
+  g.fate[0] = "F22";
+  g.thirdSetup(0);
+  for (let s = 0; s < SYSTEMS; s++) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+  const p = g.players[0];
+  p.lore.push("L03");
+  g.buildings[1] = [
+    { owner: 0, kind: "starport", damaged: false },
+    { owner: g.F, kind: "starport", damaged: false },
+  ];
+  p.starports--;
+  g.freeStarports--;
+  g.fresh[1][0] = 3;
+  p.ships -= 3;
+  g.apply({ kind: "move", from: 1, to: 0, fresh: 3, damaged: 0 });
+  g.apply({ kind: "break", slot: 1 });
+  const onward = g.decision()!.options.filter((c) => c.kind === "move" && c.from === TWISTED);
+  assert.ok(onward.some((c) => c.kind === "move" && c.fresh === 3));
+  g.apply(onward.find((c) => c.kind === "move" && c.fresh === 3)!);
+  assert.equal(g.stack.at(-1)!.t, "act");
+});
+
+test("L03 Sprinter Drives follows a Seeker's Catapult and a Slipstream Drive's", () => {
+  // L03: "When you move fresh Loyal ships but not with Sprinter Drives, you may move any of them one more time"
+  for (const how of ["seeker", "slipstream"]) {
+    const g = start();
+    const [from, to] = [5, 4].map((s) => s + 4 * ([0, 1, 2, 3, 4].find((c) => !g.blocked[4 * (c + 1)])! as number));
+    for (const s of [from, to]) for (let o = 0; o <= g.B; o++) lift(g, s, o);
+    g.players[0].lore.push("L03");
+    g.fresh[from][0] = 3;
+    g.players[0].ships -= 3;
+    g.turn!.prelude = true;
+    if (how === "seeker") {
+      g.golems = [{ kind: 2, system: null, seat: 0, slot: 0, awake: true }];
+      g.stack.push({ t: "golemAct", seat: 0, golem: 0 });
+      g.apply(g.decision()!.options.find((c) => c.kind === "move" && c.from === from && c.to === to && c.fresh === 2)!);
+    } else {
+      g.flagship[0] = { system: from, upgrades: Array(6).fill({ owner: 0, kind: "starport", damaged: false }), armor: Array(6).fill(null) };
+      g.apply(g.preludes(0).find((c) => c.kind === "slipstream" && c.to === to && c.fresh === 2 && !c.flagship)!);
+    }
+    if (g.stack.at(-1)!.t === "catapult") g.apply({ kind: "stop" });
+    const onward = g.decision()!.options.filter((c) => c.kind === "move");
+    assert.ok(g.stack.at(-1)!.t === "sprint" && onward.some((c) => c.kind === "move" && c.from === to && c.fresh === 2), how);
+    g.apply(onward[0]);
+    assert.notEqual(g.stack.at(-1)!.t, "sprint");
+  }
+});
+
 test("F115 Navy Reprisal", () => {
   // Terror Strike FAQ: securing "triggers the Crisis itself, which means you are not harming anyone". 13.4: harm is "choosing as defender in battle, damaging, destroying, or hitting"
   const g = start();

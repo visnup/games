@@ -113,9 +113,7 @@ Each fix gets a test first, and goes out after `pnpm preflight`. Fix them in one
 
 ### Missing rules
 
-- Material and Fuel Cartels and Silver-Tongues are offered when Keeper's Trust or Keeper's Solidarity protects everything they could steal. The board hides the offer (`surplus` in `src/blocks.ts`). A bot can still discard one for nothing: 20 turns in 600 Leaders & Lore games between Medium bots. Fix `preludes` with the next engine.
-- Building a ship with none in supply (FAQ on 7.2.1). It places nothing.
-- War with Campaign Kit One, when a Regent discards the Weapon they gain. All Regents gain at once, so the next one may take the Trust's Weapon when the supply has one again.
+- Building a ship with none in supply (FAQ on 7.2.1). It places nothing. We leave it out on purpose: a pip for nothing helps nobody.
 - Relic Fence with Growing Discontent out and no Relic in supply. A discarded Relic gains nothing, and the label doesn't say so.
 - The order of two "when you declare an ambition" cards in a campaign, like Faithful Disciples and Merchant League (22.1.2). The engine fixes it (`follow`). No seat held two of them in 8,009 random Act I games.
 
