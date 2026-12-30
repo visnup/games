@@ -43,6 +43,14 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 - Seats and turns are for the people at the table to sort out: the user ruled out seat locks, confirmations and timers on 2026-12-23. Give people easy ways to unblock a game.
 - Later: an "End their turn" button for a gone person's turn, once someone asks for it (fd5cd365 had one), Summit answers given ahead of time, seats a friend fills after the start, notes, and chat.
 
+### Undo to any point
+
+The user asked on 2026-12-30 for a game setting that allows it. Today you can take back only your own last picks, and only if they drew nothing hidden (`undoTo`). To decide:
+
+- Whether hidden draws and dice come out the same after an undo. The same seed gives the same roll, so you'd know it. A new one lets you roll again.
+- Whose picks you can take back when several people play.
+- Whether these games count in the statistics on bots.
+
 ### The board
 
 - **Flagship totals.** Show what a Flagship board adds up to, in a small line like "2 attack dice · 1 ship left to build this turn". The dice are its fresh starports. The Ship Crane raises its ships a turn from 1 to 2 (`craned`).
