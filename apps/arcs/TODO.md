@@ -59,6 +59,7 @@ The user asked on 2026-12-23 for what makes a game over days easier or nicer. Se
 
 - **A complete and playable online campaign.** The user asked on 2026-12-20. Re-audit the board against the campaign's rules and cards. Survey what a person at a physical table sees and does that the site doesn't show or offer. Next: play a whole campaign on the dev server, and fix whatever stops it or leaves a person unsure what to do. The missing rules below come first, in the user's order of 2026-12-25.
 - **Summits with people.** People accepted 2 of 19 bots' proposals in production's export of 2026-12-20. Bots now skip pure asks and refused repeats (`history/campaign.md`). Next: in the next export, count proposals people accept. Then offer the Magnate guide's trade by name: resources toward a Monopoly for Favors.
+- **Open offers in Summits.** Asked for by a campaign player on 2026-12-30 (`grand-nova-6gzn`). They want to know what a bot is likely to trade during a Summit. With people, they want to put up what they have and let someone name a price. Next: design both.
 - **Take-backs** stop at the last hidden draw or another person's pick.
 - **The campaign's setup.** 56% of campaigns stop before a card (42 of 75). Next: watch someone new do the Fate pick and the two settles.
 
